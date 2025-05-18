@@ -72,6 +72,41 @@
     font-weight: 600;
 }
 
+.table td {
+    background-color: #ffffff !important;
+    color: #333 !important;
+}
+
+/* Fix for dark backgrounds in tables and rows */
+tr, td, th {
+    background-color: #ffffff !important;
+    color: #333 !important;
+}
+
+/* Fix for table background and footer in reports */
+tfoot, thead, tbody, footer, .bg-dark, .bg-primary, .bg-secondary, .bg-info {
+    background-color: #ffffff !important;
+    color: #333 !important;
+}
+
+/* Fix for the specific report tables with dark rows */
+table.report-table tr:nth-child(odd), 
+table.report-table tr:nth-child(even),
+.table-striped tbody tr:nth-child(odd), 
+.table-striped tbody tr:nth-child(even) {
+    background-color: #ffffff !important;
+    color: #333 !important;
+}
+
+/* Report table styles */
+.report-table tr:nth-child(even) {
+    background-color: #f8f9fa !important;
+}
+
+.report-table tr:hover {
+    background-color: #f0f0f0 !important;
+}
+
 /* Fee items */
 .fee-item {
     background-color: #f8f9fa !important;

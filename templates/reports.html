@@ -4,6 +4,35 @@
 <script src="{{ url_for('static', filename='js/reports.js') }}"></script>
 {% endblock %}
 
+{% block extra_css %}
+<style>
+    /* Direct override for reports page only */
+    .table tbody tr, 
+    .table tbody td, 
+    .table tfoot tr,
+    .table tfoot td,
+    .bg-dark, 
+    .bg-primary, 
+    .bg-secondary, 
+    .text-white {
+        background-color: #ffffff !important;
+        color: #333 !important;
+    }
+    
+    /* Force total row to be styled properly */
+    #reportContainer .row-totals, 
+    #reportContainer .row-totals td, 
+    #reportContainer tfoot, 
+    #reportContainer tfoot tr,
+    #reportContainer tfoot td,
+    #reportContainer .table-footer {
+        background-color: #f8f9fa !important;
+        color: #000080 !important;
+        font-weight: bold !important;
+    }
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="row">
     <div class="col-12">
