@@ -268,3 +268,49 @@ function addNewFeeType() {
         showAlert('नवीन फी प्रकार जोडताना त्रुटी आली!', 'danger');
     });
 }
+
+// Function to handle file uploads for fees
+function uploadFeeFile(type) {
+    const fileInput = type === 'regular' ? 
+        document.getElementById('regularFeeFile') : 
+        document.getElementById('packageFeeFile');
+    
+    if (!fileInput || !fileInput.files || fileInput.files.length === 0) {
+        showAlert('कृपया एक फाईल निवडा!', 'danger');
+        return;
+    }
+    
+    const file = fileInput.files[0];
+    const formData = new FormData();
+    formData.append('file', file);
+    
+    const loader = showLoader();
+    
+    // Determine which API endpoint to use
+    const endpoint = type === 'regular' ? 
+        '/api/upload/regular_fee' : 
+        '/api/upload/package_fee';
+    
+    fetch(endpoint, {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        hideLoader(loader);
+        
+        if (data.success) {
+            showAlert(data.message || 'फाईल यशस्वीरित्या अपलोड केली!');
+            
+            // Reset the file input
+            fileInput.value = '';
+        } else {
+            showAlert(data.error || 'फाईल अपलोड करताना त्रुटी आली!', 'danger');
+        }
+    })
+    .catch(error => {
+        console.error('Error uploading file:', error);
+        hideLoader(loader);
+        showAlert('फाईल अपलोड करताना त्रुटी आली!', 'danger');
+    });
+}
