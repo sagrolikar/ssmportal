@@ -914,9 +914,20 @@ def get_class_report_data(params):
 @app.route('/api/templates/download/regular_fee', methods=['GET'])
 def download_regular_fee_template():
     # Create a template Excel file for regular fee upload based on the provided format
+    output = io.BytesIO()
     
-    # Define column headers (exact match with the image)
-    columns = [
+    # Create a workbook and select active worksheet
+    workbook = openpyxl.Workbook()
+    worksheet = workbook.active
+    worksheet.title = 'Sheet1'
+    
+    # Add title at cell A1
+    worksheet['A1'] = 'नियमित फी दैनिक अहवाल - 26/02/2025'
+    # Merge title cells across columns
+    worksheet.merge_cells('A1:P1')
+    
+    # Define column headers exactly as in the image
+    headers = [
         'अ.क्र.', 'पावती क्र.', 'विद्यार्थाचे नाव', 'वर्ग', 'दिनांक',
         'शैक्षणिक शुल्क व गुणवत्ता विकास प्रकल्प', 'विद्याव्रत', 
         'इमारत देखभाल व स्वच्छता शुल्क', 'संगणक पाचवी ते आठवी', 
@@ -925,50 +936,85 @@ def download_regular_fee_template():
         'शैक्षणिक साहित्य शुल्क', 'अनुसया मुलींचे वस्तीगृह', 'एकूण'
     ]
     
-    # Prepare the Excel file
-    output = io.BytesIO()
-    
-    # Use openpyxl directly for more control over the formatting
-    workbook = openpyxl.Workbook()
-    worksheet = workbook.active
-    worksheet.title = 'नियमित फी'
-    
-    # Add the title row
-    title_cell = worksheet.cell(row=1, column=1)
-    title_cell.value = 'नियमित फी दैनिक अहवाल - 26/02/2025'
-    worksheet.merge_cells(start_row=1, start_column=1, end_row=1, end_column=len(columns))
-    
-    # Add column headers in row 2
-    for col_idx, header in enumerate(columns, start=1):
-        cell = worksheet.cell(row=2, column=col_idx)
+    # Add headers in row 2
+    for col, header in enumerate(headers, 1):
+        cell = worksheet.cell(row=2, column=col)
         cell.value = header
+        # Add yellow background color to दिनांक column
+        if header == 'दिनांक':
+            cell.fill = openpyxl.styles.PatternFill(start_color="FFEB9C", end_color="FFEB9C", fill_type="solid")
+        # Add center alignment and border to header
+        cell.alignment = openpyxl.styles.Alignment(horizontal='center')
+        cell.border = openpyxl.styles.Border(
+            left=openpyxl.styles.Side(style='thin'),
+            right=openpyxl.styles.Side(style='thin'),
+            top=openpyxl.styles.Side(style='thin'),
+            bottom=openpyxl.styles.Side(style='thin')
+        )
     
-    # Add example data row (row 3)
-    example_data = [
-        '1', '69149704', 'शिव पाटील', '5 वी', '26/02/2025', 
+    # Add sample data in row 3
+    sample_data = [
+        1, '69149704', 'शिव पाटील', '5 वी', '26/02/2025', 
         '', '', '4150', '4500', '', '', '', '', '', '', '₹10,400'
     ]
     
-    for col_idx, value in enumerate(example_data, start=1):
-        cell = worksheet.cell(row=3, column=col_idx)
+    for col, value in enumerate(sample_data, 1):
+        cell = worksheet.cell(row=3, column=col)
         cell.value = value
+        # Add yellow background to date cell
+        if col == 5:  # दिनांक column
+            cell.fill = openpyxl.styles.PatternFill(start_color="FFEB9C", end_color="FFEB9C", fill_type="solid")
+        # Add border to data cell
+        cell.border = openpyxl.styles.Border(
+            left=openpyxl.styles.Side(style='thin'),
+            right=openpyxl.styles.Side(style='thin'),
+            top=openpyxl.styles.Side(style='thin'),
+            bottom=openpyxl.styles.Side(style='thin')
+        )
     
     # Add total row (row 4)
-    total_row = ['', '', '', '', '', '', '', '', '', '', '', '', '', '', 'एकूण रक्कम:', '₹10,400']
+    worksheet.cell(row=4, column=15).value = 'एकूण रक्कम:'
+    worksheet.cell(row=4, column=16).value = '₹10,400'
     
-    for col_idx, value in enumerate(total_row, start=1):
-        cell = worksheet.cell(row=4, column=col_idx)
-        cell.value = value
+    # Add borders to total cells
+    for col in range(1, 17):
+        cell = worksheet.cell(row=4, column=col)
+        cell.border = openpyxl.styles.Border(
+            left=openpyxl.styles.Side(style='thin'),
+            right=openpyxl.styles.Side(style='thin'),
+            top=openpyxl.styles.Side(style='thin'),
+            bottom=openpyxl.styles.Side(style='thin')
+        )
     
-    # Format column widths
-    for col_idx, _ in enumerate(columns, start=1):
-        col_letter = openpyxl.utils.get_column_letter(col_idx)
-        worksheet.column_dimensions[col_letter].width = 15
+    # Set column widths
+    column_widths = {
+        'A': 7,  # अ.क्र.
+        'B': 12,  # पावती क्र.
+        'C': 25,  # विद्यार्थाचे नाव
+        'D': 10,  # वर्ग
+        'E': 12,  # दिनांक
+        'F': 22,  # शैक्षणिक शुल्क व गुणवत्ता विकास प्रकल्प
+        'G': 18,  # विद्याव्रत
+        'H': 20,  # इमारत देखभाल व स्वच्छता शुल्क
+        'I': 22,  # संगणक पाचवी ते आठवी
+        'J': 22,  # सेमी इंग्रजी माध्यम पाचवी ते आठवी
+        'K': 22,  # सेमी इंग्रजी माध्यम नववी ते दहावी
+        'L': 22,  # सरदार व अनुसया वस्तीगृह प्रवेश फी नवीन विद्यार्थी
+        'M': 18,  # सरदार वस्तीगृह
+        'N': 22,  # शैक्षणिक साहित्य शुल्क
+        'O': 22,  # अनुसया मुलींचे वस्तीगृह
+        'P': 12,  # एकूण
+    }
     
-    # Style the title row
+    for col_letter, width in column_widths.items():
+        worksheet.column_dimensions[col_letter].width = width
+        
+    # Center-align the title
+    title_cell = worksheet['A1']
     title_cell.alignment = openpyxl.styles.Alignment(horizontal='center')
+    title_cell.font = openpyxl.styles.Font(bold=True, size=12)
     
-    # Save workbook to output
+    # Save to output stream
     workbook.save(output)
     output.seek(0)
     
@@ -982,9 +1028,20 @@ def download_regular_fee_template():
 @app.route('/api/templates/download/package_fee', methods=['GET'])
 def download_package_fee_template():
     # Create a template Excel file for package fee upload based on the provided format
+    output = io.BytesIO()
     
-    # Define column headers (exact match with the image)
-    columns = [
+    # Create a workbook and select active worksheet
+    workbook = openpyxl.Workbook()
+    worksheet = workbook.active
+    worksheet.title = 'Sheet1'
+    
+    # Add title at cell A1
+    worksheet['A1'] = 'पॅकेज फी'
+    # Merge title cells across columns
+    worksheet.merge_cells('A1:N1')
+    
+    # Define column headers exactly as in the image
+    headers = [
         'अ.क्र.', 'पावती क्र.', 'विद्यार्थाचे नाव', 'वर्ग', 'दिनांक',
         'स्पोकन इंग्लिश', 'संगणक कोर्सेस', 'अटल कोर्सेस', 
         'तंत्र 6 वी 7 वी V1', 'तंत्र 8 वी ते 10 वी V1, V3', 
@@ -992,43 +1049,69 @@ def download_package_fee_template():
         'एकलव्य क्रीडा प्रबोधिनी, जलतरणी का अश्वारोहण', 'एकूण'
     ]
     
-    # Prepare the Excel file
-    output = io.BytesIO()
-    
-    # Use openpyxl directly for more control over the formatting
-    workbook = openpyxl.Workbook()
-    worksheet = workbook.active
-    worksheet.title = 'पॅकेज फी'
-    
-    # Add the title row
-    title_cell = worksheet.cell(row=1, column=1)
-    title_cell.value = 'पॅकेज फी'
-    worksheet.merge_cells(start_row=1, start_column=1, end_row=1, end_column=len(columns))
-    
-    # Add column headers in row 2
-    for col_idx, header in enumerate(columns, start=1):
-        cell = worksheet.cell(row=2, column=col_idx)
+    # Add headers in row 2
+    for col, header in enumerate(headers, 1):
+        cell = worksheet.cell(row=2, column=col)
         cell.value = header
+        # Add yellow background color to दिनांक column
+        if header == 'दिनांक':
+            cell.fill = openpyxl.styles.PatternFill(start_color="FFEB9C", end_color="FFEB9C", fill_type="solid")
+        # Add center alignment and border to header
+        cell.alignment = openpyxl.styles.Alignment(horizontal='center')
+        cell.border = openpyxl.styles.Border(
+            left=openpyxl.styles.Side(style='thin'),
+            right=openpyxl.styles.Side(style='thin'),
+            top=openpyxl.styles.Side(style='thin'),
+            bottom=openpyxl.styles.Side(style='thin')
+        )
     
-    # Add example data row (row 3)
-    example_data = [
+    # Add sample data in row 3
+    sample_data = [
         '1', 'EBFP2708', 'मनोज शीतलकुमार जोशी', '5', '27/02/2025', 
-        '₹1,500', '₹2,150', '', '', '', '', '', '', '₹10,450'
+        '₹1,500', '₹2,100', '', '', '', '', '', '', '₹10,450'
     ]
     
-    for col_idx, value in enumerate(example_data, start=1):
-        cell = worksheet.cell(row=3, column=col_idx)
+    for col, value in enumerate(sample_data, 1):
+        cell = worksheet.cell(row=3, column=col)
         cell.value = value
+        # Add yellow background to date cell
+        if col == 5:  # दिनांक column
+            cell.fill = openpyxl.styles.PatternFill(start_color="FFEB9C", end_color="FFEB9C", fill_type="solid")
+        # Add border to data cell
+        cell.border = openpyxl.styles.Border(
+            left=openpyxl.styles.Side(style='thin'),
+            right=openpyxl.styles.Side(style='thin'),
+            top=openpyxl.styles.Side(style='thin'),
+            bottom=openpyxl.styles.Side(style='thin')
+        )
     
-    # Format column widths
-    for col_idx, _ in enumerate(columns, start=1):
-        col_letter = openpyxl.utils.get_column_letter(col_idx)
-        worksheet.column_dimensions[col_letter].width = 15
+    # Set column widths
+    column_widths = {
+        'A': 7,  # अ.क्र.
+        'B': 12,  # पावती क्र.
+        'C': 25,  # विद्यार्थाचे नाव
+        'D': 10,  # वर्ग
+        'E': 12,  # दिनांक
+        'F': 15,  # स्पोकन इंग्लिश
+        'G': 15,  # संगणक कोर्सेस
+        'H': 15,  # अटल कोर्सेस
+        'I': 18,  # तंत्र 6 वी 7 वी V1
+        'J': 20,  # तंत्र 8 वी ते 10 वी V1, V3
+        'K': 15,  # चित्रकला शिल्प
+        'L': 20,  # संगीत गायन वादन नृत्य
+        'M': 30,  # एकलव्य क्रीडा प्रबोधिनी, जलतरणी का अश्वारोहण
+        'N': 12,  # एकूण
+    }
     
-    # Style the title row
+    for col_letter, width in column_widths.items():
+        worksheet.column_dimensions[col_letter].width = width
+        
+    # Center-align the title
+    title_cell = worksheet['A1']
     title_cell.alignment = openpyxl.styles.Alignment(horizontal='center')
+    title_cell.font = openpyxl.styles.Font(bold=True, size=12)
     
-    # Save workbook to output
+    # Save to output stream
     workbook.save(output)
     output.seek(0)
     
