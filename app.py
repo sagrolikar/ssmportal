@@ -872,13 +872,21 @@ def export_report_excel():
             
             # Add total row
             total_row = len(report_data) + 3
-            worksheet.cell(row=total_row, column=15 if report_type == 'regular-fee' else 13).value = 'एकूण रक्कम:'
+            
+            # Set total label
+            if report_type == 'regular-fee':
+                worksheet.cell(row=total_row, column=15).value = 'एकूण रक्कम:'
+            else:  # package-fee
+                worksheet.cell(row=total_row, column=13).value = 'एकूण रक्कम:'
             
             # Calculate total amount
             total_amount = sum(float(row_data.get('रक्कम (₹)', '0').replace('₹', '').replace(',', '')) 
                               for row_data in report_data)
             
-            worksheet.cell(row=total_row, column=16 if report_type == 'regular-fee' else 14).value = f'₹{total_amount:,.2f}'
+            # Set total amount cell
+            total_amount_cell = worksheet.cell(row=total_row, column=16 if report_type == 'regular-fee' else 14)
+            total_amount_cell.value = f'₹{total_amount:,.2f}'
+            total_amount_cell.alignment = openpyxl.styles.Alignment(horizontal='right')
             
             # Set column widths based on content
             column_widths = {}
@@ -1229,7 +1237,7 @@ def download_package_fee_template():
     cell.alignment = openpyxl.styles.Alignment(horizontal='center')
     cell.font = openpyxl.styles.Font(bold=True, size=12)
     
-    # Define headers exactly as in image (row 2)
+    # Define headers exactly as in image (row 2) - as per attached image
     headers = [
         'अ.क्र.', 'पावती क्र.', 'विद्यार्थाचे नाव', 'वर्ग', 'दिनांक',
         'स्पोकन इंग्लिश', 'संगणक कोर्सेस', 'अटल कोर्सेस', 
@@ -1238,18 +1246,19 @@ def download_package_fee_template():
         'एकलव्य क्रीडा प्रबोधिनी, जलतरणी का अश्वारोहण', 'एकूण'
     ]
     
-    # Add column headers
+    # Add column headers (Row 2)
     for col, header in enumerate(headers, start=1):
         cell = worksheet.cell(row=2, column=col)
         cell.value = header
         cell.alignment = openpyxl.styles.Alignment(horizontal='center', vertical='center', wrap_text=True)
+        cell.font = openpyxl.styles.Font(bold=True)
         cell.border = openpyxl.styles.Border(
             left=openpyxl.styles.Side(style='thin'),
             right=openpyxl.styles.Side(style='thin'),
             top=openpyxl.styles.Side(style='thin'),
             bottom=openpyxl.styles.Side(style='thin')
         )
-        # Yellow highlight for the 'दिनांक' column
+        # Yellow highlight for the 'दिनांक' column (E)
         if header == 'दिनांक':
             cell.fill = openpyxl.styles.PatternFill(start_color="FFEB9C", end_color="FFEB9C", fill_type="solid")
     
@@ -1269,14 +1278,20 @@ def download_package_fee_template():
             bottom=openpyxl.styles.Side(style='thin')
         )
         # Yellow highlight for date cell
-        if col == 5:  # दिनांक column
+        if col == 5:  # दिनांक column (E column)
             cell.fill = openpyxl.styles.PatternFill(start_color="FFEB9C", end_color="FFEB9C", fill_type="solid")
         # Make currency values right-aligned
-        if col in [6, 7, 14]:  # Currency columns
+        if col in [6, 7, 14] or (isinstance(value, str) and value.startswith('₹')):
             cell.alignment = openpyxl.styles.Alignment(horizontal='right')
     
-    # Apply borders to all cells
-    for row in range(1, 4):
+    # Add total row (row 4) for the example
+    worksheet.cell(row=4, column=13).value = 'एकूण रक्कम:'
+    total_cell = worksheet.cell(row=4, column=14)
+    total_cell.value = '₹10,450'
+    total_cell.alignment = openpyxl.styles.Alignment(horizontal='right')
+    
+    # Apply borders to all cells including empty ones
+    for row in range(1, 5):  # Including title, headers, data and total row
         for col in range(1, 15):
             if not (row == 1 and col > 1):  # Skip first row merged cells
                 cell = worksheet.cell(row=row, column=col)
@@ -1288,7 +1303,7 @@ def download_package_fee_template():
                         bottom=openpyxl.styles.Side(style='thin')
                     )
     
-    # Set column widths (matching the image)
+    # Set column widths exactly matching the image
     column_widths = {
         'A': 6,   # अ.क्र.
         'B': 10,  # पावती क्र.
@@ -1299,7 +1314,7 @@ def download_package_fee_template():
         'G': 15,  # संगणक कोर्सेस
         'H': 15,  # अटल कोर्सेस
         'I': 15,  # तंत्र 6 वी 7 वी V1
-        'J': 15,  # तंत्र 8 वी ते 10 वी V1, V3
+        'J': 20,  # तंत्र 8 वी ते 10 वी V1, V3
         'K': 12,  # चित्रकला शिल्प
         'L': 15,  # संगीत गायन वादन नृत्य
         'M': 25,  # एकलव्य क्रीडा प्रबोधिनी, जलतरणी का अश्वारोहण
@@ -1312,8 +1327,9 @@ def download_package_fee_template():
     # Adjust row heights
     worksheet.row_dimensions[2].height = 40  # Make header row taller for wrapping text
     
-    # Color the E column (दिनांक) with light yellow background - cell E2 is already highlighted
-    worksheet.cell(row=5, column=5).fill = openpyxl.styles.PatternFill(start_color="FFEB9C", end_color="FFEB9C", fill_type="solid")
+    # Center-align the main header
+    title_cell = worksheet.cell(row=1, column=1)
+    title_cell.alignment = openpyxl.styles.Alignment(horizontal='center')
     
     # Save the workbook
     workbook.save(output)
