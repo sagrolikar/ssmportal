@@ -167,12 +167,12 @@ function selectStudent(student) {
     if (selectedStudentInfo) {
         selectedStudentInfo.innerHTML = `
             <div class="card mb-3">
-                <div class="card-header bg-primary text-white">
-                    निवडलेला विद्यार्थी
+                <div class="card-header" style="background-color: #FF9933; color: white;">
+                    <strong><i class="fas fa-user-graduate me-2"></i>निवडलेला विद्यार्थी</strong>
                 </div>
                 <div class="card-body">
-                    <h5 class="card-title">${student.name}</h5>
-                    <p class="card-text">
+                    <h5 class="card-title" style="color: #000080;">${student.name}</h5>
+                    <p class="card-text" style="color: #333;">
                         <strong>इयत्ता:</strong> ${student.standard} ${student.division}<br>
                         <strong>अनुक्रमांक:</strong> ${student.roll_number}<br>
                         <strong>प्रवेश क्रमांक:</strong> ${student.admission_number}
