@@ -886,18 +886,54 @@ def get_class_report_data(params):
 # File upload routes
 @app.route('/api/templates/download/regular_fee', methods=['GET'])
 def download_regular_fee_template():
-    # Create a template Excel file for regular fee upload
-    df = pd.DataFrame({
-        'name': ['विद्यार्थ्याचे नाव'],
-        'roll_number': ['अनुक्रमांक'],
-        'standard': ['इयत्ता'],
-        'division': ['तुकडी'],
-        'admission_number': ['प्रवेश क्रमांक']
-    })
+    # Create a template Excel file for regular fee upload based on the provided format
+    # Create columns as per the uploaded image format
     
+    # Define fee columns based on requirements
+    fee_columns = [
+        'अ.क्र.', 'पावती क्र.', 'विद्यार्थाचे नाव', 'वर्ग', 'दिनांक',
+        'शैक्षणिक शुल्क व गुणवत्ता विकास प्रकल्प', 'विद्याव्रत', 
+        'इमारत देखभाल व स्वच्छता शुल्क', 'संगणक पाचवी ते आठवी', 
+        'सेमी इंग्रजी माध्यम पाचवी ते आठवी', 'सेमी इंग्रजी माध्यम नववी ते दहावी',
+        'सरदार व अनुसया वस्तीगृह प्रवेश फी नवीन विद्यार्थी', 'सरदार वस्तीगृह',
+        'शैक्षणिक साहित्य शुल्क', 'अनुसया मुलींचे वस्तीगृह', 'एकूण'
+    ]
+    
+    # Create example data for the first row
+    example_data = ['1', '69149704', 'शिव पाटील', '5 वी', '26/02/2025', 
+                  '', '', '4150', '4500', '', '', '', '', '', '', '₹10,400']
+    
+    # Create a DataFrame with one example row
+    df = pd.DataFrame([example_data], columns=fee_columns)
+    
+    # Add a total row at the bottom
+    total_row = ['', '', '', '', '', '', '', '', '', '', '', '', '', '', 'एकूण रक्कम:', '₹10,400']
+    
+    # Prepare the Excel file
     output = io.BytesIO()
     with pd.ExcelWriter(output, engine='openpyxl') as writer:
-        df.to_excel(writer, index=False, sheet_name='नियमित फी')
+        # Write the main data
+        df.to_excel(writer, index=False, sheet_name='नियमित फी टेम्प्लेट')
+        
+        # Access the workbook and the sheet
+        workbook = writer.book
+        worksheet = writer.sheets['नियमित फी टेम्प्लेट']
+        
+        # Add a title row at the top
+        worksheet.insert_rows(0)
+        title_cell = worksheet.cell(row=1, column=1)
+        title_cell.value = 'नियमित फी दैनिक अहवाल - 26/02/2025'
+        worksheet.merge_cells(start_row=1, start_column=1, end_row=1, end_column=len(fee_columns))
+        
+        # Add the total row at position 4 (after the header and first data row)
+        worksheet.insert_rows(4)
+        for idx, item in enumerate(total_row):
+            worksheet.cell(row=4, column=idx+1).value = item
+        
+        # Format the sheet
+        for col in range(1, len(fee_columns) + 1):
+            column_letter = worksheet.cell(row=2, column=col).column_letter
+            worksheet.column_dimensions[column_letter].width = 15
     
     output.seek(0)
     
@@ -910,18 +946,44 @@ def download_regular_fee_template():
 
 @app.route('/api/templates/download/package_fee', methods=['GET'])
 def download_package_fee_template():
-    # Create a template Excel file for package fee upload
-    df = pd.DataFrame({
-        'name': ['विद्यार्थ्याचे नाव'],
-        'roll_number': ['अनुक्रमांक'],
-        'standard': ['इयत्ता'],
-        'division': ['तुकडी'],
-        'admission_number': ['प्रवेश क्रमांक']
-    })
+    # Create a template Excel file for package fee upload based on the provided format
     
+    # Define fee columns based on requirements
+    fee_columns = [
+        'अ.क्र.', 'पावती क्र.', 'विद्यार्थाचे नाव', 'वर्ग', 'दिनांक',
+        'स्पोकन इंग्लिश', 'संगणक कोर्सेस', 'अटल कोर्सेस', 
+        'तंत्र 6 वी 7 वी V1', 'तंत्र 8 वी ते 10 वी V1, V3', 
+        'चित्रकला शिल्प', 'संगीत गायन वादन नृत्य', 
+        'एकलव्य क्रीडा प्रबोधिनी, जलतरणी का अश्वारोहण', 'एकूण'
+    ]
+    
+    # Create example data for the first row
+    example_data = ['1', 'EBFP2708', 'मनोज शीतलकुमार जोशी', '5', '27/02/2025', 
+                  '₹1,500', '₹2,150', '', '', '', '', '', '', '₹10,450']
+    
+    # Create a DataFrame with one example row
+    df = pd.DataFrame([example_data], columns=fee_columns)
+    
+    # Prepare the Excel file
     output = io.BytesIO()
     with pd.ExcelWriter(output, engine='openpyxl') as writer:
-        df.to_excel(writer, index=False, sheet_name='पॅकेज फी')
+        # Write the main data
+        df.to_excel(writer, index=False, sheet_name='पॅकेज फी टेम्प्लेट')
+        
+        # Access the workbook and the sheet
+        workbook = writer.book
+        worksheet = writer.sheets['पॅकेज फी टेम्प्लेट']
+        
+        # Add a title row at the top
+        worksheet.insert_rows(0)
+        title_cell = worksheet.cell(row=1, column=1)
+        title_cell.value = 'पॅकेज फी'
+        worksheet.merge_cells(start_row=1, start_column=1, end_row=1, end_column=len(fee_columns))
+        
+        # Format the sheet
+        for col in range(1, len(fee_columns) + 1):
+            column_letter = worksheet.cell(row=2, column=col).column_letter
+            worksheet.column_dimensions[column_letter].width = 15
     
     output.seek(0)
     
