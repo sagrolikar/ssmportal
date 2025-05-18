@@ -1,133 +1,119 @@
 {% extends 'base.html' %}
 
-{% block extra_css %}
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/chart.js/dist/chart.min.css">
-{% endblock %}
-
-{% block extra_js %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
-{% endblock %}
-
 {% block content %}
-<!-- स्टॅटिस्टिक्स आणि डॅशबोर्ड -->
-<div class="row dashboard-stats">
-    <div class="col-md-3 mb-4">
-        <div class="stat-card bg-primary text-white">
-            <div class="stat-icon"><i class="fas fa-rupee-sign"></i></div>
-            <div class="stat-value">{{ stats.total_collected|default('0') }} ₹</div>
-            <div class="stat-label">एकूण जमा फी</div>
+<div class="container-fluid">
+    <!-- School Header -->
+    <div class="row mb-4">
+        <div class="col text-center">
+            <h1 class="mb-0">{{ school_name }}</h1>
+            {% if school_address %}
+            <p class="mb-0">{{ school_address }}</p>
+            {% endif %}
+            {% if school_contact %}
+            <p class="mb-0">{{ school_contact }}</p>
+            {% endif %}
+            {% if school_established %}
+            <p class="small">स्थापना: {{ school_established }}</p>
+            {% endif %}
         </div>
     </div>
-    <div class="col-md-3 mb-4">
-        <div class="stat-card bg-success text-white">
-            <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
-            <div class="stat-value">{{ stats.total_payments|default('0') }}</div>
-            <div class="stat-label">एकूण पावत्या</div>
-        </div>
-    </div>
-    <div class="col-md-3 mb-4">
-        <div class="stat-card bg-info text-white">
-            <div class="stat-icon"><i class="fas fa-users"></i></div>
-            <div class="stat-value">{{ stats.total_students|default('0') }}</div>
-            <div class="stat-label">एकूण विद्यार्थी</div>
-        </div>
-    </div>
-    <div class="col-md-3 mb-4">
-        <div class="stat-card bg-warning text-dark">
-            <div class="stat-icon"><i class="fas fa-bullseye"></i></div>
-            <div class="stat-value">{{ stats.target_percent|default('0') }}%</div>
-            <div class="stat-label">टारगेट पूर्णत्व</div>
-        </div>
-    </div>
-</div>
 
-<!-- चार्ट्स -->
-<div class="row">
-    <div class="col-md-6 mb-4">
-        <div class="card">
-            <div class="card-header bg-primary text-white">
-                <h5 class="mb-0">फी जमा प्रगती</h5>
+    <!-- Stats Overview Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card h-100 border-primary">
+                <div class="card-body text-center">
+                    <h5 class="card-title">एकूण जमा फी</h5>
+                    <h2 class="display-4">₹{{ "{:,.2f}".format(stats.total_collected) }}</h2>
+                </div>
             </div>
-            <div class="card-body">
-                <div class="chart-container">
-                    <canvas id="collectionChart"></canvas>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card h-100 border-success">
+                <div class="card-body text-center">
+                    <h5 class="card-title">पावत्यांची संख्या</h5>
+                    <h2 class="display-4">{{ stats.total_payments }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card h-100 border-info">
+                <div class="card-body text-center">
+                    <h5 class="card-title">एकूण विद्यार्थी</h5>
+                    <h2 class="display-4">{{ stats.total_students }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card h-100 border-warning">
+                <div class="card-body text-center">
+                    <h5 class="card-title">लक्ष्य पूर्णता</h5>
+                    <div class="progress" style="height: 30px;">
+                        <div class="progress-bar bg-warning" role="progressbar" style="width: {{ stats.target_percent }}%;" 
+                            aria-valuenow="{{ stats.target_percent }}" aria-valuemin="0" aria-valuemax="100">
+                            {{ stats.target_percent }}%
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
-    <div class="col-md-6 mb-4">
-        <div class="card">
-            <div class="card-header bg-primary text-white">
-                <h5 class="mb-0">फी प्रकार वितरण</h5>
+
+    <!-- Charts Row -->
+    <div class="row">
+        <!-- Monthly Collections Chart -->
+        <div class="col-md-8 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">मासिक फी जमा</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="monthlyCollectionsChart" height="300"></canvas>
+                </div>
             </div>
-            <div class="card-body">
-                <div class="chart-container">
-                    <canvas id="feeTypeChart"></canvas>
+        </div>
+        
+        <!-- Fee Type Distribution Chart -->
+        <div class="col-md-4 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">फी श्रेणी वितरण</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="feeTypeDistributionChart" height="300"></canvas>
                 </div>
             </div>
         </div>
     </div>
-</div>
 
-<!-- त्वरित लिंक्स -->
-<div class="row">
-    <div class="col-12">
-        <div class="card">
-            <div class="card-header bg-primary text-white">
-                <h4 class="mb-0">त्वरित लिंक्स</h4>
-            </div>
-            <div class="card-body">
-                <div class="row">
-                    <div class="col-md-3 mb-4">
-                        <div class="card h-100">
-                            <div class="card-body text-center">
-                                <i class="fas fa-hand-holding-usd fa-4x mb-3 text-primary"></i>
-                                <h5 class="card-title">फी भरणा</h5>
-                                <p class="card-text">विद्यार्थ्यांसाठी फी भरणा करा आणि पावती मिळवा</p>
-                                <a href="{{ url_for('fee_collection') }}" class="btn btn-primary">
-                                    <i class="fas fa-arrow-right"></i> फी भरणा करा
-                                </a>
-                            </div>
+    <!-- Quick Actions -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">द्रुत क्रिया</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3 mb-2">
+                            <a href="{{ url_for('fee_collection') }}" class="btn btn-primary btn-lg d-block">
+                                <i class="fas fa-money-bill-wave me-2"></i> फी जमा करा
+                            </a>
                         </div>
-                    </div>
-                    
-                    <div class="col-md-3 mb-4">
-                        <div class="card h-100">
-                            <div class="card-body text-center">
-                                <i class="fas fa-chart-bar fa-4x mb-3 text-info"></i>
-                                <h5 class="card-title">अहवाल</h5>
-                                <p class="card-text">फी जमा संबंधित विविध अहवाल पहा आणि प्रिंट करा</p>
-                                <a href="{{ url_for('reports') }}" class="btn btn-info">
-                                    <i class="fas fa-arrow-right"></i> अहवाल पहा
-                                </a>
-                            </div>
+                        <div class="col-md-3 mb-2">
+                            <a href="{{ url_for('reports') }}" class="btn btn-info btn-lg d-block">
+                                <i class="fas fa-chart-bar me-2"></i> अहवाल पहा
+                            </a>
                         </div>
-                    </div>
-                    
-                    <div class="col-md-3 mb-4">
-                        <div class="card h-100">
-                            <div class="card-body text-center">
-                                <i class="fas fa-cog fa-4x mb-3 text-secondary"></i>
-                                <h5 class="card-title">सेटिंग्ज</h5>
-                                <p class="card-text">फी प्रकार आणि रक्कम कॉन्फिगर करा</p>
-                                <a href="{{ url_for('settings') }}" class="btn btn-secondary">
-                                    <i class="fas fa-arrow-right"></i> सेटिंग्ज पहा
-                                </a>
-                            </div>
+                        <div class="col-md-3 mb-2">
+                            <a href="{{ url_for('settings') }}" class="btn btn-secondary btn-lg d-block">
+                                <i class="fas fa-cog me-2"></i> सेटिंग्ज
+                            </a>
                         </div>
-                    </div>
-                    
-                    <div class="col-md-3 mb-4">
-                        <div class="card h-100">
-                            <div class="card-body text-center">
-                                <i class="fas fa-user-graduate fa-4x mb-3 text-success"></i>
-                                <h5 class="card-title">विद्यार्थी व्यवस्थापन</h5>
-                                <p class="card-text">नवीन विद्यार्थी जोडा आणि त्यांची माहिती अपडेट करा</p>
-                                <a href="{{ url_for('fee_collection') }}#addStudentModal" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addStudentModal">
-                                    <i class="fas fa-arrow-right"></i> विद्यार्थी जोडा
-                                </a>
-                            </div>
+                        <div class="col-md-3 mb-2">
+                            <button type="button" class="btn btn-success btn-lg d-block" data-bs-toggle="modal" data-bs-target="#helpModal">
+                                <i class="fas fa-question-circle me-2"></i> मदत
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -136,64 +122,134 @@
     </div>
 </div>
 
-<!-- Add Student Modal -->
-<div class="modal fade" id="addStudentModal" tabindex="-1" aria-labelledby="addStudentModalLabel" aria-hidden="true">
-    <div class="modal-dialog">
+<!-- Help Modal -->
+<div class="modal fade" id="helpModal" tabindex="-1" aria-labelledby="helpModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
         <div class="modal-content">
-            <div class="modal-header bg-primary text-white">
-                <h5 class="modal-title" id="addStudentModalLabel">नवीन विद्यार्थी जोडा</h5>
+            <div class="modal-header">
+                <h5 class="modal-title" id="helpModalLabel">आपले स्वागत आहे!</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <form id="addStudentForm">
-                    <div class="mb-3">
-                        <label for="studentName" class="form-label">विद्यार्थ्याचे नाव</label>
-                        <input type="text" class="form-control" id="studentName" name="studentName" required>
-                    </div>
-                    <div class="mb-3">
-                        <label for="rollNumber" class="form-label">अनुक्रमांक</label>
-                        <input type="text" class="form-control" id="rollNumber" name="rollNumber" required>
-                    </div>
-                    <div class="row mb-3">
-                        <div class="col">
-                            <label for="standard" class="form-label">इयत्ता</label>
-                            <select class="form-select" id="standard" name="standard" required>
-                                <option value="">-- निवडा --</option>
-                                <option value="5">5</option>
-                                <option value="6">6</option>
-                                <option value="7">7</option>
-                                <option value="8">8</option>
-                                <option value="9">9</option>
-                                <option value="10">10</option>
-                                <option value="11 Science">11 Science</option>
-                                <option value="11 Commerce">11 Commerce</option>
-                                <option value="11 Arts">11 Arts</option>
-                                <option value="12 Science">12 Science</option>
-                                <option value="12 Commerce">12 Commerce</option>
-                                <option value="12 Arts">12 Arts</option>
-                            </select>
-                        </div>
-                        <div class="col">
-                            <label for="division" class="form-label">तुकडी</label>
-                            <select class="form-select" id="division" name="division" required>
-                                <option value="">-- निवडा --</option>
-                                <option value="A">A</option>
-                                <option value="B">B</option>
-                                <option value="C">C</option>
-                                <option value="D">D</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="mb-3">
-                        <label for="admissionNumber" class="form-label">प्रवेश क्रमांक</label>
-                        <input type="text" class="form-control" id="admissionNumber" name="admissionNumber" required>
-                    </div>
-                    <div class="d-grid">
-                        <button type="submit" class="btn btn-primary">विद्यार्थी जोडा</button>
-                    </div>
-                </form>
+                <p>फी व्यवस्थापन प्रणालीचा वापर करण्यासाठी त्वरित मार्गदर्शक:</p>
+                <ul>
+                    <li><strong>फी जमा करा</strong> - विद्यार्थी निवडून त्यांची फी जमा करा</li>
+                    <li><strong>अहवाल</strong> - विविध अहवाल पहा आणि निर्यात करा</li>
+                    <li><strong>सेटिंग्ज</strong> - फी प्रकार आणि शाळेची माहिती व्यवस्थापित करा (प्रशासक लॉगिन आवश्यक)</li>
+                </ul>
+                <p>अधिक माहितीसाठी, कृपया व्यवस्थापनाशी संपर्क साधा.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">बंद करा</button>
             </div>
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Fetch data for charts
+        fetch('/api/dashboard/stats')
+            .then(response => response.json())
+            .then(data => {
+                // Initialize charts with the data
+                initializeMonthlyChart(data.monthly_collections);
+                initializeFeeTypeChart(data.fee_type_distribution);
+            })
+            .catch(error => console.error('Error loading dashboard data:', error));
+            
+        // Initialize Monthly Collections Chart
+        function initializeMonthlyChart(monthlyData) {
+            const ctx = document.getElementById('monthlyCollectionsChart').getContext('2d');
+            
+            const monthNames = [
+                'जानेवारी', 'फेब्रुवारी', 'मार्च', 'एप्रिल', 'मे', 'जून', 
+                'जुलै', 'ऑगस्ट', 'सप्टेंबर', 'ऑक्टोबर', 'नोव्हेंबर', 'डिसेंबर'
+            ];
+            
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: monthNames,
+                    datasets: [{
+                        label: 'जमा फी (₹)',
+                        data: monthlyData,
+                        backgroundColor: 'rgba(54, 162, 235, 0.5)',
+                        borderColor: 'rgba(54, 162, 235, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return '₹' + value.toLocaleString();
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return '₹' + context.parsed.y.toLocaleString();
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Initialize Fee Type Distribution Chart
+        function initializeFeeTypeChart(feeTypeData) {
+            const ctx = document.getElementById('feeTypeDistributionChart').getContext('2d');
+            
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: feeTypeData.labels,
+                    datasets: [{
+                        data: feeTypeData.data,
+                        backgroundColor: [
+                            'rgba(255, 99, 132, 0.7)',
+                            'rgba(75, 192, 192, 0.7)',
+                            'rgba(255, 205, 86, 0.7)'
+                        ],
+                        borderColor: [
+                            'rgba(255, 99, 132, 1)',
+                            'rgba(75, 192, 192, 1)',
+                            'rgba(255, 205, 86, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.parsed || 0;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = Math.round((value / total) * 100);
+                                    return label + ': ₹' + value.toLocaleString() + ' (' + percentage + '%)';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    });
+</script>
 {% endblock %}

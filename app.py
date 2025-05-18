@@ -35,6 +35,96 @@ db.init_app(app)
 from models import Student, FeeType, FeePayment, Receipt
 
 # Routes
+# Helper functions for dashboard stats
+def get_total_collected():
+    """Get total fees collected"""
+    try:
+        total = db.session.query(db.func.sum(Receipt.total_amount)).scalar() or 0
+        return float(total)
+    except:
+        return 0
+
+def get_total_payments():
+    """Get total number of fee payments"""
+    try:
+        return Receipt.query.count()
+    except:
+        return 0
+
+def get_total_students():
+    """Get total number of students"""
+    try:
+        return Student.query.count()
+    except:
+        return 0
+
+def calculate_target_percent():
+    """Calculate percentage of target achieved"""
+    try:
+        # This is a placeholder - in a real app, you would calculate against a defined target
+        total_collected = get_total_collected()
+        # Example: Assuming target is ₹10,00,000
+        target = 1000000
+        percent = (total_collected / target) * 100
+        return min(round(percent, 1), 100)
+    except:
+        return 0
+
+def get_monthly_collections():
+    """Get collections by month for the current year"""
+    try:
+        from sqlalchemy import extract
+        # Get current year
+        current_year = datetime.now().year
+        
+        # Initialize data for all months
+        monthly_data = [0] * 12
+        
+        # Get the collections data
+        collections = db.session.query(
+            extract('month', Receipt.payment_date).label('month'),
+            db.func.sum(Receipt.total_amount).label('amount')
+        ).filter(
+            extract('year', Receipt.payment_date) == current_year
+        ).group_by(
+            extract('month', Receipt.payment_date)
+        ).all()
+        
+        # Fill the data
+        for month, amount in collections:
+            monthly_data[int(month) - 1] = float(amount)
+        
+        return monthly_data
+    except:
+        return [0] * 12
+
+def get_fee_type_distribution():
+    """Get fee distribution by category"""
+    try:
+        # Get total amount by fee type
+        regular_fees = db.session.query(db.func.sum(FeePayment.amount)).join(FeeType).filter(
+            FeeType.category == "नियमित फी"
+        ).scalar() or 0
+        
+        package_fees = db.session.query(db.func.sum(FeePayment.amount)).join(FeeType).filter(
+            FeeType.category == "पॅकेज फी"
+        ).scalar() or 0
+        
+        other_fees = db.session.query(db.func.sum(FeePayment.amount)).join(FeeType).filter(
+            FeeType.category != "नियमित फी",
+            FeeType.category != "पॅकेज फी"
+        ).scalar() or 0
+        
+        return {
+            'labels': ['नियमित फी', 'पॅकेज फी', 'इतर'],
+            'data': [float(regular_fees), float(package_fees), float(other_fees)]
+        }
+    except:
+        return {
+            'labels': ['नियमित फी', 'पॅकेज फी', 'इतर'],
+            'data': [0, 0, 0]
+        }
+
 @app.route('/')
 def index():
     # Get school information from database or config
@@ -46,15 +136,46 @@ def index():
         'established': app.config.get('SCHOOL_ESTABLISHED', '')
     }
     
+    # Get dashboard stats
+    stats = {
+        'total_collected': get_total_collected(),
+        'total_payments': get_total_payments(),
+        'total_students': get_total_students(),
+        'target_percent': calculate_target_percent()
+    }
+    
     return render_template('index.html', 
                           school_name=school_info['name'],
                           school_logo=school_info['logo'],
                           school_address=school_info['address'],
                           school_contact=school_info['contact'],
-                          school_established=school_info['established'])
+                          school_established=school_info['established'],
+                          stats=stats)
 
-@app.route('/settings')
+# Dashboard API
+@app.route('/api/dashboard/stats')
+def get_dashboard_stats():
+    # Get collection by month
+    monthly_collections = get_monthly_collections()
+    
+    # Get fee type distribution
+    fee_distribution = get_fee_type_distribution()
+    
+    return jsonify({
+        'total_collected': get_total_collected(),
+        'total_payments': get_total_payments(),
+        'total_students': get_total_students(),
+        'target_percent': calculate_target_percent(),
+        'monthly_collections': monthly_collections,
+        'fee_type_distribution': fee_distribution
+    })
+
+@app.route('/settings', methods=['GET', 'POST'])
 def settings():
+    # Check if user is logged in as admin
+    if 'admin_logged_in' not in session:
+        return redirect(url_for('admin_login'))
+        
     fee_types = FeeType.query.all()
     
     # Get school information from config
@@ -73,6 +194,24 @@ def settings():
                         school_address=school_info['address'],
                         school_contact=school_info['contact'],
                         school_established=school_info['established'])
+
+@app.route('/admin/login', methods=['GET', 'POST'])
+def admin_login():
+    # Default admin credentials (in real app, this should be in database/config)
+    ADMIN_USERNAME = 'admin'
+    ADMIN_PASSWORD = 'password123'
+    
+    if request.method == 'POST':
+        username = request.form.get('username')
+        password = request.form.get('password')
+        
+        if username == ADMIN_USERNAME and password == ADMIN_PASSWORD:
+            session['admin_logged_in'] = True
+            return redirect(url_for('settings'))
+        else:
+            flash('अवैध युजरनेम किंवा पासवर्ड.', 'danger')
+    
+    return render_template('admin_login.html')
 
 @app.route('/api/fee_types', methods=['GET'])
 def get_fee_types():
@@ -388,6 +527,178 @@ def update_school_info():
     app.config['SCHOOL_ESTABLISHED'] = updated_settings['established']
     
     return jsonify({'success': True, 'message': 'शाळेची माहिती यशस्वीरित्या अपडेट केली आहे.'})
+
+# PDF report generation
+@app.route('/api/reports/pdf', methods=['GET'])
+def generate_pdf_report():
+    report_type = request.args.get('type', 'collections')
+    start_date = request.args.get('start_date')
+    end_date = request.args.get('end_date')
+    standard = request.args.get('standard')
+    division = request.args.get('division')
+    
+    # Build query parameters
+    params = {}
+    if start_date:
+        params['start_date'] = start_date
+    if end_date:
+        params['end_date'] = end_date
+    if standard:
+        params['standard'] = standard
+    if division:
+        params['division'] = division
+    
+    # Set report title and headers based on type
+    if report_type == 'collections':
+        report_data = get_collections_report_data(params)
+        report_title = 'फी जमा अहवाल'
+        headers = ['पावती क्र.', 'विद्यार्थी नाव', 'इयत्ता', 'तुकडी', 'दिनांक', 'रक्कम (₹)', 'पेमेंट पद्धत']
+        filename = 'fee_collections_report.pdf'
+        
+        # Extract total amount
+        total = sum([item['रक्कम (₹)'] for item in report_data])
+        
+        # Format data for template
+        table_data = [[
+            item['पावती क्र.'],
+            item['विद्यार्थी नाव'],
+            item['इयत्ता'],
+            item['तुकडी'],
+            item['दिनांक'],
+            item['रक्कम (₹)'],
+            item['पेमेंट पद्धत']
+        ] for item in report_data]
+        
+    elif report_type == 'fee_types':
+        report_data = get_fee_types_report_data(params)
+        report_title = 'फी प्रकार अहवाल'
+        headers = ['फी प्रकार', 'श्रेणी', 'एकूण रक्कम (₹)', 'पावत्यांची संख्या']
+        filename = 'fee_types_report.pdf'
+        
+        # Extract total amount
+        total = sum([item['एकूण रक्कम (₹)'] for item in report_data])
+        
+        # Format data for template
+        table_data = [[
+            item['फी प्रकार'],
+            item['श्रेणी'],
+            item['एकूण रक्कम (₹)'],
+            item['पावत्यांची संख्या']
+        ] for item in report_data]
+        
+    elif report_type == 'regular-fee':
+        # Filter fee types by category
+        report_data = get_fee_types_report_data(params)
+        report_data = [item for item in report_data if item['श्रेणी'] == 'नियमित फी']
+        report_title = 'नियमित फी अहवाल'
+        headers = ['फी प्रकार', 'एकूण रक्कम (₹)', 'पावत्यांची संख्या']
+        filename = 'regular_fee_report.pdf'
+        
+        # Extract total amount
+        total = sum([item['एकूण रक्कम (₹)'] for item in report_data])
+        
+        # Format data for template
+        table_data = [[
+            item['फी प्रकार'],
+            item['एकूण रक्कम (₹)'],
+            item['पावत्यांची संख्या']
+        ] for item in report_data]
+        
+    elif report_type == 'package-fee':
+        # Filter fee types by category
+        report_data = get_fee_types_report_data(params)
+        report_data = [item for item in report_data if item['श्रेणी'] == 'पॅकेज फी']
+        report_title = 'पॅकेज फी अहवाल'
+        headers = ['फी प्रकार', 'एकूण रक्कम (₹)', 'पावत्यांची संख्या']
+        filename = 'package_fee_report.pdf'
+        
+        # Extract total amount
+        total = sum([item['एकूण रक्कम (₹)'] for item in report_data])
+        
+        # Format data for template
+        table_data = [[
+            item['फी प्रकार'],
+            item['एकूण रक्कम (₹)'],
+            item['पावत्यांची संख्या']
+        ] for item in report_data]
+        
+    elif report_type == 'class':
+        report_data = get_class_report_data(params)
+        # Define class_info here
+        class_info_text = f"इयत्ता: {standard}" + (f", तुकडी: {division}" if division else "")
+        report_title = f'वर्ग निहाय अहवाल - {class_info_text}'
+        headers = ['पावती क्र.', 'विद्यार्थी नाव', 'रोल नंबर', 'प्रवेश क्रमांक', 'दिनांक', 'रक्कम (₹)', 'पेमेंट पद्धत']
+        filename = f'class_{standard}_{division}_report.pdf'
+        
+        # Extract total amount
+        total = sum([item['रक्कम (₹)'] for item in report_data])
+        
+        # Format data for template
+        table_data = [[
+            item['पावती क्र.'],
+            item['विद्यार्थी नाव'],
+            item['रोल नंबर'],
+            item['प्रवेश क्रमांक'],
+            item['दिनांक'],
+            item['रक्कम (₹)'],
+            item['पेमेंट पद्धत']
+        ] for item in report_data]
+    else:
+        return jsonify({'success': False, 'error': 'अवैध अहवाल प्रकार'}), 400
+    
+    # Date range for report
+    date_range = ""
+    if start_date and end_date:
+        start = datetime.strptime(start_date, '%Y-%m-%d').strftime('%d-%m-%Y')
+        end = datetime.strptime(end_date, '%Y-%m-%d').strftime('%d-%m-%Y')
+        date_range = f"{start} ते {end}"
+    elif start_date:
+        start = datetime.strptime(start_date, '%Y-%m-%d').strftime('%d-%m-%Y')
+        date_range = f"{start} पासून"
+    elif end_date:
+        end = datetime.strptime(end_date, '%Y-%m-%d').strftime('%d-%m-%Y')
+        date_range = f"{end} पर्यंत"
+    
+    # Today's date
+    today_date = datetime.now().strftime('%d-%m-%Y')
+    
+    # Get school information
+    school_name = app.config.get('SCHOOL_NAME', 'संस्कृती संवर्धन मंडळ श्री छत्रपती शिवाजी हायस्कूल जुनियर कॉलेज')
+    school_address = app.config.get('SCHOOL_ADDRESS', '')
+    
+    # School logo path - if present
+    school_logo = None
+    logo_filename = app.config.get('SCHOOL_LOGO')
+    if logo_filename:
+        school_logo = os.path.join(app.config['UPLOAD_FOLDER'], logo_filename)
+        if not os.path.exists(school_logo):
+            school_logo = None
+    
+    # Render HTML template
+    html = render_template(
+        'report_pdf_template.html',
+        title=report_title,
+        report_title=report_title,
+        headers=headers,
+        data=table_data,
+        total=total,
+        today_date=today_date,
+        date_range=date_range,
+        class_info=class_info_text if report_type == 'class' else None,
+        school_name=school_name,
+        school_address=school_address,
+        school_logo=school_logo
+    )
+    
+    # Generate PDF
+    pdf = weasyprint.HTML(string=html).write_pdf()
+    
+    # Create response
+    response = make_response(pdf)
+    response.headers['Content-Type'] = 'application/pdf'
+    response.headers['Content-Disposition'] = f'attachment; filename={filename}'
+    
+    return response
 
 # Excel report generation
 @app.route('/api/reports/export', methods=['GET'])
