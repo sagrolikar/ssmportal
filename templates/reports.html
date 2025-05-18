@@ -76,109 +76,130 @@
                     
                     <!-- Class-wise Report Tab -->
                     <div class="tab-pane fade" id="class-report" role="tabpanel" aria-labelledby="class-report-tab">
-                        <form id="classReportForm" class="mb-4">
-                            <div class="row">
-                                <div class="col-md-4">
-                                    <label for="standardFilter" class="form-label">इयत्ता निवडा</label>
-                                    <select class="form-select" id="standardFilter" name="standard">
-                                        <option value="">-- सर्व इयत्ता --</option>
-                                        <option value="5">5</option>
-                                        <option value="6">6</option>
-                                        <option value="7">7</option>
-                                        <option value="8">8</option>
-                                        <option value="9">9</option>
-                                        <option value="10">10</option>
-                                        <option value="11 Science">11 Science</option>
-                                        <option value="11 Commerce">11 Commerce</option>
-                                        <option value="11 Arts">11 Arts</option>
-                                        <option value="12 Science">12 Science</option>
-                                        <option value="12 Commerce">12 Commerce</option>
-                                        <option value="12 Arts">12 Arts</option>
-                                    </select>
-                                </div>
-                                <div class="col-md-4">
-                                    <label for="divisionFilter" class="form-label">तुकडी निवडा</label>
-                                    <select class="form-select" id="divisionFilter" name="division">
-                                        <option value="">-- सर्व तुकडी --</option>
-                                        <option value="A">A</option>
-                                        <option value="B">B</option>
-                                        <option value="C">C</option>
-                                        <option value="D">D</option>
-                                    </select>
-                                </div>
-                                <div class="col-md-4 d-flex align-items-end">
-                                    <div class="d-grid gap-2 d-md-flex justify-content-md-start w-100">
-                                        <button type="submit" class="btn btn-primary">
-                                            <i class="fas fa-filter"></i> अहवाल दाखवा
-                                        </button>
-                                        <button type="button" class="btn btn-success download-excel-report" data-report-type="class">
-                                            <i class="fas fa-file-excel"></i> एक्सेल
-                                        </button>
-                                        <button type="button" class="btn btn-danger download-pdf-report" data-report-type="class">
-                                            <i class="fas fa-file-pdf"></i> PDF
-                                        </button>
-                                    </div>
-                                </div>
+                        <div class="card mb-4 border-success">
+                            <div class="card-header" style="background-color: #138808; color: white;">
+                                <h5 class="mb-0"><i class="fas fa-school me-2"></i>वर्ग निहाय अहवाल</h5>
                             </div>
-                        </form>
+                            <div class="card-body">
+                                <form id="classReportForm">
+                                    <div class="row">
+                                        <div class="col-md-4">
+                                            <label for="standardFilter" class="form-label">इयत्ता निवडा</label>
+                                            <select class="form-select" id="standardFilter" name="standard">
+                                                <option value="">-- सर्व इयत्ता --</option>
+                                                <option value="5">5</option>
+                                                <option value="6">6</option>
+                                                <option value="7">7</option>
+                                                <option value="8">8</option>
+                                                <option value="9">9</option>
+                                                <option value="10">10</option>
+                                                <option value="11 Science">11 Science</option>
+                                                <option value="11 Commerce">11 Commerce</option>
+                                                <option value="11 Arts">11 Arts</option>
+                                                <option value="12 Science">12 Science</option>
+                                                <option value="12 Commerce">12 Commerce</option>
+                                                <option value="12 Arts">12 Arts</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label for="divisionFilter" class="form-label">तुकडी निवडा</label>
+                                            <select class="form-select" id="divisionFilter" name="division">
+                                                <option value="">-- सर्व तुकडी --</option>
+                                                <option value="A">A</option>
+                                                <option value="B">B</option>
+                                                <option value="C">C</option>
+                                                <option value="D">D</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-4 d-flex align-items-end">
+                                            <div class="d-grid gap-2 d-md-flex justify-content-md-start w-100">
+                                                <button type="submit" class="btn btn-primary">
+                                                    <i class="fas fa-filter"></i> अहवाल दाखवा
+                                                </button>
+                                                <button type="button" class="btn btn-success download-excel-report" data-report-type="class">
+                                                    <i class="fas fa-file-excel"></i> एक्सेल
+                                                </button>
+                                                <button type="button" class="btn btn-danger download-pdf-report" data-report-type="class">
+                                                    <i class="fas fa-file-pdf"></i> PDF
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
                     </div>
                     
                     <!-- नियमित फी अहवाल Tab -->
                     <div class="tab-pane fade" id="regular-fee-report" role="tabpanel" aria-labelledby="regular-fee-report-tab">
-                        <form id="regularFeeReportForm" class="mb-4">
-                            <div class="row">
-                                <div class="col-md-4">
-                                    <label for="regularStartDate" class="form-label">पासून</label>
-                                    <input type="date" class="form-control" id="regularStartDate" name="startDate">
-                                </div>
-                                <div class="col-md-4">
-                                    <label for="regularEndDate" class="form-label">पर्यंत</label>
-                                    <input type="date" class="form-control" id="regularEndDate" name="endDate">
-                                </div>
-                                <div class="col-md-4 d-flex align-items-end">
-                                    <div class="d-grid gap-2 d-md-flex justify-content-md-start w-100">
-                                        <button type="submit" class="btn btn-primary">
-                                            <i class="fas fa-filter"></i> अहवाल दाखवा
-                                        </button>
-                                        <button type="button" class="btn btn-success download-excel-report" data-report-type="regular-fee">
-                                            <i class="fas fa-file-excel"></i> एक्सेल
-                                        </button>
-                                        <button type="button" class="btn btn-danger download-pdf-report" data-report-type="regular-fee">
-                                            <i class="fas fa-file-pdf"></i> PDF
-                                        </button>
-                                    </div>
-                                </div>
+                        <div class="card mb-4 border-warning">
+                            <div class="card-header" style="background-color: #FF9933; color: white;">
+                                <h5 class="mb-0"><i class="fas fa-file-invoice-dollar me-2"></i>नियमित फी अहवाल</h5>
                             </div>
-                        </form>
+                            <div class="card-body">
+                                <form id="regularFeeReportForm">
+                                    <div class="row">
+                                        <div class="col-md-4">
+                                            <label for="regularStartDate" class="form-label">पासून</label>
+                                            <input type="date" class="form-control" id="regularStartDate" name="startDate">
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label for="regularEndDate" class="form-label">पर्यंत</label>
+                                            <input type="date" class="form-control" id="regularEndDate" name="endDate">
+                                        </div>
+                                        <div class="col-md-4 d-flex align-items-end">
+                                            <div class="d-grid gap-2 d-md-flex justify-content-md-start w-100">
+                                                <button type="submit" class="btn btn-primary">
+                                                    <i class="fas fa-filter"></i> अहवाल दाखवा
+                                                </button>
+                                                <button type="button" class="btn btn-success download-excel-report" data-report-type="regular-fee">
+                                                    <i class="fas fa-file-excel"></i> एक्सेल
+                                                </button>
+                                                <button type="button" class="btn btn-danger download-pdf-report" data-report-type="regular-fee">
+                                                    <i class="fas fa-file-pdf"></i> PDF
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
                     </div>
                     
                     <!-- पॅकेज फी अहवाल Tab -->
                     <div class="tab-pane fade" id="package-fee-report" role="tabpanel" aria-labelledby="package-fee-report-tab">
-                        <form id="packageFeeReportForm" class="mb-4">
-                            <div class="row">
-                                <div class="col-md-4">
-                                    <label for="packageStartDate" class="form-label">पासून</label>
-                                    <input type="date" class="form-control" id="packageStartDate" name="startDate">
-                                </div>
-                                <div class="col-md-4">
-                                    <label for="packageEndDate" class="form-label">पर्यंत</label>
-                                    <input type="date" class="form-control" id="packageEndDate" name="endDate">
-                                </div>
-                                <div class="col-md-4 d-flex align-items-end">
-                                    <div class="d-grid gap-2 d-md-flex justify-content-md-start w-100">
-                                        <button type="submit" class="btn btn-primary">
-                                            <i class="fas fa-filter"></i> अहवाल दाखवा
-                                        </button>
-                                        <button type="button" class="btn btn-success download-excel-report" data-report-type="package-fee">
-                                            <i class="fas fa-file-excel"></i> एक्सेल
-                                        </button>
-                                        <button type="button" class="btn btn-danger download-pdf-report" data-report-type="package-fee">
-                                            <i class="fas fa-file-pdf"></i> PDF
-                                        </button>
-                                    </div>
-                                </div>
+                        <div class="card mb-4 border-info">
+                            <div class="card-header" style="background-color: #000080; color: white;">
+                                <h5 class="mb-0"><i class="fas fa-box me-2"></i>पॅकेज फी अहवाल</h5>
                             </div>
-                        </form>
+                            <div class="card-body">
+                                <form id="packageFeeReportForm">
+                                    <div class="row">
+                                        <div class="col-md-4">
+                                            <label for="packageStartDate" class="form-label">पासून</label>
+                                            <input type="date" class="form-control" id="packageStartDate" name="startDate">
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label for="packageEndDate" class="form-label">पर्यंत</label>
+                                            <input type="date" class="form-control" id="packageEndDate" name="endDate">
+                                        </div>
+                                        <div class="col-md-4 d-flex align-items-end">
+                                            <div class="d-grid gap-2 d-md-flex justify-content-md-start w-100">
+                                                <button type="submit" class="btn btn-primary">
+                                                    <i class="fas fa-filter"></i> अहवाल दाखवा
+                                                </button>
+                                                <button type="button" class="btn btn-success download-excel-report" data-report-type="package-fee">
+                                                    <i class="fas fa-file-excel"></i> एक्सेल
+                                                </button>
+                                                <button type="button" class="btn btn-danger download-pdf-report" data-report-type="package-fee">
+                                                    <i class="fas fa-file-pdf"></i> PDF
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
                     </div>
                 </div>
                 
