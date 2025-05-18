@@ -343,6 +343,235 @@ def get_fee_types_report():
     
     return jsonify(report_data)
 
+# School settings update API
+@app.route('/api/school/update', methods=['POST'])
+def update_school_info():
+    from config import save_school_settings, SCHOOL_SETTINGS
+    
+    # Copy current settings
+    updated_settings = SCHOOL_SETTINGS.copy()
+    
+    # Update text fields
+    if 'schoolName' in request.form:
+        updated_settings['name'] = request.form['schoolName']
+    if 'schoolAddress' in request.form:
+        updated_settings['address'] = request.form['schoolAddress']
+    if 'schoolContact' in request.form:
+        updated_settings['contact'] = request.form['schoolContact']
+    if 'schoolEstablished' in request.form:
+        updated_settings['established'] = request.form['schoolEstablished']
+    
+    # Process logo upload if present
+    if 'schoolLogo' in request.files:
+        logo_file = request.files['schoolLogo']
+        if logo_file and logo_file.filename:
+            # Generate unique filename
+            file_ext = os.path.splitext(logo_file.filename)[1].lower()
+            if file_ext in ['.jpg', '.jpeg', '.png', '.gif']:
+                safe_filename = f"school_logo_{uuid.uuid4().hex}{file_ext}"
+                logo_path = os.path.join(app.config['UPLOAD_FOLDER'], safe_filename)
+                
+                # Save the file
+                logo_file.save(logo_path)
+                
+                # Update logo path in settings
+                updated_settings['logo'] = safe_filename
+    
+    # Save updated settings
+    save_school_settings(updated_settings)
+    
+    # Update app config with new settings
+    app.config['SCHOOL_NAME'] = updated_settings['name']
+    app.config['SCHOOL_LOGO'] = updated_settings['logo']
+    app.config['SCHOOL_ADDRESS'] = updated_settings['address']
+    app.config['SCHOOL_CONTACT'] = updated_settings['contact']
+    app.config['SCHOOL_ESTABLISHED'] = updated_settings['established']
+    
+    return jsonify({'success': True, 'message': 'शाळेची माहिती यशस्वीरित्या अपडेट केली आहे.'})
+
+# Excel report generation
+@app.route('/api/reports/export', methods=['GET'])
+def export_report_excel():
+    report_type = request.args.get('type', 'collections')
+    start_date = request.args.get('start_date')
+    end_date = request.args.get('end_date')
+    standard = request.args.get('standard')
+    division = request.args.get('division')
+    
+    # Build query parameters
+    params = {}
+    if start_date:
+        params['start_date'] = start_date
+    if end_date:
+        params['end_date'] = end_date
+    if standard:
+        params['standard'] = standard
+    if division:
+        params['division'] = division
+    
+    # Get report data based on type
+    if report_type == 'collections':
+        report_data = get_collections_report_data(params)
+        filename = 'fee_collections_report.xlsx'
+        sheet_name = 'फी जमा अहवाल'
+    elif report_type == 'fee_types':
+        report_data = get_fee_types_report_data(params)
+        filename = 'fee_types_report.xlsx'
+        sheet_name = 'फी प्रकार अहवाल'
+    elif report_type == 'class':
+        report_data = get_class_report_data(params)
+        filename = f'class_{standard}_{division}_report.xlsx'
+        sheet_name = 'वर्ग निहाय अहवाल'
+    else:
+        return jsonify({'success': False, 'error': 'अवैध अहवाल प्रकार'}), 400
+    
+    # Create Excel file
+    output = io.BytesIO()
+    
+    # Convert report data to DataFrame and export
+    df = pd.DataFrame(report_data)
+    
+    with pd.ExcelWriter(output, engine='openpyxl') as writer:
+        df.to_excel(writer, index=False, sheet_name=sheet_name)
+        
+        # Auto-adjust columns width
+        worksheet = writer.sheets[sheet_name]
+        for i, col in enumerate(df.columns):
+            max_width = max(df[col].astype(str).map(len).max(), len(col)) + 2
+            worksheet.column_dimensions[chr(65 + i)].width = max_width
+    
+    output.seek(0)
+    
+    return send_file(
+        output,
+        as_attachment=True,
+        download_name=filename,
+        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    )
+
+# Helper functions for reports
+def get_collections_report_data(params):
+    query = Receipt.query
+    
+    if 'start_date' in params:
+        start_date = datetime.strptime(params['start_date'], '%Y-%m-%d')
+        query = query.filter(Receipt.payment_date >= start_date)
+    
+    if 'end_date' in params:
+        end_date = datetime.strptime(params['end_date'], '%Y-%m-%d')
+        end_date = datetime.combine(end_date, datetime.max.time())
+        query = query.filter(Receipt.payment_date <= end_date)
+    
+    # Filter by class if provided
+    if 'standard' in params or 'division' in params:
+        # Get students matching the criteria
+        student_query = Student.query
+        if 'standard' in params:
+            student_query = student_query.filter(Student.standard == params['standard'])
+        if 'division' in params:
+            student_query = student_query.filter(Student.division == params['division'])
+        
+        student_ids = [s.id for s in student_query.all()]
+        if student_ids:
+            query = query.filter(Receipt.student_id.in_(student_ids))
+    
+    receipts = query.all()
+    
+    # Prepare data for Excel
+    report_data = []
+    for receipt in receipts:
+        student = Student.query.get(receipt.student_id)
+        report_data.append({
+            'पावती क्र.': receipt.id,
+            'विद्यार्थी नाव': student.name,
+            'इयत्ता': student.standard,
+            'तुकडी': student.division,
+            'रोल नंबर': student.roll_number,
+            'प्रवेश क्रमांक': student.admission_number,
+            'दिनांक': receipt.payment_date.strftime('%d-%m-%Y'),
+            'रक्कम (₹)': receipt.total_amount,
+            'पेमेंट पद्धत': receipt.payment_mode,
+            'संदर्भ क्रमांक': receipt.payment_reference or ''
+        })
+    
+    return report_data
+
+def get_fee_types_report_data(params):
+    # Get all fee payments within the date range
+    query = FeePayment.query.join(Receipt)
+    
+    if 'start_date' in params:
+        start_date = datetime.strptime(params['start_date'], '%Y-%m-%d')
+        query = query.filter(Receipt.payment_date >= start_date)
+    
+    if 'end_date' in params:
+        end_date = datetime.strptime(params['end_date'], '%Y-%m-%d')
+        end_date = datetime.combine(end_date, datetime.max.time())
+        query = query.filter(Receipt.payment_date <= end_date)
+    
+    payments = query.all()
+    
+    # Aggregate by fee type
+    fee_type_totals = {}
+    for payment in payments:
+        fee_type = FeeType.query.get(payment.fee_type_id)
+        if fee_type.id not in fee_type_totals:
+            fee_type_totals[fee_type.id] = {
+                'फी प्रकार': fee_type.name,
+                'श्रेणी': fee_type.category,
+                'एकूण रक्कम (₹)': 0,
+                'पावत्यांची संख्या': 0
+            }
+        
+        fee_type_totals[fee_type.id]['एकूण रक्कम (₹)'] += payment.amount
+        fee_type_totals[fee_type.id]['पावत्यांची संख्या'] += 1
+    
+    return list(fee_type_totals.values())
+
+def get_class_report_data(params):
+    # Build query for students
+    student_query = Student.query
+    
+    if 'standard' in params:
+        student_query = student_query.filter(Student.standard == params['standard'])
+    if 'division' in params:
+        student_query = student_query.filter(Student.division == params['division'])
+    
+    students = student_query.all()
+    student_ids = [s.id for s in students]
+    
+    # Get receipts for these students
+    query = Receipt.query.filter(Receipt.student_id.in_(student_ids))
+    
+    if 'start_date' in params:
+        start_date = datetime.strptime(params['start_date'], '%Y-%m-%d')
+        query = query.filter(Receipt.payment_date >= start_date)
+    
+    if 'end_date' in params:
+        end_date = datetime.strptime(params['end_date'], '%Y-%m-%d')
+        end_date = datetime.combine(end_date, datetime.max.time())
+        query = query.filter(Receipt.payment_date <= end_date)
+    
+    receipts = query.all()
+    
+    # Prepare data for Excel
+    report_data = []
+    for receipt in receipts:
+        student = Student.query.get(receipt.student_id)
+        report_data.append({
+            'पावती क्र.': receipt.id,
+            'विद्यार्थी नाव': student.name,
+            'इयत्ता': student.standard,
+            'तुकडी': student.division,
+            'रोल नंबर': student.roll_number,
+            'प्रवेश क्रमांक': student.admission_number,
+            'दिनांक': receipt.payment_date.strftime('%d-%m-%Y'),
+            'रक्कम (₹)': receipt.total_amount,
+            'पेमेंट पद्धत': receipt.payment_mode
+        })
+    
+    return report_data
+
 # File upload routes
 @app.route('/api/templates/download/regular_fee', methods=['GET'])
 def download_regular_fee_template():
