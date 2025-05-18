@@ -729,6 +729,18 @@ def export_report_excel():
         report_data = get_fee_types_report_data(params)
         filename = 'fee_types_report.xlsx'
         sheet_name = 'फी प्रकार अहवाल'
+    elif report_type == 'regular-fee':
+        # Filter fee types by category
+        report_data = get_fee_types_report_data(params)
+        report_data = [item for item in report_data if item['श्रेणी'] == 'नियमित फी']
+        filename = 'regular_fee_report.xlsx'
+        sheet_name = 'नियमित फी अहवाल'
+    elif report_type == 'package-fee':
+        # Filter fee types by category
+        report_data = get_fee_types_report_data(params)
+        report_data = [item for item in report_data if item['श्रेणी'] == 'पॅकेज फी']
+        filename = 'package_fee_report.xlsx'
+        sheet_name = 'पॅकेज फी अहवाल'
     elif report_type == 'class':
         report_data = get_class_report_data(params)
         filename = f'class_{standard}_{division}_report.xlsx'
@@ -742,11 +754,25 @@ def export_report_excel():
     # Convert report data to DataFrame and export
     df = pd.DataFrame(report_data)
     
+    # Get current date for report title
+    today_date = datetime.now().strftime('%d/%m/%Y')
+    
     with pd.ExcelWriter(output, engine='openpyxl') as writer:
         df.to_excel(writer, index=False, sheet_name=sheet_name)
         
-        # Auto-adjust columns width
+        # Access the workbook and worksheet
+        workbook = writer.book
         worksheet = writer.sheets[sheet_name]
+        
+        # Add a title row at the top if it's a regular or package fee report
+        if report_type in ['regular-fee', 'package-fee']:
+            worksheet.insert_rows(0)
+            title_text = 'नियमित फी दैनिक अहवाल' if report_type == 'regular-fee' else 'पॅकेज फी'
+            title_cell = worksheet.cell(row=1, column=1)
+            title_cell.value = f'{title_text} - {today_date}'
+            worksheet.merge_cells(start_row=1, start_column=1, end_row=1, end_column=len(df.columns))
+        
+        # Auto-adjust columns width
         for i, col in enumerate(df.columns):
             max_width = max(df[col].astype(str).map(len).max(), len(col)) + 2
             worksheet.column_dimensions[chr(65 + i)].width = max_width
