@@ -23,6 +23,30 @@ document.addEventListener('DOMContentLoaded', function() {
             loadFeeTypesReport();
         });
     }
+    
+    // Setup class report form submission
+    const classReportForm = document.getElementById('classReportForm');
+    if (classReportForm) {
+        classReportForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            loadClassReport();
+        });
+    }
+    
+    // Add report tab change events
+    document.querySelectorAll('button[data-bs-toggle="tab"]').forEach(function(tab) {
+        tab.addEventListener('shown.bs.tab', function(e) {
+            if (e.target.id === 'monthly-report-tab') {
+                loadCollectionsReport();
+            } else if (e.target.id === 'class-report-tab') {
+                // Clear report container when switching to class report tab
+                const reportContainer = document.getElementById('reportContainer');
+                if (reportContainer) {
+                    reportContainer.innerHTML = '<div class="alert alert-info">कृपया वर्ग निवडा आणि अहवाल दाखवा बटन क्लिक करा</div>';
+                }
+            }
+        });
+    });
 });
 
 // Function to set default date range to current month
@@ -267,4 +291,128 @@ function formatDateDisplay(dateString) {
     if (parts.length !== 3) return dateString;
     
     return `${parts[2]}-${parts[1]}-${parts[0]}`;
+}
+
+// Function to load class-wise report
+function loadClassReport() {
+    const standardFilter = document.getElementById('standardFilter');
+    const divisionFilter = document.getElementById('divisionFilter');
+    
+    if (!standardFilter || !divisionFilter) return;
+    
+    const standard = standardFilter.value;
+    const division = divisionFilter.value;
+    
+    // Clear any previous reports
+    const reportContainer = document.getElementById('reportContainer');
+    if (reportContainer) {
+        reportContainer.innerHTML = '<div class="loader"></div>';
+    }
+    
+    // Build URL with class parameters
+    let url = '/api/reports/collections';
+    const params = [];
+    
+    if (standard) {
+        params.push(`standard=${encodeURIComponent(standard)}`);
+    }
+    
+    if (division) {
+        params.push(`division=${encodeURIComponent(division)}`);
+    }
+    
+    if (params.length > 0) {
+        url += '?' + params.join('&');
+    }
+    
+    fetch(url)
+        .then(response => response.json())
+        .then(data => {
+            if (reportContainer) {
+                if (data.length === 0) {
+                    reportContainer.innerHTML = '<div class="alert alert-info">या वर्गासाठी कोणतीही फी जमा झालेली नाही.</div>';
+                    return;
+                }
+                
+                // Display class-wise report
+                let totalAmount = 0;
+                let title = 'वर्ग निहाय अहवाल';
+                let subtitle = '';
+                
+                if (standard && division) {
+                    subtitle = `इयत्ता ${standard} तुकडी ${division}`;
+                } else if (standard) {
+                    subtitle = `इयत्ता ${standard} (सर्व तुकडी)`;
+                } else if (division) {
+                    subtitle = `तुकडी ${division} (सर्व इयत्ता)`;
+                } else {
+                    subtitle = 'सर्व इयत्ता आणि तुकडी';
+                }
+                
+                let html = `
+                    <h4>${title}</h4>
+                    <p>${subtitle}</p>
+                    <div class="table-responsive">
+                        <table class="table table-striped table-bordered">
+                            <thead>
+                                <tr>
+                                    <th>पावती क्र.</th>
+                                    <th>विद्यार्थ्याचे नाव</th>
+                                    <th>इयत्ता</th>
+                                    <th>दिनांक</th>
+                                    <th>रक्कम</th>
+                                    <th>पद्धत</th>
+                                    <th>कृती</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                `;
+                
+                data.forEach(item => {
+                    totalAmount += item.total_amount;
+                    
+                    html += `
+                        <tr>
+                            <td>${item.receipt_id}</td>
+                            <td>${item.student_name}</td>
+                            <td>${item.standard} ${item.division}</td>
+                            <td>${item.payment_date}</td>
+                            <td class="text-end">${formatCurrency(item.total_amount)}</td>
+                            <td>${item.payment_mode}</td>
+                            <td>
+                                <a href="/receipt/${item.receipt_id}" target="_blank" class="btn btn-sm btn-primary">
+                                    पावती पहा
+                                </a>
+                            </td>
+                        </tr>
+                    `;
+                });
+                
+                html += `
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <th colspan="4" class="text-end">एकूण रक्कम:</th>
+                                    <th class="text-end">${formatCurrency(totalAmount)}</th>
+                                    <th colspan="2"></th>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                    <div class="mt-3">
+                        <button type="button" class="btn btn-success" onclick="window.print()">
+                            <i class="fas fa-print"></i> प्रिंट करा
+                        </button>
+                    </div>
+                `;
+                
+                reportContainer.innerHTML = html;
+            }
+        })
+        .catch(error => {
+            console.error('Error loading class-wise report:', error);
+            if (reportContainer) {
+                reportContainer.innerHTML = '<div class="alert alert-danger">अहवाल लोड करताना त्रुटी आली!</div>';
+            }
+        });
 }

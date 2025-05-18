@@ -13,6 +13,15 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
     
+    // Handle package fee types form submission
+    const packageFeeSettingsForm = document.getElementById('packageFeeSettingsForm');
+    if (packageFeeSettingsForm) {
+        packageFeeSettingsForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            saveFeeTypes();
+        });
+    }
+    
     // Handle adding new fee type
     const addFeeTypeForm = document.getElementById('addFeeTypeForm');
     if (addFeeTypeForm) {
@@ -20,6 +29,35 @@ document.addEventListener('DOMContentLoaded', function() {
             e.preventDefault();
             addNewFeeType();
         });
+    }
+    
+    // Handle regular fee file upload
+    const regularFeeUploadForm = document.getElementById('regularFeeUploadForm');
+    if (regularFeeUploadForm) {
+        regularFeeUploadForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            uploadFeeFile('regular');
+        });
+    }
+    
+    // Handle package fee file upload
+    const packageFeeUploadForm = document.getElementById('packageFeeUploadForm');
+    if (packageFeeUploadForm) {
+        packageFeeUploadForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            uploadFeeFile('package');
+        });
+    }
+    
+    // Template download links
+    const downloadRegularFeeTemplateBtn = document.getElementById('downloadRegularFeeTemplate');
+    if (downloadRegularFeeTemplateBtn) {
+        downloadRegularFeeTemplateBtn.href = '/api/templates/download/regular_fee';
+    }
+    
+    const downloadPackageFeeTemplateBtn = document.getElementById('downloadPackageFeeTemplate');
+    if (downloadPackageFeeTemplateBtn) {
+        downloadPackageFeeTemplateBtn.href = '/api/templates/download/package_fee';
     }
 });
 

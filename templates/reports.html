@@ -12,29 +12,91 @@
                 <h4 class="mb-0">अहवाल</h4>
             </div>
             <div class="card-body">
-                <!-- Date Filter -->
-                <form id="dateFilterForm" class="mb-4">
-                    <div class="row">
-                        <div class="col-md-4">
-                            <label for="startDate" class="form-label">पासून</label>
-                            <input type="date" class="form-control" id="startDate" name="startDate">
-                        </div>
-                        <div class="col-md-4">
-                            <label for="endDate" class="form-label">पर्यंत</label>
-                            <input type="date" class="form-control" id="endDate" name="endDate">
-                        </div>
-                        <div class="col-md-4 d-flex align-items-end">
-                            <div class="d-grid gap-2 d-md-flex justify-content-md-start w-100">
-                                <button type="submit" class="btn btn-primary">
-                                    <i class="fas fa-filter"></i> फिल्टर करा
-                                </button>
-                                <button type="button" id="feeTypesReportBtn" class="btn btn-info">
-                                    <i class="fas fa-chart-pie"></i> फी प्रकार अहवाल
-                                </button>
+                <!-- Report Tabs -->
+                <ul class="nav nav-tabs mb-4" id="reportTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="monthly-report-tab" data-bs-toggle="tab" data-bs-target="#monthly-report" type="button" role="tab" aria-controls="monthly-report" aria-selected="true">
+                            मासिक अहवाल
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="class-report-tab" data-bs-toggle="tab" data-bs-target="#class-report" type="button" role="tab" aria-controls="class-report" aria-selected="false">
+                            वर्ग निहाय अहवाल
+                        </button>
+                    </li>
+                </ul>
+                
+                <div class="tab-content" id="reportTabsContent">
+                    <!-- Monthly Report Tab -->
+                    <div class="tab-pane fade show active" id="monthly-report" role="tabpanel" aria-labelledby="monthly-report-tab">
+                        <!-- Date Filter -->
+                        <form id="dateFilterForm" class="mb-4">
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <label for="startDate" class="form-label">पासून</label>
+                                    <input type="date" class="form-control" id="startDate" name="startDate">
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="endDate" class="form-label">पर्यंत</label>
+                                    <input type="date" class="form-control" id="endDate" name="endDate">
+                                </div>
+                                <div class="col-md-4 d-flex align-items-end">
+                                    <div class="d-grid gap-2 d-md-flex justify-content-md-start w-100">
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="fas fa-filter"></i> फिल्टर करा
+                                        </button>
+                                        <button type="button" id="feeTypesReportBtn" class="btn btn-info">
+                                            <i class="fas fa-chart-pie"></i> फी प्रकार अहवाल
+                                        </button>
+                                    </div>
+                                </div>
                             </div>
-                        </div>
+                        </form>
                     </div>
-                </form>
+                    
+                    <!-- Class-wise Report Tab -->
+                    <div class="tab-pane fade" id="class-report" role="tabpanel" aria-labelledby="class-report-tab">
+                        <form id="classReportForm" class="mb-4">
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <label for="standardFilter" class="form-label">इयत्ता निवडा</label>
+                                    <select class="form-select" id="standardFilter" name="standard">
+                                        <option value="">-- सर्व इयत्ता --</option>
+                                        <option value="5">5</option>
+                                        <option value="6">6</option>
+                                        <option value="7">7</option>
+                                        <option value="8">8</option>
+                                        <option value="9">9</option>
+                                        <option value="10">10</option>
+                                        <option value="11 Science">11 Science</option>
+                                        <option value="11 Commerce">11 Commerce</option>
+                                        <option value="11 Arts">11 Arts</option>
+                                        <option value="12 Science">12 Science</option>
+                                        <option value="12 Commerce">12 Commerce</option>
+                                        <option value="12 Arts">12 Arts</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="divisionFilter" class="form-label">तुकडी निवडा</label>
+                                    <select class="form-select" id="divisionFilter" name="division">
+                                        <option value="">-- सर्व तुकडी --</option>
+                                        <option value="A">A</option>
+                                        <option value="B">B</option>
+                                        <option value="C">C</option>
+                                        <option value="D">D</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4 d-flex align-items-end">
+                                    <div class="d-grid gap-2 d-md-flex justify-content-md-start w-100">
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="fas fa-filter"></i> अहवाल दाखवा
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
                 
                 <!-- Report Container -->
                 <div id="reportContainer" class="mt-4">

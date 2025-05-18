@@ -194,24 +194,44 @@ function selectStudent(student) {
 
 // Function to load fee types for collection
 function loadFeeTypesForCollection() {
-    fetch('/api/fee_types')
+    // Load regular fees
+    fetch('/api/fee_types?category=नियमित फी')
         .then(response => response.json())
         .then(feeTypes => {
             const regularFeeList = document.getElementById('regularFeeList');
-            const otherFeeList = document.getElementById('otherFeeList');
             
-            if (regularFeeList) regularFeeList.innerHTML = '';
-            if (otherFeeList) otherFeeList.innerHTML = '';
-            
-            feeTypes.forEach(feeType => {
-                const feeItem = createFeeItemForCollection(feeType);
+            if (regularFeeList) {
+                regularFeeList.innerHTML = '';
                 
-                if (feeType.category === 'नियमित फी' && regularFeeList) {
-                    regularFeeList.appendChild(feeItem);
-                } else if (otherFeeList) {
-                    otherFeeList.appendChild(feeItem);
+                if (feeTypes.length === 0) {
+                    regularFeeList.innerHTML = '<div class="alert alert-info">कोणतेही नियमित फी प्रकार उपलब्ध नाहीत</div>';
+                } else {
+                    feeTypes.forEach(feeType => {
+                        const feeItem = createFeeItemForCollection(feeType);
+                        regularFeeList.appendChild(feeItem);
+                    });
                 }
-            });
+            }
+            
+            // Now load package fees
+            return fetch('/api/fee_types?category=पॅकेज फी');
+        })
+        .then(response => response.json())
+        .then(feeTypes => {
+            const packageFeeList = document.getElementById('packageFeeList');
+            
+            if (packageFeeList) {
+                packageFeeList.innerHTML = '';
+                
+                if (feeTypes.length === 0) {
+                    packageFeeList.innerHTML = '<div class="alert alert-info">कोणतेही पॅकेज फी प्रकार उपलब्ध नाहीत</div>';
+                } else {
+                    feeTypes.forEach(feeType => {
+                        const feeItem = createFeeItemForCollection(feeType);
+                        packageFeeList.appendChild(feeItem);
+                    });
+                }
+            }
             
             // Add event listeners for fee amount inputs
             document.querySelectorAll('.fee-amount-input').forEach(input => {

@@ -1,5 +1,7 @@
 import os
-from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, session
+import pandas as pd
+import io
+from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, session, send_file
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import DeclarativeBase
 from werkzeug.middleware.proxy_fix import ProxyFix
@@ -227,8 +229,24 @@ def reports():
 def get_collections_report():
     start_date = request.args.get('start_date')
     end_date = request.args.get('end_date')
+    standard = request.args.get('standard')
+    division = request.args.get('division')
     
+    # Get all students matching the class filter if provided
+    student_query = Student.query
+    if standard:
+        student_query = student_query.filter(Student.standard == standard)
+    if division:
+        student_query = student_query.filter(Student.division == division)
+    
+    students = student_query.all()
+    student_ids = [student.id for student in students]
+    
+    # Filter receipts by date and student IDs
     query = Receipt.query
+    
+    if student_ids:
+        query = query.filter(Receipt.student_id.in_(student_ids))
     
     if start_date:
         start_date = datetime.strptime(start_date, '%Y-%m-%d')
@@ -291,6 +309,149 @@ def get_fee_types_report():
     
     return jsonify(report_data)
 
+# File upload routes
+@app.route('/api/templates/download/regular_fee', methods=['GET'])
+def download_regular_fee_template():
+    # Create a template Excel file for regular fee upload
+    df = pd.DataFrame({
+        'name': ['विद्यार्थ्याचे नाव'],
+        'roll_number': ['अनुक्रमांक'],
+        'standard': ['इयत्ता'],
+        'division': ['तुकडी'],
+        'admission_number': ['प्रवेश क्रमांक']
+    })
+    
+    output = io.BytesIO()
+    with pd.ExcelWriter(output, engine='openpyxl') as writer:
+        df.to_excel(writer, index=False, sheet_name='नियमित फी')
+    
+    output.seek(0)
+    
+    return send_file(
+        output,
+        as_attachment=True,
+        download_name='niyamit_fee_template.xlsx',
+        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    )
+
+@app.route('/api/templates/download/package_fee', methods=['GET'])
+def download_package_fee_template():
+    # Create a template Excel file for package fee upload
+    df = pd.DataFrame({
+        'name': ['विद्यार्थ्याचे नाव'],
+        'roll_number': ['अनुक्रमांक'],
+        'standard': ['इयत्ता'],
+        'division': ['तुकडी'],
+        'admission_number': ['प्रवेश क्रमांक']
+    })
+    
+    output = io.BytesIO()
+    with pd.ExcelWriter(output, engine='openpyxl') as writer:
+        df.to_excel(writer, index=False, sheet_name='पॅकेज फी')
+    
+    output.seek(0)
+    
+    return send_file(
+        output,
+        as_attachment=True,
+        download_name='package_fee_template.xlsx',
+        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    )
+
+@app.route('/api/upload/regular_fee', methods=['POST'])
+def upload_regular_fee():
+    if 'file' not in request.files:
+        return jsonify({'success': False, 'error': 'कोणतीही फाईल आढळली नाही'}), 400
+        
+    file = request.files['file']
+    if file.filename == '':
+        return jsonify({'success': False, 'error': 'कोणतीही फाईल निवडलेली नाही'}), 400
+        
+    if not file.filename.endswith(('.xlsx', '.xls')):
+        return jsonify({'success': False, 'error': 'कृपया फक्त Excel फाईल (.xlsx, .xls) अपलोड करा'}), 400
+    
+    try:
+        # Read the Excel file
+        df = pd.read_excel(file)
+        
+        # Validate required columns
+        required_columns = ['name', 'roll_number', 'standard', 'division', 'admission_number']
+        if not all(col in df.columns for col in required_columns):
+            return jsonify({'success': False, 'error': 'अवैध Excel फाईल स्वरूप. टेम्पलेट डाउनलोड करा आणि त्याचा वापर करा.'}), 400
+        
+        # Process the data (add students to the database)
+        students_added = 0
+        for _, row in df.iterrows():
+            # Check if student already exists with the admission number
+            existing_student = Student.query.filter_by(admission_number=str(row['admission_number'])).first()
+            if not existing_student:
+                new_student = Student(
+                    name=str(row['name']),
+                    roll_number=str(row['roll_number']),
+                    standard=str(row['standard']),
+                    division=str(row['division']),
+                    admission_number=str(row['admission_number'])
+                )
+                db.session.add(new_student)
+                students_added += 1
+        
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': f'{students_added} नवीन विद्यार्थी यशस्वीरित्या आयात केले'
+        })
+    
+    except Exception as e:
+        return jsonify({'success': False, 'error': f'फाईल प्रक्रिया करताना त्रुटी आली: {str(e)}'}), 400
+
+@app.route('/api/upload/package_fee', methods=['POST'])
+def upload_package_fee():
+    if 'file' not in request.files:
+        return jsonify({'success': False, 'error': 'कोणतीही फाईल आढळली नाही'}), 400
+        
+    file = request.files['file']
+    if file.filename == '':
+        return jsonify({'success': False, 'error': 'कोणतीही फाईल निवडलेली नाही'}), 400
+        
+    if not file.filename.endswith(('.xlsx', '.xls')):
+        return jsonify({'success': False, 'error': 'कृपया फक्त Excel फाईल (.xlsx, .xls) अपलोड करा'}), 400
+    
+    try:
+        # Read the Excel file
+        df = pd.read_excel(file)
+        
+        # Validate required columns
+        required_columns = ['name', 'roll_number', 'standard', 'division', 'admission_number']
+        if not all(col in df.columns for col in required_columns):
+            return jsonify({'success': False, 'error': 'अवैध Excel फाईल स्वरूप. टेम्पलेट डाउनलोड करा आणि त्याचा वापर करा.'}), 400
+        
+        # Process the data (add students to the database)
+        students_added = 0
+        for _, row in df.iterrows():
+            # Check if student already exists with the admission number
+            existing_student = Student.query.filter_by(admission_number=str(row['admission_number'])).first()
+            if not existing_student:
+                new_student = Student(
+                    name=str(row['name']),
+                    roll_number=str(row['roll_number']),
+                    standard=str(row['standard']),
+                    division=str(row['division']),
+                    admission_number=str(row['admission_number'])
+                )
+                db.session.add(new_student)
+                students_added += 1
+        
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': f'{students_added} नवीन विद्यार्थी यशस्वीरित्या आयात केले'
+        })
+    
+    except Exception as e:
+        return jsonify({'success': False, 'error': f'फाईल प्रक्रिया करताना त्रुटी आली: {str(e)}'}), 400
+
 # Initialize database with default fee types
 with app.app_context():
     db.create_all()
@@ -303,10 +464,10 @@ with app.app_context():
             FeeType(name="विद्याव्रत", amount=150, category="नियमित फी"),
             FeeType(name="इमारत देखभाल स्वच्छता शुल्क", amount=500, category="नियमित फी"),
             FeeType(name="संगणक प्रशिक्षण शुल्क", amount=400, category="नियमित फी"),
-            FeeType(name="प्रवेश शुल्क", amount=100, category="इतर फी"),
-            FeeType(name="पुनर्प्रवेश शुल्क", amount=50, category="इतर फी"),
-            FeeType(name="गुणपत्रिका शुल्क", amount=40, category="इतर फी"),
-            FeeType(name="स्थलांतर प्रमाणपत्र शुल्क", amount=20, category="इतर फी")
+            FeeType(name="प्रवेश शुल्क", amount=100, category="पॅकेज फी"),
+            FeeType(name="पुनर्प्रवेश शुल्क", amount=50, category="पॅकेज फी"),
+            FeeType(name="गुणपत्रिका शुल्क", amount=40, category="पॅकेज फी"),
+            FeeType(name="स्थलांतर प्रमाणपत्र शुल्क", amount=20, category="पॅकेज फी")
         ]
         
         for fee_type in default_fee_types:
