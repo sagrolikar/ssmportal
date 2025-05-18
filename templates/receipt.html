@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>पावती - #{{ receipt.id }}</title>
+    
+    <!-- Bootstrap CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css">
+    
+    <!-- Google Fonts - Noto Sans Devanagari for Marathi -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Noto Sans Devanagari', Arial, sans-serif;
+            background-color: #f5f5f5;
+        }
+        
+        .receipt-container {
+            border: 1px solid #000;
+            padding: 20px;
+            margin: 20px auto;
+            max-width: 800px;
+            background-color: white;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .receipt-header {
+            text-align: center;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #000;
+            padding-bottom: 10px;
+        }
+        
+        .receipt-title {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin: 10px 0;
+            text-transform: uppercase;
+        }
+        
+        .school-name {
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .receipt-details {
+            margin-bottom: 20px;
+        }
+        
+        .receipt-details-table {
+            width: 100%;
+            margin-bottom: 20px;
+        }
+        
+        .receipt-details-table td {
+            padding: 5px 10px;
+        }
+        
+        .receipt-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+        
+        .receipt-table th, .receipt-table td {
+            border: 1px solid #000;
+            padding: 8px;
+        }
+        
+        .receipt-table th {
+            background-color: #f0f0f0;
+        }
+        
+        .receipt-footer {
+            margin-top: 30px;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .receipt-signature {
+            margin-top: 60px;
+            border-top: 1px solid #000;
+            width: 200px;
+            text-align: center;
+            padding-top: 5px;
+        }
+        
+        @media print {
+            body {
+                background-color: white;
+            }
+            
+            .receipt-container {
+                margin: 0;
+                padding: 15px;
+                border: none;
+                box-shadow: none;
+                max-width: 100%;
+            }
+            
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="receipt-container">
+            <div class="receipt-header">
+                <div class="school-name">{{ school_name }}</div>
+                <div class="receipt-title">फी पावती</div>
+                <div>पावती क्रमांक: {{ receipt.id }}</div>
+                <div>दिनांक: {{ receipt.payment_date.strftime('%d-%m-%Y') }}</div>
+            </div>
+            
+            <div class="receipt-details">
+                <table class="receipt-details-table">
+                    <tr>
+                        <td><strong>विद्यार्थ्याचे नाव:</strong></td>
+                        <td>{{ student.name }}</td>
+                        <td><strong>इयत्ता:</strong></td>
+                        <td>{{ student.standard }} {{ student.division }}</td>
+                    </tr>
+                    <tr>
+                        <td><strong>अनुक्रमांक:</strong></td>
+                        <td>{{ student.roll_number }}</td>
+                        <td><strong>प्रवेश क्रमांक:</strong></td>
+                        <td>{{ student.admission_number }}</td>
+                    </tr>
+                </table>
+            </div>
+            
+            <div>
+                <table class="receipt-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 70%;">फी प्रकार</th>
+                            <th style="width: 30%;">रक्कम (₹)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for fee in fee_details %}
+                        <tr>
+                            <td>{{ fee.name }}</td>
+                            <td class="text-end">{{ fee.amount|round(2) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <th class="text-end">एकूण रक्कम:</th>
+                            <th class="text-end">{{ receipt.total_amount|round(2) }}</th>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            
+            <div>
+                <p><strong>पेमेंट पद्धत:</strong> {{ receipt.payment_mode }}</p>
+                {% if receipt.payment_reference %}
+                <p><strong>संदर्भ क्रमांक:</strong> {{ receipt.payment_reference }}</p>
+                {% endif %}
+            </div>
+            
+            <div class="receipt-footer">
+                <div>
+                    <div class="receipt-signature">
+                        विद्यार्थ्याची स्वाक्षरी
+                    </div>
+                </div>
+                <div>
+                    <div class="receipt-signature">
+                        अधिकृत स्वाक्षरी
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="d-flex justify-content-center mb-4 no-print">
+            <button class="btn btn-primary me-2" onclick="window.print()">
+                प्रिंट करा
+            </button>
+            <button class="btn btn-secondary" onclick="window.close()">
+                बंद करा
+            </button>
+        </div>
+    </div>
+</body>
+</html>

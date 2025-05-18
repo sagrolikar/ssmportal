@@ -1,0 +1,270 @@
+// Reports JavaScript for the Fee Management System
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Set default date ranges to current month
+    setDefaultDateRange();
+    
+    // Load collections report on page load
+    loadCollectionsReport();
+    
+    // Setup date filter form submission
+    const dateFilterForm = document.getElementById('dateFilterForm');
+    if (dateFilterForm) {
+        dateFilterForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            loadCollectionsReport();
+        });
+    }
+    
+    // Setup fee types report button
+    const feeTypesReportBtn = document.getElementById('feeTypesReportBtn');
+    if (feeTypesReportBtn) {
+        feeTypesReportBtn.addEventListener('click', function() {
+            loadFeeTypesReport();
+        });
+    }
+});
+
+// Function to set default date range to current month
+function setDefaultDateRange() {
+    const today = new Date();
+    const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+    const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+    
+    const startDateInput = document.getElementById('startDate');
+    const endDateInput = document.getElementById('endDate');
+    
+    if (startDateInput) {
+        startDateInput.value = formatDateForInput(firstDay);
+    }
+    
+    if (endDateInput) {
+        endDateInput.value = formatDateForInput(lastDay);
+    }
+}
+
+// Function to format date for input field (YYYY-MM-DD)
+function formatDateForInput(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    
+    return `${year}-${month}-${day}`;
+}
+
+// Function to load collections report
+function loadCollectionsReport() {
+    const startDateInput = document.getElementById('startDate');
+    const endDateInput = document.getElementById('endDate');
+    
+    if (!startDateInput || !endDateInput) return;
+    
+    const startDate = startDateInput.value;
+    const endDate = endDateInput.value;
+    
+    // Clear any previous reports
+    const reportContainer = document.getElementById('reportContainer');
+    if (reportContainer) {
+        reportContainer.innerHTML = '<div class="loader"></div>';
+    }
+    
+    // Build URL with date parameters
+    let url = '/api/reports/collections';
+    const params = [];
+    
+    if (startDate) {
+        params.push(`start_date=${encodeURIComponent(startDate)}`);
+    }
+    
+    if (endDate) {
+        params.push(`end_date=${encodeURIComponent(endDate)}`);
+    }
+    
+    if (params.length > 0) {
+        url += '?' + params.join('&');
+    }
+    
+    fetch(url)
+        .then(response => response.json())
+        .then(data => {
+            if (reportContainer) {
+                if (data.length === 0) {
+                    reportContainer.innerHTML = '<div class="alert alert-info">या कालावधीत कोणतीही फी जमा झालेली नाही.</div>';
+                    return;
+                }
+                
+                // Display collections report
+                let totalAmount = 0;
+                let html = `
+                    <h4>फी जमा अहवाल</h4>
+                    <p>कालावधी: ${formatDateDisplay(startDate)} ते ${formatDateDisplay(endDate)}</p>
+                    <div class="table-responsive">
+                        <table class="table table-striped table-bordered">
+                            <thead>
+                                <tr>
+                                    <th>पावती क्र.</th>
+                                    <th>विद्यार्थ्याचे नाव</th>
+                                    <th>इयत्ता</th>
+                                    <th>दिनांक</th>
+                                    <th>रक्कम</th>
+                                    <th>पद्धत</th>
+                                    <th>कृती</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                `;
+                
+                data.forEach(item => {
+                    totalAmount += item.total_amount;
+                    
+                    html += `
+                        <tr>
+                            <td>${item.receipt_id}</td>
+                            <td>${item.student_name}</td>
+                            <td>${item.standard} ${item.division}</td>
+                            <td>${item.payment_date}</td>
+                            <td class="text-end">${formatCurrency(item.total_amount)}</td>
+                            <td>${item.payment_mode}</td>
+                            <td>
+                                <a href="/receipt/${item.receipt_id}" target="_blank" class="btn btn-sm btn-primary">
+                                    पावती पहा
+                                </a>
+                            </td>
+                        </tr>
+                    `;
+                });
+                
+                html += `
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <th colspan="4" class="text-end">एकूण रक्कम:</th>
+                                    <th class="text-end">${formatCurrency(totalAmount)}</th>
+                                    <th colspan="2"></th>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                    <div class="mt-3">
+                        <button type="button" class="btn btn-success" onclick="window.print()">
+                            <i class="fas fa-print"></i> प्रिंट करा
+                        </button>
+                    </div>
+                `;
+                
+                reportContainer.innerHTML = html;
+            }
+        })
+        .catch(error => {
+            console.error('Error loading collections report:', error);
+            if (reportContainer) {
+                reportContainer.innerHTML = '<div class="alert alert-danger">अहवाल लोड करताना त्रुटी आली!</div>';
+            }
+        });
+}
+
+// Function to load fee types report
+function loadFeeTypesReport() {
+    const startDateInput = document.getElementById('startDate');
+    const endDateInput = document.getElementById('endDate');
+    
+    if (!startDateInput || !endDateInput) return;
+    
+    const startDate = startDateInput.value;
+    const endDate = endDateInput.value;
+    
+    // Clear any previous reports
+    const reportContainer = document.getElementById('reportContainer');
+    if (reportContainer) {
+        reportContainer.innerHTML = '<div class="loader"></div>';
+    }
+    
+    // Build URL with date parameters
+    let url = '/api/reports/fee_types';
+    const params = [];
+    
+    if (startDate) {
+        params.push(`start_date=${encodeURIComponent(startDate)}`);
+    }
+    
+    if (endDate) {
+        params.push(`end_date=${encodeURIComponent(endDate)}`);
+    }
+    
+    if (params.length > 0) {
+        url += '?' + params.join('&');
+    }
+    
+    fetch(url)
+        .then(response => response.json())
+        .then(data => {
+            if (reportContainer) {
+                if (data.length === 0) {
+                    reportContainer.innerHTML = '<div class="alert alert-info">या कालावधीत कोणतीही फी जमा झालेली नाही.</div>';
+                    return;
+                }
+                
+                // Display fee types report
+                let totalAmount = 0;
+                let html = `
+                    <h4>फी प्रकार अहवाल</h4>
+                    <p>कालावधी: ${formatDateDisplay(startDate)} ते ${formatDateDisplay(endDate)}</p>
+                    <div class="table-responsive">
+                        <table class="table table-striped table-bordered">
+                            <thead>
+                                <tr>
+                                    <th>फी प्रकार</th>
+                                    <th>एकूण रक्कम</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                `;
+                
+                data.forEach(item => {
+                    totalAmount += item.total;
+                    
+                    html += `
+                        <tr>
+                            <td>${item.name}</td>
+                            <td class="text-end">${formatCurrency(item.total)}</td>
+                        </tr>
+                    `;
+                });
+                
+                html += `
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <th class="text-end">एकूण रक्कम:</th>
+                                    <th class="text-end">${formatCurrency(totalAmount)}</th>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                    <div class="mt-3">
+                        <button type="button" class="btn btn-success" onclick="window.print()">
+                            <i class="fas fa-print"></i> प्रिंट करा
+                        </button>
+                    </div>
+                `;
+                
+                reportContainer.innerHTML = html;
+            }
+        })
+        .catch(error => {
+            console.error('Error loading fee types report:', error);
+            if (reportContainer) {
+                reportContainer.innerHTML = '<div class="alert alert-danger">अहवाल लोड करताना त्रुटी आली!</div>';
+            }
+        });
+}
+
+// Function to format date for display (DD-MM-YYYY)
+function formatDateDisplay(dateString) {
+    if (!dateString) return '';
+    
+    const parts = dateString.split('-');
+    if (parts.length !== 3) return dateString;
+    
+    return `${parts[2]}-${parts[1]}-${parts[0]}`;
+}

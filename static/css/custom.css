@@ -1,0 +1,103 @@
+/* Custom CSS for the Fee Management System */
+
+/* Marathi Font */
+body {
+    font-family: 'Noto Sans Devanagari', Arial, sans-serif;
+}
+
+/* Header styles */
+.school-header {
+    background-color: var(--bs-dark);
+    color: var(--bs-light);
+    padding: 15px 0;
+    margin-bottom: 20px;
+}
+
+.school-name {
+    font-weight: bold;
+    font-size: 1.5rem;
+}
+
+/* Tab styles */
+.nav-tabs .nav-link {
+    font-size: 1.1rem;
+    font-weight: 500;
+}
+
+/* Fee settings table */
+.fee-settings-table thead th {
+    background-color: var(--bs-dark);
+    color: var(--bs-light);
+}
+
+/* Receipt styles */
+.receipt-container {
+    border: 1px solid #ddd;
+    padding: 20px;
+    margin-top: 20px;
+    background-color: #fff;
+    color: #000;
+}
+
+.receipt-header {
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.receipt-title {
+    font-size: 1.5rem;
+    font-weight: bold;
+    margin-bottom: 10px;
+}
+
+.receipt-details {
+    margin-bottom: 20px;
+}
+
+.receipt-table th {
+    background-color: #f0f0f0;
+}
+
+.receipt-footer {
+    margin-top: 30px;
+    text-align: right;
+}
+
+/* Student search */
+.student-search-container {
+    margin-bottom: 20px;
+}
+
+/* Print specific styles */
+@media print {
+    .no-print {
+        display: none !important;
+    }
+    
+    body {
+        background-color: white;
+        color: black;
+    }
+    
+    .receipt-container {
+        border: none;
+        margin: 0;
+        padding: 0;
+    }
+}
+
+/* Loader */
+.loader {
+    border: 5px solid #f3f3f3;
+    border-top: 5px solid #3498db;
+    border-radius: 50%;
+    width: 50px;
+    height: 50px;
+    animation: spin 2s linear infinite;
+    margin: 20px auto;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}

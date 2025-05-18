@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/reports.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">अहवाल</h4>
+            </div>
+            <div class="card-body">
+                <!-- Date Filter -->
+                <form id="dateFilterForm" class="mb-4">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <label for="startDate" class="form-label">पासून</label>
+                            <input type="date" class="form-control" id="startDate" name="startDate">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="endDate" class="form-label">पर्यंत</label>
+                            <input type="date" class="form-control" id="endDate" name="endDate">
+                        </div>
+                        <div class="col-md-4 d-flex align-items-end">
+                            <div class="d-grid gap-2 d-md-flex justify-content-md-start w-100">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-filter"></i> फिल्टर करा
+                                </button>
+                                <button type="button" id="feeTypesReportBtn" class="btn btn-info">
+                                    <i class="fas fa-chart-pie"></i> फी प्रकार अहवाल
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+                
+                <!-- Report Container -->
+                <div id="reportContainer" class="mt-4">
+                    <!-- Report will be loaded here -->
+                    <div class="text-center">
+                        <div class="loader"></div>
+                        <p>अहवाल लोड होत आहे...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

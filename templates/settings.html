@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/settings.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">फी सेटिंग्ज</h4>
+            </div>
+            <div class="card-body">
+                <ul class="nav nav-tabs" id="feeSettingsTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="regular-fee-tab" data-bs-toggle="tab" data-bs-target="#regular-fee" type="button" role="tab" aria-controls="regular-fee" aria-selected="true">
+                            नियमित फी
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="other-fee-tab" data-bs-toggle="tab" data-bs-target="#other-fee" type="button" role="tab" aria-controls="other-fee" aria-selected="false">
+                            इतर फी
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="add-fee-tab" data-bs-toggle="tab" data-bs-target="#add-fee" type="button" role="tab" aria-controls="add-fee" aria-selected="false">
+                            नवीन फी प्रकार जोडा
+                        </button>
+                    </li>
+                </ul>
+                
+                <div class="tab-content mt-4" id="feeSettingsTabsContent">
+                    <!-- Regular Fee Tab -->
+                    <div class="tab-pane fade show active" id="regular-fee" role="tabpanel" aria-labelledby="regular-fee-tab">
+                        <form id="feeSettingsForm">
+                            <div class="table-responsive">
+                                <table class="table table-striped table-bordered fee-settings-table">
+                                    <thead>
+                                        <tr>
+                                            <th>फी प्रकार</th>
+                                            <th style="width: 200px;">रक्कम (₹)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="regularFeeTableBody">
+                                        <!-- Fee types will be loaded here dynamically -->
+                                        <tr>
+                                            <td colspan="2" class="text-center">लोड होत आहे...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            
+                            <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-3">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-save"></i> फी रक्कम सेव करा
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <!-- Other Fee Tab -->
+                    <div class="tab-pane fade" id="other-fee" role="tabpanel" aria-labelledby="other-fee-tab">
+                        <form id="otherFeeSettingsForm">
+                            <div class="table-responsive">
+                                <table class="table table-striped table-bordered fee-settings-table">
+                                    <thead>
+                                        <tr>
+                                            <th>फी प्रकार</th>
+                                            <th style="width: 200px;">रक्कम (₹)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="otherFeeTableBody">
+                                        <!-- Other fee types will be loaded here dynamically -->
+                                        <tr>
+                                            <td colspan="2" class="text-center">लोड होत आहे...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            
+                            <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-3">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-save"></i> फी रक्कम सेव करा
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <!-- Add New Fee Type Tab -->
+                    <div class="tab-pane fade" id="add-fee" role="tabpanel" aria-labelledby="add-fee-tab">
+                        <form id="addFeeTypeForm">
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="newFeeName" class="form-label">फी प्रकाराचे नाव</label>
+                                    <input type="text" class="form-control" id="newFeeName" required>
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="newFeeAmount" class="form-label">रक्कम (₹)</label>
+                                    <input type="number" class="form-control" id="newFeeAmount" min="0" step="1" required>
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="newFeeCategory" class="form-label">श्रेणी</label>
+                                    <select class="form-select" id="newFeeCategory" required>
+                                        <option value="नियमित फी">नियमित फी</option>
+                                        <option value="इतर फी">इतर फी</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                                <button type="submit" class="btn btn-success">
+                                    <i class="fas fa-plus"></i> नवीन फी प्रकार जोडा
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

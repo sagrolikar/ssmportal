@@ -1,0 +1,205 @@
+{% extends 'base.html' %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/fee_collection.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">फी भरणा</h4>
+            </div>
+            <div class="card-body">
+                <!-- Student Search Section -->
+                <div id="studentSearchSection">
+                    <div class="row mb-4">
+                        <div class="col-md-8">
+                            <div class="input-group student-search-container">
+                                <span class="input-group-text">
+                                    <i class="fas fa-search"></i>
+                                </span>
+                                <input type="text" class="form-control" id="studentSearch" placeholder="विद्यार्थ्याचे नाव, अनुक्रमांक किंवा प्रवेश क्रमांक शोधा...">
+                            </div>
+                        </div>
+                        <div class="col-md-4 text-end">
+                            <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addStudentModal">
+                                <i class="fas fa-plus"></i> नवीन विद्यार्थी जोडा
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="table-responsive">
+                        <table class="table table-striped table-bordered">
+                            <thead>
+                                <tr>
+                                    <th>विद्यार्थ्याचे नाव</th>
+                                    <th>अनुक्रमांक</th>
+                                    <th>इयत्ता</th>
+                                    <th>तुकडी</th>
+                                    <th>कृती</th>
+                                </tr>
+                            </thead>
+                            <tbody id="studentsList">
+                                <tr>
+                                    <td colspan="5" class="text-center">विद्यार्थी लोड होत आहेत...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <!-- Fee Collection Section (initially hidden) -->
+                <div id="feeCollectionSection" class="d-none">
+                    <!-- Selected Student Info -->
+                    <div id="selectedStudentInfo"></div>
+                    
+                    <!-- Fee Collection Form -->
+                    <form id="feeCollectionForm">
+                        <input type="hidden" id="selectedStudentId">
+                        <input type="hidden" id="totalAmountInput" value="0">
+                        
+                        <div class="card mb-4">
+                            <div class="card-header bg-primary text-white">
+                                <h5 class="mb-0">फी निवडा</h5>
+                            </div>
+                            <div class="card-body">
+                                <ul class="nav nav-tabs" id="feeCollectionTabs" role="tablist">
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link active" id="regular-fee-collection-tab" data-bs-toggle="tab" data-bs-target="#regular-fee-collection" type="button" role="tab" aria-controls="regular-fee-collection" aria-selected="true">
+                                            नियमित फी
+                                        </button>
+                                    </li>
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link" id="other-fee-collection-tab" data-bs-toggle="tab" data-bs-target="#other-fee-collection" type="button" role="tab" aria-controls="other-fee-collection" aria-selected="false">
+                                            इतर फी
+                                        </button>
+                                    </li>
+                                </ul>
+                                
+                                <div class="tab-content mt-3" id="feeCollectionTabsContent">
+                                    <!-- Regular Fee Tab -->
+                                    <div class="tab-pane fade show active" id="regular-fee-collection" role="tabpanel" aria-labelledby="regular-fee-collection-tab">
+                                        <div id="regularFeeList">
+                                            <!-- Regular fee items will be loaded here dynamically -->
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Other Fee Tab -->
+                                    <div class="tab-pane fade" id="other-fee-collection" role="tabpanel" aria-labelledby="other-fee-collection-tab">
+                                        <div id="otherFeeList">
+                                            <!-- Other fee items will be loaded here dynamically -->
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Payment Details -->
+                        <div class="card mb-4">
+                            <div class="card-header bg-primary text-white">
+                                <h5 class="mb-0">पेमेंट तपशील</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <label for="paymentMode" class="form-label">पेमेंट पद्धत</label>
+                                        <select class="form-select" id="paymentMode" required>
+                                            <option value="रोख">रोख</option>
+                                            <option value="ऑनलाइन">ऑनलाइन</option>
+                                            <option value="चेक">चेक</option>
+                                            <option value="डिमांड ड्राफ्ट">डिमांड ड्राफ्ट</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6 d-none" id="referenceNumberGroup">
+                                        <label for="paymentReference" class="form-label">संदर्भ क्रमांक</label>
+                                        <input type="text" class="form-control" id="paymentReference">
+                                    </div>
+                                </div>
+                                
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <h5>एकूण रक्कम: <span id="totalAmount">₹0.00</span></h5>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Form Buttons -->
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <button type="button" class="btn btn-secondary" onclick="resetFeeCollectionForm()">
+                                <i class="fas fa-arrow-left"></i> मागे जा
+                            </button>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> फी भरा आणि पावती मिळवा
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Student Modal -->
+<div class="modal fade" id="addStudentModal" tabindex="-1" aria-labelledby="addStudentModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="addStudentModalLabel">नवीन विद्यार्थी जोडा</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addStudentForm">
+                    <div class="mb-3">
+                        <label for="studentName" class="form-label">विद्यार्थ्याचे नाव</label>
+                        <input type="text" class="form-control" id="studentName" name="studentName" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="rollNumber" class="form-label">अनुक्रमांक</label>
+                        <input type="text" class="form-control" id="rollNumber" name="rollNumber" required>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col">
+                            <label for="standard" class="form-label">इयत्ता</label>
+                            <select class="form-select" id="standard" name="standard" required>
+                                <option value="">-- निवडा --</option>
+                                <option value="5">5</option>
+                                <option value="6">6</option>
+                                <option value="7">7</option>
+                                <option value="8">8</option>
+                                <option value="9">9</option>
+                                <option value="10">10</option>
+                                <option value="11 Science">11 Science</option>
+                                <option value="11 Commerce">11 Commerce</option>
+                                <option value="11 Arts">11 Arts</option>
+                                <option value="12 Science">12 Science</option>
+                                <option value="12 Commerce">12 Commerce</option>
+                                <option value="12 Arts">12 Arts</option>
+                            </select>
+                        </div>
+                        <div class="col">
+                            <label for="division" class="form-label">तुकडी</label>
+                            <select class="form-select" id="division" name="division" required>
+                                <option value="">-- निवडा --</option>
+                                <option value="A">A</option>
+                                <option value="B">B</option>
+                                <option value="C">C</option>
+                                <option value="D">D</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="admissionNumber" class="form-label">प्रवेश क्रमांक</label>
+                        <input type="text" class="form-control" id="admissionNumber" name="admissionNumber" required>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary" data-bs-dismiss="modal">विद्यार्थी जोडा</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

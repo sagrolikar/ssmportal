@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">शाळा फी व्यवस्थापन प्रणाली</h4>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-4">
+                        <div class="card h-100">
+                            <div class="card-body text-center">
+                                <i class="fas fa-hand-holding-usd fa-4x mb-3 text-primary"></i>
+                                <h5 class="card-title">फी भरणा</h5>
+                                <p class="card-text">विद्यार्थ्यांसाठी फी भरणा करा आणि पावती मिळवा</p>
+                                <a href="{{ url_for('fee_collection') }}" class="btn btn-primary">
+                                    <i class="fas fa-arrow-right"></i> फी भरणा करा
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6 mb-4">
+                        <div class="card h-100">
+                            <div class="card-body text-center">
+                                <i class="fas fa-chart-bar fa-4x mb-3 text-info"></i>
+                                <h5 class="card-title">अहवाल</h5>
+                                <p class="card-text">फी जमा संबंधित विविध अहवाल पहा आणि प्रिंट करा</p>
+                                <a href="{{ url_for('reports') }}" class="btn btn-info">
+                                    <i class="fas fa-arrow-right"></i> अहवाल पहा
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6 mb-4">
+                        <div class="card h-100">
+                            <div class="card-body text-center">
+                                <i class="fas fa-cog fa-4x mb-3 text-secondary"></i>
+                                <h5 class="card-title">सेटिंग्ज</h5>
+                                <p class="card-text">फी प्रकार आणि रक्कम कॉन्फिगर करा</p>
+                                <a href="{{ url_for('settings') }}" class="btn btn-secondary">
+                                    <i class="fas fa-arrow-right"></i> सेटिंग्ज पहा
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6 mb-4">
+                        <div class="card h-100">
+                            <div class="card-body text-center">
+                                <i class="fas fa-user-graduate fa-4x mb-3 text-success"></i>
+                                <h5 class="card-title">विद्यार्थी व्यवस्थापन</h5>
+                                <p class="card-text">नवीन विद्यार्थी जोडा आणि त्यांची माहिती अपडेट करा</p>
+                                <a href="{{ url_for('fee_collection') }}#addStudentModal" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addStudentModal">
+                                    <i class="fas fa-arrow-right"></i> विद्यार्थी जोडा
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Student Modal -->
+<div class="modal fade" id="addStudentModal" tabindex="-1" aria-labelledby="addStudentModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="addStudentModalLabel">नवीन विद्यार्थी जोडा</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addStudentForm">
+                    <div class="mb-3">
+                        <label for="studentName" class="form-label">विद्यार्थ्याचे नाव</label>
+                        <input type="text" class="form-control" id="studentName" name="studentName" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="rollNumber" class="form-label">अनुक्रमांक</label>
+                        <input type="text" class="form-control" id="rollNumber" name="rollNumber" required>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col">
+                            <label for="standard" class="form-label">इयत्ता</label>
+                            <select class="form-select" id="standard" name="standard" required>
+                                <option value="">-- निवडा --</option>
+                                <option value="5">5</option>
+                                <option value="6">6</option>
+                                <option value="7">7</option>
+                                <option value="8">8</option>
+                                <option value="9">9</option>
+                                <option value="10">10</option>
+                                <option value="11 Science">11 Science</option>
+                                <option value="11 Commerce">11 Commerce</option>
+                                <option value="11 Arts">11 Arts</option>
+                                <option value="12 Science">12 Science</option>
+                                <option value="12 Commerce">12 Commerce</option>
+                                <option value="12 Arts">12 Arts</option>
+                            </select>
+                        </div>
+                        <div class="col">
+                            <label for="division" class="form-label">तुकडी</label>
+                            <select class="form-select" id="division" name="division" required>
+                                <option value="">-- निवडा --</option>
+                                <option value="A">A</option>
+                                <option value="B">B</option>
+                                <option value="C">C</option>
+                                <option value="D">D</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="admissionNumber" class="form-label">प्रवेश क्रमांक</label>
+                        <input type="text" class="form-control" id="admissionNumber" name="admissionNumber" required>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary">विद्यार्थी जोडा</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

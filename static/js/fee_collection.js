@@ -1,0 +1,440 @@
+// Fee Collection JavaScript for the Fee Management System
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Load all students for selection
+    loadStudents();
+    
+    // Set up student search functionality
+    const studentSearchInput = document.getElementById('studentSearch');
+    if (studentSearchInput) {
+        studentSearchInput.addEventListener('input', function() {
+            searchStudents(this.value);
+        });
+    }
+    
+    // Set up fee collection form submission
+    const feeCollectionForm = document.getElementById('feeCollectionForm');
+    if (feeCollectionForm) {
+        feeCollectionForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            collectFees();
+        });
+    }
+    
+    // Load fee types for fee collection
+    loadFeeTypesForCollection();
+    
+    // Set up payment mode change event
+    const paymentModeSelect = document.getElementById('paymentMode');
+    if (paymentModeSelect) {
+        paymentModeSelect.addEventListener('change', function() {
+            toggleReferenceNumberField();
+        });
+        // Initialize on page load
+        toggleReferenceNumberField();
+    }
+});
+
+// Function to load all students
+function loadStudents() {
+    const loader = showLoader();
+    
+    fetch('/api/students')
+        .then(response => response.json())
+        .then(students => {
+            const studentsList = document.getElementById('studentsList');
+            if (!studentsList) {
+                hideLoader(loader);
+                return;
+            }
+            
+            studentsList.innerHTML = '';
+            
+            if (students.length === 0) {
+                studentsList.innerHTML = '<tr><td colspan="5" class="text-center">कोणताही विद्यार्थी सापडला नाही</td></tr>';
+                hideLoader(loader);
+                return;
+            }
+            
+            students.forEach(student => {
+                const row = document.createElement('tr');
+                row.dataset.studentId = student.id;
+                row.innerHTML = `
+                    <td>${student.name}</td>
+                    <td>${student.roll_number}</td>
+                    <td>${student.standard}</td>
+                    <td>${student.division}</td>
+                    <td>
+                        <button type="button" class="btn btn-primary btn-sm select-student-btn">
+                            निवडा
+                        </button>
+                    </td>
+                `;
+                
+                studentsList.appendChild(row);
+            });
+            
+            // Add event listeners for select buttons
+            document.querySelectorAll('.select-student-btn').forEach(button => {
+                button.addEventListener('click', function() {
+                    const studentId = this.closest('tr').dataset.studentId;
+                    const student = students.find(s => s.id == studentId);
+                    selectStudent(student);
+                });
+            });
+            
+            hideLoader(loader);
+        })
+        .catch(error => {
+            console.error('Error loading students:', error);
+            hideLoader(loader);
+            showAlert('विद्यार्थी लोड करताना त्रुटी आली!', 'danger');
+        });
+}
+
+// Function to search students
+function searchStudents(query) {
+    if (!query) {
+        loadStudents();
+        return;
+    }
+    
+    const loader = showLoader();
+    
+    fetch(`/api/students/search?query=${encodeURIComponent(query)}`)
+        .then(response => response.json())
+        .then(students => {
+            const studentsList = document.getElementById('studentsList');
+            if (!studentsList) {
+                hideLoader(loader);
+                return;
+            }
+            
+            studentsList.innerHTML = '';
+            
+            if (students.length === 0) {
+                studentsList.innerHTML = '<tr><td colspan="5" class="text-center">कोणताही विद्यार्थी सापडला नाही</td></tr>';
+                hideLoader(loader);
+                return;
+            }
+            
+            students.forEach(student => {
+                const row = document.createElement('tr');
+                row.dataset.studentId = student.id;
+                row.innerHTML = `
+                    <td>${student.name}</td>
+                    <td>${student.roll_number}</td>
+                    <td>${student.standard}</td>
+                    <td>${student.division}</td>
+                    <td>
+                        <button type="button" class="btn btn-primary btn-sm select-student-btn">
+                            निवडा
+                        </button>
+                    </td>
+                `;
+                
+                studentsList.appendChild(row);
+            });
+            
+            // Add event listeners for select buttons
+            document.querySelectorAll('.select-student-btn').forEach(button => {
+                button.addEventListener('click', function() {
+                    const studentId = this.closest('tr').dataset.studentId;
+                    const student = students.find(s => s.id == studentId);
+                    selectStudent(student);
+                });
+            });
+            
+            hideLoader(loader);
+        })
+        .catch(error => {
+            console.error('Error searching students:', error);
+            hideLoader(loader);
+            showAlert('विद्यार्थी शोधताना त्रुटी आली!', 'danger');
+        });
+}
+
+// Function to select a student for fee collection
+function selectStudent(student) {
+    // Store selected student ID in a hidden field
+    const selectedStudentIdInput = document.getElementById('selectedStudentId');
+    if (selectedStudentIdInput) {
+        selectedStudentIdInput.value = student.id;
+    }
+    
+    // Display selected student info
+    const selectedStudentInfo = document.getElementById('selectedStudentInfo');
+    if (selectedStudentInfo) {
+        selectedStudentInfo.innerHTML = `
+            <div class="card mb-3">
+                <div class="card-header bg-primary text-white">
+                    निवडलेला विद्यार्थी
+                </div>
+                <div class="card-body">
+                    <h5 class="card-title">${student.name}</h5>
+                    <p class="card-text">
+                        <strong>इयत्ता:</strong> ${student.standard} ${student.division}<br>
+                        <strong>अनुक्रमांक:</strong> ${student.roll_number}<br>
+                        <strong>प्रवेश क्रमांक:</strong> ${student.admission_number}
+                    </p>
+                </div>
+            </div>
+        `;
+    }
+    
+    // Hide student search and show fee collection form
+    const studentSearchSection = document.getElementById('studentSearchSection');
+    const feeCollectionSection = document.getElementById('feeCollectionSection');
+    
+    if (studentSearchSection && feeCollectionSection) {
+        studentSearchSection.classList.add('d-none');
+        feeCollectionSection.classList.remove('d-none');
+    }
+}
+
+// Function to load fee types for collection
+function loadFeeTypesForCollection() {
+    fetch('/api/fee_types')
+        .then(response => response.json())
+        .then(feeTypes => {
+            const regularFeeList = document.getElementById('regularFeeList');
+            const otherFeeList = document.getElementById('otherFeeList');
+            
+            if (regularFeeList) regularFeeList.innerHTML = '';
+            if (otherFeeList) otherFeeList.innerHTML = '';
+            
+            feeTypes.forEach(feeType => {
+                const feeItem = createFeeItemForCollection(feeType);
+                
+                if (feeType.category === 'नियमित फी' && regularFeeList) {
+                    regularFeeList.appendChild(feeItem);
+                } else if (otherFeeList) {
+                    otherFeeList.appendChild(feeItem);
+                }
+            });
+            
+            // Add event listeners for fee amount inputs
+            document.querySelectorAll('.fee-amount-input').forEach(input => {
+                input.addEventListener('change', updateTotalAmount);
+                input.addEventListener('input', updateTotalAmount);
+            });
+            
+            // Add event listeners for fee checkboxes
+            document.querySelectorAll('.fee-checkbox').forEach(checkbox => {
+                checkbox.addEventListener('change', function() {
+                    const amountInput = this.closest('.fee-item').querySelector('.fee-amount-input');
+                    amountInput.disabled = !this.checked;
+                    
+                    if (!this.checked) {
+                        amountInput.value = 0;
+                    } else {
+                        amountInput.value = amountInput.dataset.defaultAmount;
+                    }
+                    
+                    updateTotalAmount();
+                });
+            });
+        })
+        .catch(error => {
+            console.error('Error loading fee types for collection:', error);
+            showAlert('फी प्रकार लोड करताना त्रुटी आली!', 'danger');
+        });
+}
+
+// Function to create a fee item for collection
+function createFeeItemForCollection(feeType) {
+    const feeItem = document.createElement('div');
+    feeItem.className = 'fee-item mb-3 row';
+    feeItem.dataset.feeId = feeType.id;
+    
+    feeItem.innerHTML = `
+        <div class="col-md-6">
+            <div class="form-check">
+                <input type="checkbox" class="form-check-input fee-checkbox" id="fee_${feeType.id}">
+                <label class="form-check-label" for="fee_${feeType.id}">${feeType.name}</label>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <input type="number" class="form-control fee-amount-input" 
+                   data-fee-id="${feeType.id}"
+                   data-default-amount="${feeType.amount}"
+                   value="0" min="0" step="1" disabled>
+        </div>
+    `;
+    
+    return feeItem;
+}
+
+// Function to update the total amount
+function updateTotalAmount() {
+    let total = 0;
+    
+    document.querySelectorAll('.fee-amount-input').forEach(input => {
+        if (!input.disabled) {
+            total += parseFloat(input.value) || 0;
+        }
+    });
+    
+    const totalAmountDisplay = document.getElementById('totalAmount');
+    if (totalAmountDisplay) {
+        totalAmountDisplay.textContent = formatCurrency(total);
+    }
+    
+    const totalAmountInput = document.getElementById('totalAmountInput');
+    if (totalAmountInput) {
+        totalAmountInput.value = total;
+    }
+}
+
+// Function to toggle reference number field based on payment mode
+function toggleReferenceNumberField() {
+    const paymentModeSelect = document.getElementById('paymentMode');
+    const referenceNumberGroup = document.getElementById('referenceNumberGroup');
+    
+    if (!paymentModeSelect || !referenceNumberGroup) return;
+    
+    const isCash = paymentModeSelect.value === 'रोख';
+    
+    if (isCash) {
+        referenceNumberGroup.classList.add('d-none');
+    } else {
+        referenceNumberGroup.classList.remove('d-none');
+    }
+}
+
+// Function to collect fees
+function collectFees() {
+    const selectedStudentIdInput = document.getElementById('selectedStudentId');
+    const paymentModeSelect = document.getElementById('paymentMode');
+    const paymentReferenceInput = document.getElementById('paymentReference');
+    const totalAmountInput = document.getElementById('totalAmountInput');
+    
+    if (!selectedStudentIdInput || !paymentModeSelect || !totalAmountInput) {
+        showAlert('फॉर्म भरताना त्रुटी आली!', 'danger');
+        return;
+    }
+    
+    const studentId = selectedStudentIdInput.value;
+    const paymentMode = paymentModeSelect.value;
+    const paymentReference = paymentReferenceInput ? paymentReferenceInput.value : '';
+    const totalAmount = parseFloat(totalAmountInput.value) || 0;
+    
+    if (!studentId || totalAmount <= 0) {
+        showAlert('कृपया योग्य विद्यार्थी आणि फी निवडा!', 'danger');
+        return;
+    }
+    
+    // Collect fee details
+    const feeDetails = [];
+    document.querySelectorAll('.fee-checkbox:checked').forEach(checkbox => {
+        const feeItem = checkbox.closest('.fee-item');
+        const feeId = feeItem.dataset.feeId;
+        const amountInput = feeItem.querySelector('.fee-amount-input');
+        const amount = parseFloat(amountInput.value) || 0;
+        
+        if (amount > 0) {
+            feeDetails.push({
+                fee_type_id: feeId,
+                amount: amount
+            });
+        }
+    });
+    
+    if (feeDetails.length === 0) {
+        showAlert('कृपया किमान एक फी प्रकार निवडा!', 'danger');
+        return;
+    }
+    
+    const loader = showLoader();
+    
+    // Send fee collection data to server
+    fetch('/api/collect_fee', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            student_id: studentId,
+            fee_details: feeDetails,
+            payment_mode: paymentMode,
+            payment_reference: paymentReference,
+            total_amount: totalAmount
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        hideLoader(loader);
+        
+        if (data.success) {
+            showAlert('फी यशस्वीरित्या जमा केली गेली!');
+            
+            // Open receipt in new window
+            window.open(`/receipt/${data.receipt_id}`, '_blank');
+            
+            // Reset form and go back to student search
+            resetFeeCollectionForm();
+        }
+    })
+    .catch(error => {
+        console.error('Error collecting fees:', error);
+        hideLoader(loader);
+        showAlert('फी जमा करताना त्रुटी आली!', 'danger');
+    });
+}
+
+// Function to reset fee collection form
+function resetFeeCollectionForm() {
+    // Reset selected student
+    const selectedStudentIdInput = document.getElementById('selectedStudentId');
+    if (selectedStudentIdInput) {
+        selectedStudentIdInput.value = '';
+    }
+    
+    const selectedStudentInfo = document.getElementById('selectedStudentInfo');
+    if (selectedStudentInfo) {
+        selectedStudentInfo.innerHTML = '';
+    }
+    
+    // Reset fee checkboxes and amounts
+    document.querySelectorAll('.fee-checkbox').forEach(checkbox => {
+        checkbox.checked = false;
+    });
+    
+    document.querySelectorAll('.fee-amount-input').forEach(input => {
+        input.value = 0;
+        input.disabled = true;
+    });
+    
+    // Reset payment fields
+    const paymentModeSelect = document.getElementById('paymentMode');
+    if (paymentModeSelect) {
+        paymentModeSelect.value = 'रोख';
+        toggleReferenceNumberField();
+    }
+    
+    const paymentReferenceInput = document.getElementById('paymentReference');
+    if (paymentReferenceInput) {
+        paymentReferenceInput.value = '';
+    }
+    
+    // Reset total
+    updateTotalAmount();
+    
+    // Show student search section again
+    const studentSearchSection = document.getElementById('studentSearchSection');
+    const feeCollectionSection = document.getElementById('feeCollectionSection');
+    
+    if (studentSearchSection && feeCollectionSection) {
+        studentSearchSection.classList.remove('d-none');
+        feeCollectionSection.classList.add('d-none');
+    }
+    
+    // Clear student search input
+    const studentSearchInput = document.getElementById('studentSearch');
+    if (studentSearchInput) {
+        studentSearchInput.value = '';
+    }
+    
+    // Reload students list
+    loadStudents();
+}
