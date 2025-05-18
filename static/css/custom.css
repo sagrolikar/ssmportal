@@ -103,11 +103,25 @@ body {
     border-radius: 4px;
     border: 1px solid #ced4da;
     background-color: #fff;
+    color: #333;
 }
 
 .form-control:focus, .form-select:focus {
     border-color: #138808;
     box-shadow: 0 0 0 0.25rem rgba(19, 136, 8, 0.25);
+    color: #333;
+}
+
+/* Ensure text color in all inputs and sections */
+input, select, textarea, option, .table td, .table th, p, label, h1, h2, h3, h4, h5, h6, 
+.card-body, .card-text, .card-title, .modal-body, .modal-title, .dropdown-item, 
+.list-group-item, .nav-link, .form-text, .form-check-label {
+    color: #333 !important;
+}
+
+#totalAmount, .fee-amount, .amount-display {
+    color: #000080 !important;
+    font-weight: 600;
 }
 
 /* Button Styles */
@@ -169,11 +183,32 @@ body {
 
 .table th {
     background-color: #000080;
-    color: white;
+    color: white !important;
     font-weight: 600;
     text-transform: uppercase;
     font-size: 14px;
     padding: 12px 15px;
+}
+
+.table td {
+    color: #333 !important;
+    font-weight: 400;
+    padding: 10px 15px;
+}
+
+/* Make sure input values are visible with good contrast */
+input, select, textarea {
+    color: #333 !important;
+    background-color: #fff !important;
+}
+
+/* Fix for fee display amounts */
+.fee-item input[type="number"], 
+.fee-item .amount-display,
+#totalAmount {
+    color: #000080 !important;
+    font-weight: 600;
+    background-color: #fff !important;
 }
 
 /* Dashboard Styles */
