@@ -888,47 +888,56 @@ def export_report_excel():
             total_amount_cell.value = f'₹{total_amount:,.2f}'
             total_amount_cell.alignment = openpyxl.styles.Alignment(horizontal='right')
             
-            # Set column widths based on content
+            # Set column widths optimized for A4 landscape format
             column_widths = {}
             if report_type == 'regular-fee':
+                # A4 landscape dimensions are 297mm x 210mm
+                # Adjust column widths to fit on a single page
                 column_widths = {
-                    'A': 6,   # अ.क्र.
-                    'B': 10,  # पावती क्र.
-                    'C': 25,  # विद्यार्थाचे नाव
-                    'D': 6,   # वर्ग
-                    'E': 12,  # दिनांक
-                    'F': 18,  # शैक्षणिक शुल्क व गुणवत्ता विकास प्रकल्प
-                    'G': 12,  # विद्याव्रत
-                    'H': 18,  # इमारत देखभाल व स्वच्छता शुल्क
-                    'I': 18,  # संगणक पाचवी ते आठवी
-                    'J': 18,  # सेमी इंग्रजी माध्यम पाचवी ते आठवी
-                    'K': 18,  # सेमी इंग्रजी माध्यम नववी ते दहावी
-                    'L': 18,  # सरदार व अनुसया वस्तीगृह प्रवेश फी नवीन विद्यार्थी
-                    'M': 12,  # सरदार वस्तीगृह
-                    'N': 15,  # शैक्षणिक साहित्य शुल्क
-                    'O': 15,  # अनुसया मुलींचे वस्तीगृह
-                    'P': 8,   # एकूण
+                    'A': 4,   # अ.क्र.
+                    'B': 8,   # पावती क्र.
+                    'C': 15,  # विद्यार्थाचे नाव
+                    'D': 4,   # वर्ग
+                    'E': 8,   # दिनांक
+                    'F': 12,  # शैक्षणिक शुल्क व गुणवत्ता विकास प्रकल्प
+                    'G': 10,  # विद्याव्रत
+                    'H': 12,  # इमारत देखभाल व स्वच्छता शुल्क
+                    'I': 10,  # संगणक पाचवी ते आठवी
+                    'J': 12,  # सेमी इंग्रजी माध्यम पाचवी ते आठवी
+                    'K': 12,  # सेमी इंग्रजी माध्यम नववी ते दहावी
+                    'L': 12,  # सरदार व अनुसया वस्तीगृह प्रवेश फी नवीन विद्यार्थी
+                    'M': 10,  # सरदार वस्तीगृह
+                    'N': 10,  # शैक्षणिक साहित्य शुल्क
+                    'O': 12,  # अनुसया मुलींचे वस्तीगृह
+                    'P': 6,   # एकूण
                 }
             else:  # package-fee
                 column_widths = {
-                    'A': 6,   # अ.क्र.
-                    'B': 10,  # पावती क्र.
-                    'C': 25,  # विद्यार्थाचे नाव
-                    'D': 6,   # वर्ग
-                    'E': 12,  # दिनांक
-                    'F': 15,  # स्पोकन इंग्लिश
-                    'G': 15,  # संगणक कोर्सेस
-                    'H': 15,  # अटल कोर्सेस
-                    'I': 15,  # तंत्र 6 वी 7 वी V1
+                    'A': 4,   # अ.क्र.
+                    'B': 8,   # पावती क्र.
+                    'C': 15,  # विद्यार्थाचे नाव
+                    'D': 4,   # वर्ग
+                    'E': 8,   # दिनांक
+                    'F': 10,  # स्पोकन इंग्लिश
+                    'G': 10,  # संगणक कोर्सेस
+                    'H': 10,  # अटल कोर्सेस
+                    'I': 10,  # तंत्र 6 वी 7 वी V1
                     'J': 15,  # तंत्र 8 वी ते 10 वी V1, V3
-                    'K': 12,  # चित्रकला शिल्प
-                    'L': 15,  # संगीत गायन वादन नृत्य
-                    'M': 25,  # एकलव्य क्रीडा प्रबोधिनी, जलतरणी का अश्वारोहण
-                    'N': 10,  # एकूण
+                    'K': 10,  # चित्रकला शिल्प
+                    'L': 12,  # संगीत गायन वादन नृत्य
+                    'M': 18,  # एकलव्य क्रीडा प्रबोधिनी, जलतरणी का अश्वारोहण
+                    'N': 6,   # एकूण
                 }
             
             for col_letter, width in column_widths.items():
                 worksheet.column_dimensions[col_letter].width = width
+                
+            # Set up page for A4 landscape format
+            worksheet.page_setup.orientation = openpyxl.worksheet.worksheet.Worksheet.ORIENTATION_LANDSCAPE
+            worksheet.page_setup.paperSize = openpyxl.worksheet.worksheet.Worksheet.PAPERSIZE_A4
+            worksheet.page_setup.fitToPage = True
+            worksheet.page_setup.fitToHeight = 1
+            worksheet.page_setup.fitToWidth = 1
             
             # Adjust row heights
             worksheet.row_dimensions[2].height = 40  # Make header row taller for wrapping text
@@ -1303,26 +1312,33 @@ def download_package_fee_template():
                         bottom=openpyxl.styles.Side(style='thin')
                     )
     
-    # Set column widths exactly matching the image
+    # Set column widths optimized for A4 landscape format
     column_widths = {
-        'A': 6,   # अ.क्र.
-        'B': 10,  # पावती क्र.
-        'C': 25,  # विद्यार्थाचे नाव
-        'D': 6,   # वर्ग
-        'E': 12,  # दिनांक
-        'F': 15,  # स्पोकन इंग्लिश
-        'G': 15,  # संगणक कोर्सेस
-        'H': 15,  # अटल कोर्सेस
-        'I': 15,  # तंत्र 6 वी 7 वी V1
-        'J': 20,  # तंत्र 8 वी ते 10 वी V1, V3
-        'K': 12,  # चित्रकला शिल्प
-        'L': 15,  # संगीत गायन वादन नृत्य
-        'M': 25,  # एकलव्य क्रीडा प्रबोधिनी, जलतरणी का अश्वारोहण
-        'N': 10,  # एकूण
+        'A': 4,   # अ.क्र.
+        'B': 8,   # पावती क्र.
+        'C': 15,  # विद्यार्थाचे नाव
+        'D': 4,   # वर्ग
+        'E': 8,   # दिनांक
+        'F': 10,  # स्पोकन इंग्लिश
+        'G': 10,  # संगणक कोर्सेस
+        'H': 10,  # अटल कोर्सेस
+        'I': 10,  # तंत्र 6 वी 7 वी V1
+        'J': 12,  # तंत्र 8 वी ते 10 वी V1, V3
+        'K': 10,  # चित्रकला शिल्प
+        'L': 12,  # संगीत गायन वादन नृत्य
+        'M': 18,  # एकलव्य क्रीडा प्रबोधिनी, जलतरणी का अश्वारोहण
+        'N': 6,   # एकूण
     }
     
     for col_letter, width in column_widths.items():
         worksheet.column_dimensions[col_letter].width = width
+    
+    # Set up page for A4 landscape format
+    worksheet.page_setup.orientation = openpyxl.worksheet.worksheet.Worksheet.ORIENTATION_LANDSCAPE
+    worksheet.page_setup.paperSize = openpyxl.worksheet.worksheet.Worksheet.PAPERSIZE_A4
+    worksheet.page_setup.fitToPage = True
+    worksheet.page_setup.fitToHeight = 1
+    worksheet.page_setup.fitToWidth = 1
     
     # Adjust row heights
     worksheet.row_dimensions[2].height = 40  # Make header row taller for wrapping text
