@@ -33,6 +33,40 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
     
+    // Setup regular fee report form submission
+    const regularFeeReportForm = document.getElementById('regularFeeReportForm');
+    if (regularFeeReportForm) {
+        regularFeeReportForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            loadRegularFeeReport();
+        });
+    }
+    
+    // Setup package fee report form submission
+    const packageFeeReportForm = document.getElementById('packageFeeReportForm');
+    if (packageFeeReportForm) {
+        packageFeeReportForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            loadPackageFeeReport();
+        });
+    }
+    
+    // Setup PDF report download buttons
+    document.querySelectorAll('.download-pdf-report').forEach(function(button) {
+        button.addEventListener('click', function() {
+            const reportType = this.dataset.reportType;
+            downloadPdfReport(reportType);
+        });
+    });
+    
+    // Setup Excel report download buttons
+    document.querySelectorAll('.download-excel-report').forEach(function(button) {
+        button.addEventListener('click', function() {
+            const reportType = this.dataset.reportType;
+            downloadExcelReport(reportType);
+        });
+    });
+    
     // Add report tab change events
     document.querySelectorAll('button[data-bs-toggle="tab"]').forEach(function(tab) {
         tab.addEventListener('shown.bs.tab', function(e) {
@@ -411,6 +445,340 @@ function loadClassReport() {
         })
         .catch(error => {
             console.error('Error loading class-wise report:', error);
+            if (reportContainer) {
+                reportContainer.innerHTML = '<div class="alert alert-danger">अहवाल लोड करताना त्रुटी आली!</div>';
+            }
+        });
+}
+
+// Function to download PDF report
+function downloadPdfReport(reportType) {
+    let url = '/api/reports/pdf?type=' + reportType;
+    
+    // Add parameters based on the report type
+    if (reportType === 'collections') {
+        const startDate = document.getElementById('startDate').value;
+        const endDate = document.getElementById('endDate').value;
+        
+        if (startDate) {
+            url += '&start_date=' + encodeURIComponent(startDate);
+        }
+        
+        if (endDate) {
+            url += '&end_date=' + encodeURIComponent(endDate);
+        }
+    } else if (reportType === 'class') {
+        const standard = document.getElementById('standardFilter').value;
+        const division = document.getElementById('divisionFilter').value;
+        
+        if (standard) {
+            url += '&standard=' + encodeURIComponent(standard);
+        }
+        
+        if (division) {
+            url += '&division=' + encodeURIComponent(division);
+        }
+    } else if (reportType === 'regular-fee') {
+        const startDate = document.getElementById('regularStartDate').value;
+        const endDate = document.getElementById('regularEndDate').value;
+        
+        if (startDate) {
+            url += '&start_date=' + encodeURIComponent(startDate);
+        }
+        
+        if (endDate) {
+            url += '&end_date=' + encodeURIComponent(endDate);
+        }
+    } else if (reportType === 'package-fee') {
+        const startDate = document.getElementById('packageStartDate').value;
+        const endDate = document.getElementById('packageEndDate').value;
+        
+        if (startDate) {
+            url += '&start_date=' + encodeURIComponent(startDate);
+        }
+        
+        if (endDate) {
+            url += '&end_date=' + encodeURIComponent(endDate);
+        }
+    }
+    
+    // Open the URL in a new tab (or download directly)
+    window.open(url, '_blank');
+}
+
+// Function to download Excel report
+function downloadExcelReport(reportType) {
+    let url = '/api/reports/export?type=' + reportType;
+    
+    // Add parameters based on the report type
+    if (reportType === 'collections') {
+        const startDate = document.getElementById('startDate').value;
+        const endDate = document.getElementById('endDate').value;
+        
+        if (startDate) {
+            url += '&start_date=' + encodeURIComponent(startDate);
+        }
+        
+        if (endDate) {
+            url += '&end_date=' + encodeURIComponent(endDate);
+        }
+    } else if (reportType === 'class') {
+        const standard = document.getElementById('standardFilter').value;
+        const division = document.getElementById('divisionFilter').value;
+        
+        if (standard) {
+            url += '&standard=' + encodeURIComponent(standard);
+        }
+        
+        if (division) {
+            url += '&division=' + encodeURIComponent(division);
+        }
+    } else if (reportType === 'regular-fee') {
+        const startDate = document.getElementById('regularStartDate').value;
+        const endDate = document.getElementById('regularEndDate').value;
+        
+        if (startDate) {
+            url += '&start_date=' + encodeURIComponent(startDate);
+        }
+        
+        if (endDate) {
+            url += '&end_date=' + encodeURIComponent(endDate);
+        }
+    } else if (reportType === 'package-fee') {
+        const startDate = document.getElementById('packageStartDate').value;
+        const endDate = document.getElementById('packageEndDate').value;
+        
+        if (startDate) {
+            url += '&start_date=' + encodeURIComponent(startDate);
+        }
+        
+        if (endDate) {
+            url += '&end_date=' + encodeURIComponent(endDate);
+        }
+    }
+    
+    // Open the URL in a new tab (or download directly)
+    window.open(url, '_blank');
+}
+
+// Function to load regular fee report
+function loadRegularFeeReport() {
+    const startDateInput = document.getElementById('regularStartDate');
+    const endDateInput = document.getElementById('regularEndDate');
+    
+    if (!startDateInput || !endDateInput) return;
+    
+    const startDate = startDateInput.value;
+    const endDate = endDateInput.value;
+    
+    // Clear any previous reports
+    const reportContainer = document.getElementById('reportContainer');
+    if (reportContainer) {
+        reportContainer.innerHTML = '<div class="loader"></div>';
+    }
+    
+    // Build URL with date parameters
+    let url = '/api/reports/fee_types';
+    const params = [];
+    
+    if (startDate) {
+        params.push(`start_date=${encodeURIComponent(startDate)}`);
+    }
+    
+    if (endDate) {
+        params.push(`end_date=${encodeURIComponent(endDate)}`);
+    }
+    
+    params.push(`category=नियमित फी`);
+    
+    if (params.length > 0) {
+        url += '?' + params.join('&');
+    }
+    
+    fetch(url)
+        .then(response => response.json())
+        .then(data => {
+            if (reportContainer) {
+                if (data.length === 0) {
+                    reportContainer.innerHTML = '<div class="alert alert-info">या कालावधीत कोणतीही नियमित फी जमा झालेली नाही.</div>';
+                    return;
+                }
+                
+                // Display regular fee types report
+                let totalAmount = 0;
+                let html = `
+                    <h4>नियमित फी अहवाल</h4>
+                    <p>कालावधी: ${formatDateDisplay(startDate)} ते ${formatDateDisplay(endDate)}</p>
+                    <div class="table-responsive">
+                        <table class="table table-striped table-bordered">
+                            <thead>
+                                <tr>
+                                    <th>फी प्रकार</th>
+                                    <th>एकूण रक्कम</th>
+                                    <th>पावत्यांची संख्या</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                `;
+                
+                data.forEach(item => {
+                    totalAmount += item.total;
+                    
+                    html += `
+                        <tr>
+                            <td>${item.name}</td>
+                            <td class="text-end">${formatCurrency(item.total)}</td>
+                            <td class="text-center">${item.count}</td>
+                        </tr>
+                    `;
+                });
+                
+                html += `
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <th class="text-end">एकूण रक्कम:</th>
+                                    <th class="text-end">${formatCurrency(totalAmount)}</th>
+                                    <th></th>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                    <div class="mt-3">
+                        <button type="button" class="btn btn-success" onclick="window.print()">
+                            <i class="fas fa-print"></i> प्रिंट करा
+                        </button>
+                        <button type="button" class="btn btn-danger download-pdf-report" data-report-type="regular-fee">
+                            <i class="fas fa-file-pdf"></i> PDF डाउनलोड करा
+                        </button>
+                    </div>
+                `;
+                
+                reportContainer.innerHTML = html;
+                
+                // Reattach event listener to the newly added button
+                document.querySelectorAll('.download-pdf-report').forEach(function(button) {
+                    button.addEventListener('click', function() {
+                        const reportType = this.dataset.reportType;
+                        downloadPdfReport(reportType);
+                    });
+                });
+            }
+        })
+        .catch(error => {
+            console.error('Error loading regular fee report:', error);
+            if (reportContainer) {
+                reportContainer.innerHTML = '<div class="alert alert-danger">अहवाल लोड करताना त्रुटी आली!</div>';
+            }
+        });
+}
+
+// Function to load package fee report
+function loadPackageFeeReport() {
+    const startDateInput = document.getElementById('packageStartDate');
+    const endDateInput = document.getElementById('packageEndDate');
+    
+    if (!startDateInput || !endDateInput) return;
+    
+    const startDate = startDateInput.value;
+    const endDate = endDateInput.value;
+    
+    // Clear any previous reports
+    const reportContainer = document.getElementById('reportContainer');
+    if (reportContainer) {
+        reportContainer.innerHTML = '<div class="loader"></div>';
+    }
+    
+    // Build URL with date parameters
+    let url = '/api/reports/fee_types';
+    const params = [];
+    
+    if (startDate) {
+        params.push(`start_date=${encodeURIComponent(startDate)}`);
+    }
+    
+    if (endDate) {
+        params.push(`end_date=${encodeURIComponent(endDate)}`);
+    }
+    
+    params.push(`category=पॅकेज फी`);
+    
+    if (params.length > 0) {
+        url += '?' + params.join('&');
+    }
+    
+    fetch(url)
+        .then(response => response.json())
+        .then(data => {
+            if (reportContainer) {
+                if (data.length === 0) {
+                    reportContainer.innerHTML = '<div class="alert alert-info">या कालावधीत कोणतीही पॅकेज फी जमा झालेली नाही.</div>';
+                    return;
+                }
+                
+                // Display package fee types report
+                let totalAmount = 0;
+                let html = `
+                    <h4>पॅकेज फी अहवाल</h4>
+                    <p>कालावधी: ${formatDateDisplay(startDate)} ते ${formatDateDisplay(endDate)}</p>
+                    <div class="table-responsive">
+                        <table class="table table-striped table-bordered">
+                            <thead>
+                                <tr>
+                                    <th>फी प्रकार</th>
+                                    <th>एकूण रक्कम</th>
+                                    <th>पावत्यांची संख्या</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                `;
+                
+                data.forEach(item => {
+                    totalAmount += item.total;
+                    
+                    html += `
+                        <tr>
+                            <td>${item.name}</td>
+                            <td class="text-end">${formatCurrency(item.total)}</td>
+                            <td class="text-center">${item.count}</td>
+                        </tr>
+                    `;
+                });
+                
+                html += `
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <th class="text-end">एकूण रक्कम:</th>
+                                    <th class="text-end">${formatCurrency(totalAmount)}</th>
+                                    <th></th>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                    <div class="mt-3">
+                        <button type="button" class="btn btn-success" onclick="window.print()">
+                            <i class="fas fa-print"></i> प्रिंट करा
+                        </button>
+                        <button type="button" class="btn btn-danger download-pdf-report" data-report-type="package-fee">
+                            <i class="fas fa-file-pdf"></i> PDF डाउनलोड करा
+                        </button>
+                    </div>
+                `;
+                
+                reportContainer.innerHTML = html;
+                
+                // Reattach event listener to the newly added button
+                document.querySelectorAll('.download-pdf-report').forEach(function(button) {
+                    button.addEventListener('click', function() {
+                        const reportType = this.dataset.reportType;
+                        downloadPdfReport(reportType);
+                    });
+                });
+            }
+        })
+        .catch(error => {
+            console.error('Error loading package fee report:', error);
             if (reportContainer) {
                 reportContainer.innerHTML = '<div class="alert alert-danger">अहवाल लोड करताना त्रुटी आली!</div>';
             }
