@@ -104,6 +104,70 @@
                                         <button type="submit" class="btn btn-primary">
                                             <i class="fas fa-filter"></i> अहवाल दाखवा
                                         </button>
+                                        <button type="button" class="btn btn-success download-excel-report" data-report-type="class">
+                                            <i class="fas fa-file-excel"></i> एक्सेल
+                                        </button>
+                                        <button type="button" class="btn btn-danger download-pdf-report" data-report-type="class">
+                                            <i class="fas fa-file-pdf"></i> PDF
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <!-- नियमित फी अहवाल Tab -->
+                    <div class="tab-pane fade" id="regular-fee-report" role="tabpanel" aria-labelledby="regular-fee-report-tab">
+                        <form id="regularFeeReportForm" class="mb-4">
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <label for="regularStartDate" class="form-label">पासून</label>
+                                    <input type="date" class="form-control" id="regularStartDate" name="startDate">
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="regularEndDate" class="form-label">पर्यंत</label>
+                                    <input type="date" class="form-control" id="regularEndDate" name="endDate">
+                                </div>
+                                <div class="col-md-4 d-flex align-items-end">
+                                    <div class="d-grid gap-2 d-md-flex justify-content-md-start w-100">
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="fas fa-filter"></i> अहवाल दाखवा
+                                        </button>
+                                        <button type="button" class="btn btn-success download-excel-report" data-report-type="regular-fee">
+                                            <i class="fas fa-file-excel"></i> एक्सेल
+                                        </button>
+                                        <button type="button" class="btn btn-danger download-pdf-report" data-report-type="regular-fee">
+                                            <i class="fas fa-file-pdf"></i> PDF
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <!-- पॅकेज फी अहवाल Tab -->
+                    <div class="tab-pane fade" id="package-fee-report" role="tabpanel" aria-labelledby="package-fee-report-tab">
+                        <form id="packageFeeReportForm" class="mb-4">
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <label for="packageStartDate" class="form-label">पासून</label>
+                                    <input type="date" class="form-control" id="packageStartDate" name="startDate">
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="packageEndDate" class="form-label">पर्यंत</label>
+                                    <input type="date" class="form-control" id="packageEndDate" name="endDate">
+                                </div>
+                                <div class="col-md-4 d-flex align-items-end">
+                                    <div class="d-grid gap-2 d-md-flex justify-content-md-start w-100">
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="fas fa-filter"></i> अहवाल दाखवा
+                                        </button>
+                                        <button type="button" class="btn btn-success download-excel-report" data-report-type="package-fee">
+                                            <i class="fas fa-file-excel"></i> एक्सेल
+                                        </button>
+                                        <button type="button" class="btn btn-danger download-pdf-report" data-report-type="package-fee">
+                                            <i class="fas fa-file-pdf"></i> PDF
+                                        </button>
                                     </div>
                                 </div>
                             </div>

@@ -1,15 +1,85 @@
 {% extends 'base.html' %}
 
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/chart.js/dist/chart.min.css">
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}
+
 {% block content %}
+<!-- स्टॅटिस्टिक्स आणि डॅशबोर्ड -->
+<div class="row dashboard-stats">
+    <div class="col-md-3 mb-4">
+        <div class="stat-card bg-primary text-white">
+            <div class="stat-icon"><i class="fas fa-rupee-sign"></i></div>
+            <div class="stat-value">{{ stats.total_collected|default('0') }} ₹</div>
+            <div class="stat-label">एकूण जमा फी</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-4">
+        <div class="stat-card bg-success text-white">
+            <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+            <div class="stat-value">{{ stats.total_payments|default('0') }}</div>
+            <div class="stat-label">एकूण पावत्या</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-4">
+        <div class="stat-card bg-info text-white">
+            <div class="stat-icon"><i class="fas fa-users"></i></div>
+            <div class="stat-value">{{ stats.total_students|default('0') }}</div>
+            <div class="stat-label">एकूण विद्यार्थी</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-4">
+        <div class="stat-card bg-warning text-dark">
+            <div class="stat-icon"><i class="fas fa-bullseye"></i></div>
+            <div class="stat-value">{{ stats.target_percent|default('0') }}%</div>
+            <div class="stat-label">टारगेट पूर्णत्व</div>
+        </div>
+    </div>
+</div>
+
+<!-- चार्ट्स -->
+<div class="row">
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">फी जमा प्रगती</h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="collectionChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">फी प्रकार वितरण</h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="feeTypeChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- त्वरित लिंक्स -->
 <div class="row">
     <div class="col-12">
         <div class="card">
             <div class="card-header bg-primary text-white">
-                <h4 class="mb-0">शाळा फी व्यवस्थापन प्रणाली</h4>
+                <h4 class="mb-0">त्वरित लिंक्स</h4>
             </div>
             <div class="card-body">
                 <div class="row">
-                    <div class="col-md-6 mb-4">
+                    <div class="col-md-3 mb-4">
                         <div class="card h-100">
                             <div class="card-body text-center">
                                 <i class="fas fa-hand-holding-usd fa-4x mb-3 text-primary"></i>
@@ -22,7 +92,7 @@
                         </div>
                     </div>
                     
-                    <div class="col-md-6 mb-4">
+                    <div class="col-md-3 mb-4">
                         <div class="card h-100">
                             <div class="card-body text-center">
                                 <i class="fas fa-chart-bar fa-4x mb-3 text-info"></i>
@@ -35,7 +105,7 @@
                         </div>
                     </div>
                     
-                    <div class="col-md-6 mb-4">
+                    <div class="col-md-3 mb-4">
                         <div class="card h-100">
                             <div class="card-body text-center">
                                 <i class="fas fa-cog fa-4x mb-3 text-secondary"></i>
@@ -48,7 +118,7 @@
                         </div>
                     </div>
                     
-                    <div class="col-md-6 mb-4">
+                    <div class="col-md-3 mb-4">
                         <div class="card h-100">
                             <div class="card-body text-center">
                                 <i class="fas fa-user-graduate fa-4x mb-3 text-success"></i>

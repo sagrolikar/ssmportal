@@ -1,103 +1,308 @@
-/* Custom CSS for the Fee Management System */
+/* Custom CSS for Fee Management Application */
 
-/* Marathi Font */
+/* General Styles */
 body {
-    font-family: 'Noto Sans Devanagari', Arial, sans-serif;
+    font-family: 'Noto Sans Devanagari', sans-serif;
 }
 
-/* Header styles */
+/* Navigation Bar Styles */
+.navbar {
+    padding: 10px 0;
+}
+
+.navbar-nav {
+    display: flex;
+    width: 100%;
+    justify-content: space-between;
+}
+
+.navbar-nav .nav-item {
+    flex: 1;
+    text-align: center;
+}
+
+.navbar-nav .nav-link {
+    font-size: 18px;
+    padding: 10px 15px;
+}
+
+/* School Header Styles */
 .school-header {
     background-color: var(--bs-dark);
     color: var(--bs-light);
-    padding: 15px 0;
-    margin-bottom: 20px;
+    padding: 20px 0;
+    margin-bottom: 0;
 }
 
 .school-name {
-    font-weight: bold;
-    font-size: 1.5rem;
+    font-weight: 700;
+    font-size: 28px;
+    margin-bottom: 5px;
 }
 
-/* Tab styles */
-.nav-tabs .nav-link {
-    font-size: 1.1rem;
+/* Card Styles */
+.card {
+    margin-bottom: 20px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    border-radius: 8px;
+}
+
+.card-header {
+    font-weight: 600;
+    padding: 15px 20px;
+}
+
+/* Form Styles */
+.form-label {
     font-weight: 500;
 }
 
-/* Fee settings table */
-.fee-settings-table thead th {
+.form-control, .form-select {
+    padding: 10px 12px;
+    border-radius: 4px;
+}
+
+/* Button Styles */
+.btn {
+    padding: 8px 16px;
+    border-radius: 4px;
+    font-weight: 500;
+}
+
+/* Tab Styles */
+.nav-tabs {
+    border-bottom: 2px solid var(--bs-primary);
+}
+
+.nav-tabs .nav-link {
+    margin-bottom: -2px;
+    border: none;
+    font-weight: 500;
+    padding: 10px 20px;
+}
+
+.nav-tabs .nav-link.active {
+    background-color: var(--bs-primary);
+    color: white;
+    border: none;
+}
+
+/* Table Styles */
+.table {
+    border-collapse: separate;
+    border-spacing: 0;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.table th {
     background-color: var(--bs-dark);
-    color: var(--bs-light);
+    color: white;
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 14px;
 }
 
-/* Receipt styles */
-.receipt-container {
-    border: 1px solid #ddd;
+/* Dashboard Styles */
+.dashboard-stats {
+    margin-bottom: 30px;
+}
+
+.stat-card {
+    border-radius: 8px;
     padding: 20px;
-    margin-top: 20px;
-    background-color: #fff;
-    color: #000;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    height: 100%;
+    transition: transform 0.3s ease;
 }
 
-.receipt-header {
+.stat-card:hover {
+    transform: translateY(-5px);
+}
+
+.stat-card .stat-icon {
+    font-size: 36px;
+    margin-bottom: 15px;
+}
+
+.stat-card .stat-value {
+    font-size: 32px;
+    font-weight: 700;
+    margin-bottom: 5px;
+}
+
+.stat-card .stat-label {
+    font-size: 16px;
+    opacity: 0.8;
+}
+
+/* Chart Styles */
+.chart-container {
+    height: 300px;
+    margin-bottom: 30px;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .navbar-nav {
+        display: block;
+    }
+    
+    .navbar-nav .nav-item {
+        text-align: left;
+    }
+    
+    .stat-card {
+        margin-bottom: 15px;
+    }
+    
+    .chart-container {
+        height: 250px;
+    }
+}
+
+/* Login Form Styles */
+.login-form {
+    max-width: 400px;
+    margin: 50px auto;
+    padding: 30px;
+    border-radius: 8px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+    background-color: var(--bs-dark);
+}
+
+.login-form h3 {
     text-align: center;
-    margin-bottom: 20px;
+    margin-bottom: 25px;
 }
 
-.receipt-title {
-    font-size: 1.5rem;
-    font-weight: bold;
-    margin-bottom: 10px;
+.login-form .btn {
+    width: 100%;
+    padding: 12px;
+    font-size: 18px;
 }
 
-.receipt-details {
-    margin-bottom: 20px;
-}
-
-.receipt-table th {
-    background-color: #f0f0f0;
-}
-
-.receipt-footer {
-    margin-top: 30px;
-    text-align: right;
-}
-
-/* Student search */
-.student-search-container {
-    margin-bottom: 20px;
-}
-
-/* Print specific styles */
-@media print {
-    .no-print {
-        display: none !important;
-    }
-    
-    body {
-        background-color: white;
-        color: black;
-    }
-    
-    .receipt-container {
-        border: none;
-        margin: 0;
-        padding: 0;
-    }
-}
-
-/* Loader */
+/* Loader Styles */
 .loader {
-    border: 5px solid #f3f3f3;
-    border-top: 5px solid #3498db;
+    border: 5px solid rgba(0, 0, 0, 0.1);
     border-radius: 50%;
+    border-top: 5px solid var(--bs-primary);
     width: 50px;
     height: 50px;
-    animation: spin 2s linear infinite;
+    animation: spin 1s linear infinite;
     margin: 20px auto;
 }
 
 @keyframes spin {
     0% { transform: rotate(0deg); }
     100% { transform: rotate(360deg); }
+}
+
+/* Receipt Styles */
+.receipt {
+    padding: 20px;
+    background-color: white;
+    color: black;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+.receipt-header {
+    text-align: center;
+    border-bottom: 2px solid #000;
+    padding-bottom: 10px;
+    margin-bottom: 20px;
+}
+
+.receipt-school-logo {
+    max-height: 80px;
+    margin-bottom: 10px;
+}
+
+.receipt-school-name {
+    font-size: 24px;
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+
+.receipt-school-address {
+    font-size: 14px;
+    margin-bottom: 5px;
+}
+
+.receipt-title {
+    font-size: 20px;
+    font-weight: bold;
+    margin: 15px 0;
+    text-align: center;
+}
+
+.receipt-info {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 20px;
+}
+
+.receipt-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 20px;
+}
+
+.receipt-table th, .receipt-table td {
+    border: 1px solid #ddd;
+    padding: 8px;
+    text-align: left;
+}
+
+.receipt-table th {
+    background-color: #f2f2f2;
+    font-weight: bold;
+}
+
+.receipt-total {
+    text-align: right;
+    font-weight: bold;
+    font-size: 18px;
+    margin-top: 20px;
+}
+
+.receipt-footer {
+    margin-top: 30px;
+    text-align: center;
+    font-size: 14px;
+    border-top: 1px solid #ddd;
+    padding-top: 10px;
+}
+
+.receipt-signature {
+    margin-top: 50px;
+    display: flex;
+    justify-content: space-between;
+}
+
+.receipt-signature div {
+    text-align: center;
+}
+
+@media print {
+    body {
+        background-color: white;
+    }
+    
+    .receipt {
+        box-shadow: none;
+        width: 100%;
+        max-width: 100%;
+    }
+    
+    .no-print {
+        display: none !important;
+    }
+    
+    @page {
+        size: A4;
+        margin: 0.5cm;
+    }
 }
