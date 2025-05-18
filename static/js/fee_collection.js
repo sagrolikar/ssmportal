@@ -266,6 +266,10 @@ function createFeeItemForCollection(feeType) {
     const feeItem = document.createElement('div');
     feeItem.className = 'fee-item mb-3 row';
     feeItem.dataset.feeId = feeType.id;
+    feeItem.style.backgroundColor = '#f8f9fa';
+    feeItem.style.padding = '10px';
+    feeItem.style.borderRadius = '5px';
+    feeItem.style.border = '1px solid #dee2e6';
     
     feeItem.innerHTML = `
         <div class="col-md-6">

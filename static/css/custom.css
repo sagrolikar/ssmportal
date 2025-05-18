@@ -211,6 +211,30 @@ input, select, textarea {
     background-color: #fff !important;
 }
 
+/* Fix for fee collection items */
+.fee-item {
+    background-color: #f8f9fa !important;
+    padding: 10px;
+    border-radius: 5px;
+    margin-bottom: 10px !important;
+    border: 1px solid #dee2e6;
+}
+
+.fee-item .form-check-label {
+    color: #333 !important;
+    font-weight: 500;
+}
+
+.fee-checkbox {
+    border-color: #000080;
+}
+
+#regularFeeList, #packageFeeList {
+    background-color: #fff !important;
+    padding: 15px;
+    border-radius: 5px;
+}
+
 /* Dashboard Styles */
 .dashboard-stats {
     margin-bottom: 30px;
