@@ -25,7 +25,7 @@ class FeeType(db.Model):
     category = db.Column(db.String(50), default="नियमित फी")  # Category like "Regular", "Special", etc.
     
     # Relationships
-    fee_payments = db.relationship('FeePayment', backref='fee_type', lazy=True)
+    fee_payments = db.relationship('FeePayment', backref='fee_type', lazy=True, cascade="all, delete-orphan")
     
     def __repr__(self):
         return f"<FeeType {self.name} ({self.amount})>"

@@ -27,24 +27,44 @@ document.addEventListener('DOMContentLoaded', function() {
 function loadFeeTypes() {
     const loader = showLoader();
     
-    fetch('/api/fee_types')
+    // Load regular fees
+    fetch('/api/fee_types?category=नियमित फी')
         .then(response => response.json())
         .then(feeTypes => {
             const regularFeeTableBody = document.getElementById('regularFeeTableBody');
-            const otherFeeTableBody = document.getElementById('otherFeeTableBody');
             
             if (regularFeeTableBody) regularFeeTableBody.innerHTML = '';
-            if (otherFeeTableBody) otherFeeTableBody.innerHTML = '';
             
-            feeTypes.forEach(feeType => {
-                const row = createFeeTypeRow(feeType);
-                
-                if (feeType.category === 'नियमित फी' && regularFeeTableBody) {
-                    regularFeeTableBody.appendChild(row);
-                } else if (otherFeeTableBody) {
-                    otherFeeTableBody.appendChild(row);
-                }
-            });
+            if (feeTypes.length === 0 && regularFeeTableBody) {
+                regularFeeTableBody.innerHTML = '<tr><td colspan="3" class="text-center">कोणताही फी प्रकार उपलब्ध नाही</td></tr>';
+            } else {
+                feeTypes.forEach(feeType => {
+                    const row = createFeeTypeRow(feeType);
+                    if (regularFeeTableBody) {
+                        regularFeeTableBody.appendChild(row);
+                    }
+                });
+            }
+            
+            // Now load package fees
+            return fetch('/api/fee_types?category=पॅकेज फी');
+        })
+        .then(response => response.json())
+        .then(feeTypes => {
+            const packageFeeTableBody = document.getElementById('packageFeeTableBody');
+            
+            if (packageFeeTableBody) packageFeeTableBody.innerHTML = '';
+            
+            if (feeTypes.length === 0 && packageFeeTableBody) {
+                packageFeeTableBody.innerHTML = '<tr><td colspan="3" class="text-center">कोणताही फी प्रकार उपलब्ध नाही</td></tr>';
+            } else {
+                feeTypes.forEach(feeType => {
+                    const row = createFeeTypeRow(feeType);
+                    if (packageFeeTableBody) {
+                        packageFeeTableBody.appendChild(row);
+                    }
+                });
+            }
             
             hideLoader(loader);
         })
@@ -67,9 +87,51 @@ function createFeeTypeRow(feeType) {
                    value="${feeType.amount}" min="0" step="1"
                    data-original-value="${feeType.amount}">
         </td>
+        <td>
+            <button type="button" class="btn btn-danger btn-sm delete-fee-btn" data-fee-id="${feeType.id}">
+                <i class="fas fa-trash"></i>
+            </button>
+        </td>
     `;
     
+    // Add event listener to delete button
+    const deleteButton = row.querySelector('.delete-fee-btn');
+    if (deleteButton) {
+        deleteButton.addEventListener('click', function() {
+            deleteFeeType(feeType.id);
+        });
+    }
+    
     return row;
+}
+
+// Function to delete a fee type
+function deleteFeeType(feeId) {
+    if (!confirm('तुम्हाला खात्री आहे की तुम्ही या फी प्रकार हटवू इच्छिता?')) {
+        return;
+    }
+    
+    const loader = showLoader();
+    
+    fetch(`/api/fee_types/delete/${feeId}`, {
+        method: 'DELETE'
+    })
+    .then(response => response.json())
+    .then(data => {
+        hideLoader(loader);
+        
+        if (data.success) {
+            showAlert('फी प्रकार यशस्वीरित्या हटवला गेला!');
+            loadFeeTypes(); // Reload the list
+        } else {
+            showAlert('फी प्रकार हटवताना त्रुटी आली: ' + (data.error || 'अज्ञात त्रुटी'), 'danger');
+        }
+    })
+    .catch(error => {
+        console.error('Error deleting fee type:', error);
+        hideLoader(loader);
+        showAlert('फी प्रकार हटवताना त्रुटी आली!', 'danger');
+    });
 }
 
 // Function to save fee types

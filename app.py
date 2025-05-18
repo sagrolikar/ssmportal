@@ -40,7 +40,13 @@ def settings():
 
 @app.route('/api/fee_types', methods=['GET'])
 def get_fee_types():
-    fee_types = FeeType.query.all()
+    category = request.args.get('category')
+    query = FeeType.query
+    
+    if category:
+        query = query.filter_by(category=category)
+        
+    fee_types = query.all()
     return jsonify([{
         'id': fee.id,
         'name': fee.name,
@@ -79,6 +85,18 @@ def add_fee_type():
         'amount': new_fee.amount,
         'category': new_fee.category
     })
+    
+@app.route('/api/fee_types/delete/<int:fee_id>', methods=['DELETE'])
+def delete_fee_type(fee_id):
+    fee_type = FeeType.query.get_or_404(fee_id)
+    
+    try:
+        db.session.delete(fee_type)
+        db.session.commit()
+        return jsonify({'success': True})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)})
 
 @app.route('/fee_collection')
 def fee_collection():

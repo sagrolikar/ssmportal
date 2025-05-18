@@ -19,13 +19,18 @@
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link" id="other-fee-tab" data-bs-toggle="tab" data-bs-target="#other-fee" type="button" role="tab" aria-controls="other-fee" aria-selected="false">
-                            इतर फी
+                        <button class="nav-link" id="package-fee-tab" data-bs-toggle="tab" data-bs-target="#package-fee" type="button" role="tab" aria-controls="package-fee" aria-selected="false">
+                            पॅकेज फी
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
                         <button class="nav-link" id="add-fee-tab" data-bs-toggle="tab" data-bs-target="#add-fee" type="button" role="tab" aria-controls="add-fee" aria-selected="false">
                             नवीन फी प्रकार जोडा
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="file-upload-tab" data-bs-toggle="tab" data-bs-target="#file-upload" type="button" role="tab" aria-controls="file-upload" aria-selected="false">
+                            फाईल अपलोड
                         </button>
                     </li>
                 </ul>
@@ -40,12 +45,13 @@
                                         <tr>
                                             <th>फी प्रकार</th>
                                             <th style="width: 200px;">रक्कम (₹)</th>
+                                            <th style="width: 100px;">कृती</th>
                                         </tr>
                                     </thead>
                                     <tbody id="regularFeeTableBody">
                                         <!-- Fee types will be loaded here dynamically -->
                                         <tr>
-                                            <td colspan="2" class="text-center">लोड होत आहे...</td>
+                                            <td colspan="3" class="text-center">लोड होत आहे...</td>
                                         </tr>
                                     </tbody>
                                 </table>
@@ -59,21 +65,22 @@
                         </form>
                     </div>
                     
-                    <!-- Other Fee Tab -->
-                    <div class="tab-pane fade" id="other-fee" role="tabpanel" aria-labelledby="other-fee-tab">
-                        <form id="otherFeeSettingsForm">
+                    <!-- Package Fee Tab -->
+                    <div class="tab-pane fade" id="package-fee" role="tabpanel" aria-labelledby="package-fee-tab">
+                        <form id="packageFeeSettingsForm">
                             <div class="table-responsive">
                                 <table class="table table-striped table-bordered fee-settings-table">
                                     <thead>
                                         <tr>
                                             <th>फी प्रकार</th>
                                             <th style="width: 200px;">रक्कम (₹)</th>
+                                            <th style="width: 100px;">कृती</th>
                                         </tr>
                                     </thead>
-                                    <tbody id="otherFeeTableBody">
-                                        <!-- Other fee types will be loaded here dynamically -->
+                                    <tbody id="packageFeeTableBody">
+                                        <!-- Package fee types will be loaded here dynamically -->
                                         <tr>
-                                            <td colspan="2" class="text-center">लोड होत आहे...</td>
+                                            <td colspan="3" class="text-center">लोड होत आहे...</td>
                                         </tr>
                                     </tbody>
                                 </table>
@@ -103,7 +110,7 @@
                                     <label for="newFeeCategory" class="form-label">श्रेणी</label>
                                     <select class="form-select" id="newFeeCategory" required>
                                         <option value="नियमित फी">नियमित फी</option>
-                                        <option value="इतर फी">इतर फी</option>
+                                        <option value="पॅकेज फी">पॅकेज फी</option>
                                     </select>
                                 </div>
                             </div>
@@ -114,6 +121,58 @@
                                 </button>
                             </div>
                         </form>
+                    </div>
+                    
+                    <!-- File Upload Tab -->
+                    <div class="tab-pane fade" id="file-upload" role="tabpanel" aria-labelledby="file-upload-tab">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="card mb-4">
+                                    <div class="card-header bg-primary text-white">
+                                        <h5 class="mb-0">नियमित फी फाईल अपलोड</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <form id="regularFeeUploadForm" enctype="multipart/form-data">
+                                            <div class="mb-3">
+                                                <label for="regularFeeFile" class="form-label">एक्सेल फाईल निवडा (नियमित फी)</label>
+                                                <input type="file" class="form-control" id="regularFeeFile" name="file" accept=".xlsx, .xls" required>
+                                            </div>
+                                            <div class="mb-3">
+                                                <p>फाईल स्वरूप: <a href="#" class="btn btn-sm btn-outline-primary" id="downloadRegularFeeTemplate">टेम्पलेट डाउनलोड करा</a></p>
+                                            </div>
+                                            <div class="d-grid">
+                                                <button type="submit" class="btn btn-primary">
+                                                    <i class="fas fa-upload"></i> फाईल अपलोड करा
+                                                </button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card mb-4">
+                                    <div class="card-header bg-primary text-white">
+                                        <h5 class="mb-0">पॅकेज फी फाईल अपलोड</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <form id="packageFeeUploadForm" enctype="multipart/form-data">
+                                            <div class="mb-3">
+                                                <label for="packageFeeFile" class="form-label">एक्सेल फाईल निवडा (पॅकेज फी)</label>
+                                                <input type="file" class="form-control" id="packageFeeFile" name="file" accept=".xlsx, .xls" required>
+                                            </div>
+                                            <div class="mb-3">
+                                                <p>फाईल स्वरूप: <a href="#" class="btn btn-sm btn-outline-primary" id="downloadPackageFeeTemplate">टेम्पलेट डाउनलोड करा</a></p>
+                                            </div>
+                                            <div class="d-grid">
+                                                <button type="submit" class="btn btn-primary">
+                                                    <i class="fas fa-upload"></i> फाईल अपलोड करा
+                                                </button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
