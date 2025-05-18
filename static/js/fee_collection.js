@@ -275,14 +275,16 @@ function createFeeItemForCollection(feeType) {
         <div class="col-md-6">
             <div class="form-check">
                 <input type="checkbox" class="form-check-input fee-checkbox" id="fee_${feeType.id}">
-                <label class="form-check-label" for="fee_${feeType.id}">${feeType.name}</label>
+                <label class="form-check-label" for="fee_${feeType.id}" style="color: #333; font-weight: 500;">${feeType.name}</label>
             </div>
         </div>
         <div class="col-md-6">
             <input type="number" class="form-control fee-amount-input" 
                    data-fee-id="${feeType.id}"
                    data-default-amount="${feeType.amount}"
-                   value="0" min="0" step="1" disabled>
+                   value="0" min="0" step="1" 
+                   style="background-color: #fff !important; color: #000080 !important; font-weight: 500;"
+                   disabled>
         </div>
     `;
     
