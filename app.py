@@ -1,10 +1,14 @@
 import os
 import pandas as pd
 import io
+import uuid
+import json
+from pathlib import Path
 from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, session, send_file
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import DeclarativeBase
 from werkzeug.middleware.proxy_fix import ProxyFix
+from werkzeug.utils import secure_filename
 from datetime import datetime
 import weasyprint
 from flask import make_response
@@ -33,12 +37,42 @@ from models import Student, FeeType, FeePayment, Receipt
 # Routes
 @app.route('/')
 def index():
-    return render_template('index.html', school_name=app.config['SCHOOL_NAME'])
+    # Get school information from database or config
+    school_info = {
+        'name': app.config.get('SCHOOL_NAME', 'संस्कृती संवर्धन मंडळ श्री छत्रपती शिवाजी हायस्कूल जुनियर कॉलेज'),
+        'logo': app.config.get('SCHOOL_LOGO', None),
+        'address': app.config.get('SCHOOL_ADDRESS', ''),
+        'contact': app.config.get('SCHOOL_CONTACT', ''),
+        'established': app.config.get('SCHOOL_ESTABLISHED', '')
+    }
+    
+    return render_template('index.html', 
+                          school_name=school_info['name'],
+                          school_logo=school_info['logo'],
+                          school_address=school_info['address'],
+                          school_contact=school_info['contact'],
+                          school_established=school_info['established'])
 
 @app.route('/settings')
 def settings():
     fee_types = FeeType.query.all()
-    return render_template('settings.html', fee_types=fee_types, school_name=app.config['SCHOOL_NAME'])
+    
+    # Get school information from config
+    school_info = {
+        'name': app.config.get('SCHOOL_NAME', 'संस्कृती संवर्धन मंडळ श्री छत्रपती शिवाजी हायस्कूल जुनियर कॉलेज'),
+        'logo': app.config.get('SCHOOL_LOGO', None),
+        'address': app.config.get('SCHOOL_ADDRESS', ''),
+        'contact': app.config.get('SCHOOL_CONTACT', ''),
+        'established': app.config.get('SCHOOL_ESTABLISHED', '')
+    }
+    
+    return render_template('settings.html', 
+                        fee_types=fee_types,
+                        school_name=school_info['name'],
+                        school_logo=school_info['logo'],
+                        school_address=school_info['address'],
+                        school_contact=school_info['contact'],
+                        school_established=school_info['established'])
 
 @app.route('/api/fee_types', methods=['GET'])
 def get_fee_types():
