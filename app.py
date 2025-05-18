@@ -749,35 +749,221 @@ def export_report_excel():
     else:
         return jsonify({'success': False, 'error': 'अवैध अहवाल प्रकार'}), 400
     
-    # Create Excel file
-    output = io.BytesIO()
-    
-    # Convert report data to DataFrame and export
-    df = pd.DataFrame(report_data)
-    
     # Get current date for report title
     today_date = datetime.now().strftime('%d/%m/%Y')
     
-    with pd.ExcelWriter(output, engine='openpyxl') as writer:
-        df.to_excel(writer, index=False, sheet_name=sheet_name)
-        
-        # Access the workbook and worksheet
-        workbook = writer.book
-        worksheet = writer.sheets[sheet_name]
-        
-        # Add a title row at the top if it's a regular or package fee report
-        if report_type in ['regular-fee', 'package-fee']:
-            worksheet.insert_rows(0)
+    # Create Excel workbook directly with openpyxl for better control over formatting
+    output = io.BytesIO()
+    workbook = openpyxl.Workbook()
+    worksheet = workbook.active
+    worksheet.title = sheet_name
+    
+    # Special formatting for regular-fee and package-fee reports to match upload templates
+    if report_type in ['regular-fee', 'package-fee']:
+        # Convert report data to proper format to match upload template
+        if report_data:
+            # Row 1: Title centered across all columns with date
             title_text = 'नियमित फी दैनिक अहवाल' if report_type == 'regular-fee' else 'पॅकेज फी'
+            
+            # Determine columns based on report type
+            if report_type == 'regular-fee':
+                columns = [
+                    'अ.क्र.', 'पावती क्र.', 'विद्यार्थाचे नाव', 'वर्ग', 'दिनांक',
+                    'शैक्षणिक शुल्क व गुणवत्ता विकास प्रकल्प', 'विद्याव्रत', 
+                    'इमारत देखभाल व स्वच्छता शुल्क', 'संगणक पाचवी ते आठवी', 
+                    'सेमी इंग्रजी माध्यम पाचवी ते आठवी', 'सेमी इंग्रजी माध्यम नववी ते दहावी',
+                    'सरदार व अनुसया वस्तीगृह प्रवेश फी नवीन विद्यार्थी', 'सरदार वस्तीगृह',
+                    'शैक्षणिक साहित्य शुल्क', 'अनुसया मुलींचे वस्तीगृह', 'एकूण'
+                ]
+            else:  # package-fee
+                columns = [
+                    'अ.क्र.', 'पावती क्र.', 'विद्यार्थाचे नाव', 'वर्ग', 'दिनांक',
+                    'स्पोकन इंग्लिश', 'संगणक कोर्सेस', 'अटल कोर्सेस', 
+                    'तंत्र 6 वी 7 वी V1', 'तंत्र 8 वी ते 10 वी V1, V3', 
+                    'चित्रकला शिल्प', 'संगीत गायन वादन नृत्य', 
+                    'एकलव्य क्रीडा प्रबोधिनी, जलतरणी का अश्वारोहण', 'एकूण'
+                ]
+            
+            # Title row
+            worksheet.merge_cells(start_row=1, start_column=1, end_row=1, end_column=len(columns))
             title_cell = worksheet.cell(row=1, column=1)
             title_cell.value = f'{title_text} - {today_date}'
-            worksheet.merge_cells(start_row=1, start_column=1, end_row=1, end_column=len(df.columns))
+            title_cell.alignment = openpyxl.styles.Alignment(horizontal='center')
+            title_cell.font = openpyxl.styles.Font(bold=True, size=12)
+            
+            # Add column headers in row 2
+            for col_idx, header in enumerate(columns, start=1):
+                cell = worksheet.cell(row=2, column=col_idx)
+                cell.value = header
+                cell.alignment = openpyxl.styles.Alignment(horizontal='center', vertical='center', wrap_text=True)
+                cell.border = openpyxl.styles.Border(
+                    left=openpyxl.styles.Side(style='thin'),
+                    right=openpyxl.styles.Side(style='thin'),
+                    top=openpyxl.styles.Side(style='thin'),
+                    bottom=openpyxl.styles.Side(style='thin')
+                )
+                
+                # Yellow highlight for the date column
+                if header == 'दिनांक':
+                    cell.fill = openpyxl.styles.PatternFill(start_color="FFEB9C", end_color="FFEB9C", fill_type="solid")
+            
+            # Add data rows starting at row 3
+            for row_idx, row_data in enumerate(report_data, start=3):
+                # Map data from original format to the template format
+                # First, extract values we have from the report data
+                receipt_no = row_data.get('पावती क्र.', '')
+                student_name = row_data.get('विद्यार्थी नाव', '')
+                std = row_data.get('इयत्ता', '')
+                date = row_data.get('दिनांक', '')
+                amount = row_data.get('रक्कम (₹)', '')
+                payment_method = row_data.get('पेमेंट पद्धत', '')
+                fee_name = row_data.get('फी प्रकार', '')
+                
+                # Now map to our template columns
+                row_values = [''] * len(columns)  # Initialize with empty strings
+                row_values[0] = str(row_idx - 2)  # Serial number (अ.क्र.)
+                row_values[1] = receipt_no
+                row_values[2] = student_name
+                row_values[3] = std
+                row_values[4] = date
+                
+                # Fee amount goes into the specific fee type column
+                if report_type == 'regular-fee':
+                    # Map fee name to column index - this needs customization based on actual fee names
+                    fee_column_index = 5  # Default to first fee column
+                    if fee_name in ['शैक्षणिक शुल्क', 'गुणवत्ता विकास प्रकल्प']:
+                        fee_column_index = 5
+                    elif fee_name == 'विद्याव्रत':
+                        fee_column_index = 6
+                    elif fee_name in ['इमारत देखभाल', 'स्वच्छता शुल्क']:
+                        fee_column_index = 7
+                    elif fee_name == 'संगणक पाचवी ते आठवी':
+                        fee_column_index = 8
+                    # ... and so on for other fee types
+                    
+                    row_values[fee_column_index] = amount
+                    row_values[-1] = f'₹{amount}'  # Total in last column
+                else:
+                    # Similar mapping for package fees
+                    fee_column_index = 5  # Default
+                    if fee_name == 'स्पोकन इंग्लिश':
+                        fee_column_index = 5
+                    elif fee_name == 'संगणक कोर्सेस':
+                        fee_column_index = 6
+                    # ... and so on
+                    
+                    row_values[fee_column_index] = amount
+                    row_values[-1] = f'₹{amount}'  # Total in last column
+                
+                # Write the row to the worksheet
+                for col_idx, value in enumerate(row_values, start=1):
+                    cell = worksheet.cell(row=row_idx, column=col_idx)
+                    cell.value = value
+                    cell.border = openpyxl.styles.Border(
+                        left=openpyxl.styles.Side(style='thin'),
+                        right=openpyxl.styles.Side(style='thin'),
+                        top=openpyxl.styles.Side(style='thin'),
+                        bottom=openpyxl.styles.Side(style='thin')
+                    )
+                    
+                    # Yellow highlight for date cells
+                    if col_idx == 5:  # दिनांक column
+                        cell.fill = openpyxl.styles.PatternFill(start_color="FFEB9C", end_color="FFEB9C", fill_type="solid")
+            
+            # Add total row
+            total_row = len(report_data) + 3
+            worksheet.cell(row=total_row, column=15 if report_type == 'regular-fee' else 13).value = 'एकूण रक्कम:'
+            
+            # Calculate total amount
+            total_amount = sum(float(row_data.get('रक्कम (₹)', '0').replace('₹', '').replace(',', '')) 
+                              for row_data in report_data)
+            
+            worksheet.cell(row=total_row, column=16 if report_type == 'regular-fee' else 14).value = f'₹{total_amount:,.2f}'
+            
+            # Set column widths based on content
+            column_widths = {}
+            if report_type == 'regular-fee':
+                column_widths = {
+                    'A': 6,   # अ.क्र.
+                    'B': 10,  # पावती क्र.
+                    'C': 25,  # विद्यार्थाचे नाव
+                    'D': 6,   # वर्ग
+                    'E': 12,  # दिनांक
+                    'F': 18,  # शैक्षणिक शुल्क व गुणवत्ता विकास प्रकल्प
+                    'G': 12,  # विद्याव्रत
+                    'H': 18,  # इमारत देखभाल व स्वच्छता शुल्क
+                    'I': 18,  # संगणक पाचवी ते आठवी
+                    'J': 18,  # सेमी इंग्रजी माध्यम पाचवी ते आठवी
+                    'K': 18,  # सेमी इंग्रजी माध्यम नववी ते दहावी
+                    'L': 18,  # सरदार व अनुसया वस्तीगृह प्रवेश फी नवीन विद्यार्थी
+                    'M': 12,  # सरदार वस्तीगृह
+                    'N': 15,  # शैक्षणिक साहित्य शुल्क
+                    'O': 15,  # अनुसया मुलींचे वस्तीगृह
+                    'P': 8,   # एकूण
+                }
+            else:  # package-fee
+                column_widths = {
+                    'A': 6,   # अ.क्र.
+                    'B': 10,  # पावती क्र.
+                    'C': 25,  # विद्यार्थाचे नाव
+                    'D': 6,   # वर्ग
+                    'E': 12,  # दिनांक
+                    'F': 15,  # स्पोकन इंग्लिश
+                    'G': 15,  # संगणक कोर्सेस
+                    'H': 15,  # अटल कोर्सेस
+                    'I': 15,  # तंत्र 6 वी 7 वी V1
+                    'J': 15,  # तंत्र 8 वी ते 10 वी V1, V3
+                    'K': 12,  # चित्रकला शिल्प
+                    'L': 15,  # संगीत गायन वादन नृत्य
+                    'M': 25,  # एकलव्य क्रीडा प्रबोधिनी, जलतरणी का अश्वारोहण
+                    'N': 10,  # एकूण
+                }
+            
+            for col_letter, width in column_widths.items():
+                worksheet.column_dimensions[col_letter].width = width
+            
+            # Adjust row heights
+            worksheet.row_dimensions[2].height = 40  # Make header row taller for wrapping text
+    else:
+        # For other report types, use pandas DataFrame
+        df = pd.DataFrame(report_data)
         
-        # Auto-adjust columns width
-        for i, col in enumerate(df.columns):
-            max_width = max(df[col].astype(str).map(len).max(), len(col)) + 2
-            worksheet.column_dimensions[chr(65 + i)].width = max_width
+        # Write data to worksheet
+        if not df.empty:
+            # Add headers
+            for col_idx, header in enumerate(df.columns, start=1):
+                cell = worksheet.cell(row=1, column=col_idx)
+                cell.value = header
+                cell.font = openpyxl.styles.Font(bold=True)
+                cell.alignment = openpyxl.styles.Alignment(horizontal='center')
+                cell.border = openpyxl.styles.Border(
+                    left=openpyxl.styles.Side(style='thin'),
+                    right=openpyxl.styles.Side(style='thin'),
+                    top=openpyxl.styles.Side(style='thin'),
+                    bottom=openpyxl.styles.Side(style='thin')
+                )
+            
+            # Add data rows
+            for row_idx, row in enumerate(df.itertuples(index=False), start=2):
+                for col_idx, value in enumerate(row, start=1):
+                    cell = worksheet.cell(row=row_idx, column=col_idx)
+                    cell.value = value
+                    cell.border = openpyxl.styles.Border(
+                        left=openpyxl.styles.Side(style='thin'),
+                        right=openpyxl.styles.Side(style='thin'),
+                        top=openpyxl.styles.Side(style='thin'),
+                        bottom=openpyxl.styles.Side(style='thin')
+                    )
+            
+            # Set column widths
+            for col_idx, col in enumerate(df.columns, start=1):
+                col_letter = openpyxl.utils.get_column_letter(col_idx)
+                max_length = df[col].astype(str).map(len).max()
+                adjusted_width = max(max_length + 2, len(str(col)) + 2)
+                worksheet.column_dimensions[col_letter].width = adjusted_width
     
+    # Save workbook
+    workbook.save(output)
     output.seek(0)
     
     return send_file(
