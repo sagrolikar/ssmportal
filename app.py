@@ -1409,6 +1409,29 @@ def upload_regular_fee():
         print(f"DataFrame columns: {df.columns.tolist()}")
         print(f"DataFrame first few rows: {df.head()}")
         
+        # Check if this is our template format with title in first row
+        # and headers in second row (index 0 and 1)
+        if len(df) >= 2:
+            print("Checking if this is our template format...")
+            # First, check if the second row (index 1) contains our header values
+            second_row = df.iloc[0].values
+            print(f"Second row values: {second_row}")
+            
+            # Check if the first actual row has our header values
+            header_values = ['विद्यार्थाचे नाव', 'अनुक्रमांक', 'इयत्ता', 'तुकडी', 'प्रवेश क्रमांक']
+            matches = sum(1 for val in second_row if str(val) in header_values)
+            print(f"Found {matches} matches in second row")
+            
+            if matches >= 3:  # If at least 3 matches, it's likely our template
+                print("This appears to be our template format with headers in row 2")
+                # Set the second row as headers
+                df.columns = df.iloc[0]
+                # Remove the second row
+                df = df.iloc[1:].reset_index(drop=True)
+                # Print updated DataFrame info
+                print(f"Updated columns: {df.columns.tolist()}")
+                print(f"Updated first few rows: {df.head()}")
+        
         # Create a temporary copy of dataframe for processing
         working_df = df.copy()
         
@@ -1450,10 +1473,10 @@ def upload_regular_fee():
             # Try to map Marathi columns to English
             print(f"Checking for Marathi columns...")
             required_marathi_columns = list(marathi_to_english.keys())
-            found_columns = [col for col in df.columns if col in required_marathi_columns]
+            found_columns = [col for col in df.columns if any(mar_col in str(col) for mar_col in required_marathi_columns)]
             print(f"Found columns that match required: {found_columns}")
             
-            if not any(col in df.columns for col in required_marathi_columns):
+            if not found_columns:
                 print("Error: No matching columns found in Excel file")
                 return jsonify({
                     'success': False, 
@@ -1462,10 +1485,12 @@ def upload_regular_fee():
             
             # Rename columns for processing
             column_mapping = {}
-            for mar_col, eng_field in marathi_to_english.items():
-                if mar_col in df.columns:
-                    column_mapping[mar_col] = eng_field
-                    print(f"Mapping column: {mar_col} -> {eng_field}")
+            for col in df.columns:
+                for mar_col, eng_field in marathi_to_english.items():
+                    if mar_col in str(col):
+                        column_mapping[col] = eng_field
+                        print(f"Mapping column: {col} -> {eng_field}")
+                        break
             
             # If we found mappable columns, rename them
             if column_mapping:
