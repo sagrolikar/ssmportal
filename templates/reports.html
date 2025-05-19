@@ -147,13 +147,9 @@
                                                 <button type="submit" class="btn btn-primary">
                                                     <i class="fas fa-filter"></i> अहवाल दाखवा
                                                 </button>
-                                                <button type="button" class="btn btn-success download-excel-report" data-report-type="class" id="class-excel-btn">
-                                                    <i class="fas fa-file-excel"></i> एक्सेल
+                                                <button type="button" class="btn btn-success simple-excel-export" id="simple-excel-btn">
+                                                    <i class="fas fa-file-excel"></i> एक्सेल (सोपी निर्यात)
                                                 </button>
-                                                <!-- PDF button disabled temporarily to increase performance -->
-                                                <!-- <button type="button" class="btn btn-danger download-pdf-report" data-report-type="class">
-                                                    <i class="fas fa-file-pdf"></i> PDF
-                                                </button> -->
                                             </div>
                                         </div>
                                     </div>
@@ -249,4 +245,7 @@
         </div>
     </div>
 </div>
+
+<!-- Add script for simple Excel export -->
+<script src="{{ url_for('static', filename='js/simple-excel.js') }}"></script>
 {% endblock %}
