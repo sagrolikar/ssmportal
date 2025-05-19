@@ -15,59 +15,105 @@
         body {
             font-family: 'Noto Sans Devanagari', Arial, sans-serif;
             background-color: #f5f5f5;
+            font-size: 12px;
         }
         
+        /* मुख्य कंटेनर */
+        .receipts-page {
+            width: 100%;
+            max-width: 21cm; /* A4 width */
+            min-height: 29.7cm; /* A4 height */
+            margin: 0 auto;
+            padding: 0;
+            background-color: white;
+        }
+        
+        /* दोन पावत्यांसाठी फ्लेक्स कंटेनर */
+        .receipts-container {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            height: 100%;
+        }
+        
+        /* एक पावती */
         .receipt-container {
             border: 1px solid #000;
-            padding: 20px;
-            margin: 20px auto;
-            max-width: 800px;
+            padding: 10px;
+            margin: 5px auto;
+            width: 95%;
+            max-width: 95%;
             background-color: white;
-            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            box-shadow: 0 0 5px rgba(0, 0, 0, 0.1);
+            page-break-inside: avoid;
+            height: 47%;
+            max-height: 14cm; /* A4 height/2 minus margins */
+            overflow: hidden;
+        }
+        
+        /* दुसऱ्या पावतीबरोबर दिसणारी रेषा */
+        .receipt-divider {
+            border-top: 1px dashed #999;
+            margin: 10px 0;
+            position: relative;
+        }
+        
+        .receipt-divider::before {
+            content: "✂ कापण्यासाठी रेषा ✂";
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: white;
+            padding: 0 10px;
+            font-size: 10px;
+            color: #777;
         }
         
         .receipt-header {
             text-align: center;
-            margin-bottom: 20px;
+            margin-bottom: 10px;
             border-bottom: 2px solid #000;
-            padding-bottom: 10px;
+            padding-bottom: 5px;
         }
         
         .receipt-title {
-            font-size: 1.5rem;
+            font-size: 14px;
             font-weight: bold;
-            margin: 10px 0;
+            margin: 5px 0;
             text-transform: uppercase;
         }
         
         .school-name {
-            font-size: 1.8rem;
+            font-size: 16px;
             font-weight: bold;
-            margin-bottom: 5px;
+            margin-bottom: 3px;
         }
         
         .receipt-details {
-            margin-bottom: 20px;
+            margin-bottom: 10px;
         }
         
         .receipt-details-table {
             width: 100%;
-            margin-bottom: 20px;
+            margin-bottom: 10px;
+            font-size: 11px;
         }
         
         .receipt-details-table td {
-            padding: 5px 10px;
+            padding: 2px 5px;
         }
         
         .receipt-table {
             width: 100%;
             border-collapse: collapse;
-            margin-bottom: 20px;
+            margin-bottom: 10px;
+            font-size: 11px;
         }
         
         .receipt-table th, .receipt-table td {
             border: 1px solid #000;
-            padding: 8px;
+            padding: 4px;
         }
         
         .receipt-table th {
@@ -75,117 +121,215 @@
         }
         
         .receipt-footer {
-            margin-top: 30px;
+            margin-top: 15px;
             display: flex;
             justify-content: space-between;
         }
         
         .receipt-signature {
-            margin-top: 60px;
+            margin-top: 30px;
             border-top: 1px solid #000;
-            width: 200px;
+            width: 150px;
             text-align: center;
-            padding-top: 5px;
+            padding-top: 3px;
+            font-size: 10px;
         }
         
+        /* प्रिंट सेटिंग्स */
         @media print {
+            @page {
+                size: portrait; /* उभ्या साइज मध्ये पेज सेट करणे */
+                margin: 0.5cm; /* पेज मार्जिन्स कमी करणे */
+            }
+            
             body {
                 background-color: white;
+                margin: 0;
+                padding: 0;
+            }
+            
+            .receipts-page {
+                width: 100%;
+                height: 100%;
+                box-shadow: none;
+                margin: 0;
+                padding: 0;
             }
             
             .receipt-container {
-                margin: 0;
-                padding: 15px;
-                border: none;
+                border: 1px solid #000;
+                margin: 0 auto 10px auto;
                 box-shadow: none;
-                max-width: 100%;
+                page-break-after: auto;
             }
             
             .no-print {
+                display: none !important;
+            }
+            
+            .btn-print-container {
                 display: none !important;
             }
         }
     </style>
 </head>
 <body>
-    <div class="container">
-        <div class="receipt-container">
-            <div class="receipt-header">
-                <div class="school-name">{{ school_name }}</div>
-                <div class="receipt-title">फी पावती</div>
-                <div>पावती क्रमांक: {{ receipt.id }}</div>
-                <div>दिनांक: {{ receipt.payment_date.strftime('%d-%m-%Y') }}</div>
-            </div>
-            
-            <div class="receipt-details">
-                <table class="receipt-details-table">
-                    <tr>
-                        <td><strong>विद्यार्थ्याचे नाव:</strong></td>
-                        <td>{{ student.name }}</td>
-                        <td><strong>इयत्ता:</strong></td>
-                        <td>{{ student.standard }} {{ student.division }}</td>
-                    </tr>
-                    <tr>
-                        <td><strong>अनुक्रमांक:</strong></td>
-                        <td>{{ student.roll_number }}</td>
-                        <td><strong>प्रवेश क्रमांक:</strong></td>
-                        <td>{{ student.admission_number }}</td>
-                    </tr>
-                </table>
-            </div>
-            
-            <div>
-                <table class="receipt-table">
-                    <thead>
+    <div class="container-fluid receipts-page">
+        <div class="receipts-container">
+            <!-- पहिली पावती -->
+            <div class="receipt-container">
+                <div class="receipt-header">
+                    <div class="school-name">{{ school_name }}</div>
+                    <div class="receipt-title">फी पावती</div>
+                    <div>पावती क्र.: {{ receipt.id }}  |  दिनांक: {{ receipt.payment_date.strftime('%d-%m-%Y') }}</div>
+                </div>
+                
+                <div class="receipt-details">
+                    <table class="receipt-details-table">
                         <tr>
-                            <th style="width: 70%;">फी प्रकार</th>
-                            <th style="width: 30%;">रक्कम (₹)</th>
+                            <td><strong>विद्यार्थ्याचे नाव:</strong></td>
+                            <td>{{ student.name }}</td>
+                            <td><strong>इयत्ता:</strong></td>
+                            <td>{{ student.standard }} {{ student.division }}</td>
                         </tr>
-                    </thead>
-                    <tbody>
-                        {% for fee in fee_details %}
                         <tr>
-                            <td>{{ fee.name }}</td>
-                            <td class="text-end">{{ fee.amount|round(2) }}</td>
+                            <td><strong>अनुक्रमांक:</strong></td>
+                            <td>{{ student.roll_number }}</td>
+                            <td><strong>प्रवेश क्रमांक:</strong></td>
+                            <td>{{ student.admission_number }}</td>
                         </tr>
-                        {% endfor %}
-                    </tbody>
-                    <tfoot>
-                        <tr>
-                            <th class="text-end">एकूण रक्कम:</th>
-                            <th class="text-end">{{ receipt.total_amount|round(2) }}</th>
-                        </tr>
-                    </tfoot>
-                </table>
-            </div>
-            
-            <div>
-                <p><strong>पेमेंट पद्धत:</strong> {{ receipt.payment_mode }}</p>
-                {% if receipt.payment_reference %}
-                <p><strong>संदर्भ क्रमांक:</strong> {{ receipt.payment_reference }}</p>
-                {% endif %}
-            </div>
-            
-            <div class="receipt-footer">
+                    </table>
+                </div>
+                
                 <div>
-                    <div class="receipt-signature">
-                        विद्यार्थ्याची स्वाक्षरी
+                    <table class="receipt-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 70%;">फी प्रकार</th>
+                                <th style="width: 30%;">रक्कम (₹)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for fee in fee_details %}
+                            <tr>
+                                <td>{{ fee.name }}</td>
+                                <td class="text-end">{{ fee.amount|round(2) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <th class="text-end">एकूण रक्कम:</th>
+                                <th class="text-end">{{ receipt.total_amount|round(2) }}</th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                
+                <div>
+                    <p><strong>पेमेंट पद्धत:</strong> {{ receipt.payment_mode }}
+                    {% if receipt.payment_reference %}
+                    | <strong>संदर्भ क्र.:</strong> {{ receipt.payment_reference }}
+                    {% endif %}
+                    </p>
+                </div>
+                
+                <div class="receipt-footer">
+                    <div>
+                        <div class="receipt-signature">
+                            विद्यार्थ्याची स्वाक्षरी
+                        </div>
+                    </div>
+                    <div>
+                        <div class="receipt-signature">
+                            अधिकृत स्वाक्षरी
+                        </div>
                     </div>
                 </div>
+            </div>
+            
+            <!-- पावत्या मधील विभाजक रेषा -->
+            <div class="receipt-divider no-print"></div>
+            
+            <!-- दुसरी पावती (नक्कल) - याच फॉरमॅटमध्ये -->
+            <div class="receipt-container">
+                <div class="receipt-header">
+                    <div class="school-name">{{ school_name }}</div>
+                    <div class="receipt-title">फी पावती (नक्कल)</div>
+                    <div>पावती क्र.: {{ receipt.id }}  |  दिनांक: {{ receipt.payment_date.strftime('%d-%m-%Y') }}</div>
+                </div>
+                
+                <div class="receipt-details">
+                    <table class="receipt-details-table">
+                        <tr>
+                            <td><strong>विद्यार्थ्याचे नाव:</strong></td>
+                            <td>{{ student.name }}</td>
+                            <td><strong>इयत्ता:</strong></td>
+                            <td>{{ student.standard }} {{ student.division }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>अनुक्रमांक:</strong></td>
+                            <td>{{ student.roll_number }}</td>
+                            <td><strong>प्रवेश क्रमांक:</strong></td>
+                            <td>{{ student.admission_number }}</td>
+                        </tr>
+                    </table>
+                </div>
+                
                 <div>
-                    <div class="receipt-signature">
-                        अधिकृत स्वाक्षरी
+                    <table class="receipt-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 70%;">फी प्रकार</th>
+                                <th style="width: 30%;">रक्कम (₹)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for fee in fee_details %}
+                            <tr>
+                                <td>{{ fee.name }}</td>
+                                <td class="text-end">{{ fee.amount|round(2) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <th class="text-end">एकूण रक्कम:</th>
+                                <th class="text-end">{{ receipt.total_amount|round(2) }}</th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                
+                <div>
+                    <p><strong>पेमेंट पद्धत:</strong> {{ receipt.payment_mode }}
+                    {% if receipt.payment_reference %}
+                    | <strong>संदर्भ क्र.:</strong> {{ receipt.payment_reference }}
+                    {% endif %}
+                    </p>
+                </div>
+                
+                <div class="receipt-footer">
+                    <div>
+                        <div class="receipt-signature">
+                            विद्यार्थ्याची स्वाक्षरी
+                        </div>
+                    </div>
+                    <div>
+                        <div class="receipt-signature">
+                            अधिकृत स्वाक्षरी
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
         
-        <div class="d-flex justify-content-center mb-4 no-print">
+        <div class="d-flex justify-content-center my-4 no-print btn-print-container">
             <button class="btn btn-primary me-2" onclick="window.print()">
-                प्रिंट करा
+                <i class="fas fa-print"></i> प्रिंट करा
             </button>
             <button class="btn btn-secondary" onclick="window.close()">
-                बंद करा
+                <i class="fas fa-times"></i> बंद करा
             </button>
         </div>
     </div>
