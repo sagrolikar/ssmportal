@@ -1122,13 +1122,13 @@ def update_school_info():
 @app.route('/download/regular_fee_template')
 def download_regular_fee_template():
     """Download template for regular fee data upload"""
-    file_path = os.path.join(app.root_path, 'static', 'templates', 'regular_fee_template.xlsx')
+    file_path = os.path.join('static', 'templates', 'regular_fee_template.xlsx')
     return send_file(file_path, as_attachment=True, download_name='Regular_Fee_Upload_Template.xlsx')
 
 @app.route('/download/package_fee_template')
 def download_package_fee_template():
     """Download template for package fee data upload"""
-    file_path = os.path.join(app.root_path, 'static', 'templates', 'package_fee_template.xlsx')
+    file_path = os.path.join('static', 'templates', 'package_fee_template.xlsx')
     return send_file(file_path, as_attachment=True, download_name='Package_Fee_Upload_Template.xlsx')
 
 # File upload routes

@@ -32,6 +32,17 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
     
+    // Setup template download links
+    const downloadRegularFeeTemplateBtn = document.getElementById('downloadRegularFeeTemplate');
+    if (downloadRegularFeeTemplateBtn) {
+        downloadRegularFeeTemplateBtn.href = '/download/regular_fee_template';
+    }
+    
+    const downloadPackageFeeTemplateBtn = document.getElementById('downloadPackageFeeTemplate');
+    if (downloadPackageFeeTemplateBtn) {
+        downloadPackageFeeTemplateBtn.href = '/download/package_fee_template';
+    }
+    
     // Handle delete student button clicks using event delegation
     const studentResultsBody = document.getElementById('studentResultsBody');
     if (studentResultsBody) {
