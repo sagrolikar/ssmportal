@@ -3,56 +3,80 @@
  * This script helps to export HTML tables directly to Excel format (CSV)
  */
 
-// Export table to Excel (CSV format)
+// Export table to Excel (XLS format using HTML table)
 function exportTableToExcel(tableId, filename = 'report') {
-    const table = document.getElementById(tableId);
+    // Check if table exists
+    const table = document.getElementById(tableId) || document.querySelector('#reportContainer table');
     
-    // If table doesn't exist or is empty, show error
+    // If no table is found or is empty, show error
     if (!table || !table.rows || table.rows.length <= 1) {
         showAlert('अहवाल उपलब्ध नाही! कृपया प्रथम अहवाल दाखवा.', 'error');
         return;
     }
     
-    // Create CSV content
-    let csvContent = '';
-    const rows = table.rows;
+    // Create a workbook with HTML table
+    let html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">';
+    html += '<head>';
+    html += '<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">';
+    html += '<!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>Sheet1</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->';
+    html += '<style>td, th { border: 1px solid #ccc; padding: 4px; } table { border-collapse: collapse; } </style>';
+    html += '</head>';
+    html += '<body>';
+    html += '<table>';
     
-    // Process each row
-    for (let i = 0; i < rows.length; i++) {
-        const row = rows[i];
-        const rowData = [];
-        
-        // Process each cell in this row
-        const cells = row.cells;
+    // Add header row
+    html += '<thead><tr>';
+    const headerCells = table.querySelectorAll('thead th');
+    for (let i = 0; i < headerCells.length; i++) {
+        html += `<th>${headerCells[i].textContent.trim()}</th>`;
+    }
+    html += '</tr></thead>';
+    
+    // Add data rows
+    html += '<tbody>';
+    const bodyRows = table.querySelectorAll('tbody tr');
+    for (let i = 0; i < bodyRows.length; i++) {
+        html += '<tr>';
+        const cells = bodyRows[i].querySelectorAll('td');
         for (let j = 0; j < cells.length; j++) {
-            let cellText = cells[j].textContent.trim();
-            
-            // Quote cells with commas, quotes, or newlines
-            if (cellText.includes(',') || cellText.includes('"') || cellText.includes('\n')) {
-                // Replace double quotes with double double quotes
-                cellText = cellText.replace(/"/g, '""');
-                // Wrap in quotes
-                cellText = `"${cellText}"`;
+            let content = cells[j].textContent.trim();
+            // Special handling for currency
+            if (content.includes('₹')) {
+                html += `<td style="mso-number-format:'₹#,##0.00'">${content}</td>`;
+            } else {
+                html += `<td>${content}</td>`;
             }
-            
-            rowData.push(cellText);
         }
-        
-        // Add row to CSV content
-        csvContent += rowData.join(',') + '\r\n';
+        html += '</tr>';
+    }
+    html += '</tbody>';
+    
+    // Add footer row if exists
+    const footerRow = table.querySelector('tfoot tr');
+    if (footerRow) {
+        html += '<tfoot><tr>';
+        const footerCells = footerRow.querySelectorAll('th, td');
+        for (let i = 0; i < footerCells.length; i++) {
+            html += `<th>${footerCells[i].textContent.trim()}</th>`;
+        }
+        html += '</tr></tfoot>';
     }
     
-    // Create and trigger a download
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    html += '</table>';
+    html += '</body>';
+    html += '</html>';
+    
+    // Convert to Blob and download
+    const blob = new Blob([html], { type: 'application/vnd.ms-excel' });
     const url = URL.createObjectURL(blob);
     
     // Create download link
     const link = document.createElement('a');
-    link.setAttribute('href', url);
-    link.setAttribute('download', `${filename}.csv`);
+    link.href = url;
+    link.download = `${filename}.xls`;
     link.style.display = 'none';
     
-    // Add to document and click to download
+    // Trigger download
     document.body.appendChild(link);
     link.click();
     
@@ -78,8 +102,15 @@ function exportClassReport() {
         }
     }
     
-    // Export the table
-    exportTableToExcel('classReportTable', filename);
+    // Find the table in reportContainer
+    const classTable = document.querySelector('#reportContainer table');
+    if (!classTable) {
+        showAlert('अहवाल प्रथम दाखवा', 'warning');
+        return;
+    }
+    
+    // Export the table directly
+    exportTableToExcel(null, filename);
 }
 
 // Initialize the export buttons
@@ -88,15 +119,20 @@ document.addEventListener('DOMContentLoaded', function() {
     const classExcelBtn = document.getElementById('class-excel-btn');
     if (classExcelBtn) {
         classExcelBtn.addEventListener('click', function() {
-            // Check if we have a table
-            const classTable = document.querySelector('#reportContainer table');
-            if (classTable) {
-                // Set ID for the table to make it easier to export
-                classTable.id = 'classReportTable';
-                exportClassReport();
-            } else {
-                showAlert('अहवाल प्रथम दाखवा', 'warning');
-            }
+            exportClassReport();
+        });
+    }
+    
+    // Set up click handlers for all download-excel-report buttons
+    const excelButtons = document.querySelectorAll('.download-excel-report');
+    if (excelButtons) {
+        excelButtons.forEach(btn => {
+            btn.addEventListener('click', function() {
+                const reportType = this.dataset.reportType;
+                if (reportType === 'class') {
+                    exportClassReport();
+                }
+            });
         });
     }
 });
