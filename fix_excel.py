@@ -79,7 +79,7 @@ def generate_fee_category_excel(report_type, report_data, filename, sheet_name):
     
     # Add date
     worksheet.merge_cells('A2:Q2')
-    date_cell = worksheet.cell(row=2, column=2)
+    date_cell = worksheet.cell(row=2, column=1)
     date_cell.value = f"दिनांक: {today_date}"
     date_cell.alignment = Alignment(horizontal='right')
     date_cell.font = Font(bold=True)
