@@ -387,6 +387,16 @@ def view_receipt(receipt_id):
             'amount': payment.amount
         })
     
+    # Check if PDF format is requested via query parameter
+    if request.args.get('format') == 'dual':
+        return render_template(
+            'dual_receipt.html',
+            receipt=receipt,
+            student=student,
+            fee_details=fee_details,
+            school_name=app.config['SCHOOL_NAME']
+        )
+    
     return render_template(
         'receipt.html',
         receipt=receipt,
