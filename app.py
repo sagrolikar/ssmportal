@@ -1148,33 +1148,23 @@ def download_regular_fee_template():
     # Create a workbook and select active worksheet
     workbook = openpyxl.Workbook()
     worksheet = workbook.active
-    worksheet.title = 'Sheet1'
+    worksheet.title = 'विद्यार्थी माहिती'
     
     # Row 1: Title centered across all columns
-    worksheet.merge_cells('A1:P1')
+    worksheet.merge_cells('A1:E1')
     cell = worksheet.cell(row=1, column=1)
-    cell.value = 'नियमित फी विद्यार्थी यादी नमुना - ' + datetime.now().strftime('%d/%m/%Y')
+    cell.value = 'विद्यार्थी माहिती - ' + datetime.now().strftime('%d/%m/%Y')
     cell.alignment = openpyxl.styles.Alignment(horizontal='center')
     cell.font = openpyxl.styles.Font(bold=True, size=12)
     
-    # Define headers with both Marathi display text and English mapping keys
+    # Define simple headers for student information only
     headers = [
-        'id', 'roll_number', 'name', 'standard', 'admission_number',
-        'शैक्षणिक शुल्क व गुणवत्ता विकास प्रकल्प', 'विद्याव्रत', 
-        'इमारत देखभाल व स्वच्छता शुल्क', 'संगणक पाचवी ते आठवी', 
-        'सेमी इंग्रजी माध्यम पाचवी ते आठवी', 'सेमी इंग्रजी माध्यम नववी ते दहावी',
-        'सरदार व अनुसया वस्तीगृह प्रवेश फी नवीन विद्यार्थी', 'सरदार वस्तीगृह',
-        'शैक्षणिक साहित्य शुल्क', 'अनुसया मुलींचे वस्तीगृह', 'एकूण'
+        'name', 'roll_number', 'standard', 'division', 'admission_number'
     ]
     
     # Marathi display texts for headers
     header_display = [
-        'अ.क्र.', 'पावती क्र.', 'विद्यार्थाचे नाव', 'वर्ग', 'दिनांक',
-        'शैक्षणिक शुल्क व गुणवत्ता विकास प्रकल्प', 'विद्याव्रत', 
-        'इमारत देखभाल व स्वच्छता शुल्क', 'संगणक पाचवी ते आठवी', 
-        'सेमी इंग्रजी माध्यम पाचवी ते आठवी', 'सेमी इंग्रजी माध्यम नववी ते दहावी',
-        'सरदार व अनुसया वस्तीगृह प्रवेश फी नवीन विद्यार्थी', 'सरदार वस्तीगृह',
-        'शैक्षणिक साहित्य शुल्क', 'अनुसया मुलींचे वस्तीगृह', 'एकूण'
+        'विद्यार्थाचे नाव', 'अनुक्रमांक', 'इयत्ता', 'तुकडी', 'प्रवेश क्रमांक'
     ]
     
     # Add column headers
@@ -1196,32 +1186,33 @@ def download_regular_fee_template():
         if display == 'दिनांक':
             cell.fill = openpyxl.styles.PatternFill(start_color="FFEB9C", end_color="FFEB9C", fill_type="solid")
     
-    # Row 3: Sample data
+    # Row 3-4: Sample data
     sample_data = [
-        '1', '69149704', 'शिव पाटील', '5 वी', '26/02/2025', 
-        '', '', '4150', '4500', '', '', '', '', '', '', '₹10,400'
+        ['शिव पाटील', '101', '5 वी', 'अ', 'SHIV-5A-2025'],
+        ['राधा शर्मा', '102', '7 वी', 'ब', 'RADH-7B-2025']
     ]
     
-    for col, value in enumerate(sample_data, start=1):
-        cell = worksheet.cell(row=3, column=col)
-        cell.value = value
-        cell.border = openpyxl.styles.Border(
-            left=openpyxl.styles.Side(style='thin'),
-            right=openpyxl.styles.Side(style='thin'),
-            top=openpyxl.styles.Side(style='thin'),
-            bottom=openpyxl.styles.Side(style='thin')
-        )
-        # Yellow highlight for date cell
-        if col == 5:  # दिनांक column
-            cell.fill = openpyxl.styles.PatternFill(start_color="FFEB9C", end_color="FFEB9C", fill_type="solid")
+    for row_idx, row_data in enumerate(sample_data, start=3):
+        for col_idx, value in enumerate(row_data, start=1):
+            cell = worksheet.cell(row=row_idx, column=col_idx)
+            cell.value = value
+            cell.border = openpyxl.styles.Border(
+                left=openpyxl.styles.Side(style='thin'),
+                right=openpyxl.styles.Side(style='thin'),
+                top=openpyxl.styles.Side(style='thin'),
+                bottom=openpyxl.styles.Side(style='thin')
+            )
     
-    # Row 4: Total row
-    worksheet.cell(row=4, column=15).value = 'एकूण रक्कम:'
-    worksheet.cell(row=4, column=16).value = '₹10,400'
+    # Add instructions row
+    instruction_row = 5
+    cell = worksheet.cell(row=instruction_row, column=1)
+    cell.value = 'सूचना: या Excel फाईल मध्ये विद्यार्थ्यांची माहिती भरून अपलोड करा. सर्व रकाने भरणे आवश्यक आहे.'
+    worksheet.merge_cells(start_row=instruction_row, start_column=1, end_row=instruction_row, end_column=5)
+    cell.font = openpyxl.styles.Font(italic=True, color="FF0000")
     
     # Apply borders to all cells
     for row in range(1, 5):
-        for col in range(1, 17):
+        for col in range(1, 6):
             if not (row == 1 and col > 1):  # Skip first row merged cells
                 cell = worksheet.cell(row=row, column=col)
                 if not hasattr(cell, 'border') or cell.border is None:
@@ -1232,24 +1223,13 @@ def download_regular_fee_template():
                         bottom=openpyxl.styles.Side(style='thin')
                     )
     
-    # Set column widths (matching the image)
+    # Set column widths
     column_widths = {
-        'A': 6,   # अ.क्र.
-        'B': 10,  # पावती क्र.
-        'C': 25,  # विद्यार्थाचे नाव
-        'D': 6,   # वर्ग
-        'E': 12,  # दिनांक
-        'F': 18,  # शैक्षणिक शुल्क व गुणवत्ता विकास प्रकल्प
-        'G': 12,  # विद्याव्रत
-        'H': 18,  # इमारत देखभाल व स्वच्छता शुल्क
-        'I': 18,  # संगणक पाचवी ते आठवी
-        'J': 18,  # सेमी इंग्रजी माध्यम पाचवी ते आठवी
-        'K': 18,  # सेमी इंग्रजी माध्यम नववी ते दहावी
-        'L': 18,  # सरदार व अनुसया वस्तीगृह प्रवेश फी नवीन विद्यार्थी
-        'M': 12,  # सरदार वस्तीगृह
-        'N': 15,  # शैक्षणिक साहित्य शुल्क
-        'O': 15,  # अनुसया मुलींचे वस्तीगृह
-        'P': 8,   # एकूण
+        'A': 30,  # विद्यार्थाचे नाव
+        'B': 15,  # अनुक्रमांक
+        'C': 15,  # इयत्ता
+        'D': 10,  # तुकडी
+        'E': 20,  # प्रवेश क्रमांक
     }
     
     for col_letter, width in column_widths.items():
@@ -1277,39 +1257,41 @@ def download_package_fee_template():
     # Create a workbook and select active worksheet
     workbook = openpyxl.Workbook()
     worksheet = workbook.active
-    worksheet.title = 'Sheet1'
+    worksheet.title = 'विद्यार्थी माहिती'
     
     # Row 1: Title centered across all columns
-    worksheet.merge_cells('A1:N1')
+    worksheet.merge_cells('A1:E1')
     cell = worksheet.cell(row=1, column=1)
-    cell.value = 'पॅकेज फी'
+    cell.value = 'पॅकेज फी विद्यार्थी यादी नमुना - ' + datetime.now().strftime('%d/%m/%Y')
     cell.alignment = openpyxl.styles.Alignment(horizontal='center')
     cell.font = openpyxl.styles.Font(bold=True, size=12)
     
-    # Define headers exactly as in image (row 2) - as per attached image
+    # Define simple headers for student information only
     headers = [
-        'अ.क्र.', 'पावती क्र.', 'विद्यार्थाचे नाव', 'वर्ग', 'दिनांक',
-        'स्पोकन इंग्लिश', 'संगणक कोर्सेस', 'अटल कोर्सेस', 
-        'तंत्र 6 वी 7 वी V1', 'तंत्र 8 वी ते 10 वी V1, V3', 
-        'चित्रकला शिल्प', 'संगीत गायन वादन नृत्य', 
-        'एकलव्य क्रीडा प्रबोधिनी, जलतरणी का अश्वारोहण', 'एकूण'
+        'name', 'roll_number', 'standard', 'division', 'admission_number'
     ]
     
-    # Add column headers (Row 2)
-    for col, header in enumerate(headers, start=1):
+    # Marathi display texts for headers
+    header_display = [
+        'विद्यार्थाचे नाव', 'अनुक्रमांक', 'इयत्ता', 'तुकडी', 'प्रवेश क्रमांक'
+    ]
+    
+    # Add column headers
+    for col, (header, display) in enumerate(zip(headers, header_display), start=1):
         cell = worksheet.cell(row=2, column=col)
-        cell.value = header
+        cell.value = display  # Use Marathi display text for UI
+        # Add a comment with the English field name for easier processing on upload
+        from openpyxl.comments import Comment
+        cell.comment = Comment(header, "System")
+        
         cell.alignment = openpyxl.styles.Alignment(horizontal='center', vertical='center', wrap_text=True)
-        cell.font = openpyxl.styles.Font(bold=True)
         cell.border = openpyxl.styles.Border(
             left=openpyxl.styles.Side(style='thin'),
             right=openpyxl.styles.Side(style='thin'),
             top=openpyxl.styles.Side(style='thin'),
             bottom=openpyxl.styles.Side(style='thin')
         )
-        # Yellow highlight for the 'दिनांक' column (E)
-        if header == 'दिनांक':
-            cell.fill = openpyxl.styles.PatternFill(start_color="FFEB9C", end_color="FFEB9C", fill_type="solid")
+
     
     # Row 3: Sample data - exact match with image
     sample_data = [
