@@ -1162,6 +1162,51 @@ def upload_regular_fee():
         df = pd.read_excel(temp_file_path)
         print(f"Excel loaded, found {len(df)} rows")
         
+        # Check if 'तुकडी' column exists, if not, add it next to 'वर्ग' column
+        print("Original columns:", df.columns.tolist())
+        
+        has_division_column = False
+        for col in df.columns:
+            if 'तुकडी' in str(col):
+                has_division_column = True
+                break
+                
+        # If no division column, add one after 'वर्ग' column
+        if not has_division_column:
+            print("No division column found, adding one")
+            # Find वर्ग column position
+            varg_pos = None
+            for i, col in enumerate(df.columns):
+                if 'वर्ग' in str(col):
+                    varg_pos = i
+                    break
+                    
+            if varg_pos is not None:
+                # Create new column list with 'तुकडी' after 'वर्ग'
+                new_columns = list(df.columns)
+                new_columns.insert(varg_pos + 1, 'तुकडी')
+                
+                # Create new dataframe with the reorganized columns
+                new_df = pd.DataFrame(columns=new_columns)
+                
+                # Copy data from original df
+                for i, row in df.iterrows():
+                    new_row = {}
+                    for j, col in enumerate(df.columns):
+                        # Copy original data
+                        if j <= varg_pos:
+                            new_row[new_columns[j]] = row[col]
+                        else:
+                            # Shift columns after वर्ग by 1
+                            new_row[new_columns[j+1]] = row[col]
+                    
+                    # Default empty value for तुकडी
+                    new_row['तुकडी'] = ''
+                    new_df.loc[len(new_df)] = new_row
+                
+                df = new_df
+                print("Added तुकडी column after वर्ग column")
+                
         # Map Marathi column headers to English field names
         column_map = {
             'अ.क्र.': 'id',
@@ -1173,7 +1218,7 @@ def upload_regular_fee():
         }
         
         # Print available columns
-        print("Available columns:", df.columns.tolist())
+        print("Final columns:", df.columns.tolist())
         
         # Rename columns 
         df_renamed = df.rename(columns=column_map)
@@ -1275,6 +1320,51 @@ def upload_package_fee():
         df = pd.read_excel(temp_file_path)
         print(f"Excel loaded, found {len(df)} rows")
         
+        # Check if 'तुकडी' column exists, if not, add it next to 'वर्ग' column
+        print("Original columns:", df.columns.tolist())
+        
+        has_division_column = False
+        for col in df.columns:
+            if 'तुकडी' in str(col):
+                has_division_column = True
+                break
+                
+        # If no division column, add one after 'वर्ग' column
+        if not has_division_column:
+            print("No division column found, adding one")
+            # Find वर्ग column position
+            varg_pos = None
+            for i, col in enumerate(df.columns):
+                if 'वर्ग' in str(col):
+                    varg_pos = i
+                    break
+                    
+            if varg_pos is not None:
+                # Create new column list with 'तुकडी' after 'वर्ग'
+                new_columns = list(df.columns)
+                new_columns.insert(varg_pos + 1, 'तुकडी')
+                
+                # Create new dataframe with the reorganized columns
+                new_df = pd.DataFrame(columns=new_columns)
+                
+                # Copy data from original df
+                for i, row in df.iterrows():
+                    new_row = {}
+                    for j, col in enumerate(df.columns):
+                        # Copy original data
+                        if j <= varg_pos:
+                            new_row[new_columns[j]] = row[col]
+                        else:
+                            # Shift columns after वर्ग by 1
+                            new_row[new_columns[j+1]] = row[col]
+                    
+                    # Default empty value for तुकडी
+                    new_row['तुकडी'] = ''
+                    new_df.loc[len(new_df)] = new_row
+                
+                df = new_df
+                print("Added तुकडी column after वर्ग column")
+                
         # Map Marathi column headers to English field names
         column_map = {
             'अ.क्र.': 'id',
@@ -1286,7 +1376,7 @@ def upload_package_fee():
         }
         
         # Print available columns
-        print("Available columns:", df.columns.tolist())
+        print("Final columns:", df.columns.tolist())
         
         # Rename columns 
         df_renamed = df.rename(columns=column_map)
