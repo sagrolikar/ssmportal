@@ -366,6 +366,37 @@ def delete_student(student_id):
         db.session.rollback()
         print(f"Error deleting student: {e}")
         return jsonify({'success': False, 'error': 'विद्यार्थी हटवताना त्रुटी आली'}), 500
+        
+@app.route('/api/students/delete-all', methods=['DELETE'])
+def delete_all_students():
+    """Delete all students and their associated records"""
+    try:
+        # Count total students for response
+        total_students = Student.query.count()
+        
+        if total_students == 0:
+            return jsonify({'success': False, 'error': 'कोणतेही विद्यार्थी नाही'}), 404
+        
+        # First delete all fee payments
+        FeePayment.query.delete()
+        
+        # Then delete all receipts
+        Receipt.query.delete()
+        
+        # Finally delete all students
+        Student.query.delete()
+        
+        db.session.commit()
+        
+        return jsonify({
+            'success': True, 
+            'message': f'एकूण {total_students} विद्यार्थी यशस्वीरित्या हटवले गेले',
+            'count': total_students
+        })
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error deleting all students: {e}")
+        return jsonify({'success': False, 'error': 'विद्यार्थी हटवताना त्रुटी आली'}), 500
 
 @app.route('/api/collect_fee', methods=['POST'])
 def collect_fee():

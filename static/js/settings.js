@@ -48,6 +48,16 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
     
+    // Handle delete all students button
+    const deleteAllStudentsBtn = document.getElementById('deleteAllStudentsBtn');
+    if (deleteAllStudentsBtn) {
+        deleteAllStudentsBtn.addEventListener('click', function() {
+            if (confirm('तुम्हाला खरंच सर्व विद्यार्थी हटवायचे आहेत का? ही क्रिया मागे घेता येणार नाही आणि सर्व फी नोंदी देखील हटवल्या जातील.')) {
+                deleteAllStudents();
+            }
+        });
+    }
+    
     // Handle package fee types form submission
     const packageFeeSettingsForm = document.getElementById('packageFeeSettingsForm');
     if (packageFeeSettingsForm) {
@@ -435,6 +445,37 @@ function deleteStudent(studentId) {
     })
     .catch(error => {
         console.error('Error deleting student:', error);
+        hideLoader(loader);
+        showAlert('विद्यार्थी हटवताना त्रुटी आली!', 'danger');
+    });
+}
+
+// Function to delete all students
+function deleteAllStudents() {
+    const loader = showLoader();
+    
+    fetch('/api/students/delete-all', {
+        method: 'DELETE'
+    })
+    .then(response => response.json())
+    .then(data => {
+        hideLoader(loader);
+        
+        if (data.success) {
+            showAlert(data.message || 'सर्व विद्यार्थी यशस्वीरित्या हटवले गेले!', 'success');
+            
+            // Clear the search input and results
+            const searchInput = document.getElementById('studentSearchInput');
+            if (searchInput) searchInput.value = '';
+            
+            const resultsBody = document.getElementById('studentResultsBody');
+            if (resultsBody) resultsBody.innerHTML = '';
+        } else {
+            showAlert(data.error || 'विद्यार्थी हटवताना त्रुटी आली!', 'danger');
+        }
+    })
+    .catch(error => {
+        console.error('Error deleting all students:', error);
         hideLoader(loader);
         showAlert('विद्यार्थी हटवताना त्रुटी आली!', 'danger');
     });
