@@ -1222,6 +1222,17 @@ def download_package_fee_template():
     file_path = os.path.join(app.root_path, 'static', 'templates', 'package_fee_template.xlsx')
     return send_file(file_path, as_attachment=True, download_name='Package_Fee_Upload_Template.xlsx')
 
+# Template download APIs - these match the JS URLs
+@app.route('/api/templates/download/regular_fee')
+def api_download_regular_fee_template():
+    """API endpoint for downloading regular fee template"""
+    return download_regular_fee_template()
+
+@app.route('/api/templates/download/package_fee')
+def api_download_package_fee_template():
+    """API endpoint for downloading package fee template"""
+    return download_package_fee_template()
+
 # File upload routes
 @app.route('/upload/regular_fee', methods=['POST'])
 def upload_regular_fee():
