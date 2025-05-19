@@ -1428,6 +1428,7 @@ def download_package_fee_template():
 @app.route('/api/upload/regular_fee', methods=['POST'])
 def upload_regular_fee():
     print("Starting regular fee upload...")
+    print("UPLOAD TYPE: REGULAR FEE (नियमित फी)")
     if 'file' not in request.files:
         print("Error: No file found in request.files")
         return jsonify({'success': False, 'error': 'कोणतीही फाईल आढळली नाही'}), 400
@@ -1642,13 +1643,41 @@ def upload_package_fee():
         # Read the Excel file
         df = pd.read_excel(file)
         
-        # Map Marathi column names to English field names
+        # Map Marathi column names to English field names exactly matching our template
         marathi_to_english = {
+            # Core student fields
             'विद्यार्थाचे नाव': 'name',
-            'पावती क्र.': 'roll_number',
+            'अनुक्रमांक': 'roll_number', 
+            'इयत्ता': 'standard',
+            'तुकडी': 'division',
+            'प्रवेश क्रमांक': 'admission_number',
+            
+            # Old template headers - exact matches from provided templates
+            'पावती क्र.': 'receipt_number', 
             'वर्ग': 'standard',
-            'अ.क्र.': 'division',
-            'दिनांक': 'admission_number'  # Using date as admission number temporarily
+            'अ.क्र.': 'sr_no',
+            'दिनांक': 'date',
+            
+            # Fee columns from regular fees template
+            'शैक्षणिक शुल्क व गुणवत्ता विकास प्रकल्प': 'fee_shaikshanik',
+            'विद्याव्रत': 'fee_vidyavrat',
+            'इमारत देखभाल व स्वच्छता शुल्क': 'fee_imarat',
+            'संगणक पाचवी ते आठवी': 'fee_sanganak_5_8',
+            'सेमी इंग्रजी माध्यम पाचवी ते आठवी': 'fee_semi_eng_5_8',
+            'सेमी इंग्रजी माध्यम नववी ते दहावी': 'fee_semi_eng_9_10',
+            'सरदार व अनुसया वस्तीगृह प्रवेश फी नवीन विद्यार्थी': 'fee_hostel_new',
+            'सरदार वस्तीगृह': 'fee_hostel_sardar',
+            'शैक्षणिक साहित्य शुल्क': 'fee_sahity',
+            'अनुसया मुलींचे वस्तीगृह': 'fee_hostel_anusaya',
+            'एकूण': 'total_amount',
+            
+            # Common variations
+            'विद्यार्थी नाव': 'name',
+            'विद्यार्थी': 'name',
+            'नाव': 'name',
+            'रोल नंबर': 'roll_number',
+            'वर्ग/इयत्ता': 'standard',
+            'क्रमांक': 'division'
         }
         
         # Check if Marathi columns exist
