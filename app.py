@@ -907,131 +907,62 @@ def get_fee_types_report_data(params):
 
 # Function to get class report data (for PDF and Excel)
 def get_class_report_data(params):
+    # Debug information
+    print(f"Searching for class report with params: {params}")
+    
     # Build query to get students by class
     query = Student.query
     
-    # Apply filters - case insensitive standard & division comparison
+    # Apply filters - very loose standard matching for all possible formats
     if 'standard' in params and params['standard']:
         standard_value = params['standard'].strip()
         
-        # Check for possible variations of the standard (including Devanagari numbers)
-        standard_query_list = [
-            # Arabic numbers (5, 6, 7, etc)
-            Student.standard == standard_value,
-            Student.standard == f"{standard_value} ",  # With trailing space
-            Student.standard == f" {standard_value}",  # With leading space
-            Student.standard == f" {standard_value} ",  # With both spaces
-            
-            # Loose comparison with LIKE
-            Student.standard.like(f"{standard_value}%"),
-            
-            # Devanagari numbers (५, ६, ७, etc) - map common ones
-            Student.standard.like("५%") if standard_value == "5" else False,
-            Student.standard.like("६%") if standard_value == "6" else False,
-            Student.standard.like("७%") if standard_value == "7" else False,
-            Student.standard.like("८%") if standard_value == "8" else False,
-            Student.standard.like("९%") if standard_value == "9" else False,
-            Student.standard.like("१०%") if standard_value == "10" else False,
-            Student.standard.like("११%") if standard_value == "11" else False,
-            Student.standard.like("१२%") if standard_value == "12" else False,
-        ]
+        # Get extremely flexible with matching - just check if the standard value is anywhere in the text
+        query = query.filter(Student.standard.contains(standard_value))
         
-        # Remove False values (for non-matching Devanagari numbers)
-        standard_query_list = [q for q in standard_query_list if q is not False]
-        
-        # Apply the OR condition 
-        query = query.filter(db.or_(*standard_query_list))
+        # Additional debug logs
+        print(f"Looking for students with standard containing '{standard_value}'")
+        all_students = Student.query.all()
+        for s in all_students:
+            print(f"Student: {s.name}, Standard: '{s.standard}', Division: '{s.division}'")
     if 'division' in params and params['division']:
-        # Case insensitive filter for division that handles both Latin and Devanagari script
+        # Get division value and prepare for matching
         div = params['division'].strip().upper()
         
-        # Create a list of possible division variations
-        division_query_list = []
-        
+        # Simple loose matching approach for division
         if div == 'A':
-            division_query_list = [
-                Student.division.ilike('A%'),
-                Student.division.ilike('अ%'),
-                Student.division == 'A',
-                Student.division == ' A',
-                Student.division == 'A ',
-                Student.division == ' A ',
-                Student.division == 'अ',
-                Student.division == ' अ',
-                Student.division == 'अ ',
-                Student.division == ' अ '
-            ]
+            query = query.filter(db.or_(
+                Student.division.contains('A'),
+                Student.division.contains('अ')
+            ))
         elif div == 'B':
-            division_query_list = [
-                Student.division.ilike('B%'),
-                Student.division.ilike('ब%'),
-                Student.division == 'B',
-                Student.division == ' B',
-                Student.division == 'B ',
-                Student.division == ' B ',
-                Student.division == 'ब',
-                Student.division == ' ब',
-                Student.division == 'ब ',
-                Student.division == ' ब '
-            ]
+            query = query.filter(db.or_(
+                Student.division.contains('B'),
+                Student.division.contains('ब')
+            ))
         elif div == 'C':
-            division_query_list = [
-                Student.division.ilike('C%'),
-                Student.division.ilike('क%'),
-                Student.division == 'C',
-                Student.division == ' C',
-                Student.division == 'C ',
-                Student.division == ' C ',
-                Student.division == 'क',
-                Student.division == ' क',
-                Student.division == 'क ',
-                Student.division == ' क '
-            ]
+            query = query.filter(db.or_(
+                Student.division.contains('C'),
+                Student.division.contains('क')
+            ))
         elif div == 'D':
-            division_query_list = [
-                Student.division.ilike('D%'),
-                Student.division.ilike('ड%'),
-                Student.division == 'D',
-                Student.division == ' D',
-                Student.division == 'D ',
-                Student.division == ' D ',
-                Student.division == 'ड',
-                Student.division == ' ड',
-                Student.division == 'ड ',
-                Student.division == ' ड '
-            ]
+            query = query.filter(db.or_(
+                Student.division.contains('D'),
+                Student.division.contains('ड')
+            ))
         elif div == 'E':
-            division_query_list = [
-                Student.division.ilike('E%'),
-                Student.division.ilike('इ%'),
-                Student.division == 'E',
-                Student.division == ' E',
-                Student.division == 'E ',
-                Student.division == ' E ',
-                Student.division == 'इ',
-                Student.division == ' इ',
-                Student.division == 'इ ',
-                Student.division == ' इ '
-            ]
+            query = query.filter(db.or_(
+                Student.division.contains('E'),
+                Student.division.contains('इ')
+            ))
         elif div == 'F':
-            division_query_list = [
-                Student.division.ilike('F%'),
-                Student.division.ilike('फ%'),
-                Student.division == 'F',
-                Student.division == ' F',
-                Student.division == 'F ',
-                Student.division == ' F ',
-                Student.division == 'फ',
-                Student.division == ' फ',
-                Student.division == 'फ ',
-                Student.division == ' फ '
-            ]
+            query = query.filter(db.or_(
+                Student.division.contains('F'),
+                Student.division.contains('फ')
+            ))
         else:
-            # Direct filter if not a standard division
-            division_query_list = [Student.division.ilike(f'{params["division"]}%')]
-        
-        # Apply the OR condition for division
-        query = query.filter(db.or_(*division_query_list))
+            # Direct contains filter for any other division
+            query = query.filter(Student.division.contains(params["division"]))
     
     # Get results
     students = query.order_by(Student.name).all()
