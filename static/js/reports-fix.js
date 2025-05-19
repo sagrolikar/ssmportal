@@ -6,8 +6,8 @@
 document.addEventListener('DOMContentLoaded', function() {
     // Add fix for class reports
     window.loadClassReport = function() {
-        const standard = document.getElementById('classSelect').value;
-        const division = document.getElementById('divisionSelect').value;
+        const standard = document.getElementById('standardFilter').value;
+        const division = document.getElementById('divisionFilter').value;
         
         // Clear any previous reports
         const reportContainer = document.getElementById('reportContainer');
