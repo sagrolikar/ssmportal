@@ -1487,23 +1487,63 @@ def upload_package_fee():
         # Read the Excel file
         df = pd.read_excel(file)
         
-        # Validate required columns
-        required_columns = ['name', 'roll_number', 'standard', 'division', 'admission_number']
-        if not all(col in df.columns for col in required_columns):
+        # Map Marathi column names to English field names
+        marathi_to_english = {
+            'विद्यार्थाचे नाव': 'name',
+            'पावती क्र.': 'roll_number',
+            'वर्ग': 'standard',
+            'अ.क्र.': 'division',
+            'दिनांक': 'admission_number'  # Using date as admission number temporarily
+        }
+        
+        # Check if Marathi columns exist
+        required_marathi_columns = list(marathi_to_english.keys())
+        if not any(col in df.columns for col in required_marathi_columns):
             return jsonify({'success': False, 'error': 'अवैध Excel फाईल स्वरूप. टेम्पलेट डाउनलोड करा आणि त्याचा वापर करा.'}), 400
+        
+        # Rename columns for processing
+        column_mapping = {}
+        for mar_col, eng_field in marathi_to_english.items():
+            if mar_col in df.columns:
+                column_mapping[mar_col] = eng_field
+        
+        # If we found mappable columns, rename them
+        if column_mapping:
+            df = df.rename(columns=column_mapping)
         
         # Process the data (add students to the database)
         students_added = 0
         for _, row in df.iterrows():
-            # Check if student already exists with the admission number
-            existing_student = Student.query.filter_by(admission_number=str(row['admission_number'])).first()
+            # Skip rows with no name (likely header or empty rows)
+            if 'name' not in row or pd.isna(row['name']) or str(row['name']).strip() == '':
+                continue
+                
+            # Generate admission number if needed
+            admission_number = None
+            if 'admission_number' in row and not pd.isna(row['admission_number']):
+                # Clean up date format from Excel if needed
+                adm_val = str(row['admission_number'])
+                if adm_val and adm_val.strip():
+                    admission_number = adm_val.replace('/', '-')
+            
+            # If no admission number, create one with name and class
+            if not admission_number:
+                admission_number = f"{row['name'][:3]}-{row.get('standard', '')}-{row.get('division', '')}"
+            
+            # Check if student already exists
+            existing_student = Student.query.filter_by(
+                name=str(row['name']),
+                standard=str(row.get('standard', '')),
+                division=str(row.get('division', ''))
+            ).first()
+            
             if not existing_student:
                 new_student = Student(
                     name=str(row['name']),
-                    roll_number=str(row['roll_number']),
-                    standard=str(row['standard']),
-                    division=str(row['division']),
-                    admission_number=str(row['admission_number'])
+                    roll_number=str(row.get('roll_number', '')),
+                    standard=str(row.get('standard', '')),
+                    division=str(row.get('division', '')),
+                    admission_number=admission_number
                 )
                 db.session.add(new_student)
                 students_added += 1
