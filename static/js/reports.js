@@ -390,34 +390,34 @@ function loadClassReport() {
                         <table class="table table-striped table-bordered">
                             <thead>
                                 <tr>
-                                    <th>पावती क्र.</th>
+                                    <th>प्रवेश क्र.</th>
                                     <th>विद्यार्थ्याचे नाव</th>
-                                    <th>इयत्ता</th>
-                                    <th>दिनांक</th>
-                                    <th>रक्कम</th>
-                                    <th>पद्धत</th>
-                                    <th>कृती</th>
+                                    <th>वर्ग</th>
+                                    <th>तुकडी</th>
+                                    <th>शेवटची पावती</th>
+                                    <th>एकूण भरलेली फी</th>
                                 </tr>
                             </thead>
                             <tbody>
                 `;
                 
                 data.forEach(item => {
-                    totalAmount += item.total_amount;
+                    // Extract only the number part from the fee amount (remove ₹ and commas)
+                    const amountStr = item['एकूण भरलेली फी'];
+                    const amount = parseFloat(amountStr.replace('₹', '').replace(/,/g, ''));
+                    
+                    if (!isNaN(amount)) {
+                        totalAmount += amount;
+                    }
                     
                     html += `
                         <tr>
-                            <td>${item.receipt_id}</td>
-                            <td>${item.student_name}</td>
-                            <td>${item.standard} ${item.division}</td>
-                            <td>${item.payment_date}</td>
-                            <td class="text-end">${formatCurrency(item.total_amount)}</td>
-                            <td>${item.payment_mode}</td>
-                            <td>
-                                <a href="/receipt/${item.receipt_id}" target="_blank" class="btn btn-sm btn-primary">
-                                    पावती पहा
-                                </a>
-                            </td>
+                            <td>${item['प्रवेश क्र.']}</td>
+                            <td>${item['विद्यार्थाचे नाव']}</td>
+                            <td>${item['वर्ग']}</td>
+                            <td>${item['तुकडी']}</td>
+                            <td>${item['शेवटची पावती']}</td>
+                            <td class="text-end">${item['एकूण भरलेली फी']}</td>
                         </tr>
                     `;
                 });
