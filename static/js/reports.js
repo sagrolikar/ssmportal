@@ -130,12 +130,13 @@ function loadCollectionsReport() {
     
     console.log("Date range:", startDate, "to", endDate);
     
-    // Clear any previous reports
-    const reportContainer = document.getElementById('reportContainer');
+    // Clear any previous reports - use the correct container ID
+    const reportContainer = document.getElementById('monthlyReportContainer');
     if (reportContainer) {
         reportContainer.innerHTML = '<div class="loader"></div>';
+        console.log("Monthly report container found and cleared");
     } else {
-        console.error("Report container not found");
+        console.error("Monthly report container not found");
     }
     
     // Build URL with date parameters
