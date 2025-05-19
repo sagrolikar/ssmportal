@@ -774,22 +774,8 @@ def export_report_excel():
         clean_data.append(clean_row)
     
     # Create DataFrame from cleaned data
-    # Use a simpler approach for class reports
-    if len(clean_data) == 0:
-        # Return empty Excel if no data
-        output = io.BytesIO()
-        workbook = openpyxl.Workbook()
-        worksheet = workbook.active
-        worksheet.title = sheet_name
-        worksheet.cell(row=1, column=1).value = "कोणताही डेटा उपलब्ध नाही"
-        workbook.save(output)
-        output.seek(0)
-        return send_file(
-            output,
-            as_attachment=True,
-            download_name=filename,
-            mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-        )
+    # Debug log for class reports
+    app.logger.debug(f"Excel export data: {clean_data}")
     
     # Handle non-empty data
     df = pd.DataFrame(clean_data)
