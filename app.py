@@ -342,6 +342,16 @@ def collect_fee():
     payment_mode = data['payment_mode']
     payment_reference = data.get('payment_reference', '')
     total_amount = data['total_amount']
+    fee_category = data.get('fee_category', "नियमित फी")  # Default to regular fee if not specified
+    
+    # Determine fee category based on fee types if not explicitly provided
+    if 'fee_category' not in data:
+        # Check if fee types include package fees
+        for fee in fee_details:
+            fee_type = FeeType.query.get(fee['fee_type_id'])
+            if fee_type and fee_type.category == "पॅकेज फी":
+                fee_category = "पॅकेज फी"
+                break
     
     # Create a new receipt
     receipt = Receipt(
@@ -349,11 +359,15 @@ def collect_fee():
         payment_date=datetime.now(),
         total_amount=total_amount,
         payment_mode=payment_mode,
-        payment_reference=payment_reference
+        payment_reference=payment_reference,
+        fee_category=fee_category
     )
     
     db.session.add(receipt)
     db.session.flush()  # This assigns the ID to the receipt
+    
+    # Generate the unique receipt number
+    receipt_number = receipt.generate_receipt_number()
     
     # Create fee payments
     for fee in fee_details:
@@ -370,6 +384,8 @@ def collect_fee():
     
     return jsonify({
         'receipt_id': receipt.id,
+        'receipt_number': receipt_number,
+        'fee_category': fee_category,
         'success': True
     })
 

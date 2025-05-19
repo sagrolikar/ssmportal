@@ -45,6 +45,8 @@ class FeePayment(db.Model):
 class Receipt(db.Model):
     """Model representing a receipt for fee payments."""
     id = db.Column(db.Integer, primary_key=True)
+    receipt_number = db.Column(db.String(20), unique=True, nullable=True)  # Unique receipt number with prefix
+    fee_category = db.Column(db.String(50), default="नियमित फी")  # Fee category (Regular or Package)
     student_id = db.Column(db.Integer, db.ForeignKey('student.id'), nullable=False)
     payment_date = db.Column(db.DateTime, nullable=False, default=datetime.now)
     total_amount = db.Column(db.Float, nullable=False)
@@ -54,5 +56,23 @@ class Receipt(db.Model):
     # Relationships
     fee_payments = db.relationship('FeePayment', backref='receipt', lazy=True)
     
+    def get_receipt_prefix(self):
+        """Return the prefix based on fee category"""
+        if self.fee_category == "पॅकेज फी":
+            return "PKG"
+        else:
+            return "NIF"
+    
+    def generate_receipt_number(self):
+        """Generate a unique receipt number with prefix"""
+        if not self.receipt_number:
+            prefix = self.get_receipt_prefix()
+            # Get the last receipt ID and add 1, or start with 1 if no receipts exist
+            last_id = self.id or db.session.query(db.func.max(Receipt.id)).scalar() or 0
+            next_id = last_id + 1
+            # Format: PREFIX + zero-padded 4-digit number
+            self.receipt_number = f"{prefix}{next_id:04d}"
+        return self.receipt_number
+    
     def __repr__(self):
-        return f"<Receipt #{self.id} for {self.student.name}>"
+        return f"<Receipt #{self.receipt_number} for {self.student.name}>"
