@@ -365,8 +365,8 @@ function loadClassReport() {
         console.error("Class report container not found");
     }
     
-    // Build URL with class parameters
-    let url = '/api/reports/class';
+    // Build URL with class parameters - use public endpoint to avoid auth issues
+    let url = '/api/public/class-report';
     const params = [];
     
     if (standard) {

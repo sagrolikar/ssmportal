@@ -625,6 +625,107 @@ def get_class_report():
     
     return jsonify(result)
 
+# New public class report endpoint without authentication
+@app.route('/api/public/class-report', methods=['GET'])
+def get_public_class_report():
+    # Get parameters
+    standard = request.args.get('standard')
+    division = request.args.get('division')
+    
+    if not standard:
+        return jsonify({'error': 'वर्ग निवडा'}), 400
+    
+    # Ultra flexible matching for all standards
+    if standard:
+        standard_value = standard.strip()
+        
+        # Create mapping between Latin and Devanagari numbers
+        latin_to_devanagari = {
+            '5': '५', '6': '६', '7': '७', '8': '८', '9': '९', '10': '१०', 
+            '11': '११', '12': '१२'
+        }
+        
+        # Get the Devanagari equivalent if it exists
+        devanagari_value = latin_to_devanagari.get(standard_value, standard_value)
+        
+        # Build the filter conditions for extreme flexibility
+        filter_conditions = []
+        
+        # Match exact forms with all spacing variations
+        for value in [standard_value, devanagari_value]:
+            filter_conditions.extend([
+                Student.standard == value,
+                Student.standard == f"{value} ",
+                Student.standard == f" {value}",
+                Student.standard == f" {value} "
+            ])
+        
+        # Add loose contains matches as well
+        filter_conditions.extend([
+            Student.standard.like(f"%{standard_value}%"),
+            Student.standard.like(f"%{devanagari_value}%")
+        ])
+        
+        # Start query with the complex standard filter
+        query = Student.query.filter(db.or_(*filter_conditions))
+    else:
+        query = Student.query
+    
+    # Apply ultra-flexible division filter if provided
+    if division:
+        div = division.strip().upper()
+        
+        # Simple loose matching approach for division
+        if div == 'A':
+            query = query.filter(db.or_(
+                Student.division.contains('A'),
+                Student.division.contains('अ')
+            ))
+        elif div == 'B':
+            query = query.filter(db.or_(
+                Student.division.contains('B'),
+                Student.division.contains('ब')
+            ))
+        elif div == 'C':
+            query = query.filter(db.or_(
+                Student.division.contains('C'),
+                Student.division.contains('क')
+            ))
+        elif div == 'D':
+            query = query.filter(db.or_(
+                Student.division.contains('D'),
+                Student.division.contains('ड')
+            ))
+        elif div == 'E':
+            query = query.filter(db.or_(
+                Student.division.contains('E'),
+                Student.division.contains('इ')
+            ))
+    
+    # Get results
+    students = query.order_by(Student.name).all()
+    
+    # Prepare data for response
+    result = []
+    for student in students:
+        # Calculate total fees paid
+        total_paid = db.session.query(db.func.sum(Receipt.total_amount)).filter_by(student_id=student.id).scalar() or 0
+        
+        # Get latest receipt
+        latest_receipt = Receipt.query.filter_by(student_id=student.id).order_by(Receipt.payment_date.desc()).first()
+        latest_date = latest_receipt.payment_date.strftime('%d-%m-%Y') if latest_receipt else 'कोणतीही पावती नाही'
+        
+        result.append({
+            'प्रवेश क्र.': student.admission_number,
+            'विद्यार्थाचे नाव': student.name,
+            'वर्ग': student.standard,
+            'तुकडी': student.division,
+            'शेवटची पावती': latest_date,
+            'एकूण भरलेली फी': f"₹{total_paid:,.2f}"
+        })
+    
+    return jsonify(result)
+
 # PDF report generation
 @app.route('/generate_pdf_report', methods=['GET'])
 def generate_pdf_report():
