@@ -759,7 +759,22 @@ def export_report_excel():
     
     # For other report types, use simple pandas DataFrame export
     output = io.BytesIO()
-    df = pd.DataFrame(report_data)
+    
+    # Clean data for pandas compatibility - convert currency strings to numbers
+    clean_data = []
+    for row in report_data:
+        clean_row = {}
+        for key, value in row.items():
+            # Handle currency values like '₹65,950.00'
+            if isinstance(value, str) and value.startswith('₹'):
+                # Remove currency symbol and commas, then convert to float
+                clean_row[key] = float(value.replace('₹', '').replace(',', ''))
+            else:
+                clean_row[key] = value
+        clean_data.append(clean_row)
+    
+    # Create DataFrame from cleaned data
+    df = pd.DataFrame(clean_data)
     
     with pd.ExcelWriter(output, engine='openpyxl') as writer:
         df.to_excel(writer, sheet_name=sheet_name, index=False)
@@ -771,6 +786,14 @@ def export_report_excel():
         for idx, col in enumerate(df.columns):
             max_length = max(df[col].astype(str).str.len().max(), len(str(col)))
             worksheet.column_dimensions[openpyxl.utils.get_column_letter(idx + 1)].width = max_length + 2
+            
+        # Format currency columns
+        if df.shape[0] > 0:  # Only if DataFrame has rows
+            for row_idx in range(2, df.shape[0] + 2):  # +2 for header and 1-based indexing
+                if 'एकूण भरलेली फी' in df.columns:
+                    col_idx = df.columns.get_loc('एकूण भरलेली फी') + 1  # +1 because Excel is 1-indexed
+                    cell = worksheet.cell(row=row_idx, column=col_idx + 1)  # +1 more for the index column
+                    cell.number_format = '₹#,##0.00'
     
     # Prepare the response
     output.seek(0)
