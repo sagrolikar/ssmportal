@@ -1394,7 +1394,9 @@ def upload_regular_fee():
         print("Error: Empty filename")
         return jsonify({'success': False, 'error': 'कोणतीही फाईल निवडलेली नाही'}), 400
         
-    if not file.filename.endswith(('.xlsx', '.xls')):
+    # Checking file extensions but allowing more flexibility
+    valid_extensions = ('.xlsx', '.xls', '.XLSX', '.XLS')
+    if not any(file.filename.endswith(ext) for ext in valid_extensions):
         print(f"Error: Invalid file extension: {file.filename}")
         return jsonify({'success': False, 'error': 'कृपया फक्त Excel फाईल (.xlsx, .xls) अपलोड करा'}), 400
     
@@ -1407,53 +1409,74 @@ def upload_regular_fee():
         print(f"DataFrame columns: {df.columns.tolist()}")
         print(f"DataFrame first few rows: {df.head()}")
         
-        # Map Marathi column names to English field names
+        # Create a temporary copy of dataframe for processing
+        working_df = df.copy()
+        
+        # Define possible column mappings based on our template
         marathi_to_english = {
+            # Marathi display headers
             'विद्यार्थाचे नाव': 'name',
+            'अनुक्रमांक': 'roll_number', 
+            'इयत्ता': 'standard',
+            'तुकडी': 'division',
+            'प्रवेश क्रमांक': 'admission_number',
+            
+            # Old template headers
             'पावती क्र.': 'roll_number', 
             'वर्ग': 'standard',
             'अ.क्र.': 'division',
             'दिनांक': 'admission_number',
-            # Add common variations of column names
+            
+            # Common variations
             'विद्यार्थी नाव': 'name',
             'विद्यार्थी': 'name',
             'नाव': 'name',
             'रोल नंबर': 'roll_number',
             'प्रवेश क्रमांक': 'admission_number',
             'वर्ग/इयत्ता': 'standard',
-            'इयत्ता': 'standard',
-            'तुकडी': 'division',
             'क्रमांक': 'division'
         }
         
-        print(f"Checking for Marathi columns...")
-        # Check if Marathi columns exist
-        required_marathi_columns = list(marathi_to_english.keys())
-        found_columns = [col for col in df.columns if col in required_marathi_columns]
-        print(f"Found columns that match required: {found_columns}")
+        # Check if columns are already in English format from our template
+        english_fields = ['name', 'roll_number', 'standard', 'division', 'admission_number']
+        found_english_columns = [col for col in df.columns if col in english_fields]
+        print(f"Found English columns: {found_english_columns}")
         
-        if not any(col in df.columns for col in required_marathi_columns):
-            print("Error: No matching columns found in Excel file")
-            return jsonify({
-                'success': False, 
-                'error': 'अवैध Excel फाईल स्वरूप. टेम्पलेट डाउनलोड करा आणि त्याचा वापर करा. आवश्यक स्तंभ: ' + 
-                        ', '.join(required_marathi_columns[:5])
-            }), 400
-        
-        # Rename columns for processing
-        column_mapping = {}
-        for mar_col, eng_field in marathi_to_english.items():
-            if mar_col in df.columns:
-                column_mapping[mar_col] = eng_field
-                print(f"Mapping column: {mar_col} -> {eng_field}")
-        
-        # If we found mappable columns, rename them
-        if column_mapping:
-            print(f"Renaming columns with mapping: {column_mapping}")
-            df = df.rename(columns=column_mapping)
-            print(f"Columns after renaming: {df.columns.tolist()}")
+        if len(found_english_columns) >= 2:
+            # Columns are already in English format, use them directly
+            print("Using existing English column names")
+            working_df = df
         else:
-            print("Warning: No columns could be mapped for renaming")
+            # Try to map Marathi columns to English
+            print(f"Checking for Marathi columns...")
+            required_marathi_columns = list(marathi_to_english.keys())
+            found_columns = [col for col in df.columns if col in required_marathi_columns]
+            print(f"Found columns that match required: {found_columns}")
+            
+            if not any(col in df.columns for col in required_marathi_columns):
+                print("Error: No matching columns found in Excel file")
+                return jsonify({
+                    'success': False, 
+                    'error': 'अवैध Excel फाईल स्वरूप. टेम्पलेट डाउनलोड करा आणि त्याचा वापर करा.'
+                }), 400
+            
+            # Rename columns for processing
+            column_mapping = {}
+            for mar_col, eng_field in marathi_to_english.items():
+                if mar_col in df.columns:
+                    column_mapping[mar_col] = eng_field
+                    print(f"Mapping column: {mar_col} -> {eng_field}")
+            
+            # If we found mappable columns, rename them
+            if column_mapping:
+                print(f"Renaming columns with mapping: {column_mapping}")
+                working_df = df.rename(columns=column_mapping)
+                print(f"Columns after renaming: {working_df.columns.tolist()}")
+            else:
+                print("Warning: No columns could be mapped for renaming")
+        
+        # Replace original df with working copy
+        df = working_df
         
         # Process the data (add students to the database)
         students_added = 0
