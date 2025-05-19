@@ -944,29 +944,94 @@ def get_class_report_data(params):
     if 'division' in params and params['division']:
         # Case insensitive filter for division that handles both Latin and Devanagari script
         div = params['division'].strip().upper()
+        
+        # Create a list of possible division variations
+        division_query_list = []
+        
         if div == 'A':
-            query = query.filter(db.or_(
+            division_query_list = [
                 Student.division.ilike('A%'),
-                Student.division.ilike('अ%')
-            ))
+                Student.division.ilike('अ%'),
+                Student.division == 'A',
+                Student.division == ' A',
+                Student.division == 'A ',
+                Student.division == ' A ',
+                Student.division == 'अ',
+                Student.division == ' अ',
+                Student.division == 'अ ',
+                Student.division == ' अ '
+            ]
         elif div == 'B':
-            query = query.filter(db.or_(
+            division_query_list = [
                 Student.division.ilike('B%'),
-                Student.division.ilike('ब%')
-            ))
+                Student.division.ilike('ब%'),
+                Student.division == 'B',
+                Student.division == ' B',
+                Student.division == 'B ',
+                Student.division == ' B ',
+                Student.division == 'ब',
+                Student.division == ' ब',
+                Student.division == 'ब ',
+                Student.division == ' ब '
+            ]
         elif div == 'C':
-            query = query.filter(db.or_(
+            division_query_list = [
                 Student.division.ilike('C%'),
-                Student.division.ilike('क%')
-            ))
+                Student.division.ilike('क%'),
+                Student.division == 'C',
+                Student.division == ' C',
+                Student.division == 'C ',
+                Student.division == ' C ',
+                Student.division == 'क',
+                Student.division == ' क',
+                Student.division == 'क ',
+                Student.division == ' क '
+            ]
         elif div == 'D':
-            query = query.filter(db.or_(
+            division_query_list = [
                 Student.division.ilike('D%'),
-                Student.division.ilike('ड%')
-            ))
+                Student.division.ilike('ड%'),
+                Student.division == 'D',
+                Student.division == ' D',
+                Student.division == 'D ',
+                Student.division == ' D ',
+                Student.division == 'ड',
+                Student.division == ' ड',
+                Student.division == 'ड ',
+                Student.division == ' ड '
+            ]
+        elif div == 'E':
+            division_query_list = [
+                Student.division.ilike('E%'),
+                Student.division.ilike('इ%'),
+                Student.division == 'E',
+                Student.division == ' E',
+                Student.division == 'E ',
+                Student.division == ' E ',
+                Student.division == 'इ',
+                Student.division == ' इ',
+                Student.division == 'इ ',
+                Student.division == ' इ '
+            ]
+        elif div == 'F':
+            division_query_list = [
+                Student.division.ilike('F%'),
+                Student.division.ilike('फ%'),
+                Student.division == 'F',
+                Student.division == ' F',
+                Student.division == 'F ',
+                Student.division == ' F ',
+                Student.division == 'फ',
+                Student.division == ' फ',
+                Student.division == 'फ ',
+                Student.division == ' फ '
+            ]
         else:
             # Direct filter if not a standard division
-            query = query.filter(Student.division.ilike(f'{params["division"]}%'))
+            division_query_list = [Student.division.ilike(f'{params["division"]}%')]
+        
+        # Apply the OR condition for division
+        query = query.filter(db.or_(*division_query_list))
     
     # Get results
     students = query.order_by(Student.name).all()
