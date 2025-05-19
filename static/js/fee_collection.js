@@ -394,8 +394,8 @@ function collectFees() {
         if (data.success) {
             showAlert('फी यशस्वीरित्या जमा केली गेली!');
             
-            // Open receipt in new window
-            window.open(`/receipt/${data.receipt_id}`, '_blank');
+            // Show receipt options dialog
+            showReceiptOptions(data.receipt_id);
             
             // Reset form and go back to student search
             resetFeeCollectionForm();
@@ -405,6 +405,76 @@ function collectFees() {
         console.error('Error collecting fees:', error);
         hideLoader(loader);
         showAlert('फी जमा करताना त्रुटी आली!', 'danger');
+    });
+}
+
+// Function to show receipt options in a modal dialog
+function showReceiptOptions(receiptId) {
+    // Create modal HTML
+    const modalHTML = `
+    <div class="modal fade" id="receiptOptionsModal" tabindex="-1" aria-labelledby="receiptOptionsModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header" style="background-color: #FF9933; color: white;">
+                    <h5 class="modal-title" id="receiptOptionsModalLabel">पावती प्रिंट करा</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="lead text-center">पावती यशस्वीपणे तयार केली आहे. कृपया पावती प्रिंट करण्यासाठी खालील पर्यायांमधून एक निवडा:</p>
+                    
+                    <div class="row mt-4">
+                        <div class="col-md-6 mb-3">
+                            <div class="card h-100">
+                                <div class="card-header text-center" style="background-color: #046A38; color: white;">
+                                    एकल पावती
+                                </div>
+                                <div class="card-body d-flex flex-column">
+                                    <p class="card-text text-center mb-4">एक पावती प्रिंट करा (साधारण स्वरूप)</p>
+                                    <div class="mt-auto text-center">
+                                        <a href="/receipt/${receiptId}" target="_blank" class="btn btn-primary" style="width: 90%;">
+                                            <i class="fas fa-print me-2"></i> एकल पावती प्रिंट करा
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="card h-100">
+                                <div class="card-header text-center" style="background-color: #046A38; color: white;">
+                                    दुहेरी पावती
+                                </div>
+                                <div class="card-body d-flex flex-column">
+                                    <p class="card-text text-center mb-4">मूळ आणि नक्कल यांसह A4 पेजवर दोन पावत्या प्रिंट करा</p>
+                                    <div class="mt-auto text-center">
+                                        <a href="/receipt/${receiptId}?format=dual" target="_blank" class="btn btn-success" style="width: 90%;">
+                                            <i class="fas fa-copy me-2"></i> दुहेरी पावती प्रिंट करा
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">बंद करा</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    `;
+    
+    // Add modal to document
+    const modalContainer = document.createElement('div');
+    modalContainer.innerHTML = modalHTML;
+    document.body.appendChild(modalContainer);
+    
+    // Initialize and show the modal
+    const modal = new bootstrap.Modal(document.getElementById('receiptOptionsModal'));
+    modal.show();
+    
+    // Remove modal from DOM when it's hidden
+    document.getElementById('receiptOptionsModal').addEventListener('hidden.bs.modal', function() {
+        document.body.removeChild(modalContainer);
     });
 }
 
