@@ -913,21 +913,49 @@ def get_class_report_data(params):
     # Build query to get students by class
     query = Student.query
 
-    # Apply filters for standard/class - extremely flexible matching
+    # Apply filters for standard/class - ultra flexible matching
     if 'standard' in params and params['standard']:
         standard_value = params['standard'].strip()
         
-        # Normalize numeric value (5, ५, etc) 
+        # Print exactly what we're looking for
+        print(f"Looking for standard '{standard_value}' with extreme flexibility")
+        
+        # Much more flexible approach - don't use contains, just check directly
+        # if 5 matches 5 , 5, ' 5 ', etc.
         if standard_value == '5':
-            query = query.filter(db.or_(
-                Student.standard.contains('5'),
-                Student.standard.contains('५')
-            ))
+            # Super flexible matching - especially for 5th standard
+            print("Using special fifth standard matching")
+            query = query.filter(
+                db.or_(
+                    Student.standard == '5',
+                    Student.standard == '5 ',
+                    Student.standard == ' 5',
+                    Student.standard == ' 5 ',
+                    Student.standard == '५',
+                    Student.standard == '५ ',
+                    Student.standard == ' ५',
+                    Student.standard == ' ५ ',
+                    Student.standard.like('%5%'),  # Extremely loose matching
+                    Student.standard.like('%५%')   # Extremely loose matching
+                )
+            )
         elif standard_value == '6':
-            query = query.filter(db.or_(
-                Student.standard.contains('6'),
-                Student.standard.contains('६')
-            ))
+            # Super flexible matching - for 6th standard
+            print("Using special sixth standard matching")
+            query = query.filter(
+                db.or_(
+                    Student.standard == '6',
+                    Student.standard == '6 ',
+                    Student.standard == ' 6',
+                    Student.standard == ' 6 ',
+                    Student.standard == '६',
+                    Student.standard == '६ ',
+                    Student.standard == ' ६',
+                    Student.standard == ' ६ ',
+                    Student.standard.like('%6%'),  # Extremely loose matching
+                    Student.standard.like('%६%')   # Extremely loose matching
+                )
+            )
         elif standard_value == '7':
             query = query.filter(db.or_(
                 Student.standard.contains('7'),
