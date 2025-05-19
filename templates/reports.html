@@ -3,6 +3,7 @@
 {% block extra_js %}
 <script src="{{ url_for('static', filename='js/reports.js') }}"></script>
 <script src="{{ url_for('static', filename='js/reports-fix.js') }}"></script>
+<script src="{{ url_for('static', filename='js/table-to-excel.js') }}"></script>
 {% endblock %}
 
 {% block extra_css %}
@@ -146,12 +147,13 @@
                                                 <button type="submit" class="btn btn-primary">
                                                     <i class="fas fa-filter"></i> अहवाल दाखवा
                                                 </button>
-                                                <button type="button" class="btn btn-success download-excel-report" data-report-type="class">
+                                                <button type="button" class="btn btn-success download-excel-report" data-report-type="class" id="class-excel-btn">
                                                     <i class="fas fa-file-excel"></i> एक्सेल
                                                 </button>
-                                                <button type="button" class="btn btn-danger download-pdf-report" data-report-type="class">
+                                                <!-- PDF button disabled temporarily to increase performance -->
+                                                <!-- <button type="button" class="btn btn-danger download-pdf-report" data-report-type="class">
                                                     <i class="fas fa-file-pdf"></i> PDF
-                                                </button>
+                                                </button> -->
                                             </div>
                                         </div>
                                     </div>
