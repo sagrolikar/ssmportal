@@ -342,7 +342,7 @@ function formatDateDisplay(dateString) {
 
 // Function to load class-wise report
 function loadClassReport() {
-    console.log("Loading class report...");
+    console.log("Loading class report with URL:", document.URL);
     const standardFilter = document.getElementById('standardFilter');
     const divisionFilter = document.getElementById('divisionFilter');
     
@@ -354,7 +354,7 @@ function loadClassReport() {
     const standard = standardFilter.value;
     const division = divisionFilter.value;
     
-    console.log("Selected standard:", standard, "division:", division);
+    console.log("Loading class report with standard:", standard, "division:", division);
     
     // Clear any previous reports - use class-specific container
     const reportContainer = document.getElementById('classReportContainer');
@@ -383,15 +383,15 @@ function loadClassReport() {
         url += '?' + params.join('&');
     }
     
-    console.log("Fetching report from URL:", url);
+    console.log("Loading class report with URL:", url);
     
     fetch(url)
         .then(response => response.json())
         .then(data => {
+            console.log("Class report data:", data);
             // Get the correct container again in case it went out of scope
             const reportContainer = document.getElementById('classReportContainer');
             if (reportContainer) {
-                console.log("Received class report data:", data);
                 if (!data || data.length === 0) {
                     reportContainer.innerHTML = '<div class="alert alert-info">या वर्गासाठी कोणतीही फी जमा झालेली नाही.</div>';
                     return;
