@@ -583,8 +583,23 @@ def get_class_report():
     
     # Apply division filter if provided
     if division:
-        # Ensure we match divisions with or without trailing spaces
-        query = query.filter(Student.division.like(f"{division}%"))
+        # Map English alphabet divisions to Devanagari if needed
+        division_map = {
+            'A': 'अ',
+            'B': 'ब',
+            'C': 'क',
+            'D': 'ड',
+            'E': 'इ'
+        }
+        
+        # Convert English alphabet to Devanagari if it matches
+        if division in division_map:
+            devanagari_division = division_map[division]
+            # Search by both English and Devanagari with or without trailing spaces
+            query = query.filter(
+                (Student.division.like(f"{division}%")) | 
+                (Student.division.like(f"{devanagari_division}%"))
+            )
     
     # Get results
     students = query.order_by(Student.name).all()
