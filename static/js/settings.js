@@ -105,16 +105,9 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
     
-    // Template download links
-    const downloadRegularFeeTemplateBtn = document.getElementById('downloadRegularFeeTemplate');
-    if (downloadRegularFeeTemplateBtn) {
-        downloadRegularFeeTemplateBtn.href = '/download/regular_fee_template';
-    }
-    
-    const downloadPackageFeeTemplateBtn = document.getElementById('downloadPackageFeeTemplate');
-    if (downloadPackageFeeTemplateBtn) {
-        downloadPackageFeeTemplateBtn.href = '/download/package_fee_template';
-    }
+    // Template download links - already setup earlier
+    document.getElementById('downloadRegularFeeTemplate')?.setAttribute('href', '/download/regular_fee_template');
+    document.getElementById('downloadPackageFeeTemplate')?.setAttribute('href', '/download/package_fee_template');
 });
 
 // Function to load fee types from the server
