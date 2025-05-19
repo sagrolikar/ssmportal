@@ -595,18 +595,27 @@ function downloadExcelReport(reportType) {
 
 // Function to load regular fee report
 function loadRegularFeeReport() {
+    console.log("Loading regular fee report...");
     const startDateInput = document.getElementById('regularStartDate');
     const endDateInput = document.getElementById('regularEndDate');
     
-    if (!startDateInput || !endDateInput) return;
+    if (!startDateInput || !endDateInput) {
+        console.error("Regular fee report date inputs not found");
+        return;
+    }
     
     const startDate = startDateInput.value;
     const endDate = endDateInput.value;
     
-    // Clear any previous reports
-    const reportContainer = document.getElementById('reportContainer');
+    console.log("Regular fee report date range:", startDate, "to", endDate);
+    
+    // Clear any previous reports - Use dedicated container
+    const reportContainer = document.getElementById('regularFeeReportContainer');
     if (reportContainer) {
         reportContainer.innerHTML = '<div class="loader"></div>';
+        console.log("Regular fee report container found and cleared");
+    } else {
+        console.error("Regular fee report container not found");
     }
     
     // Build URL with date parameters
@@ -707,18 +716,27 @@ function loadRegularFeeReport() {
 
 // Function to load package fee report
 function loadPackageFeeReport() {
+    console.log("Loading package fee report...");
     const startDateInput = document.getElementById('packageStartDate');
     const endDateInput = document.getElementById('packageEndDate');
     
-    if (!startDateInput || !endDateInput) return;
+    if (!startDateInput || !endDateInput) {
+        console.error("Package fee report date inputs not found");
+        return;
+    }
     
     const startDate = startDateInput.value;
     const endDate = endDateInput.value;
     
-    // Clear any previous reports
-    const reportContainer = document.getElementById('reportContainer');
+    console.log("Package fee report date range:", startDate, "to", endDate);
+    
+    // Clear any previous reports - Use dedicated container
+    const reportContainer = document.getElementById('packageFeeReportContainer');
     if (reportContainer) {
         reportContainer.innerHTML = '<div class="loader"></div>';
+        console.log("Package fee report container found and cleared");
+    } else {
+        console.error("Package fee report container not found");
     }
     
     // Build URL with date parameters
