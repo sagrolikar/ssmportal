@@ -821,15 +821,13 @@ def export_report_excel():
         filename = 'fee_types_report.xlsx'
         sheet_name = 'फी प्रकार अहवाल'
     elif report_type == 'regular-fee':
-        # Filter fee types by category
-        report_data = get_fee_types_report_data(params)
-        report_data = [item for item in report_data if item['श्रेणी'] == 'नियमित फी']
+        # Get detailed payment data for regular fees
+        report_data = get_fee_category_report_data(params, 'नियमित फी')
         filename = 'regular_fee_report.xlsx'
         sheet_name = 'नियमित फी अहवाल'
     elif report_type == 'package-fee':
-        # Filter fee types by category
-        report_data = get_fee_types_report_data(params)
-        report_data = [item for item in report_data if item['श्रेणी'] == 'पॅकेज फी']
+        # Get detailed payment data for package fees
+        report_data = get_fee_category_report_data(params, 'पॅकेज फी')
         filename = 'package_fee_report.xlsx'
         sheet_name = 'पॅकेज फी अहवाल'
     elif report_type == 'class':
@@ -1081,6 +1079,68 @@ def export_report_excel():
     )
 
 # Helper functions for reports
+def get_fee_category_report_data(params, category):
+    """Get detailed data for specific fee category (Regular or Package)"""
+    # Get all fee payments for the specified category
+    query = db.session.query(
+        Receipt.id,
+        Receipt.receipt_number,
+        Receipt.payment_date,
+        Receipt.payment_mode,
+        Student.name,
+        Student.standard,
+        Student.division,
+        FeeType.name.label('fee_name'),
+        FeePayment.amount
+    ).join(
+        Student, Receipt.student_id == Student.id
+    ).join(
+        FeePayment, Receipt.id == FeePayment.receipt_id
+    ).join(
+        FeeType, FeePayment.fee_type_id == FeeType.id
+    ).filter(
+        Receipt.fee_category == category
+    )
+    
+    # Apply date filters
+    if 'start_date' in params:
+        start_date = datetime.strptime(params['start_date'], '%Y-%m-%d')
+        query = query.filter(Receipt.payment_date >= start_date)
+    
+    if 'end_date' in params:
+        end_date = datetime.strptime(params['end_date'], '%Y-%m-%d')
+        end_date = datetime.combine(end_date, datetime.max.time())
+        query = query.filter(Receipt.payment_date <= end_date)
+    
+    # Filter by class if provided
+    if 'standard' in params:
+        query = query.filter(Student.standard == params['standard'])
+    
+    if 'division' in params:
+        query = query.filter(Student.division == params['division'])
+    
+    # Order by payment date and receipt number
+    query = query.order_by(Receipt.payment_date.desc(), Receipt.receipt_number)
+    
+    # Execute the query
+    payments = query.all()
+    
+    # Convert to dictionary format for Excel
+    result = []
+    for p in payments:
+        result.append({
+            'पावती क्र.': p.receipt_number,
+            'विद्यार्थी नाव': p.name,
+            'इयत्ता': p.standard,
+            'तुकडी': p.division,
+            'दिनांक': p.payment_date.strftime('%d-%m-%Y'),
+            'फी प्रकार': p.fee_name,
+            'रक्कम (₹)': p.amount,
+            'पेमेंट पद्धत': p.payment_mode
+        })
+    
+    return result
+
 def get_collections_report_data(params):
     query = Receipt.query
     
