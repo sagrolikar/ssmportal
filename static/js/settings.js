@@ -108,12 +108,12 @@ document.addEventListener('DOMContentLoaded', function() {
     // Template download links
     const downloadRegularFeeTemplateBtn = document.getElementById('downloadRegularFeeTemplate');
     if (downloadRegularFeeTemplateBtn) {
-        downloadRegularFeeTemplateBtn.href = '/api/templates/download/regular_fee';
+        downloadRegularFeeTemplateBtn.href = '/download/regular_fee_template';
     }
     
     const downloadPackageFeeTemplateBtn = document.getElementById('downloadPackageFeeTemplate');
     if (downloadPackageFeeTemplateBtn) {
-        downloadPackageFeeTemplateBtn.href = '/api/templates/download/package_fee';
+        downloadPackageFeeTemplateBtn.href = '/download/package_fee_template';
     }
 });
 

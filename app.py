@@ -1135,20 +1135,32 @@ def download_package_fee_template():
 @app.route('/upload/regular_fee', methods=['POST'])
 def upload_regular_fee():
     """Upload regular fee data from Excel"""
+    print("Regular fee upload function called")
+    
     if 'file' not in request.files:
+        print("No file in request")
         return jsonify({'success': False, 'error': 'फाईल आढळली नाही'}), 400
     
     file = request.files['file']
     if file.filename == '':
+        print("Empty file name")
         return jsonify({'success': False, 'error': 'फाईल निवडली नाही'}), 400
     
     # Check file extension
     if not file.filename.endswith('.xlsx'):
+        print(f"Invalid file extension: {file.filename}")
         return jsonify({'success': False, 'error': 'फक्त Excel (.xlsx) फाईल स्वीकारली जाईल'}), 400
     
     try:
-        # Load Excel file
-        df = pd.read_excel(file)
+        print(f"Processing file: {file.filename}")
+        
+        # Save file temporarily
+        temp_file_path = os.path.join('static', 'uploads', 'temp_upload.xlsx')
+        file.save(temp_file_path)
+        
+        # Load Excel file from saved location for reliability
+        df = pd.read_excel(temp_file_path)
+        print(f"Excel loaded, found {len(df)} rows")
         
         # Map Marathi column headers to English field names
         column_map = {
@@ -1160,34 +1172,66 @@ def upload_regular_fee():
             'प्रवेश क्रमांक': 'admission_number'
         }
         
+        # Print available columns
+        print("Available columns:", df.columns.tolist())
+        
         # Rename columns 
         df_renamed = df.rename(columns=column_map)
         
         # Validate required columns
         required_fields = ['name', 'standard', 'roll_number', 'admission_number']
+        missing_fields = []
         for field in required_fields:
             if field not in df_renamed.columns:
-                return jsonify({'success': False, 'error': f'फाईलमध्ये आवश्यक स्तंभ आढळला नाही: {field}'}), 400
+                missing_fields.append(field)
+        
+        if missing_fields:
+            print(f"Missing required fields: {missing_fields}")
+            # Clean up temp file
+            if os.path.exists(temp_file_path):
+                os.remove(temp_file_path)
+            return jsonify({'success': False, 'error': f'फाईलमध्ये आवश्यक स्तंभ आढळले नाहीत: {", ".join(missing_fields)}'}), 400
         
         # Import students
         students_added = 0
         for index, row in df_renamed.iterrows():
-            # Check if student already exists
-            existing_student = Student.query.filter_by(admission_number=row['admission_number']).first()
-            if not existing_student:
-                # Create new student
-                new_student = Student(
-                    name=row['name'],
-                    roll_number=row['roll_number'],
-                    standard=row['standard'],
-                    division=row.get('division', ''),  # Division might be optional
-                    admission_number=row['admission_number']
-                )
-                db.session.add(new_student)
-                students_added += 1
+            try:
+                # Handle potential NaN values
+                name = str(row['name']) if not pd.isna(row['name']) else ""
+                roll_number = str(row['roll_number']) if not pd.isna(row['roll_number']) else ""
+                standard = str(row['standard']) if not pd.isna(row['standard']) else ""
+                division = str(row.get('division', '')) if not pd.isna(row.get('division', '')) else ""
+                admission_number = str(row['admission_number']) if not pd.isna(row['admission_number']) else ""
+                
+                # Skip rows with empty critical fields
+                if not name or not admission_number:
+                    print(f"Skipping row {index+1} due to missing name or admission number")
+                    continue
+                
+                # Check if student already exists
+                existing_student = Student.query.filter_by(admission_number=admission_number).first()
+                if not existing_student:
+                    # Create new student
+                    new_student = Student(
+                        name=name,
+                        roll_number=roll_number,
+                        standard=standard,
+                        division=division,
+                        admission_number=admission_number
+                    )
+                    db.session.add(new_student)
+                    students_added += 1
+                    print(f"Added student: {name}, Class: {standard}, Division: {division}")
+            except Exception as row_error:
+                print(f"Error processing row {index+1}: {str(row_error)}")
         
         db.session.commit()
         
+        # Clean up temp file
+        if os.path.exists(temp_file_path):
+            os.remove(temp_file_path)
+        
+        print(f"Successfully added {students_added} students")
         return jsonify({
             'success': True, 
             'message': f'यशस्वीरित्या {students_added} नवीन विद्यार्थी आयात केले.'
@@ -1195,26 +1239,41 @@ def upload_regular_fee():
     
     except Exception as e:
         db.session.rollback()
-        print(f"Excel upload error: {e}")
+        print(f"Excel upload error: {str(e)}")
+        # Clean up temp file in case of exception
+        if 'temp_file_path' in locals() and os.path.exists(temp_file_path):
+            os.remove(temp_file_path)
         return jsonify({'success': False, 'error': f'फाईल प्रक्रिया करताना त्रुटी आली: {str(e)}'}), 500
 
 @app.route('/upload/package_fee', methods=['POST'])
 def upload_package_fee():
     """Upload package fee data from Excel"""
+    print("Package fee upload function called")
+    
     if 'file' not in request.files:
+        print("No file in request")
         return jsonify({'success': False, 'error': 'फाईल आढळली नाही'}), 400
     
     file = request.files['file']
     if file.filename == '':
+        print("Empty file name")
         return jsonify({'success': False, 'error': 'फाईल निवडली नाही'}), 400
     
     # Check file extension
     if not file.filename.endswith('.xlsx'):
+        print(f"Invalid file extension: {file.filename}")
         return jsonify({'success': False, 'error': 'फक्त Excel (.xlsx) फाईल स्वीकारली जाईल'}), 400
     
     try:
-        # Load Excel file
-        df = pd.read_excel(file)
+        print(f"Processing file: {file.filename}")
+        
+        # Save file temporarily
+        temp_file_path = os.path.join('static', 'uploads', 'temp_upload_package.xlsx')
+        file.save(temp_file_path)
+        
+        # Load Excel file from saved location for reliability
+        df = pd.read_excel(temp_file_path)
+        print(f"Excel loaded, found {len(df)} rows")
         
         # Map Marathi column headers to English field names
         column_map = {
@@ -1226,34 +1285,66 @@ def upload_package_fee():
             'प्रवेश क्रमांक': 'admission_number'
         }
         
+        # Print available columns
+        print("Available columns:", df.columns.tolist())
+        
         # Rename columns 
         df_renamed = df.rename(columns=column_map)
         
         # Validate required columns
         required_fields = ['name', 'standard', 'roll_number', 'admission_number']
+        missing_fields = []
         for field in required_fields:
             if field not in df_renamed.columns:
-                return jsonify({'success': False, 'error': f'फाईलमध्ये आवश्यक स्तंभ आढळला नाही: {field}'}), 400
+                missing_fields.append(field)
+        
+        if missing_fields:
+            print(f"Missing required fields: {missing_fields}")
+            # Clean up temp file
+            if os.path.exists(temp_file_path):
+                os.remove(temp_file_path)
+            return jsonify({'success': False, 'error': f'फाईलमध्ये आवश्यक स्तंभ आढळले नाहीत: {", ".join(missing_fields)}'}), 400
         
         # Import students
         students_added = 0
         for index, row in df_renamed.iterrows():
-            # Check if student already exists
-            existing_student = Student.query.filter_by(admission_number=row['admission_number']).first()
-            if not existing_student:
-                # Create new student
-                new_student = Student(
-                    name=row['name'],
-                    roll_number=row['roll_number'],
-                    standard=row['standard'],
-                    division=row.get('division', ''),  # Division might be optional
-                    admission_number=row['admission_number']
-                )
-                db.session.add(new_student)
-                students_added += 1
+            try:
+                # Handle potential NaN values
+                name = str(row['name']) if not pd.isna(row['name']) else ""
+                roll_number = str(row['roll_number']) if not pd.isna(row['roll_number']) else ""
+                standard = str(row['standard']) if not pd.isna(row['standard']) else ""
+                division = str(row.get('division', '')) if not pd.isna(row.get('division', '')) else ""
+                admission_number = str(row['admission_number']) if not pd.isna(row['admission_number']) else ""
+                
+                # Skip rows with empty critical fields
+                if not name or not admission_number:
+                    print(f"Skipping row {index+1} due to missing name or admission number")
+                    continue
+                
+                # Check if student already exists
+                existing_student = Student.query.filter_by(admission_number=admission_number).first()
+                if not existing_student:
+                    # Create new student
+                    new_student = Student(
+                        name=name,
+                        roll_number=roll_number,
+                        standard=standard,
+                        division=division,
+                        admission_number=admission_number
+                    )
+                    db.session.add(new_student)
+                    students_added += 1
+                    print(f"Added student: {name}, Class: {standard}, Division: {division}")
+            except Exception as row_error:
+                print(f"Error processing row {index+1}: {str(row_error)}")
         
         db.session.commit()
         
+        # Clean up temp file
+        if os.path.exists(temp_file_path):
+            os.remove(temp_file_path)
+        
+        print(f"Successfully added {students_added} students")
         return jsonify({
             'success': True, 
             'message': f'यशस्वीरित्या {students_added} नवीन विद्यार्थी आयात केले.'
@@ -1261,5 +1352,8 @@ def upload_package_fee():
     
     except Exception as e:
         db.session.rollback()
-        print(f"Excel upload error: {e}")
+        print(f"Excel upload error: {str(e)}")
+        # Clean up temp file in case of exception
+        if 'temp_file_path' in locals() and os.path.exists(temp_file_path):
+            os.remove(temp_file_path)
         return jsonify({'success': False, 'error': f'फाईल प्रक्रिया करताना त्रुटी आली: {str(e)}'}), 500
