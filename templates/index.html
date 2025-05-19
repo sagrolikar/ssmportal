@@ -30,8 +30,8 @@
                 <div class="card-header text-white" style="background-color: #FF9933;">
                     <h5 class="card-title mb-0"><i class="fas fa-rupee-sign me-2"></i>एकूण जमा फी</h5>
                 </div>
-                <div class="card-body text-center">
-                    <p class="fw-bold mb-0" style="color: #000080; font-size: 1.1rem;">₹{{ "{:,.2f}".format(stats.total_collected) }}</p>
+                <div class="card-body text-center pt-2 pb-2">
+                    <span style="color: #000080; font-size: 16px; font-weight: 500;">₹{{ "{:,.2f}".format(stats.total_collected) }}</span>
                 </div>
             </div>
         </div>
@@ -40,8 +40,8 @@
                 <div class="card-header text-white" style="background-color: #138808;">
                     <h5 class="card-title mb-0"><i class="fas fa-receipt me-2"></i>पावत्यांची संख्या</h5>
                 </div>
-                <div class="card-body text-center">
-                    <p class="fw-bold mb-0" style="color: #000080; font-size: 1.1rem;">{{ stats.total_payments }}</p>
+                <div class="card-body text-center pt-2 pb-2">
+                    <span style="color: #000080; font-size: 16px; font-weight: 500;">{{ stats.total_payments }}</span>
                 </div>
             </div>
         </div>
@@ -50,8 +50,8 @@
                 <div class="card-header text-white" style="background-color: #000080;">
                     <h5 class="card-title mb-0"><i class="fas fa-user-graduate me-2"></i>एकूण विद्यार्थी</h5>
                 </div>
-                <div class="card-body text-center">
-                    <p class="fw-bold mb-0" style="color: #000080; font-size: 1.1rem;">{{ stats.total_students }}</p>
+                <div class="card-body text-center pt-2 pb-2">
+                    <span style="color: #000080; font-size: 16px; font-weight: 500;">{{ stats.total_students }}</span>
                 </div>
             </div>
         </div>
@@ -60,15 +60,15 @@
                 <div class="card-header text-white" style="background-color: #6c757d;">
                     <h5 class="card-title mb-0"><i class="fas fa-bullseye me-2"></i>लक्ष्य पूर्णता</h5>
                 </div>
-                <div class="card-body text-center">
-                    <div class="progress mb-2" style="height: 20px; box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.2);">
+                <div class="card-body text-center pt-2 pb-2">
+                    <div class="progress mb-2" style="height: 18px; box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.2);">
                         <div class="progress-bar" role="progressbar" 
-                            style="width: {{ stats.target_percent }}%; background: linear-gradient(to right, #FF9933, #138808); font-size: 0.8rem;" 
+                            style="width: {{ stats.target_percent }}%; background: linear-gradient(to right, #FF9933, #138808); font-size: 12px;" 
                             aria-valuenow="{{ stats.target_percent }}" aria-valuemin="0" aria-valuemax="100">
                             {{ stats.target_percent }}%
                         </div>
                     </div>
-                    <p class="text-muted mb-0" style="font-size: 0.8rem;">वार्षिक लक्ष्य पूर्णता</p>
+                    <span class="text-muted" style="font-size: 12px;">वार्षिक लक्ष्य पूर्णता</span>
                 </div>
             </div>
         </div>
