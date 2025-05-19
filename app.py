@@ -913,13 +913,34 @@ def get_class_report_data(params):
     # Apply filters - case insensitive standard & division comparison
     if 'standard' in params and params['standard']:
         standard_value = params['standard'].strip()
-        # Fix for 5, 6, 7 standards by allowing multiple formats
-        query = query.filter(db.or_(
+        
+        # Check for possible variations of the standard (including Devanagari numbers)
+        standard_query_list = [
+            # Arabic numbers (5, 6, 7, etc)
             Student.standard == standard_value,
             Student.standard == f"{standard_value} ",  # With trailing space
             Student.standard == f" {standard_value}",  # With leading space
-            Student.standard == f" {standard_value} "  # With both spaces
-        ))
+            Student.standard == f" {standard_value} ",  # With both spaces
+            
+            # Loose comparison with LIKE
+            Student.standard.like(f"{standard_value}%"),
+            
+            # Devanagari numbers (५, ६, ७, etc) - map common ones
+            Student.standard.like("५%") if standard_value == "5" else False,
+            Student.standard.like("६%") if standard_value == "6" else False,
+            Student.standard.like("७%") if standard_value == "7" else False,
+            Student.standard.like("८%") if standard_value == "8" else False,
+            Student.standard.like("९%") if standard_value == "9" else False,
+            Student.standard.like("१०%") if standard_value == "10" else False,
+            Student.standard.like("११%") if standard_value == "11" else False,
+            Student.standard.like("१२%") if standard_value == "12" else False,
+        ]
+        
+        # Remove False values (for non-matching Devanagari numbers)
+        standard_query_list = [q for q in standard_query_list if q is not False]
+        
+        # Apply the OR condition 
+        query = query.filter(db.or_(*standard_query_list))
     if 'division' in params and params['division']:
         # Case insensitive filter for division that handles both Latin and Devanagari script
         div = params['division'].strip().upper()
