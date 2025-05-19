@@ -910,9 +910,16 @@ def get_class_report_data(params):
     # Build query to get students by class
     query = Student.query
     
-    # Apply filters - case insensitive division comparison
+    # Apply filters - case insensitive standard & division comparison
     if 'standard' in params and params['standard']:
-        query = query.filter_by(standard=params['standard'])
+        standard_value = params['standard'].strip()
+        # Fix for 5, 6, 7 standards by allowing multiple formats
+        query = query.filter(db.or_(
+            Student.standard == standard_value,
+            Student.standard == f"{standard_value} ",  # With trailing space
+            Student.standard == f" {standard_value}",  # With leading space
+            Student.standard == f" {standard_value} "  # With both spaces
+        ))
     if 'division' in params and params['division']:
         # Case insensitive filter for division that handles both Latin and Devanagari script
         div = params['division'].strip().upper()
