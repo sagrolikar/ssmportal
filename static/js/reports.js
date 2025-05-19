@@ -341,18 +341,26 @@ function formatDateDisplay(dateString) {
 
 // Function to load class-wise report
 function loadClassReport() {
+    console.log("Loading class report...");
     const standardFilter = document.getElementById('standardFilter');
     const divisionFilter = document.getElementById('divisionFilter');
     
-    if (!standardFilter || !divisionFilter) return;
+    if (!standardFilter || !divisionFilter) {
+        console.error("Standard or division filter not found");
+        return;
+    }
     
     const standard = standardFilter.value;
     const division = divisionFilter.value;
+    
+    console.log("Selected standard:", standard, "division:", division);
     
     // Clear any previous reports
     const reportContainer = document.getElementById('reportContainer');
     if (reportContainer) {
         reportContainer.innerHTML = '<div class="loader"></div>';
+    } else {
+        console.error("Report container not found");
     }
     
     // Build URL with class parameters
@@ -361,21 +369,26 @@ function loadClassReport() {
     
     if (standard) {
         params.push(`standard=${encodeURIComponent(standard)}`);
+        console.log("Adding standard parameter:", standard);
     }
     
     if (division) {
         params.push(`division=${encodeURIComponent(division)}`);
+        console.log("Adding division parameter:", division);
     }
     
     if (params.length > 0) {
         url += '?' + params.join('&');
     }
     
+    console.log("Fetching report from URL:", url);
+    
     fetch(url)
         .then(response => response.json())
         .then(data => {
             if (reportContainer) {
-                if (data.length === 0) {
+                console.log("Received data:", data);
+                if (!data || data.length === 0) {
                     reportContainer.innerHTML = '<div class="alert alert-info">या वर्गासाठी कोणतीही फी जमा झालेली नाही.</div>';
                     return;
                 }
@@ -394,6 +407,9 @@ function loadClassReport() {
                 } else {
                     subtitle = 'सर्व इयत्ता आणि तुकडी';
                 }
+                
+                console.log("Report title:", title);
+                console.log("Report subtitle:", subtitle);
                 
                 let html = `
                     <h4>${title}</h4>
