@@ -774,26 +774,54 @@ def export_report_excel():
         clean_data.append(clean_row)
     
     # Create DataFrame from cleaned data
+    # Use a simpler approach for class reports
+    if len(clean_data) == 0:
+        # Return empty Excel if no data
+        output = io.BytesIO()
+        workbook = openpyxl.Workbook()
+        worksheet = workbook.active
+        worksheet.title = sheet_name
+        worksheet.cell(row=1, column=1).value = "कोणताही डेटा उपलब्ध नाही"
+        workbook.save(output)
+        output.seek(0)
+        return send_file(
+            output,
+            as_attachment=True,
+            download_name=filename,
+            mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        )
+    
+    # Handle non-empty data
     df = pd.DataFrame(clean_data)
     
-    with pd.ExcelWriter(output, engine='openpyxl') as writer:
-        df.to_excel(writer, sheet_name=sheet_name, index=False)
-        
-        # Access the worksheet to apply formatting
-        worksheet = writer.sheets[sheet_name]
-        
-        # Set column widths
-        for idx, col in enumerate(df.columns):
-            max_length = max(df[col].astype(str).str.len().max(), len(str(col)))
-            worksheet.column_dimensions[openpyxl.utils.get_column_letter(idx + 1)].width = max_length + 2
+    # Create a new workbook directly
+    workbook = openpyxl.Workbook()
+    worksheet = workbook.active
+    worksheet.title = sheet_name
+    
+    # Add headers
+    for col_idx, col_name in enumerate(df.columns, start=1):
+        cell = worksheet.cell(row=1, column=col_idx)
+        cell.value = col_name
+        cell.font = openpyxl.styles.Font(bold=True)
+    
+    # Add data
+    for row_idx, row in enumerate(clean_data, start=2):
+        for col_idx, (key, value) in enumerate(row.items(), start=1):
+            cell = worksheet.cell(row=row_idx, column=col_idx)
             
-        # Format currency columns
-        if df.shape[0] > 0:  # Only if DataFrame has rows
-            for row_idx in range(2, df.shape[0] + 2):  # +2 for header and 1-based indexing
-                if 'एकूण भरलेली फी' in df.columns:
-                    col_idx = df.columns.get_loc('एकूण भरलेली फी') + 1  # +1 because Excel is 1-indexed
-                    cell = worksheet.cell(row=row_idx, column=col_idx + 1)  # +1 more for the index column
-                    cell.number_format = '₹#,##0.00'
+            # Format based on field type
+            if key == 'एकूण भरलेली फी' and isinstance(value, (int, float)):
+                cell.value = value
+                cell.number_format = '₹#,##0.00'
+            else:
+                cell.value = value
+                
+    # Set column widths
+    for col_idx, col_name in enumerate(df.columns, start=1):
+        col_letter = openpyxl.utils.get_column_letter(col_idx)
+        max_length = max([len(str(clean_data[i].get(col_name, ''))) for i in range(len(clean_data))] + [len(col_name)])
+        worksheet.column_dimensions[col_letter].width = max_length + 5
     
     # Prepare the response
     output.seek(0)
