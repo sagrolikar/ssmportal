@@ -1153,12 +1153,22 @@ def download_regular_fee_template():
     # Row 1: Title centered across all columns
     worksheet.merge_cells('A1:P1')
     cell = worksheet.cell(row=1, column=1)
-    cell.value = 'नियमित फी दैनिक अहवाल - 26/02/2025'
+    cell.value = 'नियमित फी विद्यार्थी यादी नमुना - ' + datetime.now().strftime('%d/%m/%Y')
     cell.alignment = openpyxl.styles.Alignment(horizontal='center')
     cell.font = openpyxl.styles.Font(bold=True, size=12)
     
-    # Define headers exactly as in image (row 2)
+    # Define headers with both Marathi display text and English mapping keys
     headers = [
+        'id', 'roll_number', 'name', 'standard', 'admission_number',
+        'शैक्षणिक शुल्क व गुणवत्ता विकास प्रकल्प', 'विद्याव्रत', 
+        'इमारत देखभाल व स्वच्छता शुल्क', 'संगणक पाचवी ते आठवी', 
+        'सेमी इंग्रजी माध्यम पाचवी ते आठवी', 'सेमी इंग्रजी माध्यम नववी ते दहावी',
+        'सरदार व अनुसया वस्तीगृह प्रवेश फी नवीन विद्यार्थी', 'सरदार वस्तीगृह',
+        'शैक्षणिक साहित्य शुल्क', 'अनुसया मुलींचे वस्तीगृह', 'एकूण'
+    ]
+    
+    # Marathi display texts for headers
+    header_display = [
         'अ.क्र.', 'पावती क्र.', 'विद्यार्थाचे नाव', 'वर्ग', 'दिनांक',
         'शैक्षणिक शुल्क व गुणवत्ता विकास प्रकल्प', 'विद्याव्रत', 
         'इमारत देखभाल व स्वच्छता शुल्क', 'संगणक पाचवी ते आठवी', 
@@ -1168,9 +1178,13 @@ def download_regular_fee_template():
     ]
     
     # Add column headers
-    for col, header in enumerate(headers, start=1):
+    for col, (header, display) in enumerate(zip(headers, header_display), start=1):
         cell = worksheet.cell(row=2, column=col)
-        cell.value = header
+        cell.value = display  # Use Marathi display text for UI
+        # Add a comment with the English field name for easier processing on upload
+        from openpyxl.comments import Comment
+        cell.comment = Comment(header, "System")
+        
         cell.alignment = openpyxl.styles.Alignment(horizontal='center', vertical='center', wrap_text=True)
         cell.border = openpyxl.styles.Border(
             left=openpyxl.styles.Side(style='thin'),
@@ -1179,7 +1193,7 @@ def download_regular_fee_template():
             bottom=openpyxl.styles.Side(style='thin')
         )
         # Yellow highlight for the 'दिनांक' column
-        if header == 'दिनांक':
+        if display == 'दिनांक':
             cell.fill = openpyxl.styles.PatternFill(start_color="FFEB9C", end_color="FFEB9C", fill_type="solid")
     
     # Row 3: Sample data
@@ -1386,43 +1400,78 @@ def download_package_fee_template():
 
 @app.route('/api/upload/regular_fee', methods=['POST'])
 def upload_regular_fee():
+    print("Starting regular fee upload...")
     if 'file' not in request.files:
+        print("Error: No file found in request.files")
         return jsonify({'success': False, 'error': 'कोणतीही फाईल आढळली नाही'}), 400
         
     file = request.files['file']
+    print(f"Received file with name: {file.filename}")
+    
     if file.filename == '':
+        print("Error: Empty filename")
         return jsonify({'success': False, 'error': 'कोणतीही फाईल निवडलेली नाही'}), 400
         
     if not file.filename.endswith(('.xlsx', '.xls')):
+        print(f"Error: Invalid file extension: {file.filename}")
         return jsonify({'success': False, 'error': 'कृपया फक्त Excel फाईल (.xlsx, .xls) अपलोड करा'}), 400
     
     try:
         # Read the Excel file
+        print("Reading Excel file...")
         df = pd.read_excel(file)
+        
+        # Print DataFrame info for debugging
+        print(f"DataFrame columns: {df.columns.tolist()}")
+        print(f"DataFrame first few rows: {df.head()}")
         
         # Map Marathi column names to English field names
         marathi_to_english = {
             'विद्यार्थाचे नाव': 'name',
-            'पावती क्र.': 'roll_number',
+            'पावती क्र.': 'roll_number', 
             'वर्ग': 'standard',
             'अ.क्र.': 'division',
-            'दिनांक': 'admission_number'  # Using date as admission number temporarily
+            'दिनांक': 'admission_number',
+            # Add common variations of column names
+            'विद्यार्थी नाव': 'name',
+            'विद्यार्थी': 'name',
+            'नाव': 'name',
+            'रोल नंबर': 'roll_number',
+            'प्रवेश क्रमांक': 'admission_number',
+            'वर्ग/इयत्ता': 'standard',
+            'इयत्ता': 'standard',
+            'तुकडी': 'division',
+            'क्रमांक': 'division'
         }
         
+        print(f"Checking for Marathi columns...")
         # Check if Marathi columns exist
         required_marathi_columns = list(marathi_to_english.keys())
+        found_columns = [col for col in df.columns if col in required_marathi_columns]
+        print(f"Found columns that match required: {found_columns}")
+        
         if not any(col in df.columns for col in required_marathi_columns):
-            return jsonify({'success': False, 'error': 'अवैध Excel फाईल स्वरूप. टेम्पलेट डाउनलोड करा आणि त्याचा वापर करा.'}), 400
+            print("Error: No matching columns found in Excel file")
+            return jsonify({
+                'success': False, 
+                'error': 'अवैध Excel फाईल स्वरूप. टेम्पलेट डाउनलोड करा आणि त्याचा वापर करा. आवश्यक स्तंभ: ' + 
+                        ', '.join(required_marathi_columns[:5])
+            }), 400
         
         # Rename columns for processing
         column_mapping = {}
         for mar_col, eng_field in marathi_to_english.items():
             if mar_col in df.columns:
                 column_mapping[mar_col] = eng_field
+                print(f"Mapping column: {mar_col} -> {eng_field}")
         
         # If we found mappable columns, rename them
         if column_mapping:
+            print(f"Renaming columns with mapping: {column_mapping}")
             df = df.rename(columns=column_mapping)
+            print(f"Columns after renaming: {df.columns.tolist()}")
+        else:
+            print("Warning: No columns could be mapped for renaming")
         
         # Process the data (add students to the database)
         students_added = 0
