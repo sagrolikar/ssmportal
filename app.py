@@ -583,7 +583,8 @@ def get_class_report():
     
     # Apply division filter if provided
     if division:
-        query = query.filter_by(division=division)
+        # Ensure we match divisions with or without trailing spaces
+        query = query.filter(Student.division.like(f"{division}%"))
     
     # Get results
     students = query.order_by(Student.name).all()
