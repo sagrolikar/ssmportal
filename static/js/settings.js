@@ -326,26 +326,40 @@ function uploadFeeFile(type) {
     }
     
     const file = fileInput.files[0];
+    console.log("Uploading file:", file.name, "Size:", file.size, "Type:", file.type);
+    
+    // Validate the file type
+    if (!file.name.endsWith('.xlsx')) {
+        showAlert('फक्त Excel (.xlsx) फाइल्स स्वीकारल्या जातात!', 'danger');
+        return;
+    }
+    
     const formData = new FormData();
     formData.append('file', file);
     
     const loader = showLoader();
     
-    // Determine which API endpoint to use
+    // Use the correct endpoint - this was incorrect in original code
     const endpoint = type === 'regular' ? 
-        '/api/upload/regular_fee' : 
-        '/api/upload/package_fee';
+        '/upload/regular_fee' : 
+        '/upload/package_fee';
+    
+    console.log("Uploading to endpoint:", endpoint);
     
     fetch(endpoint, {
         method: 'POST',
         body: formData
     })
-    .then(response => response.json())
+    .then(response => {
+        console.log("Response status:", response.status);
+        return response.json();
+    })
     .then(data => {
         hideLoader(loader);
+        console.log("Upload response data:", data);
         
         if (data.success) {
-            showAlert(data.message || 'फाईल यशस्वीरित्या अपलोड केली!');
+            showAlert(data.message || 'फाईल यशस्वीरित्या अपलोड केली!', 'success');
             
             // Reset the file input
             fileInput.value = '';
