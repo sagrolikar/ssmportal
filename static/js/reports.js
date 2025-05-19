@@ -83,11 +83,13 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 });
 
-// Function to set default date range to current month
+// Function to set default date range to current year (to ensure all data is visible)
 function setDefaultDateRange() {
     const today = new Date();
-    const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
-    const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+    // Use first day of the year instead of first day of month - to show all data
+    const firstDay = new Date(today.getFullYear(), 0, 1);
+    // Use last day of the year instead of last day of month - to show all data
+    const lastDay = new Date(today.getFullYear(), 11, 31);
     
     const startDateInput = document.getElementById('startDate');
     const endDateInput = document.getElementById('endDate');
@@ -99,6 +101,8 @@ function setDefaultDateRange() {
     if (endDateInput) {
         endDateInput.value = formatDateForInput(lastDay);
     }
+    
+    console.log("Date range set to full year:", firstDay, "to", lastDay);
 }
 
 // Function to format date for input field (YYYY-MM-DD)
@@ -112,18 +116,26 @@ function formatDateForInput(date) {
 
 // Function to load collections report
 function loadCollectionsReport() {
+    console.log("Loading collections report...");
     const startDateInput = document.getElementById('startDate');
     const endDateInput = document.getElementById('endDate');
     
-    if (!startDateInput || !endDateInput) return;
+    if (!startDateInput || !endDateInput) {
+        console.error("Date inputs not found");
+        return;
+    }
     
     const startDate = startDateInput.value;
     const endDate = endDateInput.value;
+    
+    console.log("Date range:", startDate, "to", endDate);
     
     // Clear any previous reports
     const reportContainer = document.getElementById('reportContainer');
     if (reportContainer) {
         reportContainer.innerHTML = '<div class="loader"></div>';
+    } else {
+        console.error("Report container not found");
     }
     
     // Build URL with date parameters

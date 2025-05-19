@@ -912,19 +912,60 @@ def get_class_report_data(params):
     
     # Build query to get students by class
     query = Student.query
-    
-    # Apply filters - very loose standard matching for all possible formats
+
+    # Apply filters for standard/class - extremely flexible matching
     if 'standard' in params and params['standard']:
         standard_value = params['standard'].strip()
         
-        # Get extremely flexible with matching - just check if the standard value is anywhere in the text
-        query = query.filter(Student.standard.contains(standard_value))
-        
-        # Additional debug logs
-        print(f"Looking for students with standard containing '{standard_value}'")
-        all_students = Student.query.all()
-        for s in all_students:
-            print(f"Student: {s.name}, Standard: '{s.standard}', Division: '{s.division}'")
+        # Normalize numeric value (5, ५, etc) 
+        if standard_value == '5':
+            query = query.filter(db.or_(
+                Student.standard.contains('5'),
+                Student.standard.contains('५')
+            ))
+        elif standard_value == '6':
+            query = query.filter(db.or_(
+                Student.standard.contains('6'),
+                Student.standard.contains('६')
+            ))
+        elif standard_value == '7':
+            query = query.filter(db.or_(
+                Student.standard.contains('7'),
+                Student.standard.contains('७')
+            ))
+        elif standard_value == '8':
+            query = query.filter(db.or_(
+                Student.standard.contains('8'),
+                Student.standard.contains('८')
+            ))
+        elif standard_value == '9':
+            query = query.filter(db.or_(
+                Student.standard.contains('9'),
+                Student.standard.contains('९')
+            ))
+        elif standard_value == '10':
+            query = query.filter(db.or_(
+                Student.standard.contains('10'),
+                Student.standard.contains('१०')
+            ))
+        elif standard_value == '11':
+            query = query.filter(db.or_(
+                Student.standard.contains('11'),
+                Student.standard.contains('११')
+            ))
+        elif standard_value == '12':
+            query = query.filter(db.or_(
+                Student.standard.contains('12'),
+                Student.standard.contains('१२')
+            ))
+        else:
+            # For any non-standard number, use direct contains
+            query = query.filter(Student.standard.contains(standard_value))
+            
+        # Print debug information
+        print(f"Searching for standard: {standard_value}")
+        students_debug = query.all()
+        print(f"Found {len(students_debug)} students matching standard {standard_value}")
     if 'division' in params and params['division']:
         # Get division value and prepare for matching
         div = params['division'].strip().upper()
