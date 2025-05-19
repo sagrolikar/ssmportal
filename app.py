@@ -333,6 +333,39 @@ def add_student():
         'division': new_student.division,
         'admission_number': new_student.admission_number
     })
+    
+@app.route('/api/students/delete/<int:student_id>', methods=['DELETE'])
+def delete_student(student_id):
+    """Delete a student and all their associated records"""
+    try:
+        # Find the student
+        student = Student.query.get(student_id)
+        if not student:
+            return jsonify({'success': False, 'error': 'विद्यार्थी आढळला नाही'}), 404
+        
+        # Get student name for response
+        student_name = student.name
+        
+        # Delete all receipts and fee payments for this student
+        for receipt in student.receipts:
+            # First delete all fee payments associated with this receipt
+            FeePayment.query.filter_by(receipt_id=receipt.id).delete()
+            
+        # Now delete all receipts
+        Receipt.query.filter_by(student_id=student.id).delete()
+        
+        # Finally delete the student
+        db.session.delete(student)
+        db.session.commit()
+        
+        return jsonify({
+            'success': True, 
+            'message': f'विद्यार्थी "{student_name}" यशस्वीरित्या हटवला गेला'
+        })
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error deleting student: {e}")
+        return jsonify({'success': False, 'error': 'विद्यार्थी हटवताना त्रुटी आली'}), 500
 
 @app.route('/api/collect_fee', methods=['POST'])
 def collect_fee():

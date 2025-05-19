@@ -34,6 +34,11 @@
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="manage-students-tab" data-bs-toggle="tab" data-bs-target="#manage-students" type="button" role="tab" aria-controls="manage-students" aria-selected="false">
+                            विद्यार्थी व्यवस्थापन
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
                         <button class="nav-link" id="school-info-tab" data-bs-toggle="tab" data-bs-target="#school-info" type="button" role="tab" aria-controls="school-info" aria-selected="false">
                             शाळा माहिती
                         </button>
@@ -41,6 +46,52 @@
                 </ul>
                 
                 <div class="tab-content mt-4" id="feeSettingsTabsContent">
+                    <!-- Student Management Tab -->
+                    <div class="tab-pane fade" id="manage-students" role="tabpanel" aria-labelledby="manage-students-tab">
+                        <div class="card">
+                            <div class="card-header bg-danger text-white">
+                                <h5 class="mb-0">विद्यार्थी हटवा</h5>
+                            </div>
+                            <div class="card-body">
+                                <form id="deleteStudentForm">
+                                    <div class="row mb-3">
+                                        <div class="col-md-12">
+                                            <div class="input-group">
+                                                <input type="text" class="form-control" id="studentSearchInput" placeholder="विद्यार्थ्याचे नाव, रोल नंबर किंवा प्रवेश क्रमांक टाईप करा...">
+                                                <button class="btn btn-primary" type="button" id="searchStudentBtn">
+                                                    <i class="fas fa-search"></i> शोधा
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </form>
+                                
+                                <div id="studentSearchResults" class="mt-4">
+                                    <div class="table-responsive">
+                                        <table class="table table-striped table-bordered">
+                                            <thead>
+                                                <tr>
+                                                    <th>प्रवेश क्रमांक</th>
+                                                    <th>नाव</th>
+                                                    <th>वर्ग</th>
+                                                    <th>विभाग</th>
+                                                    <th>कृती</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="studentResultsBody">
+                                                <!-- Students will be loaded here dynamically -->
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                                
+                                <div class="alert alert-warning mt-3">
+                                    <i class="fas fa-exclamation-triangle"></i> <strong>सावधान:</strong> विद्यार्थी हटविल्यानंतर त्याची फी जमा केलेली माहिती देखील हटविली जाईल. ही क्रिया मागे घेता येणार नाही.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
                     <!-- Regular Fee Tab -->
                     <div class="tab-pane fade show active" id="regular-fee" role="tabpanel" aria-labelledby="regular-fee-tab">
                         <form id="feeSettingsForm">
