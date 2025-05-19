@@ -13,6 +13,41 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
     
+    // Handle student search in the manage students tab
+    const searchStudentBtn = document.getElementById('searchStudentBtn');
+    if (searchStudentBtn) {
+        searchStudentBtn.addEventListener('click', function() {
+            searchStudentsForManagement();
+        });
+    }
+    
+    // Allow searching by pressing Enter key in student search input
+    const studentSearchInput = document.getElementById('studentSearchInput');
+    if (studentSearchInput) {
+        studentSearchInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                searchStudentsForManagement();
+            }
+        });
+    }
+    
+    // Handle delete student button clicks using event delegation
+    const studentResultsBody = document.getElementById('studentResultsBody');
+    if (studentResultsBody) {
+        studentResultsBody.addEventListener('click', function(e) {
+            const deleteBtn = e.target.closest('.delete-student-btn');
+            if (deleteBtn) {
+                const studentId = deleteBtn.dataset.studentId;
+                const studentName = deleteBtn.dataset.studentName;
+                
+                if (confirm(`तुम्हाला खरंच विद्यार्थी "${studentName}" हटवायचा आहे का? ही क्रिया मागे घेता येणार नाही.`)) {
+                    deleteStudent(studentId);
+                }
+            }
+        });
+    }
+    
     // Handle package fee types form submission
     const packageFeeSettingsForm = document.getElementById('packageFeeSettingsForm');
     if (packageFeeSettingsForm) {
@@ -312,5 +347,95 @@ function uploadFeeFile(type) {
         console.error('Error uploading file:', error);
         hideLoader(loader);
         showAlert('फाईल अपलोड करताना त्रुटी आली!', 'danger');
+    });
+}
+
+// Function to search students for the management tab
+function searchStudentsForManagement() {
+    const searchInput = document.getElementById('studentSearchInput');
+    if (!searchInput) return;
+    
+    const query = searchInput.value.trim();
+    if (!query || query.length < 2) {
+        showAlert('कृपया कमीत कमी २ अक्षरे प्रविष्ट करा', 'warning');
+        return;
+    }
+    
+    const loader = showLoader();
+    
+    fetch(`/api/students/search?query=${encodeURIComponent(query)}`)
+        .then(response => response.json())
+        .then(students => {
+            const resultsBody = document.getElementById('studentResultsBody');
+            if (!resultsBody) {
+                hideLoader(loader);
+                return;
+            }
+            
+            resultsBody.innerHTML = '';
+            
+            if (students.length === 0) {
+                resultsBody.innerHTML = '<tr><td colspan="5" class="text-center">कोणताही विद्यार्थी सापडला नाही</td></tr>';
+                hideLoader(loader);
+                return;
+            }
+            
+            students.forEach(student => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${student.admission_number}</td>
+                    <td>${student.name}</td>
+                    <td>${student.standard}</td>
+                    <td>${student.division}</td>
+                    <td>
+                        <button type="button" class="btn btn-danger btn-sm delete-student-btn" 
+                                data-student-id="${student.id}" 
+                                data-student-name="${student.name}">
+                            <i class="fas fa-trash"></i> हटवा
+                        </button>
+                    </td>
+                `;
+                resultsBody.appendChild(row);
+            });
+            
+            hideLoader(loader);
+        })
+        .catch(error => {
+            console.error('Error searching students:', error);
+            hideLoader(loader);
+            showAlert('विद्यार्थी शोधताना त्रुटी आली!', 'danger');
+        });
+}
+
+// Function to delete a student
+function deleteStudent(studentId) {
+    if (!studentId) return;
+    
+    const loader = showLoader();
+    
+    fetch(`/api/students/delete/${studentId}`, {
+        method: 'DELETE'
+    })
+    .then(response => response.json())
+    .then(data => {
+        hideLoader(loader);
+        
+        if (data.success) {
+            showAlert(data.message || 'विद्यार्थी यशस्वीरित्या हटवला गेला!', 'success');
+            
+            // Clear the search input and results
+            const searchInput = document.getElementById('studentSearchInput');
+            if (searchInput) searchInput.value = '';
+            
+            const resultsBody = document.getElementById('studentResultsBody');
+            if (resultsBody) resultsBody.innerHTML = '';
+        } else {
+            showAlert(data.error || 'विद्यार्थी हटवताना त्रुटी आली!', 'danger');
+        }
+    })
+    .catch(error => {
+        console.error('Error deleting student:', error);
+        hideLoader(loader);
+        showAlert('विद्यार्थी हटवताना त्रुटी आली!', 'danger');
     });
 }
