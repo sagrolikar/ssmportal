@@ -130,13 +130,12 @@ function loadCollectionsReport() {
     
     console.log("Date range:", startDate, "to", endDate);
     
-    // Clear any previous reports - Use the correctly named container 
-    const reportContainer = document.getElementById('monthlyReportContainer');
+    // Clear any previous reports
+    const reportContainer = document.getElementById('reportContainer');
     if (reportContainer) {
         reportContainer.innerHTML = '<div class="loader"></div>';
-        console.log("Monthly report container found and cleared");
     } else {
-        console.error("Monthly report container not found");
+        console.error("Report container not found");
     }
     
     // Build URL with date parameters
@@ -342,7 +341,7 @@ function formatDateDisplay(dateString) {
 
 // Function to load class-wise report
 function loadClassReport() {
-    console.log("Loading class report with URL:", document.URL);
+    console.log("Loading class report...");
     const standardFilter = document.getElementById('standardFilter');
     const divisionFilter = document.getElementById('divisionFilter');
     
@@ -354,19 +353,18 @@ function loadClassReport() {
     const standard = standardFilter.value;
     const division = divisionFilter.value;
     
-    console.log("Loading class report with standard:", standard, "division:", division);
+    console.log("Selected standard:", standard, "division:", division);
     
-    // Clear any previous reports - use class-specific container
-    const reportContainer = document.getElementById('classReportContainer');
+    // Clear any previous reports
+    const reportContainer = document.getElementById('reportContainer');
     if (reportContainer) {
         reportContainer.innerHTML = '<div class="loader"></div>';
-        console.log("Class report container found and cleared");
     } else {
-        console.error("Class report container not found");
+        console.error("Report container not found");
     }
     
-    // Build URL with class parameters - use public endpoint to avoid auth issues
-    let url = '/api/public/class-report';
+    // Build URL with class parameters
+    let url = '/api/reports/class';
     const params = [];
     
     if (standard) {
@@ -383,15 +381,13 @@ function loadClassReport() {
         url += '?' + params.join('&');
     }
     
-    console.log("Loading class report with URL:", url);
+    console.log("Fetching report from URL:", url);
     
     fetch(url)
         .then(response => response.json())
         .then(data => {
-            console.log("Class report data:", data);
-            // Get the correct container again in case it went out of scope
-            const reportContainer = document.getElementById('classReportContainer');
             if (reportContainer) {
+                console.log("Received data:", data);
                 if (!data || data.length === 0) {
                     reportContainer.innerHTML = '<div class="alert alert-info">या वर्गासाठी कोणतीही फी जमा झालेली नाही.</div>';
                     return;
@@ -595,27 +591,18 @@ function downloadExcelReport(reportType) {
 
 // Function to load regular fee report
 function loadRegularFeeReport() {
-    console.log("Loading regular fee report...");
     const startDateInput = document.getElementById('regularStartDate');
     const endDateInput = document.getElementById('regularEndDate');
     
-    if (!startDateInput || !endDateInput) {
-        console.error("Regular fee report date inputs not found");
-        return;
-    }
+    if (!startDateInput || !endDateInput) return;
     
     const startDate = startDateInput.value;
     const endDate = endDateInput.value;
     
-    console.log("Regular fee report date range:", startDate, "to", endDate);
-    
-    // Clear any previous reports - Use dedicated container
-    const reportContainer = document.getElementById('regularFeeReportContainer');
+    // Clear any previous reports
+    const reportContainer = document.getElementById('reportContainer');
     if (reportContainer) {
         reportContainer.innerHTML = '<div class="loader"></div>';
-        console.log("Regular fee report container found and cleared");
-    } else {
-        console.error("Regular fee report container not found");
     }
     
     // Build URL with date parameters
@@ -716,27 +703,18 @@ function loadRegularFeeReport() {
 
 // Function to load package fee report
 function loadPackageFeeReport() {
-    console.log("Loading package fee report...");
     const startDateInput = document.getElementById('packageStartDate');
     const endDateInput = document.getElementById('packageEndDate');
     
-    if (!startDateInput || !endDateInput) {
-        console.error("Package fee report date inputs not found");
-        return;
-    }
+    if (!startDateInput || !endDateInput) return;
     
     const startDate = startDateInput.value;
     const endDate = endDateInput.value;
     
-    console.log("Package fee report date range:", startDate, "to", endDate);
-    
-    // Clear any previous reports - Use dedicated container
-    const reportContainer = document.getElementById('packageFeeReportContainer');
+    // Clear any previous reports
+    const reportContainer = document.getElementById('reportContainer');
     if (reportContainer) {
         reportContainer.innerHTML = '<div class="loader"></div>';
-        console.log("Package fee report container found and cleared");
-    } else {
-        console.error("Package fee report container not found");
     }
     
     // Build URL with date parameters

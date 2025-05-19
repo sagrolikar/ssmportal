@@ -625,107 +625,6 @@ def get_class_report():
     
     return jsonify(result)
 
-# New public class report endpoint without authentication
-@app.route('/api/public/class-report', methods=['GET'])
-def get_public_class_report():
-    # Get parameters
-    standard = request.args.get('standard')
-    division = request.args.get('division')
-    
-    if not standard:
-        return jsonify({'error': 'वर्ग निवडा'}), 400
-    
-    # Ultra flexible matching for all standards
-    if standard:
-        standard_value = standard.strip()
-        
-        # Create mapping between Latin and Devanagari numbers
-        latin_to_devanagari = {
-            '5': '५', '6': '६', '7': '७', '8': '८', '9': '९', '10': '१०', 
-            '11': '११', '12': '१२'
-        }
-        
-        # Get the Devanagari equivalent if it exists
-        devanagari_value = latin_to_devanagari.get(standard_value, standard_value)
-        
-        # Build the filter conditions for extreme flexibility
-        filter_conditions = []
-        
-        # Match exact forms with all spacing variations
-        for value in [standard_value, devanagari_value]:
-            filter_conditions.extend([
-                Student.standard == value,
-                Student.standard == f"{value} ",
-                Student.standard == f" {value}",
-                Student.standard == f" {value} "
-            ])
-        
-        # Add loose contains matches as well
-        filter_conditions.extend([
-            Student.standard.like(f"%{standard_value}%"),
-            Student.standard.like(f"%{devanagari_value}%")
-        ])
-        
-        # Start query with the complex standard filter
-        query = Student.query.filter(db.or_(*filter_conditions))
-    else:
-        query = Student.query
-    
-    # Apply ultra-flexible division filter if provided
-    if division:
-        div = division.strip().upper()
-        
-        # Simple loose matching approach for division
-        if div == 'A':
-            query = query.filter(db.or_(
-                Student.division.contains('A'),
-                Student.division.contains('अ')
-            ))
-        elif div == 'B':
-            query = query.filter(db.or_(
-                Student.division.contains('B'),
-                Student.division.contains('ब')
-            ))
-        elif div == 'C':
-            query = query.filter(db.or_(
-                Student.division.contains('C'),
-                Student.division.contains('क')
-            ))
-        elif div == 'D':
-            query = query.filter(db.or_(
-                Student.division.contains('D'),
-                Student.division.contains('ड')
-            ))
-        elif div == 'E':
-            query = query.filter(db.or_(
-                Student.division.contains('E'),
-                Student.division.contains('इ')
-            ))
-    
-    # Get results
-    students = query.order_by(Student.name).all()
-    
-    # Prepare data for response
-    result = []
-    for student in students:
-        # Calculate total fees paid
-        total_paid = db.session.query(db.func.sum(Receipt.total_amount)).filter_by(student_id=student.id).scalar() or 0
-        
-        # Get latest receipt
-        latest_receipt = Receipt.query.filter_by(student_id=student.id).order_by(Receipt.payment_date.desc()).first()
-        latest_date = latest_receipt.payment_date.strftime('%d-%m-%Y') if latest_receipt else 'कोणतीही पावती नाही'
-        
-        result.append({
-            'प्रवेश क्र.': student.admission_number,
-            'विद्यार्थाचे नाव': student.name,
-            'वर्ग': student.standard,
-            'तुकडी': student.division,
-            'शेवटची पावती': latest_date,
-            'एकूण भरलेली फी': f"₹{total_paid:,.2f}"
-        })
-    
-    return jsonify(result)
-
 # PDF report generation
 @app.route('/generate_pdf_report', methods=['GET'])
 def generate_pdf_report():
@@ -1014,44 +913,54 @@ def get_class_report_data(params):
     # Build query to get students by class
     query = Student.query
 
-    # Ultra flexible matching for all standards
+    # Apply filters for standard/class - extremely flexible matching
     if 'standard' in params and params['standard']:
         standard_value = params['standard'].strip()
         
-        print(f"Looking for standard '{standard_value}' with ultra flexibility")
-        
-        # Create mapping between Latin and Devanagari numbers
-        latin_to_devanagari = {
-            '5': '५', '6': '६', '7': '७', '8': '८', '9': '९', '10': '१०', 
-            '11': '११', '12': '१२'
-        }
-        
-        # Get the Devanagari equivalent if it exists
-        devanagari_value = latin_to_devanagari.get(standard_value, standard_value)
-        
-        # Build the filter conditions for extreme flexibility
-        filter_conditions = []
-        
-        # Match exact forms with all spacing variations
-        for value in [standard_value, devanagari_value]:
-            filter_conditions.extend([
-                Student.standard == value,
-                Student.standard == f"{value} ",
-                Student.standard == f" {value}",
-                Student.standard == f" {value} "
-            ])
-        
-        # Add loose contains matches as well
-        filter_conditions.extend([
-            Student.standard.like(f"%{standard_value}%"),
-            Student.standard.like(f"%{devanagari_value}%")
-        ])
-        
-        # Apply the filter with all conditions
-        query = query.filter(db.or_(*filter_conditions))
-        
-        # Log what we're doing for debugging
-        print(f"Searching with {len(filter_conditions)} filter conditions")
+        # Normalize numeric value (5, ५, etc) 
+        if standard_value == '5':
+            query = query.filter(db.or_(
+                Student.standard.contains('5'),
+                Student.standard.contains('५')
+            ))
+        elif standard_value == '6':
+            query = query.filter(db.or_(
+                Student.standard.contains('6'),
+                Student.standard.contains('६')
+            ))
+        elif standard_value == '7':
+            query = query.filter(db.or_(
+                Student.standard.contains('7'),
+                Student.standard.contains('७')
+            ))
+        elif standard_value == '8':
+            query = query.filter(db.or_(
+                Student.standard.contains('8'),
+                Student.standard.contains('८')
+            ))
+        elif standard_value == '9':
+            query = query.filter(db.or_(
+                Student.standard.contains('9'),
+                Student.standard.contains('९')
+            ))
+        elif standard_value == '10':
+            query = query.filter(db.or_(
+                Student.standard.contains('10'),
+                Student.standard.contains('१०')
+            ))
+        elif standard_value == '11':
+            query = query.filter(db.or_(
+                Student.standard.contains('11'),
+                Student.standard.contains('११')
+            ))
+        elif standard_value == '12':
+            query = query.filter(db.or_(
+                Student.standard.contains('12'),
+                Student.standard.contains('१२')
+            ))
+        else:
+            # For any non-standard number, use direct contains
+            query = query.filter(Student.standard.contains(standard_value))
             
         # Print debug information
         print(f"Searching for standard: {standard_value}")
@@ -1222,17 +1131,6 @@ def download_package_fee_template():
     file_path = os.path.join(app.root_path, 'static', 'templates', 'package_fee_template.xlsx')
     return send_file(file_path, as_attachment=True, download_name='Package_Fee_Upload_Template.xlsx')
 
-# Template download APIs - these match the JS URLs
-@app.route('/api/templates/download/regular_fee')
-def api_download_regular_fee_template():
-    """API endpoint for downloading regular fee template"""
-    return download_regular_fee_template()
-
-@app.route('/api/templates/download/package_fee')
-def api_download_package_fee_template():
-    """API endpoint for downloading package fee template"""
-    return download_package_fee_template()
-
 # File upload routes
 @app.route('/upload/regular_fee', methods=['POST'])
 def upload_regular_fee():
@@ -1300,12 +1198,6 @@ def upload_regular_fee():
         print(f"Excel upload error: {e}")
         return jsonify({'success': False, 'error': f'फाईल प्रक्रिया करताना त्रुटी आली: {str(e)}'}), 500
 
-# API endpoint matching JavaScript expectations
-@app.route('/api/upload/regular_fee', methods=['POST'])
-def api_upload_regular_fee():
-    """API endpoint for uploading regular fee data"""
-    return upload_regular_fee()
-
 @app.route('/upload/package_fee', methods=['POST'])
 def upload_package_fee():
     """Upload package fee data from Excel"""
@@ -1321,18 +1213,53 @@ def upload_package_fee():
         return jsonify({'success': False, 'error': 'फक्त Excel (.xlsx) फाईल स्वीकारली जाईल'}), 400
     
     try:
-        # Process the package fee file here
+        # Load Excel file
+        df = pd.read_excel(file)
+        
+        # Map Marathi column headers to English field names
+        column_map = {
+            'अ.क्र.': 'id',
+            'विद्यार्थाचे नाव': 'name',
+            'वर्ग': 'standard',
+            'तुकडी': 'division',
+            'रोल नंबर': 'roll_number',
+            'प्रवेश क्रमांक': 'admission_number'
+        }
+        
+        # Rename columns 
+        df_renamed = df.rename(columns=column_map)
+        
+        # Validate required columns
+        required_fields = ['name', 'standard', 'roll_number', 'admission_number']
+        for field in required_fields:
+            if field not in df_renamed.columns:
+                return jsonify({'success': False, 'error': f'फाईलमध्ये आवश्यक स्तंभ आढळला नाही: {field}'}), 400
+        
+        # Import students
+        students_added = 0
+        for index, row in df_renamed.iterrows():
+            # Check if student already exists
+            existing_student = Student.query.filter_by(admission_number=row['admission_number']).first()
+            if not existing_student:
+                # Create new student
+                new_student = Student(
+                    name=row['name'],
+                    roll_number=row['roll_number'],
+                    standard=row['standard'],
+                    division=row.get('division', ''),  # Division might be optional
+                    admission_number=row['admission_number']
+                )
+                db.session.add(new_student)
+                students_added += 1
+        
+        db.session.commit()
+        
         return jsonify({
             'success': True, 
-            'message': 'पॅकेज फी फाईल यशस्वीरित्या अपलोड केली!'
+            'message': f'यशस्वीरित्या {students_added} नवीन विद्यार्थी आयात केले.'
         })
+    
     except Exception as e:
-        print(f"Package fee upload error: {e}")
+        db.session.rollback()
+        print(f"Excel upload error: {e}")
         return jsonify({'success': False, 'error': f'फाईल प्रक्रिया करताना त्रुटी आली: {str(e)}'}), 500
-        
-# API endpoint matching JavaScript expectations
-@app.route('/api/upload/package_fee', methods=['POST'])
-def api_upload_package_fee():
-    """API endpoint for uploading package fee data"""
-    return upload_package_fee()
-    return upload_package_fee()

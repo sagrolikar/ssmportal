@@ -9,8 +9,8 @@ document.addEventListener('DOMContentLoaded', function() {
         const standard = document.getElementById('standardFilter').value;
         const division = document.getElementById('divisionFilter').value;
         
-        // Clear any previous reports - use the correct container
-        const reportContainer = document.getElementById('classReportContainer');
+        // Clear any previous reports
+        const reportContainer = document.getElementById('reportContainer');
         if (reportContainer) {
             reportContainer.innerHTML = '<div class="loader"></div>';
         }
@@ -39,13 +39,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 console.log("Class report data:", data);
                 
                 if (reportContainer) {
-                    // Handle both error case and empty data case
-                    if (data && data.error) {
-                        reportContainer.innerHTML = '<div class="alert alert-danger">' + data.error + '</div>';
-                        return;
-                    }
-                    
-                    if (!data || data.length === 0) {
+                    if (data.length === 0) {
                         reportContainer.innerHTML = '<div class="alert alert-info">या वर्गासाठी कोणतीही फी जमा झालेली नाही.</div>';
                         return;
                     }

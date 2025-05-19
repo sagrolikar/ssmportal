@@ -158,7 +158,7 @@
                                     </div>
                                 </form>
                                 <!-- Report container added here -->
-                                <div id="classReportContainer" class="mt-4"></div>
+                                <div id="reportContainer" class="mt-4"></div>
                             </div>
                         </div>
                     </div>
@@ -195,8 +195,6 @@
                                         </div>
                                     </div>
                                 </form>
-                                <!-- Regular fee report container -->
-                                <div id="regularFeeReportContainer" class="mt-4 report-container"></div>
                             </div>
                         </div>
                     </div>
@@ -233,16 +231,18 @@
                                         </div>
                                     </div>
                                 </form>
-                                <!-- Package fee report container -->
-                                <div id="packageFeeReportContainer" class="mt-4 report-container"></div>
                             </div>
                         </div>
                     </div>
                 </div>
                 
-                <!-- Legacy Report Container - Remove after all tabs have their own containers -->
-                <div id="reportContainer" class="mt-4" style="display: none;">
-                    <!-- This container is deprecated and should not be used; each tab now has its own container -->
+                <!-- Report Container -->
+                <div id="reportContainer" class="mt-4">
+                    <!-- Report will be loaded here -->
+                    <div class="text-center">
+                        <div class="loader"></div>
+                        <p>अहवाल लोड होत आहे...</p>
+                    </div>
                 </div>
             </div>
         </div>
