@@ -1489,18 +1489,40 @@ def upload_regular_fee():
             'तुकडी': 'division',
             'प्रवेश क्रमांक': 'admission_number',
             
-            # Old template headers
-            'पावती क्र.': 'roll_number', 
+            # Old template headers - exact matches from provided templates
+            'पावती क्र.': 'receipt_number', 
             'वर्ग': 'standard',
-            'अ.क्र.': 'division',
-            'दिनांक': 'admission_number',
+            'अ.क्र.': 'sr_no',
+            'दिनांक': 'date',
+            
+            # Fee columns from regular fees template
+            'शैक्षणिक शुल्क व गुणवत्ता विकास प्रकल्प': 'fee_shaikshanik',
+            'विद्याव्रत': 'fee_vidyavrat',
+            'इमारत देखभाल व स्वच्छता शुल्क': 'fee_imarat',
+            'संगणक पाचवी ते आठवी': 'fee_sanganak_5_8',
+            'सेमी इंग्रजी माध्यम पाचवी ते आठवी': 'fee_semi_eng_5_8',
+            'सेमी इंग्रजी माध्यम नववी ते दहावी': 'fee_semi_eng_9_10',
+            'सरदार व अनुसया वस्तीगृह प्रवेश फी नवीन विद्यार्थी': 'fee_hostel_new',
+            'सरदार वस्तीगृह': 'fee_hostel_sardar',
+            'शैक्षणिक साहित्य शुल्क': 'fee_sahity',
+            'अनुसया मुलींचे वस्तीगृह': 'fee_hostel_anusaya',
+            'एकूण': 'total_amount',
+            
+            # Fee columns from package fees template
+            'स्पोकन इंग्लिश': 'fee_spoken_eng',
+            'संगणक कोर्सेस': 'fee_computer_courses',
+            'अटल कोर्सेस': 'fee_atal_courses',
+            'तंत्र 6 वी 7 वी V1': 'fee_tantra_6_7',
+            'तंत्र 8 वी ते 10 वी V1, V3': 'fee_tantra_8_10',
+            'चित्रकला शिल्प': 'fee_art_sculpture',
+            'संगीत गायन वादन नृत्य': 'fee_music_dance',
+            'एकलव्य क्रीडा प्रबोधिनी': 'fee_sports',
             
             # Common variations
             'विद्यार्थी नाव': 'name',
             'विद्यार्थी': 'name',
             'नाव': 'name',
             'रोल नंबर': 'roll_number',
-            'प्रवेश क्रमांक': 'admission_number',
             'वर्ग/इयत्ता': 'standard',
             'क्रमांक': 'division'
         }
@@ -1521,6 +1543,7 @@ def upload_regular_fee():
             found_columns = [col for col in df.columns if any(mar_col in str(col) for mar_col in required_marathi_columns)]
             print(f"Found columns that match required: {found_columns}")
             
+            # We'll continue now even if we don't find all columns, as long as we find name column
             if not found_columns:
                 print("Error: No matching columns found in Excel file")
                 return jsonify({
@@ -1530,12 +1553,20 @@ def upload_regular_fee():
             
             # Rename columns for processing
             column_mapping = {}
+            # First, map only primary student info fields
+            core_fields = ['name', 'roll_number', 'standard', 'division', 'admission_number']
+            remaining_cols = list(df.columns)
+            
             for col in df.columns:
                 for mar_col, eng_field in marathi_to_english.items():
-                    if mar_col in str(col):
-                        column_mapping[col] = eng_field
-                        print(f"Mapping column: {col} -> {eng_field}")
-                        break
+                    if mar_col in str(col) and eng_field in core_fields:
+                        # Only map main student fields and avoid duplicates
+                        if eng_field not in column_mapping.values():
+                            column_mapping[col] = eng_field
+                            print(f"Mapping column: {col} -> {eng_field}")
+                            if col in remaining_cols:
+                                remaining_cols.remove(col)
+                            break
             
             # If we found mappable columns, rename them
             if column_mapping:
