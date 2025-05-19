@@ -344,7 +344,7 @@ function loadClassReport() {
     }
     
     // Build URL with class parameters
-    let url = '/api/reports/collections';
+    let url = '/api/reports/class';
     const params = [];
     
     if (standard) {
