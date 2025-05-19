@@ -154,9 +154,17 @@ def generate_fee_category_excel(report_type, report_data, filename, sheet_name):
                     if key in fee_name:
                         col_idx = fee_column_map[key]
                         current_value = worksheet.cell(row=row_index, column=col_idx).value
-                        if current_value is None:
-                            current_value = 0
-                        worksheet.cell(row=row_index, column=col_idx).value = current_value + fee_amount
+                        # Ensure value is a float for calculation
+                        if current_value is None or current_value == '':
+                            current_value = 0.0
+                        else:
+                            # If it's a string, convert to float
+                            try:
+                                current_value = float(current_value)
+                            except (ValueError, TypeError):
+                                current_value = 0.0
+                                
+                        worksheet.cell(row=row_index, column=col_idx).value = float(current_value) + float(fee_amount)
                         row_total += fee_amount
                         
                         # Update column totals
