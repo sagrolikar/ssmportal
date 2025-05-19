@@ -1239,7 +1239,7 @@ def download_regular_fee_template():
         )
     
     # Add a sample row with data
-    sample_data = ["1", "2EC73052", "विजय पाटील", "5 वी", "01/05/2025", 
+    sample_data = ["1", "2EC73052", "विजय पाटील", "5 वी", "15-06-2024", 
                   "5000", "2000", "500", "3000", "", "", "", "", "550", "", "11050"]
     
     # Add sample data to second row
@@ -1382,7 +1382,7 @@ def download_package_fee_template():
         )
     
     # Sample data row
-    sample_data = ['1', 'EPKG1234', 'विजय शर्मा', '6 वी', '15/05/2025', 
+    sample_data = ['1', 'EPKG1234', 'विजय शर्मा', '6 वी', '15-06-2024', 
                   '2000', '3000', '1500', '2500', '1000', '450', '', '', '10450']
     
     # Add sample data to second row
