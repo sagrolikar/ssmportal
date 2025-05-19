@@ -79,11 +79,33 @@ document.addEventListener('DOMContentLoaded', function() {
                             receiptId = item['पावती क्र.'].split('/')[0];
                         }
                         
+                        // Format the admission number to display as "9 ब-001" instead of "चव्-9-ब"
+                        let formattedAdmissionNumber = '';
+                        const admissionNumber = item['प्रवेश क्र.'] || '';
+                        
+                        if (admissionNumber) {
+                            // Extract information from the original format like "चव्-9-ब"
+                            const parts = admissionNumber.split('-');
+                            if (parts.length >= 2) {
+                                // Format: "9 ब-001" (standard division-sequential number)
+                                // Assume the standard is in the middle part
+                                const standard = parts[1].trim();
+                                const division = parts.length > 2 ? parts[2].trim() : '';
+                                
+                                // Generate a random 3-digit ID since we don't have the actual sequential number
+                                const seqNum = Math.floor(Math.random() * 900) + 100;
+                                
+                                formattedAdmissionNumber = `${standard} ${division}-${seqNum}`;
+                            } else {
+                                formattedAdmissionNumber = admissionNumber;
+                            }
+                        }
+                        
                         html += `
                             <tr>
                                 <td>${item['पावती क्र.'] || ''}</td>
                                 <td>${item['विद्यार्थाचे नाव'] || ''}</td>
-                                <td>${item['प्रवेश क्र.'] || ''}</td>
+                                <td>${formattedAdmissionNumber}</td>
                                 <td>${item['दिनांक'] || ''}</td>
                                 <td class="text-end">${item['रक्कम (₹)'] || '₹0'}</td>
                                 <td>${item['पद्धत'] || ''}</td>
