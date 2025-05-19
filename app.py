@@ -910,11 +910,35 @@ def get_class_report_data(params):
     # Build query to get students by class
     query = Student.query
     
-    # Apply filters
+    # Apply filters - case insensitive division comparison
     if 'standard' in params and params['standard']:
         query = query.filter_by(standard=params['standard'])
     if 'division' in params and params['division']:
-        query = query.filter_by(division=params['division'])
+        # Case insensitive filter for division that handles both Latin and Devanagari script
+        div = params['division'].strip().upper()
+        if div == 'A':
+            query = query.filter(db.or_(
+                Student.division.ilike('A%'),
+                Student.division.ilike('अ%')
+            ))
+        elif div == 'B':
+            query = query.filter(db.or_(
+                Student.division.ilike('B%'),
+                Student.division.ilike('ब%')
+            ))
+        elif div == 'C':
+            query = query.filter(db.or_(
+                Student.division.ilike('C%'),
+                Student.division.ilike('क%')
+            ))
+        elif div == 'D':
+            query = query.filter(db.or_(
+                Student.division.ilike('D%'),
+                Student.division.ilike('ड%')
+            ))
+        else:
+            # Direct filter if not a standard division
+            query = query.filter(Student.division.ilike(f'{params["division"]}%'))
     
     # Get results
     students = query.order_by(Student.name).all()
