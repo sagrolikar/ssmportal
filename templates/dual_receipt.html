@@ -219,8 +219,8 @@
         <div class="receipt-container">
             <div class="receipt-header">
                 <div class="school-name">{{ school_name }}</div>
-                <div class="receipt-title">फी पावती (नक्कल)</div>
-                <div>पावती क्र.: {{ receipt.id }} | दिनांक: {{ receipt.payment_date.strftime('%d-%m-%Y') }}</div>
+                <div class="receipt-title">{{ receipt.fee_category }} पावती (नक्कल)</div>
+                <div>पावती क्र.: {{ receipt.receipt_number or receipt.id }} | दिनांक: {{ receipt.payment_date.strftime('%d-%m-%Y') }}</div>
             </div>
             
             <div class="receipt-details">
