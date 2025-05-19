@@ -130,12 +130,13 @@ function loadCollectionsReport() {
     
     console.log("Date range:", startDate, "to", endDate);
     
-    // Clear any previous reports
-    const reportContainer = document.getElementById('reportContainer');
+    // Clear any previous reports - Use the correctly named container 
+    const reportContainer = document.getElementById('monthlyReportContainer');
     if (reportContainer) {
         reportContainer.innerHTML = '<div class="loader"></div>';
+        console.log("Monthly report container found and cleared");
     } else {
-        console.error("Report container not found");
+        console.error("Monthly report container not found");
     }
     
     // Build URL with date parameters
@@ -355,12 +356,13 @@ function loadClassReport() {
     
     console.log("Selected standard:", standard, "division:", division);
     
-    // Clear any previous reports
-    const reportContainer = document.getElementById('reportContainer');
+    // Clear any previous reports - use class-specific container
+    const reportContainer = document.getElementById('classReportContainer');
     if (reportContainer) {
         reportContainer.innerHTML = '<div class="loader"></div>';
+        console.log("Class report container found and cleared");
     } else {
-        console.error("Report container not found");
+        console.error("Class report container not found");
     }
     
     // Build URL with class parameters
@@ -386,8 +388,10 @@ function loadClassReport() {
     fetch(url)
         .then(response => response.json())
         .then(data => {
+            // Get the correct container again in case it went out of scope
+            const reportContainer = document.getElementById('classReportContainer');
             if (reportContainer) {
-                console.log("Received data:", data);
+                console.log("Received class report data:", data);
                 if (!data || data.length === 0) {
                     reportContainer.innerHTML = '<div class="alert alert-info">या वर्गासाठी कोणतीही फी जमा झालेली नाही.</div>';
                     return;
