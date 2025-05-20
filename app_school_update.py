@@ -8,7 +8,7 @@ def add_school_update_endpoint(app):
     """Adds the school update endpoint to the Flask app"""
     
     @app.route('/api/school/update', methods=['POST'])
-    def update_school_info():
+    def api_update_school_info():
         """Update school information in config"""
         try:
             # Get form data
@@ -21,14 +21,15 @@ def add_school_update_endpoint(app):
             logo_filename = None
             if 'schoolLogo' in request.files and request.files['schoolLogo'].filename:
                 logo_file = request.files['schoolLogo']
+                filename = logo_file.filename
                 
                 # Check if the file has an allowed extension
                 allowed_extensions = app.config.get('ALLOWED_EXTENSIONS', {'png', 'jpg', 'jpeg', 'gif'})
-                if '.' in logo_file.filename and logo_file.filename.rsplit('.', 1)[1].lower() in allowed_extensions:
+                if filename and '.' in filename and filename.rsplit('.', 1)[1].lower() in allowed_extensions:
                     # Generate a secure filename
-                    filename = secure_filename(logo_file.filename)
+                    secure_name = secure_filename(filename)
                     # Add timestamp to prevent filename conflicts
-                    file_ext = os.path.splitext(filename)[1]
+                    file_ext = os.path.splitext(secure_name)[1]
                     logo_filename = f"school_logo_{int(time.time())}{file_ext}"
                     
                     # Save the file
