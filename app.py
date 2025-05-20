@@ -1009,103 +1009,92 @@ def get_class_report_data(params):
     # Debug information
     print(f"Searching for class report with params: {params}")
     
-    # Build query to get students by class
-    query = Student.query
-
-    # Apply filters for standard/class - extremely flexible matching
-    if 'standard' in params and params['standard']:
-        standard_value = params['standard'].strip()
-        
-        # Normalize numeric value (5, ५, etc) 
-        if standard_value == '5':
-            query = query.filter(db.or_(
-                Student.standard.contains('5'),
-                Student.standard.contains('५')
-            ))
-        elif standard_value == '6':
-            query = query.filter(db.or_(
-                Student.standard.contains('6'),
-                Student.standard.contains('६')
-            ))
-        elif standard_value == '7':
-            query = query.filter(db.or_(
-                Student.standard.contains('7'),
-                Student.standard.contains('७')
-            ))
-        elif standard_value == '8':
-            query = query.filter(db.or_(
-                Student.standard.contains('8'),
-                Student.standard.contains('८')
-            ))
-        elif standard_value == '9':
-            query = query.filter(db.or_(
-                Student.standard.contains('9'),
-                Student.standard.contains('९')
-            ))
-        elif standard_value == '10':
-            query = query.filter(db.or_(
-                Student.standard.contains('10'),
-                Student.standard.contains('१०')
-            ))
-        elif standard_value == '11':
-            query = query.filter(db.or_(
-                Student.standard.contains('11'),
-                Student.standard.contains('११')
-            ))
-        elif standard_value == '12':
-            query = query.filter(db.or_(
-                Student.standard.contains('12'),
-                Student.standard.contains('१२')
-            ))
-        else:
-            # For any non-standard number, use direct contains
-            query = query.filter(Student.standard.contains(standard_value))
-            
-        # Print debug information
-        print(f"Searching for standard: {standard_value}")
-        students_debug = query.all()
-        print(f"Found {len(students_debug)} students matching standard {standard_value}")
-    if 'division' in params and params['division']:
-        # Get division value and prepare for matching
-        div = params['division'].strip().upper()
-        
-        # Simple loose matching approach for division
-        if div == 'A':
-            query = query.filter(db.or_(
-                Student.division.contains('A'),
-                Student.division.contains('अ')
-            ))
-        elif div == 'B':
-            query = query.filter(db.or_(
-                Student.division.contains('B'),
-                Student.division.contains('ब')
-            ))
-        elif div == 'C':
-            query = query.filter(db.or_(
-                Student.division.contains('C'),
-                Student.division.contains('क')
-            ))
-        elif div == 'D':
-            query = query.filter(db.or_(
-                Student.division.contains('D'),
-                Student.division.contains('ड')
-            ))
-        elif div == 'E':
-            query = query.filter(db.or_(
-                Student.division.contains('E'),
-                Student.division.contains('इ')
-            ))
-        elif div == 'F':
-            query = query.filter(db.or_(
-                Student.division.contains('F'),
-                Student.division.contains('फ')
-            ))
-        else:
-            # Direct contains filter for any other division
-            query = query.filter(Student.division.contains(params["division"]))
+    # Get all students first
+    all_students = Student.query.order_by(Student.name).all()
+    print(f"Total students in database: {len(all_students)}")
     
-    # Get results
-    students = query.order_by(Student.name).all()
+    # Show all students in debug
+    for student in all_students:
+        print(f"Student found: {student.name}, Standard: {student.standard}, Division: {student.division}")
+    
+    # Now instead of complex SQL filtering (which may not work correctly),
+    # let's use Python filtering for more flexibility
+    filtered_students = []
+    
+    # Extract filters
+    standard_filter = params.get('standard', '').strip()
+    division_filter = params.get('division', '').strip().upper()
+    
+    print(f"Filtering with standard: '{standard_filter}', division: '{division_filter}'")
+    
+    # Manual filtering for each student
+    for student in all_students:
+        # Apply standard filter
+        standard_match = False
+        if standard_filter:
+            student_standard = student.standard.strip()
+            
+            # Check for exact match first, then numeric equivalents
+            if standard_filter == student_standard:
+                standard_match = True
+            elif standard_filter == '5' and ('5' in student_standard or '५' in student_standard):
+                standard_match = True
+            elif standard_filter == '6' and ('6' in student_standard or '६' in student_standard):
+                standard_match = True
+            elif standard_filter == '7' and ('7' in student_standard or '७' in student_standard):
+                standard_match = True
+            elif standard_filter == '8' and ('8' in student_standard or '८' in student_standard):
+                standard_match = True
+            elif standard_filter == '9' and ('9' in student_standard or '९' in student_standard):
+                standard_match = True
+            elif standard_filter == '10' and ('10' in student_standard or '१०' in student_standard):
+                standard_match = True
+            elif standard_filter == '11' and ('11' in student_standard or '११' in student_standard):
+                standard_match = True
+            elif standard_filter == '12' and ('12' in student_standard or '१२' in student_standard):
+                standard_match = True
+        else:
+            # If no standard filter, match all
+            standard_match = True
+            
+        # Skip if standard doesn't match
+        if not standard_match:
+            continue
+            
+        # Apply division filter
+        division_match = False
+        if division_filter:
+            student_division = student.division.strip().upper()
+            
+            # Check for exact match first, then equivalent letters
+            if division_filter == student_division:
+                division_match = True
+            elif division_filter == 'A' and ('A' in student_division or 'अ' in student_division.upper()):
+                division_match = True
+            elif division_filter == 'B' and ('B' in student_division or 'ब' in student_division.upper()):
+                division_match = True
+            elif division_filter == 'C' and ('C' in student_division or 'क' in student_division.upper()):
+                division_match = True
+            elif division_filter == 'D' and ('D' in student_division or 'ड' in student_division.upper()):
+                division_match = True
+            elif division_filter == 'E' and ('E' in student_division or 'इ' in student_division.upper()):
+                division_match = True
+            elif division_filter == 'F' and ('F' in student_division or 'फ' in student_division.upper()):
+                division_match = True
+        else:
+            # If no division filter, match all
+            division_match = True
+            
+        # If both filters match, add to filtered list
+        if standard_match and division_match:
+            filtered_students.append(student)
+            print(f"Matched student: {student.name}, Standard: {student.standard}, Division: {student.division}")
+    
+    # Debug
+    print(f"Found {len(filtered_students)} students after filtering")
+    
+    # Use our filtered students list instead of SQL query results
+    students = filtered_students
     
     # Prepare data for response
     result = []
