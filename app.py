@@ -128,13 +128,16 @@ def get_fee_type_distribution():
 
 @app.route('/')
 def index():
-    # Get school information from database or config
+    # Get school information from database or config - load directly from settings
+    from config import load_school_settings
+    school_settings = load_school_settings()
+    
     school_info = {
-        'name': app.config.get('SCHOOL_NAME', 'संस्कृती संवर्धन मंडळ श्री छत्रपती शिवाजी हायस्कूल जुनियर कॉलेज'),
-        'logo': app.config.get('SCHOOL_LOGO', None),
-        'address': app.config.get('SCHOOL_ADDRESS', ''),
-        'contact': app.config.get('SCHOOL_CONTACT', ''),
-        'established': app.config.get('SCHOOL_ESTABLISHED', '')
+        'name': school_settings.get('name', 'संस्कृती संवर्धन मंडळ श्री छत्रपती शिवाजी हायस्कूल जुनियर कॉलेज'),
+        'logo': school_settings.get('logo', None),
+        'address': school_settings.get('address', ''),
+        'contact': school_settings.get('contact', ''),
+        'established': school_settings.get('established', '')
     }
     
     # Get dashboard stats
