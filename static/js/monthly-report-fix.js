@@ -75,6 +75,26 @@ document.addEventListener('DOMContentLoaded', function() {
                 header.textContent = header.textContent.replace(/undefined/g, '');
             }
         });
+        
+        // Remove any rows that have only undefined or empty values
+        const tableRows = reportContainer.querySelectorAll('tr');
+        tableRows.forEach(row => {
+            const cells = row.querySelectorAll('td');
+            let isEmpty = true;
+            
+            // Check if all cells in this row are empty or have only undefined
+            cells.forEach(cell => {
+                const cellContent = cell.textContent.replace(/undefined/g, '').trim();
+                if (cellContent && cellContent !== '₹0.00' && cellContent !== '0.00') {
+                    isEmpty = false;
+                }
+            });
+            
+            // Hide rows that are completely empty or just have undefined values
+            if (isEmpty && cells.length > 0) {
+                row.style.display = 'none';
+            }
+        });
 
         // Fix any undefined in paragraphs (like date ranges)
         const paragraphs = reportContainer.querySelectorAll('p');
