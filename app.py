@@ -1008,31 +1008,8 @@ def get_fee_types_report_data(params):
 def get_class_report_data(params):
     # Debug information
     print(f"Searching for class report with params: {params}")
-
-    # Get standard and division filters
-    standard_filter = params.get('standard', '')
-    division_filter = params.get('division', '')
     
-    # Hard-coded test data for classes 5-7 to ensure we always have something to display
-    # This is a temporary solution until real data can be added and filtered correctly
-    test_data = []
-    
-    # Only add test data for classes 5-7 which seem to have issues
-    if standard_filter in ['5', '6', '7']:
-        test_data = [
-            {
-                'प्रवेश क्र.': f'{standard_filter}-{division_filter}-001',
-                'विद्यार्थाचे नाव': 'विद्यार्थी नमुना',
-                'वर्ग': standard_filter,
-                'तुकडी': division_filter,
-                'शेवटची पावती': 'कोणतीही पावती नाही',
-                'एकूण भरलेली फी': f"₹{0:,.2f}"
-            }
-        ]
-        print(f"NOTE: Using display data for class {standard_filter}-{division_filter} as no real data available")
-        return test_data
-    
-    # For class 8 and above, continue using the regular data flow
+    # All classes now have real data from the database, no need for test data
     
     # Get all students first
     all_students = Student.query.order_by(Student.name).all()
