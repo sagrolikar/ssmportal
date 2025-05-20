@@ -278,6 +278,102 @@ def fee_collection():
     fee_types = FeeType.query.all()
     return render_template('fee_collection.html', students=students, fee_types=fee_types, school_name=app.config['SCHOOL_NAME'])
 
+@app.route('/api/receipts/recent', methods=['GET'])
+def get_recent_receipts():
+    """Get the most recent receipts"""
+    try:
+        receipts = db.session.query(
+            Receipt.id,
+            Receipt.receipt_number,
+            Receipt.payment_date,
+            Receipt.total_amount,
+            Receipt.payment_mode,
+            Receipt.fee_category,
+            Student.name.label('student_name'),
+            Student.standard.label('student_standard'),
+            Student.division.label('student_division'),
+            Student.roll_number.label('student_roll')
+        ).join(
+            Student, Receipt.student_id == Student.id
+        ).order_by(
+            Receipt.payment_date.desc()
+        ).limit(25).all()
+        
+        receipts_data = []
+        for receipt in receipts:
+            receipts_data.append({
+                'id': receipt.id,
+                'receipt_number': receipt.receipt_number,
+                'payment_date': receipt.payment_date.isoformat(),
+                'total_amount': float(receipt.total_amount),
+                'payment_mode': receipt.payment_mode,
+                'fee_category': receipt.fee_category,
+                'student_name': receipt.student_name,
+                'student_standard': receipt.student_standard,
+                'student_division': receipt.student_division,
+                'student_roll': receipt.student_roll
+            })
+        
+        return jsonify(receipts_data)
+    except Exception as e:
+        print(f"Error fetching recent receipts: {str(e)}")
+        return jsonify([])
+
+@app.route('/api/receipts/search', methods=['GET'])
+def search_receipts():
+    """Search receipts by query"""
+    try:
+        query = request.args.get('query', '')
+        
+        # Base query
+        receipts_query = db.session.query(
+            Receipt.id,
+            Receipt.receipt_number,
+            Receipt.payment_date,
+            Receipt.total_amount,
+            Receipt.payment_mode,
+            Receipt.fee_category,
+            Student.name.label('student_name'),
+            Student.standard.label('student_standard'),
+            Student.division.label('student_division'),
+            Student.roll_number.label('student_roll')
+        ).join(
+            Student, Receipt.student_id == Student.id
+        )
+        
+        # Add search conditions
+        if query:
+            receipts_query = receipts_query.filter(
+                (Receipt.receipt_number.like(f'%{query}%')) |
+                (Student.name.like(f'%{query}%')) |
+                (Student.roll_number.like(f'%{query}%')) |
+                (Student.admission_number.like(f'%{query}%'))
+            )
+        
+        # Execute query with ordering and limit
+        receipts = receipts_query.order_by(Receipt.payment_date.desc()).limit(50).all()
+        
+        # Format results
+        receipts_data = []
+        for receipt in receipts:
+            receipts_data.append({
+                'id': receipt.id,
+                'receipt_number': receipt.receipt_number,
+                'payment_date': receipt.payment_date.isoformat(),
+                'total_amount': float(receipt.total_amount),
+                'payment_mode': receipt.payment_mode,
+                'fee_category': receipt.fee_category,
+                'student_name': receipt.student_name,
+                'student_standard': receipt.student_standard,
+                'student_division': receipt.student_division,
+                'student_roll': receipt.student_roll
+            })
+        
+        return jsonify(receipts_data)
+    except Exception as e:
+        print(f"Error searching receipts: {str(e)}")
+        return jsonify([])
+
 @app.route('/api/students', methods=['GET'])
 def get_students():
     students = Student.query.all()
