@@ -108,7 +108,7 @@ function updateReceiptsList(receipts, receiptsList) {
                     <a href="/receipt/${receipt.id}" target="_blank" class="btn btn-primary btn-sm me-1">
                         <i class="fas fa-print"></i> एकल
                     </a>
-                    <a href="/dual_receipt/${receipt.id}" target="_blank" class="btn btn-success btn-sm">
+                    <a href="/receipt/${receipt.id}?format=dual" target="_blank" class="btn btn-success btn-sm">
                         <i class="fas fa-copy"></i> दुहेरी
                     </a>
                 </div>
