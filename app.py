@@ -433,6 +433,57 @@ def add_student():
         'admission_number': new_student.admission_number
     })
     
+@app.route('/api/students/<int:student_id>', methods=['GET'])
+def get_student(student_id):
+    """Get a student by ID for editing"""
+    try:
+        student = Student.query.get(student_id)
+        if not student:
+            return jsonify({'success': False, 'error': 'विद्यार्थी आढळला नाही'}), 404
+        
+        # Return student information
+        return jsonify({
+            'id': student.id,
+            'name': student.name,
+            'roll_number': student.roll_number,
+            'admission_number': student.admission_number,
+            'standard': student.standard,
+            'division': student.division
+        })
+    except Exception as e:
+        app.logger.error(f"Error getting student: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/students/update/<int:student_id>', methods=['POST'])
+def update_student(student_id):
+    """Update a student's information"""
+    try:
+        student = Student.query.get(student_id)
+        if not student:
+            return jsonify({'success': False, 'error': 'विद्यार्थी आढळला नाही'}), 404
+        
+        # Get data from request
+        data = request.json
+        
+        # Update student fields
+        student.name = data.get('name', student.name)
+        student.roll_number = data.get('roll_number', student.roll_number)
+        student.standard = data.get('standard', student.standard)
+        student.division = data.get('division', student.division)
+        student.admission_number = data.get('admission_number', student.admission_number)
+        
+        # Save changes
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': 'विद्यार्थी माहिती यशस्वीरित्या अपडेट केली गेली'
+        })
+    except Exception as e:
+        db.session.rollback()
+        app.logger.error(f"Error updating student: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
 @app.route('/api/students/delete/<int:student_id>', methods=['DELETE'])
 def delete_student(student_id):
     """Delete a student and all their associated records"""
