@@ -777,6 +777,7 @@ def get_class_report():
 
 # PDF report generation
 @app.route('/generate_pdf_report', methods=['GET'])
+@app.route('/api/reports/pdf', methods=['GET'])
 def generate_pdf_report():
     report_type = request.args.get('type', 'collections')
     start_date = request.args.get('start_date')
