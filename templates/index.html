@@ -7,7 +7,12 @@
         <div class="col-12">
             <div class="card border-0 welcome-card">
                 <div class="card-body py-3 text-center" style="background: linear-gradient(45deg, rgba(255,153,51,0.2) 0%, rgba(255,255,255,0.9) 50%, rgba(19,136,8,0.2) 100%); border-radius: 15px; border: 2px solid #dee2e6;">
-                    <h1 class="mb-0" style="color: #000080; font-weight: 700;">{{ school_name }}</h1>
+                    <div class="d-flex align-items-center justify-content-center mb-2">
+                        {% if school_logo %}
+                            <img src="{{ url_for('static', filename='uploads/' + school_logo) }}" alt="School Logo" class="img-fluid mb-2 me-3" style="max-height: 80px;">
+                        {% endif %}
+                        <h1 class="mb-0" style="color: #000080; font-weight: 700;">{{ school_name }}</h1>
+                    </div>
                     {% if school_address %}
                     <p class="mb-0">{{ school_address }}</p>
                     {% endif %}
