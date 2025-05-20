@@ -125,8 +125,8 @@ document.addEventListener('DOMContentLoaded', function() {
         
         console.log("Date range:", startDate, "to", endDate);
         
-        // Clear any previous reports
-        const reportContainer = document.getElementById('reportContainer');
+        // Clear any previous reports - we're only using monthlyReportContainer now
+        const reportContainer = document.getElementById('monthlyReportContainer');
         if (!reportContainer) return;
         
         reportContainer.innerHTML = '<div class="loader"></div>';
