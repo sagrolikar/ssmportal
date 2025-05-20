@@ -493,13 +493,22 @@ function showReceiptOptions(receiptId) {
     });
 }
 
-// Function to show success message after fee collection
+// Function to show success message after fee collection and open receipt
 function showSuccessMessage(receiptId) {
     // Create alert HTML
     const alertHTML = `
     <div class="alert alert-success alert-dismissible fade show" role="alert">
-        <strong><i class="fas fa-check-circle me-2"></i>यशस्वी!</strong> फी यशस्वीरित्या जमा केली गेली आहे.
-        <p class="mt-2 mb-0">पावती प्रिंट करण्यासाठी <a href="#" onclick="switchToReceiptTab('${receiptId}'); return false;" class="alert-link">पावती प्रिंट</a> टॅब वर जा.</p>
+        <h4 class="alert-heading"><i class="fas fa-check-circle me-2"></i>यशस्वी!</h4>
+        <p>फी यशस्वीरित्या जमा केली गेली आहे. पावती आपोआप उघडत आहे...</p>
+        <hr>
+        <div class="d-flex justify-content-center">
+            <a href="/receipt/${receiptId}" target="_blank" class="btn btn-sm btn-primary me-2">
+                <i class="fas fa-print me-1"></i> एकल पावती पहा
+            </a>
+            <a href="/receipt/${receiptId}?format=dual" target="_blank" class="btn btn-sm btn-success">
+                <i class="fas fa-copy me-1"></i> दुहेरी पावती पहा
+            </a>
+        </div>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
     `;
@@ -512,12 +521,17 @@ function showSuccessMessage(receiptId) {
     const studentSearchSection = document.getElementById('studentSearchSection');
     studentSearchSection.insertBefore(alertContainer, studentSearchSection.firstChild);
     
-    // Auto-remove the alert after 10 seconds
+    // Automatically open the dual receipt in a new tab
+    setTimeout(() => {
+        window.open(`/receipt/${receiptId}?format=dual`, '_blank');
+    }, 500);
+    
+    // Auto-remove the alert after 15 seconds
     setTimeout(() => {
         if (alertContainer.parentNode) {
             alertContainer.parentNode.removeChild(alertContainer);
         }
-    }, 10000);
+    }, 15000);
 }
 
 // Function to switch to receipt tab and highlight a receipt
