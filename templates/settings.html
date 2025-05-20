@@ -290,6 +290,61 @@
                             </div>
                         </div>
                     </div>
+
+                    <!-- School Info Tab -->
+                    <div class="tab-pane fade" id="school-info" role="tabpanel" aria-labelledby="school-info-tab">
+                        <div class="card">
+                            <div class="card-header bg-info text-white">
+                                <h5 class="mb-0">शाळेची माहिती संपादित करा</h5>
+                            </div>
+                            <div class="card-body">
+                                <form id="schoolInfoForm" enctype="multipart/form-data">
+                                    <div class="mb-4">
+                                        <div class="text-center mb-3">
+                                            {% if school_logo %}
+                                            <img src="{{ url_for('static', filename='uploads/' + school_logo) }}" alt="School Logo" class="img-fluid mb-2" style="max-height: 100px;">
+                                            {% else %}
+                                            <div class="border p-4 mb-2 text-center">
+                                                <i class="fas fa-school fa-3x mb-2 text-muted"></i>
+                                                <p class="text-muted">शाळेचा लोगो अपलोड केलेला नाही</p>
+                                            </div>
+                                            {% endif %}
+                                        </div>
+                                        
+                                        <label for="schoolLogo" class="form-label">शाळेचा लोगो</label>
+                                        <input type="file" class="form-control" id="schoolLogo" name="schoolLogo" accept="image/*">
+                                        <div class="form-text">लोगो 300 x 300 पिक्सेल पेक्षा मोठा नसावा. फक्त JPG, PNG किंवा GIF प्रारूप स्वीकारले जाते.</div>
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label for="schoolName" class="form-label">शाळेचे नाव</label>
+                                        <input type="text" class="form-control" id="schoolName" name="schoolName" value="{{ school_name }}" required>
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label for="schoolAddress" class="form-label">शाळेचा पत्ता</label>
+                                        <textarea class="form-control" id="schoolAddress" name="schoolAddress" rows="2">{{ school_address or '' }}</textarea>
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label for="schoolContact" class="form-label">संपर्क क्रमांक</label>
+                                        <input type="text" class="form-control" id="schoolContact" name="schoolContact" value="{{ school_contact or '' }}">
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label for="schoolEstablished" class="form-label">स्थापना वर्ष</label>
+                                        <input type="text" class="form-control" id="schoolEstablished" name="schoolEstablished" value="{{ school_established or '' }}">
+                                    </div>
+                                    
+                                    <div class="d-grid">
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="fas fa-save"></i> माहिती जतन करा
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
