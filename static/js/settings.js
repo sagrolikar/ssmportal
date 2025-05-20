@@ -546,3 +546,146 @@ function deleteAllStudents() {
         showAlert('विद्यार्थी हटवताना त्रुटी आली!', 'danger');
     });
 }
+
+// Function to search students for the modification tab
+function searchStudentsForModification() {
+    const searchInput = document.getElementById('studentModifySearchInput');
+    if (!searchInput) return;
+    
+    const query = searchInput.value.trim();
+    if (!query || query.length < 2) {
+        showAlert('कृपया कमीत कमी २ अक्षरे प्रविष्ट करा', 'warning');
+        return;
+    }
+    
+    const loader = showLoader();
+    
+    fetch(`/api/students/search?query=${encodeURIComponent(query)}`)
+        .then(response => response.json())
+        .then(students => {
+            const resultsBody = document.getElementById('studentModifyResultsBody');
+            if (!resultsBody) {
+                hideLoader(loader);
+                return;
+            }
+            
+            resultsBody.innerHTML = '';
+            
+            if (students.length === 0) {
+                resultsBody.innerHTML = '<tr><td colspan="5" class="text-center">कोणताही विद्यार्थी सापडला नाही</td></tr>';
+                hideLoader(loader);
+                return;
+            }
+            
+            students.forEach(student => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${student.admission_number}</td>
+                    <td>${student.name}</td>
+                    <td>${student.standard}</td>
+                    <td>${student.division}</td>
+                    <td>
+                        <button type="button" class="btn btn-primary btn-sm edit-student-btn" 
+                                data-student-id="${student.id}">
+                            <i class="fas fa-edit"></i> संपादित करा
+                        </button>
+                    </td>
+                `;
+                resultsBody.appendChild(row);
+            });
+            
+            hideLoader(loader);
+        })
+        .catch(error => {
+            console.error('Error searching students:', error);
+            hideLoader(loader);
+            showAlert('विद्यार्थी शोधताना त्रुटी आली!', 'danger');
+        });
+}
+
+// Function to load student data for editing
+function loadStudentForEditing(studentId) {
+    if (!studentId) return;
+    
+    const loader = showLoader();
+    
+    fetch(`/api/students/${studentId}`)
+        .then(response => response.json())
+        .then(student => {
+            hideLoader(loader);
+            
+            if (!student || !student.id) {
+                showAlert('विद्यार्थी माहिती मिळवताना त्रुटी आली!', 'danger');
+                return;
+            }
+            
+            // Fill the form with student data
+            document.getElementById('editStudentId').value = student.id;
+            document.getElementById('editStudentName').value = student.name;
+            document.getElementById('editRollNumber').value = student.roll_number;
+            document.getElementById('editStandard').value = student.standard;
+            document.getElementById('editDivision').value = student.division;
+            document.getElementById('editAdmissionNumber').value = student.admission_number;
+            
+            // Show the edit form
+            document.getElementById('studentEditForm').classList.remove('d-none');
+        })
+        .catch(error => {
+            console.error('Error loading student data:', error);
+            hideLoader(loader);
+            showAlert('विद्यार्थी माहिती मिळवताना त्रुटी आली!', 'danger');
+        });
+}
+
+// Function to update student information
+function updateStudent() {
+    const studentId = document.getElementById('editStudentId').value;
+    const name = document.getElementById('editStudentName').value.trim();
+    const rollNumber = document.getElementById('editRollNumber').value.trim();
+    const standard = document.getElementById('editStandard').value;
+    const division = document.getElementById('editDivision').value;
+    const admissionNumber = document.getElementById('editAdmissionNumber').value.trim();
+    
+    if (!name || !rollNumber || !standard || !division || !admissionNumber) {
+        showAlert('कृपया सर्व आवश्यक माहिती भरा!', 'danger');
+        return;
+    }
+    
+    const loader = showLoader();
+    
+    fetch(`/api/students/update/${studentId}`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            name: name,
+            roll_number: rollNumber,
+            standard: standard,
+            division: division,
+            admission_number: admissionNumber
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        hideLoader(loader);
+        
+        if (data.success) {
+            showAlert('विद्यार्थी माहिती यशस्वीरित्या अपडेट केली गेली!', 'success');
+            
+            // Hide the edit form
+            document.getElementById('studentEditForm').classList.add('d-none');
+            
+            // Clear the search and results
+            document.getElementById('studentModifySearchInput').value = '';
+            document.getElementById('studentModifyResultsBody').innerHTML = '';
+        } else {
+            showAlert(data.error || 'विद्यार्थी माहिती अपडेट करताना त्रुटी आली!', 'danger');
+        }
+    })
+    .catch(error => {
+        console.error('Error updating student:', error);
+        hideLoader(loader);
+        showAlert('विद्यार्थी माहिती अपडेट करताना त्रुटी आली!', 'danger');
+    });
+}
