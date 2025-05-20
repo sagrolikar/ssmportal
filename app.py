@@ -182,14 +182,9 @@ def settings():
         
     fee_types = FeeType.query.all()
     
-    # Get school information from config
-    school_info = {
-        'name': app.config.get('SCHOOL_NAME', 'संस्कृती संवर्धन मंडळ श्री छत्रपती शिवाजी हायस्कूल जुनियर कॉलेज'),
-        'logo': app.config.get('SCHOOL_LOGO', None),
-        'address': app.config.get('SCHOOL_ADDRESS', ''),
-        'contact': app.config.get('SCHOOL_CONTACT', ''),
-        'established': app.config.get('SCHOOL_ESTABLISHED', '')
-    }
+    # Get school information directly from settings file
+    from config import load_school_settings
+    school_info = load_school_settings()
     
     return render_template('settings.html', 
                         fee_types=fee_types,
