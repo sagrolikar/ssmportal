@@ -1,9 +1,13 @@
 import os
 import logging
 from app import app, db
+from app_school_update import add_school_update_endpoint
 
 # Set up logging for easier debugging
 logging.basicConfig(level=logging.DEBUG)
+
+# Add school update functionality
+app = add_school_update_endpoint(app)
 
 if __name__ == "__main__":
     # Make sure the SQLite database directory exists
