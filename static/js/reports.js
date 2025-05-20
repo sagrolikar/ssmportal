@@ -359,7 +359,11 @@ function loadClassReport() {
     // Clear any previous reports
     const reportContainer = document.getElementById('reportContainer');
     if (reportContainer) {
-        reportContainer.innerHTML = '<div class="loader"></div>';
+        reportContainer.innerHTML = '<div class="text-center p-5">' +
+            '<div class="spinner-border text-primary mb-3" style="width: 3rem; height: 3rem;" role="status"></div>' +
+            '<p class="h5 text-primary">अहवाल लोड होत आहे...</p>' +
+            '<p class="text-muted">कृपया थोडा वेळ थांबा, मोठ्या डेटासाठी अधिक वेळ लागू शकतो</p>' +
+            '</div>';
     } else {
         console.error("Report container not found");
     }

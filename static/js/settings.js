@@ -32,6 +32,54 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
     
+    // Handle student search for modification
+    const searchStudentForModifyBtn = document.getElementById('searchStudentForModifyBtn');
+    if (searchStudentForModifyBtn) {
+        searchStudentForModifyBtn.addEventListener('click', function() {
+            searchStudentsForModification();
+        });
+    }
+    
+    // Allow searching by pressing Enter key in student modify search input
+    const studentModifySearchInput = document.getElementById('studentModifySearchInput');
+    if (studentModifySearchInput) {
+        studentModifySearchInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                searchStudentsForModification();
+            }
+        });
+    }
+    
+    // Setup event delegation for edit student buttons
+    const studentModifyResultsBody = document.getElementById('studentModifyResultsBody');
+    if (studentModifyResultsBody) {
+        studentModifyResultsBody.addEventListener('click', function(e) {
+            const editBtn = e.target.closest('.edit-student-btn');
+            if (editBtn) {
+                const studentId = editBtn.dataset.studentId;
+                loadStudentForEditing(studentId);
+            }
+        });
+    }
+    
+    // Handle the student update form submission
+    const updateStudentForm = document.getElementById('updateStudentForm');
+    if (updateStudentForm) {
+        updateStudentForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            updateStudent();
+        });
+    }
+    
+    // Handle cancel edit button
+    const cancelEditBtn = document.getElementById('cancelEditBtn');
+    if (cancelEditBtn) {
+        cancelEditBtn.addEventListener('click', function() {
+            document.getElementById('studentEditForm').classList.add('d-none');
+        });
+    }
+    
     // Setup template download links
     const downloadRegularFeeTemplateBtn = document.getElementById('downloadRegularFeeTemplate');
     if (downloadRegularFeeTemplateBtn) {
