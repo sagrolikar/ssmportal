@@ -382,13 +382,13 @@ function loadClassReport() {
         url += '?' + params.join('&');
     }
     
-    console.log("Fetching report from URL:", url);
+    console.log("Loading class report with URL:", url);
     
     fetch(url)
         .then(response => response.json())
         .then(data => {
             if (reportContainer) {
-                console.log("Received data:", data);
+                console.log("Class report data:", data);
                 if (!data || data.length === 0) {
                     reportContainer.innerHTML = '<div class="alert alert-info">या वर्गासाठी कोणतीही फी जमा झालेली नाही.</div>';
                     return;
