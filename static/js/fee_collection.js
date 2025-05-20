@@ -409,10 +409,8 @@ function collectFees() {
         hideLoader(loader);
         
         if (data.success) {
-            showAlert('फी यशस्वीरित्या जमा केली गेली!');
-            
-            // Show receipt options dialog
-            showReceiptOptions(data.receipt_id);
+            // Show success message instead of modal
+            showSuccessMessage(data.receipt_id);
             
             // Reset form and go back to student search
             resetFeeCollectionForm();
@@ -492,6 +490,140 @@ function showReceiptOptions(receiptId) {
     // Remove modal from DOM when it's hidden
     document.getElementById('receiptOptionsModal').addEventListener('hidden.bs.modal', function() {
         document.body.removeChild(modalContainer);
+    });
+}
+
+// Function to show success message after fee collection
+function showSuccessMessage(receiptId) {
+    // Create alert HTML
+    const alertHTML = `
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <strong><i class="fas fa-check-circle me-2"></i>यशस्वी!</strong> फी यशस्वीरित्या जमा केली गेली आहे.
+        <p class="mt-2 mb-0">पावती प्रिंट करण्यासाठी <a href="#" onclick="switchToReceiptTab('${receiptId}'); return false;" class="alert-link">पावती प्रिंट</a> टॅब वर जा.</p>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    `;
+    
+    // Add the alert to the page
+    const alertContainer = document.createElement('div');
+    alertContainer.className = 'mb-4';
+    alertContainer.innerHTML = alertHTML;
+    
+    const studentSearchSection = document.getElementById('studentSearchSection');
+    studentSearchSection.insertBefore(alertContainer, studentSearchSection.firstChild);
+    
+    // Auto-remove the alert after 10 seconds
+    setTimeout(() => {
+        if (alertContainer.parentNode) {
+            alertContainer.parentNode.removeChild(alertContainer);
+        }
+    }, 10000);
+}
+
+// Function to switch to receipt tab and highlight a receipt
+function switchToReceiptTab(receiptId) {
+    // Switch to the receipt tab
+    const printReceiptTab = document.getElementById('print-receipt-tab');
+    if (printReceiptTab) {
+        bootstrap.Tab.getOrCreateInstance(printReceiptTab).show();
+        
+        // Load receipts with the specific one
+        if (receiptId) {
+            searchReceipts(receiptId);
+        } else {
+            loadRecentReceipts();
+        }
+    }
+}
+
+// Function to load recent receipts
+function loadRecentReceipts() {
+    const loader = showLoader();
+    
+    fetch('/api/receipts/recent')
+        .then(response => response.json())
+        .then(receipts => {
+            const receiptsList = document.getElementById('receiptsList');
+            if (!receiptsList) {
+                hideLoader(loader);
+                return;
+            }
+            
+            updateReceiptsList(receipts, receiptsList);
+            hideLoader(loader);
+        })
+        .catch(error => {
+            console.error('Error loading recent receipts:', error);
+            hideLoader(loader);
+            showAlert('पावत्या लोड करताना त्रुटी आली!', 'danger');
+        });
+}
+
+// Function to search receipts
+function searchReceipts(query) {
+    if (!query) {
+        loadRecentReceipts();
+        return;
+    }
+    
+    const loader = showLoader();
+    
+    fetch(`/api/receipts/search?query=${encodeURIComponent(query)}`)
+        .then(response => response.json())
+        .then(receipts => {
+            const receiptsList = document.getElementById('receiptsList');
+            if (!receiptsList) {
+                hideLoader(loader);
+                return;
+            }
+            
+            updateReceiptsList(receipts, receiptsList);
+            hideLoader(loader);
+        })
+        .catch(error => {
+            console.error('Error searching receipts:', error);
+            hideLoader(loader);
+            showAlert('पावत्या शोधताना त्रुटी आली!', 'danger');
+        });
+}
+
+// Function to update receipts list
+function updateReceiptsList(receipts, receiptsList) {
+    receiptsList.innerHTML = '';
+    
+    if (receipts.length === 0) {
+        receiptsList.innerHTML = '<tr><td colspan="7" class="text-center">कोणतीही पावती सापडली नाही</td></tr>';
+        return;
+    }
+    
+    receipts.forEach(receipt => {
+        const row = document.createElement('tr');
+        row.dataset.receiptId = receipt.id;
+        
+        // Format date
+        const paymentDate = new Date(receipt.payment_date);
+        const formattedDate = `${paymentDate.getDate()}-${paymentDate.getMonth() + 1}-${paymentDate.getFullYear()}`;
+        
+        row.innerHTML = `
+            <td>${receipt.receipt_number}</td>
+            <td>${receipt.student_name}</td>
+            <td>${receipt.student_standard} ${receipt.student_division}</td>
+            <td>${formattedDate}</td>
+            <td>${formatCurrency(receipt.total_amount)}</td>
+            <td>${receipt.payment_mode}</td>
+            <td>
+                <div class="btn-group">
+                    <a href="/receipt/${receipt.id}" target="_blank" class="btn btn-primary btn-sm me-1">
+                        <i class="fas fa-print"></i> एकल
+                    </a>
+                    <a href="/dual_receipt/${receipt.id}" target="_blank" class="btn btn-success btn-sm">
+                        <i class="fas fa-copy"></i> दुहेरी
+                    </a>
+                </div>
+            </td>
+        `;
+        
+        receiptsList.appendChild(row);
     });
 }
 
