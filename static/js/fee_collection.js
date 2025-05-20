@@ -33,6 +33,23 @@ document.addEventListener('DOMContentLoaded', function() {
         // Initialize on page load
         toggleReferenceNumberField();
     }
+    
+    // Set up print receipt search button
+    const searchReceiptBtn = document.getElementById('searchReceiptBtn');
+    if (searchReceiptBtn) {
+        searchReceiptBtn.addEventListener('click', function() {
+            const searchQuery = document.getElementById('receiptSearch').value;
+            searchReceipts(searchQuery);
+        });
+    }
+    
+    // Load recent receipts when tab is clicked
+    const printReceiptTab = document.getElementById('print-receipt-tab');
+    if (printReceiptTab) {
+        printReceiptTab.addEventListener('click', function() {
+            loadRecentReceipts();
+        });
+    }
 });
 
 // Function to load all students
