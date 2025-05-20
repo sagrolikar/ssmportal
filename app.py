@@ -278,6 +278,11 @@ def fee_collection():
     fee_types = FeeType.query.all()
     return render_template('fee_collection.html', students=students, fee_types=fee_types, school_name=app.config['SCHOOL_NAME'])
 
+@app.route('/print_receipts')
+def print_receipts():
+    """Separate page for printing receipts"""
+    return render_template('print_receipts.html', school_name=app.config['SCHOOL_NAME'])
+
 @app.route('/api/receipts/recent', methods=['GET'])
 def get_recent_receipts():
     """Get the most recent receipts"""
