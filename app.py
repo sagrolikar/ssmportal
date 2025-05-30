@@ -708,7 +708,7 @@ def collect_fee():
         payment_mode=payment_mode,
         payment_reference=payment_reference,
         fee_category=fee_category,
-        created_by_user_id=current_user.id  # Track which user/table created this receipt
+        created_by_user_id=current_user.id if current_user.is_authenticated else None  # Track which user/table created this receipt
     )
     
     db.session.add(receipt)
@@ -725,7 +725,7 @@ def collect_fee():
             amount=fee['amount'],
             receipt_id=receipt.id,
             payment_date=datetime.now(),
-            created_by_user_id=current_user.id  # Track which user/table created this payment
+            created_by_user_id=current_user.id if current_user.is_authenticated else None  # Track which user/table created this payment
         )
         db.session.add(fee_payment)
     
@@ -754,6 +754,42 @@ def collect_fee():
         'sms_sent': sms_sent,
         'success': True
     })
+
+@app.route('/api/send_sms', methods=['POST'])
+def send_sms_api():
+    """Send SMS manually"""
+    try:
+        data = request.get_json()
+        mobile_number = data.get('mobile_number')
+        student_name = data.get('student_name')
+        message_type = data.get('message_type', 'test')
+        
+        if not mobile_number or not validate_mobile_number(mobile_number):
+            return jsonify({'success': False, 'error': 'अवैध मोबाइल नंबर'})
+        
+        if message_type == 'test':
+            message = f"हॅलो {student_name}, ही {app.config['SCHOOL_NAME']} कडून चाचणी संदेश आहे."
+        else:
+            message = f"प्रिय {student_name}, तुमची फी भरणी यशस्वी झाली आहे. धन्यवाद!"
+        
+        # Send SMS
+        sms_sent = send_receipt_sms(
+            student_name=student_name,
+            mobile_number=mobile_number,
+            receipt_number='TEST',
+            total_amount=0,
+            fee_category='चाचणी',
+            school_name=app.config['SCHOOL_NAME']
+        )
+        
+        return jsonify({
+            'success': sms_sent,
+            'message': 'SMS यशस्वीपणे पाठवली गेली' if sms_sent else 'SMS पाठवताना त्रुटी'
+        })
+        
+    except Exception as e:
+        print(f"SMS API error: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)})
 
 @app.route('/receipt/<int:receipt_id>')
 def view_receipt(receipt_id):

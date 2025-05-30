@@ -787,3 +787,69 @@ function loadClassWiseFeeStats() {
             }
         });
 }
+
+// Enable/disable SMS button based on mobile number and selected student
+function toggleSmsButton() {
+    const mobileNumber = document.getElementById('mobileNumber').value.trim();
+    const smsBtn = document.getElementById('sendSmsBtn');
+    const selectedStudent = document.querySelector('.selected-student');
+    
+    if (mobileNumber.length >= 10 && selectedStudent) {
+        smsBtn.disabled = false;
+    } else {
+        smsBtn.disabled = true;
+    }
+}
+
+// Send SMS manually
+function sendSmsManually() {
+    const mobileNumber = document.getElementById('mobileNumber').value.trim();
+    const selectedStudent = document.querySelector('.selected-student');
+    
+    if (!mobileNumber || !selectedStudent) {
+        showAlert('कृपया विद्यार्थी निवडा आणि मोबाइल नंबर द्या', 'warning');
+        return;
+    }
+    
+    if (mobileNumber.length < 10) {
+        showAlert('कृपया वैध मोबाइल नंबर द्या', 'warning');
+        return;
+    }
+    
+    const loader = showLoader();
+    
+    fetch('/api/send_sms', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            mobile_number: mobileNumber,
+            student_name: selectedStudent.textContent,
+            message_type: 'test'
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        hideLoader(loader);
+        
+        if (data.success) {
+            showAlert('SMS यशस्वीपणे पाठवली गेली!', 'success');
+        } else {
+            showAlert('SMS पाठवताना त्रुटी झाली: ' + (data.error || 'अज्ञात त्रुटी'), 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error sending SMS:', error);
+        hideLoader(loader);
+        showAlert('SMS पाठवताना त्रुटी झाली', 'error');
+    });
+}
+
+// Add event listener for mobile number input
+document.addEventListener('DOMContentLoaded', function() {
+    const mobileNumberInput = document.getElementById('mobileNumber');
+    if (mobileNumberInput) {
+        mobileNumberInput.addEventListener('input', toggleSmsButton);
+    }
+});
