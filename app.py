@@ -731,10 +731,27 @@ def collect_fee():
     
     db.session.commit()
     
+    # Send SMS if mobile number is provided
+    mobile_number = data.get('mobile_number')
+    sms_sent = False
+    if mobile_number and validate_mobile_number(mobile_number):
+        try:
+            sms_sent = send_receipt_sms(
+                student_name=student.name,
+                mobile_number=mobile_number,
+                receipt_number=receipt.receipt_number,
+                total_amount=receipt.total_amount,
+                fee_category=receipt.fee_category,
+                school_name=app.config['SCHOOL_NAME']
+            )
+        except Exception as e:
+            print(f"SMS sending failed: {str(e)}")
+    
     return jsonify({
         'receipt_id': receipt.id,
         'receipt_number': receipt_number,
         'fee_category': fee_category,
+        'sms_sent': sms_sent,
         'success': True
     })
 

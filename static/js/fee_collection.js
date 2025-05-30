@@ -407,6 +407,9 @@ function collectFees() {
     const loader = showLoader();
     
     // Send fee collection data to server
+    // Get mobile number for SMS
+    const mobileNumber = document.getElementById('mobileNumber').value.trim();
+    
     fetch('/api/collect_fee', {
         method: 'POST',
         headers: {
@@ -417,7 +420,8 @@ function collectFees() {
             fee_details: feeDetails,
             payment_mode: paymentMode,
             payment_reference: paymentReference,
-            total_amount: totalAmount
+            total_amount: totalAmount,
+            mobile_number: mobileNumber
         })
     })
     .then(response => response.json())
@@ -425,8 +429,18 @@ function collectFees() {
         hideLoader(loader);
         
         if (data.success) {
-            // Show success message instead of modal
-            showSuccessMessage(data.receipt_id);
+            // Show success message with SMS status
+            let successMessage = `फी यशस्वीपणे भरली गेली! पावती क्र.: ${data.receipt_number}`;
+            if (data.sms_sent) {
+                successMessage += '\n📱 SMS यशस्वीपणे पाठवली गेली!';
+            } else if (mobileNumber) {
+                successMessage += '\n⚠️ SMS पाठवताना त्रुटी झाली.';
+            }
+            
+            showAlert(successMessage, 'success');
+            
+            // Show receipt options
+            showReceiptOptions(data.receipt_id);
             
             // Reset form and go back to student search
             resetFeeCollectionForm();
