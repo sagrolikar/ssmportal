@@ -208,10 +208,10 @@
                 </ul>
                 
                 <!-- User Info and Logout -->
-                <div class="navbar-nav ms-auto">
+                <div class="navbar-nav ms-auto" style="min-width: 80px; width: auto;">
                     {% if current_user.is_authenticated %}
-                    <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" style="font-size: 12px; padding: 6px 8px; min-width: auto;">
+                    <li class="nav-item dropdown" style="width: auto;">
+                        <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" style="font-size: 14px; padding: 4px 6px; width: auto; white-space: nowrap;">
                             <i class="fas fa-user"></i> {{ current_user.table_name }}
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown" style="min-width: 140px;">
