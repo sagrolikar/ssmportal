@@ -140,7 +140,8 @@ def generate_fee_category_excel(report_type, report_data, filename, sheet_name):
                 date_str = date_str.strftime('%d-%m-%Y')
             # Ensure the date is stored as text (string) not as number
             date_cell = worksheet.cell(row=row_index, column=6)
-            date_cell.value = str(date_str)
+            # Add an apostrophe prefix to force text format in Excel
+            date_cell.value = "'" + str(date_str)
             date_cell.data_type = 's'  # Force as string/text
         
         # Initialize row total
