@@ -125,16 +125,28 @@
             {% endif %}
         </div>
         
-        <!-- Fee Type Distribution Chart -->
+        <!-- Login Information Box -->
         <div class="col-md-4 mb-4">
+            {% if current_user.is_authenticated %}
             <div class="card h-100 shadow">
-                <div class="card-header bg-light">
-                    <h5 class="card-title mb-0"><i class="fas fa-chart-pie me-2"></i>फी श्रेणी वितरण</h5>
+                <div class="card-header text-white" style="background: linear-gradient(45deg, #138808, #000080);">
+                    <h5 class="card-title mb-0"><i class="fas fa-user-check me-2"></i>लॉगिन माहिती</h5>
                 </div>
-                <div class="card-body">
-                    <canvas id="feeTypeDistributionChart" height="300"></canvas>
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <div class="bg-success text-white rounded-circle d-inline-flex align-items-center justify-content-center mx-auto" style="width: 70px; height: 70px;">
+                            <i class="fas fa-table fa-2x"></i>
+                        </div>
+                    </div>
+                    <h3 class="mb-2" style="color: #000080;">{{ current_user.table_name }}</h3>
+                    <p class="text-muted mb-2">{{ current_user.username }}</p>
+                    <div class="alert alert-success py-2 mb-2">
+                        <small><strong>स्थिती:</strong> सक्रिय</small>
+                    </div>
+                    <small class="text-muted">सर्व फी संकलन या नावाने नोंदवले जाते</small>
                 </div>
             </div>
+            {% endif %}
         </div>
     </div>
 
