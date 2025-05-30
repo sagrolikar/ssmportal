@@ -1313,6 +1313,7 @@ def download_package_fee_template():
 
 # File upload routes
 @app.route('/upload/regular_fee', methods=['POST'])
+@login_required
 def upload_regular_fee():
     """Upload regular fee data from Excel"""
     print("Regular fee upload function called")
