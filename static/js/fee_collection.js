@@ -24,6 +24,9 @@ document.addEventListener('DOMContentLoaded', function() {
     // Load fee types for fee collection
     loadFeeTypesForCollection();
     
+    // Load class-wise fee statistics
+    loadClassWiseFeeStats();
+    
     // Set up payment mode change event
     const paymentModeSelect = document.getElementById('paymentMode');
     if (paymentModeSelect) {
@@ -696,4 +699,64 @@ function resetFeeCollectionForm() {
     
     // Reload students list
     loadStudents();
+    
+    // Reload class-wise stats after fee collection
+    loadClassWiseFeeStats();
+}
+
+// Load class-wise fee collection statistics
+function loadClassWiseFeeStats() {
+    fetch('/api/class_wise_fee_stats')
+        .then(response => response.json())
+        .then(data => {
+            const statsContainer = document.getElementById('classWiseFeeStats');
+            if (!statsContainer) return;
+            
+            if (data.length === 0) {
+                statsContainer.innerHTML = '<div class="col-12"><p class="text-muted">अद्याप कोणतीही फी संकलन झालेली नाही</p></div>';
+                return;
+            }
+            
+            let statsHtml = '';
+            data.forEach(stat => {
+                const progressBarColor = stat.percentage > 75 ? 'success' : 
+                                       stat.percentage > 50 ? 'warning' : 'danger';
+                
+                statsHtml += `
+                    <div class="col-md-3 col-sm-6 mb-3">
+                        <div class="card border-primary">
+                            <div class="card-body text-center">
+                                <h6 class="card-title text-primary">इयत्ता ${stat.class}</h6>
+                                <div class="mb-2">
+                                    <small class="text-muted">एकूण विद्यार्थी: ${stat.total_students}</small>
+                                </div>
+                                <div class="mb-2">
+                                    <strong>₹${formatCurrency(stat.total_collected)}</strong>
+                                    <br><small class="text-muted">${stat.total_receipts} पावत्या</small>
+                                </div>
+                                <div class="progress" style="height: 8px;">
+                                    <div class="progress-bar bg-${progressBarColor}" 
+                                         role="progressbar" 
+                                         style="width: ${stat.percentage}%"
+                                         aria-valuenow="${stat.percentage}" 
+                                         aria-valuemin="0" 
+                                         aria-valuemax="100">
+                                    </div>
+                                </div>
+                                <small class="text-muted">${stat.percentage}% संकलन</small>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            statsContainer.innerHTML = statsHtml;
+        })
+        .catch(error => {
+            console.error('Error loading class-wise stats:', error);
+            const statsContainer = document.getElementById('classWiseFeeStats');
+            if (statsContainer) {
+                statsContainer.innerHTML = '<div class="col-12"><p class="text-danger">आकडेवारी लोड करण्यात त्रुटी</p></div>';
+            }
+        });
 }
