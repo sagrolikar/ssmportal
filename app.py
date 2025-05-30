@@ -1638,6 +1638,7 @@ def create_default_users():
         
         # Create 3 default users
         users_data = [
+            {"username": "admin", "table_name": "Admin", "password": "admin123"},
             {"username": "table1", "table_name": "Table1", "password": "123"},
             {"username": "table2", "table_name": "Table2", "password": "123"},
             {"username": "table3", "table_name": "Table3", "password": "123"}
@@ -1649,6 +1650,9 @@ def create_default_users():
                 table_name=user_data["table_name"]
             )
             user.set_password(user_data["password"])
+            # Set admin flag for admin user
+            if user_data["username"] == "admin":
+                user.is_admin = True
             db.session.add(user)
         
         db.session.commit()

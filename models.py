@@ -8,8 +8,9 @@ class User(UserMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(80), unique=True, nullable=False)
     password_hash = db.Column(db.String(256), nullable=False)
-    table_name = db.Column(db.String(50), nullable=False)  # Table1, Table2, Table3
+    table_name = db.Column(db.String(50), nullable=False)  # Table1, Table2, Table3, Admin
     is_active = db.Column(db.Boolean, default=True)
+    is_admin = db.Column(db.Boolean, default=False)  # Admin permissions
     created_at = db.Column(db.DateTime, default=datetime.now)
     
     # Relationship to track which payments were made by this user
