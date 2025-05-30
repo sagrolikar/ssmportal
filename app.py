@@ -926,6 +926,8 @@ def get_collections_report():
     
     return jsonify(result)
 
+
+
 @app.route('/api/reports/fee_types', methods=['GET'])
 def get_fee_types_report():
     # Get parameters
@@ -1002,24 +1004,26 @@ def get_class_report():
     # Get results
     students = query.order_by(Student.name).all()
     
-    # Prepare data for response
+    # Prepare data for response - only students who have paid fees
     result = []
     for student in students:
         # Calculate total fees paid
         total_paid = db.session.query(db.func.sum(Receipt.total_amount)).filter_by(student_id=student.id).scalar() or 0
         
-        # Get latest receipt
-        latest_receipt = Receipt.query.filter_by(student_id=student.id).order_by(Receipt.payment_date.desc()).first()
-        latest_date = latest_receipt.payment_date.strftime('%d-%m-%Y') if latest_receipt else 'कोणतीही पावती नाही'
-        
-        result.append({
-            'प्रवेश क्र.': student.admission_number,
-            'विद्यार्थाचे नाव': student.name,
-            'वर्ग': student.standard,
-            'तुकडी': student.division,
-            'शेवटची पावती': latest_date,
-            'एकूण भरलेली फी': f"₹{total_paid:,.2f}"
-        })
+        # Only include students who have actually paid fees (total_paid > 0)
+        if total_paid > 0:
+            # Get latest receipt
+            latest_receipt = Receipt.query.filter_by(student_id=student.id).order_by(Receipt.payment_date.desc()).first()
+            latest_date = latest_receipt.payment_date.strftime('%d-%m-%Y') if latest_receipt else 'कोणतीही पावती नाही'
+            
+            result.append({
+                'प्रवेश क्र.': student.admission_number,
+                'विद्यार्थाचे नाव': student.name,
+                'वर्ग': student.standard,
+                'तुकडी': student.division,
+                'शेवटची पावती': latest_date,
+                'एकूण भरलेली फी': f"₹{total_paid:,.2f}"
+            })
     
     return jsonify(result)
 
