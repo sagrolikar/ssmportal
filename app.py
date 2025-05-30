@@ -324,21 +324,23 @@ def print_receipts():
 def get_class_wise_stats():
     """Get class-wise fee collection statistics for dashboard"""
     try:
-        # Get all classes with student count and paid students count
-        class_stats = db.session.query(
+        # Simple and fast query - get all students grouped by class
+        students_by_class = db.session.query(
             Student.standard,
-            db.func.count(Student.id).label('total_students'),
-            db.func.count(db.func.distinct(Receipt.student_id)).label('paid_students')
-        ).outerjoin(
-            Receipt, Student.id == Receipt.student_id
+            db.func.count(Student.id).label('total_students')
         ).group_by(Student.standard).order_by(Student.standard).all()
         
         stats_list = []
-        for stat in class_stats:
+        for stat in students_by_class:
+            # Get count of students who have paid fees in this class
+            paid_count = db.session.query(db.func.count(db.func.distinct(Receipt.student_id))).join(
+                Student, Receipt.student_id == Student.id
+            ).filter(Student.standard == stat.standard).scalar() or 0
+            
             stats_list.append({
                 'standard': stat.standard,
                 'total_students': stat.total_students,
-                'paid_students': stat.paid_students or 0
+                'paid_students': paid_count
             })
         
         return jsonify({
