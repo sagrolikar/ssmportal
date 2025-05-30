@@ -34,6 +34,23 @@
         box-shadow: inset 0 3px 6px rgba(255,255,255,0.5), 0 6px 12px rgba(0,0,0,0.25) !important;
     }
 
+    /* Card 3D Effects */
+    .card {
+        border: 2px solid #dee2e6;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        transition: all 0.3s ease;
+    }
+
+    .card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 16px rgba(0,0,0,0.15);
+    }
+
+    .card-header {
+        border-bottom: 2px solid rgba(255,255,255,0.2);
+        text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+    }
+
     /* Direct override for reports page only */
     .table tbody tr, 
     .table tbody td, 
