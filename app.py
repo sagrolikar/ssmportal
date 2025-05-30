@@ -1426,11 +1426,11 @@ def upload_regular_fee():
                 name = str(row.iloc[0]).strip() if len(df.columns) > 0 and not pd.isna(row.iloc[0]) else ""
                 standard = str(row.iloc[1]).strip() if len(df.columns) > 1 and not pd.isna(row.iloc[1]) else "10"
                 division = str(row.iloc[2]).strip() if len(df.columns) > 2 and not pd.isna(row.iloc[2]) else "अ"
-                division = str(row.get('division', '')) if not pd.isna(row.get('division', '')) else ""
-                admission_number = str(row['admission_number']) if not pd.isna(row['admission_number']) else ""
+                roll_number = str(index + 1).zfill(3)
+                admission_number = f"{standard}{division}-{roll_number}"
                 
                 # Skip rows with empty critical fields
-                if not name or not admission_number:
+                if not name or name == "nan" or len(name) < 2:
                     print(f"Skipping row {index+1} due to missing name or admission number")
                     continue
                 
