@@ -138,7 +138,10 @@ def generate_fee_category_excel(report_type, report_data, filename, sheet_name):
             # Handle the case where 'date' is already a string
             if isinstance(date_str, datetime):
                 date_str = date_str.strftime('%d-%m-%Y')
-            worksheet.cell(row=row_index, column=6).value = date_str
+            # Ensure the date is stored as text (string) not as number
+            date_cell = worksheet.cell(row=row_index, column=6)
+            date_cell.value = str(date_str)
+            date_cell.data_type = 's'  # Force as string/text
         
         # Initialize row total
         row_total = 0
