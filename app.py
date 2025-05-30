@@ -1628,41 +1628,86 @@ def upload_package_fee():
             os.remove(temp_file_path)
         return jsonify({'success': False, 'error': f'फाईल प्रक्रिया करताना त्रुटी आली: {str(e)}'}), 500
 
-def create_default_users():
-    """Create 3 default users for fee collection tables"""
+def create_default_data():
+    """Create default users, fee types, and sample students"""
     try:
         # Check if users already exist
         existing_users = User.query.count()
-        if existing_users > 0:
-            return  # Users already exist
+        if existing_users == 0:
+            # Create 4 default users
+            users_data = [
+                {"username": "admin", "table_name": "Admin", "password": "admin123"},
+                {"username": "table1", "table_name": "Table1", "password": "123"},
+                {"username": "table2", "table_name": "Table2", "password": "123"},
+                {"username": "table3", "table_name": "Table3", "password": "123"}
+            ]
+            
+            for user_data in users_data:
+                user = User(
+                    username=user_data["username"],
+                    table_name=user_data["table_name"]
+                )
+                user.set_password(user_data["password"])
+                # Set admin flag for admin user
+                if user_data["username"] == "admin":
+                    user.is_admin = True
+                db.session.add(user)
+            
+            print("4 default users created successfully")
         
-        # Create 3 default users
-        users_data = [
-            {"username": "admin", "table_name": "Admin", "password": "admin123"},
-            {"username": "table1", "table_name": "Table1", "password": "123"},
-            {"username": "table2", "table_name": "Table2", "password": "123"},
-            {"username": "table3", "table_name": "Table3", "password": "123"}
-        ]
+        # Check if fee types already exist
+        existing_fee_types = FeeType.query.count()
+        if existing_fee_types == 0:
+            # Create default fee types
+            fee_types_data = [
+                {"name": "शाळा शुल्क", "amount": 500.0, "category": "नियमित फी"},
+                {"name": "पुस्तक शुल्क", "amount": 300.0, "category": "नियमित फी"},
+                {"name": "खेळ शुल्क", "amount": 200.0, "category": "नियमित फी"},
+                {"name": "वार्षिक पॅकेज", "amount": 1500.0, "category": "पॅकेज फी"},
+                {"name": "परीक्षा फी पॅकेज", "amount": 800.0, "category": "पॅकेज फी"}
+            ]
+            
+            for fee_data in fee_types_data:
+                fee_type = FeeType(
+                    name=fee_data["name"],
+                    amount=fee_data["amount"],
+                    category=fee_data["category"]
+                )
+                db.session.add(fee_type)
+            
+            print("Default fee types created successfully")
         
-        for user_data in users_data:
-            user = User(
-                username=user_data["username"],
-                table_name=user_data["table_name"]
-            )
-            user.set_password(user_data["password"])
-            # Set admin flag for admin user
-            if user_data["username"] == "admin":
-                user.is_admin = True
-            db.session.add(user)
+        # Check if students already exist
+        existing_students = Student.query.count()
+        if existing_students == 0:
+            # Create sample students
+            students_data = [
+                {"name": "राज शर्मा", "roll_number": "001", "standard": "10", "division": "अ", "admission_number": "10अ-001"},
+                {"name": "सुनीता पाटील", "roll_number": "002", "standard": "10", "division": "अ", "admission_number": "10अ-002"},
+                {"name": "विकास जाधव", "roll_number": "003", "standard": "9", "division": "ब", "admission_number": "9ब-003"},
+                {"name": "प्रिया देशमुख", "roll_number": "004", "standard": "9", "division": "ब", "admission_number": "9ब-004"},
+                {"name": "अमित कुलकर्णी", "roll_number": "005", "standard": "8", "division": "अ", "admission_number": "8अ-005"}
+            ]
+            
+            for student_data in students_data:
+                student = Student(
+                    name=student_data["name"],
+                    roll_number=student_data["roll_number"],
+                    standard=student_data["standard"],
+                    division=student_data["division"],
+                    admission_number=student_data["admission_number"]
+                )
+                db.session.add(student)
+            
+            print("Sample students created successfully")
         
         db.session.commit()
-        print("3 default users created successfully")
         
     except Exception as e:
         db.session.rollback()
-        print(f"Error creating default users: {str(e)}")
+        print(f"Error creating default data: {str(e)}")
 
-# Create tables and default users
+# Create tables and default data
 with app.app_context():
     db.create_all()
-    create_default_users()
+    create_default_data()
