@@ -36,6 +36,7 @@ class Student(db.Model):
     standard = db.Column(db.String(10), nullable=False)  # Class/Standard
     division = db.Column(db.String(10), nullable=False)
     admission_number = db.Column(db.String(20), unique=True, nullable=False)
+    mobile_number = db.Column(db.String(15), nullable=True)  # Mobile number for SMS
     
     # Relationships
     fee_payments = db.relationship('FeePayment', backref='student', lazy=True)

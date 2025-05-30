@@ -14,6 +14,7 @@ from werkzeug.utils import secure_filename
 from datetime import datetime
 import weasyprint
 from flask import make_response
+from sms_service import send_receipt_sms, validate_mobile_number
 
 # Create base class for SQLAlchemy models
 class Base(DeclarativeBase):
