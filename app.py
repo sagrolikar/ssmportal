@@ -1423,10 +1423,10 @@ def upload_regular_fee():
         for index, row in df_renamed.iterrows():
             try:
                 # Handle potential NaN values
-                name = str(row.iloc[0]).strip() if len(df.columns) > 0 and not pd.isna(row.iloc[0]) else ""
-                standard = str(row.iloc[1]).strip() if len(df.columns) > 1 and not pd.isna(row.iloc[1]) else "10"
-                division = str(row.iloc[2]).strip() if len(df.columns) > 2 and not pd.isna(row.iloc[2]) else "अ"
-                roll_number = str(index + 1).zfill(3)
+                # Skip first column if it has numbers, use second column for name
+                name = str(row.iloc[1]).strip() if len(df.columns) > 1 and not pd.isna(row.iloc[1]) else ""
+                standard = str(row.iloc[2]).strip() if len(df.columns) > 2 and not pd.isna(row.iloc[2]) else "10"
+                division = str(row.iloc[3]).strip() if len(df.columns) > 3 and not pd.isna(row.iloc[3]) else "अ"
                 admission_number = f"{standard}{division}-{roll_number}"
                 
                 # Skip rows with empty critical fields
