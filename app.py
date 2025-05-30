@@ -1423,9 +1423,9 @@ def upload_regular_fee():
         for index, row in df_renamed.iterrows():
             try:
                 # Handle potential NaN values
-                name = str(row['name']) if not pd.isna(row['name']) else ""
-                roll_number = str(row['roll_number']) if not pd.isna(row['roll_number']) else ""
-                standard = str(row['standard']) if not pd.isna(row['standard']) else ""
+                name = str(row.iloc[0]).strip() if len(df.columns) > 0 and not pd.isna(row.iloc[0]) else ""
+                standard = str(row.iloc[1]).strip() if len(df.columns) > 1 and not pd.isna(row.iloc[1]) else "10"
+                division = str(row.iloc[2]).strip() if len(df.columns) > 2 and not pd.isna(row.iloc[2]) else "अ"
                 division = str(row.get('division', '')) if not pd.isna(row.get('division', '')) else ""
                 admission_number = str(row['admission_number']) if not pd.isna(row['admission_number']) else ""
                 
