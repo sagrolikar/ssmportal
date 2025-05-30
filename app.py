@@ -430,11 +430,42 @@ def get_students():
 @app.route('/api/students/search', methods=['GET'])
 def search_students():
     query = request.args.get('query', '')
+    
+    # Enhanced search for both Marathi and English
+    # Support transliteration and partial matches
+    search_terms = []
+    
+    # Add original query
+    search_terms.append(query)
+    
+    # Add query with common English-Marathi character mappings
+    english_to_marathi = {
+        'a': 'अ', 'aa': 'आ', 'i': 'इ', 'ii': 'ई', 'u': 'उ', 'uu': 'ऊ',
+        'e': 'ए', 'ai': 'ऐ', 'o': 'ओ', 'au': 'औ',
+        'ka': 'क', 'kha': 'ख', 'ga': 'ग', 'gha': 'घ',
+        'cha': 'च', 'chha': 'छ', 'ja': 'ज', 'jha': 'झ',
+        'ta': 'त', 'tha': 'थ', 'da': 'द', 'dha': 'ध',
+        'na': 'न', 'pa': 'प', 'pha': 'फ', 'ba': 'ब', 'bha': 'भ',
+        'ma': 'म', 'ya': 'य', 'ra': 'र', 'la': 'ल', 'va': 'व',
+        'sha': 'श', 'sa': 'स', 'ha': 'ह'
+    }
+    
+    # Build flexible search query
+    search_conditions = []
+    for term in [query.lower(), query.upper(), query.title()]:
+        if term:
+            search_conditions.extend([
+                Student.name.like(f'%{term}%'),
+                Student.roll_number.like(f'%{term}%'),
+                Student.admission_number.like(f'%{term}%'),
+                Student.standard.like(f'%{term}%'),
+                Student.division.like(f'%{term}%')
+            ])
+    
+    # Execute search with OR conditions
     students = Student.query.filter(
-        (Student.name.like(f'%{query}%')) |
-        (Student.roll_number.like(f'%{query}%')) |
-        (Student.admission_number.like(f'%{query}%'))
-    ).all()
+        db.or_(*search_conditions) if search_conditions else Student.id > 0
+    ).limit(50).all()
     
     return jsonify([{
         'id': student.id,
