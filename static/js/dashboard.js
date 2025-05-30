@@ -144,11 +144,16 @@ function updateCharts(data) {
 
 // Function to load class-wise fee statistics
 function loadClassWiseStats() {
+    console.log('Loading class-wise statistics...');
     fetch('/api/class-wise-stats')
-        .then(response => response.json())
+        .then(response => {
+            console.log('API response status:', response.status);
+            return response.json();
+        })
         .then(data => {
+            console.log('Class-wise stats data:', data);
             const statsContainer = document.getElementById('classWiseStats');
-            if (data.success && data.stats.length > 0) {
+            if (data.success && data.stats && data.stats.length > 0) {
                 let statsHtml = '<div class="table-responsive">';
                 statsHtml += '<table class="table table-sm table-striped">';
                 statsHtml += '<thead class="table-primary">';
