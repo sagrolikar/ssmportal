@@ -319,6 +319,44 @@ def print_receipts():
     """Separate page for printing receipts"""
     return render_template('print_receipts.html', school_name=app.config['SCHOOL_NAME'])
 
+@app.route('/api/class_wise_fee_stats')
+def get_class_wise_fee_stats():
+    """Get class-wise fee collection statistics with percentages"""
+    try:
+        # Get all classes with student count and fee collection
+        class_stats = db.session.query(
+            Student.standard,
+            db.func.count(Student.id).label('total_students'),
+            db.func.coalesce(db.func.sum(Receipt.total_amount), 0).label('total_collected'),
+            db.func.count(Receipt.id).label('total_receipts')
+        ).outerjoin(
+            Receipt, Student.id == Receipt.student_id
+        ).group_by(Student.standard).all()
+        
+        # Calculate total collection for percentage calculation
+        total_collection = sum([stat.total_collected for stat in class_stats])
+        
+        # Format results
+        stats_data = []
+        for stat in class_stats:
+            percentage = (stat.total_collected / total_collection * 100) if total_collection > 0 else 0
+            stats_data.append({
+                'class': stat.standard,
+                'total_students': stat.total_students,
+                'total_collected': float(stat.total_collected),
+                'total_receipts': stat.total_receipts,
+                'percentage': round(percentage, 1)
+            })
+        
+        # Sort by class
+        stats_data.sort(key=lambda x: str(x['class']))
+        
+        return jsonify(stats_data)
+        
+    except Exception as e:
+        print(f"Error getting class-wise stats: {str(e)}")
+        return jsonify([])
+
 @app.route('/api/receipts/recent', methods=['GET'])
 def get_recent_receipts():
     """Get the most recent receipts"""
