@@ -87,18 +87,42 @@
         </div>
     </div>
 
-    <!-- Charts Row -->
+    <!-- User Information Row -->
     <div class="row">
-        <!-- Monthly Collections Chart -->
+        <!-- Current User Information -->
         <div class="col-md-8 mb-4">
+            {% if current_user.is_authenticated %}
             <div class="card h-100 shadow">
-                <div class="card-header bg-light">
-                    <h5 class="card-title mb-0"><i class="fas fa-chart-line me-2"></i>मासिक फी जमा</h5>
+                <div class="card-header text-white" style="background: linear-gradient(45deg, #FF9933, #000080);">
+                    <h5 class="card-title mb-0"><i class="fas fa-user-circle me-2"></i>सध्याचे लॉगिन माहिती</h5>
                 </div>
                 <div class="card-body">
-                    <canvas id="monthlyCollectionsChart" height="300"></canvas>
+                    <div class="row align-items-center">
+                        <div class="col-md-6">
+                            <div class="d-flex align-items-center mb-3">
+                                <div class="me-3">
+                                    <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+                                        <i class="fas fa-table fa-2x"></i>
+                                    </div>
+                                </div>
+                                <div>
+                                    <h4 class="mb-1" style="color: #000080;">{{ current_user.table_name }}</h4>
+                                    <p class="mb-0 text-muted">लॉगिन आयडी: {{ current_user.username }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="alert alert-info mb-0">
+                                <h6 class="alert-heading"><i class="fas fa-info-circle me-2"></i>महत्वाची माहिती</h6>
+                                <p class="mb-2">• सर्व फी संकलन ऑटोमॅटिकली अपडेट होते</p>
+                                <p class="mb-2">• आपल्या नावाने सर्व व्यवहार नोंदवले जातात</p>
+                                <p class="mb-0">• लॉगआउट करण्यासाठी वरील मेनू वापरा</p>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
+            {% endif %}
         </div>
         
         <!-- Fee Type Distribution Chart -->
