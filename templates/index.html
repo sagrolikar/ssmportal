@@ -26,26 +26,30 @@
         </div>
     </div>
 
-    <!-- Navigation Buttons -->
+    <!-- Navigation Bar -->
     <div class="row mb-4">
         <div class="col-12">
-            <div class="d-flex flex-wrap gap-2 justify-content-center">
-                <a href="{{ url_for('fee_collection') }}" class="btn btn-lg shadow-sm" style="background-color: #FF9933; color: white; border-radius: 10px;">
-                    <i class="fas fa-money-bill-wave me-2"></i> फी जमा करा
-                </a>
-                <a href="{{ url_for('print_receipts') }}" class="btn btn-lg shadow-sm" style="background-color: #138808; color: white; border-radius: 10px;">
-                    <i class="fas fa-print me-2"></i> पावती प्रिंट करा
-                </a>
-                <a href="{{ url_for('reports') }}" class="btn btn-lg shadow-sm" style="background-color: #000080; color: white; border-radius: 10px;">
-                    <i class="fas fa-chart-bar me-2"></i> अहवाल पहा
-                </a>
-                <a href="{{ url_for('settings') }}" class="btn btn-lg shadow-sm" style="background-color: #6c757d; color: white; border-radius: 10px;">
-                    <i class="fas fa-cog me-2"></i> सेटिंग्ज
-                </a>
-                <button type="button" class="btn btn-lg shadow-sm" style="background-color: #dc3545; color: white; border-radius: 10px;" data-bs-toggle="modal" data-bs-target="#helpModal">
-                    <i class="fas fa-question-circle me-2"></i> मदत
-                </button>
-            </div>
+            <nav style="background: linear-gradient(90deg, #FF9933 0%, #138808 25%, #000080 50%, #6c757d 75%, #dc3545 100%); border-radius: 8px; overflow: hidden;">
+                <div class="d-flex">
+                    <a href="{{ url_for('index') }}" class="flex-fill text-center py-3 text-white text-decoration-none" style="background-color: #FF9933;">
+                        <i class="fas fa-home me-1"></i> मुख्यपृष्ठ
+                    </a>
+                    <a href="{{ url_for('fee_collection') }}" class="flex-fill text-center py-3 text-white text-decoration-none" style="background-color: #FF9933;">
+                        <i class="fas fa-money-bill-wave me-1"></i> फी भरणा
+                    </a>
+                    <a href="{{ url_for('reports') }}" class="flex-fill text-center py-3 text-white text-decoration-none" style="background-color: #138808;">
+                        <i class="fas fa-chart-bar me-1"></i> अहवाल
+                    </a>
+                    <a href="{{ url_for('settings') }}" class="flex-fill text-center py-3 text-white text-decoration-none" style="background-color: #000080;">
+                        <i class="fas fa-cog me-1"></i> सेटिंग्ज
+                    </a>
+                    {% if current_user.is_authenticated and current_user.is_admin %}
+                    <a href="{{ url_for('admin_login') }}" class="flex-fill text-center py-3 text-white text-decoration-none" style="background-color: #6c757d;">
+                        <i class="fas fa-user-shield me-1"></i> Admin
+                    </a>
+                    {% endif %}
+                </div>
+            </nav>
         </div>
     </div>
 
