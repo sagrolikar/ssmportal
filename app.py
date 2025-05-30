@@ -546,12 +546,27 @@ def search_students():
 def add_student():
     data = request.json
     
+    # Get roll number - generate if empty or not provided
+    roll_number = data.get('roll_number', '').strip()
+    if not roll_number:
+        # Generate roll number based on existing students count + 1
+        existing_count = Student.query.count()
+        roll_number = str(existing_count + 1).zfill(3)
+    
+    # Get admission number - generate if empty or not provided
+    admission_number = data.get('admission_number', '').strip()
+    if not admission_number:
+        # Generate admission number in format: {standard}{division}-{roll_number}
+        standard = data['standard']
+        division = data['division']
+        admission_number = f"{standard}{division}-{roll_number}"
+    
     new_student = Student(
         name=data['name'],
-        roll_number=data['roll_number'],
+        roll_number=roll_number,
         standard=data['standard'],
         division=data['division'],
-        admission_number=data['admission_number']
+        admission_number=admission_number
     )
     
     db.session.add(new_student)
