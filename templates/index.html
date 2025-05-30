@@ -29,22 +29,41 @@
     <!-- Navigation Bar -->
     <div class="row mb-4">
         <div class="col-12">
-            <nav style="background: linear-gradient(90deg, #FF9933 0%, #138808 25%, #000080 50%, #6c757d 75%, #dc3545 100%); border-radius: 8px; overflow: hidden;">
+            <nav style="border-radius: 12px; overflow: hidden; box-shadow: 0 4px 8px rgba(0,0,0,0.2);">
                 <div class="d-flex">
-                    <a href="{{ url_for('index') }}" class="flex-fill text-center py-3 text-white text-decoration-none" style="background-color: #FF9933;">
+                    <a href="{{ url_for('index') }}" class="flex-fill text-center py-3 text-white text-decoration-none nav-tab-3d" 
+                       style="background: linear-gradient(135deg, #FF9933 0%, #e68a00 100%); 
+                              border: 2px solid #cc7a00; 
+                              box-shadow: inset 0 2px 4px rgba(255,255,255,0.3), 0 2px 4px rgba(0,0,0,0.2);
+                              border-right: 1px solid rgba(0,0,0,0.3);">
                         <i class="fas fa-home me-1"></i> मुख्यपृष्ठ
                     </a>
-                    <a href="{{ url_for('fee_collection') }}" class="flex-fill text-center py-3 text-white text-decoration-none" style="background-color: #FF9933;">
+                    <a href="{{ url_for('fee_collection') }}" class="flex-fill text-center py-3 text-white text-decoration-none nav-tab-3d" 
+                       style="background: linear-gradient(135deg, #138808 0%, #0f6b06 100%); 
+                              border: 2px solid #0d5a05; 
+                              box-shadow: inset 0 2px 4px rgba(255,255,255,0.3), 0 2px 4px rgba(0,0,0,0.2);
+                              border-right: 1px solid rgba(0,0,0,0.3);">
                         <i class="fas fa-money-bill-wave me-1"></i> फी भरणा
                     </a>
-                    <a href="{{ url_for('reports') }}" class="flex-fill text-center py-3 text-white text-decoration-none" style="background-color: #138808;">
+                    <a href="{{ url_for('reports') }}" class="flex-fill text-center py-3 text-white text-decoration-none nav-tab-3d" 
+                       style="background: linear-gradient(135deg, #000080 0%, #000066 100%); 
+                              border: 2px solid #000055; 
+                              box-shadow: inset 0 2px 4px rgba(255,255,255,0.3), 0 2px 4px rgba(0,0,0,0.2);
+                              border-right: 1px solid rgba(0,0,0,0.3);">
                         <i class="fas fa-chart-bar me-1"></i> अहवाल
                     </a>
-                    <a href="{{ url_for('settings') }}" class="flex-fill text-center py-3 text-white text-decoration-none" style="background-color: #000080;">
+                    <a href="{{ url_for('settings') }}" class="flex-fill text-center py-3 text-white text-decoration-none nav-tab-3d" 
+                       style="background: linear-gradient(135deg, #6c757d 0%, #5a6268 100%); 
+                              border: 2px solid #495057; 
+                              box-shadow: inset 0 2px 4px rgba(255,255,255,0.3), 0 2px 4px rgba(0,0,0,0.2);">
                         <i class="fas fa-cog me-1"></i> सेटिंग्ज
                     </a>
                     {% if current_user.is_authenticated and current_user.is_admin %}
-                    <a href="{{ url_for('admin_login') }}" class="flex-fill text-center py-3 text-white text-decoration-none" style="background-color: #6c757d;">
+                    <a href="{{ url_for('admin_login') }}" class="flex-fill text-center py-3 text-white text-decoration-none nav-tab-3d" 
+                       style="background: linear-gradient(135deg, #dc3545 0%, #c82333 100%); 
+                              border: 2px solid #bd2130; 
+                              box-shadow: inset 0 2px 4px rgba(255,255,255,0.3), 0 2px 4px rgba(0,0,0,0.2);
+                              border-left: 1px solid rgba(0,0,0,0.3);">
                         <i class="fas fa-user-shield me-1"></i> Admin
                     </a>
                     {% endif %}
@@ -328,6 +347,43 @@
         }
     });
 </script>
+
+<!-- 3D Navigation Styles -->
+<style>
+.nav-tab-3d {
+    transition: all 0.2s ease-in-out;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+    font-weight: 600;
+}
+
+.nav-tab-3d:hover {
+    transform: translateY(-2px);
+    box-shadow: inset 0 3px 6px rgba(255,255,255,0.4), 0 4px 8px rgba(0,0,0,0.3) !important;
+    color: white !important;
+}
+
+.nav-tab-3d:active {
+    transform: translateY(1px);
+    box-shadow: inset 0 1px 3px rgba(0,0,0,0.4), 0 1px 3px rgba(0,0,0,0.2) !important;
+}
+
+/* Card 3D Effects */
+.card {
+    border: 2px solid #dee2e6;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    transition: all 0.3s ease;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 16px rgba(0,0,0,0.15);
+}
+
+.card-header {
+    border-bottom: 2px solid rgba(255,255,255,0.2);
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+}
+</style>
 
 <!-- Dashboard JavaScript -->
 <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
