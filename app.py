@@ -1315,70 +1315,54 @@ def get_class_report_data(params):
     
     print(f"Filtering with standard: '{standard_filter}', division: '{division_filter}'")
     
-    # Direct SQL query to get only students who have actually paid fees
-    query = """
-    SELECT DISTINCT s.id, s.name, s.standard, s.division, s.admission_number
-    FROM student s 
-    INNER JOIN receipt r ON s.id = r.student_id 
-    WHERE r.total_amount > 0
-    """
+    # Get all students first
+    all_students = Student.query.order_by(Student.name).all()
     
-    # Add filters if provided
-    params_list = []
-    if standard_filter:
-        query += " AND s.standard = %s"
-        params_list.append(standard_filter)
+    # Filter students based on class and division
+    filtered_students = []
+    for student in all_students:
+        # Apply standard filter
+        if standard_filter and student.standard != standard_filter:
+            continue
+            
+        # Apply division filter  
+        if division_filter:
+            if division_filter == 'A' and student.division not in ['A', 'अ']:
+                continue
+            elif division_filter == 'B' and student.division not in ['B', 'ब']:
+                continue
+            elif division_filter == 'C' and student.division not in ['C', 'क']:
+                continue
+            elif division_filter not in ['A', 'B', 'C'] and student.division != division_filter:
+                continue
+        
+        filtered_students.append(student)
     
-    if division_filter:
-        # Handle both English and Marathi division names
-        if division_filter == 'A':
-            query += " AND (s.division = %s OR s.division = %s)"
-            params_list.extend(['A', 'अ'])
-        elif division_filter == 'B':
-            query += " AND (s.division = %s OR s.division = %s)"
-            params_list.extend(['B', 'ब'])
-        elif division_filter == 'C':
-            query += " AND (s.division = %s OR s.division = %s)"
-            params_list.extend(['C', 'क'])
-        else:
-            query += " AND s.division = %s"
-            params_list.append(division_filter)
+    print(f"Found {len(filtered_students)} students after class/division filtering")
     
-    query += " ORDER BY s.name"
-    
-    # Execute raw SQL query using text()
-    from sqlalchemy import text
-    result_proxy = db.session.execute(text(query), params_list)
-    students_data = result_proxy.fetchall()
-    
-    print(f"Found {len(students_data)} students with paid fees")
-    
-    # Prepare data for response
+    # Prepare data for response - only students who have paid fees
     result = []
-    for student_row in students_data:
-        student_id = student_row[0]
-        student_name = student_row[1]
-        student_standard = student_row[2]
-        student_division = student_row[3]
-        student_admission = student_row[4]
-        
+    for student in filtered_students:
         # Calculate total fees paid for this student
-        total_paid = db.session.query(db.func.sum(Receipt.total_amount)).filter_by(student_id=student_id).scalar() or 0
+        total_paid = db.session.query(db.func.sum(Receipt.total_amount)).filter_by(student_id=student.id).scalar() or 0
         
-        # Get latest receipt for this student
-        latest_receipt = Receipt.query.filter_by(student_id=student_id).order_by(Receipt.payment_date.desc()).first()
-        latest_date = latest_receipt.payment_date.strftime('%d-%m-%Y') if latest_receipt else 'कोणतीही पावती नाही'
+        print(f"Student: {student.name}, Total paid: {total_paid}")
         
-        # Add to result only if total_paid > 0
+        # Only include students who have actually paid fees (total_paid > 0)
         if total_paid > 0:
+            # Get latest receipt for this student
+            latest_receipt = Receipt.query.filter_by(student_id=student.id).order_by(Receipt.payment_date.desc()).first()
+            latest_date = latest_receipt.payment_date.strftime('%d-%m-%Y') if latest_receipt else 'कोणतीही पावती नाही'
+            
             result.append({
-                'प्रवेश क्र.': student_admission,
-                'विद्यार्थाचे नाव': student_name,
-                'वर्ग': student_standard,
-                'तुकडी': student_division,
+                'प्रवेश क्र.': student.admission_number,
+                'विद्यार्थाचे नाव': student.name,
+                'वर्ग': student.standard,
+                'तुकडी': student.division,
                 'शेवटची पावती': latest_date,
                 'एकूण भरलेली फी': f"₹{total_paid:,.2f}"
             })
+            print(f"Added student: {student.name} with amount: ₹{total_paid}")
     
     print(f"Returning {len(result)} students in final result")
     return result
