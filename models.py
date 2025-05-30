@@ -1,5 +1,31 @@
 from app import db
 from datetime import datetime
+from werkzeug.security import generate_password_hash, check_password_hash
+from flask_login import UserMixin
+
+class User(UserMixin, db.Model):
+    """Model for user authentication - multiple fee collection tables."""
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(80), unique=True, nullable=False)
+    password_hash = db.Column(db.String(256), nullable=False)
+    table_name = db.Column(db.String(50), nullable=False)  # Table1, Table2, Table3
+    is_active = db.Column(db.Boolean, default=True)
+    created_at = db.Column(db.DateTime, default=datetime.now)
+    
+    # Relationship to track which payments were made by this user
+    fee_payments = db.relationship('FeePayment', backref='created_by_user', lazy=True)
+    receipts = db.relationship('Receipt', backref='created_by_user', lazy=True)
+    
+    def set_password(self, password):
+        """Set password hash."""
+        self.password_hash = generate_password_hash(password)
+    
+    def check_password(self, password):
+        """Check if password matches."""
+        return check_password_hash(self.password_hash, password)
+    
+    def __repr__(self):
+        return f"<User {self.username} - {self.table_name}>"
 
 class Student(db.Model):
     """Model representing a student."""
@@ -38,6 +64,7 @@ class FeePayment(db.Model):
     amount = db.Column(db.Float, nullable=False)
     payment_date = db.Column(db.DateTime, nullable=False, default=datetime.now)
     receipt_id = db.Column(db.Integer, db.ForeignKey('receipt.id'), nullable=False)
+    created_by_user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=True)  # Track which user/table created this payment
     
     def __repr__(self):
         return f"<FeePayment {self.fee_type.name} for {self.student.name}>"
@@ -52,6 +79,7 @@ class Receipt(db.Model):
     total_amount = db.Column(db.Float, nullable=False)
     payment_mode = db.Column(db.String(50), nullable=False)  # Cash, Online, etc.
     payment_reference = db.Column(db.String(100), nullable=True)  # Reference number for online payments
+    created_by_user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=True)  # Track which user/table created this receipt
     
     # Relationships
     fee_payments = db.relationship('FeePayment', backref='receipt', lazy=True)

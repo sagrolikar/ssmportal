@@ -7,6 +7,7 @@ import openpyxl
 from pathlib import Path
 from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, session, send_file
 from flask_sqlalchemy import SQLAlchemy
+from flask_login import LoginManager, login_user, logout_user, login_required, current_user
 from sqlalchemy.orm import DeclarativeBase
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.utils import secure_filename
@@ -33,7 +34,17 @@ app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 db.init_app(app)
 
 # Import models
-from models import Student, FeeType, FeePayment, Receipt
+from models import Student, FeeType, FeePayment, Receipt, User
+
+# Initialize Flask-Login
+login_manager = LoginManager()
+login_manager.init_app(app)
+login_manager.login_view = 'login'
+login_manager.login_message = 'कृपया लॉगिन करा'
+
+@login_manager.user_loader
+def load_user(user_id):
+    return User.query.get(int(user_id))
 
 # Routes
 # Helper functions for dashboard stats
@@ -126,7 +137,32 @@ def get_fee_type_distribution():
             'data': [0, 0, 0]
         }
 
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if request.method == 'POST':
+        username = request.form.get('username')
+        password = request.form.get('password')
+        
+        user = User.query.filter_by(username=username).first()
+        
+        if user and user.check_password(password):
+            login_user(user)
+            flash(f'स्वागत {user.table_name}!', 'success')
+            return redirect(url_for('index'))
+        else:
+            flash('चुकीचे नाव किंवा पासवर्ड', 'error')
+    
+    return render_template('login.html')
+
+@app.route('/logout')
+@login_required
+def logout():
+    logout_user()
+    flash('यशस्वीरित्या लॉगआउट झाले', 'success')
+    return redirect(url_for('login'))
+
 @app.route('/')
+@login_required
 def index():
     # Get school information from database or config - load directly from settings
     from config import load_school_settings
@@ -574,7 +610,8 @@ def collect_fee():
         total_amount=total_amount,
         payment_mode=payment_mode,
         payment_reference=payment_reference,
-        fee_category=fee_category
+        fee_category=fee_category,
+        created_by_user_id=current_user.id  # Track which user/table created this receipt
     )
     
     db.session.add(receipt)
@@ -590,7 +627,8 @@ def collect_fee():
             fee_type_id=fee['fee_type_id'],
             amount=fee['amount'],
             receipt_id=receipt.id,
-            payment_date=datetime.now()
+            payment_date=datetime.now(),
+            created_by_user_id=current_user.id  # Track which user/table created this payment
         )
         db.session.add(fee_payment)
     
@@ -1589,3 +1627,38 @@ def upload_package_fee():
         if 'temp_file_path' in locals() and os.path.exists(temp_file_path):
             os.remove(temp_file_path)
         return jsonify({'success': False, 'error': f'फाईल प्रक्रिया करताना त्रुटी आली: {str(e)}'}), 500
+
+def create_default_users():
+    """Create 3 default users for fee collection tables"""
+    try:
+        # Check if users already exist
+        existing_users = User.query.count()
+        if existing_users > 0:
+            return  # Users already exist
+        
+        # Create 3 default users
+        users_data = [
+            {"username": "table1", "table_name": "Table1", "password": "123"},
+            {"username": "table2", "table_name": "Table2", "password": "123"},
+            {"username": "table3", "table_name": "Table3", "password": "123"}
+        ]
+        
+        for user_data in users_data:
+            user = User(
+                username=user_data["username"],
+                table_name=user_data["table_name"]
+            )
+            user.set_password(user_data["password"])
+            db.session.add(user)
+        
+        db.session.commit()
+        print("3 default users created successfully")
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error creating default users: {str(e)}")
+
+# Create tables and default users
+with app.app_context():
+    db.create_all()
+    create_default_users()
