@@ -1309,14 +1309,12 @@ def get_class_report_data(params):
     # Debug information
     print(f"Searching for class report with params: {params}")
     
-    # All classes now have real data from the database, no need for test data
-    
-    # Get only students who have paid fees (have receipts)
-    students_with_receipts = db.session.query(Student).join(Receipt).distinct().order_by(Student.name).all()
-    print(f"Students with receipts: {len(students_with_receipts)}")
+    # Get only students who have paid fees (have receipts) and amount > 0
+    students_with_fees = db.session.query(Student).join(Receipt).filter(Receipt.total_amount > 0).distinct().order_by(Student.name).all()
+    print(f"Students with paid fees: {len(students_with_fees)}")
     
     # Show students with receipts in debug
-    for student in students_with_receipts:
+    for student in students_with_fees:
         print(f"Student with fees: {student.name}, Standard: {student.standard}, Division: {student.division}")
     
     # Now filter these students based on class and division
@@ -1329,7 +1327,7 @@ def get_class_report_data(params):
     print(f"Filtering with standard: '{standard_filter}', division: '{division_filter}'")
     
     # Manual filtering for each student who has paid fees
-    for student in students_with_receipts:
+    for student in students_with_fees:
         # Apply standard filter
         standard_match = False
         if standard_filter:
@@ -1394,27 +1392,26 @@ def get_class_report_data(params):
     # Debug
     print(f"Found {len(filtered_students)} students after filtering")
     
-    # Use our filtered students list instead of SQL query results
-    students = filtered_students
-    
-    # Prepare data for response
+    # Prepare data for response - only students who have paid fees
     result = []
-    for student in students:
+    for student in filtered_students:
         # Calculate total fees paid
         total_paid = db.session.query(db.func.sum(Receipt.total_amount)).filter_by(student_id=student.id).scalar() or 0
         
-        # Get latest receipt
-        latest_receipt = Receipt.query.filter_by(student_id=student.id).order_by(Receipt.payment_date.desc()).first()
-        latest_date = latest_receipt.payment_date.strftime('%d-%m-%Y') if latest_receipt else 'कोणतीही पावती नाही'
-        
-        result.append({
-            'प्रवेश क्र.': student.admission_number,
-            'विद्यार्थाचे नाव': student.name,
-            'वर्ग': student.standard,
-            'तुकडी': student.division,
-            'शेवटची पावती': latest_date,
-            'एकूण भरलेली फी': f"₹{total_paid:,.2f}"
-        })
+        # Double check - only include if total_paid > 0
+        if total_paid > 0:
+            # Get latest receipt
+            latest_receipt = Receipt.query.filter_by(student_id=student.id).order_by(Receipt.payment_date.desc()).first()
+            latest_date = latest_receipt.payment_date.strftime('%d-%m-%Y') if latest_receipt else 'कोणतीही पावती नाही'
+            
+            result.append({
+                'प्रवेश क्र.': student.admission_number,
+                'विद्यार्थाचे नाव': student.name,
+                'वर्ग': student.standard,
+                'तुकडी': student.division,
+                'शेवटची पावती': latest_date,
+                'एकूण भरलेली फी': f"₹{total_paid:,.2f}"
+            })
     
     return result
 
