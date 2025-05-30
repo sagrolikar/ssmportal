@@ -4,7 +4,78 @@
 <script src="{{ url_for('static', filename='js/fee_collection.js') }}"></script>
 {% endblock %}
 
+{% block extra_css %}
+<style>
+.nav-tab-3d {
+    transition: all 0.2s ease-in-out;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+    font-weight: 600;
+}
+
+.nav-tab-3d:hover {
+    transform: translateY(-2px);
+    box-shadow: inset 0 3px 6px rgba(255,255,255,0.4), 0 4px 8px rgba(0,0,0,0.3) !important;
+    color: white !important;
+}
+
+.nav-tab-3d:active {
+    transform: translateY(1px);
+    box-shadow: inset 0 1px 3px rgba(0,0,0,0.4), 0 1px 3px rgba(0,0,0,0.2) !important;
+}
+
+.active-tab {
+    transform: translateY(-1px);
+    box-shadow: inset 0 3px 6px rgba(255,255,255,0.5), 0 6px 12px rgba(0,0,0,0.25) !important;
+}
+</style>
+{% endblock %}
+
 {% block content %}
+<!-- School Name Header -->
+<div class="row mb-3">
+    <div class="col-12 text-center">
+        <h2 style="color: #000080; font-weight: 700; text-shadow: 1px 1px 2px rgba(0,0,0,0.1);">संस्कृती संवर्धन मंडळ श्री छत्रपती शिवाजी हायस्कूल जुनियर कॉलेज</h2>
+        <h4 style="color: #138808;">फी व्यवस्थापन प्रणाली</h4>
+    </div>
+</div>
+
+<!-- Navigation Bar -->
+<div class="row mb-4">
+    <div class="col-12">
+        <nav style="border-radius: 12px; overflow: hidden; box-shadow: 0 4px 8px rgba(0,0,0,0.2);">
+            <div class="d-flex">
+                <a href="{{ url_for('index') }}" class="flex-fill text-center py-3 text-white text-decoration-none nav-tab-3d" 
+                   style="background: linear-gradient(135deg, #FF9933 0%, #e68a00 100%); 
+                          border: 2px solid #cc7a00; 
+                          box-shadow: inset 0 2px 4px rgba(255,255,255,0.3), 0 2px 4px rgba(0,0,0,0.2);
+                          border-right: 1px solid rgba(0,0,0,0.3);">
+                    <i class="fas fa-home me-1"></i> मुख्यपृष्ठ
+                </a>
+                <a href="{{ url_for('fee_collection') }}" class="flex-fill text-center py-3 text-white text-decoration-none nav-tab-3d active-tab" 
+                   style="background: linear-gradient(135deg, #138808 0%, #0f6b06 100%); 
+                          border: 2px solid #0d5a05; 
+                          box-shadow: inset 0 2px 4px rgba(255,255,255,0.3), 0 2px 4px rgba(0,0,0,0.2);
+                          border-right: 1px solid rgba(0,0,0,0.3);">
+                    <i class="fas fa-money-bill-wave me-1"></i> फी भरणा
+                </a>
+                <a href="{{ url_for('reports') }}" class="flex-fill text-center py-3 text-white text-decoration-none nav-tab-3d" 
+                   style="background: linear-gradient(135deg, #000080 0%, #000066 100%); 
+                          border: 2px solid #000055; 
+                          box-shadow: inset 0 2px 4px rgba(255,255,255,0.3), 0 2px 4px rgba(0,0,0,0.2);
+                          border-right: 1px solid rgba(0,0,0,0.3);">
+                    <i class="fas fa-chart-bar me-1"></i> अहवाल
+                </a>
+                <a href="{{ url_for('settings') }}" class="flex-fill text-center py-3 text-white text-decoration-none nav-tab-3d" 
+                   style="background: linear-gradient(135deg, #6c757d 0%, #5a6268 100%); 
+                          border: 2px solid #495057; 
+                          box-shadow: inset 0 2px 4px rgba(255,255,255,0.3), 0 2px 4px rgba(0,0,0,0.2);">
+                    <i class="fas fa-cog me-1"></i> सेटिंग्ज
+                </a>
+            </div>
+        </nav>
+    </div>
+</div>
+
 <div class="row">
     <div class="col-12">
         <div class="card">
