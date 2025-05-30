@@ -688,8 +688,20 @@ def collect_fee():
     fee_details = data['fee_details']
     payment_mode = data['payment_mode']
     payment_reference = data.get('payment_reference', '')
+    payment_date_str = data.get('payment_date')  # Custom payment date for online payments
     total_amount = data['total_amount']
     fee_category = data.get('fee_category', "नियमित फी")  # Default to regular fee if not specified
+    
+    # Parse payment date if provided, otherwise use current datetime
+    if payment_date_str and payment_mode == 'ऑनलाइन':
+        try:
+            # Convert date string to datetime (assuming YYYY-MM-DD format)
+            from datetime import datetime as dt
+            payment_datetime = dt.strptime(payment_date_str, '%Y-%m-%d')
+        except ValueError:
+            payment_datetime = datetime.now()
+    else:
+        payment_datetime = datetime.now()
     
     # Determine fee category based on fee types if not explicitly provided
     if 'fee_category' not in data:
@@ -703,7 +715,7 @@ def collect_fee():
     # Create a new receipt
     receipt = Receipt(
         student_id=student_id,
-        payment_date=datetime.now(),
+        payment_date=payment_datetime,
         total_amount=total_amount,
         payment_mode=payment_mode,
         payment_reference=payment_reference,
@@ -724,7 +736,7 @@ def collect_fee():
             fee_type_id=fee['fee_type_id'],
             amount=fee['amount'],
             receipt_id=receipt.id,
-            payment_date=datetime.now(),
+            payment_date=payment_datetime,
             created_by_user_id=current_user.id if current_user.is_authenticated else None  # Track which user/table created this payment
         )
         db.session.add(fee_payment)

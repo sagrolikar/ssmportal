@@ -349,15 +349,35 @@ function updateTotalAmount() {
 function toggleReferenceNumberField() {
     const paymentModeSelect = document.getElementById('paymentMode');
     const referenceNumberGroup = document.getElementById('referenceNumberGroup');
+    const paymentDateGroup = document.getElementById('paymentDateGroup');
     
     if (!paymentModeSelect || !referenceNumberGroup) return;
     
-    const isCash = paymentModeSelect.value === 'रोख';
+    const paymentMode = paymentModeSelect.value;
+    const isCash = paymentMode === 'रोख';
     
     if (isCash) {
         referenceNumberGroup.classList.add('d-none');
+        if (paymentDateGroup) paymentDateGroup.classList.add('d-none');
     } else {
         referenceNumberGroup.classList.remove('d-none');
+        
+        // Show payment date field for online payments
+        if (paymentMode === 'ऑनलाइन' && paymentDateGroup) {
+            paymentDateGroup.classList.remove('d-none');
+            // Set default date to today
+            const today = new Date().toISOString().split('T')[0];
+            const paymentDateInput = document.getElementById('paymentDate');
+            if (paymentDateInput) {
+                paymentDateInput.value = today;
+            }
+        } else if (paymentDateGroup) {
+            paymentDateGroup.classList.add('d-none');
+            const paymentDateInput = document.getElementById('paymentDate');
+            if (paymentDateInput) {
+                paymentDateInput.value = '';
+            }
+        }
     }
 }
 
@@ -410,6 +430,15 @@ function collectFees() {
     // Get mobile number for SMS
     const mobileNumber = document.getElementById('mobileNumber').value.trim();
     
+    // Get payment date if online payment
+    let paymentDate = null;
+    if (paymentMode === 'ऑनलाइन') {
+        const paymentDateInput = document.getElementById('paymentDate');
+        if (paymentDateInput && paymentDateInput.value) {
+            paymentDate = paymentDateInput.value;
+        }
+    }
+    
     fetch('/api/collect_fee', {
         method: 'POST',
         headers: {
@@ -420,6 +449,7 @@ function collectFees() {
             fee_details: feeDetails,
             payment_mode: paymentMode,
             payment_reference: paymentReference,
+            payment_date: paymentDate,
             total_amount: totalAmount,
             mobile_number: mobileNumber
         })
