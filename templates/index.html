@@ -87,36 +87,36 @@
         </div>
     </div>
 
-    <!-- User Information Row -->
+    <!-- Fee Collection Information Row -->
     <div class="row">
-        <!-- Current User Information -->
+        <!-- Fee Collection Quick Actions -->
         <div class="col-md-8 mb-4">
             {% if current_user.is_authenticated %}
             <div class="card h-100 shadow">
                 <div class="card-header text-white" style="background: linear-gradient(45deg, #FF9933, #000080);">
-                    <h5 class="card-title mb-0"><i class="fas fa-user-circle me-2"></i>सध्याचे लॉगिन माहिती</h5>
+                    <h5 class="card-title mb-0"><i class="fas fa-money-bill-wave me-2"></i>फी संकलन माहिती</h5>
                 </div>
                 <div class="card-body">
                     <div class="row align-items-center">
                         <div class="col-md-6">
                             <div class="d-flex align-items-center mb-3">
                                 <div class="me-3">
-                                    <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
-                                        <i class="fas fa-table fa-2x"></i>
+                                    <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+                                        <i class="fas fa-rupee-sign fa-2x"></i>
                                     </div>
                                 </div>
                                 <div>
-                                    <h4 class="mb-1" style="color: #000080;">{{ current_user.table_name }}</h4>
-                                    <p class="mb-0 text-muted">लॉगिन आयडी: {{ current_user.username }}</p>
+                                    <h4 class="mb-1" style="color: #000080;">आजचे संकलन</h4>
+                                    <p class="mb-0 text-muted">लॉगिन: {{ current_user.table_name }}</p>
                                 </div>
                             </div>
                         </div>
                         <div class="col-md-6">
-                            <div class="alert alert-info mb-0">
-                                <h6 class="alert-heading"><i class="fas fa-info-circle me-2"></i>महत्वाची माहिती</h6>
-                                <p class="mb-2">• सर्व फी संकलन ऑटोमॅटिकली अपडेट होते</p>
-                                <p class="mb-2">• आपल्या नावाने सर्व व्यवहार नोंदवले जातात</p>
-                                <p class="mb-0">• लॉगआउट करण्यासाठी वरील मेनू वापरा</p>
+                            <div class="alert alert-success mb-0">
+                                <h6 class="alert-heading"><i class="fas fa-info-circle me-2"></i>द्रुत कृती</h6>
+                                <p class="mb-2">• नवीन फी भरण्यासाठी "फी भरणा" वापरा</p>
+                                <p class="mb-2">• पावती प्रिंट करण्यासाठी "पावती प्रिंट" वापरा</p>
+                                <p class="mb-0">• अहवाल पाहण्यासाठी "अहवाल" वापरा</p>
                             </div>
                         </div>
                     </div>
