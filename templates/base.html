@@ -177,58 +177,29 @@
         </div>
     </header>
     
-    <!-- Main Navigation -->
-    <nav class="navbar navbar-expand-lg">
+    <!-- User Info Bar - Only for authenticated users -->
+    {% if current_user.is_authenticated %}
+    <div class="container-fluid" style="background: linear-gradient(90deg, #e9ecef 0%, #f8f9fa 100%); border-bottom: 1px solid #dee2e6; padding: 8px 0;">
         <div class="container">
-            <button class="navbar-toggler bg-light" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav">
-                    <li class="nav-item">
-                        <a class="nav-link {{ 'active' if request.path == url_for('index') }}" href="{{ url_for('index') }}" style="font-size: 18px; font-weight: 600; padding: 12px 20px;">
-                            <i class="fas fa-home me-2"></i> मुख्यपृष्ठ
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {{ 'active' if request.path == url_for('fee_collection') }}" href="{{ url_for('fee_collection') }}" style="font-size: 18px; font-weight: 600; padding: 12px 20px;">
-                            <i class="fas fa-hand-holding-usd me-2"></i> फी भरणा
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {{ 'active' if request.path == url_for('reports') }}" href="{{ url_for('reports') }}" style="font-size: 18px; font-weight: 600; padding: 12px 20px;">
-                            <i class="fas fa-chart-bar me-2"></i> अहवाल
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {{ 'active' if request.path == url_for('settings') }}" href="{{ url_for('settings') }}" style="font-size: 18px; font-weight: 600; padding: 12px 20px;">
-                            <i class="fas fa-cog me-2"></i> सेटिंग्ज
-                        </a>
-                    </li>
-                </ul>
-                
-                <!-- User Info and Logout -->
-                <div class="navbar-nav ms-auto" style="min-width: 80px; width: auto;">
-                    {% if current_user.is_authenticated %}
-                    <li class="nav-item dropdown" style="width: auto;">
-                        <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" style="font-size: 14px; padding: 4px 6px; width: auto; white-space: nowrap;">
-                            <i class="fas fa-user"></i> {{ current_user.table_name }}
-                        </a>
-                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown" style="min-width: 140px;">
-                            <li><span class="dropdown-item-text" style="font-size: 12px; padding: 4px 8px;">लॉगिन: {{ current_user.username }}</span></li>
-                            <li><hr class="dropdown-divider" style="margin: 4px 0;"></li>
-                            <li>
-                                <a class="dropdown-item text-danger" href="{{ url_for('logout') }}" style="font-size: 12px; padding: 6px 8px;">
-                                    <i class="fas fa-sign-out-alt"></i> लॉगआउट
-                                </a>
-                            </li>
-                        </ul>
-                    </li>
-                    {% endif %}
+            <div class="d-flex justify-content-end">
+                <div class="dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" style="font-size: 14px; padding: 4px 8px; white-space: nowrap; color: #000080;">
+                        <i class="fas fa-user"></i> {{ current_user.table_name }}
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown" style="min-width: 140px;">
+                        <li><span class="dropdown-item-text" style="font-size: 12px; padding: 4px 8px;">लॉगिन: {{ current_user.username }}</span></li>
+                        <li><hr class="dropdown-divider" style="margin: 4px 0;"></li>
+                        <li>
+                            <a class="dropdown-item text-danger" href="{{ url_for('logout') }}" style="font-size: 12px; padding: 6px 8px;">
+                                <i class="fas fa-sign-out-alt"></i> लॉगआउट
+                            </a>
+                        </li>
+                    </ul>
                 </div>
             </div>
         </div>
-    </nav>
+    </div>
+    {% endif %}
     
     <!-- Main Content -->
     <main class="py-4">
