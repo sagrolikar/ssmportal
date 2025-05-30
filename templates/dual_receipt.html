@@ -146,11 +146,11 @@
 </head>
 <body>
     <div class="receipt-page">
-        <!-- पहिली पावती (मूळ) -->
+        <!-- पहिली पावती (Office Copy) -->
         <div class="receipt-container">
             <div class="receipt-header">
                 <div class="school-name">{{ school_name }}</div>
-                <div class="receipt-title">{{ receipt.fee_category }} पावती</div>
+                <div class="receipt-title">{{ receipt.fee_category }} पावती (Office Copy)</div>
                 <div>पावती क्र.: {{ receipt.receipt_number or receipt.id }} | दिनांक: {{ receipt.payment_date.strftime('%d-%m-%Y') }}</div>
             </div>
             
@@ -215,11 +215,11 @@
         <!-- कापण्यासाठी रेषा -->
         <div class="cut-line"></div>
         
-        <!-- दुसरी पावती (नक्कल) -->
+        <!-- दुसरी पावती (Student Copy) -->
         <div class="receipt-container">
             <div class="receipt-header">
                 <div class="school-name">{{ school_name }}</div>
-                <div class="receipt-title">{{ receipt.fee_category }} पावती (नक्कल)</div>
+                <div class="receipt-title">{{ receipt.fee_category }} पावती (Student Copy)</div>
                 <div>पावती क्र.: {{ receipt.receipt_number or receipt.id }} | दिनांक: {{ receipt.payment_date.strftime('%d-%m-%Y') }}</div>
             </div>
             
