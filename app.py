@@ -438,20 +438,30 @@ def search_students():
     # Add original query
     search_terms.append(query)
     
-    # Add query with common English-Marathi character mappings
+    # Enhanced English to Marathi transliteration mapping
     english_to_marathi = {
+        # Common name patterns
+        'ram': 'राम', 'shyam': 'श्याम', 'sita': 'सीता', 'gita': 'गीता',
+        'amit': 'अमित', 'anil': 'अनिल', 'sunil': 'सुनील', 'ajay': 'अजय',
+        'vijay': 'विजय', 'rajesh': 'राजेश', 'mahesh': 'महेश', 'suresh': 'सुरेश',
+        'prakash': 'प्रकाश', 'akash': 'आकाश', 'ravi': 'रवी', 'kiran': 'किरण',
+        'anjali': 'अंजली', 'kavita': 'कविता', 'sunita': 'सुनीता', 'rekha': 'रेखा',
+        'seema': 'सीमा', 'priya': 'प्रिया', 'maya': 'माया', 'asha': 'आशा',
+        
+        # Individual characters
         'a': 'अ', 'aa': 'आ', 'i': 'इ', 'ii': 'ई', 'u': 'उ', 'uu': 'ऊ',
         'e': 'ए', 'ai': 'ऐ', 'o': 'ओ', 'au': 'औ',
-        'ka': 'क', 'kha': 'ख', 'ga': 'ग', 'gha': 'घ',
-        'cha': 'च', 'chha': 'छ', 'ja': 'ज', 'jha': 'झ',
-        'ta': 'त', 'tha': 'थ', 'da': 'द', 'dha': 'ध',
-        'na': 'न', 'pa': 'प', 'pha': 'फ', 'ba': 'ब', 'bha': 'भ',
-        'ma': 'म', 'ya': 'य', 'ra': 'र', 'la': 'ल', 'va': 'व',
-        'sha': 'श', 'sa': 'स', 'ha': 'ह'
+        'k': 'क', 'kh': 'ख', 'g': 'ग', 'gh': 'घ', 'ch': 'च', 'chh': 'छ',
+        'j': 'ज', 'jh': 'झ', 't': 'त', 'th': 'थ', 'd': 'द', 'dh': 'ध',
+        'n': 'न', 'p': 'प', 'ph': 'फ', 'b': 'ब', 'bh': 'भ', 'm': 'म',
+        'y': 'य', 'r': 'र', 'l': 'ल', 'v': 'व', 'w': 'व', 'sh': 'श',
+        's': 'स', 'h': 'ह'
     }
     
-    # Build flexible search query
+    # Build flexible search query with transliteration
     search_conditions = []
+    
+    # Original query variations
     for term in [query.lower(), query.upper(), query.title()]:
         if term:
             search_conditions.extend([
@@ -460,6 +470,23 @@ def search_students():
                 Student.admission_number.like(f'%{term}%'),
                 Student.standard.like(f'%{term}%'),
                 Student.division.like(f'%{term}%')
+            ])
+    
+    # Add transliterated terms
+    query_lower = query.lower().strip()
+    if query_lower in english_to_marathi:
+        marathi_term = english_to_marathi[query_lower]
+        search_conditions.extend([
+            Student.name.like(f'%{marathi_term}%'),
+            Student.roll_number.like(f'%{marathi_term}%'),
+            Student.admission_number.like(f'%{marathi_term}%')
+        ])
+    
+    # Check for partial matches in common names
+    for eng_name, marathi_name in english_to_marathi.items():
+        if eng_name in query_lower or query_lower in eng_name:
+            search_conditions.extend([
+                Student.name.like(f'%{marathi_name}%')
             ])
     
     # Execute search with OR conditions
