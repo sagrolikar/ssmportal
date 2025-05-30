@@ -1346,8 +1346,9 @@ def get_class_report_data(params):
     
     query += " ORDER BY s.name"
     
-    # Execute raw SQL query
-    result_proxy = db.session.execute(query, params_list)
+    # Execute raw SQL query using text()
+    from sqlalchemy import text
+    result_proxy = db.session.execute(text(query), params_list)
     students_data = result_proxy.fetchall()
     
     print(f"Found {len(students_data)} students with paid fees")
