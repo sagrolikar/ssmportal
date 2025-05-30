@@ -57,6 +57,15 @@ document.addEventListener('DOMContentLoaded', function() {
 
 // Function to load all students
 function loadStudents() {
+    // Show empty list initially - students should search to see results
+    const studentsList = document.getElementById('studentsList');
+    if (studentsList) {
+        studentsList.innerHTML = '<tr><td colspan="5" class="text-center text-muted">विद्यार्थी शोधण्यासाठी वरील search box वापरा</td></tr>';
+    }
+}
+
+// Function to load all students (used internally)
+function loadAllStudents() {
     const loader = showLoader();
     
     fetch('/api/students')
@@ -114,8 +123,12 @@ function loadStudents() {
 
 // Function to search students
 function searchStudents(query) {
-    if (!query) {
-        loadStudents();
+    if (!query || query.trim() === '') {
+        // If search is empty, show empty list with instruction
+        const studentsList = document.getElementById('studentsList');
+        if (studentsList) {
+            studentsList.innerHTML = '<tr><td colspan="5" class="text-center text-muted">विद्यार्थी शोधण्यासाठी वरील search box वापरा</td></tr>';
+        }
         return;
     }
     
