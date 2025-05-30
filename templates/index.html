@@ -132,18 +132,19 @@
                 <div class="card-header text-white" style="background: linear-gradient(45deg, #138808, #000080);">
                     <h5 class="card-title mb-0"><i class="fas fa-user-check me-2"></i>लॉगिन माहिती</h5>
                 </div>
-                <div class="card-body text-center">
-                    <div class="mb-3">
-                        <div class="bg-success text-white rounded-circle d-inline-flex align-items-center justify-content-center mx-auto" style="width: 70px; height: 70px;">
-                            <i class="fas fa-table fa-2x"></i>
+                <div class="card-body text-center py-3">
+                    <div class="mb-2">
+                        <div class="bg-success text-white rounded-circle d-inline-flex align-items-center justify-content-center mx-auto" style="width: 50px; height: 50px;">
+                            <i class="fas fa-table"></i>
                         </div>
                     </div>
-                    <h3 class="mb-2" style="color: #000080;">{{ current_user.table_name }}</h3>
-                    <p class="text-muted mb-2">{{ current_user.username }}</p>
-                    <div class="alert alert-success py-2 mb-2">
-                        <small><strong>स्थिती:</strong> सक्रिय</small>
+                    <h5 class="mb-1" style="color: #000080;">{{ current_user.table_name }}</h5>
+                    <p class="text-muted mb-2 small">{{ current_user.username }}</p>
+                    <div class="badge bg-success mb-1">
+                        <small>सक्रिय</small>
                     </div>
-                    <small class="text-muted">सर्व फी संकलन या नावाने नोंदवले जाते</small>
+                    <br>
+                    <small class="text-muted">फी संकलन ट्रॅकिंग</small>
                 </div>
             </div>
             {% endif %}

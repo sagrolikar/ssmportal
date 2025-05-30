@@ -186,23 +186,23 @@
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav">
                     <li class="nav-item">
-                        <a class="nav-link {{ 'active' if request.path == url_for('index') }}" href="{{ url_for('index') }}">
-                            <i class="fas fa-home"></i> मुख्यपृष्ठ
+                        <a class="nav-link {{ 'active' if request.path == url_for('index') }}" href="{{ url_for('index') }}" style="font-size: 18px; font-weight: 600; padding: 12px 20px;">
+                            <i class="fas fa-home me-2"></i> मुख्यपृष्ठ
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link {{ 'active' if request.path == url_for('fee_collection') }}" href="{{ url_for('fee_collection') }}">
-                            <i class="fas fa-hand-holding-usd"></i> फी भरणा
+                        <a class="nav-link {{ 'active' if request.path == url_for('fee_collection') }}" href="{{ url_for('fee_collection') }}" style="font-size: 18px; font-weight: 600; padding: 12px 20px;">
+                            <i class="fas fa-hand-holding-usd me-2"></i> फी भरणा
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link {{ 'active' if request.path == url_for('reports') }}" href="{{ url_for('reports') }}">
-                            <i class="fas fa-chart-bar"></i> अहवाल
+                        <a class="nav-link {{ 'active' if request.path == url_for('reports') }}" href="{{ url_for('reports') }}" style="font-size: 18px; font-weight: 600; padding: 12px 20px;">
+                            <i class="fas fa-chart-bar me-2"></i> अहवाल
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link {{ 'active' if request.path == url_for('settings') }}" href="{{ url_for('settings') }}">
-                            <i class="fas fa-cog"></i> सेटिंग्ज
+                        <a class="nav-link {{ 'active' if request.path == url_for('settings') }}" href="{{ url_for('settings') }}" style="font-size: 18px; font-weight: 600; padding: 12px 20px;">
+                            <i class="fas fa-cog me-2"></i> सेटिंग्ज
                         </a>
                     </li>
                 </ul>
