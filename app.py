@@ -1311,16 +1311,15 @@ def get_class_report_data(params):
     
     # All classes now have real data from the database, no need for test data
     
-    # Get all students first
-    all_students = Student.query.order_by(Student.name).all()
-    print(f"Total students in database: {len(all_students)}")
+    # Get only students who have paid fees (have receipts)
+    students_with_receipts = db.session.query(Student).join(Receipt).distinct().order_by(Student.name).all()
+    print(f"Students with receipts: {len(students_with_receipts)}")
     
-    # Show all students in debug
-    for student in all_students:
-        print(f"Student found: {student.name}, Standard: {student.standard}, Division: {student.division}")
+    # Show students with receipts in debug
+    for student in students_with_receipts:
+        print(f"Student with fees: {student.name}, Standard: {student.standard}, Division: {student.division}")
     
-    # Now instead of complex SQL filtering (which may not work correctly),
-    # let's use Python filtering for more flexibility
+    # Now filter these students based on class and division
     filtered_students = []
     
     # Extract filters
@@ -1329,8 +1328,8 @@ def get_class_report_data(params):
     
     print(f"Filtering with standard: '{standard_filter}', division: '{division_filter}'")
     
-    # Manual filtering for each student
-    for student in all_students:
+    # Manual filtering for each student who has paid fees
+    for student in students_with_receipts:
         # Apply standard filter
         standard_match = False
         if standard_filter:

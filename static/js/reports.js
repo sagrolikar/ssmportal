@@ -4,8 +4,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Set default date ranges to current month
     setDefaultDateRange();
     
-    // Load collections report on page load
-    loadCollectionsReport();
+    // Don't auto-load collections report on page load
     
     // Setup date filter form submission
     const dateFilterForm = document.getElementById('dateFilterForm');
