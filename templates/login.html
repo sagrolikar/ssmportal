@@ -44,7 +44,7 @@
         }
         .user-tables {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: repeat(2, 1fr);
             gap: 10px;
             margin-bottom: 20px;
         }
@@ -101,6 +101,10 @@
                             <div class="mb-3">
                                 <label class="form-label fw-bold">टेबल निवडा:</label>
                                 <div class="user-tables">
+                                    <div class="table-btn" data-username="admin" style="background: linear-gradient(45deg, #FF9933, #000080); color: white; border-color: #000080;">
+                                        <i class="fas fa-user-shield"></i>
+                                        Admin
+                                    </div>
                                     <div class="table-btn" data-username="table1">
                                         <i class="fas fa-table"></i>
                                         Table 1
@@ -124,7 +128,7 @@
                                 <input type="password" class="form-control" id="password" name="password" 
                                        placeholder="पासवर्ड टाका" required>
                                 <div class="form-text">
-                                    <small>डिफॉल्ट पासवर्ड: 123</small>
+                                    <small>डिफॉल्ट पासवर्ड: Admin = admin123, Tables = 123</small>
                                 </div>
                             </div>
 
