@@ -320,6 +320,37 @@ def print_receipts():
     """Separate page for printing receipts"""
     return render_template('print_receipts.html', school_name=app.config['SCHOOL_NAME'])
 
+@app.route('/api/class-wise-stats')
+def get_class_wise_stats():
+    """Get class-wise fee collection statistics for dashboard"""
+    try:
+        # Get all classes with student count and paid students count
+        class_stats = db.session.query(
+            Student.standard,
+            db.func.count(Student.id).label('total_students'),
+            db.func.count(db.func.distinct(Receipt.student_id)).label('paid_students')
+        ).outerjoin(
+            Receipt, Student.id == Receipt.student_id
+        ).group_by(Student.standard).order_by(Student.standard).all()
+        
+        stats_list = []
+        for stat in class_stats:
+            stats_list.append({
+                'standard': stat.standard,
+                'total_students': stat.total_students,
+                'paid_students': stat.paid_students or 0
+            })
+        
+        return jsonify({
+            'success': True,
+            'stats': stats_list
+        })
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        })
+
 @app.route('/api/class_wise_fee_stats')
 def get_class_wise_fee_stats():
     """Get class-wise fee collection statistics with percentages"""

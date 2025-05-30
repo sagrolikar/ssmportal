@@ -4,6 +4,9 @@ document.addEventListener('DOMContentLoaded', function() {
     // Fetch dashboard data
     fetchDashboardData();
     
+    // Load class-wise statistics
+    loadClassWiseStats();
+    
     // Initialize charts
     initializeCharts();
 });
@@ -137,4 +140,79 @@ function updateCharts(data) {
         window.feeTypeChart.data.datasets[0].data = data.fee_type_distribution.data;
         window.feeTypeChart.update();
     }
+}
+
+// Function to load class-wise fee statistics
+function loadClassWiseStats() {
+    fetch('/api/class-wise-stats')
+        .then(response => response.json())
+        .then(data => {
+            const statsContainer = document.getElementById('classWiseStats');
+            if (data.success && data.stats.length > 0) {
+                let statsHtml = '<div class="table-responsive">';
+                statsHtml += '<table class="table table-sm table-striped">';
+                statsHtml += '<thead class="table-primary">';
+                statsHtml += '<tr><th>वर्ग</th><th>एकूण</th><th>भरलेले</th><th>टक्केवारी</th></tr>';
+                statsHtml += '</thead><tbody>';
+                
+                data.stats.forEach(stat => {
+                    const percentage = stat.total_students > 0 ? 
+                        ((stat.paid_students / stat.total_students) * 100).toFixed(1) : 0;
+                    
+                    let progressBarClass = 'bg-danger';
+                    if (percentage >= 75) progressBarClass = 'bg-success';
+                    else if (percentage >= 50) progressBarClass = 'bg-warning';
+                    
+                    statsHtml += `<tr>
+                        <td><strong>${stat.standard}</strong></td>
+                        <td>${stat.total_students}</td>
+                        <td>${stat.paid_students}</td>
+                        <td>
+                            <div class="progress" style="height: 20px;">
+                                <div class="progress-bar ${progressBarClass}" 
+                                     style="width: ${percentage}%"
+                                     aria-valuenow="${percentage}" aria-valuemin="0" aria-valuemax="100">
+                                    ${percentage}%
+                                </div>
+                            </div>
+                        </td>
+                    </tr>`;
+                });
+                
+                statsHtml += '</tbody></table></div>';
+                
+                // Add summary
+                const totalStudents = data.stats.reduce((sum, stat) => sum + stat.total_students, 0);
+                const totalPaid = data.stats.reduce((sum, stat) => sum + stat.paid_students, 0);
+                const overallPercentage = totalStudents > 0 ? ((totalPaid / totalStudents) * 100).toFixed(1) : 0;
+                
+                statsHtml += `<div class="mt-3 p-2 bg-light rounded">
+                    <small class="text-muted">
+                        <strong>एकूण:</strong> ${totalStudents} विद्यार्थी | 
+                        <strong>भरलेले:</strong> ${totalPaid} | 
+                        <strong>एकूण टक्केवारी:</strong> ${overallPercentage}%
+                    </small>
+                </div>`;
+                
+                statsContainer.innerHTML = statsHtml;
+            } else {
+                statsContainer.innerHTML = `
+                    <div class="text-center text-muted">
+                        <i class="fas fa-info-circle fa-2x mb-2"></i>
+                        <p>अद्याप कोणतीही आकडेवारी उपलब्ध नाही</p>
+                        <small>विद्यार्थी जोडा आणि फी भरा</small>
+                    </div>
+                `;
+            }
+        })
+        .catch(error => {
+            console.error('Error loading class-wise stats:', error);
+            document.getElementById('classWiseStats').innerHTML = `
+                <div class="text-center text-danger">
+                    <i class="fas fa-exclamation-triangle fa-2x mb-2"></i>
+                    <p>आकडेवारी लोड करण्यात त्रुटी</p>
+                    <small>कृपया पुन्हा प्रयत्न करा</small>
+                </div>
+            `;
+        });
 }
