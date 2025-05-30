@@ -1309,110 +1309,77 @@ def get_class_report_data(params):
     # Debug information
     print(f"Searching for class report with params: {params}")
     
-    # Get only students who have paid fees (have receipts) and amount > 0
-    students_with_fees = db.session.query(Student).join(Receipt).filter(Receipt.total_amount > 0).distinct().order_by(Student.name).all()
-    print(f"Students with paid fees: {len(students_with_fees)}")
-    
-    # Show students with receipts in debug
-    for student in students_with_fees:
-        print(f"Student with fees: {student.name}, Standard: {student.standard}, Division: {student.division}")
-    
-    # Now filter these students based on class and division
-    filtered_students = []
-    
-    # Extract filters
+    # Extract filters first
     standard_filter = params.get('standard', '').strip()
     division_filter = params.get('division', '').strip().upper()
     
     print(f"Filtering with standard: '{standard_filter}', division: '{division_filter}'")
     
-    # Manual filtering for each student who has paid fees
-    for student in students_with_fees:
-        # Apply standard filter
-        standard_match = False
-        if standard_filter:
-            student_standard = student.standard.strip()
-            
-            # Check for exact match first, then numeric equivalents
-            if standard_filter == student_standard:
-                standard_match = True
-            elif standard_filter == '5' and ('5' in student_standard or '५' in student_standard):
-                standard_match = True
-            elif standard_filter == '6' and ('6' in student_standard or '६' in student_standard):
-                standard_match = True
-            elif standard_filter == '7' and ('7' in student_standard or '७' in student_standard):
-                standard_match = True
-            elif standard_filter == '8' and ('8' in student_standard or '८' in student_standard):
-                standard_match = True
-            elif standard_filter == '9' and ('9' in student_standard or '९' in student_standard):
-                standard_match = True
-            elif standard_filter == '10' and ('10' in student_standard or '१०' in student_standard):
-                standard_match = True
-            elif standard_filter == '11' and ('11' in student_standard or '११' in student_standard):
-                standard_match = True
-            elif standard_filter == '12' and ('12' in student_standard or '१२' in student_standard):
-                standard_match = True
-        else:
-            # If no standard filter, match all
-            standard_match = True
-            
-        # Skip if standard doesn't match
-        if not standard_match:
-            continue
-            
-        # Apply division filter
-        division_match = False
-        if division_filter:
-            student_division = student.division.strip().upper()
-            
-            # Check for exact match first, then equivalent letters
-            if division_filter == student_division:
-                division_match = True
-            elif division_filter == 'A' and ('A' in student_division or 'अ' in student_division.upper()):
-                division_match = True
-            elif division_filter == 'B' and ('B' in student_division or 'ब' in student_division.upper()):
-                division_match = True
-            elif division_filter == 'C' and ('C' in student_division or 'क' in student_division.upper()):
-                division_match = True
-            elif division_filter == 'D' and ('D' in student_division or 'ड' in student_division.upper()):
-                division_match = True
-            elif division_filter == 'E' and ('E' in student_division or 'इ' in student_division.upper()):
-                division_match = True
-            elif division_filter == 'F' and ('F' in student_division or 'फ' in student_division.upper()):
-                division_match = True
-        else:
-            # If no division filter, match all
-            division_match = True
-            
-        # If both filters match, add to filtered list
-        if standard_match and division_match:
-            filtered_students.append(student)
-            print(f"Matched student: {student.name}, Standard: {student.standard}, Division: {student.division}")
+    # Direct SQL query to get only students who have actually paid fees
+    query = """
+    SELECT DISTINCT s.id, s.name, s.standard, s.division, s.admission_number
+    FROM student s 
+    INNER JOIN receipt r ON s.id = r.student_id 
+    WHERE r.total_amount > 0
+    """
     
-    # Debug
-    print(f"Found {len(filtered_students)} students after filtering")
+    # Add filters if provided
+    params_list = []
+    if standard_filter:
+        query += " AND s.standard = %s"
+        params_list.append(standard_filter)
     
-    # Prepare data for response - only students who have paid fees
+    if division_filter:
+        # Handle both English and Marathi division names
+        if division_filter == 'A':
+            query += " AND (s.division = %s OR s.division = %s)"
+            params_list.extend(['A', 'अ'])
+        elif division_filter == 'B':
+            query += " AND (s.division = %s OR s.division = %s)"
+            params_list.extend(['B', 'ब'])
+        elif division_filter == 'C':
+            query += " AND (s.division = %s OR s.division = %s)"
+            params_list.extend(['C', 'क'])
+        else:
+            query += " AND s.division = %s"
+            params_list.append(division_filter)
+    
+    query += " ORDER BY s.name"
+    
+    # Execute raw SQL query
+    result_proxy = db.session.execute(query, params_list)
+    students_data = result_proxy.fetchall()
+    
+    print(f"Found {len(students_data)} students with paid fees")
+    
+    # Prepare data for response
     result = []
-    for student in filtered_students:
-        # Calculate total fees paid
-        total_paid = db.session.query(db.func.sum(Receipt.total_amount)).filter_by(student_id=student.id).scalar() or 0
+    for student_row in students_data:
+        student_id = student_row[0]
+        student_name = student_row[1]
+        student_standard = student_row[2]
+        student_division = student_row[3]
+        student_admission = student_row[4]
         
-        # Double check - only include if total_paid > 0
+        # Calculate total fees paid for this student
+        total_paid = db.session.query(db.func.sum(Receipt.total_amount)).filter_by(student_id=student_id).scalar() or 0
+        
+        # Get latest receipt for this student
+        latest_receipt = Receipt.query.filter_by(student_id=student_id).order_by(Receipt.payment_date.desc()).first()
+        latest_date = latest_receipt.payment_date.strftime('%d-%m-%Y') if latest_receipt else 'कोणतीही पावती नाही'
+        
+        # Add to result only if total_paid > 0
         if total_paid > 0:
-            # Get latest receipt
-            latest_receipt = Receipt.query.filter_by(student_id=student.id).order_by(Receipt.payment_date.desc()).first()
-            latest_date = latest_receipt.payment_date.strftime('%d-%m-%Y') if latest_receipt else 'कोणतीही पावती नाही'
-            
             result.append({
-                'प्रवेश क्र.': student.admission_number,
-                'विद्यार्थाचे नाव': student.name,
-                'वर्ग': student.standard,
-                'तुकडी': student.division,
+                'प्रवेश क्र.': student_admission,
+                'विद्यार्थाचे नाव': student_name,
+                'वर्ग': student_standard,
+                'तुकडी': student_division,
                 'शेवटची पावती': latest_date,
                 'एकूण भरलेली फी': f"₹{total_paid:,.2f}"
             })
     
+    print(f"Returning {len(result)} students in final result")
     return result
 
 # Function to get fee category report data (for PDF and Excel)
