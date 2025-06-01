@@ -1690,11 +1690,30 @@ def upload_package_fee():
         return jsonify({'success': False, 'error': 'फक्त Excel (.xlsx) फाईल स्वीकारली जाईल'}), 400
     
     try:
-        print(f"Processing file: {file.filename}")
+        print(f"Processing package fee file: {file.filename}")
         
         # Save file temporarily
         temp_file_path = os.path.join('static', 'uploads', 'temp_upload_package.xlsx')
         file.save(temp_file_path)
+        
+        # Load Excel file and check format
+        df = pd.read_excel(temp_file_path)
+        print(f"Excel loaded, found {len(df)} rows")
+        print("Original columns:", df.columns.tolist())
+        
+        # Check if this is the new format (S.No, Class, Division, Student Name)
+        column_names = [str(col).strip() for col in df.columns]
+        has_new_format = any('S.No' in col for col in column_names) and any('Student Name' in col for col in column_names)
+        
+        if has_new_format:
+            print("Package fee: Detected new format (S.No, Class, Division, Student Name)")
+            # Return error message - same students cannot be uploaded for both fee types
+            return jsonify({
+                'success': False, 
+                'error': 'या विद्यार्थ्यांची यादी आधीपासूनच नियमित फी मध्ये upload केली आहे. पॅकेज फी साठी वेगळी विद्यार्थी यादी वापरा.'
+            }), 400
+        
+        # Continue with original Marathi format processing for package fee
         
         # Load Excel file from saved location for reliability
         df = pd.read_excel(temp_file_path)
