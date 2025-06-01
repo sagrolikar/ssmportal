@@ -1512,6 +1512,32 @@ def upload_regular_fee():
         temp_file_path = os.path.join('static', 'uploads', 'temp_upload.xlsx')
         file.save(temp_file_path)
         
+        # Load Excel file and check format
+        df = pd.read_excel(temp_file_path)
+        print(f"Excel loaded, found {len(df)} rows")
+        print("Original columns:", df.columns.tolist())
+        
+        # Check if this is the new format (S.No, Class, Division, Student Name)
+        column_names = [str(col).strip() for col in df.columns]
+        has_new_format = any('S.No' in col for col in column_names) and any('Student Name' in col for col in column_names)
+        
+        if has_new_format:
+            print("Detected new format (S.No, Class, Division, Student Name)")
+            # Use simple new format upload function
+            from simple_new_upload import process_new_format_file
+            success, message = process_new_format_file(temp_file_path)
+            
+            # Clean up temp file
+            try:
+                os.remove(temp_file_path)
+            except:
+                pass
+                
+            if success:
+                return jsonify({'success': True, 'message': message})
+            else:
+                return jsonify({'success': False, 'error': message}), 400
+        
         # Load Excel file from saved location for reliability
         df = pd.read_excel(temp_file_path)
         print(f"Excel loaded, found {len(df)} rows")
