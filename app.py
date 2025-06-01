@@ -975,6 +975,9 @@ def get_class_report():
     standard = request.args.get('standard')
     division = request.args.get('division')
     
+    print(f"=== CLASS REPORT API CALLED ===")
+    print(f"Standard: {standard}, Division: {division}")
+    
     if not standard:
         return jsonify({'error': 'वर्ग निवडा'}), 400
     
@@ -1000,9 +1003,19 @@ def get_class_report():
                 (Student.division.like(f"{division}%")) | 
                 (Student.division.like(f"{devanagari_division}%"))
             )
+        else:
+            # For other divisions like MT, ET, etc.
+            query = query.filter(Student.division == division)
     
     # Get results
     students = query.order_by(Student.name).all()
+    print(f"Found {len(students)} students")
+    
+    # Get all regular fee types for dynamic columns
+    regular_fee_types = FeeType.query.filter_by(category="नियमित फी").order_by(FeeType.name).all()
+    print(f"Found {len(regular_fee_types)} regular fee types:")
+    for fee_type in regular_fee_types:
+        print(f"  - {fee_type.name} (₹{fee_type.amount})")
     
     # Prepare data for response - only students who have paid fees
     result = []
@@ -1016,15 +1029,36 @@ def get_class_report():
             latest_receipt = Receipt.query.filter_by(student_id=student.id).order_by(Receipt.payment_date.desc()).first()
             latest_date = latest_receipt.payment_date.strftime('%d-%m-%Y') if latest_receipt else 'कोणतीही पावती नाही'
             
-            result.append({
+            # Build basic student data
+            student_data = {
                 'प्रवेश क्र.': student.admission_number,
                 'विद्यार्थाचे नाव': student.name,
                 'वर्ग': student.standard,
                 'तुकडी': student.division,
-                'शेवटची पावती': latest_date,
-                'एकूण भरलेली फी': f"₹{total_paid:,.2f}"
-            })
+                'शेवटची पावती': latest_date
+            }
+            
+            # Add dynamic columns for each fee type
+            student_total = 0
+            for fee_type in regular_fee_types:
+                # Get total amount paid for this specific fee type by this student
+                fee_amount = db.session.query(db.func.sum(FeePayment.amount)).filter_by(
+                    student_id=student.id,
+                    fee_type_id=fee_type.id
+                ).scalar() or 0
+                
+                student_data[fee_type.name] = f"₹{fee_amount:,.2f}" if fee_amount > 0 else "₹0"
+                student_total += fee_amount
+                
+                if fee_amount > 0:
+                    print(f"Student {student.name}: {fee_type.name} = ₹{fee_amount}")
+            
+            # Add total column
+            student_data['एकूण भरलेली फी'] = f"₹{student_total:,.2f}"
+            
+            result.append(student_data)
     
+    print(f"Returning {len(result)} student records with fee breakdowns")
     return jsonify(result)
 
 # PDF report generation
