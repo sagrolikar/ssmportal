@@ -7,7 +7,10 @@ from flask import send_file
 from datetime import datetime
 
 def generate_fee_category_excel(report_type, report_data, filename, sheet_name):
-    """Generate Excel file for fee category reports (regular or package)"""
+    """Generate Excel file for fee category reports (regular or package) with dynamic fee columns"""
+    # Import here to avoid circular imports
+    from models import FeeType
+    
     # Create a new workbook
     output = io.BytesIO()
     workbook = openpyxl.Workbook()
@@ -20,30 +23,21 @@ def generate_fee_category_excel(report_type, report_data, filename, sheet_name):
     # Define columns based on report type
     if report_type == 'regular-fee':
         title_text = 'नियमित फी दैनिक अहवाल'
-        columns = [
-            'अ.क्र.', 'पावती क्र.', 'विद्यार्थाचे नाव', 'वर्ग', 'तुकडी', 'दिनांक',
-            'शैक्षणिक शुल्क व गुणवत्ता विकास प्रकल्प', 'विद्याव्रत', 
-            'इमारत देखभाल व स्वच्छता शुल्क', 'संगणक पाचवी ते आठवी', 
-            'सेमी इंग्रजी माध्यम पाचवी ते आठवी', 'सेमी इंग्रजी माध्यम नववी ते दहावी',
-            'सरदार व अनुसया वस्तीगृह प्रवेश फी नवीन विद्यार्थी', 'सरदार वस्तीगृह',
-            'शैक्षणिक साहित्य शुल्क', 'अनुसया मुलींचे वस्तीगृह', 'एकूण'
-        ]
         
-        # Fee name to column index mapping for regular fees
-        fee_column_map = {
-            'शैक्षणिक शुल्क': 6,
-            'गुणवत्ता विकास प्रकल्प': 6,
-            'विद्याव्रत': 7,
-            'इमारत देखभाल': 8,
-            'स्वच्छता शुल्क': 8,
-            'संगणक पाचवी ते आठवी': 9,
-            'सेमी इंग्रजी माध्यम पाचवी ते आठवी': 10,
-            'सेमी इंग्रजी माध्यम नववी ते दहावी': 11,
-            'सरदार व अनुसया वस्तीगृह प्रवेश फी': 12,
-            'सरदार वस्तीगृह': 13,
-            'शैक्षणिक साहित्य शुल्क': 14,
-            'अनुसया मुलींचे वस्तीगृह': 15
-        }
+        # Get dynamic fee types from database
+        regular_fee_types = FeeType.query.filter_by(category="नियमित फी").order_by(FeeType.name).all()
+        
+        # Build dynamic columns with actual fee types from database
+        base_columns = ['अ.क्र.', 'पावती क्र.', 'विद्यार्थाचे नाव', 'वर्ग', 'तुकडी', 'दिनांक']
+        fee_columns = [fee_type.name for fee_type in regular_fee_types]
+        columns = base_columns + fee_columns + ['एकूण']
+        
+        print(f"Dynamic columns for regular fee Excel: {columns}")
+        
+        # Create dynamic fee name to column index mapping
+        fee_column_map = {}
+        for idx, fee_type in enumerate(regular_fee_types):
+            fee_column_map[fee_type.name] = 6 + idx  # Start from column 6 (after basic info columns)
     else:  # package-fee
         title_text = 'पॅकेज फी अहवाल'
         columns = [
