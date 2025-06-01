@@ -1207,15 +1207,22 @@ def export_report_excel():
                 # Handle date formatting
                 if isinstance(value, str) and value:
                     try:
-                        # Try to parse the date string
+                        # Try to parse the date string in DD-MM-YYYY format
                         from datetime import datetime
-                        if '-' in value:
-                            parsed_date = datetime.strptime(value.split(' ')[0], '%Y-%m-%d')
-                        else:
+                        if '-' in value and len(value.split('-')) == 3:
+                            # Handle DD-MM-YYYY format
+                            parsed_date = datetime.strptime(value, '%d-%m-%Y')
+                            cell.value = parsed_date
+                            cell.number_format = 'DD/MM/YYYY'
+                        elif '/' in value:
                             parsed_date = datetime.strptime(value, '%d/%m/%Y')
-                        cell.value = parsed_date
-                        cell.number_format = 'DD/MM/YYYY'
-                    except:
+                            cell.value = parsed_date
+                            cell.number_format = 'DD/MM/YYYY'
+                        else:
+                            # If it's just a string date, keep as text
+                            cell.value = value
+                    except Exception as e:
+                        # If date parsing fails, keep as text
                         cell.value = value
                 else:
                     cell.value = value
