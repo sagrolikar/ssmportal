@@ -4,6 +4,9 @@ document.addEventListener('DOMContentLoaded', function() {
     // Set default date ranges to current month
     setDefaultDateRange();
     
+    // Load dynamic classes and divisions for reports
+    loadClassesAndDivisionsForReports();
+    
     // Don't auto-load collections report on page load
     
     // Setup date filter form submission

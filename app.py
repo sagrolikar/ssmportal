@@ -2143,6 +2143,32 @@ def remove_division():
         db.session.rollback()
         return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'})
 
+@app.route('/api/get-classes-for-reports')
+@login_required
+def get_classes_for_reports():
+    """Get all classes for reports dropdown"""
+    try:
+        classes = ClassMaster.query.order_by(ClassMaster.name).all()
+        class_list = [cls.name for cls in classes]
+        print(f"Returning classes for reports: {class_list}")
+        return jsonify(class_list)
+    except Exception as e:
+        print(f"Error getting classes for reports: {e}")
+        return jsonify([])
+
+@app.route('/api/get-divisions-for-reports')
+@login_required
+def get_divisions_for_reports():
+    """Get all divisions for reports dropdown"""
+    try:
+        divisions = DivisionMaster.query.order_by(DivisionMaster.name).all()
+        division_list = [div.name for div in divisions]
+        print(f"Returning divisions for reports: {division_list}")
+        return jsonify(division_list)
+    except Exception as e:
+        print(f"Error getting divisions for reports: {e}")
+        return jsonify([])
+
 # Create tables and default data
 with app.app_context():
     db.create_all()
