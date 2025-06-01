@@ -1376,6 +1376,17 @@ def get_class_report_data(params):
     for fee_type in regular_fee_types:
         print(f"  - {fee_type.name} (₹{fee_type.amount})")
     
+    # Debug: Check if HSC होकेशनल MT fee is included
+    hsc_mt_fee = None
+    for fee_type in regular_fee_types:
+        if 'MT' in fee_type.name:
+            hsc_mt_fee = fee_type
+            print(f"Found HSC MT fee: {fee_type.name} (ID: {fee_type.id})")
+            break
+    
+    if not hsc_mt_fee:
+        print("HSC MT fee not found in regular fee types!")
+    
     # Prepare data for response - include ALL students (even those who haven't paid)
     result = []
     for student in filtered_students:
