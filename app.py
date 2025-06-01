@@ -1203,6 +1203,22 @@ def export_report_excel():
             if key == 'एकूण भरलेली फी' and isinstance(value, (int, float)):
                 cell.value = value
                 cell.number_format = '₹#,##0.00'
+            elif 'दिनांक' in str(key) or 'तारीख' in str(key) or key in ['भरणा दिनांक', 'फी भरण्याची तारीख']:
+                # Handle date formatting
+                if isinstance(value, str) and value:
+                    try:
+                        # Try to parse the date string
+                        from datetime import datetime
+                        if '-' in value:
+                            parsed_date = datetime.strptime(value.split(' ')[0], '%Y-%m-%d')
+                        else:
+                            parsed_date = datetime.strptime(value, '%d/%m/%Y')
+                        cell.value = parsed_date
+                        cell.number_format = 'DD/MM/YYYY'
+                    except:
+                        cell.value = value
+                else:
+                    cell.value = value
             else:
                 cell.value = value
                 
