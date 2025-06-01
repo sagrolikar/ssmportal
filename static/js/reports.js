@@ -819,3 +819,54 @@ function loadPackageFeeReport() {
             }
         });
 }
+
+// Function to load classes and divisions dynamically from database
+function loadClassesAndDivisionsForReports() {
+    console.log("Loading classes and divisions for reports...");
+    
+    // Load classes
+    fetch('/api/get-classes-for-reports')
+        .then(response => response.json())
+        .then(classes => {
+            console.log("Loaded classes:", classes);
+            const standardFilter = document.getElementById('standardFilter');
+            if (standardFilter && classes) {
+                // Clear existing options except the first one
+                standardFilter.innerHTML = '<option value="">-- सर्व इयत्ता --</option>';
+                
+                // Add dynamic classes
+                classes.forEach(className => {
+                    const option = document.createElement('option');
+                    option.value = className;
+                    option.textContent = className;
+                    standardFilter.appendChild(option);
+                });
+            }
+        })
+        .catch(error => {
+            console.error('Error loading classes:', error);
+        });
+    
+    // Load divisions
+    fetch('/api/get-divisions-for-reports')
+        .then(response => response.json())
+        .then(divisions => {
+            console.log("Loaded divisions:", divisions);
+            const divisionFilter = document.getElementById('divisionFilter');
+            if (divisionFilter && divisions) {
+                // Clear existing options except the first one
+                divisionFilter.innerHTML = '<option value="">-- सर्व तुकडी --</option>';
+                
+                // Add dynamic divisions
+                divisions.forEach(divisionName => {
+                    const option = document.createElement('option');
+                    option.value = divisionName;
+                    option.textContent = divisionName;
+                    divisionFilter.appendChild(option);
+                });
+            }
+        })
+        .catch(error => {
+            console.error('Error loading divisions:', error);
+        });
+}
