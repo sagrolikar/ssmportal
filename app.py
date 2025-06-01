@@ -1473,6 +1473,17 @@ def download_package_fee_template():
     file_path = os.path.join('static', 'templates', 'package_fee_template.xlsx')
     return send_file(file_path, as_attachment=True, download_name='Package_Fee_Upload_Template.xlsx')
 
+@app.route('/download/new_regular_fee_template')
+def download_new_regular_fee_template():
+    """Download new format template for regular fee data upload"""
+    try:
+        from create_new_template import create_new_regular_fee_template
+        template_path = create_new_regular_fee_template()
+        return send_file(template_path, as_attachment=True, download_name="नवीन_नियमित_फी_टेम्पलेट.xlsx")
+    except Exception as e:
+        flash(f'टेम्पलेट डाउनलोड करताना त्रुटी: {str(e)}', 'danger')
+        return redirect(url_for('settings'))
+
 # File upload routes
 @app.route('/upload/regular_fee', methods=['POST'])
 @login_required
