@@ -1372,6 +1372,9 @@ def get_class_report_data(params):
     
     # Get all fee types for creating dynamic columns (only नियमित फी category)
     regular_fee_types = FeeType.query.filter_by(category="नियमित फी").order_by(FeeType.name).all()
+    print(f"Found {len(regular_fee_types)} regular fee types:")
+    for fee_type in regular_fee_types:
+        print(f"  - {fee_type.name} (₹{fee_type.amount})")
     
     # Prepare data for response - include ALL students (even those who haven't paid)
     result = []
