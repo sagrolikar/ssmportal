@@ -1942,6 +1942,27 @@ def create_default_data():
             
             print("Sample students created successfully")
         
+        # Check if classes already exist in master table
+        from models import ClassMaster, DivisionMaster
+        existing_classes = ClassMaster.query.count()
+        if existing_classes == 0:
+            # Create default classes
+            default_classes = ["8", "9", "10", "11", "12"]
+            for class_name in default_classes:
+                class_entry = ClassMaster(name=class_name)
+                db.session.add(class_entry)
+            print("Default classes created successfully")
+        
+        # Check if divisions already exist in master table
+        existing_divisions = DivisionMaster.query.count()
+        if existing_divisions == 0:
+            # Create default divisions
+            default_divisions = ["अ", "ब", "क", "ड"]
+            for division_name in default_divisions:
+                division_entry = DivisionMaster(name=division_name)
+                db.session.add(division_entry)
+            print("Default divisions created successfully")
+        
         db.session.commit()
         
     except Exception as e:
@@ -2039,6 +2060,7 @@ def remove_class():
 def add_division():
     """Add a new division option"""
     try:
+        from models import DivisionMaster
         data = request.get_json()
         division_name = data.get('division_name', '').strip()
         
@@ -2046,20 +2068,14 @@ def add_division():
             return jsonify({'success': False, 'message': 'तुकडीचे नाव आवश्यक आहे'})
         
         # Check if division already exists
-        existing = db.session.query(Student).filter_by(division=division_name).first()
+        existing = DivisionMaster.query.filter_by(name=division_name).first()
         if existing:
             return jsonify({'success': False, 'message': 'ही तुकडी आधीपासूनच अस्तित्वात आहे'})
         
-        # Create a dummy student entry to register the division
-        dummy_student = Student(
-            name=f"डमी_{division_name}",
-            roll_number="000",
-            standard="डमी",
-            division=division_name,
-            admission_number=f"DUMMY_{division_name}_{uuid.uuid4().hex[:8]}"
-        )
+        # Add new division to master table
+        new_division = DivisionMaster(name=division_name)
         
-        db.session.add(dummy_student)
+        db.session.add(new_division)
         db.session.commit()
         
         return jsonify({'success': True, 'message': 'तुकडी यशस्वीरित्या जोडली गेली'})
@@ -2071,13 +2087,19 @@ def add_division():
 @app.route('/remove_division', methods=['POST'])
 @login_required
 def remove_division():
-    """Remove a division and all its students"""
+    """Remove a division from master table and all its students"""
     try:
+        from models import DivisionMaster
         data = request.get_json()
         division_name = data.get('division_name', '').strip()
         
         if not division_name:
             return jsonify({'success': False, 'message': 'तुकडीचे नाव आवश्यक आहे'})
+        
+        # Delete from master table
+        division_to_delete = DivisionMaster.query.filter_by(name=division_name).first()
+        if division_to_delete:
+            db.session.delete(division_to_delete)
         
         # Delete all students in this division
         students = db.session.query(Student).filter_by(division=division_name).all()
