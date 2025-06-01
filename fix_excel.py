@@ -61,31 +61,32 @@ def generate_fee_category_excel(report_type, report_data, filename, sheet_name):
             'जलतरणी का अश्वारोहण': 13
         }
     
-    # Set up title
-    worksheet.merge_cells('A1:Q1')
+    # Set up title - merge across all columns dynamically
+    last_col_letter = get_column_letter(len(columns))
+    worksheet.merge_cells(f'A1:{last_col_letter}1')
     worksheet.cell(row=1, column=1).value = title_text
     
-    # Style the title
+    # Style the title with smaller font and grey background
     title_cell = worksheet.cell(row=1, column=1)
-    title_cell.font = Font(bold=True, size=14)
+    title_cell.font = Font(bold=True, size=11, name='Arial')  # Smaller font
     title_cell.alignment = Alignment(horizontal='center', vertical='center')
-    title_cell.fill = PatternFill(start_color="FFD966", end_color="FFD966", fill_type="solid")  # Light orange/gold color
+    title_cell.fill = PatternFill(start_color="D3D3D3", end_color="D3D3D3", fill_type="solid")  # Light grey for B&W printing
     
     # Add date
-    worksheet.merge_cells('A2:Q2')
+    worksheet.merge_cells(f'A2:{last_col_letter}2')
     date_cell = worksheet.cell(row=2, column=1)
     date_cell.value = f"दिनांक: {today_date}"
     date_cell.alignment = Alignment(horizontal='right')
-    date_cell.font = Font(bold=True)
+    date_cell.font = Font(bold=True, size=9, name='Arial')  # Smaller font
     
     # Add header row with column titles
     header_row = 3
     for col_idx, column_title in enumerate(columns, start=1):
         cell = worksheet.cell(row=header_row, column=col_idx)
         cell.value = column_title
-        cell.font = Font(bold=True)
-        cell.alignment = Alignment(horizontal='center', wrap_text=True)
-        cell.fill = PatternFill(start_color="B8CCE4", end_color="B8CCE4", fill_type="solid")  # Light blue
+        cell.font = Font(bold=True, size=8, name='Arial')  # Smaller font for headers
+        cell.alignment = Alignment(horizontal='center', wrap_text=True, vertical='center')
+        cell.fill = PatternFill(start_color="E5E5E5", end_color="E5E5E5", fill_type="solid")  # Light grey for B&W printing
         
         # Add thin borders to all cells
         thin_border = Border(
@@ -108,23 +109,33 @@ def generate_fee_category_excel(report_type, report_data, filename, sheet_name):
     # Fill data rows
     for idx, item in enumerate(report_data, start=1):
         # Set serial number
-        worksheet.cell(row=row_index, column=1).value = idx
+        cell = worksheet.cell(row=row_index, column=1)
+        cell.value = idx
+        cell.font = Font(size=8, name='Arial')  # Smaller font for data
         
         # Set receipt number
         if 'receipt_number' in item:
-            worksheet.cell(row=row_index, column=2).value = item['receipt_number']
+            cell = worksheet.cell(row=row_index, column=2)
+            cell.value = item['receipt_number']
+            cell.font = Font(size=8, name='Arial')
         
         # Set student name
         if 'student_name' in item:
-            worksheet.cell(row=row_index, column=3).value = item['student_name']
+            cell = worksheet.cell(row=row_index, column=3)
+            cell.value = item['student_name']
+            cell.font = Font(size=8, name='Arial')
         
         # Set class/standard
         if 'standard' in item:
-            worksheet.cell(row=row_index, column=4).value = item['standard']
+            cell = worksheet.cell(row=row_index, column=4)
+            cell.value = item['standard']
+            cell.font = Font(size=8, name='Arial')
             
         # Set division
         if 'division' in item:
-            worksheet.cell(row=row_index, column=5).value = item['division']
+            cell = worksheet.cell(row=row_index, column=5)
+            cell.value = item['division']
+            cell.font = Font(size=8, name='Arial')
         
         # Set date
         if 'date' in item:
@@ -137,6 +148,7 @@ def generate_fee_category_excel(report_type, report_data, filename, sheet_name):
             # Add an apostrophe prefix to force text format in Excel
             date_cell.value = "'" + str(date_str)
             date_cell.data_type = 's'  # Force as string/text
+            date_cell.font = Font(size=8, name='Arial')
         
         # Initialize row total
         row_total = 0
@@ -162,7 +174,9 @@ def generate_fee_category_excel(report_type, report_data, filename, sheet_name):
                             except (ValueError, TypeError):
                                 current_value = 0.0
                                 
-                        worksheet.cell(row=row_index, column=col_idx).value = float(current_value) + float(fee_amount)
+                        cell = worksheet.cell(row=row_index, column=col_idx)
+                        cell.value = float(current_value) + float(fee_amount)
+                        cell.font = Font(size=8, name='Arial')
                         row_total += fee_amount
                         
                         # Update column totals
@@ -171,7 +185,9 @@ def generate_fee_category_excel(report_type, report_data, filename, sheet_name):
         
         # Set row total
         last_col = len(columns)
-        worksheet.cell(row=row_index, column=last_col).value = row_total
+        total_cell = worksheet.cell(row=row_index, column=last_col)
+        total_cell.value = row_total
+        total_cell.font = Font(size=8, name='Arial', bold=True)
         total_amount += row_total
         
         row_index += 1
@@ -194,7 +210,8 @@ def generate_fee_category_excel(report_type, report_data, filename, sheet_name):
     # Style the summary row
     for col_idx in range(1, len(columns) + 1):
         cell = worksheet.cell(row=summary_row, column=col_idx)
-        cell.fill = PatternFill(start_color="F2DCDB", end_color="F2DCDB", fill_type="solid")  # Light red
+        cell.fill = PatternFill(start_color="D3D3D3", end_color="D3D3D3", fill_type="solid")  # Light grey for B&W printing
+        cell.font = Font(bold=True, size=9, name='Arial')  # Bold and slightly larger for totals
         cell.border = Border(
             left=Side(style='thin'), 
             right=Side(style='thin'), 
@@ -202,19 +219,21 @@ def generate_fee_category_excel(report_type, report_data, filename, sheet_name):
             bottom=Side(style='thin')
         )
     
-    # Set column widths
+    # Set optimized column widths for A4 fit
     for col_idx in range(1, len(columns) + 1):
         column_letter = get_column_letter(col_idx)
-        if col_idx in [1, 2]:  # Sr No, Receipt No
+        if col_idx == 1:  # Sr No
+            worksheet.column_dimensions[column_letter].width = 4
+        elif col_idx == 2:  # Receipt No
             worksheet.column_dimensions[column_letter].width = 8
         elif col_idx == 3:  # Student Name
-            worksheet.column_dimensions[column_letter].width = 25
+            worksheet.column_dimensions[column_letter].width = 20
         elif col_idx in [4, 5]:  # Class, Division
-            worksheet.column_dimensions[column_letter].width = 8
+            worksheet.column_dimensions[column_letter].width = 6
         elif col_idx == 6:  # Date
-            worksheet.column_dimensions[column_letter].width = 12
-        else:  # Fee columns
-            worksheet.column_dimensions[column_letter].width = 15
+            worksheet.column_dimensions[column_letter].width = 8
+        else:  # Fee columns - smaller width to fit more columns
+            worksheet.column_dimensions[column_letter].width = 8
     
     # Set up for printing
     worksheet.page_setup.orientation = worksheet.ORIENTATION_LANDSCAPE
