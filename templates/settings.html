@@ -114,6 +114,11 @@
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="class-division-tab" data-bs-toggle="tab" data-bs-target="#class-division" type="button" role="tab" aria-controls="class-division" aria-selected="false">
+                            वर्ग व तुकडी व्यवस्थापन
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
                         <button class="nav-link" id="file-upload-tab" data-bs-toggle="tab" data-bs-target="#file-upload" type="button" role="tab" aria-controls="file-upload" aria-selected="false">
                             फाईल अपलोड
                         </button>
@@ -484,6 +489,75 @@
                                 </div>
                             </div>
 
+                        </div>
+                    </div>
+                    
+                    <!-- Class Division Management Tab -->
+                    <div class="tab-pane fade" id="class-division" role="tabpanel" aria-labelledby="class-division-tab">
+                        <div class="row">
+                            <!-- Class Management -->
+                            <div class="col-md-6">
+                                <div class="card mb-4">
+                                    <div class="card-header bg-info text-white">
+                                        <h5 class="mb-0">वर्ग व्यवस्थापन</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <!-- Add new class -->
+                                        <div class="mb-3">
+                                            <label for="newClass" class="form-label">नवीन वर्ग जोडा</label>
+                                            <div class="input-group">
+                                                <input type="text" class="form-control" id="newClass" placeholder="उदा: १०वी, ११वी, १२वी">
+                                                <button class="btn btn-success" type="button" onclick="addClass()">
+                                                    <i class="fas fa-plus"></i> जोडा
+                                                </button>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- Existing classes -->
+                                        <div class="mb-3">
+                                            <label class="form-label">उपलब्ध वर्ग</label>
+                                            <div id="classList" class="border rounded p-2" style="max-height: 200px; overflow-y: auto;">
+                                                <div class="text-center text-muted p-3">
+                                                    <i class="fas fa-graduation-cap fa-2x mb-2"></i>
+                                                    <p>वर्ग load होत आहेत...</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Division Management -->
+                            <div class="col-md-6">
+                                <div class="card mb-4">
+                                    <div class="card-header bg-warning text-dark">
+                                        <h5 class="mb-0">तुकडी व्यवस्थापन</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <!-- Add new division -->
+                                        <div class="mb-3">
+                                            <label for="newDivision" class="form-label">नवीन तुकडी जोडा</label>
+                                            <div class="input-group">
+                                                <input type="text" class="form-control" id="newDivision" placeholder="उदा: अ, आ, इ, ई">
+                                                <button class="btn btn-success" type="button" onclick="addDivision()">
+                                                    <i class="fas fa-plus"></i> जोडा
+                                                </button>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- Existing divisions -->
+                                        <div class="mb-3">
+                                            <label class="form-label">उपलब्ध तुकड्या</label>
+                                            <div id="divisionList" class="border rounded p-2" style="max-height: 200px; overflow-y: auto;">
+                                                <div class="text-center text-muted p-3">
+                                                    <i class="fas fa-list fa-2x mb-2"></i>
+                                                    <p>तुकड्या load होत आहेत...</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
