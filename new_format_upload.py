@@ -31,7 +31,7 @@ def upload_new_format_students(file_path):
                 column_mapping['class'] = col
             elif 'division' in col_lower or 'तुकडी' in col_lower or 'div' in col_lower:
                 column_mapping['division'] = col
-            elif 'name' in col_lower or 'नाव' in col_lower or 'student' in col_lower:
+            elif 'student name' in col_lower or 'name' in col_lower or 'नाव' in col_lower:
                 column_mapping['name'] = col
         
         print(f"Column mapping: {column_mapping}")
