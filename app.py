@@ -1948,6 +1948,152 @@ def create_default_data():
         db.session.rollback()
         print(f"Error creating default data: {str(e)}")
 
+@app.route('/get_classes')
+def get_classes():
+    """Get unique classes from students"""
+    try:
+        classes = db.session.query(Student.standard).distinct().all()
+        class_list = [cls[0] for cls in classes if cls[0]]
+        return jsonify({'success': True, 'classes': sorted(class_list)})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)})
+
+@app.route('/get_divisions')
+def get_divisions():
+    """Get unique divisions from students"""
+    try:
+        divisions = db.session.query(Student.division).distinct().all()
+        division_list = [div[0] for div in divisions if div[0]]
+        return jsonify({'success': True, 'divisions': sorted(division_list)})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)})
+
+@app.route('/add_class', methods=['POST'])
+@login_required
+def add_class():
+    """Add a new class option"""
+    try:
+        data = request.get_json()
+        class_name = data.get('class_name', '').strip()
+        
+        if not class_name:
+            return jsonify({'success': False, 'message': 'वर्गाचे नाव आवश्यक आहे'})
+        
+        # Check if class already exists
+        existing = db.session.query(Student).filter_by(standard=class_name).first()
+        if existing:
+            return jsonify({'success': False, 'message': 'हा वर्ग आधीपासूनच अस्तित्वात आहे'})
+        
+        # Create a dummy student entry to register the class
+        dummy_student = Student(
+            name=f"डमी_{class_name}",
+            roll_number="000",
+            standard=class_name,
+            division="अ",
+            admission_number=f"DUMMY_{class_name}_{uuid.uuid4().hex[:8]}"
+        )
+        
+        db.session.add(dummy_student)
+        db.session.commit()
+        
+        return jsonify({'success': True, 'message': 'वर्ग यशस्वीरित्या जोडला गेला'})
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'})
+
+@app.route('/remove_class', methods=['POST'])
+@login_required
+def remove_class():
+    """Remove a class and all its students"""
+    try:
+        data = request.get_json()
+        class_name = data.get('class_name', '').strip()
+        
+        if not class_name:
+            return jsonify({'success': False, 'message': 'वर्गाचे नाव आवश्यक आहे'})
+        
+        # Delete all students in this class
+        students = db.session.query(Student).filter_by(standard=class_name).all()
+        for student in students:
+            # Delete related fee payments and receipts
+            db.session.query(FeePayment).filter_by(student_id=student.id).delete()
+            receipts = db.session.query(Receipt).filter_by(student_id=student.id).all()
+            for receipt in receipts:
+                db.session.delete(receipt)
+            db.session.delete(student)
+        
+        db.session.commit()
+        
+        return jsonify({'success': True, 'message': 'वर्ग आणि त्यातील सर्व विद्यार्थी काढले गेले'})
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'})
+
+@app.route('/add_division', methods=['POST'])
+@login_required
+def add_division():
+    """Add a new division option"""
+    try:
+        data = request.get_json()
+        division_name = data.get('division_name', '').strip()
+        
+        if not division_name:
+            return jsonify({'success': False, 'message': 'तुकडीचे नाव आवश्यक आहे'})
+        
+        # Check if division already exists
+        existing = db.session.query(Student).filter_by(division=division_name).first()
+        if existing:
+            return jsonify({'success': False, 'message': 'ही तुकडी आधीपासूनच अस्तित्वात आहे'})
+        
+        # Create a dummy student entry to register the division
+        dummy_student = Student(
+            name=f"डमी_{division_name}",
+            roll_number="000",
+            standard="डमी",
+            division=division_name,
+            admission_number=f"DUMMY_{division_name}_{uuid.uuid4().hex[:8]}"
+        )
+        
+        db.session.add(dummy_student)
+        db.session.commit()
+        
+        return jsonify({'success': True, 'message': 'तुकडी यशस्वीरित्या जोडली गेली'})
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'})
+
+@app.route('/remove_division', methods=['POST'])
+@login_required
+def remove_division():
+    """Remove a division and all its students"""
+    try:
+        data = request.get_json()
+        division_name = data.get('division_name', '').strip()
+        
+        if not division_name:
+            return jsonify({'success': False, 'message': 'तुकडीचे नाव आवश्यक आहे'})
+        
+        # Delete all students in this division
+        students = db.session.query(Student).filter_by(division=division_name).all()
+        for student in students:
+            # Delete related fee payments and receipts
+            db.session.query(FeePayment).filter_by(student_id=student.id).delete()
+            receipts = db.session.query(Receipt).filter_by(student_id=student.id).all()
+            for receipt in receipts:
+                db.session.delete(receipt)
+            db.session.delete(student)
+        
+        db.session.commit()
+        
+        return jsonify({'success': True, 'message': 'तुकडी आणि त्यातील सर्व विद्यार्थी काढले गेले'})
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'})
+
 # Create tables and default data
 with app.app_context():
     db.create_all()
