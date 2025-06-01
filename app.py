@@ -1345,6 +1345,9 @@ def get_class_report_data(params):
     # Get all students first
     all_students = Student.query.order_by(Student.name).all()
     
+    # If specific standard/division filter is applied, make sure to include all students from that class/division
+    # even if they haven't paid fees yet (to show complete class roster)
+    
     # Filter students based on class and division
     filtered_students = []
     for student in all_students:
@@ -1370,7 +1373,7 @@ def get_class_report_data(params):
     # Get all fee types for creating dynamic columns (only नियमित फी category)
     regular_fee_types = FeeType.query.filter_by(category="नियमित फी").order_by(FeeType.name).all()
     
-    # Prepare data for response - only students who have paid fees
+    # Prepare data for response - include ALL students (even those who haven't paid)
     result = []
     for student in filtered_students:
         # Calculate total fees paid for this student
@@ -1378,38 +1381,36 @@ def get_class_report_data(params):
         
         print(f"Student: {student.name}, Total paid: {total_paid}")
         
-        # Only include students who have actually paid fees (total_paid > 0)
-        if total_paid > 0:
-            # Get latest receipt for this student
-            latest_receipt = Receipt.query.filter_by(student_id=student.id).order_by(Receipt.payment_date.desc()).first()
-            latest_date = latest_receipt.payment_date.strftime('%d-%m-%Y') if latest_receipt else 'कोणतीही पावती नाही'
+        # Get latest receipt for this student
+        latest_receipt = Receipt.query.filter_by(student_id=student.id).order_by(Receipt.payment_date.desc()).first()
+        latest_date = latest_receipt.payment_date.strftime('%d-%m-%Y') if latest_receipt else 'फी भरलेली नाही'
+        
+        # Create basic student info
+        student_data = {
+            'प्रवेश क्र.': student.admission_number,
+            'विद्यार्थाचे नाव': student.name,
+            'वर्ग': student.standard,
+            'तुकडी': student.division,
+            'शेवटची पावती': latest_date
+        }
+        
+        # Add dynamic columns for each fee type
+        student_total = 0
+        for fee_type in regular_fee_types:
+            # Get total amount paid for this specific fee type by this student
+            fee_amount = db.session.query(db.func.sum(FeePayment.amount)).filter_by(
+                student_id=student.id,
+                fee_type_id=fee_type.id
+            ).scalar() or 0
             
-            # Create basic student info
-            student_data = {
-                'प्रवेश क्र.': student.admission_number,
-                'विद्यार्थाचे नाव': student.name,
-                'वर्ग': student.standard,
-                'तुकडी': student.division,
-                'शेवटची पावती': latest_date
-            }
-            
-            # Add dynamic columns for each fee type
-            student_total = 0
-            for fee_type in regular_fee_types:
-                # Get total amount paid for this specific fee type by this student
-                fee_amount = db.session.query(db.func.sum(FeePayment.amount)).filter_by(
-                    student_id=student.id,
-                    fee_type_id=fee_type.id
-                ).scalar() or 0
-                
-                student_data[fee_type.name] = f"₹{fee_amount:,.2f}" if fee_amount > 0 else "₹0"
-                student_total += fee_amount
-            
-            # Add total column
-            student_data['एकूण भरलेली फी'] = f"₹{student_total:,.2f}"
-            
-            result.append(student_data)
-            print(f"Added student: {student.name} with total amount: ₹{student_total}")
+            student_data[fee_type.name] = f"₹{fee_amount:,.2f}" if fee_amount > 0 else "₹0"
+            student_total += fee_amount
+        
+        # Add total column
+        student_data['एकूण भरलेली फी'] = f"₹{student_total:,.2f}"
+        
+        result.append(student_data)
+        print(f"Added student: {student.name} with total amount: ₹{student_total}")
     
     print(f"Returning {len(result)} students in final result")
     return result
