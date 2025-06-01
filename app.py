@@ -1206,6 +1206,9 @@ def export_report_excel():
         
         # Build report data with individual fee columns
         report_data = []
+        print(f"Building Excel data for {len(students)} students")
+        print(f"Fee types available: {[ft.name for ft in regular_fee_types]}")
+        
         for student in students:
             total_paid = db.session.query(db.func.sum(Receipt.total_amount)).filter_by(student_id=student.id).scalar() or 0
             
@@ -1232,10 +1235,17 @@ def export_report_excel():
                     
                     student_data[fee_type.name] = fee_amount  # Store as number for Excel formatting
                     student_total += fee_amount
+                    
+                    if fee_amount > 0:
+                        print(f"Student {student.name}: {fee_type.name} = ₹{fee_amount}")
                 
                 # Add total column
                 student_data['एकूण भरलेली फी'] = student_total
                 report_data.append(student_data)
+                
+        print(f"Generated Excel data for {len(report_data)} students with fee breakdowns")
+        if report_data:
+            print(f"Sample data keys: {list(report_data[0].keys())}")
         
         filename = f'class_{standard}_{division}_report.xlsx'
         sheet_name = 'वर्ग निहाय अहवाल'
