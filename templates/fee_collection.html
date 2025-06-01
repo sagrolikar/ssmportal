@@ -345,28 +345,14 @@
                             <label for="standard" class="form-label">इयत्ता</label>
                             <select class="form-select" id="standard" name="standard" required>
                                 <option value="">-- निवडा --</option>
-                                <option value="5">5</option>
-                                <option value="6">6</option>
-                                <option value="7">7</option>
-                                <option value="8">8</option>
-                                <option value="9">9</option>
-                                <option value="10">10</option>
-                                <option value="11 Science">11 Science</option>
-                                <option value="11 Commerce">11 Commerce</option>
-                                <option value="11 Arts">11 Arts</option>
-                                <option value="12 Science">12 Science</option>
-                                <option value="12 Commerce">12 Commerce</option>
-                                <option value="12 Arts">12 Arts</option>
+                                <!-- Dynamic options will be loaded here -->
                             </select>
                         </div>
                         <div class="col">
                             <label for="division" class="form-label">तुकडी</label>
                             <select class="form-select" id="division" name="division" required>
                                 <option value="">-- निवडा --</option>
-                                <option value="A">A</option>
-                                <option value="B">B</option>
-                                <option value="C">C</option>
-                                <option value="D">D</option>
+                                <!-- Dynamic options will be loaded here -->
                             </select>
                         </div>
                     </div>
@@ -382,4 +368,57 @@
         </div>
     </div>
 </div>
+
+<script>
+// Load dynamic class and division options for add student form
+function loadClassAndDivisionOptions() {
+    // Load classes
+    fetch('/get_classes')
+    .then(response => response.json())
+    .then(data => {
+        const standardSelect = document.getElementById('standard');
+        if (standardSelect && data.classes) {
+            standardSelect.innerHTML = '<option value="">-- निवडा --</option>';
+            data.classes.forEach(className => {
+                const option = document.createElement('option');
+                option.value = className;
+                option.textContent = className;
+                standardSelect.appendChild(option);
+            });
+        }
+    })
+    .catch(error => {
+        console.error('Error loading classes:', error);
+    });
+
+    // Load divisions
+    fetch('/get_divisions')
+    .then(response => response.json())
+    .then(data => {
+        const divisionSelect = document.getElementById('division');
+        if (divisionSelect && data.divisions) {
+            divisionSelect.innerHTML = '<option value="">-- निवडा --</option>';
+            data.divisions.forEach(divisionName => {
+                const option = document.createElement('option');
+                option.value = divisionName;
+                option.textContent = divisionName;
+                divisionSelect.appendChild(option);
+            });
+        }
+    })
+    .catch(error => {
+        console.error('Error loading divisions:', error);
+    });
+}
+
+// Load options when add student modal is shown
+document.addEventListener('DOMContentLoaded', function() {
+    const addStudentModal = document.getElementById('addStudentModal');
+    if (addStudentModal) {
+        addStudentModal.addEventListener('shown.bs.modal', function() {
+            loadClassAndDivisionOptions();
+        });
+    }
+});
+</script>
 {% endblock %}
