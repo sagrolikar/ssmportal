@@ -106,3 +106,25 @@ class Receipt(db.Model):
     
     def __repr__(self):
         return f"<Receipt #{self.receipt_number} for {self.student.name}>"
+
+
+class ClassMaster(db.Model):
+    """Model for managing class options"""
+    __tablename__ = 'class_master'
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(50), unique=True, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.now)
+    
+    def __repr__(self):
+        return f'<ClassMaster {self.name}>'
+
+
+class DivisionMaster(db.Model):
+    """Model for managing division options"""
+    __tablename__ = 'division_master'
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(50), unique=True, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.now)
+    
+    def __repr__(self):
+        return f'<DivisionMaster {self.name}>'

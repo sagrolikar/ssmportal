@@ -1950,20 +1950,22 @@ def create_default_data():
 
 @app.route('/get_classes')
 def get_classes():
-    """Get unique classes from students"""
+    """Get all classes from class master table"""
     try:
-        classes = db.session.query(Student.standard).distinct().all()
-        class_list = [cls[0] for cls in classes if cls[0]]
+        from models import ClassMaster
+        classes = ClassMaster.query.all()
+        class_list = [cls.name for cls in classes]
         return jsonify({'success': True, 'classes': sorted(class_list)})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
 
 @app.route('/get_divisions')
 def get_divisions():
-    """Get unique divisions from students"""
+    """Get all divisions from division master table"""
     try:
-        divisions = db.session.query(Student.division).distinct().all()
-        division_list = [div[0] for div in divisions if div[0]]
+        from models import DivisionMaster
+        divisions = DivisionMaster.query.all()
+        division_list = [div.name for div in divisions]
         return jsonify({'success': True, 'divisions': sorted(division_list)})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
@@ -1973,6 +1975,7 @@ def get_divisions():
 def add_class():
     """Add a new class option"""
     try:
+        from models import ClassMaster
         data = request.get_json()
         class_name = data.get('class_name', '').strip()
         
@@ -1980,20 +1983,14 @@ def add_class():
             return jsonify({'success': False, 'message': 'वर्गाचे नाव आवश्यक आहे'})
         
         # Check if class already exists
-        existing = db.session.query(Student).filter_by(standard=class_name).first()
+        existing = ClassMaster.query.filter_by(name=class_name).first()
         if existing:
             return jsonify({'success': False, 'message': 'हा वर्ग आधीपासूनच अस्तित्वात आहे'})
         
-        # Create a dummy student entry to register the class
-        dummy_student = Student(
-            name=f"डमी_{class_name}",
-            roll_number="000",
-            standard=class_name,
-            division="अ",
-            admission_number=f"DUMMY_{class_name}_{uuid.uuid4().hex[:8]}"
-        )
+        # Add new class to master table
+        new_class = ClassMaster(name=class_name)
         
-        db.session.add(dummy_student)
+        db.session.add(new_class)
         db.session.commit()
         
         return jsonify({'success': True, 'message': 'वर्ग यशस्वीरित्या जोडला गेला'})
@@ -2005,13 +2002,19 @@ def add_class():
 @app.route('/remove_class', methods=['POST'])
 @login_required
 def remove_class():
-    """Remove a class and all its students"""
+    """Remove a class from master table and all its students"""
     try:
+        from models import ClassMaster
         data = request.get_json()
         class_name = data.get('class_name', '').strip()
         
         if not class_name:
             return jsonify({'success': False, 'message': 'वर्गाचे नाव आवश्यक आहे'})
+        
+        # Delete from master table
+        class_to_delete = ClassMaster.query.filter_by(name=class_name).first()
+        if class_to_delete:
+            db.session.delete(class_to_delete)
         
         # Delete all students in this class
         students = db.session.query(Student).filter_by(standard=class_name).all()
