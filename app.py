@@ -1234,7 +1234,7 @@ def export_report_excel():
             cell = worksheet.cell(row=row_idx, column=col_idx)
             
             # Format based on field type
-            if key == 'एकूण भरलेली फी' and isinstance(value, (int, float)):
+            if (key == 'एकूण भरलेली फी' or 'फी' in key) and isinstance(value, (int, float)):
                 cell.value = value
                 cell.number_format = '₹#,##0.00'
             elif 'दिनांक' in str(key) or 'तारीख' in str(key) or key in ['भरणा दिनांक', 'फी भरण्याची तारीख']:
