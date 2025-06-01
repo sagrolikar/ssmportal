@@ -1461,18 +1461,6 @@ def update_school_info():
     return redirect(url_for('settings'))
 
 # Template file download routes
-@app.route('/download/regular_fee_template')
-def download_regular_fee_template():
-    """Download template for regular fee data upload"""
-    file_path = os.path.join('static', 'templates', 'regular_fee_template.xlsx')
-    return send_file(file_path, as_attachment=True, download_name='Regular_Fee_Upload_Template.xlsx')
-
-@app.route('/download/package_fee_template')
-def download_package_fee_template():
-    """Download template for package fee data upload"""
-    file_path = os.path.join('static', 'templates', 'package_fee_template.xlsx')
-    return send_file(file_path, as_attachment=True, download_name='Package_Fee_Upload_Template.xlsx')
-
 @app.route('/download/new_regular_fee_template')
 def download_new_regular_fee_template():
     """Download new format template for regular fee data upload"""
@@ -1482,6 +1470,17 @@ def download_new_regular_fee_template():
         return send_file(template_path, as_attachment=True, download_name="नवीन_नियमित_फी_टेम्पलेट.xlsx")
     except Exception as e:
         flash(f'टेम्पलेट डाउनलोड करताना त्रुटी: {str(e)}', 'danger')
+        return redirect(url_for('settings'))
+
+@app.route('/download/package_fee_template')
+def download_package_fee_template():
+    """Download template for package fee data upload"""
+    try:
+        from generate_templates import generate_package_fee_template
+        template_path = generate_package_fee_template()
+        return send_file(template_path, as_attachment=True, download_name="पॅकेज_फी_टेम्पलेट.xlsx")
+    except Exception as e:
+        flash(f'पॅकेज फी टेम्पलेट डाउनलोड करताना त्रुटी: {str(e)}', 'danger')
         return redirect(url_for('settings'))
 
 # File upload routes
