@@ -2148,6 +2148,7 @@ def remove_division():
 def get_classes_for_reports():
     """Get all classes for reports dropdown"""
     try:
+        from models import ClassMaster
         classes = ClassMaster.query.order_by(ClassMaster.name).all()
         class_list = [cls.name for cls in classes]
         print(f"Returning classes for reports: {class_list}")
@@ -2161,6 +2162,7 @@ def get_classes_for_reports():
 def get_divisions_for_reports():
     """Get all divisions for reports dropdown"""
     try:
+        from models import DivisionMaster
         divisions = DivisionMaster.query.order_by(DivisionMaster.name).all()
         division_list = [div.name for div in divisions]
         print(f"Returning divisions for reports: {division_list}")
