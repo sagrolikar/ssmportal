@@ -489,24 +489,24 @@
                             </div>
                             <div class="col-md-6">
                                 <div class="card mb-4">
-                                    <div class="card-header bg-primary text-white">
-                                        <h5 class="mb-0">पॅकेज फी फाईल अपलोड</h5>
+                                    <div class="card-header bg-info text-white">
+                                        <h5 class="mb-0">पॅकेज फी माहिती</h5>
                                     </div>
                                     <div class="card-body">
-                                        <form id="packageFeeUploadForm" enctype="multipart/form-data">
-                                            <div class="mb-3">
-                                                <label for="packageFeeFile" class="form-label">एक्सेल फाईल निवडा (पॅकेज फी)</label>
-                                                <input type="file" class="form-control" id="packageFeeFile" name="file" accept=".xlsx, .xls" required>
-                                            </div>
-                                            <div class="mb-3">
-                                                <p>फाईल स्वरूप: <a href="/download/package_fee_template" class="btn btn-sm btn-outline-primary">टेम्पलेट डाउनलोड करा (पॅकेज फी)</a></p>
-                                            </div>
-                                            <div class="d-grid">
-                                                <button type="submit" class="btn btn-primary">
-                                                    <i class="fas fa-upload"></i> फाईल अपलोड करा
-                                                </button>
-                                            </div>
-                                        </form>
+                                        <div class="alert alert-info mb-3">
+                                            <i class="fas fa-info-circle me-2"></i>
+                                            <strong>सूचना:</strong> पॅकेज फी साठी वेगळी फाईल अपलोड करण्याची गरज नाही.
+                                        </div>
+                                        <div class="text-center mb-3">
+                                            <i class="fas fa-users fa-3x text-primary mb-2"></i>
+                                            <p class="mb-2">नियमित फी मध्ये upload केलेले students automatically पॅकेज फी साठी उपलब्ध आहेत.</p>
+                                        </div>
+                                        <div class="d-grid">
+                                            <a href="{{ url_for('fee_collection') }}" class="btn btn-success">
+                                                <i class="fas fa-money-bill-wave me-2"></i>
+                                                पॅकेज फी Collection करा
+                                            </a>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
