@@ -18,11 +18,13 @@ SCHOOL_SETTINGS_FILE = os.path.join(BASE_DIR, 'instance', 'school_settings.json'
 
 # Default school settings
 DEFAULT_SCHOOL_SETTINGS = {
-    "name": "संस्कृती संवर्धन मंडळ श्री छत्रपती शिवाजी हायस्कूल जुनियर कॉलेज",
+    "name": "संस्कृति संवर्धन मंडळ शारदानगर सगरोळी ता. बिलोली जिल्हा नांदेड पिन -431731",
     "logo": None,
-    "address": "",
-    "contact": "",
-    "established": ""
+    "address": "शारदानगर सगरोळी ता. बिलोली जिल्हा नांदेड पिन -431731",
+    "contact": "9923677624",
+    "established": "",
+    "website": "www.ssmandal.net",
+    "email": "hmsagoli@gmail.com"
 }
 
 # Load or create school settings
@@ -60,6 +62,8 @@ class Config:
     SCHOOL_ADDRESS = SCHOOL_SETTINGS.get("address", "")
     SCHOOL_CONTACT = SCHOOL_SETTINGS.get("contact", "")
     SCHOOL_ESTABLISHED = SCHOOL_SETTINGS.get("established", "")
+    SCHOOL_WEBSITE = SCHOOL_SETTINGS.get("website", DEFAULT_SCHOOL_SETTINGS["website"])
+    SCHOOL_EMAIL = SCHOOL_SETTINGS.get("email", DEFAULT_SCHOOL_SETTINGS["email"])
     
     # Upload settings
     UPLOAD_FOLDER = UPLOADS_DIR

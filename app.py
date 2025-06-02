@@ -872,7 +872,10 @@ def view_receipt(receipt_id):
             receipt=receipt,
             student=student,
             fee_details=fee_details,
-            school_name=app.config['SCHOOL_NAME']
+            school_name=app.config['SCHOOL_NAME'],
+            school_website=app.config['SCHOOL_WEBSITE'],
+            school_email=app.config['SCHOOL_EMAIL'],
+            school_contact=app.config['SCHOOL_CONTACT']
         )
     
     return render_template(
@@ -880,7 +883,10 @@ def view_receipt(receipt_id):
         receipt=receipt,
         student=student,
         fee_details=fee_details,
-        school_name=app.config['SCHOOL_NAME']
+        school_name=app.config['SCHOOL_NAME'],
+        school_website=app.config['SCHOOL_WEBSITE'],
+        school_email=app.config['SCHOOL_EMAIL'],
+        school_contact=app.config['SCHOOL_CONTACT']
     )
 
 @app.route('/reports')

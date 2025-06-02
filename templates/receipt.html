@@ -179,8 +179,8 @@
             <!-- पहिली पावती -->
             <div class="receipt-container">
                 <div class="receipt-header">
-                    <div class="school-name">संस्कृति संवर्धन मंडळ शारदानगर सगरोळी ता. बिलोली जिल्हा नांदेड पिन -431731</div>
-                    <div style="font-size: 10px; margin: 2px 0;">www.ssmandal.net | email: hmsagoli@gmail.com | mob: 9923677624</div>
+                    <div class="school-name">{{ school_name }}</div>
+                    <div style="font-size: 10px; margin: 2px 0;">{{ school_website }} | email: {{ school_email }} | mob: {{ school_contact }}</div>
                     <div class="receipt-title">{{ receipt.fee_category }} पावती</div>
                     <div>पावती क्र.: {{ receipt.receipt_number or receipt.id }}  |  दिनांक: {{ receipt.payment_date.strftime('%d-%m-%Y') }}</div>
                 </div>
