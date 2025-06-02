@@ -24,7 +24,7 @@ DEFAULT_SCHOOL_SETTINGS = {
     "contact": "9923677624",
     "established": "",
     "website": "www.ssmandal.net",
-    "email": "hmsagoli@gmail.com"
+    "email": "hmsagoli@gmail.com,admin@ssmandal.net"
 }
 
 # Load or create school settings
