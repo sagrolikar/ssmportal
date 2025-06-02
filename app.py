@@ -225,11 +225,13 @@ def settings():
     
     return render_template('settings.html', 
                         fee_types=fee_types,
-                        school_name=school_info['name'],
-                        school_logo=school_info['logo'],
-                        school_address=school_info['address'],
-                        school_contact=school_info['contact'],
-                        school_established=school_info['established'])
+                        school_name=school_info.get('name', ''),
+                        school_logo=school_info.get('logo', ''),
+                        school_address=school_info.get('address', ''),
+                        school_contact=school_info.get('contact', ''),
+                        school_established=school_info.get('established', ''),
+                        school_website=school_info.get('website', ''),
+                        school_email=school_info.get('email', ''))
 
 @app.route('/admin/login', methods=['GET', 'POST'])
 def admin_login():
