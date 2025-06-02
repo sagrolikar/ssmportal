@@ -18,7 +18,7 @@ SCHOOL_SETTINGS_FILE = os.path.join(BASE_DIR, 'instance', 'school_settings.json'
 
 # Default school settings
 DEFAULT_SCHOOL_SETTINGS = {
-    "name": "संस्कृती संवर्धन मंडळ",
+    "name": "संस्कृती संवर्धन मंडळ श्री छत्रपती शिवाजी हायस्कूल जुनियर कॉलेज",
     "logo": None,
     "address": "शारदानगर सगरोळी ता. बिलोली जिल्हा नांदेड पिन -431731",
     "contact": "9923677624",
