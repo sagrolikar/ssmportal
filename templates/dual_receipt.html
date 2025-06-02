@@ -150,6 +150,7 @@
         <div class="receipt-container">
             <div class="receipt-header">
                 <div class="school-name">{{ school_name }}</div>
+                <div style="font-size: 10px; margin: 2px 0;">{{ school_website }} email-{{ school_email }} mob.{{ school_contact }}</div>
                 <div class="receipt-title">{{ receipt.fee_category }} पावती (Office Copy)</div>
                 <div>पावती क्र.: {{ receipt.receipt_number or receipt.id }} | दिनांक: {{ receipt.payment_date.strftime('%d-%m-%Y') }}</div>
             </div>
@@ -223,6 +224,7 @@
         <div class="receipt-container">
             <div class="receipt-header">
                 <div class="school-name">{{ school_name }}</div>
+                <div style="font-size: 10px; margin: 2px 0;">{{ school_website }} email-{{ school_email }} mob.{{ school_contact }}</div>
                 <div class="receipt-title">{{ receipt.fee_category }} पावती (Student Copy)</div>
                 <div>पावती क्र.: {{ receipt.receipt_number or receipt.id }} | दिनांक: {{ receipt.payment_date.strftime('%d-%m-%Y') }}</div>
             </div>
