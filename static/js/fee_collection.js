@@ -505,7 +505,7 @@ function showReceiptOptions(receiptId) {
                                 </div>
                                 <div class="card-body text-center">
                                     <p class="card-text mb-4">मूळ आणि नक्कल यांसह A4 पेजवर दोन पावत्या प्रिंट करा</p>
-                                    <a href="/receipt/${receiptId}?format=dual" target="_blank" class="btn btn-success btn-lg">
+                                    <a href="/receipt/${receiptId}" target="_blank" class="btn btn-success btn-lg">
                                         <i class="fas fa-print me-2"></i> पावती प्रिंट करा
                                     </a>
                                 </div>
