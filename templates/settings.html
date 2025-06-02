@@ -606,6 +606,17 @@
                                         <input type="text" class="form-control" id="schoolEstablished" name="schoolEstablished" value="{{ school_established or '' }}">
                                     </div>
                                     
+                                    <div class="mb-3">
+                                        <label for="schoolWebsite" class="form-label">वेबसाइट</label>
+                                        <input type="text" class="form-control" id="schoolWebsite" name="schoolWebsite" value="{{ school_website or '' }}">
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label for="schoolEmail" class="form-label">ईमेल पत्ता</label>
+                                        <input type="text" class="form-control" id="schoolEmail" name="schoolEmail" value="{{ school_email or '' }}">
+                                        <div class="form-text">एकाधिक ईमेल कॉमा (,) ने विभक्त करा</div>
+                                    </div>
+                                    
                                     <div class="d-grid">
                                         <button type="submit" class="btn btn-primary">
                                             <i class="fas fa-save"></i> माहिती जतन करा

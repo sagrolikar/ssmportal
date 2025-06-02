@@ -1,13 +1,9 @@
 import os
 import logging
 from app import app, db
-from school_api import register_school_api
 
 # Set up logging for easier debugging
 logging.basicConfig(level=logging.DEBUG)
-
-# Add school update functionality
-app = register_school_api(app)
 
 if __name__ == "__main__":
     # Make sure the SQLite database directory exists
