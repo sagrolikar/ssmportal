@@ -1152,7 +1152,9 @@ def generate_pdf_report():
 @app.route('/api/reports/export', methods=['GET'])
 def export_report_excel():
     """Generate Excel reports for different report types"""
-    from fix_excel import generate_fee_category_excel
+    import io
+    from datetime import datetime
+    import xlsxwriter
     
     report_type = request.args.get('type', 'collections')
     start_date = request.args.get('start_date')
@@ -1338,8 +1340,73 @@ def export_report_excel():
         max_length = max([len(str(clean_data[i].get(col_name, ''))) for i in range(len(clean_data))] + [len(col_name)])
         worksheet.column_dimensions[col_letter].width = max_length + 5
     
-    # Prepare the response
+    # Save workbook to output buffer
+    workbook.save(output)
     output.seek(0)
+    
+    # Prepare the response
+    from flask import send_file
+    return send_file(
+        output,
+        as_attachment=True,
+        download_name=filename,
+        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    )
+
+
+def generate_fee_category_excel(report_type, report_data, filename, sheet_name):
+    """Generate Excel for fee category reports (Regular/Package fees)"""
+    import io
+    import openpyxl
+    from flask import send_file
+    
+    output = io.BytesIO()
+    
+    # Create workbook
+    workbook = openpyxl.Workbook()
+    worksheet = workbook.active
+    worksheet.title = sheet_name
+    
+    if not report_data:
+        # Empty report
+        worksheet.cell(row=1, column=1, value="कोणताही डेटा उपलब्ध नाही")
+        workbook.save(output)
+        output.seek(0)
+        return send_file(output, as_attachment=True, download_name=filename,
+                        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    
+    # Headers
+    headers = list(report_data[0].keys())
+    for col_idx, header in enumerate(headers, start=1):
+        cell = worksheet.cell(row=1, column=col_idx, value=header)
+        cell.font = openpyxl.styles.Font(bold=True)
+    
+    # Data rows
+    for row_idx, row in enumerate(report_data, start=2):
+        for col_idx, (key, value) in enumerate(row.items(), start=1):
+            cell = worksheet.cell(row=row_idx, column=col_idx)
+            
+            # Handle currency formatting
+            if isinstance(value, str) and value.startswith('₹'):
+                try:
+                    clean_value = float(value.replace('₹', '').replace(',', ''))
+                    cell.value = clean_value
+                    cell.number_format = '₹#,##0.00'
+                except:
+                    cell.value = value
+            else:
+                cell.value = value
+    
+    # Auto-adjust column widths
+    for col_idx, header in enumerate(headers, start=1):
+        col_letter = openpyxl.utils.get_column_letter(col_idx)
+        max_length = max([len(str(row.get(header, ''))) for row in report_data] + [len(header)])
+        worksheet.column_dimensions[col_letter].width = max_length + 3
+    
+    # Save and return
+    workbook.save(output)
+    output.seek(0)
+    
     return send_file(
         output,
         as_attachment=True,
