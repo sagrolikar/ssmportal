@@ -1,0 +1,16 @@
+flask==3.0.3
+flask-sqlalchemy==3.1.1
+flask-login==0.6.3
+twilio==9.2.4
+werkzeug==3.0.4
+gunicorn==23.0.0
+openpyxl==3.1.5
+pandas==2.2.2
+xlsxwriter==3.2.0
+weasyprint==62.3
+psycopg2-binary==2.9.9
+email-validator==2.2.0
+pyjwt==2.8.0
+sqlalchemy==2.0.31
+oauthlib==3.2.2
+flask-dance==7.0.0
