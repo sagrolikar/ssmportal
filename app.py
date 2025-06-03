@@ -1628,7 +1628,7 @@ def get_fee_category_report_data(params, category):
         Student.division,
         FeeType.name.label('fee_type_name'),
         FeePayment.amount
-    ).join(Student).join(FeePayment, Receipt.id == FeePayment.receipt_id).join(FeeType, FeePayment.fee_type_id == FeeType.id).filter(Receipt.fee_category == category)
+    ).select_from(Receipt).join(Student, Receipt.student_id == Student.id).join(FeePayment, Receipt.id == FeePayment.receipt_id).join(FeeType, FeePayment.fee_type_id == FeeType.id).filter(Receipt.fee_category == category)
     
     # Apply filters
     if 'start_date' in params and params['start_date']:
