@@ -1369,13 +1369,20 @@ def export_report_excel():
                     if isinstance(value, list):
                         # If it's a list of dicts with name/amount, format nicely
                         if value and isinstance(value[0], dict) and 'name' in value[0]:
-                            cell.value = ', '.join([f"{item['name']}: ₹{item['amount']}" for item in value])
+                            formatted_text = ', '.join([f"{item['name']}: ₹{item['amount']}" for item in value])
+                            cell.value = formatted_text
                         else:
-                            cell.value = str(value)
+                            cell.value = str(value) if value else ""
                     else:
-                        cell.value = str(value)
+                        cell.value = str(value) if value else ""
+                elif value is None:
+                    cell.value = ""
                 else:
-                    cell.value = value
+                    # Ensure we only set simple data types
+                    try:
+                        cell.value = value
+                    except Exception:
+                        cell.value = str(value)
                 # Text alignment for non-numeric data
                 cell.alignment = openpyxl.styles.Alignment(horizontal="left")
                 
