@@ -1278,7 +1278,11 @@ def export_report_excel():
             # Handle currency values like '₹65,950.00'
             if isinstance(value, str) and value.startswith('₹'):
                 # Remove currency symbol and commas, then convert to float
-                clean_row[key] = float(value.replace('₹', '').replace(',', ''))
+                clean_value = value.replace('₹', '').replace(',', '')
+                try:
+                    clean_row[key] = float(clean_value)
+                except ValueError:
+                    clean_row[key] = 0.0
             # Handle complex data types (lists, dicts) by converting to string
             elif isinstance(value, (list, dict)):
                 if isinstance(value, list):
@@ -1286,11 +1290,12 @@ def export_report_excel():
                     if value and isinstance(value[0], dict) and 'name' in value[0]:
                         clean_row[key] = ', '.join([f"{item['name']}: ₹{item['amount']}" for item in value])
                     else:
-                        clean_row[key] = str(value)
+                        clean_row[key] = str(value) if value else ""
                 else:
-                    clean_row[key] = str(value)
+                    clean_row[key] = str(value) if value else ""
             else:
-                clean_row[key] = value
+                # Ensure numeric values are properly handled
+                clean_row[key] = value if value is not None else 0
         clean_data.append(clean_row)
     
     # Create DataFrame from cleaned data
