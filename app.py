@@ -1305,22 +1305,41 @@ def export_report_excel():
     worksheet = workbook.active
     worksheet.title = sheet_name
     
-    # Add headers
+    # Add headers with styling
     for col_idx, col_name in enumerate(df.columns, start=1):
         cell = worksheet.cell(row=1, column=col_idx)
         cell.value = col_name
-        cell.font = openpyxl.styles.Font(bold=True)
+        # Header styling - grey background, bold, smaller font
+        cell.font = openpyxl.styles.Font(bold=True, size=10)
+        cell.fill = openpyxl.styles.PatternFill(start_color="D3D3D3", end_color="D3D3D3", fill_type="solid")
+        cell.alignment = openpyxl.styles.Alignment(horizontal="center", vertical="center")
+        cell.border = openpyxl.styles.Border(
+            left=openpyxl.styles.Side(style='thin'),
+            right=openpyxl.styles.Side(style='thin'),
+            top=openpyxl.styles.Side(style='thin'),
+            bottom=openpyxl.styles.Side(style='thin')
+        )
     
-    # Add data
+    # Add data with styling
     for row_idx, row in enumerate(clean_data, start=2):
         for col_idx, (key, value) in enumerate(row.items(), start=1):
             cell = worksheet.cell(row=row_idx, column=col_idx)
             
+            # Apply common styling to all data cells
+            cell.font = openpyxl.styles.Font(size=9)  # Smaller font for data
+            cell.border = openpyxl.styles.Border(
+                left=openpyxl.styles.Side(style='thin'),
+                right=openpyxl.styles.Side(style='thin'),
+                top=openpyxl.styles.Side(style='thin'),
+                bottom=openpyxl.styles.Side(style='thin')
+            )
+            
             # Format based on field type
-            if (key == 'एकूण भरलेली फी' or 'फी' in key) and isinstance(value, (int, float)):
+            if (key == 'एकूण रक्कम' or 'फी' in key) and isinstance(value, (int, float)):
                 cell.value = value
                 cell.number_format = '₹#,##0.00'
-            elif 'दिनांक' in str(key) or 'तारीख' in str(key) or key in ['भरणा दिनांक', 'फी भरण्याची तारीख']:
+                cell.alignment = openpyxl.styles.Alignment(horizontal="right")
+            elif 'दिनांक' in str(key) or 'तारीख' in str(key):
                 # Handle date formatting
                 if isinstance(value, str) and value:
                     try:
@@ -1343,6 +1362,7 @@ def export_report_excel():
                         cell.value = value
                 else:
                     cell.value = value
+                cell.alignment = openpyxl.styles.Alignment(horizontal="center")
             else:
                 # Handle complex data types (lists, dicts) by converting to string
                 if isinstance(value, (list, dict)):
@@ -1356,12 +1376,45 @@ def export_report_excel():
                         cell.value = str(value)
                 else:
                     cell.value = value
+                # Text alignment for non-numeric data
+                cell.alignment = openpyxl.styles.Alignment(horizontal="left")
                 
-    # Set column widths
+    # Set optimized column widths for A4 size
+    column_widths = {
+        'पावती क्र.': 12,
+        'प्रवेश क्र.': 12,
+        'विद्यार्थाचे नाव': 20,
+        'वर्ग': 6,
+        'तुकडी': 8,
+        'दिनांक': 12,
+        'पेमेंट मोड': 10,
+        'एकूण रक्कम': 12
+    }
+    
     for col_idx, col_name in enumerate(df.columns, start=1):
         col_letter = openpyxl.utils.get_column_letter(col_idx)
-        max_length = max([len(str(clean_data[i].get(col_name, ''))) for i in range(len(clean_data))] + [len(col_name)])
-        worksheet.column_dimensions[col_letter].width = max_length + 5
+        # Use predefined width if available, otherwise calculate
+        if col_name in column_widths:
+            worksheet.column_dimensions[col_letter].width = column_widths[col_name]
+        elif 'फी' in col_name:
+            # Fee columns get medium width
+            worksheet.column_dimensions[col_letter].width = 15
+        else:
+            # Default width for other columns
+            max_length = max([len(str(clean_data[i].get(col_name, ''))) for i in range(len(clean_data))] + [len(col_name)])
+            worksheet.column_dimensions[col_letter].width = min(max_length + 3, 18)
+    
+    # Set page setup for A4 and landscape orientation
+    worksheet.page_setup.orientation = worksheet.ORIENTATION_LANDSCAPE
+    worksheet.page_setup.paperSize = worksheet.PAPERSIZE_A4
+    worksheet.page_margins.left = 0.5
+    worksheet.page_margins.right = 0.5
+    worksheet.page_margins.top = 0.75
+    worksheet.page_margins.bottom = 0.75
+    
+    # Auto-fit print area
+    worksheet.page_setup.fitToWidth = 1
+    worksheet.page_setup.fitToHeight = 0
     
     # Save workbook to BytesIO
     workbook.save(output)
