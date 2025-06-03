@@ -1270,7 +1270,7 @@ def export_report_excel():
     # For other report types, use simple pandas DataFrame export
     output = io.BytesIO()
     
-    # Clean data for pandas compatibility - convert currency strings to numbers
+    # Clean data for pandas compatibility - convert currency strings to numbers and handle complex data
     clean_data = []
     for row in report_data:
         clean_row = {}
@@ -1279,6 +1279,16 @@ def export_report_excel():
             if isinstance(value, str) and value.startswith('₹'):
                 # Remove currency symbol and commas, then convert to float
                 clean_row[key] = float(value.replace('₹', '').replace(',', ''))
+            # Handle complex data types (lists, dicts) by converting to string
+            elif isinstance(value, (list, dict)):
+                if isinstance(value, list):
+                    # If it's a list of dicts with name/amount, format nicely
+                    if value and isinstance(value[0], dict) and 'name' in value[0]:
+                        clean_row[key] = ', '.join([f"{item['name']}: ₹{item['amount']}" for item in value])
+                    else:
+                        clean_row[key] = str(value)
+                else:
+                    clean_row[key] = str(value)
             else:
                 clean_row[key] = value
         clean_data.append(clean_row)
@@ -1334,7 +1344,18 @@ def export_report_excel():
                 else:
                     cell.value = value
             else:
-                cell.value = value
+                # Handle complex data types (lists, dicts) by converting to string
+                if isinstance(value, (list, dict)):
+                    if isinstance(value, list):
+                        # If it's a list of dicts with name/amount, format nicely
+                        if value and isinstance(value[0], dict) and 'name' in value[0]:
+                            cell.value = ', '.join([f"{item['name']}: ₹{item['amount']}" for item in value])
+                        else:
+                            cell.value = str(value)
+                    else:
+                        cell.value = str(value)
+                else:
+                    cell.value = value
                 
     # Set column widths
     for col_idx, col_name in enumerate(df.columns, start=1):
