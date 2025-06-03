@@ -1439,19 +1439,22 @@ def export_report_excel():
                     if isinstance(value, (int, float)):
                         column_total += value
                 
-                # Only add total cell if there's a non-zero total
+                # Add total cell with proper formatting
+                total_cell = worksheet.cell(row=totals_row_idx, column=col_idx)
                 if column_total > 0:
-                    total_cell = worksheet.cell(row=totals_row_idx, column=col_idx)
                     total_cell.value = column_total
                     total_cell.number_format = '₹#,##0.00'
-                    total_cell.font = openpyxl.styles.Font(bold=True, size=10)
-                    total_cell.fill = openpyxl.styles.PatternFill(start_color="F0F0F0", end_color="F0F0F0", fill_type="solid")
-                    total_cell.border = openpyxl.styles.Border(
-                        left=openpyxl.styles.Side(style='thin'),
-                        right=openpyxl.styles.Side(style='thin'),
-                        top=openpyxl.styles.Side(style='thin'),
-                        bottom=openpyxl.styles.Side(style='thin')
-                    )
+                else:
+                    total_cell.value = ""  # Leave blank for zero totals
+                
+                total_cell.font = openpyxl.styles.Font(bold=True, size=10)
+                total_cell.fill = openpyxl.styles.PatternFill(start_color="F0F0F0", end_color="F0F0F0", fill_type="solid")
+                total_cell.border = openpyxl.styles.Border(
+                    left=openpyxl.styles.Side(style='thin'),
+                    right=openpyxl.styles.Side(style='thin'),
+                    top=openpyxl.styles.Side(style='thin'),
+                    bottom=openpyxl.styles.Side(style='thin')
+                )
     
     # Set optimized column widths for A4 size (reduced for better fit)
     column_widths = {
