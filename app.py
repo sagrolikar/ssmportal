@@ -1152,7 +1152,13 @@ def generate_pdf_report():
 @app.route('/api/reports/export', methods=['GET'])
 def export_report_excel():
     """Generate Excel reports for different report types"""
-    from fix_excel import generate_fee_category_excel
+    import xlsxwriter
+    import io
+    import openpyxl
+    import openpyxl.styles
+    import openpyxl.utils
+    import pandas as pd
+    from flask import send_file
     
     report_type = request.args.get('type', 'collections')
     start_date = request.args.get('start_date')
@@ -1259,9 +1265,7 @@ def export_report_excel():
     else:
         return jsonify({'success': False, 'error': 'अवैध अहवाल प्रकार'}), 400
     
-    # Check if we are generating a regular or package fee report
-    if report_type in ['regular-fee', 'package-fee']:
-        return generate_fee_category_excel(report_type, report_data, filename, sheet_name)
+    # For fee category reports, use the same logic as below
     
     # For other report types, use simple pandas DataFrame export
     output = io.BytesIO()
@@ -1338,8 +1342,10 @@ def export_report_excel():
         max_length = max([len(str(clean_data[i].get(col_name, ''))) for i in range(len(clean_data))] + [len(col_name)])
         worksheet.column_dimensions[col_letter].width = max_length + 5
     
-    # Prepare the response
+    # Save workbook to BytesIO
+    workbook.save(output)
     output.seek(0)
+    
     return send_file(
         output,
         as_attachment=True,
