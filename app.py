@@ -1221,36 +1221,36 @@ def export_report_excel():
         for student in students:
             total_paid = db.session.query(db.func.sum(Receipt.total_amount)).filter_by(student_id=student.id).scalar() or 0
             
-            if total_paid > 0:  # Only include students who have paid fees
-                latest_receipt = Receipt.query.filter_by(student_id=student.id).order_by(Receipt.payment_date.desc()).first()
-                latest_date = latest_receipt.payment_date.strftime('%d-%m-%Y') if latest_receipt else 'कोणतीही पावती नाही'
+            # Include all students, even those who haven't paid fees yet
+            latest_receipt = Receipt.query.filter_by(student_id=student.id).order_by(Receipt.payment_date.desc()).first()
+            latest_date = latest_receipt.payment_date.strftime('%d-%m-%Y') if latest_receipt else 'कोणतीही पावती नाही'
+            
+            # Build basic student data
+            student_data = {
+                'प्रवेश क्र.': student.admission_number,
+                'विद्यार्थाचे नाव': student.name,
+                'वर्ग': student.standard,
+                'तुकडी': student.division,
+                'शेवटची पावती': latest_date
+            }
+            
+            # Add dynamic columns for each fee type
+            student_total = 0
+            for fee_type in regular_fee_types:
+                fee_amount = db.session.query(db.func.sum(FeePayment.amount)).filter_by(
+                    student_id=student.id,
+                    fee_type_id=fee_type.id
+                ).scalar() or 0
                 
-                # Build basic student data
-                student_data = {
-                    'प्रवेश क्र.': student.admission_number,
-                    'विद्यार्थाचे नाव': student.name,
-                    'वर्ग': student.standard,
-                    'तुकडी': student.division,
-                    'शेवटची पावती': latest_date
-                }
+                student_data[fee_type.name] = fee_amount  # Store as number for Excel formatting
+                student_total += fee_amount
                 
-                # Add dynamic columns for each fee type
-                student_total = 0
-                for fee_type in regular_fee_types:
-                    fee_amount = db.session.query(db.func.sum(FeePayment.amount)).filter_by(
-                        student_id=student.id,
-                        fee_type_id=fee_type.id
-                    ).scalar() or 0
-                    
-                    student_data[fee_type.name] = fee_amount  # Store as number for Excel formatting
-                    student_total += fee_amount
-                    
-                    if fee_amount > 0:
-                        print(f"Student {student.name}: {fee_type.name} = ₹{fee_amount}")
-                
-                # Add total column
-                student_data['एकूण भरलेली फी'] = student_total
-                report_data.append(student_data)
+                if fee_amount > 0:
+                    print(f"Student {student.name}: {fee_type.name} = ₹{fee_amount}")
+            
+            # Add total column
+            student_data['एकूण भरलेली फी'] = student_total
+            report_data.append(student_data)
                 
         print(f"Generated Excel data for {len(report_data)} students with fee breakdowns")
         if report_data:
