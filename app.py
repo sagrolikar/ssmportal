@@ -1445,7 +1445,8 @@ def export_report_excel():
                     total_cell.value = column_total
                     total_cell.number_format = '₹#,##0.00'
                 else:
-                    total_cell.value = ""  # Leave blank for zero totals
+                    total_cell.value = 0  # Show 0 for zero totals instead of blank
+                    total_cell.number_format = '₹#,##0.00'
                 
                 total_cell.font = openpyxl.styles.Font(bold=True, size=10)
                 total_cell.fill = openpyxl.styles.PatternFill(start_color="F0F0F0", end_color="F0F0F0", fill_type="solid")
