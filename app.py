@@ -1424,7 +1424,7 @@ def export_report_excel():
         
         # Add "Total" label in first column
         total_label_cell = worksheet.cell(row=totals_row_idx, column=1)
-        total_label_cell.value = "एकूण योग:"
+        total_label_cell.value = "एकूण फी:"
         total_label_cell.font = openpyxl.styles.Font(bold=True, size=10)
         total_label_cell.fill = openpyxl.styles.PatternFill(start_color="F0F0F0", end_color="F0F0F0", fill_type="solid")
         
