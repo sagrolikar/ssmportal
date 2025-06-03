@@ -1413,16 +1413,49 @@ def export_report_excel():
                 # Text alignment for non-numeric data
                 cell.alignment = openpyxl.styles.Alignment(horizontal="left")
                 
-    # Set optimized column widths for A4 size
+    # Add totals row if data contains numeric columns
+    if clean_data:
+        totals_row_idx = len(clean_data) + 5 + 1  # After data rows + empty row
+        
+        # Add "Total" label in first column
+        total_label_cell = worksheet.cell(row=totals_row_idx, column=1)
+        total_label_cell.value = "एकूण योग:"
+        total_label_cell.font = openpyxl.styles.Font(bold=True, size=10)
+        total_label_cell.fill = openpyxl.styles.PatternFill(start_color="F0F0F0", end_color="F0F0F0", fill_type="solid")
+        
+        # Calculate totals for numeric columns
+        for col_idx, col_name in enumerate(df.columns, start=1):
+            if 'फी' in col_name or col_name == 'एकूण रक्कम':
+                # Calculate sum for this column
+                column_total = 0
+                for row in clean_data:
+                    value = row.get(col_name, 0)
+                    if isinstance(value, (int, float)):
+                        column_total += value
+                
+                # Add total cell
+                total_cell = worksheet.cell(row=totals_row_idx, column=col_idx)
+                total_cell.value = column_total
+                total_cell.number_format = '₹#,##0.00'
+                total_cell.font = openpyxl.styles.Font(bold=True, size=10)
+                total_cell.fill = openpyxl.styles.PatternFill(start_color="F0F0F0", end_color="F0F0F0", fill_type="solid")
+                total_cell.border = openpyxl.styles.Border(
+                    left=openpyxl.styles.Side(style='thin'),
+                    right=openpyxl.styles.Side(style='thin'),
+                    top=openpyxl.styles.Side(style='thin'),
+                    bottom=openpyxl.styles.Side(style='thin')
+                )
+    
+    # Set optimized column widths for A4 size (reduced for better fit)
     column_widths = {
-        'पावती क्र.': 12,
-        'प्रवेश क्र.': 12,
-        'विद्यार्थाचे नाव': 20,
-        'वर्ग': 6,
-        'तुकडी': 8,
-        'दिनांक': 12,
-        'पेमेंट मोड': 10,
-        'एकूण रक्कम': 12
+        'पावती क्र.': 10,
+        'प्रवेश क्र.': 10,
+        'विद्यार्थाचे नाव': 16,
+        'वर्ग': 5,
+        'तुकडी': 6,
+        'दिनांक': 10,
+        'पेमेंट मोड': 8,
+        'एकूण रक्कम': 10
     }
     
     for col_idx, col_name in enumerate(df.columns, start=1):
@@ -1431,12 +1464,12 @@ def export_report_excel():
         if col_name in column_widths:
             worksheet.column_dimensions[col_letter].width = column_widths[col_name]
         elif 'फी' in col_name:
-            # Fee columns get medium width
-            worksheet.column_dimensions[col_letter].width = 15
+            # Fee columns get smaller width for A4 fit
+            worksheet.column_dimensions[col_letter].width = 12
         else:
-            # Default width for other columns
+            # Default width for other columns (smaller for A4)
             max_length = max([len(str(clean_data[i].get(col_name, ''))) for i in range(len(clean_data))] + [len(col_name)])
-            worksheet.column_dimensions[col_letter].width = min(max_length + 3, 18)
+            worksheet.column_dimensions[col_letter].width = min(max_length + 2, 14)
     
     # Set page setup for A4 and landscape orientation
     worksheet.page_setup.orientation = worksheet.ORIENTATION_LANDSCAPE
