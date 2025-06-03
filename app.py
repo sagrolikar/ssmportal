@@ -1386,16 +1386,31 @@ def generate_fee_category_excel(report_type, report_data, filename, sheet_name):
         for col_idx, (key, value) in enumerate(row.items(), start=1):
             cell = worksheet.cell(row=row_idx, column=col_idx)
             
-            # Handle currency formatting
-            if isinstance(value, str) and value.startswith('₹'):
+            # Handle different data types
+            if isinstance(value, list):
+                # Convert list of dicts to readable string format
+                if value and len(value) > 0 and isinstance(value[0], dict):
+                    try:
+                        formatted_text = ', '.join([f"{item.get('name', 'Unknown')}: ₹{item.get('amount', 0):,.2f}" for item in value])
+                        cell.value = formatted_text
+                    except Exception as e:
+                        cell.value = str(value)
+                else:
+                    cell.value = str(value)
+            elif isinstance(value, str) and value.startswith('₹'):
                 try:
                     clean_value = float(value.replace('₹', '').replace(',', ''))
                     cell.value = clean_value
                     cell.number_format = '₹#,##0.00'
                 except:
                     cell.value = value
-            else:
+            elif isinstance(value, (int, float)):
                 cell.value = value
+                # Apply currency format for amount columns
+                if 'रक्कम' in key or 'amount' in key.lower():
+                    cell.number_format = '₹#,##0.00'
+            else:
+                cell.value = str(value) if value is not None else ""
     
     # Auto-adjust column widths
     for col_idx, header in enumerate(headers, start=1):
