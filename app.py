@@ -1431,7 +1431,7 @@ def export_report_excel():
         # Calculate totals for numeric columns
         for col_idx, col_name in enumerate(df.columns, start=1):
             # Check if column is numeric (fee columns or total column)
-            if any(keyword in col_name for keyword in ['फी', 'एकूण', 'वस्तीगृह', 'झेस्ट', 'देखभाल', 'सायन्स', 'विद्याव्रत', 'शुल्क', 'संगणक', 'सरदार', 'इंग्रजी']):
+            if any(keyword in col_name for keyword in ['फी', 'एकूण', 'वस्तीगृह', 'झेस्ट', 'देखभाल', 'सायन्स', 'विद्याव्रत', 'शुल्क', 'संगणक', 'सरदार', 'इंग्रजी', 'कोर्सेस', 'प्रबोधिनी', 'चित्रकला', 'शिल्प', 'गायन', 'वादन', 'नृत्य', 'स्पोकन', 'अटल', 'एकलव्य', 'क्रीडा', 'जलतरणी', 'अश्वारोहण', 'संगीत']):
                 # Calculate sum for this column
                 column_total = 0
                 for row in clean_data:
