@@ -1305,9 +1305,36 @@ def export_report_excel():
     worksheet = workbook.active
     worksheet.title = sheet_name
     
-    # Add headers with styling
+    # Add report title and date range
+    title_cell = worksheet.cell(row=1, column=1)
+    if 'नियमित' in sheet_name:
+        title_cell.value = "नियमित फी दैनिक अहवाल"
+    elif 'पॅकेज' in sheet_name:
+        title_cell.value = "पॅकेज फी दैनिक अहवाल"
+    elif 'वर्गनिहाय' in sheet_name:
+        title_cell.value = "वर्गनिहाय फी अहवाल"
+    else:
+        title_cell.value = sheet_name
+    title_cell.font = openpyxl.styles.Font(bold=True, size=14)
+    title_cell.alignment = openpyxl.styles.Alignment(horizontal="center")
+    
+    # Add date range in row 2
+    from datetime import datetime
+    today = datetime.now().strftime('%d-%m-%Y')
+    date_cell = worksheet.cell(row=2, column=1)
+    date_cell.value = f"दिनांक: {today}"
+    date_cell.font = openpyxl.styles.Font(bold=True, size=11)
+    date_cell.alignment = openpyxl.styles.Alignment(horizontal="right")
+    
+    # Merge title cell across columns
+    if len(df.columns) > 1:
+        worksheet.merge_cells(start_row=1, start_column=1, end_row=1, end_column=len(df.columns))
+        worksheet.merge_cells(start_row=2, start_column=1, end_row=2, end_column=len(df.columns))
+    
+    # Add headers with styling (now starting from row 4)
+    header_row = 4
     for col_idx, col_name in enumerate(df.columns, start=1):
-        cell = worksheet.cell(row=1, column=col_idx)
+        cell = worksheet.cell(row=header_row, column=col_idx)
         cell.value = col_name
         # Header styling - grey background, bold, smaller font
         cell.font = openpyxl.styles.Font(bold=True, size=10)
@@ -1320,8 +1347,8 @@ def export_report_excel():
             bottom=openpyxl.styles.Side(style='thin')
         )
     
-    # Add data with styling
-    for row_idx, row in enumerate(clean_data, start=2):
+    # Add data with styling (starting from row 5 after title and headers)
+    for row_idx, row in enumerate(clean_data, start=5):
         for col_idx, (key, value) in enumerate(row.items(), start=1):
             cell = worksheet.cell(row=row_idx, column=col_idx)
             
