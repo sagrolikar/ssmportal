@@ -4,6 +4,22 @@ document.addEventListener('DOMContentLoaded', function() {
     // Load fee types when the settings page loads
     loadFeeTypes();
     
+    // Handle tab switching to load appropriate fee types
+    const feeSettingsTabs = document.getElementById('feeSettingsTabs');
+    if (feeSettingsTabs) {
+        feeSettingsTabs.addEventListener('click', function(e) {
+            const tabButton = e.target.closest('[data-bs-toggle="tab"]');
+            if (tabButton) {
+                const targetId = tabButton.getAttribute('data-bs-target');
+                if (targetId === '#regular-fee') {
+                    loadFeeTypes('नियमित फी');
+                } else if (targetId === '#package-fee') {
+                    loadFeeTypes('पॅकेज फी');
+                }
+            }
+        });
+    }
+    
     // Handle the fee types form submission
     const feeSettingsForm = document.getElementById('feeSettingsForm');
     if (feeSettingsForm) {
@@ -159,55 +175,85 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 // Function to load fee types from the server
-function loadFeeTypes() {
+function loadFeeTypes(category = null) {
     const loader = showLoader();
     
-    // Load regular fees
-    fetch('/api/fee_types?category=नियमित फी')
-        .then(response => response.json())
-        .then(feeTypes => {
-            const regularFeeTableBody = document.getElementById('regularFeeTableBody');
-            
-            if (regularFeeTableBody) regularFeeTableBody.innerHTML = '';
-            
-            if (feeTypes.length === 0 && regularFeeTableBody) {
-                regularFeeTableBody.innerHTML = '<tr><td colspan="3" class="text-center">कोणताही फी प्रकार उपलब्ध नाही</td></tr>';
-            } else {
-                feeTypes.forEach(feeType => {
-                    const row = createFeeTypeRow(feeType);
-                    if (regularFeeTableBody) {
-                        regularFeeTableBody.appendChild(row);
-                    }
-                });
-            }
-            
-            // Now load package fees
-            return fetch('/api/fee_types?category=पॅकेज फी');
-        })
-        .then(response => response.json())
-        .then(feeTypes => {
-            const packageFeeTableBody = document.getElementById('packageFeeTableBody');
-            
-            if (packageFeeTableBody) packageFeeTableBody.innerHTML = '';
-            
-            if (feeTypes.length === 0 && packageFeeTableBody) {
-                packageFeeTableBody.innerHTML = '<tr><td colspan="3" class="text-center">कोणताही फी प्रकार उपलब्ध नाही</td></tr>';
-            } else {
-                feeTypes.forEach(feeType => {
-                    const row = createFeeTypeRow(feeType);
-                    if (packageFeeTableBody) {
-                        packageFeeTableBody.appendChild(row);
-                    }
-                });
-            }
-            
-            hideLoader(loader);
-        })
-        .catch(error => {
-            console.error('Error loading fee types:', error);
-            hideLoader(loader);
-            showAlert('फी प्रकार लोड करताना त्रुटी आली!', 'danger');
-        });
+    if (category) {
+        // Load specific category
+        fetch(`/api/fee_types?category=${encodeURIComponent(category)}`)
+            .then(response => response.json())
+            .then(feeTypes => {
+                const tableBodyId = category === 'नियमित फी' ? 'regularFeeTableBody' : 'packageFeeTableBody';
+                const tableBody = document.getElementById(tableBodyId);
+                
+                if (tableBody) tableBody.innerHTML = '';
+                
+                if (feeTypes.length === 0 && tableBody) {
+                    tableBody.innerHTML = '<tr><td colspan="3" class="text-center">कोणताही फी प्रकार उपलब्ध नाही</td></tr>';
+                } else {
+                    feeTypes.forEach(feeType => {
+                        const row = createFeeTypeRow(feeType);
+                        if (tableBody) {
+                            tableBody.appendChild(row);
+                        }
+                    });
+                }
+                
+                hideLoader(loader);
+            })
+            .catch(error => {
+                console.error('Error loading fee types:', error);
+                hideLoader(loader);
+                showAlert('फी प्रकार लोड करताना त्रुटी आली!', 'danger');
+            });
+    } else {
+        // Load both categories (initial load)
+        fetch('/api/fee_types?category=नियमित फी')
+            .then(response => response.json())
+            .then(feeTypes => {
+                const regularFeeTableBody = document.getElementById('regularFeeTableBody');
+                
+                if (regularFeeTableBody) regularFeeTableBody.innerHTML = '';
+                
+                if (feeTypes.length === 0 && regularFeeTableBody) {
+                    regularFeeTableBody.innerHTML = '<tr><td colspan="3" class="text-center">कोणताही फी प्रकार उपलब्ध नाही</td></tr>';
+                } else {
+                    feeTypes.forEach(feeType => {
+                        const row = createFeeTypeRow(feeType);
+                        if (regularFeeTableBody) {
+                            regularFeeTableBody.appendChild(row);
+                        }
+                    });
+                }
+                
+                // Now load package fees
+                return fetch('/api/fee_types?category=पॅकेज फी');
+            })
+            .then(response => response.json())
+            .then(feeTypes => {
+                const packageFeeTableBody = document.getElementById('packageFeeTableBody');
+                
+                if (packageFeeTableBody) packageFeeTableBody.innerHTML = '';
+                
+                if (feeTypes.length === 0 && packageFeeTableBody) {
+                    packageFeeTableBody.innerHTML = '<tr><td colspan="3" class="text-center">कोणताही फी प्रकार उपलब्ध नाही</td></tr>';
+                } else {
+                    feeTypes.forEach(feeType => {
+                        const row = createFeeTypeRow(feeType);
+                        if (packageFeeTableBody) {
+                            packageFeeTableBody.appendChild(row);
+                        }
+                    });
+                }
+                
+                hideLoader(loader);
+            })
+            .catch(error => {
+                console.error('Error loading fee types:', error);
+                hideLoader(loader);
+                showAlert('फी प्रकार लोड करताना त्रुटी आली!', 'danger');
+            });
+    }
 }
 
 // Function to create a table row for a fee type
