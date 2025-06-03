@@ -1152,9 +1152,7 @@ def generate_pdf_report():
 @app.route('/api/reports/export', methods=['GET'])
 def export_report_excel():
     """Generate Excel reports for different report types"""
-    import io
-    from datetime import datetime
-    import xlsxwriter
+    from fix_excel import generate_fee_category_excel
     
     report_type = request.args.get('type', 'collections')
     start_date = request.args.get('start_date')
@@ -1221,36 +1219,36 @@ def export_report_excel():
         for student in students:
             total_paid = db.session.query(db.func.sum(Receipt.total_amount)).filter_by(student_id=student.id).scalar() or 0
             
-            # Include all students, even those who haven't paid fees yet
-            latest_receipt = Receipt.query.filter_by(student_id=student.id).order_by(Receipt.payment_date.desc()).first()
-            latest_date = latest_receipt.payment_date.strftime('%d-%m-%Y') if latest_receipt else 'कोणतीही पावती नाही'
-            
-            # Build basic student data
-            student_data = {
-                'प्रवेश क्र.': student.admission_number,
-                'विद्यार्थाचे नाव': student.name,
-                'वर्ग': student.standard,
-                'तुकडी': student.division,
-                'शेवटची पावती': latest_date
-            }
-            
-            # Add dynamic columns for each fee type
-            student_total = 0
-            for fee_type in regular_fee_types:
-                fee_amount = db.session.query(db.func.sum(FeePayment.amount)).filter_by(
-                    student_id=student.id,
-                    fee_type_id=fee_type.id
-                ).scalar() or 0
+            if total_paid > 0:  # Only include students who have paid fees
+                latest_receipt = Receipt.query.filter_by(student_id=student.id).order_by(Receipt.payment_date.desc()).first()
+                latest_date = latest_receipt.payment_date.strftime('%d-%m-%Y') if latest_receipt else 'कोणतीही पावती नाही'
                 
-                student_data[fee_type.name] = fee_amount  # Store as number for Excel formatting
-                student_total += fee_amount
+                # Build basic student data
+                student_data = {
+                    'प्रवेश क्र.': student.admission_number,
+                    'विद्यार्थाचे नाव': student.name,
+                    'वर्ग': student.standard,
+                    'तुकडी': student.division,
+                    'शेवटची पावती': latest_date
+                }
                 
-                if fee_amount > 0:
-                    print(f"Student {student.name}: {fee_type.name} = ₹{fee_amount}")
-            
-            # Add total column
-            student_data['एकूण भरलेली फी'] = student_total
-            report_data.append(student_data)
+                # Add dynamic columns for each fee type
+                student_total = 0
+                for fee_type in regular_fee_types:
+                    fee_amount = db.session.query(db.func.sum(FeePayment.amount)).filter_by(
+                        student_id=student.id,
+                        fee_type_id=fee_type.id
+                    ).scalar() or 0
+                    
+                    student_data[fee_type.name] = fee_amount  # Store as number for Excel formatting
+                    student_total += fee_amount
+                    
+                    if fee_amount > 0:
+                        print(f"Student {student.name}: {fee_type.name} = ₹{fee_amount}")
+                
+                # Add total column
+                student_data['एकूण भरलेली फी'] = student_total
+                report_data.append(student_data)
                 
         print(f"Generated Excel data for {len(report_data)} students with fee breakdowns")
         if report_data:
@@ -1340,88 +1338,8 @@ def export_report_excel():
         max_length = max([len(str(clean_data[i].get(col_name, ''))) for i in range(len(clean_data))] + [len(col_name)])
         worksheet.column_dimensions[col_letter].width = max_length + 5
     
-    # Save workbook to output buffer
-    workbook.save(output)
-    output.seek(0)
-    
     # Prepare the response
-    from flask import send_file
-    return send_file(
-        output,
-        as_attachment=True,
-        download_name=filename,
-        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-    )
-
-
-def generate_fee_category_excel(report_type, report_data, filename, sheet_name):
-    """Generate Excel for fee category reports (Regular/Package fees)"""
-    import io
-    import openpyxl
-    from flask import send_file
-    
-    output = io.BytesIO()
-    
-    # Create workbook
-    workbook = openpyxl.Workbook()
-    worksheet = workbook.active
-    worksheet.title = sheet_name
-    
-    if not report_data:
-        # Empty report
-        worksheet.cell(row=1, column=1, value="कोणताही डेटा उपलब्ध नाही")
-        workbook.save(output)
-        output.seek(0)
-        return send_file(output, as_attachment=True, download_name=filename,
-                        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-    
-    # Headers
-    headers = list(report_data[0].keys())
-    for col_idx, header in enumerate(headers, start=1):
-        cell = worksheet.cell(row=1, column=col_idx, value=header)
-        cell.font = openpyxl.styles.Font(bold=True)
-    
-    # Data rows
-    for row_idx, row in enumerate(report_data, start=2):
-        for col_idx, (key, value) in enumerate(row.items(), start=1):
-            cell = worksheet.cell(row=row_idx, column=col_idx)
-            
-            # Handle different data types
-            if isinstance(value, list):
-                # Convert list of dicts to readable string format
-                if value and len(value) > 0 and isinstance(value[0], dict):
-                    try:
-                        formatted_text = ', '.join([f"{item.get('name', 'Unknown')}: ₹{item.get('amount', 0):,.2f}" for item in value])
-                        cell.value = formatted_text
-                    except Exception as e:
-                        cell.value = str(value)
-                else:
-                    cell.value = str(value)
-            elif isinstance(value, str) and value.startswith('₹'):
-                try:
-                    clean_value = float(value.replace('₹', '').replace(',', ''))
-                    cell.value = clean_value
-                    cell.number_format = '₹#,##0.00'
-                except:
-                    cell.value = value
-            elif isinstance(value, (int, float)):
-                cell.value = value
-                # Apply currency format for amount columns
-                if 'रक्कम' in key or 'amount' in key.lower():
-                    cell.number_format = '₹#,##0.00'
-            else:
-                cell.value = str(value) if value is not None else ""
-    
-    # Auto-adjust column widths
-    for col_idx, header in enumerate(headers, start=1):
-        col_letter = openpyxl.utils.get_column_letter(col_idx)
-        max_length = max([len(str(row.get(header, ''))) for row in report_data] + [len(header)])
-        worksheet.column_dimensions[col_letter].width = max_length + 3
-    
-    # Save and return
-    workbook.save(output)
     output.seek(0)
-    
     return send_file(
         output,
         as_attachment=True,
@@ -1617,18 +1535,16 @@ def get_class_report_data(params):
 # Function to get fee category report data (for PDF and Excel)
 def get_fee_category_report_data(params, category):
     """Get detailed data for specific fee category (Regular or Package)"""
-    # Get all fee payments with detailed breakdown
+    # Get all fee payments for the specified category
     query = db.session.query(
+        Receipt.id,
         Receipt.receipt_number,
         Receipt.payment_date,
         Receipt.payment_mode,
         Student.name,
-        Student.admission_number,
         Student.standard,
-        Student.division,
-        FeeType.name.label('fee_type_name'),
-        FeePayment.amount
-    ).select_from(Receipt).join(Student, Receipt.student_id == Student.id).join(FeePayment, Receipt.id == FeePayment.receipt_id).join(FeeType, FeePayment.fee_type_id == FeeType.id).filter(Receipt.fee_category == category)
+        Student.division
+    ).join(Student).filter(Receipt.fee_category == category)
     
     # Apply filters
     if 'start_date' in params and params['start_date']:
@@ -1636,24 +1552,31 @@ def get_fee_category_report_data(params, category):
     if 'end_date' in params and params['end_date']:
         query = query.filter(Receipt.payment_date <= datetime.strptime(params['end_date'], '%Y-%m-%d') + pd.Timedelta(days=1))
     
-    # Get payment details
-    payments = query.order_by(Receipt.payment_date.desc()).all()
+    # Get receipts
+    receipts = query.order_by(Receipt.payment_date.desc()).all()
     
-    # Prepare data with fee type breakdown
+    # Prepare data
     result = []
-    for payment in payments:
-        payment_data = {
-            'पावती क्र.': payment.receipt_number,
-            'दिनांक': payment.payment_date.strftime('%d-%m-%Y'),
-            'विद्यार्थाचे नाव': payment.name,
-            'प्रवेश क्र.': payment.admission_number,
-            'वर्ग': payment.standard,
-            'तुकडी': payment.division,
-            'फी प्रकार': payment.fee_type_name,
-            'रक्कम (₹)': payment.amount,
-            'पद्धत': payment.payment_mode
+    for receipt in receipts:
+        # Get fee details for this receipt
+        fee_payments = db.session.query(
+            FeePayment.amount,
+            FeeType.name
+        ).join(FeeType).filter(
+            FeePayment.receipt_id == receipt.id
+        ).all()
+        
+        # Format the data
+        receipt_data = {
+            'receipt_number': receipt.receipt_number,
+            'student_name': receipt.name,
+            'standard': receipt.standard,
+            'division': receipt.division,
+            'date': receipt.payment_date.strftime('%d-%m-%Y'),
+            'fees': [{'name': payment.name, 'amount': payment.amount} for payment in fee_payments]
         }
-        result.append(payment_data)
+        
+        result.append(receipt_data)
     
     return result
 
