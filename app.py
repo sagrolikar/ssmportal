@@ -535,16 +535,27 @@ def search_students():
     # Build flexible search query with transliteration
     search_conditions = []
     
-    # Original query variations
-    for term in [query.lower(), query.upper(), query.title()]:
-        if term:
-            search_conditions.extend([
-                Student.name.like(f'%{term}%'),
-                Student.roll_number.like(f'%{term}%'),
-                Student.admission_number.like(f'%{term}%'),
-                Student.standard.like(f'%{term}%'),
-                Student.division.like(f'%{term}%')
-            ])
+    # Check if query is a number (class search)
+    if query.strip().isdigit():
+        # If it's a number, prioritize exact standard match
+        search_conditions.extend([
+            Student.standard == query.strip(),
+        ])
+        # Also search in names for numbers
+        search_conditions.extend([
+            Student.name.like(f'%{query}%')
+        ])
+    else:
+        # Original query variations for text search
+        for term in [query.lower(), query.upper(), query.title()]:
+            if term:
+                search_conditions.extend([
+                    Student.name.like(f'%{term}%'),
+                    Student.roll_number.like(f'%{term}%'),
+                    Student.admission_number.like(f'%{term}%'),
+                    Student.standard.like(f'%{term}%'),
+                    Student.division.like(f'%{term}%')
+                ])
     
     # Add transliterated terms
     query_lower = query.lower().strip()
