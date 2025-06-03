@@ -1561,16 +1561,21 @@ def get_class_report_data(params):
 
 # Function to get fee category report data (for PDF and Excel)
 def get_fee_category_report_data(params, category):
-    """Get detailed data for specific fee category (Regular or Package)"""
-    # Get all fee payments for the specified category
+    """Get detailed data for specific fee category (Regular or Package) with individual fee columns"""
+    # Get all fee types for this category to create dynamic columns
+    fee_types = FeeType.query.filter_by(category=category).order_by(FeeType.name).all()
+    
+    # Get all receipts for the specified category
     query = db.session.query(
         Receipt.id,
         Receipt.receipt_number,
         Receipt.payment_date,
         Receipt.payment_mode,
+        Receipt.total_amount,
         Student.name,
         Student.standard,
-        Student.division
+        Student.division,
+        Student.admission_number
     ).join(Student).filter(Receipt.fee_category == category)
     
     # Apply filters
@@ -1582,26 +1587,34 @@ def get_fee_category_report_data(params, category):
     # Get receipts
     receipts = query.order_by(Receipt.payment_date.desc()).all()
     
-    # Prepare data
+    # Prepare data with individual fee type columns
     result = []
     for receipt in receipts:
-        # Get fee details for this receipt
-        fee_payments = db.session.query(
-            FeePayment.amount,
-            FeeType.name
-        ).join(FeeType).filter(
-            FeePayment.receipt_id == receipt.id
-        ).all()
-        
-        # Format the data
+        # Build basic receipt data
         receipt_data = {
-            'receipt_number': receipt.receipt_number,
-            'student_name': receipt.name,
-            'standard': receipt.standard,
-            'division': receipt.division,
-            'date': receipt.payment_date.strftime('%d-%m-%Y'),
-            'fees': [{'name': payment.name, 'amount': payment.amount} for payment in fee_payments]
+            'पावती क्र.': receipt.receipt_number,
+            'प्रवेश क्र.': receipt.admission_number,
+            'विद्यार्थाचे नाव': receipt.name,
+            'वर्ग': receipt.standard,
+            'तुकडी': receipt.division,
+            'दिनांक': receipt.payment_date.strftime('%d-%m-%Y'),
+            'पेमेंट मोड': receipt.payment_mode
         }
+        
+        # Add individual fee type columns
+        total_fees = 0
+        for fee_type in fee_types:
+            # Get amount paid for this specific fee type in this receipt
+            fee_amount = db.session.query(db.func.sum(FeePayment.amount)).filter_by(
+                receipt_id=receipt.id,
+                fee_type_id=fee_type.id
+            ).scalar() or 0
+            
+            receipt_data[fee_type.name] = fee_amount
+            total_fees += fee_amount
+        
+        # Add total column
+        receipt_data['एकूण रक्कम'] = total_fees
         
         result.append(receipt_data)
     
