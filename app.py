@@ -1617,15 +1617,18 @@ def get_class_report_data(params):
 # Function to get fee category report data (for PDF and Excel)
 def get_fee_category_report_data(params, category):
     """Get detailed data for specific fee category (Regular or Package)"""
-    # Get all receipts for the specified category
+    # Get all fee payments with detailed breakdown
     query = db.session.query(
         Receipt.receipt_number,
         Receipt.payment_date,
-        Receipt.total_amount,
         Receipt.payment_mode,
         Student.name,
-        Student.admission_number
-    ).join(Student).filter(Receipt.fee_category == category)
+        Student.admission_number,
+        Student.standard,
+        Student.division,
+        FeeType.name.label('fee_type_name'),
+        FeePayment.amount
+    ).join(Student).join(FeePayment, Receipt.id == FeePayment.receipt_id).join(FeeType, FeePayment.fee_type_id == FeeType.id).filter(Receipt.fee_category == category)
     
     # Apply filters
     if 'start_date' in params and params['start_date']:
@@ -1633,21 +1636,24 @@ def get_fee_category_report_data(params, category):
     if 'end_date' in params and params['end_date']:
         query = query.filter(Receipt.payment_date <= datetime.strptime(params['end_date'], '%Y-%m-%d') + pd.Timedelta(days=1))
     
-    # Get receipts
-    receipts = query.order_by(Receipt.payment_date.desc()).all()
+    # Get payment details
+    payments = query.order_by(Receipt.payment_date.desc()).all()
     
-    # Prepare data in simple format like your original
+    # Prepare data with fee type breakdown
     result = []
-    for receipt in receipts:
-        receipt_data = {
-            'पावती क्र.': receipt.receipt_number,
-            'दिनांक': receipt.payment_date.strftime('%d-%m-%Y'),
-            'विद्यार्थाचे नाव': receipt.name,
-            'प्रवेश क्र.': receipt.admission_number,
-            'रक्कम (₹)': receipt.total_amount,
-            'पद्धत': receipt.payment_mode
+    for payment in payments:
+        payment_data = {
+            'पावती क्र.': payment.receipt_number,
+            'दिनांक': payment.payment_date.strftime('%d-%m-%Y'),
+            'विद्यार्थाचे नाव': payment.name,
+            'प्रवेश क्र.': payment.admission_number,
+            'वर्ग': payment.standard,
+            'तुकडी': payment.division,
+            'फी प्रकार': payment.fee_type_name,
+            'रक्कम (₹)': payment.amount,
+            'पद्धत': payment.payment_mode
         }
-        result.append(receipt_data)
+        result.append(payment_data)
     
     return result
 
