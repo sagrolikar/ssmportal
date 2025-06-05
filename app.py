@@ -1430,14 +1430,40 @@ def export_report_excel():
         
         # Calculate totals for numeric columns
         for col_idx, col_name in enumerate(df.columns, start=1):
-            # Check if column is numeric (fee columns or total column)
-            if any(keyword in col_name for keyword in ['फी', 'एकूण', 'वस्तीगृह', 'झेस्ट', 'देखभाल', 'सायन्स', 'विद्याव्रत', 'शुल्क', 'संगणक', 'सरदार', 'इंग्रजी', 'कोर्सेस', 'प्रबोधिनी', 'चित्रकला', 'शिल्प', 'गायन', 'वादन', 'नृत्य', 'स्पोकन', 'अटल', 'एकलव्य', 'क्रीडा', 'जलतरणी', 'अश्वारोहण', 'संगीत']):
+            # Check if column contains numeric data (fee amounts)
+            is_numeric_column = False
+            
+            # Check if any row has numeric data for this column
+            for row in clean_data:
+                value = row.get(col_name, 0)
+                if isinstance(value, (int, float)) and value > 0:
+                    is_numeric_column = True
+                    break
+                elif isinstance(value, str) and value.startswith('₹'):
+                    # Parse currency values
+                    try:
+                        numeric_value = float(value.replace('₹', '').replace(',', ''))
+                        if numeric_value > 0:
+                            is_numeric_column = True
+                            break
+                    except:
+                        pass
+            
+            # Also include columns with specific keywords
+            if any(keyword in col_name for keyword in ['फी', 'एकूण', 'रक्कम', 'Total']) or is_numeric_column:
                 # Calculate sum for this column
                 column_total = 0
                 for row in clean_data:
                     value = row.get(col_name, 0)
                     if isinstance(value, (int, float)):
                         column_total += value
+                    elif isinstance(value, str) and value.startswith('₹'):
+                        # Parse currency values
+                        try:
+                            numeric_value = float(value.replace('₹', '').replace(',', ''))
+                            column_total += numeric_value
+                        except:
+                            pass
                 
                 # Add total cell with proper formatting
                 total_cell = worksheet.cell(row=totals_row_idx, column=col_idx)
@@ -1529,7 +1555,9 @@ def get_collections_report_data(params):
         Receipt.total_amount,
         Receipt.payment_mode,
         Student.name.label('student_name'),
-        Student.admission_number
+        Student.admission_number,
+        Student.standard,
+        Student.division
     ).join(Student)
     
     # Apply filters
@@ -1549,6 +1577,8 @@ def get_collections_report_data(params):
             'दिनांक': receipt.payment_date.strftime('%d-%m-%Y'),
             'विद्यार्थाचे नाव': receipt.student_name,
             'प्रवेश क्र.': receipt.admission_number,
+            'वर्ग': receipt.standard,
+            'तुकडी': receipt.division,
             'रक्कम (₹)': f"₹{receipt.total_amount:,.2f}",
             'पद्धत': receipt.payment_mode
         })
@@ -1660,29 +1690,28 @@ def get_class_report_data(params):
         latest_receipt = Receipt.query.filter_by(student_id=student.id).order_by(Receipt.payment_date.desc()).first()
         latest_date = latest_receipt.payment_date.strftime('%d-%m-%Y') if latest_receipt else 'फी भरलेली नाही'
         
-        # Create basic student info
+        # Get package fees paid by this student
+        package_fees_paid = db.session.query(FeeType.name).join(FeePayment).filter(
+            FeePayment.student_id == student.id,
+            FeeType.category == 'पॅकेज फी'
+        ).distinct().all()
+        
+        package_fee_names = [fee.name for fee in package_fees_paid] if package_fees_paid else []
+        package_fee_text = ', '.join(package_fee_names) if package_fee_names else 'कोणताही पॅकेज नाही'
+        
+        # Calculate total fees paid
+        student_total = db.session.query(db.func.sum(Receipt.total_amount)).filter_by(student_id=student.id).scalar() or 0
+        
+        # Create basic student info with only required columns
         student_data = {
             'प्रवेश क्र.': student.admission_number,
             'विद्यार्थाचे नाव': student.name,
             'वर्ग': student.standard,
             'तुकडी': student.division,
-            'शेवटची पावती': latest_date
+            'शेवटची पावती': latest_date,
+            'निवडलेले पॅकेज फी': package_fee_text,
+            'एकूण भरलेली फी': f"₹{student_total:,.2f}"
         }
-        
-        # Add dynamic columns for each fee type
-        student_total = 0
-        for fee_type in regular_fee_types:
-            # Get total amount paid for this specific fee type by this student
-            fee_amount = db.session.query(db.func.sum(FeePayment.amount)).filter_by(
-                student_id=student.id,
-                fee_type_id=fee_type.id
-            ).scalar() or 0
-            
-            student_data[fee_type.name] = f"₹{fee_amount:,.2f}" if fee_amount > 0 else "₹0"
-            student_total += fee_amount
-        
-        # Add total column
-        student_data['एकूण भरलेली फी'] = f"₹{student_total:,.2f}"
         
         result.append(student_data)
         print(f"Added student: {student.name} with total amount: ₹{student_total}")
