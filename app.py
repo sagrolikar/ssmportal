@@ -1989,74 +1989,10 @@ def upload_regular_fee():
         column_names = [str(col).strip() for col in df.columns]
         has_new_format = any('S.No' in col for col in column_names) and any('Student Name' in col for col in column_names)
         
-        if has_new_format:
-            print("Detected new format (S.No, Class, Division, Student Name)")
-            # Process new format directly
-            success_count = 0
-            error_count = 0
-            
-            # Process each row
-            for index, row in df.iterrows():
-                if index == 0:  # Skip header row
-                    continue
-                    
-                try:
-                    # Extract data from new format (4 columns or 7 columns)
-                    student_name = str(row.get('Student Name', '')).strip()
-                    standard = str(row.get('Class', '')).strip()
-                    division = str(row.get('Division', '')).strip()
-                    
-                    # Optional columns with auto-generation if missing
-                    admission_number = str(row.get('Admission Number', '')).strip()
-                    roll_number = str(row.get('Roll Number', '')).strip()
-                    mobile_number = str(row.get('Mobile Number', '')).strip()
-                    
-                    # Auto-generate missing data
-                    if not admission_number or admission_number in ['nan', 'none', '']:
-                        # Generate unique admission number
-                        last_student = Student.query.order_by(Student.id.desc()).first()
-                        next_id = (last_student.id + 1) if last_student else 1
-                        admission_number = f"ADM{next_id:03d}"
-                    
-                    if not roll_number or roll_number in ['nan', 'none', '']:
-                        # Generate roll number based on class and sequence
-                        roll_number = f"{standard}{division}{index:02d}"
-                    
-                    # Skip empty rows
-                    if not student_name or student_name.lower() in ['nan', 'none', '', 'student name']:
-                        continue
-                        
-                    # Check if student already exists by name (since admission number is auto-generated)
-                    existing_student = Student.query.filter_by(name=student_name).first()
-                    if existing_student:
-                        print(f"Student {student_name} already exists, skipping")
-                        continue
-                        
-                    # Create new student
-                    new_student = Student(
-                        name=student_name,
-                        roll_number=roll_number,
-                        standard=standard,
-                        division=division,
-                        admission_number=admission_number,
-                        mobile_number=mobile_number if mobile_number not in ['nan', 'none', ''] else ''
-                    )
-                    
-                    db.session.add(new_student)
-                    success_count += 1
-                    
-                except Exception as e:
-                    print(f"Error processing row {index}: {str(e)}")
-                    error_count += 1
-                    continue
-            
-            # Commit all changes
-            db.session.commit()
-            
-            success = True
-            message = f"{success_count} विद्यार्थी यशस्वीरित्या जोडले गेले"
-            if error_count > 0:
-                message += f", {error_count} त्रुटी आल्या"
+        if has_new_format or len(df.columns) <= 5:
+            print("Using simplified upload for 4-5 column format")
+            from simple_upload_fix import process_simple_excel_upload
+            success, message = process_simple_excel_upload(temp_file_path)
             
             # Clean up temp file
             try:
