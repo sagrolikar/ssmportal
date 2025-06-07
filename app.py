@@ -1860,10 +1860,47 @@ def api_update_school_info():
 def download_new_regular_fee_template():
     """Download new format template for regular fee data upload"""
     try:
-        from create_new_template import create_new_regular_fee_template
-        template_path = create_new_regular_fee_template()
-        return send_file(template_path, as_attachment=True, download_name="नवीन_नियमित_फी_टेम्पलेट.xlsx")
+        import openpyxl
+        import io
+        
+        # Create a new workbook and worksheet
+        workbook = openpyxl.Workbook()
+        worksheet = workbook.active
+        worksheet.title = "Regular Fee Template"
+        
+        # Add headers
+        headers = ['S.No', 'Class', 'Division', 'Student Name', 'Admission Number', 'Roll Number', 'Mobile Number']
+        for col_idx, header in enumerate(headers, start=1):
+            cell = worksheet.cell(row=1, column=col_idx)
+            cell.value = header
+            cell.font = openpyxl.styles.Font(bold=True)
+            cell.fill = openpyxl.styles.PatternFill(start_color="CCCCCC", end_color="CCCCCC", fill_type="solid")
+        
+        # Add sample data row
+        sample_data = [1, '6', 'A', 'Student Name', 'ADM001', 'ROLL001', '9876543210']
+        for col_idx, data in enumerate(sample_data, start=1):
+            worksheet.cell(row=2, column=col_idx, value=data)
+        
+        # Set column widths
+        column_widths = [8, 10, 10, 25, 18, 15, 15]
+        for col_idx, width in enumerate(column_widths, start=1):
+            col_letter = openpyxl.utils.get_column_letter(col_idx)
+            worksheet.column_dimensions[col_letter].width = width
+        
+        # Save to BytesIO
+        output = io.BytesIO()
+        workbook.save(output)
+        output.seek(0)
+        
+        return send_file(
+            output,
+            as_attachment=True,
+            download_name="नवीन_नियमित_फी_टेम्पलेट.xlsx",
+            mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        )
+        
     except Exception as e:
+        print(f'Template download error: {str(e)}')
         flash(f'टेम्पलेट डाउनलोड करताना त्रुटी: {str(e)}', 'danger')
         return redirect(url_for('settings'))
 
@@ -1871,10 +1908,47 @@ def download_new_regular_fee_template():
 def download_package_fee_template():
     """Download template for package fee data upload"""
     try:
-        from generate_templates import generate_package_fee_template
-        template_path = generate_package_fee_template()
-        return send_file(template_path, as_attachment=True, download_name="पॅकेज_फी_टेम्पलेट.xlsx")
+        import openpyxl
+        import io
+        
+        # Create a new workbook and worksheet
+        workbook = openpyxl.Workbook()
+        worksheet = workbook.active
+        worksheet.title = "Package Fee Template"
+        
+        # Add headers
+        headers = ['S.No', 'Class', 'Division', 'Student Name', 'Admission Number', 'Roll Number', 'Mobile Number']
+        for col_idx, header in enumerate(headers, start=1):
+            cell = worksheet.cell(row=1, column=col_idx)
+            cell.value = header
+            cell.font = openpyxl.styles.Font(bold=True)
+            cell.fill = openpyxl.styles.PatternFill(start_color="CCCCCC", end_color="CCCCCC", fill_type="solid")
+        
+        # Add sample data row
+        sample_data = [1, '6', 'A', 'Student Name', 'ADM001', 'ROLL001', '9876543210']
+        for col_idx, data in enumerate(sample_data, start=1):
+            worksheet.cell(row=2, column=col_idx, value=data)
+        
+        # Set column widths
+        column_widths = [8, 10, 10, 25, 18, 15, 15]
+        for col_idx, width in enumerate(column_widths, start=1):
+            col_letter = openpyxl.utils.get_column_letter(col_idx)
+            worksheet.column_dimensions[col_letter].width = width
+        
+        # Save to BytesIO
+        output = io.BytesIO()
+        workbook.save(output)
+        output.seek(0)
+        
+        return send_file(
+            output,
+            as_attachment=True,
+            download_name="पॅकेज_फी_टेम्पलेट.xlsx",
+            mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        )
+        
     except Exception as e:
+        print(f'Package template download error: {str(e)}')
         flash(f'पॅकेज फी टेम्पलेट डाउनलोड करताना त्रुटी: {str(e)}', 'danger')
         return redirect(url_for('settings'))
 
@@ -1917,9 +1991,59 @@ def upload_regular_fee():
         
         if has_new_format:
             print("Detected new format (S.No, Class, Division, Student Name)")
-            # Use simple new format upload function
-            from simple_new_upload import process_new_format_file
-            success, message = process_new_format_file(temp_file_path)
+            # Process new format directly
+            success_count = 0
+            error_count = 0
+            
+            # Process each row
+            for index, row in df.iterrows():
+                if index == 0:  # Skip header row
+                    continue
+                    
+                try:
+                    # Extract data from new format
+                    student_name = str(row.get('Student Name', '')).strip()
+                    admission_number = str(row.get('Admission Number', '')).strip()
+                    roll_number = str(row.get('Roll Number', '')).strip()
+                    standard = str(row.get('Class', '')).strip()
+                    division = str(row.get('Division', '')).strip()
+                    mobile_number = str(row.get('Mobile Number', '')).strip()
+                    
+                    # Skip empty rows
+                    if not student_name or student_name.lower() in ['nan', 'none', '']:
+                        continue
+                        
+                    # Check if student already exists
+                    existing_student = Student.query.filter_by(admission_number=admission_number).first()
+                    if existing_student:
+                        print(f"Student {student_name} already exists, skipping")
+                        continue
+                        
+                    # Create new student
+                    new_student = Student(
+                        name=student_name,
+                        roll_number=roll_number,
+                        standard=standard,
+                        division=division,
+                        admission_number=admission_number,
+                        mobile_number=mobile_number if mobile_number != 'nan' else ''
+                    )
+                    
+                    db.session.add(new_student)
+                    success_count += 1
+                    
+                except Exception as e:
+                    print(f"Error processing row {index}: {str(e)}")
+                    error_count += 1
+                    continue
+            
+            # Commit all changes
+            db.session.commit()
+            
+            success = True
+            message = f"{success_count} विद्यार्थी यशस्वीरित्या जोडले गेले"
+            if error_count > 0:
+                message += f", {error_count} त्रुटी आल्या"
             
             # Clean up temp file
             try:
