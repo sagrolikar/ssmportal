@@ -2001,20 +2001,33 @@ def upload_regular_fee():
                     continue
                     
                 try:
-                    # Extract data from new format
+                    # Extract data from new format (4 columns or 7 columns)
                     student_name = str(row.get('Student Name', '')).strip()
-                    admission_number = str(row.get('Admission Number', '')).strip()
-                    roll_number = str(row.get('Roll Number', '')).strip()
                     standard = str(row.get('Class', '')).strip()
                     division = str(row.get('Division', '')).strip()
+                    
+                    # Optional columns with auto-generation if missing
+                    admission_number = str(row.get('Admission Number', '')).strip()
+                    roll_number = str(row.get('Roll Number', '')).strip()
                     mobile_number = str(row.get('Mobile Number', '')).strip()
                     
+                    # Auto-generate missing data
+                    if not admission_number or admission_number in ['nan', 'none', '']:
+                        # Generate unique admission number
+                        last_student = Student.query.order_by(Student.id.desc()).first()
+                        next_id = (last_student.id + 1) if last_student else 1
+                        admission_number = f"ADM{next_id:03d}"
+                    
+                    if not roll_number or roll_number in ['nan', 'none', '']:
+                        # Generate roll number based on class and sequence
+                        roll_number = f"{standard}{division}{index:02d}"
+                    
                     # Skip empty rows
-                    if not student_name or student_name.lower() in ['nan', 'none', '']:
+                    if not student_name or student_name.lower() in ['nan', 'none', '', 'student name']:
                         continue
                         
-                    # Check if student already exists
-                    existing_student = Student.query.filter_by(admission_number=admission_number).first()
+                    # Check if student already exists by name (since admission number is auto-generated)
+                    existing_student = Student.query.filter_by(name=student_name).first()
                     if existing_student:
                         print(f"Student {student_name} already exists, skipping")
                         continue
@@ -2026,7 +2039,7 @@ def upload_regular_fee():
                         standard=standard,
                         division=division,
                         admission_number=admission_number,
-                        mobile_number=mobile_number if mobile_number != 'nan' else ''
+                        mobile_number=mobile_number if mobile_number not in ['nan', 'none', ''] else ''
                     )
                     
                     db.session.add(new_student)
