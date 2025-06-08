@@ -47,6 +47,31 @@ login_manager.login_message = 'कृपया लॉगिन करा'
 def load_user(user_id):
     return User.query.get(int(user_id))
 
+# Define global function for class/division-specific fee type exclusions
+def should_exclude_fee_type(fee_type_name, student_class, student_division):
+    """Check if a fee type should be excluded for specific class/division"""
+    # Fee types that should be excluded for 11th, 12th and HSC vocational divisions
+    excluded_for_higher_classes = [
+        'संगणक पाचवी ते आठवी (नियमित )',
+        'सेमी इंग्रजी माध्यम पाचवी ते आठवी',
+        'सेमी इंग्रजी माध्यम नववी ते दहावी',
+        'v1',
+        'v3'
+    ]
+    
+    # Higher classes and HSC vocational divisions
+    higher_classes = ['11', '12']
+    hsc_vocational_divisions = ['HSC होकेशनल MT', 'HSC होकेशनल ET', 'HSC होकेशनल EM', 'SCIENCE', 'क्रॉप सायन्स', 'ART']
+    
+    # Check if student is in higher class or HSC vocational division
+    if (student_class in higher_classes or 
+        student_division in hsc_vocational_divisions or
+        'HSC' in student_division or
+        'होकेशनल' in student_division):
+        return fee_type_name in excluded_for_higher_classes
+        
+    return False
+
 # Routes
 # Helper functions for dashboard stats
 def get_total_collected():

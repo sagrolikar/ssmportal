@@ -5,9 +5,9 @@ Fee Management System - Update Instructions
 
 तुमच्या PC मध्ये existing data सह system update करण्यासाठी:
 
-LATEST UPDATE: fee_management_system_class_filtered.tar.gz
-========================================================
-1. fee_management_system_class_filtered.tar.gz download करा
+LATEST UPDATE: fee_management_system_fee_filtering.tar.gz
+=========================================================
+1. fee_management_system_fee_filtering.tar.gz download करा
 2. तुमच्या existing application folder मध्ये extract करा
 3. update_only.bat run करा
 4. python app.py चालवा
@@ -16,7 +16,7 @@ LATEST UPDATE: fee_management_system_class_filtered.tar.gz
 
 ALTERNATIVE: Fresh Installation (नवीन installation साठी)
 =======================================================
-1. fee_management_system_class_filtered.tar.gz download करा
+1. fee_management_system_fee_filtering.tar.gz download करा
 2. नवीन folder मध्ये extract करा
 3. setup_and_run.bat चालवा (if available)
 
@@ -24,8 +24,13 @@ Latest Fixed Issues / नवीन सुधारलेल्या समस�
 =============================================
 ✓ 4-column Excel upload support (S.No, Class, Division, Student Name)
 ✓ Auto-generated Admission Numbers and Roll Numbers
-✓ Smart class/division-based fee filtering:
-  - 11th, 12th, HSC vocational divisions exclude: संगणक पाचवी ते आठवी, सेमी इंग्रजी माध्यम पाचवी ते आठवी, सेमी इंग्रजी माध्यम नववी ते दहावी, v1, v3
+✓ Smart class/division-based fee filtering in ALL areas:
+  - Excel Reports: 11th, 12th, HSC vocational divisions exclude irrelevant fees
+  - Fee Collection Tab: Only shows applicable fee types for selected student
+  - Class Reports: Filters out non-applicable fee columns
+✓ Fee Collection Prevention System:
+  - 11th, 12th, HSC vocational (MT, ET, EM, SCIENCE, ART, क्रॉप सायन्स) divisions
+  - Automatically hide: संगणक पाचवी ते आठवी, सेमी इंग्रजी माध्यम पाचवी ते आठवी, सेमी इंग्रजी माध्यम नववी ते दहावी, v1, v3
 ✓ Optimized Excel reports - फक्त applicable fee columns
 ✓ A4 landscape formatting with header text wrapping
 ✓ Dynamic column sizing based on total columns
