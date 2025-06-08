@@ -422,11 +422,7 @@ function loadClassReport() {
                 data.forEach(item => {
                     Object.keys(item).forEach(key => {
                         if (!basicColumns.includes(key) && (key.includes('फी') || key.includes('संगणक') || key.includes('सेमी'))) {
-                            // Only include if it has a non-zero value for any student
-                            const value = item[key];
-                            if (value && value !== '₹0.00' && !value.includes('₹0')) {
-                                feeColumns.add(key);
-                            }
+                            feeColumns.add(key);
                         }
                     });
                 });

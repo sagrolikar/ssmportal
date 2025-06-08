@@ -1690,16 +1690,14 @@ def get_collections_report_data(params):
             'पेमेंट मोड': receipt.payment_mode
         }
         
-        # Add individual fee type columns - only add columns for fee types that have non-zero amounts in this receipt
+        # Add individual fee type columns - show all fee types that have been paid by someone
         total = 0
         for fee_type in active_fee_types:
             fee_amount = db.session.query(db.func.sum(FeePayment.amount)).filter_by(
                 receipt_id=receipt.id,
                 fee_type_id=fee_type.id
             ).scalar() or 0
-            # Only add column if this fee type has a payment in this receipt
-            if fee_amount > 0:
-                row_data[fee_type.name] = fee_amount
+            row_data[fee_type.name] = fee_amount
             total += fee_amount
         
         row_data['एकूण रक्कम'] = total
@@ -1821,15 +1819,13 @@ def get_class_report_data(params):
             'एकूण भरलेली फी': f"₹{student_total:,.2f}"
         }
         
-        # Add individual fee type columns - only for fee types that have been paid by someone in this class
+        # Add individual fee type columns - for all fee types that have been paid by someone in this class
         for fee_type in active_fee_types:
             fee_amount = db.session.query(db.func.sum(FeePayment.amount)).filter_by(
                 student_id=student.id,
                 fee_type_id=fee_type.id
             ).scalar() or 0
-            # Only add the column if this student has actually paid this fee type
-            if fee_amount > 0:
-                student_data[fee_type.name] = f"₹{fee_amount:,.2f}"
+            student_data[fee_type.name] = f"₹{fee_amount:,.2f}"
         
         result.append(student_data)
     
