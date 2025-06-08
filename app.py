@@ -1657,10 +1657,8 @@ def get_collections_report_data(params):
     # Get results
     receipts = query.order_by(Receipt.payment_date.desc()).all()
     
-    # Get ALL fee types for comprehensive display
-    fee_types = FeeType.query.filter(
-        FeeType.category.in_(["नियमित फी", "पॅकेज फी"])
-    ).order_by(FeeType.name).all()
+    # Get only Regular fee types (नियमित फी)
+    fee_types = FeeType.query.filter_by(category="नियमित फी").order_by(FeeType.name).all()
     
     # First pass: collect all fee types that have non-zero amounts across ALL receipts in this date range
     used_fee_types = set()
