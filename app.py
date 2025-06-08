@@ -1662,7 +1662,7 @@ def get_collections_report_data(params):
         FeeType.category.in_(["नियमित फी", "पॅकेज फी"])
     ).order_by(FeeType.name).all()
     
-    # First pass: collect all fee types that have non-zero amounts in this date range
+    # First pass: collect all fee types that have non-zero amounts across ALL receipts in this date range
     used_fee_types = set()
     for receipt in receipts:
         for fee_type in fee_types:
@@ -1675,6 +1675,7 @@ def get_collections_report_data(params):
     
     # Filter to only include fee types that have been used (non-zero amounts)
     active_fee_types = [ft for ft in fee_types if ft.id in used_fee_types]
+    print(f"Active fee types with non-zero amounts: {[ft.name for ft in active_fee_types]}")
     
     # Prepare data for response with individual fee columns
     result = []
@@ -1689,14 +1690,16 @@ def get_collections_report_data(params):
             'पेमेंट मोड': receipt.payment_mode
         }
         
-        # Add individual fee type columns - only for fee types with non-zero amounts
+        # Add individual fee type columns - only add columns for fee types that have non-zero amounts in this receipt
         total = 0
         for fee_type in active_fee_types:
             fee_amount = db.session.query(db.func.sum(FeePayment.amount)).filter_by(
                 receipt_id=receipt.id,
                 fee_type_id=fee_type.id
             ).scalar() or 0
-            row_data[fee_type.name] = fee_amount
+            # Only add column if this fee type has a payment in this receipt
+            if fee_amount > 0:
+                row_data[fee_type.name] = fee_amount
             total += fee_amount
         
         row_data['एकूण रक्कम'] = total
