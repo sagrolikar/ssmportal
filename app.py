@@ -59,9 +59,21 @@ def should_exclude_fee_type(fee_type_name, student_class, student_division):
         'v3'
     ]
     
+    # Fee types that should be excluded for 6th to 10th classes  
+    excluded_for_lower_classes = [
+        'आय झेस्ट फी',
+        'HSC होकेशनल (MT) फी',
+        'HSC होकेशनल (ET) फी', 
+        'HSC होकेशनल (EM) फी',
+        'क्रॉप सायन्स'
+    ]
+    
     # Higher classes and HSC vocational divisions
     higher_classes = ['11', '12']
     hsc_vocational_divisions = ['HSC होकेशनल MT', 'HSC होकेशनल ET', 'HSC होकेशनल EM', 'SCIENCE', 'क्रॉप सायन्स', 'ART']
+    
+    # Lower classes (6th to 10th)
+    lower_classes = ['6', '7', '8', '9', '10']
     
     # Check if student is in higher class or HSC vocational division
     if (student_class in higher_classes or 
@@ -69,6 +81,10 @@ def should_exclude_fee_type(fee_type_name, student_class, student_division):
         'HSC' in student_division or
         'होकेशनल' in student_division):
         return fee_type_name in excluded_for_higher_classes
+    
+    # Check if student is in lower class (6th to 10th) 
+    elif student_class in lower_classes:
+        return fee_type_name in excluded_for_lower_classes
         
     return False
 
@@ -1255,30 +1271,7 @@ def export_report_excel():
         # Get all regular fee types for dynamic columns
         regular_fee_types = FeeType.query.filter_by(category="नियमित फी").order_by(FeeType.name).all()
         
-        # Define class/division-specific fee type exclusions
-        def should_exclude_fee_type(fee_type_name, student_class, student_division):
-            """Check if a fee type should be excluded for specific class/division"""
-            # Fee types that should be excluded for 11th, 12th and HSC vocational divisions
-            excluded_for_higher_classes = [
-                'संगणक पाचवी ते आठवी (नियमित )',
-                'सेमी इंग्रजी माध्यम पाचवी ते आठवी',
-                'सेमी इंग्रजी माध्यम नववी ते दहावी',
-                'v1',
-                'v3'
-            ]
-            
-            # Higher classes and HSC vocational divisions
-            higher_classes = ['11', '12']
-            hsc_vocational_divisions = ['HSC होकेशनल MT', 'HSC होकेशनल ET', 'HSC होकेशनल EM', 'SCIENCE', 'क्रॉप सायन्स', 'ART']
-            
-            # Check if student is in higher class or HSC vocational division
-            if (student_class in higher_classes or 
-                student_division in hsc_vocational_divisions or
-                'HSC' in student_division or
-                'होकेशनल' in student_division):
-                return fee_type_name in excluded_for_higher_classes
-                
-            return False
+        # Use global fee exclusion function
         
         # First pass: identify which fee types have any payments and are applicable
         fee_types_with_payments = set()
@@ -1856,27 +1849,10 @@ def get_fee_category_report_data(params, category):
     # Get receipts
     receipts = query.order_by(Receipt.payment_date.desc()).all()
     
-    # Define class/division-specific fee type exclusions for receipt reports
+    # Use global function for consistency across all reports
     def should_exclude_fee_type_for_receipt(fee_type_name, student_class, student_division):
         """Check if a fee type should be excluded for specific class/division in receipt reports"""
-        excluded_for_higher_classes = [
-            'संगणक पाचवी ते आठवी (नियमित )',
-            'सेमी इंग्रजी माध्यम पाचवी ते आठवी',
-            'सेमी इंग्रजी माध्यम नववी ते दहावी',
-            'v1',
-            'v3'
-        ]
-        
-        higher_classes = ['11', '12']
-        hsc_vocational_divisions = ['HSC होकेशनल MT', 'HSC होकेशनल ET', 'HSC होकेशनल EM', 'SCIENCE', 'क्रॉप सायन्स', 'ART']
-        
-        if (student_class in higher_classes or 
-            student_division in hsc_vocational_divisions or
-            'HSC' in student_division or
-            'होकेशनल' in student_division):
-            return fee_type_name in excluded_for_higher_classes
-            
-        return False
+        return should_exclude_fee_type(fee_type_name, student_class, student_division)
     
     # First pass: identify which fee types have any payments and are applicable
     fee_types_with_payments = set()
