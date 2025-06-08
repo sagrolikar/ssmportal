@@ -50,17 +50,28 @@ def load_user(user_id):
 # Define global function for class/division-specific fee type exclusions
 def should_exclude_fee_type(fee_type_name, student_class, student_division):
     """Check if a fee type should be excluded for specific class/division"""
+    
     # Fee types that should be excluded for 11th, 12th and HSC vocational divisions
     excluded_for_higher_classes = [
         'संगणक पाचवी ते आठवी (नियमित )',
         'सेमी इंग्रजी माध्यम पाचवी ते आठवी',
-        'सेमी इंग्रजी माध्यम नववी ते दहावी',
-        'v1',
-        'v3'
+        'सेमी इंग्रजी माध्यम नववी ते दहावी'
     ]
     
-    # Fee types that should be excluded for 6th to 10th classes  
-    excluded_for_lower_classes = [
+    # Fee types that should be excluded for 5th to 8th classes  
+    excluded_for_5th_8th = [
+        'सेमी इंग्रजी माध्यम नववी ते दहावी',
+        'आय झेस्ट फी',
+        'HSC होकेशनल ( MT) फी',
+        'HSC होकेशनल ( ET) फी', 
+        'HSC होकेशनल ( EM) फी',
+        'क्रॉप सायन्स'
+    ]
+    
+    # Fee types that should be excluded for 9th to 10th classes
+    excluded_for_9th_10th = [
+        'संगणक पाचवी ते आठवी (नियमित )',
+        'सेमी इंग्रजी माध्यम पाचवी ते आठवी',
         'आय झेस्ट फी',
         'HSC होकेशनल ( MT) फी',
         'HSC होकेशनल ( ET) फी', 
@@ -72,8 +83,9 @@ def should_exclude_fee_type(fee_type_name, student_class, student_division):
     higher_classes = ['11', '12']
     hsc_vocational_divisions = ['HSC होकेशनल MT', 'HSC होकेशनल ET', 'HSC होकेशनल EM', 'SCIENCE', 'क्रॉप सायन्स', 'ART']
     
-    # Lower classes (6th to 10th)
-    lower_classes = ['6', '7', '8', '9', '10']
+    # Class groups
+    classes_5th_8th = ['5', '6', '7', '8']
+    classes_9th_10th = ['9', '10']
     
     # Check if student is in higher class or HSC vocational division
     if (student_class in higher_classes or 
@@ -82,9 +94,13 @@ def should_exclude_fee_type(fee_type_name, student_class, student_division):
         'होकेशनल' in student_division):
         return fee_type_name in excluded_for_higher_classes
     
-    # Check if student is in lower class (6th to 10th) 
-    elif student_class in lower_classes:
-        return fee_type_name in excluded_for_lower_classes
+    # Check if student is in 5th to 8th class 
+    elif student_class in classes_5th_8th:
+        return fee_type_name in excluded_for_5th_8th
+        
+    # Check if student is in 9th to 10th class 
+    elif student_class in classes_9th_10th:
+        return fee_type_name in excluded_for_9th_10th
         
     return False
 
