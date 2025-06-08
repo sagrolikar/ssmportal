@@ -1783,62 +1783,57 @@ def get_class_report_data(params):
     
     print(f"Found {len(filtered_students)} students after class/division filtering")
     
-    # Get all fee types for creating dynamic columns (only नियमित फी category)
-    regular_fee_types = FeeType.query.filter_by(category="नियमित फी").order_by(FeeType.name).all()
-    print(f"Found {len(regular_fee_types)} regular fee types:")
-    for fee_type in regular_fee_types:
-        print(f"  - {fee_type.name} (₹{fee_type.amount})")
+    # Get all fee types and find which ones have been paid by ANY student in this class/division
+    all_fee_types = FeeType.query.filter_by(category="नियमित फी").order_by(FeeType.name).all()
     
-    # Debug: Check if HSC होकेशनल MT fee is included
-    hsc_mt_fee = None
-    for fee_type in regular_fee_types:
-        if 'MT' in fee_type.name:
-            hsc_mt_fee = fee_type
-            print(f"Found HSC MT fee: {fee_type.name} (ID: {fee_type.id})")
-            break
+    # First pass: Find which fee types have been paid by students in this class/division
+    used_fee_types = set()
+    for student in filtered_students:
+        paid_fee_types = db.session.query(FeeType.id).join(FeePayment).filter(
+            FeePayment.student_id == student.id,
+            FeeType.category == "नियमित फी"
+        ).distinct().all()
+        
+        for fee_type_id in paid_fee_types:
+            used_fee_types.add(fee_type_id[0])
     
-    if not hsc_mt_fee:
-        print("HSC MT fee not found in regular fee types!")
+    # Filter to only include fee types that have been used
+    active_fee_types = [ft for ft in all_fee_types if ft.id in used_fee_types]
+    print(f"Active fee types with payments in this class: {[ft.name for ft in active_fee_types]}")
     
     # Prepare data for response - include ALL students (even those who haven't paid)
     result = []
     for student in filtered_students:
-        # Calculate total fees paid for this student
-        total_paid = db.session.query(db.func.sum(Receipt.total_amount)).filter_by(student_id=student.id).scalar() or 0
-        
-        print(f"Student: {student.name}, Total paid: {total_paid}")
-        
         # Get latest receipt for this student
         latest_receipt = Receipt.query.filter_by(student_id=student.id).order_by(Receipt.payment_date.desc()).first()
         latest_date = latest_receipt.payment_date.strftime('%d-%m-%Y') if latest_receipt else 'फी भरलेली नाही'
         
-        # Get package fees paid by this student
-        package_fees_paid = db.session.query(FeeType.name).join(FeePayment).filter(
-            FeePayment.student_id == student.id,
-            FeeType.category == 'पॅकेज फी'
-        ).distinct().all()
-        
-        package_fee_names = [fee.name for fee in package_fees_paid] if package_fees_paid else []
-        package_fee_text = ', '.join(package_fee_names) if package_fee_names else 'कोणताही पॅकेज नाही'
-        
         # Calculate total fees paid
         student_total = db.session.query(db.func.sum(Receipt.total_amount)).filter_by(student_id=student.id).scalar() or 0
         
-        # Create basic student info with only required columns
+        # Create basic student info
         student_data = {
             'प्रवेश क्र.': student.admission_number,
             'विद्यार्थाचे नाव': student.name,
             'वर्ग': student.standard,
             'तुकडी': student.division,
             'शेवटची पावती': latest_date,
-            'निवडलेले पॅकेज फी': package_fee_text,
             'एकूण भरलेली फी': f"₹{student_total:,.2f}"
         }
         
+        # Add individual fee type columns - only for fee types that have been paid by someone in this class
+        for fee_type in active_fee_types:
+            fee_amount = db.session.query(db.func.sum(FeePayment.amount)).filter_by(
+                student_id=student.id,
+                fee_type_id=fee_type.id
+            ).scalar() or 0
+            # Only add the column if this student has actually paid this fee type
+            if fee_amount > 0:
+                student_data[fee_type.name] = f"₹{fee_amount:,.2f}"
+        
         result.append(student_data)
-        print(f"Added student: {student.name} with total amount: ₹{student_total}")
     
-    print(f"Returning {len(result)} students in final result")
+    print(f"Returning {len(result)} students with {len(active_fee_types)} fee type columns")
     return result
 
 # Function to get fee category report data (for PDF and Excel)
