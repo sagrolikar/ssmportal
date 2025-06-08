@@ -1659,7 +1659,9 @@ def get_collections_report_data(params):
     
     # Get ALL fee types for comprehensive display - NO FILTERING
     # Show all fee types for all students regardless of class/division
-    fee_types = FeeType.query.filter_by(category="नियमित फी").order_by(FeeType.name).all()
+    fee_types = FeeType.query.filter(
+        FeeType.category.in_(["नियमित फी", "पॅकेज फी"])
+    ).order_by(FeeType.name).all()
     active_fee_types = fee_types
     
     # Prepare data for response with individual fee columns
