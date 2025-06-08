@@ -5,38 +5,49 @@ Fee Management System - Update Instructions
 
 तुमच्या PC मध्ये existing data सह system update करण्यासाठी:
 
-METHOD 1: Code Update Only (Data Safe)
-=====================================
-1. fee_management_code_update.tar.gz download करा
+LATEST UPDATE: fee_management_system_optimized_reports.tar.gz
+===========================================================
+1. fee_management_system_optimized_reports.tar.gz download करा
 2. तुमच्या existing application folder मध्ये extract करा
 3. update_only.bat run करा
 4. python app.py चालवा
 
 हे method तुमचा सर्व database data preserve करेल
 
-METHOD 2: Fresh Installation (नवीन installation साठी)
-====================================================
-1. fee_management_system_final.tar.gz download करा
+ALTERNATIVE: Fresh Installation (नवीन installation साठी)
+=======================================================
+1. fee_management_system_optimized_reports.tar.gz download करा
 2. नवीन folder मध्ये extract करा
-3. setup_and_run.bat चालवा
+3. setup_and_run.bat चालवा (if available)
 
-Fixed Issues / सुधारलेल्या समस्या:
-=================================
-✓ मासिक अहवाल मध्ये वर्ग व तुकडी कॉलम added
-✓ वर्गणीय अहवाल मध्ये फक्त आवश्यक columns:
-  - प्रवेश क्र., विद्यार्थाचे नाव, वर्ग, तुकडी
-  - शेवटची पावती, निवडलेले पॅकेज फी
-  - एकूण भरलेली फी
+Latest Fixed Issues / नवीन सुधारलेल्या समस्या:
+=============================================
+✓ 4-column Excel upload support (S.No, Class, Division, Student Name)
+✓ Auto-generated Admission Numbers and Roll Numbers
+✓ Optimized Excel reports - फक्त amount असलेले fee columns
+✓ 0 amount वाले fee types Excel मध्ये show होणार नाहीत
+✓ मासिक अहवाल मध्ये वर्ग व तुकडी कॉलम
+✓ वर्गणीय अहवाल मध्ये proper structure
 ✓ Excel exports मध्ये dynamic totals calculation
-✓ नवीन फी प्रकार add केल्यावर totals automatically येतील
-✓ Package Fee tab restored in Settings
+✓ Template downloads working
+✓ Package Fee functionality restored
+
+Key Features:
+=============
+- Smart Excel column filtering (only shows fee types with payments)
+- Flexible student data upload (4-column support)
+- Professional Excel formatting with A4 landscape
+- Complete data preservation during updates
+- Class-wise and package fee reporting
+- Dynamic fee type management
 
 Files Included:
 ===============
-- app.py (main application with fixes)
-- models.py (database models)  
-- templates/ (updated HTML templates)
+- app.py (main application with all fixes)
+- models.py (database models)
+- templates/ (updated HTML templates)  
 - static/ (JavaScript and CSS fixes)
+- simple_upload_fix.py (4-column upload support)
 - update_only.bat (safe update script)
 
-तुमचा data safe ठेवण्यासाठी कृपया METHOD 1 वापरा!
+तुमचा data safe ठेवण्यासाठी existing folder मध्ये extract करा!

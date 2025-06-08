@@ -1217,10 +1217,24 @@ def export_report_excel():
         # Get all regular fee types for dynamic columns
         regular_fee_types = FeeType.query.filter_by(category="नियमित फी").order_by(FeeType.name).all()
         
+        # First pass: identify which fee types have any payments
+        fee_types_with_payments = set()
+        for student in students:
+            for fee_type in regular_fee_types:
+                fee_amount = db.session.query(db.func.sum(FeePayment.amount)).filter_by(
+                    student_id=student.id,
+                    fee_type_id=fee_type.id
+                ).scalar() or 0
+                if fee_amount > 0:
+                    fee_types_with_payments.add(fee_type.name)
+        
+        # Filter fee types to only those with payments
+        active_fee_types = [ft for ft in regular_fee_types if ft.name in fee_types_with_payments]
+        print(f"Active fee types with payments: {[ft.name for ft in active_fee_types]}")
+        
         # Build report data with individual fee columns
         report_data = []
         print(f"Building Excel data for {len(students)} students")
-        print(f"Fee types available: {[ft.name for ft in regular_fee_types]}")
         
         for student in students:
             total_paid = db.session.query(db.func.sum(Receipt.total_amount)).filter_by(student_id=student.id).scalar() or 0
@@ -1238,9 +1252,9 @@ def export_report_excel():
                     'शेवटची पावती': latest_date
                 }
                 
-                # Add dynamic columns for each fee type
+                # Add dynamic columns for each fee type that has payments
                 student_total = 0
-                for fee_type in regular_fee_types:
+                for fee_type in active_fee_types:
                     fee_amount = db.session.query(db.func.sum(FeePayment.amount)).filter_by(
                         student_id=student.id,
                         fee_type_id=fee_type.id
@@ -1747,7 +1761,22 @@ def get_fee_category_report_data(params, category):
     # Get receipts
     receipts = query.order_by(Receipt.payment_date.desc()).all()
     
-    # Prepare data with individual fee type columns
+    # First pass: identify which fee types have any payments in this data set
+    fee_types_with_payments = set()
+    for receipt in receipts:
+        for fee_type in fee_types:
+            fee_amount = db.session.query(db.func.sum(FeePayment.amount)).filter_by(
+                receipt_id=receipt.id,
+                fee_type_id=fee_type.id
+            ).scalar() or 0
+            if fee_amount > 0:
+                fee_types_with_payments.add(fee_type.name)
+    
+    # Filter fee types to only those with payments
+    active_fee_types = [ft for ft in fee_types if ft.name in fee_types_with_payments]
+    print(f"Active {category} fee types with payments: {[ft.name for ft in active_fee_types]}")
+    
+    # Prepare data with individual fee type columns (only active ones)
     result = []
     for receipt in receipts:
         # Build basic receipt data
@@ -1761,9 +1790,9 @@ def get_fee_category_report_data(params, category):
             'पेमेंट मोड': receipt.payment_mode
         }
         
-        # Add individual fee type columns
+        # Add individual fee type columns (only for active fee types)
         total_fees = 0
-        for fee_type in fee_types:
+        for fee_type in active_fee_types:
             # Get amount paid for this specific fee type in this receipt
             fee_amount = db.session.query(db.func.sum(FeePayment.amount)).filter_by(
                 receipt_id=receipt.id,
