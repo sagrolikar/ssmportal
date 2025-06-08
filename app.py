@@ -254,12 +254,25 @@ def admin_login():
 @app.route('/api/fee_types', methods=['GET'])
 def get_fee_types():
     category = request.args.get('category')
+    student_id = request.args.get('student_id')
     query = FeeType.query
     
     if category:
         query = query.filter_by(category=category)
         
     fee_types = query.all()
+    
+    # If student_id is provided, filter out excluded fee types for their class/division
+    if student_id:
+        student = Student.query.get(student_id)
+        if student:
+            # Filter fee types based on class/division exclusions
+            filtered_fee_types = []
+            for fee in fee_types:
+                if not should_exclude_fee_type(fee.name, student.standard, student.division):
+                    filtered_fee_types.append(fee)
+            fee_types = filtered_fee_types
+    
     return jsonify([{
         'id': fee.id,
         'name': fee.name,
