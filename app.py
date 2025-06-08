@@ -62,9 +62,9 @@ def should_exclude_fee_type(fee_type_name, student_class, student_division):
     # Fee types that should be excluded for 6th to 10th classes  
     excluded_for_lower_classes = [
         'आय झेस्ट फी',
-        'HSC होकेशनल (MT) फी',
-        'HSC होकेशनल (ET) फी', 
-        'HSC होकेशनल (EM) फी',
+        'HSC होकेशनल ( MT) फी',
+        'HSC होकेशनल ( ET) फी', 
+        'HSC होकेशनल ( EM) फी',
         'क्रॉप सायन्स'
     ]
     
