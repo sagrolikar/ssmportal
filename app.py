@@ -1352,13 +1352,15 @@ def export_report_excel():
     
     # Add headers with styling (now starting from row 4)
     header_row = 4
+    worksheet.row_dimensions[header_row].height = 35  # Increase header row height for wrap text
+    
     for col_idx, col_name in enumerate(df.columns, start=1):
         cell = worksheet.cell(row=header_row, column=col_idx)
         cell.value = col_name
-        # Header styling - grey background, bold, smaller font
-        cell.font = openpyxl.styles.Font(bold=True, size=10)
+        # Header styling - grey background, bold, smaller font, text wrap
+        cell.font = openpyxl.styles.Font(bold=True, size=9)
         cell.fill = openpyxl.styles.PatternFill(start_color="D3D3D3", end_color="D3D3D3", fill_type="solid")
-        cell.alignment = openpyxl.styles.Alignment(horizontal="center", vertical="center")
+        cell.alignment = openpyxl.styles.Alignment(horizontal="center", vertical="center", wrap_text=True)
         cell.border = openpyxl.styles.Border(
             left=openpyxl.styles.Side(style='thin'),
             right=openpyxl.styles.Side(style='thin'),
@@ -1509,18 +1511,29 @@ def export_report_excel():
         'एकूण रक्कम': 10
     }
     
+    # Determine total columns for dynamic width adjustment
+    total_cols = len(df.columns)
+    
     for col_idx, col_name in enumerate(df.columns, start=1):
         col_letter = openpyxl.utils.get_column_letter(col_idx)
         # Use predefined width if available, otherwise calculate
         if col_name in column_widths:
             worksheet.column_dimensions[col_letter].width = column_widths[col_name]
-        elif 'फी' in col_name:
-            # Fee columns get smaller width for A4 fit
-            worksheet.column_dimensions[col_letter].width = 12
+        elif 'फी' in col_name or 'शुल्क' in col_name:
+            # Fee columns get smaller width for A4 fit - adjust based on total columns
+            if total_cols > 10:
+                worksheet.column_dimensions[col_letter].width = 8
+            elif total_cols > 8:
+                worksheet.column_dimensions[col_letter].width = 10
+            else:
+                worksheet.column_dimensions[col_letter].width = 12
         else:
             # Default width for other columns (smaller for A4)
             max_length = max([len(str(clean_data[i].get(col_name, ''))) for i in range(len(clean_data))] + [len(col_name)])
-            worksheet.column_dimensions[col_letter].width = min(max_length + 2, 14)
+            if total_cols > 10:
+                worksheet.column_dimensions[col_letter].width = min(max_length + 1, 10)
+            else:
+                worksheet.column_dimensions[col_letter].width = min(max_length + 2, 14)
     
     # Set page setup for A4 and landscape orientation
     worksheet.page_setup.orientation = worksheet.ORIENTATION_LANDSCAPE
