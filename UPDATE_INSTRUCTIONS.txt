@@ -5,9 +5,9 @@ Fee Management System - Update Instructions
 
 तुमच्या PC मध्ये existing data सह system update करण्यासाठी:
 
-LATEST UPDATE: fee_management_system_complete_4column.tar.gz
+LATEST UPDATE: fee_management_system_final.tar.gz
 ============================================================
-1. fee_management_system_complete_4column.tar.gz download करा
+1. fee_management_system_final.tar.gz download करा
 2. तुमच्या existing application folder मध्ये extract करा
 3. update_only.bat run करा
 4. python app.py चालवा

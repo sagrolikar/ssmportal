@@ -1641,16 +1641,9 @@ def get_collections_report_data(params):
     # Get results
     receipts = query.order_by(Receipt.payment_date.desc()).all()
     
-    # Get all fee types that have payments in this date range
+    # Get ALL fee types for comprehensive display - NO FILTERING
+    # Show all fee types for all students regardless of class/division
     fee_types = FeeType.query.filter_by(category="नियमित फी").order_by(FeeType.name).all()
-    
-    # Use global function for consistency across all reports
-    def should_exclude_fee_type_for_receipt(fee_type_name, student_class, student_division):
-        """Check if a fee type should be excluded for specific class/division in receipt reports"""
-        return should_exclude_fee_type(fee_type_name, student_class, student_division)
-    
-    # Get all fee types for comprehensive display - don't filter by payments
-    # This ensures all fee types are shown in Excel even if no payments made
     active_fee_types = fee_types
     
     # Prepare data for response with individual fee columns
