@@ -954,36 +954,15 @@ def get_collections_report():
     start_date = request.args.get('start_date')
     end_date = request.args.get('end_date')
     
-    # Build query
-    query = db.session.query(
-        Receipt.receipt_number,
-        Receipt.payment_date,
-        Receipt.total_amount,
-        Receipt.payment_mode,
-        Student.name.label('student_name'),
-        Student.admission_number
-    ).join(Student)
-    
-    # Apply filters
+    # Use the same data function as Excel export for consistency
+    params = {}
     if start_date:
-        query = query.filter(Receipt.payment_date >= datetime.strptime(start_date, '%Y-%m-%d'))
+        params['start_date'] = start_date
     if end_date:
-        query = query.filter(Receipt.payment_date <= datetime.strptime(end_date, '%Y-%m-%d') + pd.Timedelta(days=1))
+        params['end_date'] = end_date
     
-    # Get results
-    receipts = query.order_by(Receipt.payment_date.desc()).all()
-    
-    # Prepare data for response
-    result = []
-    for receipt in receipts:
-        result.append({
-            'पावती क्र.': receipt.receipt_number,
-            'दिनांक': receipt.payment_date.strftime('%d-%m-%Y'),
-            'विद्यार्थाचे नाव': receipt.student_name,
-            'प्रवेश क्र.': receipt.admission_number,
-            'रक्कम (₹)': f"₹{receipt.total_amount:,.2f}",
-            'पद्धत': receipt.payment_mode
-        })
+    # Get collections data with individual fee type columns
+    result = get_collections_report_data(params)
     
     return jsonify(result)
 
@@ -1650,17 +1629,8 @@ def get_date_range_text(start_date, end_date):
 
 # Function to get collections report data (for PDF and Excel)
 def get_collections_report_data(params):
-    # Build query
-    query = db.session.query(
-        Receipt.receipt_number,
-        Receipt.payment_date,
-        Receipt.total_amount,
-        Receipt.payment_mode,
-        Student.name.label('student_name'),
-        Student.admission_number,
-        Student.standard,
-        Student.division
-    ).join(Student)
+    # Build query for receipts
+    query = db.session.query(Receipt).join(Student)
     
     # Apply filters
     if 'start_date' in params and params['start_date']:
@@ -1671,19 +1641,66 @@ def get_collections_report_data(params):
     # Get results
     receipts = query.order_by(Receipt.payment_date.desc()).all()
     
-    # Prepare data for response
+    # Get all fee types that have payments in this date range
+    fee_types = FeeType.query.filter_by(category="नियमित फी").order_by(FeeType.name).all()
+    
+    # Use global function for consistency across all reports
+    def should_exclude_fee_type_for_receipt(fee_type_name, student_class, student_division):
+        """Check if a fee type should be excluded for specific class/division in receipt reports"""
+        return should_exclude_fee_type(fee_type_name, student_class, student_division)
+    
+    # First pass: identify which fee types have any payments and are applicable
+    fee_types_with_payments = set()
+    for receipt in receipts:
+        for fee_type in fee_types:
+            # Skip if fee type should be excluded for this receipt's student class/division
+            if should_exclude_fee_type_for_receipt(fee_type.name, receipt.student.standard, receipt.student.division):
+                continue
+                
+            fee_amount = db.session.query(db.func.sum(FeePayment.amount)).filter_by(
+                receipt_id=receipt.id,
+                fee_type_id=fee_type.id
+            ).scalar() or 0
+            if fee_amount > 0:
+                fee_types_with_payments.add(fee_type.name)
+    
+    # Filter fee types to only those with payments and applicable
+    active_fee_types = []
+    for ft in fee_types:
+        if ft.name in fee_types_with_payments:
+            # Check if fee type is applicable to at least one receipt
+            if not should_exclude_fee_type_for_receipt(ft.name, receipt.student.standard, receipt.student.division):
+                active_fee_types.append(ft)
+    
+    # Prepare data for response with individual fee columns
     result = []
     for receipt in receipts:
-        result.append({
+        row_data = {
             'पावती क्र.': receipt.receipt_number,
+            'प्रवेश क्र.': receipt.student.admission_number,
+            'विद्यार्थाचे नाव': receipt.student.name,
+            'वर्ग': receipt.student.standard,
+            'तुकडी': receipt.student.division,
             'दिनांक': receipt.payment_date.strftime('%d-%m-%Y'),
-            'विद्यार्थाचे नाव': receipt.student_name,
-            'प्रवेश क्र.': receipt.admission_number,
-            'वर्ग': receipt.standard,
-            'तुकडी': receipt.division,
-            'रक्कम (₹)': f"₹{receipt.total_amount:,.2f}",
-            'पद्धत': receipt.payment_mode
-        })
+            'पेमेंट मोड': receipt.payment_mode
+        }
+        
+        # Add individual fee type columns
+        total = 0
+        for fee_type in active_fee_types:
+            # Skip if fee type should be excluded for this receipt's student
+            if should_exclude_fee_type_for_receipt(fee_type.name, receipt.student.standard, receipt.student.division):
+                continue
+                
+            fee_amount = db.session.query(db.func.sum(FeePayment.amount)).filter_by(
+                receipt_id=receipt.id,
+                fee_type_id=fee_type.id
+            ).scalar() or 0
+            row_data[fee_type.name] = fee_amount
+            total += fee_amount
+        
+        row_data['एकूण रक्कम'] = total
+        result.append(row_data)
     
     return result
 
