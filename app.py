@@ -1217,10 +1217,39 @@ def export_report_excel():
         # Get all regular fee types for dynamic columns
         regular_fee_types = FeeType.query.filter_by(category="नियमित फी").order_by(FeeType.name).all()
         
-        # First pass: identify which fee types have any payments
+        # Define class/division-specific fee type exclusions
+        def should_exclude_fee_type(fee_type_name, student_class, student_division):
+            """Check if a fee type should be excluded for specific class/division"""
+            # Fee types that should be excluded for 11th, 12th and HSC vocational divisions
+            excluded_for_higher_classes = [
+                'संगणक पाचवी ते आठवी (नियमित )',
+                'सेमी इंग्रजी माध्यम पाचवी ते आठवी',
+                'सेमी इंग्रजी माध्यम नववी ते दहावी',
+                'v1',
+                'v3'
+            ]
+            
+            # Higher classes and HSC vocational divisions
+            higher_classes = ['11', '12']
+            hsc_vocational_divisions = ['HSC होकेशनल MT', 'HSC होकेशनल ET', 'HSC होकेशनल EM', 'SCIENCE', 'क्रॉप सायन्स', 'ART']
+            
+            # Check if student is in higher class or HSC vocational division
+            if (student_class in higher_classes or 
+                student_division in hsc_vocational_divisions or
+                'HSC' in student_division or
+                'होकेशनल' in student_division):
+                return fee_type_name in excluded_for_higher_classes
+                
+            return False
+        
+        # First pass: identify which fee types have any payments and are applicable
         fee_types_with_payments = set()
         for student in students:
             for fee_type in regular_fee_types:
+                # Skip if fee type should be excluded for this student's class/division
+                if should_exclude_fee_type(fee_type.name, student.standard, student.division):
+                    continue
+                    
                 fee_amount = db.session.query(db.func.sum(FeePayment.amount)).filter_by(
                     student_id=student.id,
                     fee_type_id=fee_type.id
@@ -1228,9 +1257,20 @@ def export_report_excel():
                 if fee_amount > 0:
                     fee_types_with_payments.add(fee_type.name)
         
-        # Filter fee types to only those with payments
-        active_fee_types = [ft for ft in regular_fee_types if ft.name in fee_types_with_payments]
-        print(f"Active fee types with payments: {[ft.name for ft in active_fee_types]}")
+        # Filter fee types to only those with payments and applicable to the class/division
+        active_fee_types = []
+        for ft in regular_fee_types:
+            if ft.name in fee_types_with_payments:
+                # Double check if this fee type is applicable to any student in the result set
+                applicable = False
+                for student in students:
+                    if not should_exclude_fee_type(ft.name, student.standard, student.division):
+                        applicable = True
+                        break
+                if applicable:
+                    active_fee_types.append(ft)
+        
+        print(f"Active fee types with payments (after class/division filtering): {[ft.name for ft in active_fee_types]}")
         
         # Build report data with individual fee columns
         report_data = []
@@ -1252,9 +1292,13 @@ def export_report_excel():
                     'शेवटची पावती': latest_date
                 }
                 
-                # Add dynamic columns for each fee type that has payments
+                # Add dynamic columns for each fee type that has payments and is applicable
                 student_total = 0
                 for fee_type in active_fee_types:
+                    # Check if this fee type should be excluded for this student
+                    if should_exclude_fee_type(fee_type.name, student.standard, student.division):
+                        continue
+                        
                     fee_amount = db.session.query(db.func.sum(FeePayment.amount)).filter_by(
                         student_id=student.id,
                         fee_type_id=fee_type.id
@@ -1774,10 +1818,36 @@ def get_fee_category_report_data(params, category):
     # Get receipts
     receipts = query.order_by(Receipt.payment_date.desc()).all()
     
-    # First pass: identify which fee types have any payments in this data set
+    # Define class/division-specific fee type exclusions for receipt reports
+    def should_exclude_fee_type_for_receipt(fee_type_name, student_class, student_division):
+        """Check if a fee type should be excluded for specific class/division in receipt reports"""
+        excluded_for_higher_classes = [
+            'संगणक पाचवी ते आठवी (नियमित )',
+            'सेमी इंग्रजी माध्यम पाचवी ते आठवी',
+            'सेमी इंग्रजी माध्यम नववी ते दहावी',
+            'v1',
+            'v3'
+        ]
+        
+        higher_classes = ['11', '12']
+        hsc_vocational_divisions = ['HSC होकेशनल MT', 'HSC होकेशनल ET', 'HSC होकेशनल EM', 'SCIENCE', 'क्रॉप सायन्स', 'ART']
+        
+        if (student_class in higher_classes or 
+            student_division in hsc_vocational_divisions or
+            'HSC' in student_division or
+            'होकेशनल' in student_division):
+            return fee_type_name in excluded_for_higher_classes
+            
+        return False
+    
+    # First pass: identify which fee types have any payments and are applicable
     fee_types_with_payments = set()
     for receipt in receipts:
         for fee_type in fee_types:
+            # Skip if fee type should be excluded for this receipt's student class/division
+            if should_exclude_fee_type_for_receipt(fee_type.name, receipt.standard, receipt.division):
+                continue
+                
             fee_amount = db.session.query(db.func.sum(FeePayment.amount)).filter_by(
                 receipt_id=receipt.id,
                 fee_type_id=fee_type.id
@@ -1785,9 +1855,20 @@ def get_fee_category_report_data(params, category):
             if fee_amount > 0:
                 fee_types_with_payments.add(fee_type.name)
     
-    # Filter fee types to only those with payments
-    active_fee_types = [ft for ft in fee_types if ft.name in fee_types_with_payments]
-    print(f"Active {category} fee types with payments: {[ft.name for ft in active_fee_types]}")
+    # Filter fee types to only those with payments and applicable
+    active_fee_types = []
+    for ft in fee_types:
+        if ft.name in fee_types_with_payments:
+            # Check if this fee type is applicable to any receipt in the result set
+            applicable = False
+            for receipt in receipts:
+                if not should_exclude_fee_type_for_receipt(ft.name, receipt.standard, receipt.division):
+                    applicable = True
+                    break
+            if applicable:
+                active_fee_types.append(ft)
+    
+    print(f"Active {category} fee types with payments (after class/division filtering): {[ft.name for ft in active_fee_types]}")
     
     # Prepare data with individual fee type columns (only active ones)
     result = []
@@ -1803,9 +1884,13 @@ def get_fee_category_report_data(params, category):
             'पेमेंट मोड': receipt.payment_mode
         }
         
-        # Add individual fee type columns (only for active fee types)
+        # Add individual fee type columns (only for active fee types and applicable to this student)
         total_fees = 0
         for fee_type in active_fee_types:
+            # Check if this fee type should be excluded for this receipt's student
+            if should_exclude_fee_type_for_receipt(fee_type.name, receipt.standard, receipt.division):
+                continue
+                
             # Get amount paid for this specific fee type in this receipt
             fee_amount = db.session.query(db.func.sum(FeePayment.amount)).filter_by(
                 receipt_id=receipt.id,
