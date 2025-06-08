@@ -1649,28 +1649,9 @@ def get_collections_report_data(params):
         """Check if a fee type should be excluded for specific class/division in receipt reports"""
         return should_exclude_fee_type(fee_type_name, student_class, student_division)
     
-    # First pass: identify which fee types have any payments and are applicable
-    fee_types_with_payments = set()
-    for receipt in receipts:
-        for fee_type in fee_types:
-            # Skip if fee type should be excluded for this receipt's student class/division
-            if should_exclude_fee_type_for_receipt(fee_type.name, receipt.student.standard, receipt.student.division):
-                continue
-                
-            fee_amount = db.session.query(db.func.sum(FeePayment.amount)).filter_by(
-                receipt_id=receipt.id,
-                fee_type_id=fee_type.id
-            ).scalar() or 0
-            if fee_amount > 0:
-                fee_types_with_payments.add(fee_type.name)
-    
-    # Filter fee types to only those with payments and applicable
-    active_fee_types = []
-    for ft in fee_types:
-        if ft.name in fee_types_with_payments:
-            # Check if fee type is applicable to at least one receipt
-            if not should_exclude_fee_type_for_receipt(ft.name, receipt.student.standard, receipt.student.division):
-                active_fee_types.append(ft)
+    # Get all fee types for comprehensive display - don't filter by payments
+    # This ensures all fee types are shown in Excel even if no payments made
+    active_fee_types = fee_types
     
     # Prepare data for response with individual fee columns
     result = []
@@ -1685,13 +1666,9 @@ def get_collections_report_data(params):
             'पेमेंट मोड': receipt.payment_mode
         }
         
-        # Add individual fee type columns
+        # Add individual fee type columns - show all fee types, not just applicable ones
         total = 0
         for fee_type in active_fee_types:
-            # Skip if fee type should be excluded for this receipt's student
-            if should_exclude_fee_type_for_receipt(fee_type.name, receipt.student.standard, receipt.student.division):
-                continue
-                
             fee_amount = db.session.query(db.func.sum(FeePayment.amount)).filter_by(
                 receipt_id=receipt.id,
                 fee_type_id=fee_type.id
