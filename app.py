@@ -1657,12 +1657,24 @@ def get_collections_report_data(params):
     # Get results
     receipts = query.order_by(Receipt.payment_date.desc()).all()
     
-    # Get ALL fee types for comprehensive display - NO FILTERING
-    # Show all fee types for all students regardless of class/division
+    # Get ALL fee types for comprehensive display
     fee_types = FeeType.query.filter(
         FeeType.category.in_(["नियमित फी", "पॅकेज फी"])
     ).order_by(FeeType.name).all()
-    active_fee_types = fee_types
+    
+    # First pass: collect all fee types that have non-zero amounts in this date range
+    used_fee_types = set()
+    for receipt in receipts:
+        for fee_type in fee_types:
+            fee_amount = db.session.query(db.func.sum(FeePayment.amount)).filter_by(
+                receipt_id=receipt.id,
+                fee_type_id=fee_type.id
+            ).scalar() or 0
+            if fee_amount > 0:
+                used_fee_types.add(fee_type.id)
+    
+    # Filter to only include fee types that have been used (non-zero amounts)
+    active_fee_types = [ft for ft in fee_types if ft.id in used_fee_types]
     
     # Prepare data for response with individual fee columns
     result = []
@@ -1677,7 +1689,7 @@ def get_collections_report_data(params):
             'पेमेंट मोड': receipt.payment_mode
         }
         
-        # Add individual fee type columns - show all fee types, not just applicable ones
+        # Add individual fee type columns - only for fee types with non-zero amounts
         total = 0
         for fee_type in active_fee_types:
             fee_amount = db.session.query(db.func.sum(FeePayment.amount)).filter_by(
