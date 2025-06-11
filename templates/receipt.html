@@ -165,8 +165,9 @@
             .receipts-container {
                 height: 100%;
                 display: flex;
-                flex-direction: column;
+                flex-direction: row;
                 justify-content: space-between;
+                gap: 5px;
             }
             
             .receipt-container {
@@ -175,14 +176,13 @@
                 box-shadow: none;
                 page-break-inside: avoid;
                 height: auto;
-                width: 100%;
+                width: 49%;
                 padding: 2px;
-                max-height: 14.8cm;
+                max-height: 29cm;
             }
             
             .receipt-divider {
-                margin: 0px 0;
-                height: 5px;
+                display: none;
             }
             
             .no-print {
