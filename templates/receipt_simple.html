@@ -83,38 +83,64 @@
             background: #f0f0f0;
         }
         
-        .print-button {
+        .action-buttons {
             position: fixed;
             top: 10px;
             right: 10px;
-            background: #007bff;
-            color: white;
-            border: none;
-            padding: 10px 20px;
-            border-radius: 5px;
-            cursor: pointer;
-            font-size: 14px;
             z-index: 1000;
         }
         
-        .print-button:hover {
+        .btn {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            margin-left: 5px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+            text-decoration: none;
+            display: inline-block;
+        }
+        
+        .btn:hover {
             background: #0056b3;
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+        }
+        
+        .btn-secondary:hover {
+            background: #545b62;
         }
         
         @media print {
             body { margin: 0; }
             .main-table { page-break-inside: avoid; }
-            .print-button { display: none; }
+            .action-buttons { display: none; }
         }
     </style>
     <script>
         function printReceipt() {
             window.print();
         }
+        
+        function goBack() {
+            window.history.back();
+        }
+        
+        function closePage() {
+            window.close();
+        }
     </script>
 </head>
 <body>
-    <button class="print-button" onclick="printReceipt()">प्रिंट करा</button>
+    <div class="action-buttons">
+        <a href="/fee_collection" class="btn btn-secondary">परत जा</a>
+        <button class="btn" onclick="printReceipt()">प्रिंट करा</button>
+        <button class="btn btn-secondary" onclick="closePage()">बंद करा</button>
+    </div>
     <table class="main-table">
         <tr>
             <td class="receipt-cell">
