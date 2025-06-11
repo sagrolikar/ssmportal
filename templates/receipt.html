@@ -144,7 +144,7 @@
         @media print {
             @page {
                 size: A4 portrait; /* A4 साइज उभ्या दिशेने */
-                margin: 0.2cm; /* अगदी कमी मार्जिन्स */
+                margin: 0.1cm; /* अगदी minimum मार्जिन्स */
             }
             
             body {
@@ -156,7 +156,7 @@
             
             .receipts-page {
                 width: 100%;
-                height: 29.5cm; /* Full A4 height utilization */
+                height: 29.9cm; /* Maximum A4 height utilization */
                 box-shadow: none;
                 margin: 0;
                 padding: 0;
@@ -171,18 +171,18 @@
             
             .receipt-container {
                 border: 1px solid #000;
-                margin: 0 auto 2px auto;
+                margin: 0 auto 1px auto;
                 box-shadow: none;
                 page-break-inside: avoid;
                 height: auto;
                 width: 100%;
                 padding: 1px;
-                max-height: 12.5cm;
+                max-height: 14.5cm;
             }
             
             .receipt-divider {
-                margin: 1px 0;
-                height: 0.5%;
+                margin: 0px 0;
+                height: 5px;
             }
             
             .no-print {
