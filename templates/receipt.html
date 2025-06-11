@@ -39,15 +39,15 @@
         /* एक पावती */
         .receipt-container {
             border: 1px solid #000;
-            padding: 10px;
-            margin: 5px auto;
-            width: 95%;
-            max-width: 95%;
+            padding: 8px;
+            margin: 3px auto;
+            width: 98%;
+            max-width: 98%;
             background-color: white;
             box-shadow: 0 0 5px rgba(0, 0, 0, 0.1);
             page-break-inside: avoid;
-            height: 47%;
-            max-height: 14cm; /* A4 height/2 minus margins */
+            height: 48%;
+            max-height: 13.5cm; /* A4 height/2 minus margins optimized */
             overflow: hidden;
         }
         
@@ -72,48 +72,51 @@
         
         .receipt-header {
             text-align: center;
-            margin-bottom: 10px;
+            margin-bottom: 8px;
             border-bottom: 2px solid #000;
-            padding-bottom: 5px;
+            padding-bottom: 4px;
         }
         
         .receipt-title {
-            font-size: 14px;
+            font-size: 13px;
             font-weight: bold;
-            margin: 5px 0;
+            margin: 3px 0;
             text-transform: uppercase;
         }
         
         .school-name {
-            font-size: 16px;
+            font-size: 14px;
             font-weight: bold;
-            margin-bottom: 3px;
+            margin-bottom: 2px;
+            line-height: 1.2;
         }
         
         .receipt-details {
-            margin-bottom: 10px;
+            margin-bottom: 6px;
         }
         
         .receipt-details-table {
             width: 100%;
-            margin-bottom: 10px;
-            font-size: 11px;
+            margin-bottom: 6px;
+            font-size: 10px;
         }
         
         .receipt-details-table td {
-            padding: 2px 5px;
+            padding: 1px 3px;
+            line-height: 1.1;
         }
         
         .receipt-table {
             width: 100%;
             border-collapse: collapse;
-            margin-bottom: 10px;
-            font-size: 11px;
+            margin-bottom: 6px;
+            font-size: 10px;
         }
         
         .receipt-table th, .receipt-table td {
             border: 1px solid #000;
-            padding: 4px;
+            padding: 3px;
+            line-height: 1.1;
         }
         
         .receipt-table th {
@@ -121,46 +124,62 @@
         }
         
         .receipt-footer {
-            margin-top: 15px;
+            margin-top: 8px;
             display: flex;
             justify-content: space-between;
         }
         
         .receipt-signature {
-            margin-top: 30px;
+            margin-top: 15px;
             border-top: 1px solid #000;
-            width: 150px;
+            width: 120px;
             text-align: center;
-            padding-top: 3px;
-            font-size: 10px;
+            padding-top: 2px;
+            font-size: 9px;
         }
         
         /* प्रिंट सेटिंग्स */
         @media print {
             @page {
-                size: portrait; /* उभ्या साइज मध्ये पेज सेट करणे */
-                margin: 0.5cm; /* पेज मार्जिन्स कमी करणे */
+                size: A4 portrait; /* A4 साइज उभ्या दिशेने */
+                margin: 0.3cm; /* मार्जिन्स कमी करणे */
             }
             
             body {
                 background-color: white;
                 margin: 0;
                 padding: 0;
+                font-size: 10px;
             }
             
             .receipts-page {
                 width: 100%;
-                height: 100%;
+                height: 29.7cm; /* A4 height */
                 box-shadow: none;
                 margin: 0;
                 padding: 0;
             }
             
+            .receipts-container {
+                height: 100%;
+                display: flex;
+                flex-direction: column;
+                justify-content: space-between;
+            }
+            
             .receipt-container {
                 border: 1px solid #000;
-                margin: 0 auto 10px auto;
+                margin: 0 auto;
                 box-shadow: none;
-                page-break-after: auto;
+                page-break-inside: avoid;
+                height: 48%;
+                width: 100%;
+                padding: 6px;
+            }
+            
+            .receipt-divider {
+                margin: 2px 0;
+                height: 1%;
             }
             
             .no-print {
@@ -169,6 +188,23 @@
             
             .btn-print-container {
                 display: none !important;
+            }
+            
+            /* प्रिंट मध्ये फॉन्ट साइज आणखी कमी करणे */
+            .school-name {
+                font-size: 12px;
+            }
+            
+            .receipt-title {
+                font-size: 11px;
+            }
+            
+            .receipt-details-table {
+                font-size: 9px;
+            }
+            
+            .receipt-table {
+                font-size: 9px;
             }
         }
     </style>
@@ -255,10 +291,10 @@
             <!-- दुसरी पावती (नक्कल) - याच फॉरमॅटमध्ये -->
             <div class="receipt-container">
                 <div class="receipt-header">
-                    <div class="school-name">संस्कृति संवर्धन मंडळ शारदानगर सगरोळी ता. बिलोली जिल्हा नांदेड पिन -431731</div>
-                    <div style="font-size: 10px; margin: 2px 0;">www.ssmandal.net | email: hmsagoli@gmail.com | mob: 9923677624</div>
-                    <div class="receipt-title">फी पावती (नक्कल)</div>
-                    <div>पावती क्र.: {{ receipt.id }}  |  दिनांक: {{ receipt.payment_date.strftime('%d-%m-%Y') }}</div>
+                    <div class="school-name">{{ school_name }}</div>
+                    <div style="font-size: 10px; margin: 2px 0;">{{ school_website }} email-{{ school_email }} mob.{{ school_contact }}</div>
+                    <div class="receipt-title">{{ receipt.fee_category }} पावती (नक्कल)</div>
+                    <div>पावती क्र.: {{ receipt.receipt_number or receipt.id }}  |  दिनांक: {{ receipt.payment_date.strftime('%d-%m-%Y') }}</div>
                 </div>
                 
                 <div class="receipt-details">

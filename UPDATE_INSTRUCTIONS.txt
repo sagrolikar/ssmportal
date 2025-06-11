@@ -5,9 +5,9 @@ Fee Management System - Update Instructions
 
 तुमच्या PC मध्ये existing data सह system update करण्यासाठी:
 
-LATEST UPDATE: fee_management_system_optimized_reports.tar.gz
-===========================================================
-1. fee_management_system_optimized_reports.tar.gz download करा
+LATEST UPDATE: fee_management_system_dual_receipt.tar.gz
+=======================================================
+1. fee_management_system_dual_receipt.tar.gz download करा
 2. तुमच्या existing application folder मध्ये extract करा
 3. update_only.bat run करा
 4. python app.py चालवा
@@ -16,7 +16,7 @@ LATEST UPDATE: fee_management_system_optimized_reports.tar.gz
 
 ALTERNATIVE: Fresh Installation (नवीन installation साठी)
 =======================================================
-1. fee_management_system_optimized_reports.tar.gz download करा
+1. fee_management_system_dual_receipt.tar.gz download करा
 2. नवीन folder मध्ये extract करा
 3. setup_and_run.bat चालवा (if available)
 
@@ -31,6 +31,7 @@ Latest Fixed Issues / नवीन सुधारलेल्या समस�
 ✓ Excel exports मध्ये dynamic totals calculation
 ✓ Template downloads working
 ✓ Package Fee functionality restored
+✓ A4 dual receipt printing - एका पेज मध्ये दोन पावत्या
 
 Key Features:
 =============
