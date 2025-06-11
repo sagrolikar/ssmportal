@@ -400,7 +400,7 @@ function loadClassReport() {
                     return;
                 }
                 
-                // Display class-wise report with dynamic fee columns
+                // Display class-wise report
                 let totalAmount = 0;
                 let title = 'वर्ग निहाय अहवाल';
                 let subtitle = '';
@@ -415,20 +415,8 @@ function loadClassReport() {
                     subtitle = 'सर्व इयत्ता आणि तुकडी';
                 }
                 
-                // Find all unique fee type columns (exclude basic student info columns)
-                const basicColumns = ['प्रवेश क्र.', 'विद्यार्थाचे नाव', 'वर्ग', 'तुकडी', 'शेवटची पावती', 'एकूण भरलेली फी'];
-                let feeColumns = new Set();
-                
-                data.forEach(item => {
-                    Object.keys(item).forEach(key => {
-                        if (!basicColumns.includes(key) && (key.includes('फी') || key.includes('संगणक') || key.includes('सेमी'))) {
-                            feeColumns.add(key);
-                        }
-                    });
-                });
-                
-                const feeColumnsList = Array.from(feeColumns).sort();
-                console.log("Active fee columns:", feeColumnsList);
+                console.log("Report title:", title);
+                console.log("Report subtitle:", subtitle);
                 
                 let html = `
                     <h4>${title}</h4>
@@ -441,17 +429,12 @@ function loadClassReport() {
                                     <th>विद्यार्थ्याचे नाव</th>
                                     <th>वर्ग</th>
                                     <th>तुकडी</th>
-                                    <th>शेवटची पावती</th>`;
-                
-                // Add dynamic fee columns to header
-                feeColumnsList.forEach(column => {
-                    html += `<th>${column}</th>`;
-                });
-                
-                html += `<th>एकूण भरलेली फी</th>
+                                    <th>शेवटची पावती</th>
+                                    <th>एकूण भरलेली फी</th>
                                 </tr>
                             </thead>
-                            <tbody>`;
+                            <tbody>
+                `;
                 
                 data.forEach(item => {
                     // Extract only the number part from the fee amount (remove ₹ and commas)
@@ -464,28 +447,23 @@ function loadClassReport() {
                     
                     html += `
                         <tr>
-                            <td>${item['प्रवेश क्र.'] || ''}</td>
-                            <td>${item['विद्यार्थाचे नाव'] || ''}</td>
-                            <td>${item['वर्ग'] || ''}</td>
-                            <td>${item['तुकडी'] || ''}</td>
-                            <td>${item['शेवटची पावती'] || ''}</td>`;
-                    
-                    // Add dynamic fee columns data
-                    feeColumnsList.forEach(column => {
-                        const value = item[column] || '₹0.00';
-                        html += `<td class="text-end">${value}</td>`;
-                    });
-                    
-                    html += `<td class="text-end">${item['एकूण भरलेली फी'] || '₹0.00'}</td>
-                        </tr>`;
+                            <td>${item['प्रवेश क्र.']}</td>
+                            <td>${item['विद्यार्थाचे नाव']}</td>
+                            <td>${item['वर्ग']}</td>
+                            <td>${item['तुकडी']}</td>
+                            <td>${item['शेवटची पावती']}</td>
+                            <td class="text-end">${item['एकूण भरलेली फी']}</td>
+                        </tr>
+                    `;
                 });
                 
                 html += `
                             </tbody>
                             <tfoot>
                                 <tr>
-                                    <th colspan="${5 + feeColumnsList.length}" class="text-end">एकूण रक्कम:</th>
+                                    <th colspan="4" class="text-end">एकूण रक्कम:</th>
                                     <th class="text-end">${formatCurrency(totalAmount)}</th>
+                                    <th colspan="2"></th>
                                 </tr>
                             </tfoot>
                         </table>
@@ -493,9 +471,6 @@ function loadClassReport() {
                     <div class="mt-3">
                         <button type="button" class="btn btn-success" onclick="window.print()">
                             <i class="fas fa-print"></i> प्रिंट करा
-                        </button>
-                        <button type="button" class="btn btn-primary ms-2" onclick="exportSimpleExcel()">
-                            <i class="fas fa-file-excel"></i> Excel Download
                         </button>
                     </div>
                 `;

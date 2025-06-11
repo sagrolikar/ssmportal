@@ -215,9 +215,6 @@ function selectStudent(student) {
         `;
     }
     
-    // Load fee types for this specific student (with class/division filtering)
-    loadFeeTypesForStudent(student.id);
-    
     // Hide student search and show fee collection form
     const studentSearchSection = document.getElementById('studentSearchSection');
     const feeCollectionSection = document.getElementById('feeCollectionSection');
@@ -228,76 +225,7 @@ function selectStudent(student) {
     }
 }
 
-// Function to load fee types for specific student (with class/division filtering)
-function loadFeeTypesForStudent(studentId) {
-    // Load regular fees for this student
-    fetch(`/api/fee_types?category=नियमित फी&student_id=${studentId}`)
-        .then(response => response.json())
-        .then(feeTypes => {
-            const regularFeeList = document.getElementById('regularFeeList');
-            
-            if (regularFeeList) {
-                regularFeeList.innerHTML = '';
-                
-                if (feeTypes.length === 0) {
-                    regularFeeList.innerHTML = '<div class="alert alert-info">या विद्यार्थ्यासाठी कोणतेही नियमित फी प्रकार उपलब्ध नाहीत</div>';
-                } else {
-                    feeTypes.forEach(feeType => {
-                        const feeItem = createFeeItemForCollection(feeType);
-                        regularFeeList.appendChild(feeItem);
-                    });
-                }
-            }
-            
-            // Now load package fees for this student
-            return fetch(`/api/fee_types?category=पॅकेज फी&student_id=${studentId}`);
-        })
-        .then(response => response.json())
-        .then(feeTypes => {
-            const packageFeeList = document.getElementById('packageFeeList');
-            
-            if (packageFeeList) {
-                packageFeeList.innerHTML = '';
-                
-                if (feeTypes.length === 0) {
-                    packageFeeList.innerHTML = '<div class="alert alert-info">या विद्यार्थ्यासाठी कोणतेही पॅकेज फी प्रकार उपलब्ध नाहीत</div>';
-                } else {
-                    feeTypes.forEach(feeType => {
-                        const feeItem = createFeeItemForCollection(feeType);
-                        packageFeeList.appendChild(feeItem);
-                    });
-                }
-            }
-            
-            // Add event listeners for fee amount inputs
-            document.querySelectorAll('.fee-amount-input').forEach(input => {
-                input.addEventListener('change', updateTotalAmount);
-                input.addEventListener('input', updateTotalAmount);
-            });
-            
-            // Add event listeners for fee checkboxes
-            document.querySelectorAll('.fee-checkbox').forEach(checkbox => {
-                checkbox.addEventListener('change', function() {
-                    const amountInput = this.closest('.fee-item').querySelector('.fee-amount-input');
-                    amountInput.disabled = !this.checked;
-                    
-                    if (!this.checked) {
-                        amountInput.value = 0;
-                    } else {
-                        amountInput.value = amountInput.dataset.defaultAmount;
-                    }
-                    
-                    updateTotalAmount();
-                });
-            });
-        })
-        .catch(error => {
-            console.error('Error loading fee types for collection:', error);
-            showAlert('फी प्रकार लोड करताना त्रुटी आली!', 'danger');
-        });
-}
-
-// Function to load fee types for collection (general - without student filtering)
+// Function to load fee types for collection
 function loadFeeTypesForCollection() {
     // Load regular fees
     fetch('/api/fee_types?category=नियमित फी')
