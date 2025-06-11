@@ -5,9 +5,9 @@ Fee Management System - Update Instructions
 
 तुमच्या PC मध्ये existing data सह system update करण्यासाठी:
 
-LATEST UPDATE: fee_management_system_zero_margin.tar.gz
-======================================================
-1. fee_management_system_zero_margin.tar.gz download करा
+LATEST UPDATE: fee_management_system_A5_receipts.tar.gz
+====================================================
+1. fee_management_system_A5_receipts.tar.gz download करा
 2. तुमच्या existing application folder मध्ये extract करा
 3. update_only.bat run करा
 4. python app.py चालवा
