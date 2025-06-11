@@ -25,8 +25,8 @@
         .receipts-container {
             width: 100%;
             height: 100%;
-            display: flex;
-            flex-direction: row;
+            display: flex !important;
+            flex-direction: row !important;
             gap: 5px;
             padding: 2px;
         }
@@ -137,9 +137,9 @@
 </head>
 <body>
     <div class="receipts-page">
-        <div class="receipts-container">
+        <div class="receipts-container" style="display: flex; flex-direction: row; justify-content: space-between;">
             <!-- पहिली पावती -->
-            <div class="receipt-container">
+            <div class="receipt-container" style="width: 48%; float: left;">
                 <div class="receipt-header">
                     <div class="school-name">{{ school_name }}</div>
                     <div class="contact-info">{{ school_website }} email-{{ school_email }} mob.{{ school_contact }}</div>
@@ -208,7 +208,7 @@
             </div>
             
             <!-- दुसरी पावती (नक्कल) -->
-            <div class="receipt-container">
+            <div class="receipt-container" style="width: 48%; float: right;">
                 <div class="receipt-header">
                     <div class="school-name">{{ school_name }}</div>
                     <div class="contact-info">{{ school_website }} email-{{ school_email }} mob.{{ school_contact }}</div>
