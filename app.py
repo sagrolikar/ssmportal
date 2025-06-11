@@ -880,7 +880,7 @@ def view_receipt(receipt_id):
     
     # Always show dual receipt format
     return render_template(
-        'dual_receipt.html',
+        'receipt_simple.html',
         receipt=receipt,
         student=student,
         fee_details=fee_details,
