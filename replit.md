@@ -1,0 +1,128 @@
+# Fee Management System - Replit Documentation
+
+## Overview
+
+This is a comprehensive fee management system for educational institutions, specifically designed for संस्कृती संवर्धन मंडळ (Cultural Development Association). The system is built using Flask (Python web framework) and provides functionality for student management, fee collection, receipt generation, and reporting.
+
+## System Architecture
+
+### Backend Architecture
+- **Framework**: Flask with SQLAlchemy ORM
+- **Database**: SQLite (with PostgreSQL support configured via Drizzle ORM)
+- **Authentication**: Flask-Login for session management
+- **File Processing**: openpyxl and pandas for Excel operations
+- **PDF Generation**: WeasyPrint for receipt printing
+- **SMS Integration**: Twilio for receipt notifications
+
+### Frontend Architecture
+- **UI Framework**: Bootstrap 5.3.0 with custom CSS
+- **Icons**: Font Awesome 6.0
+- **Fonts**: Google Fonts (Noto Sans Devanagari for Marathi text)
+- **JavaScript**: Vanilla JS with modular organization
+- **Theme**: Indian tricolor-inspired design (#FF9933, #FFFFFF, #138808)
+
+### Key Components
+
+1. **Student Management**
+   - Student registration and data management
+   - Excel import/export functionality
+   - Class and division organization
+
+2. **Fee Collection System**
+   - Multiple fee types (Regular fees, Package fees)
+   - Payment tracking with receipt generation
+   - Multiple payment modes (Cash, Online, Bank Transfer)
+
+3. **Receipt Management**
+   - Dual receipt printing (side-by-side format)
+   - A4 optimized layouts
+   - Print-friendly styling
+
+4. **Reporting Module**
+   - Monthly collection reports
+   - Class-wise reports
+   - Fee type analysis
+   - Excel export functionality
+
+5. **Settings Management**
+   - School information configuration
+   - Fee type management
+   - User account management
+
+## Data Flow
+
+1. **Student Data Entry**: Students can be added manually or via Excel upload
+2. **Fee Configuration**: Admin sets up fee types and amounts
+3. **Fee Collection**: Counter users collect fees and generate receipts
+4. **Report Generation**: System generates various reports based on collected data
+5. **Receipt Printing**: Dual receipts are generated for record keeping
+
+## External Dependencies
+
+### Python Packages
+- Flask 3.0.3 (Web framework)
+- Flask-SQLAlchemy 3.1.1 (Database ORM)
+- Flask-Login 0.6.3 (Authentication)
+- openpyxl 3.1.5 (Excel processing)
+- pandas 2.2.2 (Data manipulation)
+- WeasyPrint 62.3 (PDF generation)
+- Twilio 9.2.4 (SMS notifications)
+- Gunicorn 23.0.0 (Production server)
+
+### Frontend Libraries
+- Bootstrap 5.3.0 (UI framework)
+- Font Awesome 6.0 (Icons)
+- Google Fonts (Typography)
+
+### Database Integration
+- SQLite (default development database)
+- PostgreSQL support configured for production
+- Drizzle ORM compatibility layer
+
+## Deployment Strategy
+
+### Development Environment
+- Local development using `python main.py`
+- SQLite database stored in `instance/` directory
+- Debug mode enabled for development
+
+### Production Environment
+- Gunicorn WSGI server
+- PostgreSQL database
+- Autoscale deployment target
+- Port 5000 mapped to external port 80
+
+### File Structure
+```
+/
+├── app.py (Main Flask application)
+├── main.py (Application entry point)
+├── models.py (Database models)
+├── config.py (Configuration management)
+├── templates/ (HTML templates)
+├── static/ (CSS, JS, uploads)
+├── instance/ (SQLite database, settings)
+└── various setup scripts (.bat files)
+```
+
+### Multi-user Support
+- Admin users (full system access)
+- Counter users (Table1, Table2, Table3 for fee collection)
+- Role-based access control
+
+### Key Features
+- Marathi language support throughout the interface
+- Side-by-side receipt printing for official records
+- Excel import/export with flexible column mapping
+- SMS notifications for receipt confirmations
+- Comprehensive reporting with Excel export
+- School branding customization
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## Changelog
+
+Changelog:
+- June 13, 2025. Initial setup

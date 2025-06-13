@@ -25,62 +25,76 @@
         
         .receipt-cell {
             width: 50%;
-            padding: 2mm;
+            padding: 5mm;
             vertical-align: top;
-            border: 1px solid #000;
+            border: 2px solid #000;
         }
         
         .receipt-header {
             text-align: center;
-            margin-bottom: 10px;
-            border-bottom: 2px solid #000;
-            padding-bottom: 5px;
+            margin-bottom: 15px;
+            border-bottom: 3px solid #000;
+            padding-bottom: 8px;
         }
         
         .school-name {
-            font-size: 14px;
+            font-size: 22px;
             font-weight: bold;
-            margin-bottom: 3px;
+            margin-bottom: 8px;
         }
         
         .contact-info {
-            font-size: 8px;
-            margin-bottom: 3px;
+            font-size: 14px;
+            margin-bottom: 8px;
         }
         
         .receipt-title {
-            font-size: 12px;
+            font-size: 20px;
             font-weight: bold;
-            margin-bottom: 3px;
+            margin-bottom: 8px;
         }
         
         .receipt-number {
-            font-size: 10px;
+            font-size: 18px;
             font-weight: bold;
+        }
+        
+        .copy-type {
+            font-size: 16px;
+            font-weight: bold;
+            color: #0066cc;
+            margin-top: 8px;
+            border: 2px solid #0066cc;
+            padding: 5px 10px;
+            display: inline-block;
         }
         
         .info-row {
             display: flex;
             justify-content: space-between;
-            margin-bottom: 3px;
-            font-size: 9px;
+            margin-bottom: 12px;
+            font-size: 16px;
+            padding: 4px 0;
+            font-weight: 500;
         }
         
         .fee-table {
             width: 100%;
             border-collapse: collapse;
-            margin: 5px 0;
-            font-size: 8px;
+            margin: 15px 0;
+            font-size: 15px;
         }
         
         .fee-table td {
-            border: 1px solid #000;
-            padding: 2px;
+            border: 2px solid #000;
+            padding: 8px;
+            font-weight: 500;
         }
         
         .total-row {
             font-weight: bold;
             background: #f0f0f0;
+            font-size: 16px;
         }
         
         .action-buttons {
@@ -150,6 +164,7 @@
                     <div class="contact-info">{{ school_website }} email-{{ school_email }} mob.{{ school_contact }}</div>
                     <div class="receipt-title">{{ receipt.fee_category }} पावती</div>
                     <div class="receipt-number">पावती क्र.: {{ receipt.receipt_number }}</div>
+                    <div class="copy-type">STUDENT COPY</div>
                 </div>
                 
                 <div class="info-row">
@@ -203,8 +218,9 @@
                 <div class="receipt-header">
                     <div class="school-name">{{ school_name }}</div>
                     <div class="contact-info">{{ school_website }} email-{{ school_email }} mob.{{ school_contact }}</div>
-                    <div class="receipt-title">{{ receipt.fee_category }} पावती (नक्कल)</div>
+                    <div class="receipt-title">{{ receipt.fee_category }} पावती</div>
                     <div class="receipt-number">पावती क्र.: {{ receipt.receipt_number }}</div>
+                    <div class="copy-type">OFFICE COPY</div>
                 </div>
                 
                 <div class="info-row">
