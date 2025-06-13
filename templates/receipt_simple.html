@@ -6,8 +6,8 @@
     <title>फी पावती - {{ receipt.receipt_number }}</title>
     <style>
         @page {
-            size: A4;
-            margin: 5mm;
+            size: A5;
+            margin: 8mm;
         }
         
         body {
@@ -17,17 +17,18 @@
             background: white;
         }
         
-        .main-table {
+        .receipt-page {
             width: 100%;
-            border-collapse: collapse;
             height: 100vh;
+            padding: 8mm;
+            border: 3px solid #000;
+            margin-bottom: 10mm;
+            page-break-after: always;
+            box-sizing: border-box;
         }
         
-        .receipt-cell {
-            width: 50%;
-            padding: 5mm;
-            vertical-align: top;
-            border: 2px solid #000;
+        .receipt-page:last-child {
+            page-break-after: auto;
         }
         
         .receipt-header {
@@ -155,120 +156,117 @@
         <button class="btn" onclick="printReceipt()">प्रिंट करा</button>
         <button class="btn btn-secondary" onclick="closePage()">बंद करा</button>
     </div>
-    <table class="main-table">
-        <tr>
-            <td class="receipt-cell">
-                <!-- पहिली पावती -->
-                <div class="receipt-header">
-                    <div class="school-name">{{ school_name }}</div>
-                    <div class="contact-info">{{ school_website }} email-{{ school_email }} mob.{{ school_contact }}</div>
-                    <div class="receipt-title">{{ receipt.fee_category }} पावती</div>
-                    <div class="receipt-number">पावती क्र.: {{ receipt.receipt_number }}</div>
-                    <div class="copy-type">STUDENT COPY</div>
-                </div>
-                
-                <div class="info-row">
-                    <span>नाव:</span>
-                    <span>{{ receipt.student.name }}</span>
-                </div>
-                <div class="info-row">
-                    <span>वर्ग:</span>
-                    <span>{{ receipt.student.standard }} {{ receipt.student.division }}</span>
-                </div>
-                <div class="info-row">
-                    <span>अॅडमिशन नं.:</span>
-                    <span>{{ receipt.student.admission_number }}</span>
-                </div>
-                <div class="info-row">
-                    <span>दिनांक:</span>
-                    <span>{{ receipt.payment_date.strftime('%d/%m/%Y') }}</span>
-                </div>
-                
-                <table class="fee-table">
-                    <tr>
-                        <td><strong>फी प्रकार</strong></td>
-                        <td><strong>रक्कम</strong></td>
-                    </tr>
-                    {% for payment in receipt.fee_payments %}
-                    <tr>
-                        <td>{{ payment.fee_type.name }}</td>
-                        <td>₹{{ "{:.2f}".format(payment.amount) }}</td>
-                    </tr>
-                    {% endfor %}
-                    <tr class="total-row">
-                        <td><strong>एकूण रक्कम</strong></td>
-                        <td><strong>₹{{ "{:.2f}".format(receipt.total_amount) }}</strong></td>
-                    </tr>
-                </table>
-                
-                <div class="info-row">
-                    <span>भरणा पद्धत:</span>
-                    <span>{{ receipt.payment_mode }}</span>
-                </div>
-                {% if receipt.payment_reference %}
-                <div class="info-row">
-                    <span>संदर्भ क्रमांक:</span>
-                    <span>{{ receipt.payment_reference }}</span>
-                </div>
-                {% endif %}
-            </td>
-            
-            <td class="receipt-cell">
-                <!-- दुसरी पावती (नक्कल) -->
-                <div class="receipt-header">
-                    <div class="school-name">{{ school_name }}</div>
-                    <div class="contact-info">{{ school_website }} email-{{ school_email }} mob.{{ school_contact }}</div>
-                    <div class="receipt-title">{{ receipt.fee_category }} पावती</div>
-                    <div class="receipt-number">पावती क्र.: {{ receipt.receipt_number }}</div>
-                    <div class="copy-type">OFFICE COPY</div>
-                </div>
-                
-                <div class="info-row">
-                    <span>नाव:</span>
-                    <span>{{ receipt.student.name }}</span>
-                </div>
-                <div class="info-row">
-                    <span>वर्ग:</span>
-                    <span>{{ receipt.student.standard }} {{ receipt.student.division }}</span>
-                </div>
-                <div class="info-row">
-                    <span>अॅडमिशन नं.:</span>
-                    <span>{{ receipt.student.admission_number }}</span>
-                </div>
-                <div class="info-row">
-                    <span>दिनांक:</span>
-                    <span>{{ receipt.payment_date.strftime('%d/%m/%Y') }}</span>
-                </div>
-                
-                <table class="fee-table">
-                    <tr>
-                        <td><strong>फी प्रकार</strong></td>
-                        <td><strong>रक्कम</strong></td>
-                    </tr>
-                    {% for payment in receipt.fee_payments %}
-                    <tr>
-                        <td>{{ payment.fee_type.name }}</td>
-                        <td>₹{{ "{:.2f}".format(payment.amount) }}</td>
-                    </tr>
-                    {% endfor %}
-                    <tr class="total-row">
-                        <td><strong>एकूण रक्कम</strong></td>
-                        <td><strong>₹{{ "{:.2f}".format(receipt.total_amount) }}</strong></td>
-                    </tr>
-                </table>
-                
-                <div class="info-row">
-                    <span>भरणा पद्धत:</span>
-                    <span>{{ receipt.payment_mode }}</span>
-                </div>
-                {% if receipt.payment_reference %}
-                <div class="info-row">
-                    <span>संदर्भ क्रमांक:</span>
-                    <span>{{ receipt.payment_reference }}</span>
-                </div>
-                {% endif %}
-            </td>
-        </tr>
-    </table>
+    
+    <!-- पहिले A5 Page - Student Copy -->
+    <div class="receipt-page">
+        <div class="receipt-header">
+            <div class="school-name">{{ school_name }}</div>
+            <div class="contact-info">{{ school_website }} email-{{ school_email }} mob.{{ school_contact }}</div>
+            <div class="receipt-title">{{ receipt.fee_category }} पावती</div>
+            <div class="receipt-number">पावती क्र.: {{ receipt.receipt_number }}</div>
+            <div class="copy-type">STUDENT COPY</div>
+        </div>
+        
+        <div class="info-row">
+            <span>नाव:</span>
+            <span>{{ receipt.student.name }}</span>
+        </div>
+        <div class="info-row">
+            <span>वर्ग:</span>
+            <span>{{ receipt.student.standard }} {{ receipt.student.division }}</span>
+        </div>
+        <div class="info-row">
+            <span>अॅडमिशन नं.:</span>
+            <span>{{ receipt.student.admission_number }}</span>
+        </div>
+        <div class="info-row">
+            <span>दिनांक:</span>
+            <span>{{ receipt.payment_date.strftime('%d/%m/%Y') }}</span>
+        </div>
+        
+        <table class="fee-table">
+            <tr>
+                <td><strong>फी प्रकार</strong></td>
+                <td><strong>रक्कम</strong></td>
+            </tr>
+            {% for payment in receipt.fee_payments %}
+            <tr>
+                <td>{{ payment.fee_type.name }}</td>
+                <td>₹{{ "{:.2f}".format(payment.amount) }}</td>
+            </tr>
+            {% endfor %}
+            <tr class="total-row">
+                <td><strong>एकूण रक्कम</strong></td>
+                <td><strong>₹{{ "{:.2f}".format(receipt.total_amount) }}</strong></td>
+            </tr>
+        </table>
+        
+        <div class="info-row">
+            <span>भरणा पद्धत:</span>
+            <span>{{ receipt.payment_mode }}</span>
+        </div>
+        {% if receipt.payment_reference %}
+        <div class="info-row">
+            <span>संदर्भ क्रमांक:</span>
+            <span>{{ receipt.payment_reference }}</span>
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- दुसरे A5 Page - Office Copy -->
+    <div class="receipt-page">
+        <div class="receipt-header">
+            <div class="school-name">{{ school_name }}</div>
+            <div class="contact-info">{{ school_website }} email-{{ school_email }} mob.{{ school_contact }}</div>
+            <div class="receipt-title">{{ receipt.fee_category }} पावती</div>
+            <div class="receipt-number">पावती क्र.: {{ receipt.receipt_number }}</div>
+            <div class="copy-type">OFFICE COPY</div>
+        </div>
+        
+        <div class="info-row">
+            <span>नाव:</span>
+            <span>{{ receipt.student.name }}</span>
+        </div>
+        <div class="info-row">
+            <span>वर्ग:</span>
+            <span>{{ receipt.student.standard }} {{ receipt.student.division }}</span>
+        </div>
+        <div class="info-row">
+            <span>अॅडमिशन नं.:</span>
+            <span>{{ receipt.student.admission_number }}</span>
+        </div>
+        <div class="info-row">
+            <span>दिनांक:</span>
+            <span>{{ receipt.payment_date.strftime('%d/%m/%Y') }}</span>
+        </div>
+        
+        <table class="fee-table">
+            <tr>
+                <td><strong>फी प्रकार</strong></td>
+                <td><strong>रक्कम</strong></td>
+            </tr>
+            {% for payment in receipt.fee_payments %}
+            <tr>
+                <td>{{ payment.fee_type.name }}</td>
+                <td>₹{{ "{:.2f}".format(payment.amount) }}</td>
+            </tr>
+            {% endfor %}
+            <tr class="total-row">
+                <td><strong>एकूण रक्कम</strong></td>
+                <td><strong>₹{{ "{:.2f}".format(receipt.total_amount) }}</strong></td>
+            </tr>
+        </table>
+        
+        <div class="info-row">
+            <span>भरणा पद्धत:</span>
+            <span>{{ receipt.payment_mode }}</span>
+        </div>
+        {% if receipt.payment_reference %}
+        <div class="info-row">
+            <span>संदर्भ क्रमांक:</span>
+            <span>{{ receipt.payment_reference }}</span>
+        </div>
+        {% endif %}
+    </div>
 </body>
 </html>
