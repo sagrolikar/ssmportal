@@ -820,7 +820,10 @@ def collect_fee():
     # Generate the unique receipt number
     receipt_number = receipt.generate_receipt_number()
     
-    # Save the receipt number to database immediately
+    # Generate online payment serial if it's an online payment
+    online_serial = receipt.generate_online_payment_serial()
+    
+    # Save the receipt number and online serial to database immediately
     db.session.flush()
     
     # Create fee payments
@@ -2730,6 +2733,7 @@ def get_online_payments_report_data(params):
     result = []
     all_fee_amounts = {}  # Track all fee types with non-zero amounts
     
+    # Generate serial numbers based on chronological order of online payments
     for index, receipt in enumerate(receipts, 1):
         # Get detailed fee payments for this receipt
         fee_payments = db.session.query(
@@ -2747,9 +2751,13 @@ def get_online_payments_report_data(params):
             if payment.amount > 0:
                 all_fee_amounts[payment.fee_name] = True
         
+        # Get the actual receipt object to access online_payment_serial
+        actual_receipt = db.session.query(Receipt).filter_by(id=receipt.receipt_id).first()
+        online_serial = actual_receipt.online_payment_serial if actual_receipt else f"{index:04d}"
+        
         # Base receipt data
         receipt_data = {
-            'ऑनलाइन पेमेंट क्र.': f"{index:04d}",  # Serial number like 0001, 0002, etc.
+            'ऑनलाइन पेमेंट क्र.': online_serial,  # Use actual stored serial number
             'पावती क्र.': receipt.receipt_number,
             'प्रवेश क्र.': receipt.admission_number or '',
             'विद्यार्थाचे नाव': receipt.student_name,
