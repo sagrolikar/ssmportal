@@ -53,6 +53,15 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
     
+    // Setup online payments report form submission
+    const onlinePaymentsFilterForm = document.getElementById('onlinePaymentsFilterForm');
+    if (onlinePaymentsFilterForm) {
+        onlinePaymentsFilterForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            loadOnlinePaymentsReport();
+        });
+    }
+    
     // Setup PDF report download buttons
     document.querySelectorAll('.download-pdf-report').forEach(function(button) {
         button.addEventListener('click', function() {
@@ -868,5 +877,125 @@ function loadClassesAndDivisionsForReports() {
         })
         .catch(error => {
             console.error('Error loading divisions:', error);
+        });
+}
+
+// Function to load online payments report
+function loadOnlinePaymentsReport() {
+    const startDateInput = document.getElementById('onlineStartDate');
+    const endDateInput = document.getElementById('onlineEndDate');
+    
+    if (!startDateInput || !endDateInput) return;
+    
+    const startDate = startDateInput.value;
+    const endDate = endDateInput.value;
+    
+    // Clear any previous reports
+    const reportContainer = document.getElementById('onlinePaymentsContainer');
+    if (reportContainer) {
+        reportContainer.innerHTML = '<div class="loader"></div>';
+    }
+    
+    // Build URL with date parameters
+    let url = '/api/reports/collections';
+    const params = [];
+    
+    if (startDate) {
+        params.push(`start_date=${encodeURIComponent(startDate)}`);
+    }
+    
+    if (endDate) {
+        params.push(`end_date=${encodeURIComponent(endDate)}`);
+    }
+    
+    // Add filter for online payments only
+    params.push('report_type=online-payments');
+    
+    if (params.length > 0) {
+        url += '?' + params.join('&');
+    }
+    
+    fetch(url)
+        .then(response => response.json())
+        .then(data => {
+            if (reportContainer) {
+                if (data.length === 0) {
+                    reportContainer.innerHTML = '<div class="alert alert-info">या कालावधीत कोणतीही ऑनलाइन पेमेंट झालेली नाही.</div>';
+                    return;
+                }
+                
+                // Display online payments report
+                let totalAmount = 0;
+                let html = `
+                    <h4>ऑनलाइन पेमेंट अहवाल</h4>
+                    <p>कालावधी: ${formatDateDisplay(startDate)} ते ${formatDateDisplay(endDate)}</p>
+                    <p class="text-muted"><small>बँक स्टेटमेंट मॅच करण्यासाठी</small></p>
+                    <div class="table-responsive">
+                        <table class="table table-striped table-bordered table-sm">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>पावती क्र.</th>
+                                    <th>प्रवेश क्र.</th>
+                                    <th>विद्यार्थाचे नाव</th>
+                                    <th>वर्ग</th>
+                                    <th>तुकडी</th>
+                                    <th>दिनांक</th>
+                                    <th>पेमेंट मोड</th>
+                                    <th>रेफरन्स नंबर</th>
+                                    <th>फी प्रकार</th>
+                                    <th class="text-end">रक्कम</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                `;
+                
+                data.forEach(item => {
+                    const amount = parseFloat(item['एकूण रक्कम']) || 0;
+                    totalAmount += amount;
+                    
+                    html += `
+                        <tr>
+                            <td>${item['पावती क्र.'] || ''}</td>
+                            <td>${item['प्रवेश क्र.'] || ''}</td>
+                            <td>${item['विद्यार्थाचे नाव'] || ''}</td>
+                            <td>${item['वर्ग'] || ''}</td>
+                            <td>${item['तुकडी'] || ''}</td>
+                            <td>${item['दिनांक'] || ''}</td>
+                            <td>${item['पेमेंट मोड'] || ''}</td>
+                            <td>${item['रेफरन्स नंबर'] || ''}</td>
+                            <td>${item['फी प्रकार'] || ''}</td>
+                            <td class="text-end">${formatCurrency(amount)}</td>
+                        </tr>
+                    `;
+                });
+                
+                html += `
+                            </tbody>
+                            <tfoot class="table-secondary">
+                                <tr>
+                                    <th colspan="9" class="text-end">एकूण रक्कम:</th>
+                                    <th class="text-end">${formatCurrency(totalAmount)}</th>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                    <div class="mt-3">
+                        <button type="button" class="btn btn-success" onclick="window.print()">
+                            <i class="fas fa-print"></i> प्रिंट करा
+                        </button>
+                        <button type="button" class="btn btn-primary" onclick="exportSimpleExcel()">
+                            <i class="fas fa-file-excel"></i> एक्सेल डाउनलोड
+                        </button>
+                    </div>
+                `;
+                
+                reportContainer.innerHTML = html;
+            }
+        })
+        .catch(error => {
+            console.error('Error loading online payments report:', error);
+            if (reportContainer) {
+                reportContainer.innerHTML = '<div class="alert alert-danger">अहवाल लोड करताना त्रुटी आली!</div>';
+            }
         });
 }

@@ -932,8 +932,16 @@ def get_collections_report():
     # Get parameters
     start_date = request.args.get('start_date')
     end_date = request.args.get('end_date')
+    report_type = request.args.get('report_type')
     
-    # Build query
+    # Check if this is online payments report request
+    if report_type == 'online-payments':
+        return jsonify(get_online_payments_report_data({
+            'start_date': start_date,
+            'end_date': end_date
+        }))
+    
+    # Build query for regular collections report
     query = db.session.query(
         Receipt.receipt_number,
         Receipt.payment_date,
