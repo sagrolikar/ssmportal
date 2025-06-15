@@ -1636,7 +1636,7 @@ def get_collections_report_data(params):
             'पावती क्र.': receipt.receipt_number,
             'दिनांक': receipt.payment_date.strftime('%d-%m-%Y'),
             'विद्यार्थाचे नाव': receipt.student_name,
-            'प्रवेश क्र.': receipt.admission_number,
+            'प्रवेश क्र.': receipt.admission_number or '',
             'वर्ग': receipt.standard,
             'तुकडी': receipt.division,
             'रक्कम (₹)': f"₹{receipt.total_amount:,.2f}",
