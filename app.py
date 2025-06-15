@@ -1229,6 +1229,11 @@ def export_report_excel():
         report_data = get_fee_category_report_data(params, 'पॅकेज फी')
         filename = 'package_fee_report.xlsx'
         sheet_name = 'पॅकेज फी अहवाल'
+    elif report_type == 'online-payments':
+        # Get only online payment data
+        report_data = get_online_payments_report_data(params)
+        filename = 'online_payments_report.xlsx'
+        sheet_name = 'ऑनलाइन पेमेंट अहवाल'
     elif report_type == 'class':
         # For class reports, we need to generate individual fee type columns
         # Get students by class and division first
@@ -2638,6 +2643,57 @@ def remove_division():
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'})
+
+def get_online_payments_report_data(params):
+    """Get detailed data for online payments only - for bank statement reconciliation"""
+    
+    # Define online payment modes
+    online_payment_modes = ['ऑनलाइन', 'नेट बँकिंग', 'डेबिट कार्ड', 'क्रेडिट कार्ड', 'UPI', 'RTGS', 'NEFT', 'IMPS']
+    
+    # Base query - only receipts with online payment modes
+    query = db.session.query(
+        Receipt.receipt_number,
+        Receipt.payment_date,
+        Receipt.total_amount,
+        Receipt.payment_mode,
+        Receipt.payment_reference,
+        Student.name.label('student_name'),
+        Student.admission_number,
+        Student.standard,
+        Student.division,
+        Receipt.fee_category
+    ).join(Student, Receipt.student_id == Student.id).filter(
+        Receipt.payment_mode.in_(online_payment_modes)
+    )
+    
+    # Apply date filters
+    if 'start_date' in params:
+        query = query.filter(Receipt.payment_date >= datetime.strptime(params['start_date'], '%Y-%m-%d'))
+    if 'end_date' in params:
+        query = query.filter(Receipt.payment_date <= datetime.strptime(params['end_date'], '%Y-%m-%d') + pd.Timedelta(days=1))
+    
+    # Get receipts
+    receipts = query.order_by(Receipt.payment_date.desc()).all()
+    
+    # Prepare data for response
+    result = []
+    for receipt in receipts:
+        receipt_data = {
+            'पावती क्र.': receipt.receipt_number,
+            'प्रवेश क्र.': receipt.admission_number or '',
+            'विद्यार्थाचे नाव': receipt.student_name,
+            'वर्ग': receipt.standard,
+            'तुकडी': receipt.division,
+            'दिनांक': receipt.payment_date.strftime('%d-%m-%Y'),
+            'पेमेंट मोड': receipt.payment_mode,
+            'रेफरन्स नंबर': receipt.payment_reference or '',
+            'फी प्रकार': receipt.fee_category,
+            'एकूण रक्कम': receipt.total_amount
+        }
+        result.append(receipt_data)
+    
+    print(f"Returning online payments report data with {len(result)} receipts")
+    return result
 
 @app.route('/api/get-classes-for-reports')
 @login_required

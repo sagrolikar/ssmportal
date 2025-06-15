@@ -153,6 +153,11 @@
                             <i class="fas fa-box me-1"></i> पॅकेज फी अहवाल
                         </button>
                     </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="online-payments-tab" data-bs-toggle="tab" data-bs-target="#online-payments" type="button" role="tab" aria-controls="online-payments" aria-selected="false">
+                            <i class="fas fa-credit-card me-1"></i> ऑनलाइन पेमेंट अहवाल
+                        </button>
+                    </li>
                 </ul>
                 
                 <div class="tab-content" id="reportTabsContent">
@@ -327,6 +332,48 @@
                                 </form>
                             </div>
                         </div>
+                    </div>
+                </div>
+                
+                <!-- Online Payments Report Tab -->
+                <div class="tab-pane fade" id="online-payments" role="tabpanel" aria-labelledby="online-payments-tab">
+                    <div class="card border-info">
+                        <div class="card-header" style="background-color: #17a2b8; color: white;">
+                            <h5 class="mb-0"><i class="fas fa-credit-card me-2"></i>ऑनलाइन पेमेंट अहवाल</h5>
+                            <small>बँक स्टेटमेंट मॅच करण्यासाठी</small>
+                        </div>
+                        <div class="card-body">
+                            <form id="onlinePaymentsFilterForm">
+                                <div class="row">
+                                    <div class="col-md-4">
+                                        <label for="onlineStartDate" class="form-label">पासून</label>
+                                        <input type="date" class="form-control" id="onlineStartDate" name="startDate">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label for="onlineEndDate" class="form-label">पर्यंत</label>
+                                        <input type="date" class="form-control" id="onlineEndDate" name="endDate">
+                                    </div>
+                                    <div class="col-md-4 d-flex align-items-end">
+                                        <div class="d-grid gap-2 d-md-flex justify-content-md-start w-100">
+                                            <button type="submit" class="btn btn-info">
+                                                <i class="fas fa-filter"></i> ऑनलाइन पेमेंट दाखवा
+                                            </button>
+                                            <button type="button" class="btn btn-success download-excel-report" data-report-type="online-payments">
+                                                <i class="fas fa-file-excel"></i> एक्सेल
+                                            </button>
+                                            <button type="button" class="btn btn-danger download-pdf-report" data-report-type="online-payments">
+                                                <i class="fas fa-file-pdf"></i> PDF
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                    
+                    <!-- Online Payments Report Container -->
+                    <div id="onlinePaymentsContainer" class="mt-4">
+                        <!-- Online payments report will be loaded here -->
                     </div>
                 </div>
                 
