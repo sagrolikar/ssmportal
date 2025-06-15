@@ -932,45 +932,69 @@ function loadOnlinePaymentsReport() {
                     <p class="text-muted"><small>बँक स्टेटमेंट मॅच करण्यासाठी</small></p>
                     <div class="table-responsive">
                         <table class="table table-striped table-bordered table-sm">
-                            <thead class="table-dark">
-                                <tr>
-                                    <th>ऑनलाइन पेमेंट क्र.</th>
-                                    <th>पावती क्र.</th>
-                                    <th>प्रवेश क्र.</th>
-                                    <th>विद्यार्थाचे नाव</th>
-                                    <th>वर्ग</th>
-                                    <th>तुकडी</th>
-                                    <th>दिनांक</th>
-                                    <th>पेमेंट मोड</th>
-                                    <th>रेफरन्स नंबर</th>
-                                    <th>फी प्रकार</th>
-                                    <th>फी तपशील</th>
-                                    <th class="text-end">रक्कम</th>
-                                </tr>
+                            <thead class="table-dark" id="onlinePaymentsTableHead">
+                                <!-- Dynamic header will be generated based on fee types -->
                             </thead>
                             <tbody>
                 `;
                 
+                // Generate dynamic header based on first record
+                if (data.length > 0) {
+                    const firstRecord = data[0];
+                    const staticColumns = ['ऑनलाइन पेमेंट क्र.', 'पावती क्र.', 'प्रवेश क्र.', 'विद्यार्थाचे नाव', 'वर्ग', 'तुकडी', 'दिनांक', 'पेमेंट मोड', 'रेफरन्स नंबर', 'फी प्रकार'];
+                    const excludeColumns = ['एकूण रक्कम'];
+                    
+                    // Get fee type columns (all columns except static and total)
+                    const feeTypeColumns = Object.keys(firstRecord).filter(key => 
+                        !staticColumns.includes(key) && !excludeColumns.includes(key)
+                    );
+                    
+                    // Create header row
+                    let headerHtml = '<tr>';
+                    staticColumns.forEach(col => {
+                        headerHtml += `<th>${col}</th>`;
+                    });
+                    feeTypeColumns.forEach(col => {
+                        headerHtml += `<th class="text-end" style="font-size: 0.85em; writing-mode: vertical-rl; text-orientation: mixed;">${col}</th>`;
+                    });
+                    headerHtml += '<th class="text-end">एकूण रक्कम</th>';
+                    headerHtml += '</tr>';
+                    
+                    document.getElementById('onlinePaymentsTableHead').innerHTML = headerHtml;
+                }
+
                 data.forEach(item => {
                     const amount = parseFloat(item['एकूण रक्कम']) || 0;
                     totalAmount += amount;
                     
-                    html += `
-                        <tr>
-                            <td class="text-center"><strong>${item['ऑनलाइन पेमेंट क्र.'] || ''}</strong></td>
-                            <td>${item['पावती क्र.'] || ''}</td>
-                            <td>${item['प्रवेश क्र.'] || ''}</td>
-                            <td>${item['विद्यार्थाचे नाव'] || ''}</td>
-                            <td>${item['वर्ग'] || ''}</td>
-                            <td>${item['तुकडी'] || ''}</td>
-                            <td>${item['दिनांक'] || ''}</td>
-                            <td>${item['पेमेंट मोड'] || ''}</td>
-                            <td>${item['रेफरन्स नंबर'] || ''}</td>
-                            <td>${item['फी प्रकार'] || ''}</td>
-                            <td class="text-wrap" style="max-width: 200px; font-size: 0.9em;">${item['फी तपशील'] || ''}</td>
-                            <td class="text-end">${formatCurrency(amount)}</td>
-                        </tr>
-                    `;
+                    // Generate row with dynamic columns
+                    const staticColumns = ['ऑनलाइन पेमेंट क्र.', 'पावती क्र.', 'प्रवेश क्र.', 'विद्यार्थाचे नाव', 'वर्ग', 'तुकडी', 'दिनांक', 'पेमेंट मोड', 'रेफरन्स नंबर', 'फी प्रकार'];
+                    const excludeColumns = ['एकूण रक्कम'];
+                    
+                    const feeTypeColumns = Object.keys(item).filter(key => 
+                        !staticColumns.includes(key) && !excludeColumns.includes(key)
+                    );
+                    
+                    html += '<tr>';
+                    
+                    // Static columns
+                    staticColumns.forEach(col => {
+                        if (col === 'ऑनलाइन पेमेंट क्र.') {
+                            html += `<td class="text-center"><strong>${item[col] || ''}</strong></td>`;
+                        } else {
+                            html += `<td>${item[col] || ''}</td>`;
+                        }
+                    });
+                    
+                    // Fee type columns
+                    feeTypeColumns.forEach(col => {
+                        const feeAmount = parseFloat(item[col]) || 0;
+                        html += `<td class="text-end">${feeAmount > 0 ? formatCurrency(feeAmount) : ''}</td>`;
+                    });
+                    
+                    // Total amount
+                    html += `<td class="text-end"><strong>${formatCurrency(amount)}</strong></td>`;
+                    html += '</tr>';
                 });
                 
                 html += `

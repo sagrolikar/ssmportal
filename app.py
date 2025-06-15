@@ -2684,7 +2684,11 @@ def get_online_payments_report_data(params):
     # Get receipts ordered by date (ascending for serial numbering)
     receipts = query.order_by(Receipt.payment_date.asc()).all()
     
-    # Prepare data for response with serial numbering and detailed fee breakdown
+    # Get all fee types for column headers
+    all_fee_types = db.session.query(FeeType.name).distinct().all()
+    fee_type_names = [fee_type.name for fee_type in all_fee_types]
+    
+    # Prepare data for response with serial numbering and individual fee columns
     result = []
     for index, receipt in enumerate(receipts, 1):
         # Get detailed fee payments for this receipt
@@ -2695,12 +2699,12 @@ def get_online_payments_report_data(params):
             FeePayment.receipt_id == receipt.receipt_id
         ).all()
         
-        # Create fee breakdown string
-        fee_details = []
+        # Create a dictionary for fee amounts
+        fee_amounts = {}
         for payment in fee_payments:
-            fee_details.append(f"{payment.fee_name}: ₹{payment.amount}")
-        fee_breakdown = ", ".join(fee_details)
+            fee_amounts[payment.fee_name] = payment.amount
         
+        # Base receipt data
         receipt_data = {
             'ऑनलाइन पेमेंट क्र.': f"{index:04d}",  # Serial number like 0001, 0002, etc.
             'पावती क्र.': receipt.receipt_number,
@@ -2711,10 +2715,16 @@ def get_online_payments_report_data(params):
             'दिनांक': receipt.payment_date.strftime('%d-%m-%Y'),
             'पेमेंट मोड': receipt.payment_mode,
             'रेफरन्स नंबर': receipt.payment_reference or '',
-            'फी प्रकार': receipt.fee_category,
-            'फी तपशील': fee_breakdown,  # Detailed fee breakdown
-            'एकूण रक्कम': receipt.total_amount
+            'फी प्रकार': receipt.fee_category
         }
+        
+        # Add individual fee type columns
+        for fee_type_name in fee_type_names:
+            receipt_data[fee_type_name] = fee_amounts.get(fee_type_name, 0.0)
+        
+        # Add total amount at the end
+        receipt_data['एकूण रक्कम'] = receipt.total_amount
+        
         result.append(receipt_data)
     
     print(f"Returning online payments report data with {len(result)} receipts")
