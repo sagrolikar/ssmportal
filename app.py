@@ -1332,31 +1332,73 @@ def export_report_excel():
     
     # Clean data for pandas compatibility - convert currency strings to numbers and handle complex data
     clean_data = []
-    for row in report_data:
-        clean_row = {}
-        for key, value in row.items():
-            # Handle currency values like '₹65,950.00'
-            if isinstance(value, str) and value.startswith('₹'):
-                # Remove currency symbol and commas, then convert to float
-                clean_value = value.replace('₹', '').replace(',', '')
-                try:
-                    clean_row[key] = float(clean_value)
-                except ValueError:
-                    clean_row[key] = 0.0
-            # Handle complex data types (lists, dicts) by converting to string
-            elif isinstance(value, (list, dict)):
-                if isinstance(value, list):
-                    # If it's a list of dicts with name/amount, format nicely
-                    if value and isinstance(value[0], dict) and 'name' in value[0]:
-                        clean_row[key] = ', '.join([f"{item['name']}: ₹{item['amount']}" for item in value])
+    
+    # For online payments report, filter out fee types with zero amounts
+    if report_type == 'online-payments' and report_data:
+        # First, identify fee type columns that have non-zero amounts across all records
+        static_columns = ['ऑनलाइन पेमेंट क्र.', 'पावती क्र.', 'प्रवेश क्र.', 'विद्यार्थाचे नाव', 'वर्ग', 'तुकडी', 'दिनांक', 'पेमेंट मोड', 'रेफरन्स नंबर', 'फी प्रकार', 'एकूण रक्कम']
+        fee_columns_with_amounts = set()
+        
+        # Check which fee columns have non-zero amounts
+        for row in report_data:
+            for key, value in row.items():
+                if key not in static_columns:
+                    amount = 0
+                    if isinstance(value, (int, float)):
+                        amount = value
+                    elif isinstance(value, str) and value.replace('.', '').replace('-', '').isdigit():
+                        amount = float(value)
+                    
+                    if amount > 0:
+                        fee_columns_with_amounts.add(key)
+        
+        print(f"Fee columns with amounts: {fee_columns_with_amounts}")
+        
+        # Filter the data to only include columns with amounts
+        for row in report_data:
+            clean_row = {}
+            for key, value in row.items():
+                # Always include static columns
+                if key in static_columns:
+                    clean_row[key] = value if value is not None else ""
+                # Only include fee columns that have amounts
+                elif key in fee_columns_with_amounts:
+                    if isinstance(value, str) and value.startswith('₹'):
+                        clean_value = value.replace('₹', '').replace(',', '')
+                        try:
+                            clean_row[key] = float(clean_value)
+                        except ValueError:
+                            clean_row[key] = 0.0
+                    else:
+                        clean_row[key] = value if value is not None else 0
+            clean_data.append(clean_row)
+    else:
+        # Original logic for other report types
+        for row in report_data:
+            clean_row = {}
+            for key, value in row.items():
+                # Handle currency values like '₹65,950.00'
+                if isinstance(value, str) and value.startswith('₹'):
+                    # Remove currency symbol and commas, then convert to float
+                    clean_value = value.replace('₹', '').replace(',', '')
+                    try:
+                        clean_row[key] = float(clean_value)
+                    except ValueError:
+                        clean_row[key] = 0.0
+                # Handle complex data types (lists, dicts) by converting to string
+                elif isinstance(value, (list, dict)):
+                    if isinstance(value, list):
+                        # If it's a list of dicts with name/amount, format nicely
+                        if value and isinstance(value[0], dict) and 'name' in value[0]:
+                            clean_row[key] = ', '.join([f"{item['name']}: ₹{item['amount']}" for item in value])
+                        else:
+                            clean_row[key] = str(value) if value else ""
                     else:
                         clean_row[key] = str(value) if value else ""
                 else:
-                    clean_row[key] = str(value) if value else ""
-            else:
-                # Ensure numeric values are properly handled
-                clean_row[key] = value if value is not None else 0
-        clean_data.append(clean_row)
+                    # Ensure numeric values are properly handled
+                    clean_row[key] = value if value is not None else 0
+            clean_data.append(clean_row)
     
     # Create DataFrame from cleaned data
     # Debug log for class reports
@@ -2684,12 +2726,10 @@ def get_online_payments_report_data(params):
     # Get receipts ordered by date (ascending for serial numbering)
     receipts = query.order_by(Receipt.payment_date.asc()).all()
     
-    # Get all fee types for column headers
-    all_fee_types = db.session.query(FeeType.name).distinct().all()
-    fee_type_names = [fee_type.name for fee_type in all_fee_types]
-    
     # Prepare data for response with serial numbering and individual fee columns
     result = []
+    all_fee_amounts = {}  # Track all fee types with non-zero amounts
+    
     for index, receipt in enumerate(receipts, 1):
         # Get detailed fee payments for this receipt
         fee_payments = db.session.query(
@@ -2703,6 +2743,9 @@ def get_online_payments_report_data(params):
         fee_amounts = {}
         for payment in fee_payments:
             fee_amounts[payment.fee_name] = payment.amount
+            # Track fee types that have amounts > 0
+            if payment.amount > 0:
+                all_fee_amounts[payment.fee_name] = True
         
         # Base receipt data
         receipt_data = {
@@ -2718,9 +2761,10 @@ def get_online_payments_report_data(params):
             'फी प्रकार': receipt.fee_category
         }
         
-        # Add individual fee type columns
-        for fee_type_name in fee_type_names:
-            receipt_data[fee_type_name] = fee_amounts.get(fee_type_name, 0.0)
+        # Add individual fee type columns (only for fees with amounts > 0)
+        for fee_type_name in fee_amounts.keys():
+            if fee_amounts[fee_type_name] > 0:
+                receipt_data[fee_type_name] = fee_amounts[fee_type_name]
         
         # Add total amount at the end
         receipt_data['एकूण रक्कम'] = receipt.total_amount

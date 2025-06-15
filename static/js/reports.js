@@ -986,7 +986,7 @@ function loadOnlinePaymentsReport() {
                         }
                     });
                     
-                    // Fee type columns
+                    // Fee type columns (only show columns that have non-zero amounts in any receipt)
                     feeTypeColumns.forEach(col => {
                         const feeAmount = parseFloat(item[col]) || 0;
                         html += `<td class="text-end">${feeAmount > 0 ? formatCurrency(feeAmount) : ''}</td>`;
