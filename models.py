@@ -87,14 +87,8 @@ class Receipt(db.Model):
     fee_payments = db.relationship('FeePayment', backref='receipt', lazy=True)
     
     def get_receipt_prefix(self):
-        """Return the prefix based on fee category and payment mode"""
-        # Define online payment modes
-        online_payment_modes = ['ऑनलाइन', 'नेट बँकिंग', 'डेबिट कार्ड', 'क्रेडिट कार्ड', 'UPI', 'RTGS', 'NEFT', 'IMPS']
-        
-        # Check if payment mode is online
-        if self.payment_mode in online_payment_modes:
-            return "ONLINE"
-        elif self.fee_category == "पॅकेज फी":
+        """Return the prefix based on fee category"""
+        if self.fee_category == "पॅकेज फी":
             return "PKG"
         else:
             return "NIY"  # Changed from NIF to NIY for नियमित फी

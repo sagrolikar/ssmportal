@@ -934,6 +934,7 @@ function loadOnlinePaymentsReport() {
                         <table class="table table-striped table-bordered table-sm">
                             <thead class="table-dark">
                                 <tr>
+                                    <th>ऑनलाइन पेमेंट क्र.</th>
                                     <th>पावती क्र.</th>
                                     <th>प्रवेश क्र.</th>
                                     <th>विद्यार्थाचे नाव</th>
@@ -955,6 +956,7 @@ function loadOnlinePaymentsReport() {
                     
                     html += `
                         <tr>
+                            <td class="text-center"><strong>${item['ऑनलाइन पेमेंट क्र.'] || ''}</strong></td>
                             <td>${item['पावती क्र.'] || ''}</td>
                             <td>${item['प्रवेश क्र.'] || ''}</td>
                             <td>${item['विद्यार्थाचे नाव'] || ''}</td>

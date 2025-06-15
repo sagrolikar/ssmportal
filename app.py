@@ -2680,13 +2680,14 @@ def get_online_payments_report_data(params):
     if 'end_date' in params:
         query = query.filter(Receipt.payment_date <= datetime.strptime(params['end_date'], '%Y-%m-%d') + pd.Timedelta(days=1))
     
-    # Get receipts
-    receipts = query.order_by(Receipt.payment_date.desc()).all()
+    # Get receipts ordered by date (ascending for serial numbering)
+    receipts = query.order_by(Receipt.payment_date.asc()).all()
     
-    # Prepare data for response
+    # Prepare data for response with serial numbering
     result = []
-    for receipt in receipts:
+    for index, receipt in enumerate(receipts, 1):
         receipt_data = {
+            'ऑनलाइन पेमेंट क्र.': f"{index:04d}",  # Serial number like 0001, 0002, etc.
             'पावती क्र.': receipt.receipt_number,
             'प्रवेश क्र.': receipt.admission_number or '',
             'विद्यार्थाचे नाव': receipt.student_name,
