@@ -26,6 +26,9 @@
 - Added signature and stamp areas
 - CSS optimized for A5 printing
 - Professional receipt formatting
+- Modified models.py for custom receipt numbering
+- Separate sequential numbering for NIY and PKG prefixes
+- Database optimization to prevent number gaps
 
 ### Installation:
 1. Extract tar.gz file
