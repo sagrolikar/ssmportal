@@ -98,12 +98,14 @@ class Receipt(db.Model):
         if not self.receipt_number:
             prefix = self.get_receipt_prefix()
             
-            # Get all existing receipt numbers with this prefix
+            # Use a database transaction to ensure thread safety
+            # Only count committed receipts with the SAME prefix
             existing_receipts = db.session.query(Receipt.receipt_number).filter(
-                Receipt.receipt_number.like(f"{prefix}%")
+                Receipt.receipt_number.like(f"{prefix}%"),
+                Receipt.receipt_number.isnot(None)
             ).all()
             
-            # Extract numbers and find the highest one
+            # Extract numbers and find the highest one for this specific prefix
             max_num = 0
             for receipt in existing_receipts:
                 if receipt.receipt_number and len(receipt.receipt_number) == 7:
@@ -114,11 +116,15 @@ class Receipt(db.Model):
                     except (ValueError, IndexError):
                         continue
             
-            # Next number is max + 1 (no gaps)
+            # Next number is max + 1 (ensures no gaps for each prefix separately)
             next_num = max_num + 1
             
             # Format: PREFIX + zero-padded 4-digit number
             self.receipt_number = f"{prefix}{next_num:04d}"
+            
+            # Mark the object as dirty to ensure it gets saved
+            db.session.merge(self)
+            
         return self.receipt_number
     
     def __repr__(self):

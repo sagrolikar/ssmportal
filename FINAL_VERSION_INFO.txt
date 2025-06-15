@@ -1,11 +1,14 @@
-# फी व्यवस्थापन सिस्टम - Final Side-by-Side Receipt Version
-# Fee Management System - Final Side-by-Side Receipt Version
+# फी व्यवस्थापन सिस्टम - Final A5 Receipt Version with Custom Numbering
+# Fee Management System - Final A5 Receipt Version with Custom Numbering
 
 ## Version: fee_management_system_final_A5_separate_pages.tar.gz
-## Date: June 11, 2025
+## Date: June 15, 2025
 
 ### Key Features Implemented:
 ✓ A5 separate pages for receipts (एक page Student Copy, दुसरे page Office Copy)
+✓ Custom receipt numbering: NIY0001, NIY0002... (नियमित फी)
+✓ Custom receipt numbering: PKG0001, PKG0002... (पॅकेज फी) 
+✓ No gaps in serial numbers - sequential numbering maintained
 ✓ Large, readable font sizes (16px-22px)
 ✓ Student Copy and Office Copy clearly labeled
 ✓ Signature area for "अधिकृत स्वाक्षरी"
