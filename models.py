@@ -91,17 +91,34 @@ class Receipt(db.Model):
         if self.fee_category == "पॅकेज फी":
             return "PKG"
         else:
-            return "NIF"
+            return "NIY"  # Changed from NIF to NIY for नियमित फी
     
     def generate_receipt_number(self):
         """Generate a unique receipt number with prefix"""
         if not self.receipt_number:
             prefix = self.get_receipt_prefix()
-            # Get the last receipt ID and add 1, or start with 1 if no receipts exist
-            last_id = self.id or db.session.query(db.func.max(Receipt.id)).scalar() or 0
-            next_id = last_id + 1
+            
+            # Get all existing receipt numbers with this prefix
+            existing_receipts = db.session.query(Receipt.receipt_number).filter(
+                Receipt.receipt_number.like(f"{prefix}%")
+            ).all()
+            
+            # Extract numbers and find the highest one
+            max_num = 0
+            for receipt in existing_receipts:
+                if receipt.receipt_number and len(receipt.receipt_number) == 7:
+                    try:
+                        num_part = receipt.receipt_number[3:]  # Get last 4 digits
+                        num = int(num_part)
+                        max_num = max(max_num, num)
+                    except (ValueError, IndexError):
+                        continue
+            
+            # Next number is max + 1 (no gaps)
+            next_num = max_num + 1
+            
             # Format: PREFIX + zero-padded 4-digit number
-            self.receipt_number = f"{prefix}{next_id:04d}"
+            self.receipt_number = f"{prefix}{next_num:04d}"
         return self.receipt_number
     
     def __repr__(self):
