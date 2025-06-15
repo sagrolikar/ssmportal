@@ -124,12 +124,17 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     
     // Handle delete all students button
+    const deleteAllFeeRecordsBtn = document.getElementById('deleteAllFeeRecordsBtn');
+    if (deleteAllFeeRecordsBtn) {
+        deleteAllFeeRecordsBtn.addEventListener('click', function() {
+            deleteAllFeeRecords();
+        });
+    }
+    
     const deleteAllStudentsBtn = document.getElementById('deleteAllStudentsBtn');
     if (deleteAllStudentsBtn) {
         deleteAllStudentsBtn.addEventListener('click', function() {
-            if (confirm('तुम्हाला खरंच सर्व विद्यार्थी हटवायचे आहेत का? ही क्रिया मागे घेता येणार नाही आणि सर्व फी नोंदी देखील हटवल्या जातील.')) {
-                deleteAllStudents();
-            }
+            deleteAllStudents();
         });
     }
     
@@ -562,8 +567,40 @@ function deleteStudent(studentId) {
     });
 }
 
+// Function to delete all fee records (keep students)
+function deleteAllFeeRecords() {
+    if (!confirm('या कृतीमुळे सर्व फी रेकॉर्ड हटविले जातील, पण विद्यार्थी डेटा कायम राहील. तुम्हाला खात्री आहे का?')) {
+        return;
+    }
+    
+    const loader = showLoader();
+    
+    fetch('/api/fee-records/delete-all', {
+        method: 'DELETE'
+    })
+    .then(response => response.json())
+    .then(data => {
+        hideLoader(loader);
+        
+        if (data.success) {
+            showAlert(data.message || 'सर्व फी रेकॉर्ड यशस्वीरित्या हटवले गेले!', 'success');
+        } else {
+            showAlert(data.error || 'फी रेकॉर्ड हटवताना त्रुटी आली!', 'danger');
+        }
+    })
+    .catch(error => {
+        console.error('Error deleting fee records:', error);
+        hideLoader(loader);
+        showAlert('फी रेकॉर्ड हटवताना त्रुटी आली!', 'danger');
+    });
+}
+
 // Function to delete all students
 function deleteAllStudents() {
+    if (!confirm('या कृतीमुळे सर्व विद्यार्थी आणि त्यांचे फी रेकॉर्ड हटविले जातील. तुम्हाला खात्री आहे का?')) {
+        return;
+    }
+    
     const loader = showLoader();
     
     fetch('/api/students/delete-all', {
