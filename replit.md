@@ -126,3 +126,4 @@ Preferred communication style: Simple, everyday language.
 
 Changelog:
 - June 13, 2025. Initial setup
+- June 15, 2025. Added online payment serial numbering feature - separate "ऑनलाइन पेमेंट क्र." column with 0001, 0002 format for bank statement reconciliation
