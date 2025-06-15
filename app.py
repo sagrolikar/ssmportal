@@ -1828,7 +1828,7 @@ def get_fee_category_report_data(params, category):
         # Build basic receipt data
         receipt_data = {
             'पावती क्र.': receipt.receipt_number,
-            'प्रवेश क्र.': receipt.admission_number,
+            'प्रवेश क्र.': receipt.admission_number or '',
             'विद्यार्थाचे नाव': receipt.name,
             'वर्ग': receipt.standard,
             'तुकडी': receipt.division,
