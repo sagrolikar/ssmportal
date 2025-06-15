@@ -75,7 +75,6 @@ class Receipt(db.Model):
     """Model representing a receipt for fee payments."""
     id = db.Column(db.Integer, primary_key=True)
     receipt_number = db.Column(db.String(20), unique=True, nullable=True)  # Unique receipt number with prefix
-    online_payment_serial = db.Column(db.String(10), nullable=True)  # Online payment serial number (0001, 0002, etc.)
     fee_category = db.Column(db.String(50), default="नियमित फी")  # Fee category (Regular or Package)
     student_id = db.Column(db.Integer, db.ForeignKey('student.id'), nullable=False)
     payment_date = db.Column(db.DateTime, nullable=False, default=datetime.now)
@@ -127,36 +126,6 @@ class Receipt(db.Model):
             db.session.merge(self)
             
         return self.receipt_number
-    
-    def generate_online_payment_serial(self):
-        """Generate online payment serial number for bank reconciliation"""
-        # Check if this is an online payment
-        online_payment_modes = ['ऑनलाइन', 'नेट बँकिंग', 'डेबिट कार्ड', 'क्रेडिट कार्ड', 'UPI', 'RTGS', 'NEFT', 'IMPS']
-        
-        if self.payment_mode in online_payment_modes and not self.online_payment_serial:
-            # Find the highest existing online payment serial number
-            existing_online_receipts = db.session.query(Receipt.online_payment_serial).filter(
-                Receipt.online_payment_serial.isnot(None),
-                Receipt.payment_mode.in_(online_payment_modes)
-            ).all()
-            
-            max_serial = 0
-            for receipt in existing_online_receipts:
-                if receipt.online_payment_serial:
-                    try:
-                        serial_num = int(receipt.online_payment_serial)
-                        max_serial = max(max_serial, serial_num)
-                    except ValueError:
-                        continue
-            
-            # Generate next serial number
-            next_serial = max_serial + 1
-            self.online_payment_serial = f"{next_serial:04d}"
-            
-            # Mark the object as dirty to ensure it gets saved
-            db.session.merge(self)
-            
-        return self.online_payment_serial
     
     def __repr__(self):
         return f"<Receipt #{self.receipt_number} for {self.student.name}>"
