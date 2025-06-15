@@ -790,6 +790,9 @@ def collect_fee():
     # Generate the unique receipt number
     receipt_number = receipt.generate_receipt_number()
     
+    # Save the receipt number to database immediately
+    db.session.flush()
+    
     # Create fee payments
     for fee in fee_details:
         fee_payment = FeePayment(
