@@ -2658,7 +2658,7 @@ def get_online_payments_report_data(params):
     # Define online payment modes
     online_payment_modes = ['ऑनलाइन', 'नेट बँकिंग', 'डेबिट कार्ड', 'क्रेडिट कार्ड', 'UPI', 'RTGS', 'NEFT', 'IMPS']
     
-    # Base query - only receipts with online payment modes
+    # Base query - only receipts with online payment modes, include fee details
     query = db.session.query(
         Receipt.receipt_number,
         Receipt.payment_date,
@@ -2669,7 +2669,8 @@ def get_online_payments_report_data(params):
         Student.admission_number,
         Student.standard,
         Student.division,
-        Receipt.fee_category
+        Receipt.fee_category,
+        Receipt.id.label('receipt_id')
     ).join(Student, Receipt.student_id == Student.id).filter(
         Receipt.payment_mode.in_(online_payment_modes)
     )
@@ -2683,9 +2684,23 @@ def get_online_payments_report_data(params):
     # Get receipts ordered by date (ascending for serial numbering)
     receipts = query.order_by(Receipt.payment_date.asc()).all()
     
-    # Prepare data for response with serial numbering
+    # Prepare data for response with serial numbering and detailed fee breakdown
     result = []
     for index, receipt in enumerate(receipts, 1):
+        # Get detailed fee payments for this receipt
+        fee_payments = db.session.query(
+            FeePayment.amount,
+            FeeType.name.label('fee_name')
+        ).join(FeeType, FeePayment.fee_type_id == FeeType.id).filter(
+            FeePayment.receipt_id == receipt.receipt_id
+        ).all()
+        
+        # Create fee breakdown string
+        fee_details = []
+        for payment in fee_payments:
+            fee_details.append(f"{payment.fee_name}: ₹{payment.amount}")
+        fee_breakdown = ", ".join(fee_details)
+        
         receipt_data = {
             'ऑनलाइन पेमेंट क्र.': f"{index:04d}",  # Serial number like 0001, 0002, etc.
             'पावती क्र.': receipt.receipt_number,
@@ -2697,6 +2712,7 @@ def get_online_payments_report_data(params):
             'पेमेंट मोड': receipt.payment_mode,
             'रेफरन्स नंबर': receipt.payment_reference or '',
             'फी प्रकार': receipt.fee_category,
+            'फी तपशील': fee_breakdown,  # Detailed fee breakdown
             'एकूण रक्कम': receipt.total_amount
         }
         result.append(receipt_data)

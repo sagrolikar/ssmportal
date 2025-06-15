@@ -944,6 +944,7 @@ function loadOnlinePaymentsReport() {
                                     <th>पेमेंट मोड</th>
                                     <th>रेफरन्स नंबर</th>
                                     <th>फी प्रकार</th>
+                                    <th>फी तपशील</th>
                                     <th class="text-end">रक्कम</th>
                                 </tr>
                             </thead>
@@ -966,6 +967,7 @@ function loadOnlinePaymentsReport() {
                             <td>${item['पेमेंट मोड'] || ''}</td>
                             <td>${item['रेफरन्स नंबर'] || ''}</td>
                             <td>${item['फी प्रकार'] || ''}</td>
+                            <td class="text-wrap" style="max-width: 200px; font-size: 0.9em;">${item['फी तपशील'] || ''}</td>
                             <td class="text-end">${formatCurrency(amount)}</td>
                         </tr>
                     `;
