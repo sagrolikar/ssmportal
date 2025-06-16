@@ -26,9 +26,13 @@ db = SQLAlchemy(model_class=Base)
 # Create Flask application
 app = Flask(__name__)
 
-# Load configuration
-app.config.from_object('config.Config')
-app.secret_key = os.environ.get("SESSION_SECRET", "dev_key_for_fee_management")
+# Offline configuration - no internet dependency
+BASE_DIR = os.path.abspath(os.path.dirname(__file__))
+os.makedirs(os.path.join(BASE_DIR, 'instance'), exist_ok=True)
+
+app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///' + os.path.join(BASE_DIR, 'instance', 'school_fees.db')
+app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+app.config['SECRET_KEY'] = "offline_fee_management_system_key"
 
 # Configure the application
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
