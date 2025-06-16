@@ -128,3 +128,4 @@ Changelog:
 - June 13, 2025. Initial setup
 - June 15, 2025. Added online payment serial numbering feature - separate "ऑनलाइन पेमेंट क्र." column with 0001, 0002 format for bank statement reconciliation
 - June 15, 2025. Enhanced online payments report with individual fee type columns, filtered zero amounts, and proper Excel export format for bank reconciliation
+- June 16, 2025. Converted to completely offline system - SMS service logs to file, local database (SQLite), local CSS/JS dependencies, no internet required
