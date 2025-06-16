@@ -1663,7 +1663,7 @@ def get_date_range_text(start_date, end_date):
 
 # Function to get collections report data (for PDF and Excel)
 def get_collections_report_data(params):
-    # Build query
+    # Build query with user information
     query = db.session.query(
         Receipt.receipt_number,
         Receipt.payment_date,
@@ -1672,8 +1672,9 @@ def get_collections_report_data(params):
         Student.name.label('student_name'),
         Student.admission_number,
         Student.standard,
-        Student.division
-    ).join(Student)
+        Student.division,
+        User.table_name.label('collected_by')
+    ).join(Student).outerjoin(User, Receipt.created_by_user_id == User.id)
     
     # Apply filters
     if 'start_date' in params and params['start_date']:
@@ -1695,7 +1696,8 @@ def get_collections_report_data(params):
             'वर्ग': receipt.standard,
             'तुकडी': receipt.division,
             'रक्कम (₹)': f"₹{receipt.total_amount:,.2f}",
-            'पद्धत': receipt.payment_mode
+            'पद्धत': receipt.payment_mode,
+            'संकलनकर्ता': receipt.collected_by or 'अज्ञात'
         })
     
     return result
@@ -1840,7 +1842,7 @@ def get_fee_category_report_data(params, category):
     # Get all fee types for this category to create dynamic columns
     fee_types = FeeType.query.filter_by(category=category).order_by(FeeType.name).all()
     
-    # Get all receipts for the specified category
+    # Get all receipts for the specified category with user info
     query = db.session.query(
         Receipt.id,
         Receipt.receipt_number,
@@ -1850,8 +1852,9 @@ def get_fee_category_report_data(params, category):
         Student.name,
         Student.standard,
         Student.division,
-        Student.admission_number
-    ).join(Student).filter(Receipt.fee_category == category)
+        Student.admission_number,
+        User.table_name.label('collected_by')
+    ).join(Student).outerjoin(User, Receipt.created_by_user_id == User.id).filter(Receipt.fee_category == category)
     
     # Apply filters
     if 'start_date' in params and params['start_date']:
@@ -1888,7 +1891,8 @@ def get_fee_category_report_data(params, category):
             'वर्ग': receipt.standard,
             'तुकडी': receipt.division,
             'दिनांक': receipt.payment_date.strftime('%d-%m-%Y'),
-            'पेमेंट मोड': receipt.payment_mode
+            'पेमेंट मोड': receipt.payment_mode,
+            'संकलनकर्ता': receipt.collected_by or 'अज्ञात'
         }
         
         # Add individual fee type columns (only for active fee types)
@@ -2700,7 +2704,7 @@ def get_online_payments_report_data(params):
     # Define online payment modes
     online_payment_modes = ['ऑनलाइन', 'नेट बँकिंग', 'डेबिट कार्ड', 'क्रेडिट कार्ड', 'UPI', 'RTGS', 'NEFT', 'IMPS']
     
-    # Base query - only receipts with online payment modes, include fee details
+    # Base query - only receipts with online payment modes, include fee details and user info
     query = db.session.query(
         Receipt.receipt_number,
         Receipt.payment_date,
@@ -2712,8 +2716,9 @@ def get_online_payments_report_data(params):
         Student.standard,
         Student.division,
         Receipt.fee_category,
-        Receipt.id.label('receipt_id')
-    ).join(Student, Receipt.student_id == Student.id).filter(
+        Receipt.id.label('receipt_id'),
+        User.table_name.label('collected_by')
+    ).join(Student, Receipt.student_id == Student.id).outerjoin(User, Receipt.created_by_user_id == User.id).filter(
         Receipt.payment_mode.in_(online_payment_modes)
     )
     
@@ -2759,7 +2764,8 @@ def get_online_payments_report_data(params):
             'दिनांक': receipt.payment_date.strftime('%d-%m-%Y'),
             'पेमेंट मोड': receipt.payment_mode,
             'रेफरन्स नंबर': receipt.payment_reference or '',
-            'फी प्रकार': receipt.fee_category
+            'फी प्रकार': receipt.fee_category,
+            'संकलनकर्ता': receipt.collected_by or 'अज्ञात'
         }
         
         # Add individual fee type columns (only for fees with amounts > 0)
