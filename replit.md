@@ -128,3 +128,5 @@ Changelog:
 - June 13, 2025. Initial setup
 - June 15, 2025. Added online payment serial numbering feature - separate "ऑनलाइन पेमेंट क्र." column with 0001, 0002 format for bank statement reconciliation
 - June 15, 2025. Enhanced online payments report with individual fee type columns, filtered zero amounts, and proper Excel export format for bank reconciliation
+- June 16, 2025. Added user login tracking to all reports - "संकलनकर्ता" column shows which user (Table1/Table2/Table3/Admin) collected each fee
+- June 16, 2025. Added UTR NO column to नियमित फी and पॅकेज फी reports for online payment reference tracking
