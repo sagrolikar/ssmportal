@@ -1842,12 +1842,13 @@ def get_fee_category_report_data(params, category):
     # Get all fee types for this category to create dynamic columns
     fee_types = FeeType.query.filter_by(category=category).order_by(FeeType.name).all()
     
-    # Get all receipts for the specified category with user info
+    # Get all receipts for the specified category with user info and payment reference
     query = db.session.query(
         Receipt.id,
         Receipt.receipt_number,
         Receipt.payment_date,
         Receipt.payment_mode,
+        Receipt.payment_reference,
         Receipt.total_amount,
         Student.name,
         Student.standard,
@@ -1892,6 +1893,7 @@ def get_fee_category_report_data(params, category):
             'तुकडी': receipt.division,
             'दिनांक': receipt.payment_date.strftime('%d-%m-%Y'),
             'पेमेंट मोड': receipt.payment_mode,
+            'UTR NO': receipt.payment_reference or '',
             'संकलनकर्ता': receipt.collected_by or 'अज्ञात'
         }
         
