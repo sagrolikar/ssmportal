@@ -28,6 +28,10 @@ function fetchDashboardData() {
             updateDashboardStats(data);
             // Update charts with the data
             updateCharts(data);
+            // Update table-wise collections
+            if (data.table_collections) {
+                updateTableWiseCollections(data.table_collections);
+            }
         })
         .catch(error => {
             console.error('Error fetching dashboard data:', error);
