@@ -181,35 +181,37 @@
         </div>
     </div>
 
-<!-- Today's Table-wise Collections -->
-<div class="row mb-4">
-    <div class="col-12">
-        <div class="card shadow">
-            <div class="card-header text-white" style="background: linear-gradient(45deg, #138808, #000080);">
-                <h5 class="card-title mb-0"><i class="fas fa-table me-2"></i>आजचे टेबल-वार संकलन</h5>
-            </div>
-            <div class="card-body" id="tableWiseStats">
-                <div class="table-responsive">
-                    <table class="table table-bordered table-striped">
-                        <thead class="table-primary">
-                            <tr>
-                                <th>User</th>
-                                <th>रोख रक्कम</th>
-                                <th>online रक्कम</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tableWiseData">
-                            <!-- Data will be loaded by JavaScript -->
-                        </tbody>
-                    </table>
+    <!-- Today's Table-wise Collections -->
+    {% if current_user.is_authenticated %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-header text-white" style="background: linear-gradient(45deg, #138808, #000080);">
+                    <h5 class="card-title mb-0"><i class="fas fa-table me-2"></i>आजचे टेबल-वार संकलन</h5>
                 </div>
-                <div class="alert alert-info text-center mt-3" id="totalCollection">
-                    <strong>आजचे एकूण संकलन: ₹0</strong>
+                <div class="card-body" id="tableWiseStats">
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-striped">
+                            <thead class="table-primary">
+                                <tr>
+                                    <th>User</th>
+                                    <th>रोख रक्कम</th>
+                                    <th>online रक्कम</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableWiseData">
+                                <!-- Data will be loaded by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="alert alert-info text-center mt-3" id="totalCollection">
+                        <strong>आजचे एकूण संकलन: ₹0</strong>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
-</div>
+    {% endif %}
 
     <!-- Quick Actions -->
     <div class="row mb-4">
