@@ -245,42 +245,54 @@ function updateTableWiseCollections(tableCollections) {
         return;
     }
     
-    let tableHtml = '<div class="row">';
+    // Create table format like the image
+    let tableHtml = `
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped">
+                <thead class="table-primary">
+                    <tr>
+                        <th>User</th>
+                        <th>रोख रक्कम</th>
+                        <th>online रक्कम</th>
+                    </tr>
+                </thead>
+                <tbody>
+    `;
     
-    // Display each table's collection
     const tables = ['Table1', 'Table2', 'Table3', 'Admin'];
-    const tableNames = {
-        'Table1': 'टेबल 1',
-        'Table2': 'टेबल 2', 
-        'Table3': 'टेबल 3',
-        'Admin': 'प्रशासक'
-    };
+    let totalCash = 0;
+    let totalOnline = 0;
     
     tables.forEach(table => {
-        const data = tableCollections[table] || { amount: 0, receipts: 0 };
+        const data = tableCollections[table] || { cash_amount: 0, online_amount: 0, total_receipts: 0 };
+        totalCash += data.cash_amount;
+        totalOnline += data.online_amount;
         
         tableHtml += `
-            <div class="col-md-3 mb-3">
-                <div class="card border-primary">
-                    <div class="card-body text-center">
-                        <h6 class="card-title text-primary">${tableNames[table]}</h6>
-                        <h4 class="text-success">₹${formatCurrency(data.amount)}</h4>
-                        <small class="text-muted">${data.receipts} रसीद</small>
-                    </div>
-                </div>
-            </div>
+            <tr>
+                <td><strong>${table}</strong></td>
+                <td class="text-end">₹${formatCurrency(data.cash_amount)}</td>
+                <td class="text-end">₹${formatCurrency(data.online_amount)}</td>
+            </tr>
         `;
     });
     
-    tableHtml += '</div>';
-    
-    // Calculate total
-    const totalAmount = Object.values(tableCollections).reduce((sum, data) => sum + data.amount, 0);
-    const totalReceipts = Object.values(tableCollections).reduce((sum, data) => sum + data.receipts, 0);
-    
+    // Add total row
     tableHtml += `
-        <div class="alert alert-info text-center">
-            <strong>आजचे एकूण संकलन: ₹${formatCurrency(totalAmount)} (${totalReceipts} रसीद)</strong>
+                    <tr class="table-warning fw-bold">
+                        <td><strong>एकूण</strong></td>
+                        <td class="text-end"><strong>₹${formatCurrency(totalCash)}</strong></td>
+                        <td class="text-end"><strong>₹${formatCurrency(totalOnline)}</strong></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    `;
+    
+    const grandTotal = totalCash + totalOnline;
+    tableHtml += `
+        <div class="alert alert-info text-center mt-3">
+            <strong>आजचे एकूण संकलन: ₹${formatCurrency(grandTotal)}</strong>
         </div>
     `;
     

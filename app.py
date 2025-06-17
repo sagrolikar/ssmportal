@@ -139,42 +139,61 @@ def get_fee_type_distribution():
         }
 
 def get_today_table_wise_collections():
-    """Get today's fee collection by table/user"""
+    """Get today's fee collection by table/user with payment mode breakdown"""
     try:
         from datetime import datetime, date
         today = date.today()
         
-        # Get today's collections grouped by user table_name
+        # Get today's collections grouped by user table_name and payment_mode
         collections = db.session.query(
             User.table_name,
+            Receipt.payment_mode,
             db.func.sum(Receipt.total_amount).label('total_amount'),
             db.func.count(Receipt.id).label('receipt_count')
         ).join(Receipt, Receipt.created_by_user_id == User.id).filter(
             db.func.date(Receipt.payment_date) == today
-        ).group_by(User.table_name).all()
+        ).group_by(User.table_name, Receipt.payment_mode).all()
         
         # Format the results
         table_data = {}
         for collection in collections:
             table_name = collection.table_name or 'अज्ञात'
-            table_data[table_name] = {
-                'amount': float(collection.total_amount or 0),
-                'receipts': int(collection.receipt_count or 0)
-            }
+            payment_mode = collection.payment_mode or 'रोख'
+            
+            if table_name not in table_data:
+                table_data[table_name] = {
+                    'cash_amount': 0,
+                    'online_amount': 0,
+                    'total_receipts': 0
+                }
+            
+            amount = float(collection.total_amount or 0)
+            receipts = int(collection.receipt_count or 0)
+            
+            if payment_mode.lower() in ['cash', 'रोख']:
+                table_data[table_name]['cash_amount'] += amount
+            else:  # Online, Bank Transfer, etc.
+                table_data[table_name]['online_amount'] += amount
+            
+            table_data[table_name]['total_receipts'] += receipts
         
         # Ensure all tables are represented
         for table in ['Table1', 'Table2', 'Table3', 'Admin']:
             if table not in table_data:
-                table_data[table] = {'amount': 0, 'receipts': 0}
+                table_data[table] = {
+                    'cash_amount': 0,
+                    'online_amount': 0,
+                    'total_receipts': 0
+                }
         
         return table_data
     except Exception as e:
         print(f"Error getting table-wise collections: {e}")
         return {
-            'Table1': {'amount': 0, 'receipts': 0},
-            'Table2': {'amount': 0, 'receipts': 0},
-            'Table3': {'amount': 0, 'receipts': 0},
-            'Admin': {'amount': 0, 'receipts': 0}
+            'Table1': {'cash_amount': 0, 'online_amount': 0, 'total_receipts': 0},
+            'Table2': {'cash_amount': 0, 'online_amount': 0, 'total_receipts': 0},
+            'Table3': {'cash_amount': 0, 'online_amount': 0, 'total_receipts': 0},
+            'Admin': {'cash_amount': 0, 'online_amount': 0, 'total_receipts': 0}
         }
 
 @app.route('/login', methods=['GET', 'POST'])
