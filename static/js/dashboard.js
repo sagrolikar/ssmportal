@@ -226,3 +226,55 @@ function loadClassWiseStats() {
             `;
         });
 }
+
+// Function to update table-wise collections for today
+function updateTableWiseCollections(tableCollections) {
+    console.log('Updating table-wise collections:', tableCollections);
+    
+    const tableStatsContainer = document.getElementById('tableWiseStats');
+    if (!tableStatsContainer) {
+        console.log('Table stats container not found');
+        return;
+    }
+    
+    let tableHtml = '<div class="row">';
+    
+    // Display each table's collection
+    const tables = ['Table1', 'Table2', 'Table3', 'Admin'];
+    const tableNames = {
+        'Table1': 'टेबल 1',
+        'Table2': 'टेबल 2', 
+        'Table3': 'टेबल 3',
+        'Admin': 'प्रशासक'
+    };
+    
+    tables.forEach(table => {
+        const data = tableCollections[table] || { amount: 0, receipts: 0 };
+        
+        tableHtml += `
+            <div class="col-md-3 mb-3">
+                <div class="card border-primary">
+                    <div class="card-body text-center">
+                        <h6 class="card-title text-primary">${tableNames[table]}</h6>
+                        <h4 class="text-success">₹${formatCurrency(data.amount)}</h4>
+                        <small class="text-muted">${data.receipts} रसीद</small>
+                    </div>
+                </div>
+            </div>
+        `;
+    });
+    
+    tableHtml += '</div>';
+    
+    // Calculate total
+    const totalAmount = Object.values(tableCollections).reduce((sum, data) => sum + data.amount, 0);
+    const totalReceipts = Object.values(tableCollections).reduce((sum, data) => sum + data.receipts, 0);
+    
+    tableHtml += `
+        <div class="alert alert-info text-center">
+            <strong>आजचे एकूण संकलन: ₹${formatCurrency(totalAmount)} (${totalReceipts} रसीद)</strong>
+        </div>
+    `;
+    
+    tableStatsContainer.innerHTML = tableHtml;
+}
