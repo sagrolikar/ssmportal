@@ -243,36 +243,25 @@ function loadClassWiseStats() {
 function updateTableWiseCollections(tableCollections) {
     console.log('Updating table-wise collections:', tableCollections);
     
-    const tableStatsContainer = document.getElementById('tableWiseStats');
-    if (!tableStatsContainer) {
-        console.log('Table stats container not found');
+    const tableDataElement = document.getElementById('tableWiseData');
+    const totalCollectionElement = document.getElementById('totalCollection');
+    
+    if (!tableDataElement || !totalCollectionElement) {
+        console.log('Table elements not found');
         return;
     }
-    
-    // Create table format like the image
-    let tableHtml = `
-        <div class="table-responsive">
-            <table class="table table-bordered table-striped">
-                <thead class="table-primary">
-                    <tr>
-                        <th>User</th>
-                        <th>रोख रक्कम</th>
-                        <th>online रक्कम</th>
-                    </tr>
-                </thead>
-                <tbody>
-    `;
     
     const tables = ['Table1', 'Table2', 'Table3', 'Admin'];
     let totalCash = 0;
     let totalOnline = 0;
+    let tableRowsHtml = '';
     
     tables.forEach(table => {
         const data = tableCollections[table] || { cash_amount: 0, online_amount: 0, total_receipts: 0 };
         totalCash += data.cash_amount;
         totalOnline += data.online_amount;
         
-        tableHtml += `
+        tableRowsHtml += `
             <tr>
                 <td><strong>${table}</strong></td>
                 <td class="text-end">₹${formatCurrency(data.cash_amount)}</td>
@@ -282,23 +271,18 @@ function updateTableWiseCollections(tableCollections) {
     });
     
     // Add total row
-    tableHtml += `
-                    <tr class="table-warning fw-bold">
-                        <td><strong>एकूण</strong></td>
-                        <td class="text-end"><strong>₹${formatCurrency(totalCash)}</strong></td>
-                        <td class="text-end"><strong>₹${formatCurrency(totalOnline)}</strong></td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
+    tableRowsHtml += `
+        <tr class="table-warning fw-bold">
+            <td><strong>एकूण</strong></td>
+            <td class="text-end"><strong>₹${formatCurrency(totalCash)}</strong></td>
+            <td class="text-end"><strong>₹${formatCurrency(totalOnline)}</strong></td>
+        </tr>
     `;
     
+    // Update table body
+    tableDataElement.innerHTML = tableRowsHtml;
+    
+    // Update total collection
     const grandTotal = totalCash + totalOnline;
-    tableHtml += `
-        <div class="alert alert-info text-center mt-3">
-            <strong>आजचे एकूण संकलन: ₹${formatCurrency(grandTotal)}</strong>
-        </div>
-    `;
-    
-    tableStatsContainer.innerHTML = tableHtml;
+    totalCollectionElement.innerHTML = `<strong>आजचे एकूण संकलन: ₹${formatCurrency(grandTotal)}</strong>`;
 }
