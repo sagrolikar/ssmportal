@@ -1,5 +1,13 @@
 // dashboard.js - Charts and statistics for the dashboard
 
+// Helper function to format currency in Rupees
+function formatCurrency(amount) {
+    return new Intl.NumberFormat('hi-IN', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2
+    }).format(amount);
+}
+
 document.addEventListener('DOMContentLoaded', function() {
     // Fetch dashboard data
     fetchDashboardData();
