@@ -286,3 +286,21 @@ function updateTableWiseCollections(tableCollections) {
     const grandTotal = totalCash + totalOnline;
     totalCollectionElement.innerHTML = `<strong>आजचे एकूण संकलन: ₹${formatCurrency(grandTotal)}</strong>`;
 }
+
+// Initialize table-wise collections on page load
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('DOM loaded, initializing table-wise collections...');
+    
+    // Load table-wise collections data immediately
+    fetch('/api/dashboard/stats')
+        .then(response => response.json())
+        .then(data => {
+            console.log('Dashboard data loaded:', data);
+            if (data.table_collections) {
+                updateTableWiseCollections(data.table_collections);
+            }
+        })
+        .catch(error => {
+            console.error('Error loading dashboard data:', error);
+        });
+});

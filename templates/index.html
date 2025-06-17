@@ -200,7 +200,14 @@
                                 </tr>
                             </thead>
                             <tbody id="tableWiseData">
-                                <!-- Data will be loaded by JavaScript -->
+                                <tr>
+                                    <td colspan="3" class="text-center">
+                                        <div class="spinner-border spinner-border-sm text-primary" role="status">
+                                            <span class="visually-hidden">Loading...</span>
+                                        </div>
+                                        डेटा लोड करत आहे...
+                                    </td>
+                                </tr>
                             </tbody>
                         </table>
                     </div>
@@ -212,6 +219,76 @@
         </div>
     </div>
     {% endif %}
+
+    <script>
+    // Load table-wise collections immediately when page loads
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('Loading table-wise collections...');
+        
+        fetch('/api/dashboard/stats')
+            .then(response => response.json())
+            .then(data => {
+                console.log('Dashboard stats received:', data);
+                
+                if (data.table_collections) {
+                    const tableDataElement = document.getElementById('tableWiseData');
+                    const totalCollectionElement = document.getElementById('totalCollection');
+                    
+                    if (tableDataElement && totalCollectionElement) {
+                        const tables = ['Table1', 'Table2', 'Table3', 'Admin'];
+                        let totalCash = 0;
+                        let totalOnline = 0;
+                        let tableRowsHtml = '';
+                        
+                        tables.forEach(table => {
+                            const tableData = data.table_collections[table] || { cash_amount: 0, online_amount: 0, total_receipts: 0 };
+                            totalCash += tableData.cash_amount;
+                            totalOnline += tableData.online_amount;
+                            
+                            tableRowsHtml += `
+                                <tr>
+                                    <td><strong>${table}</strong></td>
+                                    <td class="text-end">₹${tableData.cash_amount.toLocaleString('en-IN')}</td>
+                                    <td class="text-end">₹${tableData.online_amount.toLocaleString('en-IN')}</td>
+                                </tr>
+                            `;
+                        });
+                        
+                        // Add total row
+                        tableRowsHtml += `
+                            <tr class="table-warning fw-bold">
+                                <td><strong>एकूण</strong></td>
+                                <td class="text-end"><strong>₹${totalCash.toLocaleString('en-IN')}</strong></td>
+                                <td class="text-end"><strong>₹${totalOnline.toLocaleString('en-IN')}</strong></td>
+                            </tr>
+                        `;
+                        
+                        // Update table body
+                        tableDataElement.innerHTML = tableRowsHtml;
+                        
+                        // Update total collection
+                        const grandTotal = totalCash + totalOnline;
+                        totalCollectionElement.innerHTML = `<strong>आजचे एकूण संकलन: ₹${grandTotal.toLocaleString('en-IN')}</strong>`;
+                        
+                        console.log('Table-wise collections updated successfully');
+                    }
+                }
+            })
+            .catch(error => {
+                console.error('Error loading table-wise collections:', error);
+                const tableDataElement = document.getElementById('tableWiseData');
+                if (tableDataElement) {
+                    tableDataElement.innerHTML = `
+                        <tr>
+                            <td colspan="3" class="text-center text-danger">
+                                डेटा लोड करण्यात त्रुटी आली
+                            </td>
+                        </tr>
+                    `;
+                }
+            });
+    });
+    </script>
 
     <!-- Quick Actions -->
     <div class="row mb-4">
