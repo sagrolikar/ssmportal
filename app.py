@@ -138,6 +138,45 @@ def get_fee_type_distribution():
             'data': [0, 0, 0]
         }
 
+def get_today_table_wise_collections():
+    """Get today's fee collection by table/user"""
+    try:
+        from datetime import datetime, date
+        today = date.today()
+        
+        # Get today's collections grouped by user table_name
+        collections = db.session.query(
+            User.table_name,
+            db.func.sum(Receipt.total_amount).label('total_amount'),
+            db.func.count(Receipt.id).label('receipt_count')
+        ).join(Receipt, Receipt.created_by_user_id == User.id).filter(
+            db.func.date(Receipt.payment_date) == today
+        ).group_by(User.table_name).all()
+        
+        # Format the results
+        table_data = {}
+        for collection in collections:
+            table_name = collection.table_name or 'अज्ञात'
+            table_data[table_name] = {
+                'amount': float(collection.total_amount or 0),
+                'receipts': int(collection.receipt_count or 0)
+            }
+        
+        # Ensure all tables are represented
+        for table in ['Table1', 'Table2', 'Table3', 'Admin']:
+            if table not in table_data:
+                table_data[table] = {'amount': 0, 'receipts': 0}
+        
+        return table_data
+    except Exception as e:
+        print(f"Error getting table-wise collections: {e}")
+        return {
+            'Table1': {'amount': 0, 'receipts': 0},
+            'Table2': {'amount': 0, 'receipts': 0},
+            'Table3': {'amount': 0, 'receipts': 0},
+            'Admin': {'amount': 0, 'receipts': 0}
+        }
+
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
@@ -202,13 +241,17 @@ def get_dashboard_stats():
     # Get fee type distribution
     fee_distribution = get_fee_type_distribution()
     
+    # Get today's table-wise collections
+    table_collections = get_today_table_wise_collections()
+    
     return jsonify({
         'total_collected': get_total_collected(),
         'total_payments': get_total_payments(),
         'total_students': get_total_students(),
         'target_percent': calculate_target_percent(),
         'monthly_collections': monthly_collections,
-        'fee_type_distribution': fee_distribution
+        'fee_type_distribution': fee_distribution,
+        'table_collections': table_collections
     })
 
 @app.route('/settings', methods=['GET', 'POST'])

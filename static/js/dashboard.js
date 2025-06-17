@@ -48,6 +48,11 @@ function updateDashboardStats(data) {
         totalStudentsElement.textContent = data.total_students;
     }
     
+    // Update table-wise collections for today
+    if (data.table_collections) {
+        updateTableWiseCollections(data.table_collections);
+    }
+    
     // Update target percentage
     const targetPercentElement = document.querySelector('.stat-card:nth-child(4) .stat-value');
     if (targetPercentElement && data.target_percent !== undefined) {
