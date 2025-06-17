@@ -130,4 +130,4 @@ Changelog:
 - June 15, 2025. Enhanced online payments report with individual fee type columns, filtered zero amounts, and proper Excel export format for bank reconciliation
 - June 16, 2025. Added user login tracking to all reports - "संकलनकर्ता" column shows which user (Table1/Table2/Table3/Admin) collected each fee
 - June 16, 2025. Added UTR NO column to नियमित फी and पॅकेज फी reports for online payment reference tracking
-- June 17, 2025. Added dashboard table-wise collection display feature - shows today's fee collections breakdown by each table login (Table1/Table2/Table3/Admin) with separate cash and online amounts in tabular format as per user specification. Implemented with inline JavaScript for immediate data loading and proper authentication checks.
+- June 17, 2025. Completed dashboard table-wise collection display feature - shows today's fee collections breakdown by each table login (Table1/Table2/Table3/Admin) with separate cash and online amounts in clean tabular format. Removed unnecessary total collection boxes as per user feedback. All authentication issues resolved with immediate JavaScript data loading.
