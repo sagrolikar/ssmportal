@@ -131,3 +131,4 @@ Changelog:
 - June 16, 2025. Added user login tracking to all reports - "संकलनकर्ता" column shows which user (Table1/Table2/Table3/Admin) collected each fee
 - June 16, 2025. Added UTR NO column to नियमित फी and पॅकेज फी reports for online payment reference tracking
 - June 17, 2025. Completed dashboard table-wise collection display feature - shows today's fee collections breakdown by each table login (Table1/Table2/Table3/Admin) with separate cash and online amounts in clean tabular format. Removed unnecessary total collection boxes as per user feedback. All authentication issues resolved with immediate JavaScript data loading.
+- June 24, 2025. Implemented Settings tab access restriction - only Admin login can see and access Settings tab in navigation menu. Table1/Table2/Table3 users no longer have Settings access for security.
