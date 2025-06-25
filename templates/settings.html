@@ -3,6 +3,7 @@
 {% block extra_js %}
 <script src="{{ url_for('static', filename='js/settings.js') }}"></script>
 <script src="{{ url_for('static', filename='js/settings_additions.js') }}"></script>
+<script src="{{ url_for('static', filename='js/backup-restore.js') }}"></script>
 {% endblock %}
 
 {% block extra_css %}
@@ -135,6 +136,11 @@
                     <li class="nav-item" role="presentation">
                         <button class="nav-link" id="school-info-tab" data-bs-toggle="tab" data-bs-target="#school-info" type="button" role="tab" aria-controls="school-info" aria-selected="false">
                             शाळा माहिती
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="backup-restore-tab" data-bs-toggle="tab" data-bs-target="#backup-restore" type="button" role="tab" aria-controls="backup-restore" aria-selected="false">
+                            बॅकअप आणि रिस्टोर
                         </button>
                     </li>
                 </ul>
@@ -632,6 +638,111 @@
                                         </button>
                                     </div>
                                 </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Backup and Restore Tab -->
+                    <div class="tab-pane fade" id="backup-restore" role="tabpanel" aria-labelledby="backup-restore-tab">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-header bg-primary text-white">
+                                        <h5 class="card-title mb-0">
+                                            <i class="fas fa-download me-2"></i>डेटाबेस बॅकअप डाउनलोड
+                                        </h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <p>संपूर्ण डेटाबेस (विद्यार्थी, फी, पावत्या) चा बॅकअप डाउनलोड करा.</p>
+                                        <div class="mb-3">
+                                            <strong>बॅकअप मध्ये समाविष्ट:</strong>
+                                            <ul class="mt-2">
+                                                <li>सर्व विद्यार्थ्यांची माहिती</li>
+                                                <li>फी प्रकार आणि दर</li>
+                                                <li>पावत्या आणि payments</li>
+                                                <li>Users आणि login माहिती</li>
+                                                <li>वर्ग आणि तुकडी माहिती</li>
+                                            </ul>
+                                        </div>
+                                        <button id="downloadBackupBtn" class="btn btn-primary btn-lg">
+                                            <i class="fas fa-download me-2"></i>बॅकअप डाउनलोड करा
+                                        </button>
+                                        <div id="backupStatus" class="mt-3"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-header bg-warning text-white">
+                                        <h5 class="card-title mb-0">
+                                            <i class="fas fa-upload me-2"></i>डेटाबेस रिस्टोर
+                                        </h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="alert alert-warning">
+                                            <strong>सावधान!</strong> रिस्टोर केल्यावर सध्याचा सर्व डेटा replace होईल.
+                                        </div>
+                                        
+                                        <form id="restoreForm" enctype="multipart/form-data">
+                                            <div class="mb-3">
+                                                <label for="backupFile" class="form-label">बॅकअप फाईल निवडा (.json)</label>
+                                                <input type="file" class="form-control" id="backupFile" name="backup_file" accept=".json" required>
+                                            </div>
+                                            
+                                            <div class="form-check mb-3">
+                                                <input class="form-check-input" type="checkbox" id="confirmRestore" required>
+                                                <label class="form-check-label text-danger" for="confirmRestore">
+                                                    <strong>मी पुष्टी करतो की सध्याचा डेटा delete होईल</strong>
+                                                </label>
+                                            </div>
+                                            
+                                            <button type="submit" class="btn btn-warning btn-lg" disabled id="restoreBtn">
+                                                <i class="fas fa-upload me-2"></i>डेटा रिस्टोर करा
+                                            </button>
+                                        </form>
+                                        
+                                        <div id="restoreStatus" class="mt-3"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <div class="card">
+                                    <div class="card-header bg-info text-white">
+                                        <h5 class="card-title mb-0">
+                                            <i class="fas fa-info-circle me-2"></i>बॅकअप आणि रिस्टोर माहिती
+                                        </h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <h6>बॅकअप वापर:</h6>
+                                                <ul>
+                                                    <li>ऑनलाइन डेटा ऑफलाइन वापरण्यासाठी</li>
+                                                    <li>डेटा सुरक्षेसाठी नियमित बॅकअप</li>
+                                                    <li>Google Drive वर store करा</li>
+                                                    <li>इतर PC वर data transfer करा</li>
+                                                </ul>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <h6>रिस्टोर वापर:</h6>
+                                                <ul>
+                                                    <li>ऑफलाइन डेटा ऑनलाइन करण्यासाठी</li>
+                                                    <li>जुना बॅकअप परत आणण्यासाठी</li>
+                                                    <li>इतर location चा डेटा import करा</li>
+                                                    <li>Data migration साठी</li>
+                                                </ul>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="alert alert-success mt-3">
+                                            <strong>सुझाव:</strong> महत्वाचे changes करण्यापूर्वी नेहमी बॅकअप घ्या!
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>

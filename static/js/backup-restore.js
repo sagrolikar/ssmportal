@@ -1,0 +1,175 @@
+/**
+ * Backup and Restore Functionality
+ * बॅकअप आणि रिस्टोर कार्यक्षमता
+ */
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize backup/restore functionality
+    initializeBackupRestore();
+});
+
+function initializeBackupRestore() {
+    const downloadBtn = document.getElementById('downloadBackupBtn');
+    const restoreForm = document.getElementById('restoreForm');
+    const confirmCheckbox = document.getElementById('confirmRestore');
+    const restoreBtn = document.getElementById('restoreBtn');
+
+    // Download backup functionality
+    if (downloadBtn) {
+        downloadBtn.addEventListener('click', downloadBackup);
+    }
+
+    // Restore form functionality
+    if (restoreForm) {
+        restoreForm.addEventListener('submit', restoreBackup);
+    }
+
+    // Enable/disable restore button based on checkbox
+    if (confirmCheckbox && restoreBtn) {
+        confirmCheckbox.addEventListener('change', function() {
+            restoreBtn.disabled = !this.checked;
+        });
+    }
+}
+
+function downloadBackup() {
+    const btn = document.getElementById('downloadBackupBtn');
+    const statusDiv = document.getElementById('backupStatus');
+    
+    // Show loading state
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>बॅकअप तयार करत आहे...';
+    statusDiv.innerHTML = '<div class="alert alert-info">डेटाबेस बॅकअप तयार करत आहे...</div>';
+    
+    fetch('/api/backup/download')
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Backup download failed');
+            }
+            
+            // Get filename from response headers
+            const contentDisposition = response.headers.get('Content-Disposition');
+            let filename = 'fee_management_backup.json';
+            if (contentDisposition) {
+                const filenameMatch = contentDisposition.match(/filename="([^"]+)"/);
+                if (filenameMatch) {
+                    filename = filenameMatch[1];
+                }
+            }
+            
+            return response.blob().then(blob => ({ blob, filename }));
+        })
+        .then(({ blob, filename }) => {
+            // Create download link
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+            
+            // Show success message
+            statusDiv.innerHTML = `
+                <div class="alert alert-success">
+                    <i class="fas fa-check-circle me-2"></i>
+                    बॅकअप यशस्वीरित्या डाउनलोड झाला: <strong>${filename}</strong>
+                    <br><small>फाईल आपल्या Downloads folder मध्ये save झाली आहे.</small>
+                </div>`;
+        })
+        .catch(error => {
+            console.error('Backup download error:', error);
+            statusDiv.innerHTML = `
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    बॅकअप डाउनलोड करताना त्रुटी: ${error.message}
+                </div>`;
+        })
+        .finally(() => {
+            // Reset button state
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-download me-2"></i>बॅकअप डाउनलोड करा';
+        });
+}
+
+function restoreBackup(event) {
+    event.preventDefault();
+    
+    const form = event.target;
+    const formData = new FormData(form);
+    const statusDiv = document.getElementById('restoreStatus');
+    const restoreBtn = document.getElementById('restoreBtn');
+    
+    // Show loading state
+    restoreBtn.disabled = true;
+    restoreBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>रिस्टोर करत आहे...';
+    statusDiv.innerHTML = '<div class="alert alert-warning">डेटा रिस्टोर करत आहे... कृपया वाट पहा.</div>';
+    
+    fetch('/api/backup/restore', {
+        method: 'POST',
+        body: formData
+    })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                statusDiv.innerHTML = `
+                    <div class="alert alert-success">
+                        <i class="fas fa-check-circle me-2"></i>
+                        <strong>रिस्टोर यशस्वी!</strong><br>
+                        ${data.message}
+                        <br><small>विद्यार्थी: ${data.summary.students}, पावत्या: ${data.summary.receipts}</small>
+                    </div>`;
+                
+                // Reset form
+                form.reset();
+                document.getElementById('confirmRestore').checked = false;
+                restoreBtn.disabled = true;
+                
+                // Refresh page after 3 seconds
+                setTimeout(() => {
+                    window.location.reload();
+                }, 3000);
+                
+            } else {
+                throw new Error(data.error || 'Unknown error');
+            }
+        })
+        .catch(error => {
+            console.error('Restore error:', error);
+            statusDiv.innerHTML = `
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    रिस्टोर करताना त्रुटी: ${error.message}
+                </div>`;
+        })
+        .finally(() => {
+            // Reset button state
+            restoreBtn.disabled = document.getElementById('confirmRestore').checked ? false : true;
+            restoreBtn.innerHTML = '<i class="fas fa-upload me-2"></i>डेटा रिस्टोर करा';
+        });
+}
+
+// Utility function to show alert messages
+function showAlert(message, type = 'info') {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
+    alertDiv.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    // Insert at top of page
+    const container = document.querySelector('.container-fluid');
+    if (container) {
+        container.insertBefore(alertDiv, container.firstChild);
+        
+        // Auto-dismiss after 5 seconds
+        setTimeout(() => {
+            if (alertDiv.parentNode) {
+                alertDiv.remove();
+            }
+        }, 5000);
+    }
+}

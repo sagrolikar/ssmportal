@@ -295,6 +295,248 @@ def settings():
                         school_website=school_info.get('website', ''),
                         school_email=school_info.get('email', ''))
 
+@app.route('/api/backup/download')
+def download_backup():
+    """Download complete database backup"""
+    if 'admin_logged_in' not in session:
+        return jsonify({'error': 'Unauthorized'}), 401
+    
+    import tempfile
+    import json
+    from datetime import datetime
+    
+    try:
+        # Create backup data
+        backup_data = {
+            'timestamp': datetime.now().isoformat(),
+            'version': '1.0',
+            'students': [],
+            'fee_types': [],
+            'users': [],
+            'receipts': [],
+            'fee_payments': [],
+            'class_master': [],
+            'division_master': []
+        }
+        
+        # Export all data
+        students = Student.query.all()
+        for student in students:
+            backup_data['students'].append({
+                'name': student.name,
+                'roll_number': student.roll_number,
+                'standard': student.standard,
+                'division': student.division,
+                'admission_number': student.admission_number,
+                'mobile_number': student.mobile_number,
+                'created_at': student.created_at.isoformat() if student.created_at else None
+            })
+        
+        fee_types = FeeType.query.all()
+        for ft in fee_types:
+            backup_data['fee_types'].append({
+                'name': ft.name,
+                'amount': float(ft.amount),
+                'category': ft.category
+            })
+        
+        users = User.query.all()
+        for user in users:
+            backup_data['users'].append({
+                'username': user.username,
+                'password_hash': user.password_hash,
+                'table_name': user.table_name,
+                'is_active': user.is_active,
+                'is_admin': user.is_admin
+            })
+        
+        receipts = Receipt.query.all()
+        for receipt in receipts:
+            backup_data['receipts'].append({
+                'receipt_number': receipt.receipt_number,
+                'fee_category': receipt.fee_category,
+                'student_admission_number': receipt.student.admission_number,
+                'payment_date': receipt.payment_date.isoformat() if receipt.payment_date else None,
+                'total_amount': float(receipt.total_amount),
+                'payment_mode': receipt.payment_mode,
+                'payment_reference': receipt.payment_reference,
+                'created_by_username': receipt.created_by_user.username if receipt.created_by_user else None
+            })
+        
+        fee_payments = FeePayment.query.all()
+        for payment in fee_payments:
+            backup_data['fee_payments'].append({
+                'student_admission_number': payment.student.admission_number,
+                'fee_type_name': payment.fee_type.name,
+                'amount': float(payment.amount),
+                'payment_date': payment.payment_date.isoformat() if payment.payment_date else None,
+                'receipt_number': payment.receipt.receipt_number,
+                'created_by_username': payment.created_by_user.username if payment.created_by_user else None
+            })
+        
+        # Class and Division masters
+        classes = ClassMaster.query.all()
+        for cls in classes:
+            backup_data['class_master'].append({'name': cls.name})
+            
+        divisions = DivisionMaster.query.all()
+        for div in divisions:
+            backup_data['division_master'].append({'name': div.name})
+        
+        # Create temporary file
+        with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
+            json.dump(backup_data, f, ensure_ascii=False, indent=2)
+            temp_path = f.name
+        
+        # Generate filename with timestamp
+        timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+        filename = f"fee_management_backup_{timestamp}.json"
+        
+        return send_file(temp_path, as_attachment=True, download_name=filename, mimetype='application/json')
+        
+    except Exception as e:
+        return jsonify({'error': f'Backup failed: {str(e)}'}), 500
+
+@app.route('/api/backup/restore', methods=['POST'])
+def restore_backup():
+    """Restore database from backup file"""
+    if 'admin_logged_in' not in session:
+        return jsonify({'error': 'Unauthorized'}), 401
+    
+    if 'backup_file' not in request.files:
+        return jsonify({'error': 'No backup file provided'}), 400
+    
+    file = request.files['backup_file']
+    if file.filename == '':
+        return jsonify({'error': 'No file selected'}), 400
+    
+    try:
+        # Read and parse backup file
+        backup_data = json.loads(file.read().decode('utf-8'))
+        
+        # Validate backup format
+        required_keys = ['students', 'fee_types', 'users', 'receipts', 'fee_payments']
+        if not all(key in backup_data for key in required_keys):
+            return jsonify({'error': 'Invalid backup file format'}), 400
+        
+        # Clear existing data (be careful!)
+        db.session.execute(db.text('DELETE FROM fee_payment'))
+        db.session.execute(db.text('DELETE FROM receipt'))
+        db.session.execute(db.text('DELETE FROM student'))
+        db.session.execute(db.text('DELETE FROM fee_type'))
+        db.session.execute(db.text('DELETE FROM "user"'))
+        db.session.execute(db.text('DELETE FROM class_master'))
+        db.session.execute(db.text('DELETE FROM division_master'))
+        
+        # Restore users first
+        for user_data in backup_data['users']:
+            user = User(
+                username=user_data['username'],
+                password_hash=user_data['password_hash'],
+                table_name=user_data['table_name'],
+                is_active=user_data['is_active'],
+                is_admin=user_data['is_admin']
+            )
+            db.session.add(user)
+        
+        # Restore fee types
+        for ft_data in backup_data['fee_types']:
+            fee_type = FeeType(
+                name=ft_data['name'],
+                amount=ft_data['amount'],
+                category=ft_data['category']
+            )
+            db.session.add(fee_type)
+        
+        # Restore students
+        for student_data in backup_data['students']:
+            student = Student(
+                name=student_data['name'],
+                roll_number=student_data['roll_number'],
+                standard=student_data['standard'],
+                division=student_data['division'],
+                admission_number=student_data['admission_number'],
+                mobile_number=student_data['mobile_number']
+            )
+            db.session.add(student)
+        
+        # Restore class and division masters
+        if 'class_master' in backup_data:
+            for cls_data in backup_data['class_master']:
+                cls = ClassMaster(name=cls_data['name'])
+                db.session.add(cls)
+                
+        if 'division_master' in backup_data:
+            for div_data in backup_data['division_master']:
+                div = DivisionMaster(name=div_data['name'])
+                db.session.add(div)
+        
+        db.session.commit()
+        
+        # Create lookup dictionaries for foreign keys
+        student_lookup = {s.admission_number: s for s in Student.query.all()}
+        fee_type_lookup = {ft.name: ft for ft in FeeType.query.all()}
+        user_lookup = {u.username: u for u in User.query.all()}
+        
+        # Restore receipts
+        receipt_lookup = {}
+        for receipt_data in backup_data['receipts']:
+            student = student_lookup.get(receipt_data['student_admission_number'])
+            user = user_lookup.get(receipt_data['created_by_username']) if receipt_data.get('created_by_username') else None
+            
+            if student:
+                receipt = Receipt(
+                    receipt_number=receipt_data['receipt_number'],
+                    fee_category=receipt_data['fee_category'],
+                    student_id=student.id,
+                    payment_date=datetime.fromisoformat(receipt_data['payment_date']) if receipt_data['payment_date'] else datetime.now(),
+                    total_amount=receipt_data['total_amount'],
+                    payment_mode=receipt_data['payment_mode'],
+                    payment_reference=receipt_data['payment_reference'],
+                    created_by_user_id=user.id if user else None
+                )
+                db.session.add(receipt)
+                db.session.flush()
+                receipt_lookup[receipt_data['receipt_number']] = receipt
+        
+        # Restore fee payments
+        for payment_data in backup_data['fee_payments']:
+            student = student_lookup.get(payment_data['student_admission_number'])
+            fee_type = fee_type_lookup.get(payment_data['fee_type_name'])
+            receipt = receipt_lookup.get(payment_data['receipt_number'])
+            user = user_lookup.get(payment_data['created_by_username']) if payment_data.get('created_by_username') else None
+            
+            if student and fee_type and receipt:
+                payment = FeePayment(
+                    student_id=student.id,
+                    fee_type_id=fee_type.id,
+                    amount=payment_data['amount'],
+                    payment_date=datetime.fromisoformat(payment_data['payment_date']) if payment_data['payment_date'] else datetime.now(),
+                    receipt_id=receipt.id,
+                    created_by_user_id=user.id if user else None
+                )
+                db.session.add(payment)
+        
+        db.session.commit()
+        
+        # Get restore summary
+        student_count = Student.query.count()
+        receipt_count = Receipt.query.count()
+        
+        return jsonify({
+            'success': True,
+            'message': f'Backup restored successfully! {student_count} students, {receipt_count} receipts imported.',
+            'summary': {
+                'students': student_count,
+                'receipts': receipt_count,
+                'timestamp': backup_data.get('timestamp', 'Unknown')
+            }
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': f'Restore failed: {str(e)}'}), 500
+
 @app.route('/admin/login', methods=['GET', 'POST'])
 def admin_login():
     # Default admin credentials (in real app, this should be in database/config)
