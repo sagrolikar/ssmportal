@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fee Management System - संस्कृती संवर्धन मंडळ</title>
+    <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cGF0aCBkPSJNMzIwIDBoOTZjMTcuNyAwIDMyIDE0LjMgMzIgMzJ2NjRjMCA3MC43LTU3LjMgMTI4LTEyOCAxMjhIMjU2di0zMmg2NGM1My4wIDAgOTYtNDMgOTYtOTZWMzJIMzIwem0tNjQgMGgxMjhjMTcuNyAwIDMyIDE0LjMgMzIgMzJ2NjRjMCA3MC43LTU3LjMgMTI4LTEyOCAxMjhIMjI0di0zMmg2NGM1My4wIDAgOTYtNDMgOTYtOTZWMzJIMjU2eiIgZmlsbD0iIzQyODVGNCIvPjwvc3ZnPg==">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #FF9933 0%, #FFFFFF 50%, #138808 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            padding: 40px;
+            text-align: center;
+            max-width: 600px;
+            width: 90%;
+        }
+        
+        .logo {
+            width: 100px;
+            height: 100px;
+            background: linear-gradient(135deg, #4285F4, #34A853);
+            border-radius: 50%;
+            margin: 0 auto 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 40px;
+            font-weight: bold;
+            box-shadow: 0 10px 20px rgba(66, 133, 244, 0.3);
+        }
+        
+        h1 {
+            color: #000080;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            font-weight: 700;
+        }
+        
+        h2 {
+            color: #138808;
+            margin-bottom: 30px;
+            font-size: 1.5em;
+        }
+        
+        .launch-btn {
+            background: linear-gradient(135deg, #4285F4, #34A853);
+            color: white;
+            border: none;
+            padding: 20px 40px;
+            font-size: 1.3em;
+            font-weight: 600;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+            margin: 20px 0;
+            box-shadow: 0 10px 20px rgba(66, 133, 244, 0.3);
+        }
+        
+        .launch-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 30px rgba(66, 133, 244, 0.4);
+        }
+        
+        .features {
+            margin-top: 30px;
+            text-align: left;
+        }
+        
+        .feature {
+            display: flex;
+            align-items: center;
+            margin: 15px 0;
+            padding: 10px;
+            background: rgba(66, 133, 244, 0.1);
+            border-radius: 10px;
+        }
+        
+        .feature-icon {
+            width: 30px;
+            height: 30px;
+            background: #4285F4;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            margin-right: 15px;
+            font-weight: bold;
+        }
+        
+        .credentials {
+            background: rgba(255, 153, 51, 0.1);
+            border: 2px solid #FF9933;
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 30px;
+        }
+        
+        .credentials h3 {
+            color: #FF9933;
+            margin-bottom: 15px;
+        }
+        
+        .cred-item {
+            display: flex;
+            justify-content: space-between;
+            margin: 8px 0;
+            padding: 8px;
+            background: white;
+            border-radius: 8px;
+            font-family: monospace;
+        }
+        
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            background: rgba(19, 136, 8, 0.1);
+            border: 2px solid #138808;
+            color: #138808;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo">🏫</div>
+        <h1>संस्कृती संवर्धन मंडळ</h1>
+        <h2>फी व्यवस्थापन सिस्टम</h2>
+        
+        <a href="#" onclick="launchApplication()" class="launch-btn">
+            🌐 Launch Application / अॅप्लिकेशन चालू करा
+        </a>
+        
+        <div class="features">
+            <div class="feature">
+                <div class="feature-icon">✓</div>
+                <div>Student Fee Collection with Receipt Printing</div>
+            </div>
+            <div class="feature">
+                <div class="feature-icon">✓</div>
+                <div>Online Payment Tracking & Bank Reconciliation</div>
+            </div>
+            <div class="feature">
+                <div class="feature-icon">✓</div>
+                <div>Comprehensive Reports with Excel Export</div>
+            </div>
+            <div class="feature">
+                <div class="feature-icon">✓</div>
+                <div>Multi-User Access Control (Table1/2/3 + Admin)</div>
+            </div>
+            <div class="feature">
+                <div class="feature-icon">✓</div>
+                <div>SMS Notifications & Professional A5 Receipts</div>
+            </div>
+        </div>
+        
+        <div class="credentials">
+            <h3>Login Credentials / लॉगिन माहिती</h3>
+            <div class="cred-item">
+                <span><strong>Table1:</strong></span>
+                <span>table1 / table123</span>
+            </div>
+            <div class="cred-item">
+                <span><strong>Table2:</strong></span>
+                <span>table2 / table123</span>
+            </div>
+            <div class="cred-item">
+                <span><strong>Table3:</strong></span>
+                <span>table3 / table123</span>
+            </div>
+            <div class="cred-item">
+                <span><strong>Admin:</strong></span>
+                <span>admin / password123</span>
+            </div>
+        </div>
+        
+        <div class="status">
+            🔄 Online Application - Always Updated | ऑनलाइन अॅप्लिकेशन - नेहमी अपडेट
+        </div>
+    </div>
+
+    <script>
+        function launchApplication() {
+            // Open the live Replit application
+            const appUrl = 'https://6313918c-e43f-44e9-b1f4-95514227e62c-00-2c408plwb7ivz.kirk.replit.dev';
+            
+            // Try to open in same tab for seamless experience
+            window.location.href = appUrl;
+            
+            // Alternative: Open in new tab if needed
+            // window.open(appUrl, '_blank');
+        }
+        
+        // Auto-detect if running from file:// and show appropriate message
+        window.onload = function() {
+            if (window.location.protocol === 'file:') {
+                document.querySelector('.status').innerHTML = 
+                    '✅ Ready to Launch | लॉन्च करण्यासाठी तयार<br><small>Click the button above to access the online application</small>';
+            }
+        }
+    </script>
+</body>
+</html>
