@@ -299,7 +299,7 @@ def settings():
 def download_backup():
     """Download complete database backup"""
     if 'admin_logged_in' not in session:
-        return jsonify({'error': 'Unauthorized'}), 401
+        return jsonify({'error': 'Admin login required'}), 401
     
     import tempfile
     import json
@@ -374,14 +374,20 @@ def download_backup():
                 'created_by_username': payment.created_by_user.username if payment.created_by_user else None
             })
         
-        # Class and Division masters
-        classes = ClassMaster.query.all()
-        for cls in classes:
-            backup_data['class_master'].append({'name': cls.name})
+        # Class and Division masters (if tables exist)
+        try:
+            classes = ClassMaster.query.all()
+            for cls in classes:
+                backup_data['class_master'].append({'name': cls.name})
+        except:
+            pass
             
-        divisions = DivisionMaster.query.all()
-        for div in divisions:
-            backup_data['division_master'].append({'name': div.name})
+        try:
+            divisions = DivisionMaster.query.all()
+            for div in divisions:
+                backup_data['division_master'].append({'name': div.name})
+        except:
+            pass
         
         # Create temporary file
         with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
@@ -392,7 +398,21 @@ def download_backup():
         timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
         filename = f"fee_management_backup_{timestamp}.json"
         
-        return send_file(temp_path, as_attachment=True, download_name=filename, mimetype='application/json')
+        response = send_file(temp_path, as_attachment=True, mimetype='application/json')
+        response.headers['Content-Disposition'] = f'attachment; filename="{filename}"'
+        
+        # Clean up temp file after some delay
+        import threading
+        def cleanup():
+            import time
+            time.sleep(5)  # Wait 5 seconds before cleanup
+            try:
+                os.unlink(temp_path)
+            except:
+                pass
+        threading.Thread(target=cleanup).start()
+        
+        return response
         
     except Exception as e:
         return jsonify({'error': f'Backup failed: {str(e)}'}), 500
@@ -420,13 +440,17 @@ def restore_backup():
             return jsonify({'error': 'Invalid backup file format'}), 400
         
         # Clear existing data (be careful!)
-        db.session.execute(db.text('DELETE FROM fee_payment'))
-        db.session.execute(db.text('DELETE FROM receipt'))
-        db.session.execute(db.text('DELETE FROM student'))
-        db.session.execute(db.text('DELETE FROM fee_type'))
-        db.session.execute(db.text('DELETE FROM "user"'))
-        db.session.execute(db.text('DELETE FROM class_master'))
-        db.session.execute(db.text('DELETE FROM division_master'))
+        try:
+            db.session.execute(db.text('DELETE FROM fee_payment'))
+            db.session.execute(db.text('DELETE FROM receipt'))
+            db.session.execute(db.text('DELETE FROM student'))
+            db.session.execute(db.text('DELETE FROM fee_type'))
+            db.session.execute(db.text('DELETE FROM "user"'))
+            db.session.execute(db.text('DELETE FROM class_master'))
+            db.session.execute(db.text('DELETE FROM division_master'))
+        except Exception as e:
+            # Some tables might not exist in all setups
+            pass
         
         # Restore users first
         for user_data in backup_data['users']:
@@ -460,16 +484,22 @@ def restore_backup():
             )
             db.session.add(student)
         
-        # Restore class and division masters
+        # Restore class and division masters (if available)
         if 'class_master' in backup_data:
-            for cls_data in backup_data['class_master']:
-                cls = ClassMaster(name=cls_data['name'])
-                db.session.add(cls)
+            try:
+                for cls_data in backup_data['class_master']:
+                    cls = ClassMaster(name=cls_data['name'])
+                    db.session.add(cls)
+            except:
+                pass
                 
         if 'division_master' in backup_data:
-            for div_data in backup_data['division_master']:
-                div = DivisionMaster(name=div_data['name'])
-                db.session.add(div)
+            try:
+                for div_data in backup_data['division_master']:
+                    div = DivisionMaster(name=div_data['name'])
+                    db.session.add(div)
+            except:
+                pass
         
         db.session.commit()
         

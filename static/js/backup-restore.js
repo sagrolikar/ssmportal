@@ -44,7 +44,9 @@ function downloadBackup() {
     fetch('/api/backup/download')
         .then(response => {
             if (!response.ok) {
-                throw new Error('Backup download failed');
+                return response.text().then(text => {
+                    throw new Error(`Backup failed: ${text}`);
+                });
             }
             
             // Get filename from response headers
