@@ -1,0 +1,436 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- School Header -->
+    <div class="row mb-3">
+        <div class="col-12">
+            <div class="text-center py-3" style="background: linear-gradient(45deg, rgba(255,153,51,0.2) 0%, rgba(255,255,255,0.9) 50%, rgba(19,136,8,0.2) 100%); border-radius: 15px; border: 2px solid #dee2e6;">
+                <div class="d-flex align-items-center justify-content-center mb-2">
+                    {% if school_logo %}
+                        <img src="{{ url_for('static', filename='uploads/' + school_logo) }}" alt="School Logo" class="img-fluid mb-2 me-3" style="max-height: 80px;">
+                    {% endif %}
+                    <h1 class="mb-0" style="color: #000080; font-weight: 700;">{{ school_name }}</h1>
+                </div>
+                {% if school_address %}
+                <p class="mb-0">{{ school_address }}</p>
+                {% endif %}
+                {% if school_contact %}
+                <p class="mb-0">{{ school_contact }}</p>
+                {% endif %}
+                {% if school_established %}
+                <p class="mb-1">स्थापना: {{ school_established }}</p>
+                {% endif %}
+                <div class="mt-2 fs-5" style="color: #138808; font-weight: 500;">फी व्यवस्थापन प्रणाली</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation Bar -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <nav style="border-radius: 12px; overflow: hidden; box-shadow: 0 4px 8px rgba(0,0,0,0.2);">
+                <div class="d-flex">
+                    <a href="{{ url_for('index') }}" class="flex-fill text-center py-3 text-white text-decoration-none nav-tab-3d" 
+                       style="background: linear-gradient(135deg, #FF9933 0%, #e68a00 100%); 
+                              border: 2px solid #cc7a00; 
+                              box-shadow: inset 0 2px 4px rgba(255,255,255,0.3), 0 2px 4px rgba(0,0,0,0.2);
+                              border-right: 1px solid rgba(0,0,0,0.3);">
+                        <i class="fas fa-home me-1"></i> मुख्यपृष्ठ
+                    </a>
+                    <a href="{{ url_for('fee_collection') }}" class="flex-fill text-center py-3 text-white text-decoration-none nav-tab-3d" 
+                       style="background: linear-gradient(135deg, #138808 0%, #0f6b06 100%); 
+                              border: 2px solid #0d5a05; 
+                              box-shadow: inset 0 2px 4px rgba(255,255,255,0.3), 0 2px 4px rgba(0,0,0,0.2);
+                              border-right: 1px solid rgba(0,0,0,0.3);">
+                        <i class="fas fa-money-bill-wave me-1"></i> फी भरणा
+                    </a>
+                    <a href="{{ url_for('reports') }}" class="flex-fill text-center py-3 text-white text-decoration-none nav-tab-3d" 
+                       style="background: linear-gradient(135deg, #000080 0%, #000066 100%); 
+                              border: 2px solid #000055; 
+                              box-shadow: inset 0 2px 4px rgba(255,255,255,0.3), 0 2px 4px rgba(0,0,0,0.2);
+                              border-right: 1px solid rgba(0,0,0,0.3);">
+                        <i class="fas fa-chart-bar me-1"></i> अहवाल
+                    </a>
+                    {% if session.admin_logged_in %}
+                    <a href="{{ url_for('settings') }}" class="flex-fill text-center py-3 text-white text-decoration-none nav-tab-3d" 
+                       style="background: linear-gradient(135deg, #6c757d 0%, #5a6268 100%); 
+                              border: 2px solid #495057; 
+                              box-shadow: inset 0 2px 4px rgba(255,255,255,0.3), 0 2px 4px rgba(0,0,0,0.2);">
+                        <i class="fas fa-cog me-1"></i> सेटिंग्ज
+                    </a>
+                    {% endif %}
+                    {% if current_user.is_authenticated and current_user.is_admin %}
+                    <a href="{{ url_for('admin_login') }}" class="flex-fill text-center py-3 text-white text-decoration-none nav-tab-3d" 
+                       style="background: linear-gradient(135deg, #dc3545 0%, #c82333 100%); 
+                              border: 2px solid #bd2130; 
+                              box-shadow: inset 0 2px 4px rgba(255,255,255,0.3), 0 2px 4px rgba(0,0,0,0.2);
+                              border-left: 1px solid rgba(0,0,0,0.3);">
+                        <i class="fas fa-user-shield me-1"></i> Admin
+                    </a>
+                    {% endif %}
+                </div>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Stats Overview Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card h-100 shadow">
+                <div class="card-header text-white" style="background-color: #FF9933;">
+                    <h5 class="card-title mb-0"><i class="fas fa-rupee-sign me-2"></i>एकूण जमा फी</h5>
+                </div>
+                <div class="card-body text-center pt-2 pb-2">
+                    <span style="color: #000080; font-size: 16px; font-weight: 500;">₹{{ "{:,.2f}".format(stats.total_collected) }}</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card h-100 shadow">
+                <div class="card-header text-white" style="background-color: #138808;">
+                    <h5 class="card-title mb-0"><i class="fas fa-receipt me-2"></i>पावत्यांची संख्या</h5>
+                </div>
+                <div class="card-body text-center pt-2 pb-2">
+                    <span style="color: #000080; font-size: 16px; font-weight: 500;">{{ stats.total_payments }}</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card h-100 shadow">
+                <div class="card-header text-white" style="background-color: #000080;">
+                    <h5 class="card-title mb-0"><i class="fas fa-user-graduate me-2"></i>एकूण विद्यार्थी</h5>
+                </div>
+                <div class="card-body text-center pt-2 pb-2">
+                    <span style="color: #000080; font-size: 16px; font-weight: 500;">{{ stats.total_students }}</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card h-100 shadow">
+                <div class="card-header text-white" style="background-color: #6c757d;">
+                    <h5 class="card-title mb-0"><i class="fas fa-bullseye me-2"></i>लक्ष्य पूर्णता</h5>
+                </div>
+                <div class="card-body text-center pt-2 pb-2">
+                    <div class="progress mb-2" style="height: 18px; box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.2);">
+                        <div class="progress-bar" role="progressbar" 
+                            style="width: {{ stats.target_percent }}%; background: linear-gradient(to right, #FF9933, #138808); font-size: 12px;" 
+                            aria-valuenow="{{ stats.target_percent }}" aria-valuemin="0" aria-valuemax="100">
+                            {{ stats.target_percent }}%
+                        </div>
+                    </div>
+                    <span class="text-muted" style="font-size: 12px;">वार्षिक लक्ष्य पूर्णता</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+
+    <!-- Today's Table-wise Collections -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-header text-white" style="background: linear-gradient(45deg, #138808, #000080);">
+                    <h5 class="card-title mb-0"><i class="fas fa-table me-2"></i>आजचे टेबल-वार संकलन</h5>
+                </div>
+                <div class="card-body" id="tableWiseStats">
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-striped">
+                            <thead class="table-primary">
+                                <tr>
+                                    <th>User</th>
+                                    <th>रोख रक्कम</th>
+                                    <th>online रक्कम</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableWiseData">
+                                <tr>
+                                    <td colspan="3" class="text-center">
+                                        <div class="spinner-border spinner-border-sm text-primary" role="status">
+                                            <span class="visually-hidden">Loading...</span>
+                                        </div>
+                                        डेटा लोड करत आहे...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    // Load table-wise collections immediately when page loads
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('Loading table-wise collections...');
+        
+        fetch('/api/dashboard/stats')
+            .then(response => response.json())
+            .then(data => {
+                console.log('Dashboard stats received:', data);
+                
+                if (data.table_collections) {
+                    const tableDataElement = document.getElementById('tableWiseData');
+                    
+                    if (tableDataElement) {
+                        const tables = ['Table1', 'Table2', 'Table3', 'Admin'];
+                        let totalCash = 0;
+                        let totalOnline = 0;
+                        let tableRowsHtml = '';
+                        
+                        tables.forEach(table => {
+                            const tableData = data.table_collections[table] || { cash_amount: 0, online_amount: 0, total_receipts: 0 };
+                            totalCash += tableData.cash_amount;
+                            totalOnline += tableData.online_amount;
+                            
+                            tableRowsHtml += `
+                                <tr>
+                                    <td><strong>${table}</strong></td>
+                                    <td class="text-end">₹${tableData.cash_amount.toLocaleString('en-IN')}</td>
+                                    <td class="text-end">₹${tableData.online_amount.toLocaleString('en-IN')}</td>
+                                </tr>
+                            `;
+                        });
+                        
+                        // Add total row
+                        tableRowsHtml += `
+                            <tr class="table-warning fw-bold">
+                                <td><strong>एकूण</strong></td>
+                                <td class="text-end"><strong>₹${totalCash.toLocaleString('en-IN')}</strong></td>
+                                <td class="text-end"><strong>₹${totalOnline.toLocaleString('en-IN')}</strong></td>
+                            </tr>
+                        `;
+                        
+                        // Update table body
+                        tableDataElement.innerHTML = tableRowsHtml;
+                        
+                        console.log('Table-wise collections updated successfully');
+                    }
+                }
+            })
+            .catch(error => {
+                console.error('Error loading table-wise collections:', error);
+                const tableDataElement = document.getElementById('tableWiseData');
+                if (tableDataElement) {
+                    tableDataElement.innerHTML = `
+                        <tr>
+                            <td colspan="3" class="text-center text-danger">
+                                डेटा लोड करण्यात त्रुटी आली
+                            </td>
+                        </tr>
+                    `;
+                }
+            });
+    });
+    </script>
+
+    <!-- Quick Actions -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-header bg-light">
+                    <h5 class="card-title mb-0"><i class="fas fa-bolt me-2"></i>द्रुत क्रिया</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3 mb-2">
+                            <a href="{{ url_for('fee_collection') }}" class="btn btn-lg d-block shadow-sm" style="background-color: #FF9933; color: white;">
+                                <i class="fas fa-money-bill-wave me-2"></i> फी जमा करा
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <a href="{{ url_for('reports') }}" class="btn btn-lg d-block shadow-sm" style="background-color: #000080; color: white;">
+                                <i class="fas fa-chart-bar me-2"></i> अहवाल पहा
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <a href="{{ url_for('settings') }}" class="btn btn-lg d-block shadow-sm" style="background-color: #6c757d; color: white;">
+                                <i class="fas fa-cog me-2"></i> सेटिंग्ज
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <button type="button" class="btn btn-lg d-block shadow-sm" style="background-color: #138808; color: white;" data-bs-toggle="modal" data-bs-target="#helpModal">
+                                <i class="fas fa-question-circle me-2"></i> मदत
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Help Modal -->
+<div class="modal fade" id="helpModal" tabindex="-1" aria-labelledby="helpModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="helpModalLabel">आपले स्वागत आहे!</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>फी व्यवस्थापन प्रणालीचा वापर करण्यासाठी त्वरित मार्गदर्शक:</p>
+                <ul>
+                    <li><strong>फी जमा करा</strong> - विद्यार्थी निवडून त्यांची फी जमा करा</li>
+                    <li><strong>अहवाल</strong> - विविध अहवाल पहा आणि निर्यात करा</li>
+                    <li><strong>सेटिंग्ज</strong> - फी प्रकार आणि शाळेची माहिती व्यवस्थापित करा (प्रशासक लॉगिन आवश्यक)</li>
+                </ul>
+                <p>अधिक माहितीसाठी, कृपया व्यवस्थापनाशी संपर्क साधा.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">बंद करा</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Fetch data for charts
+        fetch('/api/dashboard/stats')
+            .then(response => response.json())
+            .then(data => {
+                // Initialize charts with the data
+                initializeMonthlyChart(data.monthly_collections);
+                initializeFeeTypeChart(data.fee_type_distribution);
+            })
+            .catch(error => console.error('Error loading dashboard data:', error));
+            
+        // Initialize Monthly Collections Chart
+        function initializeMonthlyChart(monthlyData) {
+            const ctx = document.getElementById('monthlyCollectionsChart').getContext('2d');
+            
+            const monthNames = [
+                'जानेवारी', 'फेब्रुवारी', 'मार्च', 'एप्रिल', 'मे', 'जून', 
+                'जुलै', 'ऑगस्ट', 'सप्टेंबर', 'ऑक्टोबर', 'नोव्हेंबर', 'डिसेंबर'
+            ];
+            
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: monthNames,
+                    datasets: [{
+                        label: 'जमा फी (₹)',
+                        data: monthlyData,
+                        backgroundColor: 'rgba(54, 162, 235, 0.5)',
+                        borderColor: 'rgba(54, 162, 235, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return '₹' + value.toLocaleString();
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return '₹' + context.parsed.y.toLocaleString();
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Initialize Fee Type Distribution Chart
+        function initializeFeeTypeChart(feeTypeData) {
+            const ctx = document.getElementById('feeTypeDistributionChart').getContext('2d');
+            
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: feeTypeData.labels,
+                    datasets: [{
+                        data: feeTypeData.data,
+                        backgroundColor: [
+                            'rgba(255, 99, 132, 0.7)',
+                            'rgba(75, 192, 192, 0.7)',
+                            'rgba(255, 205, 86, 0.7)'
+                        ],
+                        borderColor: [
+                            'rgba(255, 99, 132, 1)',
+                            'rgba(75, 192, 192, 1)',
+                            'rgba(255, 205, 86, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.parsed || 0;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = Math.round((value / total) * 100);
+                                    return label + ': ₹' + value.toLocaleString() + ' (' + percentage + '%)';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    });
+</script>
+
+<!-- 3D Navigation Styles -->
+<style>
+.nav-tab-3d {
+    transition: all 0.2s ease-in-out;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+    font-weight: 600;
+}
+
+.nav-tab-3d:hover {
+    transform: translateY(-2px);
+    box-shadow: inset 0 3px 6px rgba(255,255,255,0.4), 0 4px 8px rgba(0,0,0,0.3) !important;
+    color: white !important;
+}
+
+.nav-tab-3d:active {
+    transform: translateY(1px);
+    box-shadow: inset 0 1px 3px rgba(0,0,0,0.4), 0 1px 3px rgba(0,0,0,0.2) !important;
+}
+
+/* Card 3D Effects */
+.card {
+    border: 2px solid #dee2e6;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    transition: all 0.3s ease;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 16px rgba(0,0,0,0.15);
+}
+
+.card-header {
+    border-bottom: 2px solid rgba(255,255,255,0.2);
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+}
+</style>
+
+<!-- Dashboard JavaScript -->
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}
