@@ -26,32 +26,32 @@ def migrate_data():
                 ON CONFLICT (username) DO NOTHING
             """, (
                 user['username'], user['password_hash'], user['table_name'],
-                user['is_active'], user['is_admin'], user['created_at']
+                bool(user['is_active']), bool(user['is_admin']), user['created_at']
             ))
         
         # Migrate fee types
         print(f"Migrating {len(data['fee_types'])} fee types...")
         for fee_type in data['fee_types']:
             cursor.execute("""
-                INSERT INTO fee_type (name, amount, category, created_at)
-                VALUES (%s, %s, %s, %s)
+                INSERT INTO fee_type (name, amount, category)
+                VALUES (%s, %s, %s)
                 ON CONFLICT DO NOTHING
             """, (
                 fee_type['name'], fee_type['amount'], 
-                fee_type['category'], fee_type['created_at']
+                fee_type.get('category', 'नियमित फी')
             ))
         
         # Migrate students
         print(f"Migrating {len(data['students'])} students...")
         for student in data['students']:
             cursor.execute("""
-                INSERT INTO student (name, roll_number, standard, division, admission_number, mobile_number, created_at)
-                VALUES (%s, %s, %s, %s, %s, %s, %s)
+                INSERT INTO student (name, roll_number, standard, division, admission_number, mobile_number)
+                VALUES (%s, %s, %s, %s, %s, %s)
                 ON CONFLICT (admission_number) DO NOTHING
             """, (
                 student['name'], student['roll_number'], student['standard'],
                 student['division'], student['admission_number'], 
-                student['mobile_number'], student['created_at']
+                student.get('mobile_number')
             ))
         
         # Get ID mappings for foreign keys
