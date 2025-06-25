@@ -644,12 +644,48 @@
 
                     <!-- Backup and Restore Tab -->
                     <div class="tab-pane fade" id="backup-restore" role="tabpanel" aria-labelledby="backup-restore-tab">
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <div class="alert alert-info">
+                                    <strong>दोन प्रकारचे बॅकअप उपलब्ध:</strong><br>
+                                    <b>JSON बॅकअप:</b> Simple data export/import<br>
+                                    <b>Instance फोल्डर बॅकअप:</b> Complete offline application ready (recommended)
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="row">
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-header bg-success text-white">
+                                        <h5 class="card-title mb-0">
+                                            <i class="fas fa-folder-open me-2"></i>Instance फोल्डर बॅकअप (Offline Ready)
+                                        </h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <p><strong>Complete offline application तयार करा</strong></p>
+                                        <div class="mb-3">
+                                            <strong>Instance बॅकअप मध्ये समाविष्ट:</strong>
+                                            <ul class="mt-2">
+                                                <li>SQLite database (school_fees.db)</li>
+                                                <li>School settings (school_settings.json)</li>
+                                                <li>Offline application ready format</li>
+                                                <li>Portable application साठी perfect</li>
+                                            </ul>
+                                        </div>
+                                        <button id="downloadOfflineBackupBtn" class="btn btn-success btn-lg">
+                                            <i class="fas fa-folder-open me-2"></i>Instance बॅकअप डाउनलोड
+                                        </button>
+                                        <div id="offlineBackupStatus" class="mt-3"></div>
+                                    </div>
+                                </div>
+                            </div>
+
                             <div class="col-md-6">
                                 <div class="card">
                                     <div class="card-header bg-primary text-white">
                                         <h5 class="card-title mb-0">
-                                            <i class="fas fa-download me-2"></i>डेटाबेस बॅकअप डाउनलोड
+                                            <i class="fas fa-download me-2"></i>JSON डेटाबेस बॅकअप
                                         </h5>
                                     </div>
                                     <div class="card-body">
@@ -672,11 +708,49 @@
                                 </div>
                             </div>
 
+                        </div>
+
+                        <div class="row mt-4">
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-header bg-success text-white">
+                                        <h5 class="card-title mb-0">
+                                            <i class="fas fa-folder-upload me-2"></i>Instance फोल्डर रिस्टोर
+                                        </h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="alert alert-warning">
+                                            <strong>सावधान!</strong> Instance बॅकअप restore केल्यावर सध्याचा सर्व डेटा replace होईल.
+                                        </div>
+                                        
+                                        <form id="restoreOfflineForm" enctype="multipart/form-data">
+                                            <div class="mb-3">
+                                                <label for="offlineBackupFile" class="form-label">Instance बॅकअप फाईल निवडा (.tar.gz)</label>
+                                                <input type="file" class="form-control" id="offlineBackupFile" name="backup_file" accept=".tar.gz,.tgz" required>
+                                            </div>
+                                            
+                                            <div class="form-check mb-3">
+                                                <input class="form-check-input" type="checkbox" id="confirmOfflineRestore" required>
+                                                <label class="form-check-label text-danger" for="confirmOfflineRestore">
+                                                    <strong>मी पुष्टी करतो की सध्याचा डेटा delete होईल</strong>
+                                                </label>
+                                            </div>
+                                            
+                                            <button type="submit" class="btn btn-warning btn-lg" disabled id="offlineRestoreBtn">
+                                                <i class="fas fa-folder-upload me-2"></i>Instance डेटा रिस्टोर करा
+                                            </button>
+                                        </form>
+                                        
+                                        <div id="offlineRestoreStatus" class="mt-3"></div>
+                                    </div>
+                                </div>
+                            </div>
+
                             <div class="col-md-6">
                                 <div class="card">
                                     <div class="card-header bg-warning text-white">
                                         <h5 class="card-title mb-0">
-                                            <i class="fas fa-upload me-2"></i>डेटाबेस रिस्टोर
+                                            <i class="fas fa-upload me-2"></i>JSON डेटाबेस रिस्टोर
                                         </h5>
                                     </div>
                                     <div class="card-body">

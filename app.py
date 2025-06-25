@@ -567,6 +567,411 @@ def restore_backup():
         db.session.rollback()
         return jsonify({'error': f'Restore failed: {str(e)}'}), 500
 
+@app.route('/api/backup/offline-download')
+def download_offline_backup():
+    """Download offline-style instance folder backup"""
+    if 'admin_logged_in' not in session:
+        return jsonify({'error': 'Admin login required'}), 401
+    
+    import tempfile
+    import sqlite3
+    import shutil
+    import os
+    from datetime import datetime
+    
+    try:
+        # Create temporary directory for offline backup
+        temp_dir = tempfile.mkdtemp()
+        instance_dir = os.path.join(temp_dir, 'instance')
+        os.makedirs(instance_dir, exist_ok=True)
+        
+        # Create SQLite database with all data
+        db_path = os.path.join(instance_dir, 'school_fees.db')
+        conn = sqlite3.connect(db_path)
+        cursor = conn.cursor()
+        
+        # Create tables
+        cursor.execute('''
+            CREATE TABLE student (
+                id INTEGER PRIMARY KEY,
+                name VARCHAR(100) NOT NULL,
+                roll_number VARCHAR(20) NOT NULL,
+                standard VARCHAR(10) NOT NULL,
+                division VARCHAR(10) NOT NULL,
+                admission_number VARCHAR(20) UNIQUE NOT NULL,
+                mobile_number VARCHAR(15),
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        ''')
+        
+        cursor.execute('''
+            CREATE TABLE fee_type (
+                id INTEGER PRIMARY KEY,
+                name VARCHAR(100) NOT NULL,
+                amount DECIMAL(10,2) NOT NULL DEFAULT 0.0,
+                category VARCHAR(50) DEFAULT 'नियमित फी',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        ''')
+        
+        cursor.execute('''
+            CREATE TABLE user (
+                id INTEGER PRIMARY KEY,
+                username VARCHAR(80) UNIQUE NOT NULL,
+                password_hash VARCHAR(256) NOT NULL,
+                table_name VARCHAR(50) NOT NULL,
+                is_active BOOLEAN DEFAULT 1,
+                is_admin BOOLEAN DEFAULT 0,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        ''')
+        
+        cursor.execute('''
+            CREATE TABLE receipt (
+                id INTEGER PRIMARY KEY,
+                receipt_number VARCHAR(20) UNIQUE,
+                fee_category VARCHAR(50) DEFAULT 'नियमित फी',
+                student_id INTEGER REFERENCES student(id),
+                payment_date TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                total_amount DECIMAL(10,2) NOT NULL,
+                payment_mode VARCHAR(50) NOT NULL,
+                payment_reference VARCHAR(100),
+                created_by_user_id INTEGER REFERENCES user(id)
+            )
+        ''')
+        
+        cursor.execute('''
+            CREATE TABLE fee_payment (
+                id INTEGER PRIMARY KEY,
+                student_id INTEGER REFERENCES student(id),
+                fee_type_id INTEGER REFERENCES fee_type(id),
+                amount DECIMAL(10,2) NOT NULL,
+                payment_date TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                receipt_id INTEGER REFERENCES receipt(id),
+                created_by_user_id INTEGER REFERENCES user(id)
+            )
+        ''')
+        
+        # Export data from current database
+        students = Student.query.all()
+        for student in students:
+            cursor.execute('''
+                INSERT INTO student (name, roll_number, standard, division, admission_number, mobile_number)
+                VALUES (?, ?, ?, ?, ?, ?)
+            ''', (student.name, student.roll_number, student.standard, student.division, 
+                  student.admission_number, student.mobile_number))
+        
+        fee_types = FeeType.query.all()
+        for ft in fee_types:
+            cursor.execute('''
+                INSERT INTO fee_type (name, amount, category)
+                VALUES (?, ?, ?)
+            ''', (ft.name, float(ft.amount), ft.category))
+        
+        users = User.query.all()
+        for user in users:
+            cursor.execute('''
+                INSERT INTO user (username, password_hash, table_name, is_active, is_admin)
+                VALUES (?, ?, ?, ?, ?)
+            ''', (user.username, user.password_hash, user.table_name, 
+                  int(user.is_active), int(user.is_admin)))
+        
+        receipts = Receipt.query.all()
+        receipt_mapping = {}
+        for receipt in receipts:
+            # Find student ID in SQLite
+            cursor.execute('SELECT id FROM student WHERE admission_number = ?', (receipt.student.admission_number,))
+            student_row = cursor.fetchone()
+            if student_row:
+                student_id = student_row[0]
+                
+                # Find user ID in SQLite
+                user_id = None
+                if receipt.created_by_user:
+                    cursor.execute('SELECT id FROM user WHERE username = ?', (receipt.created_by_user.username,))
+                    user_row = cursor.fetchone()
+                    if user_row:
+                        user_id = user_row[0]
+                
+                cursor.execute('''
+                    INSERT INTO receipt (receipt_number, fee_category, student_id, payment_date, 
+                                       total_amount, payment_mode, payment_reference, created_by_user_id)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ''', (receipt.receipt_number, receipt.fee_category, student_id,
+                      receipt.payment_date.isoformat() if receipt.payment_date else None,
+                      float(receipt.total_amount), receipt.payment_mode, receipt.payment_reference, user_id))
+                
+                receipt_mapping[receipt.id] = cursor.lastrowid
+        
+        fee_payments = FeePayment.query.all()
+        for payment in fee_payments:
+            # Get SQLite IDs
+            cursor.execute('SELECT id FROM student WHERE admission_number = ?', (payment.student.admission_number,))
+            student_row = cursor.fetchone()
+            
+            cursor.execute('SELECT id FROM fee_type WHERE name = ?', (payment.fee_type.name,))
+            fee_type_row = cursor.fetchone()
+            
+            if student_row and fee_type_row and payment.receipt_id in receipt_mapping:
+                user_id = None
+                if payment.created_by_user:
+                    cursor.execute('SELECT id FROM user WHERE username = ?', (payment.created_by_user.username,))
+                    user_row = cursor.fetchone()
+                    if user_row:
+                        user_id = user_row[0]
+                
+                cursor.execute('''
+                    INSERT INTO fee_payment (student_id, fee_type_id, amount, payment_date, 
+                                           receipt_id, created_by_user_id)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                ''', (student_row[0], fee_type_row[0], float(payment.amount),
+                      payment.payment_date.isoformat() if payment.payment_date else None,
+                      receipt_mapping[payment.receipt_id], user_id))
+        
+        conn.commit()
+        conn.close()
+        
+        # Copy school settings
+        from config import load_school_settings
+        school_settings = load_school_settings()
+        settings_path = os.path.join(instance_dir, 'school_settings.json')
+        with open(settings_path, 'w', encoding='utf-8') as f:
+            json.dump(school_settings, f, ensure_ascii=False, indent=2)
+        
+        # Create tar.gz archive
+        timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+        archive_name = f"instance_backup_{timestamp}"
+        archive_path = shutil.make_archive(
+            os.path.join(tempfile.gettempdir(), archive_name), 
+            'gztar', 
+            temp_dir
+        )
+        
+        # Clean up temp directory
+        shutil.rmtree(temp_dir)
+        
+        # Return file
+        response = send_file(archive_path, as_attachment=True, mimetype='application/gzip')
+        response.headers['Content-Disposition'] = f'attachment; filename="{archive_name}.tar.gz"'
+        
+        # Clean up archive after delay
+        import threading
+        def cleanup():
+            import time
+            time.sleep(10)
+            try:
+                os.unlink(archive_path)
+            except:
+                pass
+        threading.Thread(target=cleanup).start()
+        
+        return response
+        
+    except Exception as e:
+        return jsonify({'error': f'Offline backup failed: {str(e)}'}), 500
+
+@app.route('/api/backup/offline-restore', methods=['POST'])
+def restore_offline_backup():
+    """Restore from offline instance folder backup"""
+    if 'admin_logged_in' not in session:
+        return jsonify({'error': 'Admin login required'}), 401
+    
+    if 'backup_file' not in request.files:
+        return jsonify({'error': 'No backup file provided'}), 400
+    
+    file = request.files['backup_file']
+    if file.filename == '':
+        return jsonify({'error': 'No file selected'}), 400
+    
+    import tempfile
+    import tarfile
+    import sqlite3
+    import os
+    
+    try:
+        # Save uploaded file
+        temp_dir = tempfile.mkdtemp()
+        upload_path = os.path.join(temp_dir, file.filename)
+        file.save(upload_path)
+        
+        # Extract tar.gz
+        extract_dir = os.path.join(temp_dir, 'extracted')
+        os.makedirs(extract_dir)
+        
+        with tarfile.open(upload_path, 'r:gz') as tar:
+            tar.extractall(extract_dir)
+        
+        # Find instance folder in extracted content
+        instance_path = None
+        for root, dirs, files in os.walk(extract_dir):
+            if 'school_fees.db' in files:
+                instance_path = root
+                break
+        
+        if not instance_path:
+            return jsonify({'error': 'Invalid backup: school_fees.db not found'}), 400
+        
+        # Read SQLite database
+        db_path = os.path.join(instance_path, 'school_fees.db')
+        sqlite_conn = sqlite3.connect(db_path)
+        sqlite_conn.row_factory = sqlite3.Row
+        sqlite_cursor = sqlite_conn.cursor()
+        
+        # Clear existing PostgreSQL data
+        db.session.execute(db.text('DELETE FROM fee_payment'))
+        db.session.execute(db.text('DELETE FROM receipt'))
+        db.session.execute(db.text('DELETE FROM student'))
+        db.session.execute(db.text('DELETE FROM fee_type'))
+        db.session.execute(db.text('DELETE FROM "user"'))
+        
+        # Restore users
+        sqlite_cursor.execute('SELECT * FROM user')
+        users_data = sqlite_cursor.fetchall()
+        for user_row in users_data:
+            user = User(
+                username=user_row['username'],
+                password_hash=user_row['password_hash'],
+                table_name=user_row['table_name'],
+                is_active=bool(user_row['is_active']),
+                is_admin=bool(user_row['is_admin'])
+            )
+            db.session.add(user)
+        
+        # Restore fee types
+        sqlite_cursor.execute('SELECT * FROM fee_type')
+        fee_types_data = sqlite_cursor.fetchall()
+        for ft_row in fee_types_data:
+            fee_type = FeeType(
+                name=ft_row['name'],
+                amount=ft_row['amount'],
+                category=ft_row['category']
+            )
+            db.session.add(fee_type)
+        
+        # Restore students
+        sqlite_cursor.execute('SELECT * FROM student')
+        students_data = sqlite_cursor.fetchall()
+        for student_row in students_data:
+            student = Student(
+                name=student_row['name'],
+                roll_number=student_row['roll_number'],
+                standard=student_row['standard'],
+                division=student_row['division'],
+                admission_number=student_row['admission_number'],
+                mobile_number=student_row['mobile_number']
+            )
+            db.session.add(student)
+        
+        db.session.commit()
+        
+        # Create mappings for foreign keys
+        user_mapping = {u.username: u for u in User.query.all()}
+        student_mapping = {s.admission_number: s for s in Student.query.all()}
+        fee_type_mapping = {ft.name: ft for ft in FeeType.query.all()}
+        
+        # Restore receipts
+        receipt_mapping = {}
+        sqlite_cursor.execute('SELECT * FROM receipt')
+        receipts_data = sqlite_cursor.fetchall()
+        for receipt_row in receipts_data:
+            # Find student by ID in SQLite, then map to PostgreSQL
+            sqlite_cursor.execute('SELECT admission_number FROM student WHERE id = ?', (receipt_row['student_id'],))
+            student_admission = sqlite_cursor.fetchone()
+            
+            if student_admission and student_admission['admission_number'] in student_mapping:
+                student = student_mapping[student_admission['admission_number']]
+                
+                # Find user
+                user = None
+                if receipt_row['created_by_user_id']:
+                    sqlite_cursor.execute('SELECT username FROM user WHERE id = ?', (receipt_row['created_by_user_id'],))
+                    user_username = sqlite_cursor.fetchone()
+                    if user_username and user_username['username'] in user_mapping:
+                        user = user_mapping[user_username['username']]
+                
+                receipt = Receipt(
+                    receipt_number=receipt_row['receipt_number'],
+                    fee_category=receipt_row['fee_category'],
+                    student_id=student.id,
+                    payment_date=datetime.fromisoformat(receipt_row['payment_date']) if receipt_row['payment_date'] else datetime.now(),
+                    total_amount=receipt_row['total_amount'],
+                    payment_mode=receipt_row['payment_mode'],
+                    payment_reference=receipt_row['payment_reference'],
+                    created_by_user_id=user.id if user else None
+                )
+                db.session.add(receipt)
+                db.session.flush()
+                receipt_mapping[receipt_row['id']] = receipt
+        
+        # Restore fee payments
+        sqlite_cursor.execute('SELECT * FROM fee_payment')
+        payments_data = sqlite_cursor.fetchall()
+        for payment_row in payments_data:
+            # Map SQLite IDs to PostgreSQL objects
+            sqlite_cursor.execute('SELECT admission_number FROM student WHERE id = ?', (payment_row['student_id'],))
+            student_admission = sqlite_cursor.fetchone()
+            
+            sqlite_cursor.execute('SELECT name FROM fee_type WHERE id = ?', (payment_row['fee_type_id'],))
+            fee_type_name = sqlite_cursor.fetchone()
+            
+            if (student_admission and student_admission['admission_number'] in student_mapping and
+                fee_type_name and fee_type_name['name'] in fee_type_mapping and
+                payment_row['receipt_id'] in receipt_mapping):
+                
+                student = student_mapping[student_admission['admission_number']]
+                fee_type = fee_type_mapping[fee_type_name['name']]
+                receipt = receipt_mapping[payment_row['receipt_id']]
+                
+                # Find user
+                user = None
+                if payment_row['created_by_user_id']:
+                    sqlite_cursor.execute('SELECT username FROM user WHERE id = ?', (payment_row['created_by_user_id'],))
+                    user_username = sqlite_cursor.fetchone()
+                    if user_username and user_username['username'] in user_mapping:
+                        user = user_mapping[user_username['username']]
+                
+                payment = FeePayment(
+                    student_id=student.id,
+                    fee_type_id=fee_type.id,
+                    amount=payment_row['amount'],
+                    payment_date=datetime.fromisoformat(payment_row['payment_date']) if payment_row['payment_date'] else datetime.now(),
+                    receipt_id=receipt.id,
+                    created_by_user_id=user.id if user else None
+                )
+                db.session.add(payment)
+        
+        db.session.commit()
+        sqlite_conn.close()
+        
+        # Restore school settings if available
+        settings_path = os.path.join(instance_path, 'school_settings.json')
+        if os.path.exists(settings_path):
+            from config import save_school_settings
+            with open(settings_path, 'r', encoding='utf-8') as f:
+                settings = json.load(f)
+                save_school_settings(settings)
+        
+        # Clean up temp files
+        shutil.rmtree(temp_dir)
+        
+        # Get summary
+        student_count = Student.query.count()
+        receipt_count = Receipt.query.count()
+        
+        return jsonify({
+            'success': True,
+            'message': f'Instance backup restored successfully! {student_count} students, {receipt_count} receipts imported.',
+            'summary': {
+                'students': student_count,
+                'receipts': receipt_count,
+                'type': 'offline_instance_backup'
+            }
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': f'Offline restore failed: {str(e)}'}), 500
+
 @app.route('/admin/login', methods=['GET', 'POST'])
 def admin_login():
     # Default admin credentials (in real app, this should be in database/config)
