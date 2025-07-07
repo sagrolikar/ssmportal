@@ -273,6 +273,32 @@ def get_dashboard_stats():
         'table_collections': table_collections
     })
 
+@app.route('/api/dashboard-stats')
+@login_required
+def get_dashboard_stats_new():
+    """Get dashboard statistics with today's receipts count"""
+    try:
+        total_students = Student.query.count()
+        total_receipts = Receipt.query.count()
+        total_amount = db.session.query(db.func.sum(Receipt.total_amount)).scalar() or 0
+        
+        # Get today's receipts count
+        today = datetime.now().date()
+        today_receipts = Receipt.query.filter(
+            db.func.date(Receipt.payment_date) == today
+        ).count()
+        
+        stats = {
+            'total_students': total_students,
+            'total_receipts': total_receipts, 
+            'total_amount': total_amount,
+            'today_receipts': today_receipts,
+            'monthly_target': 100000
+        }
+        return jsonify(stats)
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
 @app.route('/settings', methods=['GET', 'POST'])
 def settings():
     # Check if user is logged in as admin

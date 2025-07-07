@@ -47,6 +47,32 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
     }
+
+    // Receipt Management functionality
+    const searchReceiptDeleteBtn = document.getElementById('searchReceiptDeleteBtn');
+    if (searchReceiptDeleteBtn) {
+        searchReceiptDeleteBtn.addEventListener('click', function() {
+            searchReceiptsForDelete();
+        });
+    }
+
+    const loadRecentReceiptsBtn = document.getElementById('loadRecentReceiptsBtn');
+    if (loadRecentReceiptsBtn) {
+        loadRecentReceiptsBtn.addEventListener('click', function() {
+            loadRecentReceipts();
+        });
+    }
+
+    // Allow searching by pressing Enter key in receipt search input
+    const receiptDeleteSearch = document.getElementById('receiptDeleteSearch');
+    if (receiptDeleteSearch) {
+        receiptDeleteSearch.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                searchReceiptsForDelete();
+            }
+        });
+    }
     
     // Handle student search for modification
     const searchStudentForModifyBtn = document.getElementById('searchStudentForModifyBtn');
