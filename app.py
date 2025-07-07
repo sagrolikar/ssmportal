@@ -1240,6 +1240,47 @@ def get_students():
         'admission_number': student.admission_number
     } for student in students])
 
+@app.route('/api/receipts/delete/<int:receipt_id>', methods=['DELETE'])
+@login_required
+def delete_receipt(receipt_id):
+    """Delete a receipt and all associated fee payments"""
+    try:
+        # Check if user has permission (Admin or the user who created it)
+        receipt = Receipt.query.get(receipt_id)
+        if not receipt:
+            return jsonify({'success': False, 'error': 'रसीद आढळली नाही'}), 404
+        
+        # Check permissions
+        if not current_user.is_admin and receipt.created_by_user_id != current_user.id:
+            return jsonify({'success': False, 'error': 'रसीद delete करण्याची परवानगी नाही'}), 403
+        
+        # Store receipt info for confirmation
+        receipt_number = receipt.receipt_number
+        student_name = receipt.student.name
+        total_amount = receipt.total_amount
+        
+        # Delete all associated fee payments first (cascade should handle this, but let's be explicit)
+        FeePayment.query.filter_by(receipt_id=receipt_id).delete()
+        
+        # Delete the receipt
+        db.session.delete(receipt)
+        db.session.commit()
+        
+        return jsonify({
+            'success': True, 
+            'message': f'रसीद {receipt_number} ({student_name} - ₹{total_amount}) successfully delete केली',
+            'deleted_receipt': {
+                'receipt_number': receipt_number,
+                'student_name': student_name,
+                'amount': total_amount
+            }
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        app.logger.error(f"Error deleting receipt {receipt_id}: {e}")
+        return jsonify({'success': False, 'error': f'रसीद delete करताना error: {str(e)}'}), 500
+
 @app.route('/api/students/search', methods=['GET'])
 def search_students():
     query = request.args.get('query', '')
