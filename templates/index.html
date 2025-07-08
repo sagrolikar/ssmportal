@@ -8,47 +8,18 @@
     margin-top: 1rem;
 }
 
-.main-tabs-section .nav-tabs {
-    border-bottom: 3px solid #138808;
-    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
-    border-radius: 10px 10px 0 0;
+.single-department-section .card {
+    border: 2px solid #138808;
+    border-radius: 15px;
     overflow: hidden;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    box-shadow: 0 8px 25px rgba(19, 136, 8, 0.15);
 }
 
-.main-tabs-section .nav-link {
-    border: none;
-    font-weight: 600;
-    padding: 15px 25px;
-    color: #495057;
-    transition: all 0.3s ease;
-    position: relative;
-}
-
-.main-tabs-section .nav-link:hover:not(.disabled) {
-    background: linear-gradient(135deg, #FF9933 0%, #e68a00 100%);
-    color: white;
-    transform: translateY(-2px);
-}
-
-.main-tabs-section .nav-link.active {
-    background: linear-gradient(135deg, #138808 0%, #0f6b06 100%);
-    color: white;
-    border-color: transparent;
-    box-shadow: 0 4px 8px rgba(19, 136, 8, 0.3);
-}
-
-.main-tabs-section .nav-link.disabled {
-    background: #f8f9fa;
-    color: #6c757d;
-    cursor: not-allowed;
-}
-
-.main-tabs-section .tab-content {
-    background: white;
-    border-radius: 0 0 10px 10px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-    min-height: 400px;
+.single-department-section .card-header {
+    padding: 20px;
+    font-weight: 700;
+    font-size: 1.2rem;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
 }
 </style>
 {% endblock %}
@@ -58,62 +29,16 @@
     <!-- Organization Header -->
     {% include 'organization_header.html' %}
     
-    <!-- Main Tabs Navigation -->
-    <div class="main-tabs-section mb-4">
-        <ul class="nav nav-tabs nav-fill" id="mainTabs" role="tablist">
-            <li class="nav-item" role="presentation">
-                <button class="nav-link active" id="accounts-tab" data-bs-toggle="tab" data-bs-target="#accounts" type="button" role="tab">
+    <!-- Single Department Tab - Accounts Only -->
+    <div class="single-department-section mb-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header text-white" style="background: linear-gradient(135deg, #138808 0%, #0f6b06 100%);">
+                <h4 class="mb-0 text-center">
                     <i class="fas fa-calculator me-2"></i>लेखा विभाग
-                </button>
-            </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link disabled" id="admin-tab" data-bs-toggle="tab" data-bs-target="#admin" type="button" role="tab">
-                    <i class="fas fa-users me-2"></i>प्रशासन विभाग <small>(लवकरच)</small>
-                </button>
-            </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link disabled" id="academic-tab" data-bs-toggle="tab" data-bs-target="#academic" type="button" role="tab">
-                    <i class="fas fa-book me-2"></i>शैक्षणिक विभाग <small>(लवकरच)</small>
-                </button>
-            </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link disabled" id="other-tab" data-bs-toggle="tab" data-bs-target="#other" type="button" role="tab">
-                    <i class="fas fa-cog me-2"></i>इतर सुविधा <small>(लवकरच)</small>
-                </button>
-            </li>
-        </ul>
-        
-        <div class="tab-content" id="mainTabsContent">
-            <!-- Accounts Department Tab -->
-            <div class="tab-pane fade show active" id="accounts" role="tabpanel">
+                </h4>
+            </div>
+            <div class="card-body p-0">
                 {% include 'department_org_selector.html' %}
-            </div>
-            
-            <!-- Administration Department Tab -->
-            <div class="tab-pane fade" id="admin" role="tabpanel">
-                <div class="text-center py-5">
-                    <i class="fas fa-users fa-4x text-muted mb-3"></i>
-                    <h4 class="text-muted">प्रशासन विभाग</h4>
-                    <p class="text-muted">लवकरच उपलब्ध होईल</p>
-                </div>
-            </div>
-            
-            <!-- Academic Department Tab -->
-            <div class="tab-pane fade" id="academic" role="tabpanel">
-                <div class="text-center py-5">
-                    <i class="fas fa-book fa-4x text-muted mb-3"></i>
-                    <h4 class="text-muted">शैक्षणिक विभाग</h4>
-                    <p class="text-muted">लवकरच उपलब्ध होईल</p>
-                </div>
-            </div>
-            
-            <!-- Other Facilities Tab -->
-            <div class="tab-pane fade" id="other" role="tabpanel">
-                <div class="text-center py-5">
-                    <i class="fas fa-cog fa-4x text-muted mb-3"></i>
-                    <h4 class="text-muted">इतर सुविधा</h4>
-                    <p class="text-muted">लवकरच उपलब्ध होईल</p>
-                </div>
             </div>
         </div>
     </div>

@@ -1,26 +1,12 @@
 <!-- Department Organization Selector -->
-<div class="department-org-selector mb-4">
-    <div class="card border-warning">
-        <div class="card-header bg-gradient text-white" style="background: linear-gradient(135deg, #FF9933 0%, #138808 100%);">
-            <div class="row align-items-center">
-                <div class="col-md-6">
-                    <h5 class="mb-0">
-                        <i class="fas fa-calculator me-2"></i>
-                        लेखा विभाग
-                    </h5>
-                </div>
-                <div class="col-md-6 text-end">
-                    <small class="text-white-50">संस्था निवड आवश्यक</small>
-                </div>
+<div class="department-org-selector">
+    <div class="p-4">
+        <div class="row align-items-center mb-4">
+            <div class="col-md-2">
+                <label for="deptOrgSelect" class="form-label fw-bold text-primary fs-5">
+                    <i class="fas fa-building me-1"></i>संस्था निवड:
+                </label>
             </div>
-        </div>
-        <div class="card-body">
-            <div class="row align-items-center">
-                <div class="col-md-2">
-                    <label for="deptOrgSelect" class="form-label fw-bold text-primary">
-                        <i class="fas fa-building me-1"></i>संस्था:
-                    </label>
-                </div>
                 <div class="col-md-7">
                     <select class="form-select form-select-lg border-2" id="deptOrgSelect" name="department_org_id">
                         <option value="">कृपया संस्था निवड करा...</option>
@@ -36,83 +22,148 @@
                         <i class="fas fa-check me-2"></i>निवडा आणि सुरू करा
                     </button>
                 </div>
-            </div>
-            
-            <!-- Organization Info Display -->
-            <div class="selected-org-info mt-3 d-none" id="selectedOrgInfo">
-                <div class="alert alert-info d-flex justify-content-between align-items-center">
-                    <div>
-                        <i class="fas fa-info-circle me-2"></i>
-                        <strong>निवडलेली संस्था:</strong> 
-                        <span class="selected-org-display fw-bold" id="selectedOrgDisplay">-</span>
-                    </div>
-                    <button class="btn btn-outline-warning btn-sm" id="changeDeptOrgBtn">
-                        <i class="fas fa-edit me-1"></i>बदला
-                    </button>
+        </div>
+        
+        <!-- Organization Info Display -->
+        <div class="selected-org-info mt-3 d-none" id="selectedOrgInfo">
+            <div class="alert alert-success d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="fas fa-check-circle me-2"></i>
+                    <strong>निवडलेली संस्था:</strong> 
+                    <span class="selected-org-display fw-bold" id="selectedOrgDisplay">-</span>
                 </div>
+                <button class="btn btn-outline-primary btn-sm" id="changeDeptOrgBtn">
+                    <i class="fas fa-edit me-1"></i>बदला
+                </button>
             </div>
         </div>
     </div>
 </div>
 
-<!-- Department Features (Hidden until organization selected) -->
-<div class="department-features d-none" id="departmentFeatures">
-    <div class="row g-4">
-        <!-- Fee Collection -->
-        <div class="col-lg-4">
-            <div class="card h-100 dept-feature-card">
+<!-- Fee Collection Form (Hidden until organization selected) -->
+<div class="fee-collection-section d-none" id="feeCollectionSection">
+    <div class="row">
+        <!-- Fee Collection Form -->
+        <div class="col-lg-8">
+            <div class="card shadow-sm">
                 <div class="card-header bg-success text-white">
-                    <h6 class="mb-0">
-                        <i class="fas fa-money-bill-wave me-2"></i>
-                        फी संकलन
-                    </h6>
+                    <h5 class="mb-0">
+                        <i class="fas fa-money-bill-wave me-2"></i>फी संकलन फॉर्म
+                    </h5>
                 </div>
                 <div class="card-body">
-                    <p class="card-text">विद्यार्थी फी भरणा व पावत्या</p>
-                    <div class="d-grid">
-                        <a href="#" class="btn btn-success" id="feeCollectionBtn">
-                            <i class="fas fa-arrow-right me-1"></i>उघडा
-                        </a>
-                    </div>
+                    <form id="feeCollectionForm" method="POST">
+                        <!-- Student Selection -->
+                        <div class="row mb-3">
+                            <label class="col-sm-3 col-form-label fw-bold">विद्यार्थी:</label>
+                            <div class="col-sm-9">
+                                <select class="form-select" id="studentSelect" name="student_id" required>
+                                    <option value="">विद्यार्थी निवडा...</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Fee Category -->
+                        <div class="row mb-3">
+                            <label class="col-sm-3 col-form-label fw-bold">फी प्रकार:</label>
+                            <div class="col-sm-9">
+                                <select class="form-select" id="feeCategorySelect" name="fee_category" required>
+                                    <option value="नियमित फी">नियमित फी</option>
+                                    <option value="पॅकेज फी">पॅकेज फी</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Fee Types -->
+                        <div class="row mb-3">
+                            <label class="col-sm-3 col-form-label fw-bold">फी तपशील:</label>
+                            <div class="col-sm-9">
+                                <div id="feeTypesContainer">
+                                    <!-- Fee types will be loaded here -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Payment Mode -->
+                        <div class="row mb-3">
+                            <label class="col-sm-3 col-form-label fw-bold">पेमेंट पद्धत:</label>
+                            <div class="col-sm-9">
+                                <select class="form-select" id="paymentMode" name="payment_mode" required>
+                                    <option value="नगद">नगद</option>
+                                    <option value="ऑनलाइन">ऑनलाइन</option>
+                                    <option value="बँक ट्रान्सफर">बँक ट्रान्सफर</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Reference Number (for online payments) -->
+                        <div class="row mb-3 d-none" id="referenceRow">
+                            <label class="col-sm-3 col-form-label fw-bold">रेफरन्स नंबर:</label>
+                            <div class="col-sm-9">
+                                <input type="text" class="form-control" id="paymentReference" name="payment_reference" placeholder="UTR/Transaction ID">
+                            </div>
+                        </div>
+
+                        <!-- Total Amount Display -->
+                        <div class="row mb-3">
+                            <label class="col-sm-3 col-form-label fw-bold">एकूण रक्कम:</label>
+                            <div class="col-sm-9">
+                                <div class="input-group">
+                                    <span class="input-group-text">₹</span>
+                                    <input type="number" class="form-control form-control-lg fw-bold" id="totalAmount" name="total_amount" readonly>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <div class="row">
+                            <div class="col-sm-9 offset-sm-3">
+                                <button type="submit" class="btn btn-success btn-lg w-100">
+                                    <i class="fas fa-check me-2"></i>फी भरा आणि पावती बनवा
+                                </button>
+                            </div>
+                        </div>
+                    </form>
                 </div>
             </div>
         </div>
-        
-        <!-- Reports -->
+
+        <!-- Quick Actions Sidebar -->
         <div class="col-lg-4">
-            <div class="card h-100 dept-feature-card">
+            <div class="card shadow-sm">
                 <div class="card-header bg-primary text-white">
                     <h6 class="mb-0">
-                        <i class="fas fa-chart-bar me-2"></i>
-                        अहवाल
+                        <i class="fas fa-tools me-2"></i>द्रुत क्रिया
                     </h6>
                 </div>
                 <div class="card-body">
-                    <p class="card-text">आर्थिक अहवाल व विश्लेषण</p>
-                    <div class="d-grid">
-                        <a href="#" class="btn btn-primary" id="reportsBtn">
-                            <i class="fas fa-arrow-right me-1"></i>उघडा
+                    <div class="d-grid gap-2">
+                        <a href="#" class="btn btn-outline-primary" id="reportsBtn">
+                            <i class="fas fa-chart-bar me-2"></i>अहवाल पहा
                         </a>
+                        <a href="#" class="btn btn-outline-warning" id="printReceiptsBtn">
+                            <i class="fas fa-print me-2"></i>पावत्या प्रिंट करा
+                        </a>
+                        <a href="#" class="btn btn-outline-info" id="settingsBtn">
+                            <i class="fas fa-cog me-2"></i>सेटिंग्स
+                        </a>
+                        <button class="btn btn-outline-secondary" id="changeDeptOrgBtn2">
+                            <i class="fas fa-building me-2"></i>संस्था बदला
+                        </button>
                     </div>
                 </div>
             </div>
-        </div>
-        
-        <!-- Settings -->
-        <div class="col-lg-4">
-            <div class="card h-100 dept-feature-card">
-                <div class="card-header bg-warning text-dark">
+
+            <!-- Recent Receipts -->
+            <div class="card shadow-sm mt-3">
+                <div class="card-header bg-info text-white">
                     <h6 class="mb-0">
-                        <i class="fas fa-cog me-2"></i>
-                        सेटिंग्स
+                        <i class="fas fa-receipt me-2"></i>अलीकडील पावत्या
                     </h6>
                 </div>
                 <div class="card-body">
-                    <p class="card-text">पावती व्यवस्थापन व सेटिंग्स</p>
-                    <div class="d-grid">
-                        <a href="#" class="btn btn-warning" id="settingsBtn">
-                            <i class="fas fa-arrow-right me-1"></i>उघडा
-                        </a>
+                    <div id="recentReceiptsList">
+                        <p class="text-muted">लोड होत आहे...</p>
                     </div>
                 </div>
             </div>
@@ -215,14 +266,39 @@ document.addEventListener('DOMContentLoaded', function() {
     changeDeptOrgBtn.addEventListener('click', function() {
         deptOrgSelector.classList.remove('d-none');
         selectedOrgInfo.classList.add('d-none');
-        departmentFeatures.classList.add('d-none');
+        
+        const feeCollectionSection = document.getElementById('feeCollectionSection');
+        if (feeCollectionSection) {
+            feeCollectionSection.classList.add('d-none');
+        }
     });
+    
+    // Change organization button (from sidebar)
+    const changeDeptOrgBtn2 = document.getElementById('changeDeptOrgBtn2');
+    if (changeDeptOrgBtn2) {
+        changeDeptOrgBtn2.addEventListener('click', function() {
+            deptOrgSelector.classList.remove('d-none');
+            selectedOrgInfo.classList.add('d-none');
+            
+            const feeCollectionSection = document.getElementById('feeCollectionSection');
+            if (feeCollectionSection) {
+                feeCollectionSection.classList.add('d-none');
+            }
+        });
+    }
     
     function showSelectedOrganization(orgName) {
         selectedOrgDisplay.textContent = orgName;
         deptOrgSelector.classList.add('d-none');
         selectedOrgInfo.classList.remove('d-none');
-        departmentFeatures.classList.remove('d-none');
+        
+        // Show fee collection form instead of department features
+        const feeCollectionSection = document.getElementById('feeCollectionSection');
+        if (feeCollectionSection) {
+            feeCollectionSection.classList.remove('d-none');
+            loadStudents();
+            loadFeeTypes();
+        }
     }
     
     function updateNavigationLinks(orgCode) {
@@ -240,6 +316,89 @@ document.addEventListener('DOMContentLoaded', function() {
     // Initialize navigation if organization already selected
     if (savedOrg) {
         updateNavigationLinks(savedOrg);
+    }
+    
+    // Load students for selected organization
+    function loadStudents() {
+        const selectedOrg = localStorage.getItem('selectedDepartmentOrg');
+        if (!selectedOrg) return;
+        
+        fetch(`/api/students?org=${selectedOrg}`)
+            .then(response => response.json())
+            .then(students => {
+                const studentSelect = document.getElementById('studentSelect');
+                studentSelect.innerHTML = '<option value="">विद्यार्थी निवडा...</option>';
+                
+                students.forEach(student => {
+                    const option = document.createElement('option');
+                    option.value = student.id;
+                    option.textContent = `${student.name} (${student.standard}-${student.division}) - ${student.admission_number}`;
+                    studentSelect.appendChild(option);
+                });
+            })
+            .catch(error => console.error('Error loading students:', error));
+    }
+    
+    // Load fee types for selected organization
+    function loadFeeTypes() {
+        const selectedOrg = localStorage.getItem('selectedDepartmentOrg');
+        if (!selectedOrg) return;
+        
+        fetch(`/api/fee_types?org=${selectedOrg}`)
+            .then(response => response.json())
+            .then(feeTypes => {
+                const container = document.getElementById('feeTypesContainer');
+                container.innerHTML = '';
+                
+                feeTypes.forEach(feeType => {
+                    const feeDiv = document.createElement('div');
+                    feeDiv.className = 'form-check mb-2';
+                    feeDiv.innerHTML = `
+                        <input class="form-check-input fee-checkbox" type="checkbox" 
+                               value="${feeType.id}" id="fee_${feeType.id}" 
+                               data-amount="${feeType.amount}">
+                        <label class="form-check-label d-flex justify-content-between w-100" for="fee_${feeType.id}">
+                            <span>${feeType.name}</span>
+                            <span class="fw-bold">₹${feeType.amount}</span>
+                        </label>
+                    `;
+                    container.appendChild(feeDiv);
+                });
+                
+                // Add event listeners for checkboxes
+                document.querySelectorAll('.fee-checkbox').forEach(checkbox => {
+                    checkbox.addEventListener('change', calculateTotal);
+                });
+            })
+            .catch(error => console.error('Error loading fee types:', error));
+    }
+    
+    // Calculate total amount
+    function calculateTotal() {
+        const checkboxes = document.querySelectorAll('.fee-checkbox:checked');
+        let total = 0;
+        
+        checkboxes.forEach(checkbox => {
+            total += parseFloat(checkbox.dataset.amount);
+        });
+        
+        document.getElementById('totalAmount').value = total;
+    }
+    
+    // Payment mode change handler
+    const paymentMode = document.getElementById('paymentMode');
+    const referenceRow = document.getElementById('referenceRow');
+    
+    if (paymentMode && referenceRow) {
+        paymentMode.addEventListener('change', function() {
+            if (this.value === 'ऑनलाइन' || this.value === 'बँक ट्रान्सफर') {
+                referenceRow.classList.remove('d-none');
+                document.getElementById('paymentReference').required = true;
+            } else {
+                referenceRow.classList.add('d-none');
+                document.getElementById('paymentReference').required = false;
+            }
+        });
     }
 });
 </script>

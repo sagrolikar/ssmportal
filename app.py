@@ -3609,6 +3609,70 @@ def get_divisions_for_reports():
         print(f"Error getting divisions for reports: {e}")
         return jsonify([])
 
+@app.route('/api/students')
+@login_required
+def api_get_students():
+    """Get students for selected organization"""
+    try:
+        org_code = request.args.get('org')
+        if not org_code:
+            return jsonify([])
+        
+        # Get organization
+        organization = Organization.query.filter_by(code=org_code).first()
+        if not organization:
+            return jsonify([])
+        
+        # Get students for this organization
+        students = Student.query.filter_by(organization_id=organization.id).all()
+        
+        students_data = []
+        for student in students:
+            students_data.append({
+                'id': student.id,
+                'name': student.name,
+                'standard': student.standard,
+                'division': student.division,
+                'admission_number': student.admission_number,
+                'roll_number': student.roll_number
+            })
+        
+        return jsonify(students_data)
+    except Exception as e:
+        print(f"Error getting students: {e}")
+        return jsonify([]), 500
+
+@app.route('/api/fee_types')
+@login_required
+def api_get_fee_types():
+    """Get fee types for selected organization"""
+    try:
+        org_code = request.args.get('org')
+        if not org_code:
+            return jsonify([])
+        
+        # Get organization
+        organization = Organization.query.filter_by(code=org_code).first()
+        if not organization:
+            return jsonify([])
+        
+        # Get fee types for this organization
+        fee_types = FeeType.query.filter_by(organization_id=organization.id).all()
+        
+        fee_types_data = []
+        for fee_type in fee_types:
+            fee_types_data.append({
+                'id': fee_type.id,
+                'name': fee_type.name,
+                'amount': fee_type.amount,
+                'category': fee_type.category
+            })
+        
+        return jsonify(fee_types_data)
+    except Exception as e:
+        print(f"Error getting fee types: {e}")
+        return jsonify([]), 500
+
 # Create tables and default data
 with app.app_context():
     db.create_all()
