@@ -294,34 +294,12 @@
                         
                         <div class="mt-4 p-3" style="background: rgba(255,233,153,0.2); border-radius: 10px;">
                             <div class="text-center">
-                                <strong class="text-primary" style="font-size: 0.9rem;">📋 Login Credentials</strong>
+                                <strong class="text-primary" style="font-size: 0.9rem;" id="credentialsTitle">📋 Login Credentials</strong>
                             </div>
-                            <div class="mt-2" style="font-size: 0.8rem; line-height: 1.4;">
-                                <div class="row">
-                                    <div class="col-6 mb-2">
-                                        <strong>🏫 हायस्कूल:</strong><br>
-                                        <code>scshs_admin</code><br>
-                                        <code>password123</code>
-                                    </div>
-                                    <div class="col-6 mb-2">
-                                        <strong>🛡️ सैनिक विद्यालय:</strong><br>
-                                        <code>scssv_admin</code><br>
-                                        <code>password123</code>
-                                    </div>
-                                    <div class="col-6 mb-2">
-                                        <strong>👶 जुनियर स्कूल:</strong><br>
-                                        <code>jbs_admin</code><br>
-                                        <code>password123</code>
-                                    </div>
-                                    <div class="col-6 mb-2">
-                                        <strong>🎭 संथा विभाग:</strong><br>
-                                        <code>santha_admin</code><br>
-                                        <code>password123</code>
-                                    </div>
-                                    <div class="col-12 text-center">
-                                        <strong>⚙️ प्रशासन:</strong>
-                                        <code>admin / admin123</code>
-                                    </div>
+                            <div class="mt-2 text-center" style="font-size: 0.9rem; line-height: 1.5;" id="dynamicCredentials">
+                                <div class="mb-2">
+                                    <strong>Username:</strong> <code id="displayUsername">admin</code><br>
+                                    <strong>Password:</strong> <code id="displayPassword">admin123</code>
                                 </div>
                             </div>
                         </div>
@@ -431,9 +409,8 @@
             // Set department code in hidden input
             document.getElementById('loginDepartment').value = departmentCode;
             
-            // Clear form fields
-            document.getElementById('username').value = '';
-            document.getElementById('password').value = '';
+            // Update credentials based on department
+            updateCredentials(departmentCode, departmentName);
             
             // Show the modal
             const loginModal = new bootstrap.Modal(document.getElementById('loginModal'));
@@ -443,6 +420,26 @@
             document.getElementById('loginModal').addEventListener('shown.bs.modal', function() {
                 document.getElementById('username').focus();
             });
+        }
+        
+        function updateCredentials(deptCode, deptName) {
+            const credentialsMapping = {
+                'SCSHS': { username: 'scshs_admin', password: 'password123', icon: '🏫' },
+                'SCSSV': { username: 'scssv_admin', password: 'password123', icon: '🛡️' },
+                'JBS': { username: 'jbs_admin', password: 'password123', icon: '👶' },
+                'SANTHA': { username: 'santha_admin', password: 'password123', icon: '🎭' },
+                'ADMIN': { username: 'admin', password: 'admin123', icon: '⚙️' }
+            };
+            
+            const creds = credentialsMapping[deptCode] || credentialsMapping['ADMIN'];
+            
+            document.getElementById('credentialsTitle').textContent = `${creds.icon} ${deptName} - Login Credentials`;
+            document.getElementById('displayUsername').textContent = creds.username;
+            document.getElementById('displayPassword').textContent = creds.password;
+            
+            // Auto-fill the form fields
+            document.getElementById('username').value = creds.username;
+            document.getElementById('password').value = creds.password;
         }
         
         // Add some visual feedback when tabs are clicked
