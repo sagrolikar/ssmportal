@@ -386,19 +386,35 @@ def fee_system_home():
     """Direct access to fee management system"""
     try:
         # Import fee management functions with proper context
-        from app import index as fee_index
+        from app import index as fee_index, db as fee_db
+        
+        # Initialize fee database if needed
+        with app.app_context():
+            fee_db.create_all()
+            
         return fee_index()
     except Exception as e:
+        print(f"Fee system error: {e}")
         # Fallback to simple fee system interface
         return render_template('fee_system_home.html')
 
 @app.route('/fee/login', methods=['GET', 'POST'])
 def fee_system_login():
-    """Fee system login"""
+    """Fee system login integrated with organizational system"""
     try:
-        from app import login as fee_login
+        # Import fee system models and login function
+        from app import login as fee_login, db as fee_db
+        from models import User as FeeUser
+        
+        # Ensure fee system database and users are properly set up
+        # This will be handled by the main fee app initialization
+        pass
+        
+        # Now call the original fee login function
         return fee_login()
+        
     except Exception as e:
+        print(f"Fee login error: {e}")
         return redirect(url_for('fee_system_home'))
 
 @app.route('/fee/logout')
