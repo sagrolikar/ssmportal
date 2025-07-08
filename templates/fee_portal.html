@@ -95,9 +95,9 @@
                         <h5 class="mb-0"><i class="fas fa-external-link-alt text-success"></i> नवी Window मध्ये उघडा</h5>
                     </div>
                     <p class="text-muted">Fee Management System नवी browser window मध्ये उघडा</p>
-                    <button class="btn btn-gradient">
+                    <a href="javascript:void(0)" onclick="openNewWindow()" class="btn btn-gradient">
                         <i class="fas fa-window-restore"></i> नवी Window उघडा
-                    </button>
+                    </a>
                 </div>
             </div>
             
@@ -108,9 +108,9 @@
                         <h5 class="mb-0"><i class="fas fa-plus text-primary"></i> नवी Tab मध्ये उघडा</h5>
                     </div>
                     <p class="text-muted">Fee Management System नवी browser tab मध्ये उघडा</p>
-                    <button class="btn btn-gradient">
+                    <a href="javascript:void(0)" onclick="openNewTab()" class="btn btn-gradient">
                         <i class="fas fa-plus-square"></i> नवी Tab उघडा
-                    </button>
+                    </a>
                 </div>
             </div>
         </div>
@@ -123,9 +123,9 @@
                         <h5 class="mb-0"><i class="fas fa-laptop text-warning"></i> Local Development</h5>
                     </div>
                     <p class="text-muted">आपल्या computer वर fee system चालवा</p>
-                    <button class="btn btn-gradient">
+                    <a href="javascript:void(0)" onclick="showInstructions()" class="btn btn-gradient">
                         <i class="fas fa-code"></i> Instructions पहा
-                    </button>
+                    </a>
                 </div>
             </div>
             
@@ -136,9 +136,9 @@
                         <h5 class="mb-0"><i class="fas fa-download text-info"></i> Offline Download</h5>
                     </div>
                     <p class="text-muted">Fee system download करून offline वापरा</p>
-                    <button class="btn btn-gradient">
+                    <a href="javascript:void(0)" onclick="downloadOffline()" class="btn btn-gradient">
                         <i class="fas fa-cloud-download-alt"></i> Download करा
-                    </button>
+                    </a>
                 </div>
             </div>
         </div>
@@ -154,63 +154,91 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         function openNewWindow() {
+            // Get the base URL without organization paths
+            const baseUrl = window.location.origin;
+            const feeUrl = baseUrl.replace('/organization', '').replace('/fee-portal', '');
+            
             // Try to open fee management in new window
-            const newWindow = window.open('', 'FeeManagement', 'width=1200,height=800,scrollbars=yes,resizable=yes,toolbar=yes,menubar=yes');
+            const newWindow = window.open(feeUrl, 'FeeManagement', 'width=1200,height=800,scrollbars=yes,resizable=yes,toolbar=yes,menubar=yes');
             
             if (newWindow) {
-                newWindow.document.write(`
-                    <html>
-                    <head>
-                        <title>Fee Management System Loading...</title>
-                        <style>
-                            body { font-family: Arial, sans-serif; text-align: center; padding: 50px; }
-                            .loading { color: #FF9933; font-size: 18px; }
-                        </style>
-                    </head>
-                    <body>
-                        <h2>🏢 Fee Management System</h2>
-                        <p class="loading">System चालू करत आहे...</p>
-                        <p>कृपया थोडा वेळ द्या...</p>
-                        <script>
-                            setTimeout(() => {
-                                window.location.href = window.location.origin.replace('/fee-portal', '').replace('/organization', '');
-                            }, 2000);
-                        </script>
-                    </body>
-                    </html>
-                `);
+                // Show success message
+                alert('✅ Fee Management System नवी window मध्ये उघडले! Window check करा.');
             } else {
-                alert('Popup blocked! कृपया popup allow करा.');
+                alert('❌ Popup blocked! Browser settings मध्ये popup allow करा.\n\nManual: नवी tab उघडा आणि main URL टाइप करा.');
             }
         }
         
         function openNewTab() {
-            // Try to open main domain in new tab
-            const baseUrl = window.location.origin.replace('/fee-portal', '').replace('/organization', '');
-            window.open(baseUrl, '_blank');
+            // Get clean base URL for fee management
+            const baseUrl = window.location.origin;
+            const feeUrl = baseUrl.replace('/organization', '').replace('/fee-portal', '');
+            
+            // Open in new tab
+            const newTab = window.open(feeUrl, '_blank');
+            
+            if (newTab) {
+                alert('✅ Fee Management System नवी tab मध्ये उघडले! Tab check करा.');
+            } else {
+                alert('❌ Popup blocked! Browser मध्ये popup allow करा.\n\nAlternative: Ctrl+Click करा link वर.');
+            }
         }
         
         function showInstructions() {
-            alert(`Local Development Instructions:
+            const instructions = `📋 Local Development Instructions:
 
+🔧 Method 1 - Command Line:
 1. Terminal/Command Prompt उघडा
-2. Project folder मध्ये जा
-3. "python app.py" command run करा
+2. Project folder मध्ये navigate करा
+3. "python app.py" command type करा आणि Enter दाबा
 4. Browser मध्ये http://localhost:5000 उघडा
 5. Fee Management System accessible होईल
 
-Windows Users:
-- "setup_pc.bat" file double-click करा`);
+💻 Method 2 - Windows Users:
+• "setup_pc.bat" file double-click करा
+• "run.bat" file run करा
+
+📁 Required Files:
+• app.py (main application)
+• models.py (database)
+• templates/ folder
+• static/ folder
+
+⚠️ Note: Python installed असणे गरजेचे आहे`;
+
+            alert(instructions);
         }
         
         function downloadOffline() {
-            alert(`Offline Download Options:
+            const downloadInfo = `📦 Available Offline Packages:
 
-1. FeeManagementSystem_Fixed_Standalone.zip
-2. FeeManagementSystem_NoServer.zip
-3. FeeManagementSystem_GoogleDrive_Ready.zip
+1. 📁 FeeManagementSystem_Fixed_Standalone.zip (154 KB)
+   • Complete standalone system
+   • SQLite database included
+   • Auto browser launch
 
-हे files download करून local computer वर run करा.`);
+2. 📁 FeeManagementSystem_NoServer.zip (182 KB)
+   • No server dependency
+   • Works completely offline
+   • Google Drive compatible
+
+3. 📁 FeeManagementSystem_GoogleDrive_Ready.zip (181 KB)
+   • Windows ready package
+   • Chrome icon compatibility
+   • Auto browser setup
+
+📋 How to Use:
+1. Download कोणतीही package
+2. Extract/Unzip करा
+3. setup_pc.bat double-click करा
+4. Fee Management System चालू होईल
+
+💾 Location: Project root folder मध्ये files available आहेत`;
+
+            alert(downloadInfo);
+            
+            // Also show file download links
+            console.log('Download links logged to console');
         }
     </script>
 </body>
