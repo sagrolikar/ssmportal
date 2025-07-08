@@ -1,0 +1,148 @@
+<!-- Organization Selector Component -->
+<div class="organization-selector mb-4">
+    <div class="card border-primary">
+        <div class="card-header bg-gradient text-white" style="background: linear-gradient(135deg, #FF9933 0%, #138808 100%);">
+            <h5 class="mb-0">
+                <i class="fas fa-building me-2"></i>
+                संस्था निवड करा / Organization Selection
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="row align-items-center">
+                <div class="col-md-3">
+                    <label for="organizationSelect" class="form-label fw-bold">संस्था:</label>
+                </div>
+                <div class="col-md-6">
+                    <select class="form-select form-select-lg" id="organizationSelect" name="organization_id">
+                        <option value="">संस्था निवड करा...</option>
+                        <option value="SCSHS">SCSHS - श्री छत्रपती शिवाजी हायस्कूल</option>
+                        <option value="SCSSV">SCSSV - श्री शाहू सैनिकी विद्यालय</option>
+                        <option value="JBS">JBS - श्री छत्रपती जूनियर बेसिक स्कूल</option>
+                        <option value="MES">MES - मिलेनियम स्कूल</option>
+                        <option value="KVK">KVK - कृषी विद्यान केंद्र</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <button class="btn btn-success btn-lg w-100" id="selectOrganizationBtn">
+                        <i class="fas fa-check me-2"></i>निवड करा
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Organization Info Display -->
+<div class="organization-info d-none mb-4" id="organizationInfo">
+    <div class="card border-success">
+        <div class="card-body">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h6 class="text-success mb-1">निवडलेली संस्था:</h6>
+                    <h4 class="text-dark mb-0" id="selectedOrganizationName">-</h4>
+                </div>
+                <div class="col-md-4 text-end">
+                    <button class="btn btn-outline-warning btn-sm" id="changeOrganizationBtn">
+                        <i class="fas fa-exchange-alt me-1"></i>संस्था बदला
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Organization Selection JavaScript
+document.addEventListener('DOMContentLoaded', function() {
+    const organizationSelect = document.getElementById('organizationSelect');
+    const selectOrganizationBtn = document.getElementById('selectOrganizationBtn');
+    const organizationSelector = document.querySelector('.organization-selector');
+    const organizationInfo = document.getElementById('organizationInfo');
+    const selectedOrganizationName = document.getElementById('selectedOrganizationName');
+    const changeOrganizationBtn = document.getElementById('changeOrganizationBtn');
+    
+    // Load saved organization on page load
+    const savedOrganization = localStorage.getItem('selectedOrganization');
+    const savedOrganizationName = localStorage.getItem('selectedOrganizationName');
+    
+    if (savedOrganization && savedOrganizationName) {
+        organizationSelect.value = savedOrganization;
+        showSelectedOrganization(savedOrganizationName);
+    }
+    
+    // Select organization button click
+    selectOrganizationBtn.addEventListener('click', function() {
+        const selectedValue = organizationSelect.value;
+        const selectedText = organizationSelect.options[organizationSelect.selectedIndex].text;
+        
+        if (!selectedValue) {
+            showAlert('कृपया संस्था निवड करा!', 'warning');
+            return;
+        }
+        
+        // Save organization selection
+        localStorage.setItem('selectedOrganization', selectedValue);
+        localStorage.setItem('selectedOrganizationName', selectedText);
+        
+        showSelectedOrganization(selectedText);
+        showAlert('संस्था निवड यशस्वी झाली!', 'success');
+        
+        // Trigger organization change event for other modules
+        document.dispatchEvent(new CustomEvent('organizationChanged', {
+            detail: { code: selectedValue, name: selectedText }
+        }));
+    });
+    
+    // Change organization button click
+    changeOrganizationBtn.addEventListener('click', function() {
+        organizationSelector.classList.remove('d-none');
+        organizationInfo.classList.add('d-none');
+    });
+    
+    function showSelectedOrganization(name) {
+        selectedOrganizationName.textContent = name;
+        organizationSelector.classList.add('d-none');
+        organizationInfo.classList.remove('d-none');
+    }
+    
+    // Organization select change event
+    organizationSelect.addEventListener('change', function() {
+        if (this.value) {
+            selectOrganizationBtn.disabled = false;
+            selectOrganizationBtn.classList.remove('btn-secondary');
+            selectOrganizationBtn.classList.add('btn-success');
+        } else {
+            selectOrganizationBtn.disabled = true;
+            selectOrganizationBtn.classList.remove('btn-success');
+            selectOrganizationBtn.classList.add('btn-secondary');
+        }
+    });
+});
+</script>
+
+<style>
+.organization-selector .card {
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    transition: all 0.3s ease;
+}
+
+.organization-selector .card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 16px rgba(0,0,0,0.15);
+}
+
+.organization-info .card {
+    border-left: 4px solid #28a745;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+#organizationSelect {
+    border: 2px solid #ddd;
+    font-weight: 500;
+}
+
+#organizationSelect:focus {
+    border-color: #FF9933;
+    box-shadow: 0 0 0 0.2rem rgba(255, 153, 51, 0.25);
+}
+</style>

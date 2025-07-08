@@ -1,0 +1,331 @@
+{% extends 'base.html' %}
+
+{% block title %}संस्कृती संवर्धन मंडळ - मुख्य व्यवस्थापन प्रणाली{% endblock %}
+
+{% block extra_css %}
+<style>
+.module-card {
+    transition: all 0.3s ease;
+    border: 2px solid #dee2e6;
+    height: 100%;
+}
+
+.module-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+    border-color: #FF9933;
+}
+
+.module-header {
+    background: linear-gradient(135deg, #FF9933 0%, #138808 100%);
+    color: white;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+}
+
+.dept-card {
+    border-left: 4px solid #007bff;
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+}
+
+.dept-card:hover {
+    border-left-color: #FF9933;
+    transform: translateX(5px);
+}
+
+.org-badge {
+    background: linear-gradient(135deg, #FF9933, #138808);
+    color: white;
+    font-weight: 600;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Main Header -->
+<div class="row mb-4">
+    <div class="col-12 text-center">
+        <h1 class="display-4 fw-bold text-primary mb-2">संस्कृती संवर्धन मंडळ</h1>
+        <h3 class="text-secondary">एकीकृत व्यवस्थापन प्रणाली</h3>
+        <hr class="border-primary border-3 opacity-75 w-50 mx-auto">
+    </div>
+</div>
+
+<!-- Organization Selector -->
+{% include 'organization_selector.html' %}
+
+<!-- Department Modules -->
+<div class="row g-4">
+    <!-- Accounts Department (लेखा विभाग) -->
+    <div class="col-lg-6">
+        <div class="card module-card">
+            <div class="card-header module-header">
+                <h4 class="mb-0">
+                    <i class="fas fa-calculator me-2"></i>
+                    लेखा विभाग
+                </h4>
+            </div>
+            <div class="card-body">
+                <p class="card-text text-muted mb-4">
+                    सर्व संस्थांचे आर्थिक व्यवहार व फी व्यवस्थापन
+                </p>
+                
+                <!-- Fee Management -->
+                <div class="card dept-card mb-3">
+                    <div class="card-body">
+                        <h6 class="card-title">
+                            <i class="fas fa-money-bill-wave text-success me-2"></i>
+                            फी व्यवस्थापन
+                        </h6>
+                        <p class="card-text small text-muted">
+                            विद्यार्थी फी भरणा, पावत्या तयार करणे
+                        </p>
+                        <div class="d-grid">
+                            <button class="btn btn-success btn-sm" onclick="openFeeManagement()">
+                                <i class="fas fa-arrow-right me-1"></i>उघडा
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Financial Reports -->
+                <div class="card dept-card mb-3">
+                    <div class="card-body">
+                        <h6 class="card-title">
+                            <i class="fas fa-chart-line text-primary me-2"></i>
+                            आर्थिक अहवाल
+                        </h6>
+                        <p class="card-text small text-muted">
+                            महिना व वार्षिक आर्थिक अहवाल
+                        </p>
+                        <div class="d-grid">
+                            <button class="btn btn-primary btn-sm" onclick="openReports()">
+                                <i class="fas fa-arrow-right me-1"></i>उघडा
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Receipt Management -->
+                <div class="card dept-card">
+                    <div class="card-body">
+                        <h6 class="card-title">
+                            <i class="fas fa-receipt text-warning me-2"></i>
+                            पावती व्यवस्थापन
+                        </h6>
+                        <p class="card-text small text-muted">
+                            पावती प्रिंट व डिलीट व्यवस्थापन
+                        </p>
+                        <div class="d-grid">
+                            <button class="btn btn-warning btn-sm" onclick="openReceiptManagement()">
+                                <i class="fas fa-arrow-right me-1"></i>उघडा
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Administration Department (प्रशासन विभाग) -->
+    <div class="col-lg-6">
+        <div class="card module-card">
+            <div class="card-header module-header">
+                <h4 class="mb-0">
+                    <i class="fas fa-users me-2"></i>
+                    प्रशासन विभाग
+                </h4>
+            </div>
+            <div class="card-body">
+                <p class="card-text text-muted mb-4">
+                    विद्यार्थी व कर्मचारी व्यवस्थापन
+                </p>
+                
+                <!-- Student Management -->
+                <div class="card dept-card mb-3">
+                    <div class="card-body">
+                        <h6 class="card-title">
+                            <i class="fas fa-user-graduate text-info me-2"></i>
+                            विद्यार्थी व्यवस्थापन
+                        </h6>
+                        <p class="card-text small text-muted">
+                            नावनोंदणी, माहिती अपडेट, अभ्यासक्रम
+                        </p>
+                        <div class="d-grid">
+                            <button class="btn btn-info btn-sm" onclick="openStudentManagement()">
+                                <i class="fas fa-arrow-right me-1"></i>उघडा
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Staff Management -->
+                <div class="card dept-card mb-3">
+                    <div class="card-body">
+                        <h6 class="card-title">
+                            <i class="fas fa-chalkboard-teacher text-secondary me-2"></i>
+                            कर्मचारी व्यवस्थापन
+                        </h6>
+                        <p class="card-text small text-muted">
+                            शिक्षक व कर्मचारी माहिती व्यवस्थापन
+                        </p>
+                        <div class="d-grid">
+                            <button class="btn btn-secondary btn-sm" onclick="openStaffManagement()">
+                                <i class="fas fa-arrow-right me-1"></i>उघडा
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Academic Records -->
+                <div class="card dept-card">
+                    <div class="card-body">
+                        <h6 class="card-title">
+                            <i class="fas fa-book text-dark me-2"></i>
+                            शैक्षणिक नोंदी
+                        </h6>
+                        <p class="card-text small text-muted">
+                            गुण, उपस्थिती व शैक्षणिक अहवाल
+                        </p>
+                        <div class="d-grid">
+                            <button class="btn btn-dark btn-sm" onclick="openAcademicRecords()">
+                                <i class="fas fa-arrow-right me-1"></i>उघडा
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Organization Summary Cards -->
+<div class="row mt-5" id="organizationSummary">
+    <div class="col-12">
+        <h4 class="text-center mb-4">संस्थांची संक्षिप्त माहिती</h4>
+    </div>
+    
+    <!-- Summary cards will be loaded here based on selected organization -->
+    <div class="col-md-2" data-org="SCSHS">
+        <div class="card text-center border-primary">
+            <div class="card-body">
+                <span class="badge org-badge mb-2">SCSHS</span>
+                <h6 class="card-title small">हायस्कूल</h6>
+                <p class="card-text small text-muted">छत्रपती शिवाजी</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-2" data-org="SCSSV">
+        <div class="card text-center border-success">
+            <div class="card-body">
+                <span class="badge org-badge mb-2">SCSSV</span>
+                <h6 class="card-title small">सैनिकी विद्यालय</h6>
+                <p class="card-text small text-muted">शाहू महाराज</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-2" data-org="JBS">
+        <div class="card text-center border-warning">
+            <div class="card-body">
+                <span class="badge org-badge mb-2">JBS</span>
+                <h6 class="card-title small">जूनियर स्कूल</h6>
+                <p class="card-text small text-muted">बेसिक शिक्षण</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-2" data-org="MES">
+        <div class="card text-center border-info">
+            <div class="card-body">
+                <span class="badge org-badge mb-2">MES</span>
+                <h6 class="card-title small">मिलेनियम स्कूल</h6>
+                <p class="card-text small text-muted">आधुनिक शिक्षण</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-2" data-org="KVK">
+        <div class="card text-center border-danger">
+            <div class="card-body">
+                <span class="badge org-badge mb-2">KVK</span>
+                <h6 class="card-title small">कृषी केंद्र</h6>
+                <p class="card-text small text-muted">कृषी विद्यान</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-2">
+        <div class="card text-center border-secondary">
+            <div class="card-body">
+                <span class="badge bg-secondary mb-2">ALL</span>
+                <h6 class="card-title small">एकत्रित</h6>
+                <p class="card-text small text-muted">सर्व संस्था</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Department Module Functions
+function openFeeManagement() {
+    const selectedOrg = localStorage.getItem('selectedOrganization');
+    if (!selectedOrg) {
+        showAlert('कृपया प्रथम संस्था निवड करा!', 'warning');
+        return;
+    }
+    window.location.href = '/fee_collection?org=' + selectedOrg;
+}
+
+function openReports() {
+    const selectedOrg = localStorage.getItem('selectedOrganization');
+    if (!selectedOrg) {
+        showAlert('कृपया प्रथम संस्था निवड करा!', 'warning');
+        return;
+    }
+    window.location.href = '/reports?org=' + selectedOrg;
+}
+
+function openReceiptManagement() {
+    const selectedOrg = localStorage.getItem('selectedOrganization');
+    if (!selectedOrg) {
+        showAlert('कृपया प्रथम संस्था निवड करा!', 'warning');
+        return;
+    }
+    window.location.href = '/settings?org=' + selectedOrg + '#receipt-print-tab';
+}
+
+function openStudentManagement() {
+    const selectedOrg = localStorage.getItem('selectedOrganization');
+    if (!selectedOrg) {
+        showAlert('कृपया प्रथम संस्था निवड करा!', 'warning');
+        return;
+    }
+    showAlert('विद्यार्थी व्यवस्थापन मॉड्यूल लवकरच उपलब्ध होईल!', 'info');
+}
+
+function openStaffManagement() {
+    showAlert('कर्मचारी व्यवस्थापन मॉड्यूल लवकरच उपलब्ध होईल!', 'info');
+}
+
+function openAcademicRecords() {
+    showAlert('शैक्षणिक नोंदी मॉड्यूल लवकरच उपलब्ध होईल!', 'info');
+}
+
+// Organization Summary Highlighting
+document.addEventListener('organizationChanged', function(e) {
+    const selectedOrgCode = e.detail.code;
+    
+    // Reset all cards
+    document.querySelectorAll('#organizationSummary .card').forEach(card => {
+        card.classList.remove('border-warning', 'bg-light');
+    });
+    
+    // Highlight selected organization
+    const selectedCard = document.querySelector(`[data-org="${selectedOrgCode}"]`);
+    if (selectedCard) {
+        selectedCard.querySelector('.card').classList.add('border-warning', 'bg-light');
+    }
+});
+</script>
+{% endblock %}
