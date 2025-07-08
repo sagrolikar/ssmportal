@@ -138,16 +138,16 @@
                 </div>
                 <div class="card-body">
                     <div class="d-grid gap-2">
-                        <a href="#" class="btn btn-outline-primary" id="reportsBtn">
+                        <button type="button" class="btn btn-outline-primary" onclick="showReports()">
                             <i class="fas fa-chart-bar me-2"></i>अहवाल पहा
-                        </a>
-                        <a href="#" class="btn btn-outline-warning" id="printReceiptsBtn">
+                        </button>
+                        <button type="button" class="btn btn-outline-warning" onclick="showPrintReceipts()">
                             <i class="fas fa-print me-2"></i>पावत्या प्रिंट करा
-                        </a>
-                        <a href="#" class="btn btn-outline-info" id="settingsBtn">
+                        </button>
+                        <button type="button" class="btn btn-outline-info" onclick="showSettings()">
                             <i class="fas fa-cog me-2"></i>सेटिंग्स
-                        </a>
-                        <button class="btn btn-outline-secondary" id="changeDeptOrgBtn2">
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" id="changeDeptOrgBtn2">
                             <i class="fas fa-building me-2"></i>संस्था बदला
                         </button>
                     </div>
@@ -401,4 +401,125 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 });
+
+// Quick action functions
+function showReports() {
+    const selectedOrg = localStorage.getItem('selectedDepartmentOrg');
+    if (selectedOrg) {
+        window.open(`/reports?org=${selectedOrg}`, '_blank');
+    } else {
+        alert('कृपया आधी संस्था निवडा');
+    }
+}
+
+function showPrintReceipts() {
+    const selectedOrg = localStorage.getItem('selectedDepartmentOrg');
+    if (selectedOrg) {
+        window.open(`/print_receipts?org=${selectedOrg}`, '_blank');
+    } else {
+        alert('कृपया आधी संस्था निवडा');
+    }
+}
+
+function showSettings() {
+    const selectedOrg = localStorage.getItem('selectedDepartmentOrg');
+    if (selectedOrg) {
+        window.open(`/settings?org=${selectedOrg}`, '_blank');
+    } else {
+        alert('कृपया आधी संस्था निवडा');
+    }
+}
+
+// Fee collection form submission
+document.addEventListener('DOMContentLoaded', function() {
+    const feeForm = document.getElementById('feeCollectionForm');
+    if (feeForm) {
+        feeForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const selectedOrg = localStorage.getItem('selectedDepartmentOrg');
+            
+            // Add organization to form data
+            formData.append('organization', selectedOrg);
+            
+            // Collect selected fee types
+            const selectedFees = [];
+            document.querySelectorAll('.fee-checkbox:checked').forEach(checkbox => {
+                selectedFees.push({
+                    fee_type_id: checkbox.value,
+                    amount: checkbox.dataset.amount
+                });
+            });
+            
+            if (selectedFees.length === 0) {
+                alert('कृपया किमान एक फी प्रकार निवडा');
+                return;
+            }
+            
+            formData.append('selected_fees', JSON.stringify(selectedFees));
+            
+            // Submit form
+            fetch('/collect_fee', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('फी यशस्वीरित्या भरली गेली!');
+                    
+                    // Open receipt in new tab
+                    if (data.receipt_id) {
+                        window.open(`/view_receipt/${data.receipt_id}`, '_blank');
+                    }
+                    
+                    // Reset form
+                    feeForm.reset();
+                    document.getElementById('totalAmount').value = '';
+                    document.getElementById('referenceRow').classList.add('d-none');
+                    
+                    // Reload recent receipts or refresh data
+                    loadRecentReceipts();
+                } else {
+                    alert('त्रुटी: ' + (data.error || 'काहीतरी चूक झाली'));
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('फी भरण्यात त्रुटी झाली');
+            });
+        });
+    }
+});
+
+// Load recent receipts
+function loadRecentReceipts() {
+    const selectedOrg = localStorage.getItem('selectedDepartmentOrg');
+    if (!selectedOrg) return;
+    
+    fetch(`/api/recent_receipts?org=${selectedOrg}`)
+        .then(response => response.json())
+        .then(receipts => {
+            const container = document.getElementById('recentReceiptsList');
+            if (receipts.length === 0) {
+                container.innerHTML = '<p class="text-muted">अद्याप कोणत्या पावत्या नाहीत</p>';
+                return;
+            }
+            
+            container.innerHTML = receipts.slice(0, 5).map(receipt => `
+                <div class="d-flex justify-content-between align-items-center mb-2 p-2 border rounded">
+                    <div>
+                        <small class="fw-bold">${receipt.receipt_number}</small><br>
+                        <small class="text-muted">${receipt.student_name}</small>
+                    </div>
+                    <div class="text-end">
+                        <small class="fw-bold text-success">₹${receipt.total_amount}</small><br>
+                        <small class="text-muted">${receipt.payment_date}</small>
+                    </div>
+                </div>
+            `).join('');
+        })
+        .catch(error => console.error('Error loading recent receipts:', error));
+}
 </script>
