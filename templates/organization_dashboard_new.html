@@ -17,6 +17,18 @@
         .navbar-custom {
             background: linear-gradient(135deg, #FF9933, #138808);
             box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            padding: 1rem 0;
+        }
+        
+        .department-name-display {
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            font-size: 1.8rem !important;
+            letter-spacing: 1px;
+        }
+        
+        .department-subtitle {
+            font-size: 0.9rem;
+            opacity: 0.8;
         }
         
         .dashboard-header {
@@ -106,12 +118,33 @@
 <body>
     <!-- Navigation -->
     <nav class="navbar navbar-expand-lg navbar-custom mb-4">
-        <div class="container">
+        <div class="container-fluid">
             <a class="navbar-brand fw-bold text-white" href="{{ url_for('index') }}">
                 <i class="fas fa-university"></i> संस्कृती संवर्धन मंडळ
             </a>
             
-            <div class="navbar-nav ms-auto">
+            <!-- Department Name Display -->
+            <div class="navbar-nav flex-grow-1 justify-content-center">
+                <div class="text-center">
+                    <h3 class="mb-1 fw-bold text-white department-name-display">
+                        {% if department.code == 'SCSHS' %}
+                            <i class="fas fa-graduation-cap me-3"></i>
+                        {% elif department.code == 'SCSSV' %}
+                            <i class="fas fa-shield-alt me-3"></i>
+                        {% elif department.code == 'JBS' %}
+                            <i class="fas fa-child me-3"></i>
+                        {% elif department.code == 'SANTHA' %}
+                            <i class="fas fa-users me-3"></i>
+                        {% elif department.code == 'ADMIN' %}
+                            <i class="fas fa-cogs me-3"></i>
+                        {% endif %}
+                        {{ department.marathi_name }}
+                    </h3>
+                    <div class="text-white department-subtitle">{{ department.name }}</div>
+                </div>
+            </div>
+            
+            <div class="navbar-nav">
                 <span class="navbar-text me-3 text-white">
                     स्वागत आहे, <strong>{{ user.full_name }}</strong>
                 </span>
@@ -124,26 +157,42 @@
     </nav>
 
     <div class="container-fluid">
-        <!-- Department Header -->
-        <div class="dashboard-header p-4">
+        <!-- Quick Stats Header -->
+        <div class="dashboard-header p-3">
             <div class="row align-items-center">
-                <div class="col-md-8">
-                    <h2 class="mb-2">{{ department.marathi_name }}</h2>
-                    <h5 class="mb-1 opacity-75">{{ department.name }}</h5>
-                    <p class="mb-0 opacity-75">{{ department.description }}</p>
+                <div class="col-md-9">
+                    <div class="row text-center">
+                        <div class="col-md-3">
+                            <div class="stat-item">
+                                <h3 class="mb-1">0</h3>
+                                <small>आजचे कार्य</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stat-item">
+                                <h3 class="mb-1">0</h3>
+                                <small>एकूण वापरकर्ते</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stat-item">
+                                <h3 class="mb-1">{{ stats.total_announcements or 0 }}</h3>
+                                <small>घोषणा</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stat-item">
+                                <h3 class="mb-1">{{ stats.total_events or 0 }}</h3>
+                                <small>कार्यक्रम</small>
+                            </div>
+                        </div>
+                    </div>
                 </div>
-                <div class="col-md-4 text-end">
-                    <div class="stats-icon" style="background: rgba(255,255,255,0.2); width: 80px; height: 80px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 2rem;">
-                        {% if department.code == 'SCSHS' %}
-                            <i class="fas fa-graduation-cap"></i>
-                        {% elif department.code == 'SCSSV' %}
-                            <i class="fas fa-shield-alt"></i>
-                        {% elif department.code == 'JBS' %}
-                            <i class="fas fa-child"></i>
-                        {% elif department.code == 'SANTHA' %}
-                            <i class="fas fa-users"></i>
-                        {% elif department.code == 'ADMIN' %}
-                            <i class="fas fa-cogs"></i>
+                <div class="col-md-3 text-end">
+                    <div class="department-info">
+                        <p class="mb-1 opacity-75">{{ department.description }}</p>
+                        {% if department.established_year %}
+                        <small class="opacity-75">स्थापना: {{ department.established_year }}</small>
                         {% endif %}
                     </div>
                 </div>
