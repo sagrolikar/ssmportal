@@ -1,0 +1,320 @@
+from flask import Flask, render_template, request, jsonify, session, redirect, url_for, flash
+from flask_sqlalchemy import SQLAlchemy
+from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
+from werkzeug.security import generate_password_hash, check_password_hash
+from datetime import datetime
+import os
+
+app = Flask(__name__)
+app.secret_key = os.environ.get("SESSION_SECRET", "sanskruti_samvardhan_mandal_secret")
+
+# Database Configuration
+SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL", "sqlite:///organization.db")
+if SQLALCHEMY_DATABASE_URI.startswith("postgres://"):
+    SQLALCHEMY_DATABASE_URI = SQLALCHEMY_DATABASE_URI.replace("postgres://", "postgresql://", 1)
+
+app.config["SQLALCHEMY_DATABASE_URI"] = SQLALCHEMY_DATABASE_URI
+app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+
+db = SQLAlchemy(app)
+
+# Login Manager Setup
+login_manager = LoginManager()
+login_manager.init_app(app)
+login_manager.login_view = 'login'
+
+@login_manager.user_loader
+def load_user(user_id):
+    return OrganizationUser.query.get(int(user_id))
+
+# Models
+class OrganizationUser(UserMixin, db.Model):
+    """User model for organization management"""
+    __tablename__ = 'organization_users'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(80), unique=True, nullable=False)
+    password_hash = db.Column(db.String(256), nullable=False)
+    department = db.Column(db.String(50), nullable=False)  # SCSHS, SCSSV, JBS, SANTHA, ADMIN
+    role = db.Column(db.String(50), default='user')  # admin, user, coordinator
+    full_name = db.Column(db.String(100), nullable=False)
+    email = db.Column(db.String(120))
+    phone = db.Column(db.String(15))
+    is_active = db.Column(db.Boolean, default=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    def set_password(self, password):
+        self.password_hash = generate_password_hash(password)
+    
+    def check_password(self, password):
+        return check_password_hash(self.password_hash, password)
+
+class Department(db.Model):
+    """Department model for organization divisions"""
+    __tablename__ = 'departments'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    code = db.Column(db.String(20), unique=True, nullable=False)  # SCSHS, SCSSV, etc.
+    name = db.Column(db.String(200), nullable=False)
+    marathi_name = db.Column(db.String(200), nullable=False)
+    description = db.Column(db.Text)
+    head_name = db.Column(db.String(100))
+    contact_number = db.Column(db.String(15))
+    email = db.Column(db.String(120))
+    address = db.Column(db.Text)
+    established_year = db.Column(db.Integer)
+    is_active = db.Column(db.Boolean, default=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+class Announcement(db.Model):
+    """Announcements for different departments"""
+    __tablename__ = 'announcements'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(200), nullable=False)
+    content = db.Column(db.Text, nullable=False)
+    department_code = db.Column(db.String(20), db.ForeignKey('departments.code'), nullable=False)
+    priority = db.Column(db.String(20), default='normal')  # high, normal, low
+    is_active = db.Column(db.Boolean, default=True)
+    created_by = db.Column(db.Integer, db.ForeignKey('organization_users.id'))
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    expires_at = db.Column(db.DateTime)
+
+class Event(db.Model):
+    """Events for different departments"""
+    __tablename__ = 'events'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(200), nullable=False)
+    description = db.Column(db.Text)
+    department_code = db.Column(db.String(20), db.ForeignKey('departments.code'), nullable=False)
+    event_date = db.Column(db.DateTime, nullable=False)
+    venue = db.Column(db.String(200))
+    organizer = db.Column(db.String(100))
+    is_active = db.Column(db.Boolean, default=True)
+    created_by = db.Column(db.Integer, db.ForeignKey('organization_users.id'))
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+# Routes
+@app.route('/')
+def index():
+    """Main organization homepage"""
+    departments = Department.query.filter_by(is_active=True).all()
+    recent_announcements = Announcement.query.filter_by(is_active=True).order_by(Announcement.created_at.desc()).limit(5).all()
+    upcoming_events = Event.query.filter_by(is_active=True).filter(Event.event_date >= datetime.utcnow()).order_by(Event.event_date.asc()).limit(5).all()
+    
+    return render_template('organization_index.html', 
+                         departments=departments,
+                         announcements=recent_announcements,
+                         events=upcoming_events)
+
+@app.route('/department/<department_code>')
+def department_detail(department_code):
+    """Department specific page"""
+    department = Department.query.filter_by(code=department_code, is_active=True).first_or_404()
+    announcements = Announcement.query.filter_by(department_code=department_code, is_active=True).order_by(Announcement.created_at.desc()).all()
+    events = Event.query.filter_by(department_code=department_code, is_active=True).filter(Event.event_date >= datetime.utcnow()).order_by(Event.event_date.asc()).all()
+    
+    return render_template('department_detail.html',
+                         department=department,
+                         announcements=announcements,
+                         events=events)
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    """User login"""
+    if request.method == 'POST':
+        username = request.form.get('username')
+        password = request.form.get('password')
+        
+        user = OrganizationUser.query.filter_by(username=username, is_active=True).first()
+        
+        if user and user.check_password(password):
+            login_user(user)
+            next_page = request.args.get('next')
+            flash(f'स्वागत आहे, {user.full_name}!', 'success')
+            return redirect(next_page) if next_page else redirect(url_for('dashboard'))
+        else:
+            flash('चुकीचे username किंवा password!', 'danger')
+    
+    return render_template('organization_login.html')
+
+@app.route('/logout')
+@login_required
+def logout():
+    logout_user()
+    flash('तुम्ही successfully logout झाला आहात!', 'info')
+    return redirect(url_for('index'))
+
+@app.route('/dashboard')
+@login_required
+def dashboard():
+    """User dashboard based on department"""
+    user_department = Department.query.filter_by(code=current_user.department).first()
+    
+    # Get department-specific data
+    announcements = Announcement.query.filter_by(department_code=current_user.department, is_active=True).order_by(Announcement.created_at.desc()).limit(10).all()
+    events = Event.query.filter_by(department_code=current_user.department, is_active=True).order_by(Event.event_date.asc()).limit(10).all()
+    
+    # Get user statistics based on department
+    stats = {
+        'total_announcements': Announcement.query.filter_by(department_code=current_user.department).count(),
+        'total_events': Event.query.filter_by(department_code=current_user.department).count(),
+        'active_users': OrganizationUser.query.filter_by(department=current_user.department, is_active=True).count()
+    }
+    
+    return render_template('organization_dashboard.html',
+                         user=current_user,
+                         department=user_department,
+                         announcements=announcements,
+                         events=events,
+                         stats=stats)
+
+@app.route('/admin')
+@login_required
+def admin_panel():
+    """Admin panel for organization management"""
+    if current_user.department != 'ADMIN' and current_user.role != 'admin':
+        flash('केवळ Admin users हा page access करू शकतात!', 'danger')
+        return redirect(url_for('dashboard'))
+    
+    departments = Department.query.all()
+    users = OrganizationUser.query.all()
+    all_announcements = Announcement.query.order_by(Announcement.created_at.desc()).all()
+    all_events = Event.query.order_by(Event.event_date.desc()).all()
+    
+    return render_template('organization_admin.html',
+                         departments=departments,
+                         users=users,
+                         announcements=all_announcements,
+                         events=all_events)
+
+# API Routes
+@app.route('/api/create_announcement', methods=['POST'])
+@login_required
+def create_announcement():
+    """Create new announcement"""
+    data = request.get_json()
+    
+    announcement = Announcement(
+        title=data['title'],
+        content=data['content'],
+        department_code=data.get('department_code', current_user.department),
+        priority=data.get('priority', 'normal'),
+        created_by=current_user.id
+    )
+    
+    if data.get('expires_at'):
+        announcement.expires_at = datetime.fromisoformat(data['expires_at'])
+    
+    db.session.add(announcement)
+    db.session.commit()
+    
+    return jsonify({'success': True, 'message': 'घोषणा यशस्वीरित्या तयार केली गेली!'})
+
+@app.route('/api/create_event', methods=['POST'])
+@login_required
+def create_event():
+    """Create new event"""
+    data = request.get_json()
+    
+    event = Event(
+        title=data['title'],
+        description=data.get('description', ''),
+        department_code=data.get('department_code', current_user.department),
+        event_date=datetime.fromisoformat(data['event_date']),
+        venue=data.get('venue', ''),
+        organizer=data.get('organizer', ''),
+        created_by=current_user.id
+    )
+    
+    db.session.add(event)
+    db.session.commit()
+    
+    return jsonify({'success': True, 'message': 'कार्यक्रम यशस्वीरित्या तयार केला गेला!'})
+
+def create_default_data():
+    """Create default departments and admin user"""
+    
+    # Create departments
+    departments = [
+        {
+            'code': 'SCSHS',
+            'name': 'Shri Chhatrapati Shivaji High School',
+            'marathi_name': 'श्री छत्रपति शिवाजी हायस्कूल',
+            'description': 'High School Education (8th to 12th Standard)',
+            'established_year': 1985
+        },
+        {
+            'code': 'SCSSV',
+            'name': 'Shri Chhatrapati Shahu Sainik Vidyalaya',
+            'marathi_name': 'श्री छत्रपति शाहू सैनिक विद्यालय',
+            'description': 'Military Style Education Institution',
+            'established_year': 1990
+        },
+        {
+            'code': 'JBS',
+            'name': 'Shri Chhatrapati Shivaji Junior Basic School',
+            'marathi_name': 'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल',
+            'description': 'Primary Education (1st to 7th Standard)',
+            'established_year': 1980
+        },
+        {
+            'code': 'SANTHA',
+            'name': 'Sanskruti Samvardhan Mandal - Santha',
+            'marathi_name': 'संस्कृती संवर्धन मंडळ - संथा',
+            'description': 'Cultural and Social Activities Department',
+            'established_year': 1975
+        },
+        {
+            'code': 'ADMIN',
+            'name': 'Administration Department',
+            'marathi_name': 'प्रशासन विभाग',
+            'description': 'Central Administration and Management',
+            'established_year': 1975
+        }
+    ]
+    
+    for dept_data in departments:
+        existing = Department.query.filter_by(code=dept_data['code']).first()
+        if not existing:
+            department = Department(**dept_data)
+            db.session.add(department)
+    
+    # Create admin user
+    admin_user = OrganizationUser.query.filter_by(username='admin').first()
+    if not admin_user:
+        admin_user = OrganizationUser(
+            username='admin',
+            department='ADMIN',
+            role='admin',
+            full_name='System Administrator',
+            email='admin@sanskrutisamvardhan.org'
+        )
+        admin_user.set_password('admin123')
+        db.session.add(admin_user)
+    
+    # Create sample users for each department
+    sample_users = [
+        {'username': 'scshs_admin', 'department': 'SCSHS', 'full_name': 'SCSHS Administrator', 'role': 'coordinator'},
+        {'username': 'scssv_admin', 'department': 'SCSSV', 'full_name': 'SCSSV Administrator', 'role': 'coordinator'},
+        {'username': 'jbs_admin', 'department': 'JBS', 'full_name': 'JBS Administrator', 'role': 'coordinator'},
+        {'username': 'santha_admin', 'department': 'SANTHA', 'full_name': 'Santha Administrator', 'role': 'coordinator'}
+    ]
+    
+    for user_data in sample_users:
+        existing = OrganizationUser.query.filter_by(username=user_data['username']).first()
+        if not existing:
+            user = OrganizationUser(**user_data)
+            user.set_password('password123')
+            db.session.add(user)
+    
+    db.session.commit()
+    print("Default organization data created successfully!")
+
+if __name__ == '__main__':
+    with app.app_context():
+        db.create_all()
+        create_default_data()
+    
+    app.run(host='0.0.0.0', port=5000, debug=True)
