@@ -321,7 +321,12 @@ def create_default_data():
 
 if __name__ == '__main__':
     with app.app_context():
-        db.create_all()
-        create_default_data()
+        try:
+            db.create_all()
+            create_default_data()
+            print("✅ Database और default data successfully created!")
+        except Exception as e:
+            print(f"Database setup error: {e}")
     
-    app.run(host='0.0.0.0', port=5002, debug=True)
+    print("🚀 Starting School Report System on port 5003...")
+    app.run(host='0.0.0.0', port=5003, debug=True)
