@@ -121,9 +121,9 @@ def dashboard():
     """User dashboard based on department"""
     department = Department.query.filter_by(code=current_user.department).first()
     
-    # External system URLs
+    # External system URLs - separate applications
     external_systems = {
-        'fee_system_url': 'https://fee-management-system-url.replit.dev',  # Replace with actual URL
+        'fee_system_url': 'https://your-fee-system.replit.dev',  # Your separate fee management app
         'school_report_url': 'https://24373a95-35a7-4535-a203-88f9d2edbfee-00-39u168otf44yc.pike.replit.dev/'
     }
     

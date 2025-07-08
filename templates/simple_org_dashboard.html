@@ -110,64 +110,178 @@
             </div>
         </div>
 
-        <!-- External Systems Access -->
-        {% if department.code in ['SCSHS', 'SCSSV', 'JBS'] %}
-        <div class="row mb-4">
-            <!-- Fee Management System -->
-            <div class="col-md-6">
-                <div class="system-card p-4">
-                    <div class="text-center">
-                        <i class="fas fa-calculator fa-4x text-primary mb-3"></i>
-                        <h5>Fee Management System</h5>
-                        <p class="text-muted">संपूर्ण फी संकलन व्यवस्थापन - स्वतंत्र सिस्टम</p>
-                        
-                        <div class="mb-3">
-                            <small class="text-muted">
-                                <i class="fas fa-external-link-alt"></i> External Application
-                            </small>
+        <!-- Department Tabs -->
+        <div class="content-card p-4 mb-4">
+            <ul class="nav nav-tabs nav-justified" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="accounts-tab" data-bs-toggle="tab" data-bs-target="#accounts" type="button" role="tab">
+                        <i class="fas fa-calculator"></i> लेखा विभाग
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="education-tab" data-bs-toggle="tab" data-bs-target="#education" type="button" role="tab">
+                        <i class="fas fa-graduation-cap"></i> शिक्षण विभाग
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="admin-tab" data-bs-toggle="tab" data-bs-target="#admin" type="button" role="tab">
+                        <i class="fas fa-users"></i> शाळा प्रशासन
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="stock-tab" data-bs-toggle="tab" data-bs-target="#stock" type="button" role="tab">
+                        <i class="fas fa-boxes"></i> स्टॉक रेकॉर्ड
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="super-admin-tab" data-bs-toggle="tab" data-bs-target="#super-admin" type="button" role="tab">
+                        <i class="fas fa-cogs"></i> एडमिन
+                    </button>
+                </li>
+            </ul>
+
+            <div class="tab-content mt-4">
+                <!-- Accounts Department -->
+                <div class="tab-pane fade show active" id="accounts" role="tabpanel">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="list-group mb-3">
+                                <div class="list-group-item list-group-item-action text-center" style="background: linear-gradient(135deg, #e3f2fd, #bbdefb);">
+                                    <i class="fas fa-calculator fa-2x text-primary mb-2"></i>
+                                    <h6>Fee Management System</h6>
+                                    <p class="text-muted small mb-2">संपूर्ण फी संकलन व्यवस्थापन</p>
+                                    <button class="btn btn-primary btn-sm" onclick="openFeeSystem()">
+                                        <i class="fas fa-external-link-alt"></i> Fee System उघडा
+                                    </button>
+                                </div>
+                            </div>
                         </div>
-                        
-                        <button class="btn btn-primary" onclick="openFeeSystem()">
-                            <i class="fas fa-external-link-alt"></i> Fee System उघडा
-                        </button>
-                        
-                        <div class="mt-3">
-                            <small class="text-muted">
-                                Features: Fee Collection, Receipt Generation, Student Management, Reports
-                            </small>
+                        <div class="col-md-6">
+                            <div class="list-group">
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-receipt text-primary"></i> फी संकलन
+                                </a>
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-chart-bar text-success"></i> फी अहवाल
+                                </a>
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-users text-info"></i> विद्यार्थी व्यवस्थापन
+                                </a>
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
 
-            <!-- Student Report System -->
-            <div class="col-md-6">
-                <div class="system-card p-4">
-                    <div class="text-center">
-                        <i class="fas fa-chart-line fa-4x text-success mb-3"></i>
-                        <h5>Student Report Management</h5>
-                        <p class="text-muted">विद्यार्थी कामगिरी आणि शैक्षणिक अहवाल - स्वतंत्र सिस्टम</p>
-                        
-                        <div class="mb-3">
-                            <small class="text-muted">
-                                <i class="fas fa-external-link-alt"></i> External Application
-                            </small>
+                <!-- Education Department -->
+                <div class="tab-pane fade" id="education" role="tabpanel">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="list-group mb-3">
+                                <div class="list-group-item list-group-item-action text-center" style="background: linear-gradient(135deg, #f3e5f5, #e1bee7);">
+                                    <i class="fas fa-chart-line fa-2x text-success mb-2"></i>
+                                    <h6>Student Report Management</h6>
+                                    <p class="text-muted small mb-2">विद्यार्थी कामगिरी आणि अहवाल</p>
+                                    <button class="btn btn-success btn-sm" onclick="openReportSystem()">
+                                        <i class="fas fa-external-link-alt"></i> Report System उघडा
+                                    </button>
+                                </div>
+                            </div>
                         </div>
-                        
-                        <button class="btn btn-success" onclick="openReportSystem()">
-                            <i class="fas fa-external-link-alt"></i> Report System उघडा
-                        </button>
-                        
-                        <div class="mt-3">
-                            <small class="text-muted">
-                                Features: Student Analytics, Performance Reports, Academic Management
-                            </small>
+                        <div class="col-md-6">
+                            <div class="list-group">
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-book text-primary"></i> शैक्षणिक अहवाल
+                                </a>
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-chart-pie text-warning"></i> कामगिरी विश्लेषण
+                                </a>
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-calendar-check text-info"></i> उपस्थिती रेकॉर्ड
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- School Administration -->
+                <div class="tab-pane fade" id="admin" role="tabpanel">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="list-group">
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-user-tie text-primary"></i> कर्मचारी व्यवस्थापन
+                                </a>
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-calendar text-success"></i> वेळापत्रक व्यवस्थापन
+                                </a>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="list-group">
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-file-alt text-warning"></i> प्रशासकीय कागदपत्रे
+                                </a>
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-bell text-info"></i> सूचना व्यवस्थापन
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stock Records -->
+                <div class="tab-pane fade" id="stock" role="tabpanel">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="list-group">
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-box text-primary"></i> साहित्य व्यवस्थापन
+                                </a>
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-clipboard-list text-success"></i> इन्व्हेंटरी ट्रॅकिंग
+                                </a>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="list-group">
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-truck text-warning"></i> खरेदी व्यवस्थापन
+                                </a>
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-chart-line text-info"></i> स्टॉक अहवाल
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Super Admin -->
+                <div class="tab-pane fade" id="super-admin" role="tabpanel">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="list-group">
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-database text-primary"></i> डेटाबेस व्यवस्थापन
+                                </a>
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-shield-alt text-success"></i> सुरक्षा सेटिंग्ज
+                                </a>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="list-group">
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-users-cog text-warning"></i> वापरकर्ता व्यवस्थापन
+                                </a>
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-cogs text-info"></i> सिस्टम कॉन्फिगरेशन
+                                </a>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
-        {% endif %}
 
         <!-- Department Specific Information -->
         <div class="content-card p-4 mb-4">
