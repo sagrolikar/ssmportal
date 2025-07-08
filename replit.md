@@ -122,6 +122,19 @@ This is a comprehensive fee management system for educational institutions, spec
 
 Preferred communication style: Simple, everyday language.
 
+## System Architecture Decisions (July 8, 2025)
+
+**Separation of Concerns:**
+- Organizational Website: Completely independent system (port 5000)
+- Fee Management System: Separate external application 
+- Student Report System: Separate external application
+- Integration: External links only, no code mixing
+
+**User Requirements:**
+- Fee system should be accessible via लेखा विभाग but remain separate
+- School report system should be accessible via शिक्षण विभाग but remain separate
+- Organizational website should be clean and independent
+
 ## Changelog
 
 Changelog:

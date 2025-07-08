@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ department.marathi_name }} - Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans Devanagari', sans-serif;
+            background: linear-gradient(135deg, #FF9933 0%, #FFFFFF 50%, #138808 100%);
+            min-height: 100vh;
+        }
+        
+        .navbar-custom {
+            background: linear-gradient(135deg, #FF9933, #138808);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        
+        .content-card {
+            background: rgba(255,255,255,0.95);
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            border: none;
+            transition: all 0.3s ease;
+        }
+        
+        .content-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 30px rgba(0,0,0,0.15);
+        }
+        
+        .system-card {
+            background: rgba(255,255,255,0.95);
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            border: none;
+            transition: all 0.3s ease;
+            height: 100%;
+        }
+        
+        .system-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        }
+        
+        .btn-gradient {
+            background: linear-gradient(135deg, #FF9933, #138808);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 12px 24px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-gradient:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-custom mb-4">
+        <div class="container">
+            <a class="navbar-brand fw-bold text-white" href="{{ url_for('index') }}">
+                <i class="fas fa-university"></i> संस्कृती संवर्धन मंडळ
+            </a>
+            
+            <div class="navbar-nav ms-auto">
+                <span class="navbar-text me-3 text-white">
+                    स्वागत आहे, <strong>{{ user.full_name }}</strong>
+                </span>
+                <a href="{{ url_for('logout') }}" class="btn btn-outline-light">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Department Header -->
+        <div class="content-card p-4 mb-4">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h2>
+                        {% if department.code == 'SCSHS' %}
+                            <i class="fas fa-graduation-cap text-primary"></i>
+                        {% elif department.code == 'SCSSV' %}
+                            <i class="fas fa-shield-alt text-success"></i>
+                        {% elif department.code == 'JBS' %}
+                            <i class="fas fa-child text-warning"></i>
+                        {% elif department.code == 'SANTHA' %}
+                            <i class="fas fa-music text-info"></i>
+                        {% elif department.code == 'ADMIN' %}
+                            <i class="fas fa-cogs text-danger"></i>
+                        {% endif %}
+                        {{ department.marathi_name }}
+                    </h2>
+                    <h5 class="text-muted">{{ department.name }}</h5>
+                    <p class="text-muted mb-0">{{ department.description }}</p>
+                </div>
+                <div class="col-md-4 text-end">
+                    <span class="badge bg-primary fs-6">{{ user.role.title() }} Access</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- External Systems Access -->
+        {% if department.code in ['SCSHS', 'SCSSV', 'JBS'] %}
+        <div class="row mb-4">
+            <!-- Fee Management System -->
+            <div class="col-md-6">
+                <div class="system-card p-4">
+                    <div class="text-center">
+                        <i class="fas fa-calculator fa-4x text-primary mb-3"></i>
+                        <h5>Fee Management System</h5>
+                        <p class="text-muted">संपूर्ण फी संकलन व्यवस्थापन - स्वतंत्र सिस्टम</p>
+                        
+                        <div class="mb-3">
+                            <small class="text-muted">
+                                <i class="fas fa-external-link-alt"></i> External Application
+                            </small>
+                        </div>
+                        
+                        <button class="btn btn-primary" onclick="openFeeSystem()">
+                            <i class="fas fa-external-link-alt"></i> Fee System उघडा
+                        </button>
+                        
+                        <div class="mt-3">
+                            <small class="text-muted">
+                                Features: Fee Collection, Receipt Generation, Student Management, Reports
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Student Report System -->
+            <div class="col-md-6">
+                <div class="system-card p-4">
+                    <div class="text-center">
+                        <i class="fas fa-chart-line fa-4x text-success mb-3"></i>
+                        <h5>Student Report Management</h5>
+                        <p class="text-muted">विद्यार्थी कामगिरी आणि शैक्षणिक अहवाल - स्वतंत्र सिस्टम</p>
+                        
+                        <div class="mb-3">
+                            <small class="text-muted">
+                                <i class="fas fa-external-link-alt"></i> External Application
+                            </small>
+                        </div>
+                        
+                        <button class="btn btn-success" onclick="openReportSystem()">
+                            <i class="fas fa-external-link-alt"></i> Report System उघडा
+                        </button>
+                        
+                        <div class="mt-3">
+                            <small class="text-muted">
+                                Features: Student Analytics, Performance Reports, Academic Management
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Department Specific Information -->
+        <div class="content-card p-4 mb-4">
+            <h5><i class="fas fa-info-circle"></i> विभाग माहिती</h5>
+            <div class="row">
+                <div class="col-md-6">
+                    <table class="table table-borderless">
+                        <tr>
+                            <td><strong>मराठी नाव:</strong></td>
+                            <td>{{ department.marathi_name }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>इंग्रजी नाव:</strong></td>
+                            <td>{{ department.name }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>विवरण:</strong></td>
+                            <td>{{ department.description }}</td>
+                        </tr>
+                        {% if department.established_year %}
+                        <tr>
+                            <td><strong>स्थापना वर्ष:</strong></td>
+                            <td>{{ department.established_year }}</td>
+                        </tr>
+                        {% endif %}
+                    </table>
+                </div>
+                <div class="col-md-6">
+                    {% if department.head_name or department.contact_number or department.email %}
+                    <table class="table table-borderless">
+                        {% if department.head_name %}
+                        <tr>
+                            <td><strong>मुख्याधिकारी:</strong></td>
+                            <td>{{ department.head_name }}</td>
+                        </tr>
+                        {% endif %}
+                        {% if department.contact_number %}
+                        <tr>
+                            <td><strong>संपर्क:</strong></td>
+                            <td>{{ department.contact_number }}</td>
+                        </tr>
+                        {% endif %}
+                        {% if department.email %}
+                        <tr>
+                            <td><strong>ईमेल:</strong></td>
+                            <td>{{ department.email }}</td>
+                        </tr>
+                        {% endif %}
+                    </table>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- User Information -->
+        <div class="content-card p-4">
+            <h5><i class="fas fa-user"></i> वापरकर्ता माहिती</h5>
+            <div class="row">
+                <div class="col-md-6">
+                    <p><strong>नाव:</strong> {{ user.full_name }}</p>
+                    <p><strong>युजरनेम:</strong> {{ user.username }}</p>
+                </div>
+                <div class="col-md-6">
+                    <p><strong>विभाग:</strong> {{ user.department }}</p>
+                    <p><strong>भूमिका:</strong> {{ user.role.title() }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function openFeeSystem() {
+            // Open external fee management system
+            const feeUrl = '{{ external_systems.fee_system_url }}';
+            const feeWindow = window.open(feeUrl, 'FeeManagement', 'width=1200,height=800,scrollbars=yes,resizable=yes');
+            
+            if (feeWindow) {
+                showNotification('Fee Management System उघडले!', 'success');
+            } else {
+                alert('❌ Fee System उघडू शकत नाही!\n\nBrowser मध्ये popup allow करा.\nManual URL: ' + feeUrl);
+            }
+        }
+        
+        function openReportSystem() {
+            // Open external student report system
+            const reportUrl = '{{ external_systems.school_report_url }}';
+            const reportWindow = window.open(reportUrl, 'StudentReports', 'width=1200,height=800,scrollbars=yes,resizable=yes');
+            
+            if (reportWindow) {
+                showNotification('Student Report System उघडले!', 'success');
+            } else {
+                alert('❌ Report System उघडू शकत नाही!\n\nBrowser मध्ये popup allow करा.\nManual URL: ' + reportUrl);
+            }
+        }
+        
+        function showNotification(message, type) {
+            const toast = document.createElement('div');
+            toast.innerHTML = `
+                <div class="alert alert-${type} alert-dismissible fade show position-fixed" 
+                     style="top: 20px; right: 20px; z-index: 9999; min-width: 300px;">
+                    <i class="fas fa-${type === 'success' ? 'check-circle' : 'info-circle'}"></i> 
+                    <strong>${message}</strong>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+            document.body.appendChild(toast);
+            
+            // Auto-remove after 3 seconds
+            setTimeout(() => {
+                if (toast.parentNode) {
+                    toast.parentNode.removeChild(toast);
+                }
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
