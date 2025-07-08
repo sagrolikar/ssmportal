@@ -1,0 +1,245 @@
+<!-- Department Organization Selector -->
+<div class="department-org-selector mb-4">
+    <div class="card border-warning">
+        <div class="card-header bg-gradient text-white" style="background: linear-gradient(135deg, #FF9933 0%, #138808 100%);">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <h5 class="mb-0">
+                        <i class="fas fa-calculator me-2"></i>
+                        लेखा विभाग
+                    </h5>
+                </div>
+                <div class="col-md-6 text-end">
+                    <small class="text-white-50">संस्था निवड आवश्यक</small>
+                </div>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="row align-items-center">
+                <div class="col-md-2">
+                    <label for="deptOrgSelect" class="form-label fw-bold text-primary">
+                        <i class="fas fa-building me-1"></i>संस्था:
+                    </label>
+                </div>
+                <div class="col-md-7">
+                    <select class="form-select form-select-lg border-2" id="deptOrgSelect" name="department_org_id">
+                        <option value="">कृपया संस्था निवड करा...</option>
+                        <option value="SCSHS">SCSHS - श्री छत्रपती शिवाजी हायस्कूल</option>
+                        <option value="SCSSV">SCSSV - श्री शाहू सैनिकी विद्यालय</option>
+                        <option value="JBS">JBS - श्री छत्रपती जूनियर बेसिक स्कूल</option>
+                        <option value="MES">MES - मिलेनियम स्कूल</option>
+                        <option value="KVK">KVK - कृषी विद्यान केंद्र</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <button class="btn btn-success btn-lg w-100" id="selectDeptOrgBtn" disabled>
+                        <i class="fas fa-check me-2"></i>निवडा आणि सुरू करा
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Organization Info Display -->
+            <div class="selected-org-info mt-3 d-none" id="selectedOrgInfo">
+                <div class="alert alert-info d-flex justify-content-between align-items-center">
+                    <div>
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>निवडलेली संस्था:</strong> 
+                        <span class="selected-org-display fw-bold" id="selectedOrgDisplay">-</span>
+                    </div>
+                    <button class="btn btn-outline-warning btn-sm" id="changeDeptOrgBtn">
+                        <i class="fas fa-edit me-1"></i>बदला
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Department Features (Hidden until organization selected) -->
+<div class="department-features d-none" id="departmentFeatures">
+    <div class="row g-4">
+        <!-- Fee Collection -->
+        <div class="col-lg-4">
+            <div class="card h-100 dept-feature-card">
+                <div class="card-header bg-success text-white">
+                    <h6 class="mb-0">
+                        <i class="fas fa-money-bill-wave me-2"></i>
+                        फी संकलन
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <p class="card-text">विद्यार्थी फी भरणा व पावत्या</p>
+                    <div class="d-grid">
+                        <a href="#" class="btn btn-success" id="feeCollectionBtn">
+                            <i class="fas fa-arrow-right me-1"></i>उघडा
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Reports -->
+        <div class="col-lg-4">
+            <div class="card h-100 dept-feature-card">
+                <div class="card-header bg-primary text-white">
+                    <h6 class="mb-0">
+                        <i class="fas fa-chart-bar me-2"></i>
+                        अहवाल
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <p class="card-text">आर्थिक अहवाल व विश्लेषण</p>
+                    <div class="d-grid">
+                        <a href="#" class="btn btn-primary" id="reportsBtn">
+                            <i class="fas fa-arrow-right me-1"></i>उघडा
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Settings -->
+        <div class="col-lg-4">
+            <div class="card h-100 dept-feature-card">
+                <div class="card-header bg-warning text-dark">
+                    <h6 class="mb-0">
+                        <i class="fas fa-cog me-2"></i>
+                        सेटिंग्स
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <p class="card-text">पावती व्यवस्थापन व सेटिंग्स</p>
+                    <div class="d-grid">
+                        <a href="#" class="btn btn-warning" id="settingsBtn">
+                            <i class="fas fa-arrow-right me-1"></i>उघडा
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.department-org-selector .card {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    border: 2px solid #ffc107;
+}
+
+.department-org-selector .form-select {
+    border-color: #FF9933;
+    font-weight: 500;
+}
+
+.department-org-selector .form-select:focus {
+    border-color: #FF9933;
+    box-shadow: 0 0 0 0.2rem rgba(255, 153, 51, 0.25);
+}
+
+.dept-feature-card {
+    transition: all 0.3s ease;
+    border: 2px solid #dee2e6;
+}
+
+.dept-feature-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+}
+
+.selected-org-info {
+    background: rgba(13, 202, 240, 0.1);
+    border: 2px solid #0dcaf0;
+    border-radius: 8px;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const deptOrgSelect = document.getElementById('deptOrgSelect');
+    const selectDeptOrgBtn = document.getElementById('selectDeptOrgBtn');
+    const selectedOrgInfo = document.getElementById('selectedOrgInfo');
+    const selectedOrgDisplay = document.getElementById('selectedOrgDisplay');
+    const changeDeptOrgBtn = document.getElementById('changeDeptOrgBtn');
+    const departmentFeatures = document.getElementById('departmentFeatures');
+    const deptOrgSelector = document.querySelector('.department-org-selector');
+    
+    // Navigation buttons
+    const feeCollectionBtn = document.getElementById('feeCollectionBtn');
+    const reportsBtn = document.getElementById('reportsBtn');
+    const settingsBtn = document.getElementById('settingsBtn');
+    
+    // Load saved organization
+    const savedOrg = localStorage.getItem('selectedDepartmentOrg');
+    const savedOrgName = localStorage.getItem('selectedDepartmentOrgName');
+    
+    if (savedOrg && savedOrgName) {
+        deptOrgSelect.value = savedOrg;
+        showSelectedOrganization(savedOrgName);
+    }
+    
+    // Organization select change
+    deptOrgSelect.addEventListener('change', function() {
+        if (this.value) {
+            selectDeptOrgBtn.disabled = false;
+            selectDeptOrgBtn.classList.remove('btn-secondary');
+            selectDeptOrgBtn.classList.add('btn-success');
+        } else {
+            selectDeptOrgBtn.disabled = true;
+            selectDeptOrgBtn.classList.remove('btn-success');
+            selectDeptOrgBtn.classList.add('btn-secondary');
+        }
+    });
+    
+    // Select organization button
+    selectDeptOrgBtn.addEventListener('click', function() {
+        const selectedValue = deptOrgSelect.value;
+        const selectedText = deptOrgSelect.options[deptOrgSelect.selectedIndex].text;
+        
+        if (!selectedValue) {
+            showAlert('कृपया संस्था निवड करा!', 'warning');
+            return;
+        }
+        
+        // Save selection
+        localStorage.setItem('selectedDepartmentOrg', selectedValue);
+        localStorage.setItem('selectedDepartmentOrgName', selectedText);
+        
+        showSelectedOrganization(selectedText);
+        showAlert('संस्था निवड यशस्वी! आता features वापरा.', 'success');
+        
+        // Update navigation links
+        updateNavigationLinks(selectedValue);
+    });
+    
+    // Change organization button
+    changeDeptOrgBtn.addEventListener('click', function() {
+        deptOrgSelector.classList.remove('d-none');
+        selectedOrgInfo.classList.add('d-none');
+        departmentFeatures.classList.add('d-none');
+    });
+    
+    function showSelectedOrganization(orgName) {
+        selectedOrgDisplay.textContent = orgName;
+        deptOrgSelector.classList.add('d-none');
+        selectedOrgInfo.classList.remove('d-none');
+        departmentFeatures.classList.remove('d-none');
+    }
+    
+    function updateNavigationLinks(orgCode) {
+        if (feeCollectionBtn) {
+            feeCollectionBtn.href = `/fee_collection?org=${orgCode}`;
+        }
+        if (reportsBtn) {
+            reportsBtn.href = `/reports?org=${orgCode}`;
+        }
+        if (settingsBtn) {
+            settingsBtn.href = `/settings?org=${orgCode}`;
+        }
+    }
+    
+    // Initialize navigation if organization already selected
+    if (savedOrg) {
+        updateNavigationLinks(savedOrg);
+    }
+});
+</script>

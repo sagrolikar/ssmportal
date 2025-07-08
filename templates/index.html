@@ -1,9 +1,27 @@
 {% extends 'base.html' %}
 
+{% block title %}{{ school_name }} - Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+.dashboard-container {
+    margin-top: 1rem;
+}
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="container-fluid">
+    <!-- Organization Header -->
+    {% include 'organization_header.html' %}
+    
+    <!-- Department Organization Selector -->
+    {% include 'department_org_selector.html' %}
+    
+    <!-- Original Dashboard Content -->
+    <div class="dashboard-container">
     <!-- School Header -->
-    <div class="row mb-3">
+    <div class="row mb-3 d-none">
         <div class="col-12">
             <div class="text-center py-3" style="background: linear-gradient(45deg, rgba(255,153,51,0.2) 0%, rgba(255,255,255,0.9) 50%, rgba(19,136,8,0.2) 100%); border-radius: 15px; border: 2px solid #dee2e6;">
                 <div class="d-flex align-items-center justify-content-center mb-2">
@@ -285,6 +303,7 @@
             </div>
         </div>
     </div>
+    </div> <!-- End dashboard-container -->
 </div>
 {% endblock %}
 
