@@ -154,57 +154,60 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         function openNewWindow() {
-            // Get the base URL without organization paths
-            const baseUrl = window.location.origin;
-            const feeUrl = baseUrl.replace('/organization', '').replace('/fee-portal', '');
+            // Try to access fee management on port 5001
+            const feeUrl = 'http://localhost:5001';
             
             // Try to open fee management in new window
             const newWindow = window.open(feeUrl, 'FeeManagement', 'width=1200,height=800,scrollbars=yes,resizable=yes,toolbar=yes,menubar=yes');
             
             if (newWindow) {
                 // Show success message
-                alert('✅ Fee Management System नवी window मध्ये उघडले! Window check करा.');
+                alert('✅ Fee Management System नवी window मध्ये उघडले! Window check करा.\n\n📍 URL: http://localhost:5001');
             } else {
-                alert('❌ Popup blocked! Browser settings मध्ये popup allow करा.\n\nManual: नवी tab उघडा आणि main URL टाइप करा.');
+                alert('❌ Popup blocked! Browser settings मध्ये popup allow करा.\n\n📋 Manual Steps:\n1. नवी tab उघडा\n2. http://localhost:5001 टाइप करा\n3. Fee Management System access करा');
             }
         }
         
         function openNewTab() {
-            // Get clean base URL for fee management
-            const baseUrl = window.location.origin;
-            const feeUrl = baseUrl.replace('/organization', '').replace('/fee-portal', '');
+            // Access fee management on dedicated port 5001
+            const feeUrl = 'http://localhost:5001';
             
             // Open in new tab
             const newTab = window.open(feeUrl, '_blank');
             
             if (newTab) {
-                alert('✅ Fee Management System नवी tab मध्ये उघडले! Tab check करा.');
+                alert('✅ Fee Management System नवी tab मध्ये उघडले! Tab check करा.\n\n📍 URL: http://localhost:5001');
             } else {
-                alert('❌ Popup blocked! Browser मध्ये popup allow करा.\n\nAlternative: Ctrl+Click करा link वर.');
+                alert('❌ Popup blocked! Browser मध्ये popup allow करा.\n\n📋 Alternative:\n• Ctrl+Click करा button वर\n• Manual: http://localhost:5001 browser मध्ये type करा');
             }
         }
         
         function showInstructions() {
-            const instructions = `📋 Local Development Instructions:
+            const instructions = `📋 Fee Management System Setup Instructions:
 
-🔧 Method 1 - Command Line:
-1. Terminal/Command Prompt उघडा
-2. Project folder मध्ये navigate करा
-3. "python app.py" command type करा आणि Enter दाबा
-4. Browser मध्ये http://localhost:5000 उघडा
-5. Fee Management System accessible होईल
+🚀 Method 1 - Dual Server Setup (Recommended):
+1. Terminal 1: "python organization_app.py" (Port 5000)
+2. Terminal 2: "python fee_app_standalone.py" (Port 5001)
+3. Organization: http://localhost:5000
+4. Fee Management: http://localhost:5001
 
-💻 Method 2 - Windows Users:
-• "setup_pc.bat" file double-click करा
-• "run.bat" file run करा
+💻 Method 2 - Single App:
+1. "python app.py" (Fee Management only)
+2. Access: http://localhost:5000
+
+🔧 Method 3 - Windows Batch Files:
+• "setup_pc.bat" - Auto setup
+• "run.bat" - Start applications
 
 📁 Required Files:
-• app.py (main application)
-• models.py (database)
-• templates/ folder
-• static/ folder
+• app.py (fee management)
+• organization_app.py (organizational website)
+• fee_app_standalone.py (standalone fee server)
+• models.py (database models)
+• templates/ and static/ folders
 
-⚠️ Note: Python installed असणे गरजेचे आहे`;
+⚠️ Prerequisites: Python 3.7+ installed
+🔗 Integration: Access fee system via organizational website`;
 
             alert(instructions);
         }
