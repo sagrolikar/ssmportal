@@ -395,18 +395,29 @@
                                 <a href="#" class="list-group-item list-group-item-action">
                                     <i class="fas fa-list text-success"></i> विद्यार्थी यादी
                                 </a>
+                                <a href="#" class="list-group-item list-group-item-action" onclick="openSchoolReportSystem()">
+                                    <i class="fas fa-chart-line text-warning"></i> School Report System
+                                </a>
                                 <a href="#" class="list-group-item list-group-item-action">
                                     <i class="fas fa-chart-pie text-info"></i> वर्गवार अहवाल
                                 </a>
                             </div>
                         </div>
                         <div class="col-md-6">
-                            <h5>शैक्षणिक कार्यक्रम</h5>
+                            <h5>शैक्षणिक सिस्टम</h5>
+                            <div class="card mb-3">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-chart-line fa-3x text-primary mb-3"></i>
+                                    <h5>School Report System</h5>
+                                    <p class="text-muted">Complete school analytics and performance reports</p>
+                                    <button class="btn btn-gradient" onclick="openSchoolReportSystem()" 
+                                            style="background: linear-gradient(135deg, #FF9933, #138808); color: white; border: none;">
+                                        <i class="fas fa-external-link-alt"></i> Report System उघडा
+                                    </button>
+                                </div>
+                            </div>
                             <div class="alert alert-success">
                                 <i class="fas fa-calendar"></i> आगामी परीक्षा: <strong>मार्च 2025</strong>
-                            </div>
-                            <div class="alert alert-warning">
-                                <i class="fas fa-exclamation-triangle"></i> प्रवेश प्रक्रिया सुरू आहे
                             </div>
                         </div>
                     </div>
@@ -834,6 +845,36 @@
                     toast.parentNode.removeChild(toast);
                 }
             }, 3000);
+        }
+        
+        function openSchoolReportSystem() {
+            // Open school report system through fee portal
+            const reportUrl = window.location.origin + '/fee-portal';
+            const reportWindow = window.open(reportUrl, 'SchoolReports', 'width=1200,height=800,scrollbars=yes,resizable=yes');
+            
+            if (reportWindow) {
+                // Show success message with school-specific info
+                const toast = document.createElement('div');
+                toast.innerHTML = `
+                    <div class="alert alert-success alert-dismissible fade show position-fixed" 
+                         style="top: 20px; right: 20px; z-index: 9999; min-width: 350px;">
+                        <i class="fas fa-chart-line"></i> 
+                        <strong>School Report System उघडले!</strong><br>
+                        📊 Reports section मध्ये जा - Class analysis, Fee collection reports उपलब्ध
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                `;
+                document.body.appendChild(toast);
+                
+                // Auto-remove after 5 seconds
+                setTimeout(() => {
+                    if (toast.parentNode) {
+                        toast.parentNode.removeChild(toast);
+                    }
+                }, 5000);
+            } else {
+                alert('❌ School Report System उघडू शकत नाही!\n\nBrowser मध्ये popup allow करा.\nManual URL: ' + reportUrl);
+            }
         }
     </script>
 </body>
