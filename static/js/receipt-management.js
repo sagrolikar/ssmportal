@@ -12,8 +12,18 @@ function searchReceiptsForDelete() {
     
     const loader = showLoader();
     
-    fetch(`/search/receipts?query=${encodeURIComponent(query)}`)
-        .then(response => response.json())
+    fetch(`/search/receipts?query=${encodeURIComponent(query)}`, {
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            return response.json();
+        })
         .then(receipts => {
             hideLoader(loader);
             displayReceiptsForDelete(receipts);
@@ -29,8 +39,18 @@ function searchReceiptsForDelete() {
 function loadRecentReceipts() {
     const loader = showLoader();
     
-    fetch('/search/receipts?query=')
-        .then(response => response.json())
+    fetch('/search/receipts?query=', {
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            return response.json();
+        })
         .then(receipts => {
             hideLoader(loader);
             displayReceiptsForDelete(receipts);
@@ -98,6 +118,7 @@ function deleteReceipt(receiptId) {
     
     fetch(`/api/receipts/delete/${receiptId}`, {
         method: 'DELETE',
+        credentials: 'same-origin',
         headers: {
             'Content-Type': 'application/json'
         }
@@ -132,7 +153,9 @@ function deleteReceipt(receiptId) {
 
 function updateReceiptStats() {
     // Get today's receipts count and total receipts
-    fetch('/api/dashboard-stats')
+    fetch('/api/dashboard-stats', {
+            credentials: 'same-origin'
+        })
         .then(response => response.json())
         .then(stats => {
             const todayCount = document.getElementById('todayReceiptsCount');

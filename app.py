@@ -303,6 +303,9 @@ def get_dashboard_stats_new():
 @login_required
 def search_receipts():
     """Search receipts by query"""
+    # Additional admin check for receipt management
+    if 'admin_logged_in' not in session:
+        return jsonify({'error': 'केवळ Admin पावत्या शोधू शकतो!'}), 403
     query = request.args.get('query', '').strip()
     
     try:
