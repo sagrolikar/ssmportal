@@ -1,18 +1,24 @@
-# Fee Management System - Receipt Delete Version
+# Fee Management System - Receipt Management Version
 ## संस्कृती संवर्धन मंडळ - फी व्यवस्थापन सिस्टम
 
-### 🆕 नवीन फीचर्स (Receipt Delete Update):
+### 🆕 नवीन फीचर्स (Receipt Management Update):
 
 #### 1. **पावती Delete करण्याची सुविधा**
-- **Location:** Admin Settings → "पावती व्यवस्थापन" tab
+- **Location:** Admin Settings → "पावती डिलीट" tab
 - **केवळ Admin यूजर** पावत्या delete करू शकतात
 - चुकून भरलेल्या पावत्या ठीक करण्यासाठी उपयुक्त
 
-#### 2. **Search व Delete Options:**
+#### 2. **पावती पुन्हा Print करण्याची सुविधा**
+- **Location:** Admin Settings → "पावती पुन्हा प्रिंट" tab
+- **सर्व users** (Admin/Table1/Table2/Table3) वापरू शकतात
+- कोणत्याही student च्या existing पावती search करून print करा
+
+#### 3. **Search Options (दोन्ही tabs साठी):**
 - पावती क्रमांक शोधा (उदा: NIY0001, PKG0001)
 - विद्यार्थ्याचे नाव शोधा
 - "नवीनतम पावत्या" button - recent 20 receipts
-- Delete button प्रत्येक पावतीसाठी
+- Delete button प्रत्येक पावतीसाठी (फक्त delete tab मध्ये)
+- Print button प्रत्येक पावतीसाठी (फक्त print tab मध्ये)
 
 #### 3. **Safety Features:**
 - Double confirmation before deletion
@@ -32,14 +38,21 @@
 
 ### 📋 **Usage Instructions:**
 
+#### **पावती Delete करण्यासाठी:**
 1. **Admin Login करा**
 2. **Settings** tab वर जा
-3. **"पावती व्यवस्थापन"** tab select करा
+3. **"पावती डिलीट"** tab select करा
+4. **Search करा व Delete करा**
+
+#### **पावती पुन्हा Print करण्यासाठी:**
+1. **कोणतेही User Login करा** (Admin/Table1/Table2/Table3)
+2. **Settings** tab वर जा
+3. **"पावती पुन्हा प्रिंट"** tab select करा
 4. **Search करा:**
    - पावती क्रमांक टाईप करा (NIY0001) किंवा
    - विद्यार्थ्याचे नाव टाईप करा
-5. **Delete Button** click करा
-6. **Confirmation** देऊन delete करा
+5. **Print Button** click करा
+6. **नवी window** मध्ये receipt उघडेल print करण्यासाठी
 
 ### ⚠️ **सावधानता:**
 - Delete केलेली पावती **कायमची गेली** जाते

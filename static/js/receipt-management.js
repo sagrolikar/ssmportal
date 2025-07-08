@@ -169,6 +169,115 @@ function updateReceiptStats() {
         });
 }
 
+// Receipt Print Functions
+function searchReceiptsForPrint() {
+    const searchInput = document.getElementById('receiptPrintSearch');
+    const query = searchInput.value.trim();
+    
+    if (!query) {
+        showAlert('कृपया पावती क्रमांक किंवा विद्यार्थ्याचे नाव टाईप करा!', 'warning');
+        return;
+    }
+    
+    const loader = showLoader();
+    
+    fetch(`/search/receipts?query=${encodeURIComponent(query)}`, {
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            return response.json();
+        })
+        .then(receipts => {
+            hideLoader(loader);
+            displayReceiptsForPrint(receipts);
+        })
+        .catch(error => {
+            console.error('Error searching receipts for print:', error);
+            hideLoader(loader);
+            showAlert('पावती शोधताना त्रुटी आली!', 'danger');
+        });
+}
+
+function loadRecentReceiptsForPrint() {
+    const loader = showLoader();
+    
+    fetch('/search/receipts?query=', {
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            return response.json();
+        })
+        .then(receipts => {
+            hideLoader(loader);
+            displayReceiptsForPrint(receipts);
+        })
+        .catch(error => {
+            console.error('Error loading recent receipts for print:', error);
+            hideLoader(loader);
+            showAlert('नवीनतम पावत्या लोड करताना त्रुटी आली!', 'danger');
+        });
+}
+
+function displayReceiptsForPrint(receipts) {
+    const tableBody = document.getElementById('receiptPrintList');
+    if (!tableBody) return;
+    
+    if (!receipts || receipts.length === 0) {
+        tableBody.innerHTML = '<tr><td colspan="8" class="text-center">कोणत्याही पावत्या आढळल्या नाहीत</td></tr>';
+        return;
+    }
+    
+    let html = '';
+    receipts.forEach(receipt => {
+        const paymentDate = new Date(receipt.payment_date).toLocaleDateString('hi-IN');
+        const createdBy = receipt.created_by || 'Unknown';
+        
+        html += `
+            <tr>
+                <td><strong>${receipt.receipt_number}</strong></td>
+                <td>${receipt.student_name}</td>
+                <td>${receipt.student_standard} ${receipt.student_division}</td>
+                <td>${paymentDate}</td>
+                <td>₹${receipt.total_amount.toFixed(2)}</td>
+                <td><span class="badge bg-secondary">${receipt.payment_mode}</span></td>
+                <td><span class="badge bg-info">${createdBy}</span></td>
+                <td>
+                    <button class="btn btn-success btn-sm" onclick="printExistingReceipt(${receipt.id}, '${receipt.receipt_number}')">
+                        <i class="fas fa-print"></i> प्रिंट
+                    </button>
+                </td>
+            </tr>
+        `;
+    });
+    
+    tableBody.innerHTML = html;
+}
+
+function printExistingReceipt(receiptId, receiptNumber) {
+    // Open receipt in new window/tab for printing
+    const printUrl = `/view/receipt/${receiptId}`;
+    const printWindow = window.open(printUrl, '_blank', 'width=800,height=600,scrollbars=yes,resizable=yes');
+    
+    if (printWindow) {
+        printWindow.focus();
+        showAlert(`पावती ${receiptNumber} प्रिंट के लिए तयार आहे!`, 'success');
+    } else {
+        showAlert('प्रिंट window उघडता आली नाही. कृपया popup blocker बंद करा.', 'warning');
+    }
+}
+
 // Initialize receipt management when DOM is loaded
 document.addEventListener('DOMContentLoaded', function() {
     // Receipt Management event listeners
@@ -193,6 +302,32 @@ document.addEventListener('DOMContentLoaded', function() {
             if (e.key === 'Enter') {
                 e.preventDefault();
                 searchReceiptsForDelete();
+            }
+        });
+    }
+    
+    // Receipt Print event listeners
+    const searchReceiptPrintBtn = document.getElementById('searchReceiptPrintBtn');
+    if (searchReceiptPrintBtn) {
+        searchReceiptPrintBtn.addEventListener('click', function() {
+            searchReceiptsForPrint();
+        });
+    }
+
+    const loadRecentReceiptsPrintBtn = document.getElementById('loadRecentReceiptsPrintBtn');
+    if (loadRecentReceiptsPrintBtn) {
+        loadRecentReceiptsPrintBtn.addEventListener('click', function() {
+            loadRecentReceiptsForPrint();
+        });
+    }
+
+    // Allow searching by pressing Enter key in receipt print search input
+    const receiptPrintSearch = document.getElementById('receiptPrintSearch');
+    if (receiptPrintSearch) {
+        receiptPrintSearch.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                searchReceiptsForPrint();
             }
         });
     }
