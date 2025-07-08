@@ -2,7 +2,7 @@
 
 ## Overview
 
-This is a comprehensive multi-organization management system for संस्कृती संवर्धन मंडळ (Cultural Development Association), supporting 5 educational institutions: SCSHS, SCSSV, JBS, MES, and KVK. The system is built using Flask (Python web framework) with multi-tenant architecture providing organization-specific functionality for student management, fee collection, receipt generation, reporting, and administrative operations.
+This is a comprehensive fee management system for educational institutions, specifically designed for संस्कृती संवर्धन मंडळ (Cultural Development Association). The system is built using Flask (Python web framework) and provides functionality for student management, fee collection, receipt generation, and reporting.
 
 ## System Architecture
 
@@ -23,47 +23,31 @@ This is a comprehensive multi-organization management system for संस्क
 
 ### Key Components
 
-1. **Multi-Organization Management**
-   - 5 institutions under संस्कृती संवर्धन मंडळ umbrella
-   - Organization selector interface (/multi-org)
-   - Multi-tenant database with organization-specific data segregation
-   - Cross-organization reporting and consolidated dashboards
-
-2. **Student Management (Organization-wise)**
-   - Student registration and data management per organization
+1. **Student Management**
+   - Student registration and data management
    - Excel import/export functionality
-   - Class and division organization per institution
-   - Student transfer capabilities between organizations
+   - Class and division organization
 
-3. **Fee Collection System (Organization-specific)**
-   - Multiple fee types (Regular fees, Package fees) per organization
-   - Organization-wise payment tracking with receipt generation
-   - Separate receipt numbering per organization (NIY/PKG series)
+2. **Fee Collection System**
+   - Multiple fee types (Regular fees, Package fees)
+   - Payment tracking with receipt generation
    - Multiple payment modes (Cash, Online, Bank Transfer)
 
-4. **Receipt Management (Per Organization)**
-   - Dual receipt printing (side-by-side format) with organization branding
-   - A4 optimized layouts with organization-specific headers
-   - Receipt reprint functionality accessible to all user types
-   - Receipt deletion functionality (Admin only)
-   - Organization-wise receipt search and management
+3. **Receipt Management**
+   - Dual receipt printing (side-by-side format)
+   - A4 optimized layouts
+   - Print-friendly styling
 
-5. **Reporting Module (Multi-Organization)**
-   - Organization-specific reports (monthly, class-wise, fee type analysis)
-   - Consolidated reports across all organizations
-   - Comparative analysis between organizations
-   - Excel export functionality with organization filters
+4. **Reporting Module**
+   - Monthly collection reports
+   - Class-wise reports
+   - Fee type analysis
+   - Excel export functionality
 
-6. **Department Management**
-   - लेखा विभाग (Accounts Department): Fee management, financial reports, receipt operations
-   - प्रशासन विभाग (Administration Department): Student management, staff management, academic records
-   - Role-based access control per organization and department
-
-7. **Settings Management (Organization-aware)**
-   - Organization information configuration
-   - Fee type management per organization
-   - User account management with organization assignments
-   - Multi-organization backup and restore functionality
+5. **Settings Management**
+   - School information configuration
+   - Fee type management
+   - User account management
 
 ## Data Flow
 
@@ -154,5 +138,3 @@ Changelog:
 - June 25, 2025. Created FeeManagementSystem_GoogleDrive_Ready.zip (181 KB) - Windows-ready package with Chrome icon compatibility, auto-browser launch via start_browser.bat, and complete setup instructions for Google Drive users. Fixed main.py for proper startup sequence and browser integration.
 - June 25, 2025. Created FeeManagementSystem_NoServer.zip (182 KB) - Completely standalone system with no Replit server dependency. Uses SQLite database, runs locally, works offline after setup, Google Drive compatible. Perfect solution for avoiding server downtime issues.
 - June 25, 2025. Fixed localhost connection issues and created FeeManagementSystem_Fixed_Standalone.zip (154 KB) - Resolved Flask configuration problems, improved browser auto-launch, enhanced error handling, and simplified requirements for better local server startup.
-- July 8, 2025. Implemented comprehensive multi-organization management system for संस्कृती संवर्धन मंडळ covering 5 institutions: SCSHS (श्री छत्रपती शिवाजी हायस्कूल), SCSSV (श्री शाहू सैनिकी विद्यालय), JBS (श्री छत्रपती जूनियर बेसिक स्कूल), MES (मिलेनियम स्कूल), and KVK (कृषी विद्यान केंद्र). Added multi-tenant database architecture with organization-specific data segregation, organization selector interface at /multi-org, and department-wise access modules for लेखा विभाग (Accounts) and प्रशासन विभाग (Administration). System now supports organization-wise fee management, separate receipt numbering per organization, and cross-organization reporting capabilities. User confirmed SCSHS selection working with full functionality.
-- July 8, 2025. Completed final multi-organization interface optimization: Simplified to लेखा विभाग only as per user request, removed login requirement for /multi-org route, implemented homepage redirect to organization selector, added auto-open functionality that launches Fee Collection in new tab after organization selection. System fully operational - user successfully selected SCSHS organization and fee collection app launched perfectly. All 5 organizations (SCSHS, SCSSV, JBS, MES, KVK) available and functional.

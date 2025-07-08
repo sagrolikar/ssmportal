@@ -3,38 +3,12 @@ from datetime import datetime
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask_login import UserMixin
 
-class Organization(db.Model):
-    """Model for managing multiple organizations under Sanskruti Samvardhan Mandal"""
-    __tablename__ = 'organization'
-    id = db.Column(db.Integer, primary_key=True)
-    code = db.Column(db.String(10), unique=True, nullable=False)  # SCSHS, SCSSV, JBS, MES, KVK
-    name = db.Column(db.String(200), nullable=False)
-    full_name = db.Column(db.String(300), nullable=False)
-    address = db.Column(db.Text, nullable=True)
-    contact = db.Column(db.String(50), nullable=True)
-    email = db.Column(db.String(100), nullable=True)
-    established = db.Column(db.String(20), nullable=True)
-    logo_path = db.Column(db.String(200), nullable=True)
-    is_active = db.Column(db.Boolean, default=True)
-    created_at = db.Column(db.DateTime, default=datetime.now)
-    
-    # Relationships
-    students = db.relationship('Student', backref='organization', lazy=True)
-    users = db.relationship('User', backref='organization', lazy=True)
-    fee_types = db.relationship('FeeType', backref='organization', lazy=True)
-    receipts = db.relationship('Receipt', backref='organization', lazy=True)
-    
-    def __repr__(self):
-        return f"<Organization {self.code} - {self.name}>"
-
 class User(UserMixin, db.Model):
     """Model for user authentication - multiple fee collection tables."""
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(80), unique=True, nullable=False)
     password_hash = db.Column(db.String(256), nullable=False)
     table_name = db.Column(db.String(50), nullable=False)  # Table1, Table2, Table3, Admin
-    organization_id = db.Column(db.Integer, db.ForeignKey('organization.id'), nullable=True)  # Organization association
-    department = db.Column(db.String(50), default="फी विभाग")  # Department like "लेखा विभाग", "फी विभाग", etc.
     is_active = db.Column(db.Boolean, default=True)
     is_admin = db.Column(db.Boolean, default=False)  # Admin permissions
     created_at = db.Column(db.DateTime, default=datetime.now)
@@ -63,7 +37,6 @@ class Student(db.Model):
     division = db.Column(db.String(10), nullable=False)
     admission_number = db.Column(db.String(20), unique=True, nullable=False)
     mobile_number = db.Column(db.String(15), nullable=True)  # Mobile number for SMS
-    organization_id = db.Column(db.Integer, db.ForeignKey('organization.id'), nullable=True)  # Organization association
     
     # Relationships
     fee_payments = db.relationship('FeePayment', backref='student', lazy=True)
@@ -78,7 +51,6 @@ class FeeType(db.Model):
     name = db.Column(db.String(100), nullable=False)
     amount = db.Column(db.Float, nullable=False, default=0.0)
     category = db.Column(db.String(50), default="नियमित फी")  # Category like "Regular", "Special", etc.
-    organization_id = db.Column(db.Integer, db.ForeignKey('organization.id'), nullable=True)  # Organization association
     
     # Relationships
     fee_payments = db.relationship('FeePayment', backref='fee_type', lazy=True, cascade="all, delete-orphan")
@@ -105,7 +77,6 @@ class Receipt(db.Model):
     receipt_number = db.Column(db.String(20), unique=True, nullable=True)  # Unique receipt number with prefix
     fee_category = db.Column(db.String(50), default="नियमित फी")  # Fee category (Regular or Package)
     student_id = db.Column(db.Integer, db.ForeignKey('student.id'), nullable=False)
-    organization_id = db.Column(db.Integer, db.ForeignKey('organization.id'), nullable=True)  # Organization association
     payment_date = db.Column(db.DateTime, nullable=False, default=datetime.now)
     total_amount = db.Column(db.Float, nullable=False)
     payment_mode = db.Column(db.String(50), nullable=False)  # Cash, Online, etc.

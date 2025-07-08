@@ -1,52 +1,9 @@
 {% extends 'base.html' %}
 
-{% block title %}{{ school_name }} - Dashboard{% endblock %}
-
-{% block extra_css %}
-<style>
-.dashboard-container {
-    margin-top: 1rem;
-}
-
-.single-department-section .card {
-    border: 2px solid #138808;
-    border-radius: 15px;
-    overflow: hidden;
-    box-shadow: 0 8px 25px rgba(19, 136, 8, 0.15);
-}
-
-.single-department-section .card-header {
-    padding: 20px;
-    font-weight: 700;
-    font-size: 1.2rem;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-}
-</style>
-{% endblock %}
-
 {% block content %}
 <div class="container-fluid">
-    <!-- Organization Header -->
-    {% include 'organization_header.html' %}
-    
-    <!-- Single Department Tab - Accounts Only -->
-    <div class="single-department-section mb-4">
-        <div class="card border-0 shadow-sm">
-            <div class="card-header text-white" style="background: linear-gradient(135deg, #138808 0%, #0f6b06 100%);">
-                <h4 class="mb-0 text-center">
-                    <i class="fas fa-calculator me-2"></i>लेखा विभाग
-                </h4>
-            </div>
-            <div class="card-body p-0">
-                {% include 'department_org_selector.html' %}
-            </div>
-        </div>
-    </div>
-    
-    <!-- Hidden Original Dashboard Content -->
-    <div class="dashboard-container d-none">
     <!-- School Header -->
-    <div class="row mb-3 d-none">
+    <div class="row mb-3">
         <div class="col-12">
             <div class="text-center py-3" style="background: linear-gradient(45deg, rgba(255,153,51,0.2) 0%, rgba(255,255,255,0.9) 50%, rgba(19,136,8,0.2) 100%); border-radius: 15px; border: 2px solid #dee2e6;">
                 <div class="d-flex align-items-center justify-content-center mb-2">
@@ -328,7 +285,6 @@
             </div>
         </div>
     </div>
-    </div> <!-- End dashboard-container -->
 </div>
 {% endblock %}
 

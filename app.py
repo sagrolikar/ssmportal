@@ -220,19 +220,9 @@ def logout():
     flash('यशस्वीरित्या लॉगआउट झाले', 'success')
     return redirect(url_for('login'))
 
-@app.route('/multi-org')
-def multi_org_dashboard():
-    """Multi-organization dashboard for Sanskruti Samvardhan Mandal"""
-    return render_template('multi_org_dashboard.html')
-
 @app.route('/')
+@login_required
 def index():
-    # Direct redirect to multi-org dashboard 
-    return redirect(url_for('multi_org_dashboard'))
-
-@app.route('/dashboard')
-@login_required  
-def dashboard():
     # Get school information from database or config - load directly from settings
     from config import load_school_settings
     school_settings = load_school_settings()
@@ -1575,92 +1565,94 @@ def delete_all_students():
         print(f"Error deleting all students: {e}")
         return jsonify({'success': False, 'error': 'विद्यार्थी हटवताना त्रुटी आली'}), 500
 
-@app.route('/collect_fee', methods=['POST'])
+@app.route('/api/collect_fee', methods=['POST'])
 def collect_fee():
-    """Updated fee collection route for new multi-org form"""
-    try:
-        # Handle both JSON and form data
-        if request.is_json:
-            data = request.json
-        else:
-            data = request.form.to_dict()
-            # Parse selected_fees from form data
-            if 'selected_fees' in data:
-                import json
-                data['selected_fees'] = json.loads(data['selected_fees'])
-        
-        student_id = data.get('student_id')
-        payment_mode = data.get('payment_mode')
-        payment_reference = data.get('payment_reference', '')
-        fee_category = data.get('fee_category', "नियमित फी")
-        organization_code = data.get('organization')
-        
-        # Handle fee details
-        if 'selected_fees' in data:
-            fee_details = data['selected_fees']
-        else:
-            fee_details = data.get('fee_details', [])
-        
-        # Calculate total amount
-        total_amount = 0
-        for fee in fee_details:
-            total_amount += float(fee.get('amount', 0))
-        
-        if not student_id or not fee_details:
-            return jsonify({'success': False, 'error': 'अपूर्ण माहिती'})
-        
-        # Get student and organization
-        student = Student.query.get(student_id)
-        if not student:
-            return jsonify({'success': False, 'error': 'विद्यार्थी सापडला नाही'})
-        
-        organization = None
-        if organization_code:
-            organization = Organization.query.filter_by(code=organization_code).first()
-        
-        # Create receipt
-        receipt = Receipt(
-            student_id=student_id,
-            payment_date=datetime.now(),
-            total_amount=total_amount,
-            payment_mode=payment_mode,
-            payment_reference=payment_reference,
-            fee_category=fee_category,
-            organization_id=organization.id if organization else None,
-            created_by_user_id=current_user.id if current_user.is_authenticated else None
-        )
-        
-        db.session.add(receipt)
-        db.session.flush()
-        
-        receipt_number = receipt.generate_receipt_number()
-        db.session.flush()
-        
-        # Create fee payments
-        for fee in fee_details:
-            fee_payment = FeePayment(
-                student_id=student_id,
-                fee_type_id=fee['fee_type_id'],
-                amount=fee['amount'],
-                receipt_id=receipt.id,
-                payment_date=datetime.now(),
-                created_by_user_id=current_user.id if current_user.is_authenticated else None
-            )
-            db.session.add(fee_payment)
-        
-        db.session.commit()
-        
-        return jsonify({
-            'receipt_id': receipt.id,
-            'receipt_number': receipt_number,
-            'fee_category': fee_category,
-            'success': True
-        })
+    data = request.json
+    student_id = data['student_id']
+    fee_details = data['fee_details']
+    payment_mode = data['payment_mode']
+    payment_reference = data.get('payment_reference', '')
+    payment_date_str = data.get('payment_date')  # Custom payment date for online payments
+    total_amount = data['total_amount']
+    fee_category = data.get('fee_category', "नियमित फी")  # Default to regular fee if not specified
     
-    except Exception as e:
-        db.session.rollback()
-        print(f"Error collecting fee: {e}")
-        return jsonify({'success': False, 'error': 'फी भरताना त्रुटी झाली'})
+    # Parse payment date if provided, otherwise use current datetime
+    if payment_date_str and payment_mode == 'ऑनलाइन':
+        try:
+            # Convert date string to datetime (assuming YYYY-MM-DD format)
+            from datetime import datetime as dt
+            payment_datetime = dt.strptime(payment_date_str, '%Y-%m-%d')
+        except ValueError:
+            payment_datetime = datetime.now()
+    else:
+        payment_datetime = datetime.now()
+    
+    # Determine fee category based on fee types if not explicitly provided
+    if 'fee_category' not in data:
+        # Check if fee types include package fees
+        for fee in fee_details:
+            fee_type = FeeType.query.get(fee['fee_type_id'])
+            if fee_type and fee_type.category == "पॅकेज फी":
+                fee_category = "पॅकेज फी"
+                break
+    
+    # Create a new receipt
+    receipt = Receipt(
+        student_id=student_id,
+        payment_date=payment_datetime,
+        total_amount=total_amount,
+        payment_mode=payment_mode,
+        payment_reference=payment_reference,
+        fee_category=fee_category,
+        created_by_user_id=current_user.id if current_user.is_authenticated else None  # Track which user/table created this receipt
+    )
+    
+    db.session.add(receipt)
+    db.session.flush()  # This assigns the ID to the receipt
+    
+    # Generate the unique receipt number
+    receipt_number = receipt.generate_receipt_number()
+    
+    # Save the receipt number to database immediately
+    db.session.flush()
+    
+    # Create fee payments
+    for fee in fee_details:
+        fee_payment = FeePayment(
+            student_id=student_id,
+            fee_type_id=fee['fee_type_id'],
+            amount=fee['amount'],
+            receipt_id=receipt.id,
+            payment_date=payment_datetime,
+            created_by_user_id=current_user.id if current_user.is_authenticated else None  # Track which user/table created this payment
+        )
+        db.session.add(fee_payment)
+    
+    db.session.commit()
+    
+    # Send SMS if mobile number is provided
+    mobile_number = data.get('mobile_number')
+    sms_sent = False
+    if mobile_number and validate_mobile_number(mobile_number):
+        try:
+            sms_sent = send_receipt_sms(
+                student_name=student.name,
+                mobile_number=mobile_number,
+                receipt_number=receipt.receipt_number,
+                total_amount=receipt.total_amount,
+                fee_category=receipt.fee_category,
+                school_name=app.config['SCHOOL_NAME']
+            )
+        except Exception as e:
+            print(f"SMS sending failed: {str(e)}")
+    
+    return jsonify({
+        'receipt_id': receipt.id,
+        'receipt_number': receipt_number,
+        'fee_category': fee_category,
+        'sms_sent': sms_sent,
+        'success': True
+    })
 
 @app.route('/api/send_sms', methods=['POST'])
 def send_sms_api():
@@ -3611,70 +3603,6 @@ def get_divisions_for_reports():
     except Exception as e:
         print(f"Error getting divisions for reports: {e}")
         return jsonify([])
-
-@app.route('/api/students')
-@login_required
-def api_get_students():
-    """Get students for selected organization"""
-    try:
-        org_code = request.args.get('org')
-        if not org_code:
-            return jsonify([])
-        
-        # Get organization
-        organization = Organization.query.filter_by(code=org_code).first()
-        if not organization:
-            return jsonify([])
-        
-        # Get students for this organization
-        students = Student.query.filter_by(organization_id=organization.id).all()
-        
-        students_data = []
-        for student in students:
-            students_data.append({
-                'id': student.id,
-                'name': student.name,
-                'standard': student.standard,
-                'division': student.division,
-                'admission_number': student.admission_number,
-                'roll_number': student.roll_number
-            })
-        
-        return jsonify(students_data)
-    except Exception as e:
-        print(f"Error getting students: {e}")
-        return jsonify([]), 500
-
-@app.route('/api/fee_types')
-@login_required
-def api_get_fee_types():
-    """Get fee types for selected organization"""
-    try:
-        org_code = request.args.get('org')
-        if not org_code:
-            return jsonify([])
-        
-        # Get organization
-        organization = Organization.query.filter_by(code=org_code).first()
-        if not organization:
-            return jsonify([])
-        
-        # Get fee types for this organization
-        fee_types = FeeType.query.filter_by(organization_id=organization.id).all()
-        
-        fee_types_data = []
-        for fee_type in fee_types:
-            fee_types_data.append({
-                'id': fee_type.id,
-                'name': fee_type.name,
-                'amount': fee_type.amount,
-                'category': fee_type.category
-            })
-        
-        return jsonify(fee_types_data)
-    except Exception as e:
-        print(f"Error getting fee types: {e}")
-        return jsonify([]), 500
 
 # Create tables and default data
 with app.app_context():
