@@ -46,6 +46,18 @@ class OrganizationUser(db.Model):
 
     def check_password(self, password):
         return check_password_hash(self.password_hash, password)
+    
+    def get_id(self):
+        """Required by Flask-Login"""
+        return str(self.id)
+    
+    def is_authenticated(self):
+        """Required by Flask-Login"""
+        return True
+    
+    def is_anonymous(self):
+        """Required by Flask-Login"""
+        return False
 
 class Department(db.Model):
     """Department information"""
