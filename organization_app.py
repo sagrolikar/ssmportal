@@ -15,6 +15,13 @@ if SQLALCHEMY_DATABASE_URI.startswith("postgres://"):
 
 app.config["SQLALCHEMY_DATABASE_URI"] = SQLALCHEMY_DATABASE_URI
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+    "pool_recycle": 300,
+    "pool_pre_ping": True,
+    "pool_timeout": 20,
+    "pool_size": 3,
+    "max_overflow": 5
+}
 
 db = SQLAlchemy(app)
 

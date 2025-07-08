@@ -80,7 +80,7 @@
         <div class="mb-4">
             <i class="fas fa-calculator fa-4x text-primary mb-3"></i>
             <h2 class="text-primary mb-3">फी मॅनेजमेंट सिस्टम</h2>
-            <p class="text-muted">तुम्हाला fee management system वर redirect करत आहे...</p>
+            <p class="text-muted">Fee Management System access करण्यासाठी instructions येत आहेत...</p>
         </div>
         
         <div id="loadingSection">
@@ -93,15 +93,35 @@
         </div>
         
         <div id="manualSection" class="manual-link" style="display: none;">
-            <h5><i class="fas fa-exclamation-triangle text-warning"></i> Manual Redirect Required</h5>
-            <p class="text-muted">Automatic redirect काम करत नाही. कृपया खालील link वर click करा:</p>
-            <a href="javascript:void(0)" onclick="openFeeSystem()" class="btn btn-gradient btn-lg">
-                <i class="fas fa-external-link-alt"></i> फी सिस्टम उघडा
-            </a>
-            <div class="mt-3">
-                <small class="text-muted">
-                    किंवा browser मध्ये नवी tab उघडा आणि main URL टाइप करा
-                </small>
+            <h5><i class="fas fa-info-circle text-primary"></i> Fee Management System Access</h5>
+            <p class="text-muted">Fee Management System वेगळे application आहे. खालील options वापरा:</p>
+            
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <div class="card border-primary">
+                        <div class="card-body text-center">
+                            <h6><i class="fas fa-laptop text-primary"></i> Local Development</h6>
+                            <p class="small">Terminal मध्ये <code>python app.py</code> run करा</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card border-success">
+                        <div class="card-body text-center">
+                            <h6><i class="fas fa-globe text-success"></i> Main URL</h6>
+                            <p class="small">Browser मध्ये main domain उघडा</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="text-center">
+                <a href="javascript:void(0)" onclick="openMainApp()" class="btn btn-gradient btn-lg me-2">
+                    <i class="fas fa-external-link-alt"></i> Main App Try करा
+                </a>
+                <a href="javascript:void(0)" onclick="showInstructions()" class="btn btn-outline-primary">
+                    <i class="fas fa-question-circle"></i> Instructions
+                </a>
             </div>
         </div>
         
@@ -128,59 +148,30 @@
         }, 1000);
         
         function attemptRedirect() {
-            // Try to determine the main app URL
-            const currentUrl = window.location.origin;
-            const mainAppUrl = currentUrl.replace('/fee-system', '');
+            // Show manual section immediately since auto-redirect might not work
+            setTimeout(() => {
+                document.getElementById('loadingSection').style.display = 'none';
+                document.getElementById('manualSection').style.display = 'block';
+            }, 2000);
             
-            // Multiple strategies to find fee management system
-            const possibleUrls = [
-                currentUrl.replace('organization-', ''), // Remove organization prefix
-                currentUrl.replace(':5000', ':3000'), // Different port
-                window.location.protocol + '//' + window.location.hostname.replace('organization.', ''), // Subdomain
-                mainAppUrl, // Same domain without path
-                'http://localhost:5000' // Local fallback
-            ];
-            
-            // Try to open the first available URL
-            let redirected = false;
-            
-            for (let url of possibleUrls) {
-                try {
-                    // Try to open in current window first
-                    if (!redirected) {
-                        window.location.href = url;
-                        redirected = true;
-                        break;
-                    }
-                } catch (e) {
-                    console.log('Failed redirect to:', url);
-                }
-            }
-            
-            // If redirect failed, show manual section
-            if (!redirected) {
-                setTimeout(() => {
-                    document.getElementById('loadingSection').style.display = 'none';
-                    document.getElementById('manualSection').style.display = 'block';
-                }, 2000);
-            }
+            // Simple message about manual access
+            console.log('Redirecting to fee management system...');
         }
         
-        function openFeeSystem() {
-            // Manual redirect function
-            const urls = [
-                window.location.origin.replace('organization-', ''),
-                window.location.origin.replace(':5000', ':3000'),
-                window.location.protocol + '//' + window.location.hostname.replace('organization.', ''),
-                'http://localhost:5000'
-            ];
+        function openMainApp() {
+            // Try to open main application
+            const currentOrigin = window.location.origin;
             
-            // Open multiple tabs as backup
-            urls.forEach((url, index) => {
-                setTimeout(() => {
-                    window.open(url, '_blank');
-                }, index * 500);
-            });
+            // Try main domain without organization path
+            const mainUrl = currentOrigin.replace('/fee-system', '');
+            window.open(mainUrl, '_blank');
+            
+            // Show success message
+            alert('Main App उघडण्याचा प्रयत्न केला. नवी tab पहा.');
+        }
+        
+        function showInstructions() {
+            alert(`Fee Management System Access:\n\n1. Terminal उघडा\n2. "python app.py" command run करा\n3. http://localhost:5000 browser मध्ये उघडा\n\nकिंवा:\nMain URL नवी tab मध्ये टाइप करा (बिना /organization)`);
         }
         
         // Also try immediate redirect on page load
