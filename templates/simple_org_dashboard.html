@@ -355,9 +355,10 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         function openFeeSystem() {
-            // Open external fee management system
-            const feeUrl = '{{ external_systems.fee_system_url }}';
-            const feeWindow = window.open(feeUrl, 'FeeManagement', 'width=1200,height=800,scrollbars=yes,resizable=yes');
+            // Open standalone fee management system
+            alert('स्वतंत्र Fee Management System deploy करा:\n\n1. नवीन Replit app बनवा\n2. standalone_fee_app.py upload करा\n3. URL इथे update करा');
+            // Placeholder - replace with actual deployed URL
+            // window.open('https://your-fee-system.replit.dev', 'FeeManagement', 'width=1200,height=800,scrollbars=yes,resizable=yes');esizable=yes');
             
             if (feeWindow) {
                 showNotification('Fee Management System उघडले!', 'success');
@@ -367,15 +368,10 @@
         }
         
         function openReportSystem() {
-            // Open external student report system
-            const reportUrl = '{{ external_systems.school_report_url }}';
-            const reportWindow = window.open(reportUrl, 'StudentReports', 'width=1200,height=800,scrollbars=yes,resizable=yes');
-            
-            if (reportWindow) {
-                showNotification('Student Report System उघडले!', 'success');
-            } else {
-                alert('❌ Report System उघडू शकत नाही!\n\nBrowser मध्ये popup allow करा.\nManual URL: ' + reportUrl);
-            }
+            // Open standalone school report system
+            alert('स्वतंत्र School Report System deploy करा:\n\n1. नवीन Replit app बनवा\n2. standalone_school_report_app.py upload करा\n3. URL इथे update करा');
+            // Placeholder - replace with actual deployed URL
+            // const reportWindow = window.open('https://your-school-reports.replit.dev', 'StudentReports', 'width=1200,height=800,scrollbars=yes,resizable=yes');
         }
         
         function showNotification(message, type) {
