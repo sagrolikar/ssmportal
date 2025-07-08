@@ -812,17 +812,17 @@
         }
         
         function directOpenFeeSystem(path = '') {
-            // Method 1: Try integrated fee routes
-            const feeUrl = window.location.origin + '/fee' + path;
-            window.open(feeUrl, '_blank', 'width=1200,height=800,scrollbars=yes,resizable=yes');
+            // Open fee portal which provides multiple access options
+            const portalUrl = window.location.origin + '/fee-portal';
+            window.open(portalUrl, '_blank', 'width=1000,height=700,scrollbars=yes,resizable=yes');
             
             // Show success message
             const toast = document.createElement('div');
             toast.innerHTML = `
-                <div class="alert alert-success alert-dismissible fade show position-fixed" 
+                <div class="alert alert-info alert-dismissible fade show position-fixed" 
                      style="top: 20px; right: 20px; z-index: 9999; min-width: 300px;">
-                    <i class="fas fa-check-circle"></i> 
-                    <strong>फी सिस्टम उघडले!</strong> नवी tab पहा.
+                    <i class="fas fa-info-circle"></i> 
+                    <strong>फी पोर्टल उघडले!</strong> Access options पहा.
                     <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                 </div>
             `;

@@ -373,61 +373,24 @@ def create_default_data():
     db.session.commit()
     print("Default organization data created successfully!")
 
-# Fee Management Routes Integration - Direct Setup
-try:
-    # Import fee management functions
-    from app import (
-        login as fee_login, logout as fee_logout, index as fee_index,
-        fee_collection, get_students, add_student, collect_fee,
-        view_receipt, get_dashboard_stats, reports, settings
-    )
-    
-    # Add fee management routes directly to organization app
-    @app.route('/fee/')
-    def fee_home():
-        return fee_index()
+# Fee Management Integration - Create Separate Access Portal
+@app.route('/fee-portal')
+def fee_portal():
+    """Dedicated fee management portal"""
+    return render_template('fee_portal.html')
+
+@app.route('/fee-direct')
+def fee_direct():
+    """Direct access to fee management with proper context"""
+    try:
+        # Import and run fee app with context switching
+        import app as fee_app
         
-    @app.route('/fee/login', methods=['GET', 'POST'])  
-    def fee_login_route():
-        return fee_login()
+        # Create a simple redirect page that opens fee management
+        return render_template('fee_direct_access.html')
         
-    @app.route('/fee/logout')
-    def fee_logout_route():
-        return fee_logout()
-        
-    @app.route('/fee/collection')
-    def fee_collection_route():
-        return fee_collection()
-        
-    @app.route('/fee/students')
-    def fee_students_route():
-        try:
-            from app import students
-            return students()
-        except:
-            return get_students()
-        
-    @app.route('/fee/reports')
-    def fee_reports_route():
-        return reports()
-        
-    @app.route('/fee/settings')
-    def fee_settings_route():
-        return settings()
-        
-    print("✅ Fee management routes integrated successfully!")
-    
-except ImportError as e:
-    print(f"❌ Fee management system not available: {e}")
-    
-    # Fallback routes if fee system not available
-    @app.route('/fee/')
-    def fee_home_fallback():
-        return render_template('fee_redirect.html')
-        
-    @app.route('/fee/<path:path>')
-    def fee_fallback(path):
-        return render_template('fee_redirect.html', path=path)
+    except Exception as e:
+        return render_template('fee_redirect.html', error=str(e))
 
 if __name__ == '__main__':
     with app.app_context():

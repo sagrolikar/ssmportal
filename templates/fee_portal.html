@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>फी मॅनेजमेंट पोर्टल - संस्कृती संवर्धन मंडळ</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans Devanagari', sans-serif;
+            background: linear-gradient(135deg, #FF9933 0%, #FFFFFF 50%, #138808 100%);
+            min-height: 100vh;
+        }
+        
+        .portal-container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .portal-card {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .option-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin: 15px 0;
+            border: 2px solid #f8f9fa;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .option-card:hover {
+            border-color: #FF9933;
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(255,153,51,0.2);
+        }
+        
+        .btn-gradient {
+            background: linear-gradient(135deg, #FF9933, #138808);
+            border: none;
+            color: white;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-block;
+            transition: transform 0.3s ease;
+        }
+        
+        .btn-gradient:hover {
+            transform: translateY(-2px);
+            color: white;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+        
+        .method-number {
+            background: linear-gradient(135deg, #FF9933, #138808);
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-right: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="portal-container">
+        <!-- Header -->
+        <div class="portal-card">
+            <i class="fas fa-calculator fa-4x text-primary mb-3"></i>
+            <h1 class="text-primary mb-3">फी मॅनेजमेंट पोर्टल</h1>
+            <p class="text-muted">संस्कृती संवर्धन मंडळ - शुल्क व्यवस्थापन प्रणाली</p>
+        </div>
+        
+        <!-- Access Methods -->
+        <div class="row">
+            <div class="col-md-6">
+                <div class="option-card" onclick="openNewWindow()">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="method-number">1</div>
+                        <h5 class="mb-0"><i class="fas fa-external-link-alt text-success"></i> नवी Window मध्ये उघडा</h5>
+                    </div>
+                    <p class="text-muted">Fee Management System नवी browser window मध्ये उघडा</p>
+                    <button class="btn btn-gradient">
+                        <i class="fas fa-window-restore"></i> नवी Window उघडा
+                    </button>
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <div class="option-card" onclick="openNewTab()">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="method-number">2</div>
+                        <h5 class="mb-0"><i class="fas fa-plus text-primary"></i> नवी Tab मध्ये उघडा</h5>
+                    </div>
+                    <p class="text-muted">Fee Management System नवी browser tab मध्ये उघडा</p>
+                    <button class="btn btn-gradient">
+                        <i class="fas fa-plus-square"></i> नवी Tab उघडा
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row">
+            <div class="col-md-6">
+                <div class="option-card" onclick="showInstructions()">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="method-number">3</div>
+                        <h5 class="mb-0"><i class="fas fa-laptop text-warning"></i> Local Development</h5>
+                    </div>
+                    <p class="text-muted">आपल्या computer वर fee system चालवा</p>
+                    <button class="btn btn-gradient">
+                        <i class="fas fa-code"></i> Instructions पहा
+                    </button>
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <div class="option-card" onclick="downloadOffline()">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="method-number">4</div>
+                        <h5 class="mb-0"><i class="fas fa-download text-info"></i> Offline Download</h5>
+                    </div>
+                    <p class="text-muted">Fee system download करून offline वापरा</p>
+                    <button class="btn btn-gradient">
+                        <i class="fas fa-cloud-download-alt"></i> Download करा
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Back Button -->
+        <div class="text-center mt-4">
+            <a href="/organization" class="btn btn-outline-secondary btn-lg">
+                <i class="fas fa-arrow-left"></i> Organizational Website वर परत जा
+            </a>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function openNewWindow() {
+            // Try to open fee management in new window
+            const newWindow = window.open('', 'FeeManagement', 'width=1200,height=800,scrollbars=yes,resizable=yes,toolbar=yes,menubar=yes');
+            
+            if (newWindow) {
+                newWindow.document.write(`
+                    <html>
+                    <head>
+                        <title>Fee Management System Loading...</title>
+                        <style>
+                            body { font-family: Arial, sans-serif; text-align: center; padding: 50px; }
+                            .loading { color: #FF9933; font-size: 18px; }
+                        </style>
+                    </head>
+                    <body>
+                        <h2>🏢 Fee Management System</h2>
+                        <p class="loading">System चालू करत आहे...</p>
+                        <p>कृपया थोडा वेळ द्या...</p>
+                        <script>
+                            setTimeout(() => {
+                                window.location.href = window.location.origin.replace('/fee-portal', '').replace('/organization', '');
+                            }, 2000);
+                        </script>
+                    </body>
+                    </html>
+                `);
+            } else {
+                alert('Popup blocked! कृपया popup allow करा.');
+            }
+        }
+        
+        function openNewTab() {
+            // Try to open main domain in new tab
+            const baseUrl = window.location.origin.replace('/fee-portal', '').replace('/organization', '');
+            window.open(baseUrl, '_blank');
+        }
+        
+        function showInstructions() {
+            alert(`Local Development Instructions:
+
+1. Terminal/Command Prompt उघडा
+2. Project folder मध्ये जा
+3. "python app.py" command run करा
+4. Browser मध्ये http://localhost:5000 उघडा
+5. Fee Management System accessible होईल
+
+Windows Users:
+- "setup_pc.bat" file double-click करा`);
+        }
+        
+        function downloadOffline() {
+            alert(`Offline Download Options:
+
+1. FeeManagementSystem_Fixed_Standalone.zip
+2. FeeManagementSystem_NoServer.zip
+3. FeeManagementSystem_GoogleDrive_Ready.zip
+
+हे files download करून local computer वर run करा.`);
+        }
+    </script>
+</body>
+</html>
