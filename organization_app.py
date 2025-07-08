@@ -264,6 +264,18 @@ def update_department_info():
         db.session.rollback()
         return jsonify({'success': False, 'message': f'एरर: {str(e)}'})
 
+# Fee Management System Integration Routes
+@app.route('/fee')
+def fee_management_home():
+    """Redirect to main fee management system"""
+    return redirect('/')
+
+@app.route('/fee/<path:path>')
+def fee_management_routes(path):
+    """Handle fee management routes by redirecting to main app"""
+    # For now, redirect to main fee system
+    return redirect(f'/{path}')
+
 def create_default_data():
     """Create default departments and admin user"""
     

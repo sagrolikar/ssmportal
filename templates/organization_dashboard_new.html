@@ -258,26 +258,99 @@
                         </div>
                     </div>
                     
-                    <div class="row">
-                        <div class="col-md-6">
-                            <h5>लेखा कार्ये</h5>
-                            <div class="list-group">
-                                <a href="#" class="list-group-item list-group-item-action">
-                                    <i class="fas fa-plus text-primary"></i> नवीन फी संकलन
-                                </a>
-                                <a href="#" class="list-group-item list-group-item-action">
-                                    <i class="fas fa-eye text-success"></i> दैनिक रिपोर्ट
-                                </a>
-                                <a href="#" class="list-group-item list-group-item-action">
-                                    <i class="fas fa-chart-bar text-info"></i> मासिक रिपोर्ट
-                                </a>
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <div class="alert alert-primary">
+                                <i class="fas fa-external-link-alt"></i> 
+                                <strong>फी मॅनेजमेंट सिस्टम:</strong> 
+                                संपूर्ण फी संकलन व्यवस्थापनासाठी खालील बटणावर क्लिक करा
                             </div>
                         </div>
-                        <div class="col-md-6">
-                            <h5>आर्थिक सारांश</h5>
-                            <div class="alert alert-info">
-                                <i class="fas fa-info-circle"></i> आर्थिक डेटा लोड होत आहे...
+                    </div>
+                    
+                    <div class="row mb-4">
+                        <div class="col-md-4">
+                            <div class="card stats-card">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-external-link-alt fa-3x text-primary mb-3"></i>
+                                    <h5>फी मॅनेजमेंट सिस्टम</h5>
+                                    <p class="text-muted">संपूर्ण फी संकलन व्यवस्थापन</p>
+                                    <button class="btn btn-primary btn-lg" onclick="openFeeManagement()">
+                                        <i class="fas fa-calculator"></i> फी सिस्टम उघडा
+                                    </button>
+                                </div>
                             </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card stats-card">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-users fa-3x text-success mb-3"></i>
+                                    <h5>विद्यार्थी व्यवस्थापन</h5>
+                                    <p class="text-muted">विद्यार्थी नोंदणी व डेटा</p>
+                                    <button class="btn btn-success" onclick="openFeeManagement('/students')">
+                                        <i class="fas fa-user-plus"></i> विद्यार्थी पहा
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card stats-card">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-chart-bar fa-3x text-info mb-3"></i>
+                                    <h5>अहवाल व रिपोर्ट</h5>
+                                    <p class="text-muted">फी संकलन अहवाल</p>
+                                    <button class="btn btn-info" onclick="openFeeManagement('/reports')">
+                                        <i class="fas fa-file-alt"></i> रिपोर्ट पहा
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="card">
+                                <div class="card-header bg-gradient" style="background: linear-gradient(135deg, #FF9933, #138808);">
+                                    <h5 class="text-white mb-0">
+                                        <i class="fas fa-money-bill-wave"></i> 
+                                        फी मॅनेजमेंट सिस्टम - मुख्य वैशिष्ट्ये
+                                    </h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <h6><i class="fas fa-check text-success"></i> मुख्य कार्ये:</h6>
+                                            <ul class="list-unstyled">
+                                                <li><i class="fas fa-rupee-sign text-success"></i> फी संकलन व पावती निर्मिती</li>
+                                                <li><i class="fas fa-users text-primary"></i> विद्यार्थी डेटा व्यवस्थापन</li>
+                                                <li><i class="fas fa-file-excel text-success"></i> Excel अपलोड/डाउनलोड</li>
+                                                <li><i class="fas fa-print text-dark"></i> पावती प्रिंटिंग</li>
+                                                <li><i class="fas fa-sms text-info"></i> SMS नोटिफिकेशन</li>
+                                            </ul>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <h6><i class="fas fa-chart-line text-info"></i> रिपोर्ट्स:</h6>
+                                            <ul class="list-unstyled">
+                                                <li><i class="fas fa-calendar text-warning"></i> दैनिक/मासिक संकलन</li>
+                                                <li><i class="fas fa-layer-group text-primary"></i> वर्गवार अहवाल</li>
+                                                <li><i class="fas fa-tags text-success"></i> फी प्रकार अहवाल</li>
+                                                <li><i class="fas fa-credit-card text-info"></i> ऑनलाइन पेमेंट ट्रॅकिंग</li>
+                                                <li><i class="fas fa-backup text-secondary"></i> डेटा बॅकअप/रिस्टोर</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                    <div class="text-center mt-3">
+                                        <button class="btn btn-lg btn-gradient me-3" onclick="openFeeManagement()" 
+                                                style="background: linear-gradient(135deg, #FF9933, #138808); color: white; border: none;">
+                                            <i class="fas fa-rocket"></i> फी मॅनेजमेंट सिस्टम सुरू करा
+                                        </button>
+                                        <button class="btn btn-lg btn-outline-secondary" onclick="showInstructions()" >
+                                            <i class="fas fa-question-circle"></i> सूचना
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                         </div>
                     </div>
                 </div>
@@ -641,6 +714,75 @@
                 console.error('Error:', error);
                 alert('माहिती अपडेट करताना त्रुटी आली.');
             });
+        }
+        
+        function openFeeManagement(path = '') {
+            // Create modal for instructions
+            const modal = document.createElement('div');
+            modal.innerHTML = `
+                <div class="modal fade" id="feeSystemModal" tabindex="-1">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header bg-primary text-white">
+                                <h5 class="modal-title">
+                                    <i class="fas fa-calculator"></i> फी मॅनेजमेंट सिस्टम
+                                </h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="alert alert-info">
+                                    <i class="fas fa-info-circle"></i>
+                                    <strong>नोट:</strong> फी मॅनेजमेंट सिस्टम वेगळे application आहे
+                                </div>
+                                
+                                <h6><i class="fas fa-laptop"></i> Local Development साठी:</h6>
+                                <ol>
+                                    <li>Terminal उघडा</li>
+                                    <li><code>python app.py</code> command run करा</li>
+                                    <li>Browser मध्ये <code>http://localhost:5000</code> उघडा</li>
+                                </ol>
+                                
+                                <h6><i class="fas fa-cloud"></i> Production Environment साठी:</h6>
+                                <ol>
+                                    <li>Fee Management System ची separate deployment करा</li>
+                                    <li>Main URL वापरा फी सिस्टमसाठी</li>
+                                </ol>
+                                
+                                <div class="alert alert-warning">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                    सध्या organizational website चालू आहे. फी सिस्टमसाठी app.py वापरा.
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">बंद करा</button>
+                                <button type="button" class="btn btn-primary" onclick="tryOpenFeeSystem()">
+                                    <i class="fas fa-external-link-alt"></i> Main App उघडण्याचा प्रयत्न करा
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+            const bootstrapModal = new bootstrap.Modal(document.getElementById('feeSystemModal'));
+            bootstrapModal.show();
+        }
+        
+        function tryOpenFeeSystem() {
+            // Try to open main domain or localhost
+            const urls = [
+                window.location.origin.replace(':5000', ':3000'), // Try different port
+                'http://localhost:5000', // Local development
+                window.location.origin + '/app.py' // Try app.py route
+            ];
+            
+            urls.forEach(url => {
+                window.open(url, '_blank');
+            });
+        }
+        
+        function showInstructions() {
+            openFeeManagement();
         }
     </script>
 </body>
