@@ -226,8 +226,13 @@ def multi_org_dashboard():
     return render_template('multi_org_dashboard.html')
 
 @app.route('/')
-@login_required  
 def index():
+    # Direct redirect to multi-org dashboard 
+    return redirect(url_for('multi_org_dashboard'))
+
+@app.route('/dashboard')
+@login_required  
+def dashboard():
     # Get school information from database or config - load directly from settings
     from config import load_school_settings
     school_settings = load_school_settings()
