@@ -256,10 +256,15 @@ document.addEventListener('DOMContentLoaded', function() {
         localStorage.setItem('selectedDepartmentOrgName', selectedText);
         
         showSelectedOrganization(selectedText);
-        showAlert('संस्था निवड यशस्वी! आता features वापरा.', 'success');
+        showAlert('संस्था निवड यशस्वी! Fee Collection उघडत आहे...', 'success');
         
         // Update navigation links
         updateNavigationLinks(selectedValue);
+        
+        // Auto-open fee collection after 1 second
+        setTimeout(() => {
+            window.open(`/fee-collection?org=${selectedValue}`, '_blank');
+        }, 1000);
     });
     
     // Change organization button
