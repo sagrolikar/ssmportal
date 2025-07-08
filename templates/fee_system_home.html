@@ -90,37 +90,21 @@
             </div>
         </div>
         
-        <!-- Main Modules -->
+        <!-- Access Methods -->
         <div class="row">
-            <div class="col-md-3">
-                <div class="module-card" onclick="window.location.href='/fee/login'">
-                    <i class="fas fa-sign-in-alt module-icon"></i>
-                    <h5>लॉगिन</h5>
-                    <p class="text-muted">System मध्ये लॉगिन करा</p>
+            <div class="col-md-6">
+                <div class="module-card" onclick="openStandaloneFeeSystem()">
+                    <i class="fas fa-external-link-alt module-icon"></i>
+                    <h5>Fee Management System Access</h5>
+                    <p class="text-muted">Complete fee management in separate window</p>
                 </div>
             </div>
             
-            <div class="col-md-3">
-                <div class="module-card" onclick="window.location.href='/fee/collection'">
-                    <i class="fas fa-money-bill-wave module-icon"></i>
-                    <h5>फी कलेक्शन</h5>
-                    <p class="text-muted">विद्यार्थी फी जमा करा</p>
-                </div>
-            </div>
-            
-            <div class="col-md-3">
-                <div class="module-card" onclick="window.location.href='/fee/students'">
-                    <i class="fas fa-users module-icon"></i>
-                    <h5>विद्यार्थी व्यवस्थापन</h5>
-                    <p class="text-muted">विद्यार्थी डेटा संचालन</p>
-                </div>
-            </div>
-            
-            <div class="col-md-3">
-                <div class="module-card" onclick="window.location.href='/fee/reports'">
-                    <i class="fas fa-chart-bar module-icon"></i>
-                    <h5>रिपोर्ट्स</h5>
-                    <p class="text-muted">फी कलेक्शन रिपोर्ट्स</p>
+            <div class="col-md-6">
+                <div class="module-card" onclick="showAccessInstructions()">
+                    <i class="fas fa-info-circle module-icon"></i>
+                    <h5>Access Instructions</h5>
+                    <p class="text-muted">How to use fee management system</p>
                 </div>
             </div>
         </div>
@@ -129,20 +113,17 @@
         <div class="row mt-4">
             <div class="col-md-12 text-center">
                 <div class="fee-header">
-                    <h5 class="mb-3">त्वरित क्रिया</h5>
+                    <h5 class="mb-3">त्वरित ऍक्सेस</h5>
                     <div class="d-flex justify-content-center gap-3 flex-wrap">
-                        <a href="/fee/login" class="btn btn-gradient">
-                            <i class="fas fa-sign-in-alt"></i> लॉगिन करा
-                        </a>
-                        <a href="/fee/collection" class="btn btn-gradient">
-                            <i class="fas fa-plus"></i> नवी फी एंट्री
-                        </a>
-                        <a href="/fee/students" class="btn btn-gradient">
-                            <i class="fas fa-user-plus"></i> नवा विद्यार्थी
-                        </a>
-                        <a href="/fee/reports" class="btn btn-gradient">
-                            <i class="fas fa-download"></i> रिपोर्ट Export
-                        </a>
+                        <button onclick="openStandaloneFeeSystem()" class="btn btn-gradient">
+                            <i class="fas fa-external-link-alt"></i> Fee System उघडा
+                        </button>
+                        <button onclick="showLoginCredentials()" class="btn btn-gradient">
+                            <i class="fas fa-key"></i> Login Details
+                        </button>
+                        <button onclick="showSystemFeatures()" class="btn btn-gradient">
+                            <i class="fas fa-list"></i> System Features
+                        </button>
                         <a href="/organization" class="btn btn-outline-secondary">
                             <i class="fas fa-arrow-left"></i> Organizational Website
                         </a>
@@ -164,5 +145,93 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function openStandaloneFeeSystem() {
+            // Open standalone fee app on port 5001
+            const feeUrl = 'http://localhost:5001';
+            
+            // Start the simple fee app
+            fetch('/start-fee-app', {method: 'POST'})
+                .then(() => {
+                    const newWindow = window.open(feeUrl, '_blank', 'width=1200,height=800');
+                    
+                    if (newWindow) {
+                        setTimeout(() => {
+                            alert('✅ Fee Management System उघडले!\n\nDemo Credentials:\n• admin/admin123 (Full Access)\n• table1/table1 (Counter 1)\n• table2/table2 (Counter 2)\n• table3/table3 (Counter 3)');
+                        }, 1000);
+                    } else {
+                        alert('❌ Popup blocked! Manual access: ' + feeUrl);
+                    }
+                })
+                .catch(() => {
+                    // Fallback - direct open
+                    window.open(feeUrl, '_blank');
+                    alert('Fee app starting... Check ' + feeUrl);
+                });
+        }
+        
+        function showAccessInstructions() {
+            const instructions = `📋 Fee Management System Access:
+
+🌐 Online Access:
+• Replit hosted fee management system
+• PostgreSQL cloud database
+• Multi-user authentication
+• Real-time data sync
+
+🔐 Login Credentials:
+• Admin: admin/admin123 (Full access)
+• Table1: table1/table1 (Counter 1)
+• Table2: table2/table2 (Counter 2)
+• Table3: table3/table3 (Counter 3)
+
+💻 Local Access:
+• Download offline packages
+• Run python app.py
+• SQLite local database`;
+
+            alert(instructions);
+        }
+        
+        function showLoginCredentials() {
+            alert(`🔐 Fee System Login Credentials:
+
+Admin Access:
+• Username: admin
+• Password: admin123
+• Access: Full system control
+
+Counter Access:
+• Username: table1, Password: table1
+• Username: table2, Password: table2  
+• Username: table3, Password: table3
+• Access: Fee collection only`);
+        }
+        
+        function showSystemFeatures() {
+            alert(`🚀 Fee Management Features:
+
+📊 Dashboard:
+• Real-time collection stats
+• Table-wise breakdowns
+• Monthly analytics
+
+👥 Student Management:
+• Excel import/export
+• Student profiles
+• Class/division organization
+
+💰 Fee Collection:
+• Multiple fee types
+• Receipt generation
+• Payment modes (Cash/Online)
+
+📈 Reports:
+• Collection reports
+• Class-wise analysis
+• Excel exports
+• SMS notifications`);
+        }
+    </script>
 </body>
 </html>

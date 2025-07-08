@@ -379,88 +379,37 @@ def fee_portal():
     """Dedicated fee management portal"""
     return render_template('fee_portal.html')
 
-# Direct Fee Management Routes Integration
+# Fee Management - Redirect to Standalone System
 @app.route('/fee')
 @app.route('/fee/')
-def fee_system_home():
-    """Direct access to fee management system"""
+def fee_system_redirect():
+    """Redirect to standalone fee management system"""
+    return render_template('fee_system_home.html')
+
+@app.route('/fee/<path:path>')
+def fee_system_fallback(path):
+    """Fallback for all fee system routes"""
+    return render_template('fee_system_home.html')
+
+@app.route('/start-fee-app', methods=['POST'])
+def start_fee_app():
+    """Start simple fee management app on port 5001"""
     try:
-        # Import fee management functions with proper context
-        from app import index as fee_index, db as fee_db
+        import subprocess
+        import threading
         
-        # Initialize fee database if needed
-        with app.app_context():
-            fee_db.create_all()
-            
-        return fee_index()
-    except Exception as e:
-        print(f"Fee system error: {e}")
-        # Fallback to simple fee system interface
-        return render_template('fee_system_home.html')
-
-@app.route('/fee/login', methods=['GET', 'POST'])
-def fee_system_login():
-    """Fee system login integrated with organizational system"""
-    try:
-        # Import fee system models and login function
-        from app import login as fee_login, db as fee_db
-        from models import User as FeeUser
+        def run_fee_app():
+            subprocess.run([sys.executable, 'simple_fee_app.py'], 
+                         cwd=os.getcwd(), 
+                         capture_output=False)
         
-        # Ensure fee system database and users are properly set up
-        # This will be handled by the main fee app initialization
-        pass
+        # Start fee app in background
+        thread = threading.Thread(target=run_fee_app, daemon=True)
+        thread.start()
         
-        # Now call the original fee login function
-        return fee_login()
-        
+        return {"status": "success", "message": "Fee app starting on port 5001"}
     except Exception as e:
-        print(f"Fee login error: {e}")
-        return redirect(url_for('fee_system_home'))
-
-@app.route('/fee/logout')
-def fee_system_logout():
-    """Fee system logout"""
-    try:
-        from app import logout as fee_logout
-        return fee_logout()
-    except Exception as e:
-        return redirect(url_for('fee_system_home'))
-
-@app.route('/fee/collection')
-def fee_system_collection():
-    """Fee collection interface"""
-    try:
-        from app import fee_collection
-        return fee_collection()
-    except Exception as e:
-        return redirect(url_for('fee_system_home'))
-
-@app.route('/fee/students')
-def fee_system_students():
-    """Student management"""
-    try:
-        from app import get_students
-        return get_students()
-    except Exception as e:
-        return redirect(url_for('fee_system_home'))
-
-@app.route('/fee/reports')
-def fee_system_reports():
-    """Fee reports"""
-    try:
-        from app import reports
-        return reports()
-    except Exception as e:
-        return redirect(url_for('fee_system_home'))
-
-@app.route('/fee/settings')
-def fee_system_settings():
-    """Fee system settings"""
-    try:
-        from app import settings
-        return settings()
-    except Exception as e:
-        return redirect(url_for('fee_system_home'))
+        return {"status": "error", "message": str(e)}
 
 if __name__ == '__main__':
     with app.app_context():
