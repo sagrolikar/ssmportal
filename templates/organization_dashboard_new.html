@@ -463,6 +463,66 @@
                 <div class="content-section">
                     <h4 class="mb-4 text-secondary"><i class="fas fa-cogs"></i> एडमिन पॅनल - {{ department.marathi_name }}</h4>
                     
+                    <!-- Department Information Edit Section -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <div class="card">
+                                <div class="card-header bg-primary text-white">
+                                    <h5 class="mb-0"><i class="fas fa-edit"></i> विभाग माहिती संपादन</h5>
+                                </div>
+                                <div class="card-body">
+                                    <form id="departmentInfoForm">
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label">मराठी नाव</label>
+                                                <input type="text" class="form-control" id="marathiName" value="{{ department.marathi_name }}">
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label">इंग्रजी नाव</label>
+                                                <input type="text" class="form-control" id="englishName" value="{{ department.name }}">
+                                            </div>
+                                        </div>
+                                        <div class="row">
+                                            <div class="col-md-12 mb-3">
+                                                <label class="form-label">विवरण</label>
+                                                <textarea class="form-control" rows="2" id="description">{{ department.description }}</textarea>
+                                            </div>
+                                        </div>
+                                        <div class="row">
+                                            <div class="col-md-4 mb-3">
+                                                <label class="form-label">स्थापना वर्ष</label>
+                                                <input type="number" class="form-control" id="establishedYear" value="{{ department.established_year }}">
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <label class="form-label">संपर्क नंबर</label>
+                                                <input type="text" class="form-control" id="contactNumber" value="{{ department.contact_number or '' }}">
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <label class="form-label">ईमेल</label>
+                                                <input type="email" class="form-control" id="email" value="{{ department.email or '' }}">
+                                            </div>
+                                        </div>
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label">मुख्याधिकारी नाव</label>
+                                                <input type="text" class="form-control" id="headName" value="{{ department.head_name or '' }}">
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label">पत्ता</label>
+                                                <textarea class="form-control" rows="2" id="address">{{ department.address or '' }}</textarea>
+                                            </div>
+                                        </div>
+                                        <div class="text-end">
+                                            <button type="button" class="btn btn-success" onclick="saveDepartmentInfo()">
+                                                <i class="fas fa-save"></i> माहिती जतन करा
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
                     <div class="row mb-4">
                         <div class="col-md-4">
                             <div class="card stats-card">
@@ -547,6 +607,41 @@
             document.querySelector('.sub-tab[data-tab="accounts"]').classList.add('active');
             document.getElementById('accounts').classList.add('active');
         });
+        
+        function saveDepartmentInfo() {
+            const formData = {
+                marathi_name: document.getElementById('marathiName').value,
+                name: document.getElementById('englishName').value,
+                description: document.getElementById('description').value,
+                established_year: document.getElementById('establishedYear').value,
+                contact_number: document.getElementById('contactNumber').value,
+                email: document.getElementById('email').value,
+                head_name: document.getElementById('headName').value,
+                address: document.getElementById('address').value
+            };
+            
+            fetch('/api/update_department_info', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(formData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('विभाग माहिती यशस्वीपणे अपडेट झाली!');
+                    // Update navigation title
+                    location.reload();
+                } else {
+                    alert('एरर: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('माहिती अपडेट करताना त्रुटी आली.');
+            });
+        }
     </script>
 </body>
 </html>

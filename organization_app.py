@@ -233,6 +233,37 @@ def create_event():
     
     return jsonify({'success': True, 'message': 'कार्यक्रम यशस्वीरित्या तयार केला गेला!'})
 
+@app.route('/api/update_department_info', methods=['POST'])
+@login_required
+def update_department_info():
+    """Update department information"""
+    try:
+        data = request.get_json()
+        
+        # Get current user's department
+        department = Department.query.filter_by(code=current_user.department).first()
+        if not department:
+            return jsonify({'success': False, 'message': 'विभाग सापडला नाही'})
+        
+        # Update department information
+        department.marathi_name = data.get('marathi_name', department.marathi_name)
+        department.name = data.get('name', department.name)
+        department.description = data.get('description', department.description)
+        if data.get('established_year'):
+            department.established_year = int(data.get('established_year'))
+        department.contact_number = data.get('contact_number', department.contact_number)
+        department.email = data.get('email', department.email)
+        department.head_name = data.get('head_name', department.head_name)
+        department.address = data.get('address', department.address)
+        
+        db.session.commit()
+        
+        return jsonify({'success': True, 'message': 'विभाग माहिती यशस्वीपणे अपडेट झाली'})
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'message': f'एरर: {str(e)}'})
+
 def create_default_data():
     """Create default departments and admin user"""
     
