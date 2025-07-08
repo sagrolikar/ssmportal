@@ -163,7 +163,7 @@ def dashboard():
         'active_users': OrganizationUser.query.filter_by(department=current_user.department, is_active=True).count()
     }
     
-    return render_template('organization_dashboard.html',
+    return render_template('organization_dashboard_new.html',
                          user=current_user,
                          department=user_department,
                          announcements=announcements,
