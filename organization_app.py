@@ -373,24 +373,78 @@ def create_default_data():
     db.session.commit()
     print("Default organization data created successfully!")
 
-# Fee Management Integration - Create Separate Access Portal
+# Fee Management Integration - Integrated Routes
 @app.route('/fee-portal')
 def fee_portal():
     """Dedicated fee management portal"""
     return render_template('fee_portal.html')
 
-@app.route('/fee-direct')
-def fee_direct():
-    """Direct access to fee management with proper context"""
+# Direct Fee Management Routes Integration
+@app.route('/fee')
+@app.route('/fee/')
+def fee_system_home():
+    """Direct access to fee management system"""
     try:
-        # Import and run fee app with context switching
-        import app as fee_app
-        
-        # Create a simple redirect page that opens fee management
-        return render_template('fee_direct_access.html')
-        
+        # Import fee management functions with proper context
+        from app import index as fee_index
+        return fee_index()
     except Exception as e:
-        return render_template('fee_redirect.html', error=str(e))
+        # Fallback to simple fee system interface
+        return render_template('fee_system_home.html')
+
+@app.route('/fee/login', methods=['GET', 'POST'])
+def fee_system_login():
+    """Fee system login"""
+    try:
+        from app import login as fee_login
+        return fee_login()
+    except Exception as e:
+        return redirect(url_for('fee_system_home'))
+
+@app.route('/fee/logout')
+def fee_system_logout():
+    """Fee system logout"""
+    try:
+        from app import logout as fee_logout
+        return fee_logout()
+    except Exception as e:
+        return redirect(url_for('fee_system_home'))
+
+@app.route('/fee/collection')
+def fee_system_collection():
+    """Fee collection interface"""
+    try:
+        from app import fee_collection
+        return fee_collection()
+    except Exception as e:
+        return redirect(url_for('fee_system_home'))
+
+@app.route('/fee/students')
+def fee_system_students():
+    """Student management"""
+    try:
+        from app import get_students
+        return get_students()
+    except Exception as e:
+        return redirect(url_for('fee_system_home'))
+
+@app.route('/fee/reports')
+def fee_system_reports():
+    """Fee reports"""
+    try:
+        from app import reports
+        return reports()
+    except Exception as e:
+        return redirect(url_for('fee_system_home'))
+
+@app.route('/fee/settings')
+def fee_system_settings():
+    """Fee system settings"""
+    try:
+        from app import settings
+        return settings()
+    except Exception as e:
+        return redirect(url_for('fee_system_home'))
 
 if __name__ == '__main__':
     with app.app_context():

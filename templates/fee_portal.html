@@ -154,31 +154,31 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         function openNewWindow() {
-            // Try to access fee management on port 5001
-            const feeUrl = 'http://localhost:5001';
+            // Access integrated fee management system
+            const feeUrl = window.location.origin + '/fee';
             
             // Try to open fee management in new window
             const newWindow = window.open(feeUrl, 'FeeManagement', 'width=1200,height=800,scrollbars=yes,resizable=yes,toolbar=yes,menubar=yes');
             
             if (newWindow) {
                 // Show success message
-                alert('✅ Fee Management System नवी window मध्ये उघडले! Window check करा.\n\n📍 URL: http://localhost:5001');
+                alert('✅ Fee Management System नवी window मध्ये उघडले! Window check करा.\n\n📍 URL: ' + feeUrl);
             } else {
-                alert('❌ Popup blocked! Browser settings मध्ये popup allow करा.\n\n📋 Manual Steps:\n1. नवी tab उघडा\n2. http://localhost:5001 टाइप करा\n3. Fee Management System access करा');
+                alert('❌ Popup blocked! Browser settings मध्ये popup allow करा.\n\n📋 Manual Steps:\n1. नवी tab उघडा\n2. ' + feeUrl + ' टाइप करा\n3. Fee Management System access करा');
             }
         }
         
         function openNewTab() {
-            // Access fee management on dedicated port 5001
-            const feeUrl = 'http://localhost:5001';
+            // Access integrated fee management system
+            const feeUrl = window.location.origin + '/fee';
             
             // Open in new tab
             const newTab = window.open(feeUrl, '_blank');
             
             if (newTab) {
-                alert('✅ Fee Management System नवी tab मध्ये उघडले! Tab check करा.\n\n📍 URL: http://localhost:5001');
+                alert('✅ Fee Management System नवी tab मध्ये उघडले! Tab check करा.\n\n📍 URL: ' + feeUrl);
             } else {
-                alert('❌ Popup blocked! Browser मध्ये popup allow करा.\n\n📋 Alternative:\n• Ctrl+Click करा button वर\n• Manual: http://localhost:5001 browser मध्ये type करा');
+                alert('❌ Popup blocked! Browser मध्ये popup allow करा.\n\n📋 Alternative:\n• Ctrl+Click करा button वर\n• Manual: ' + feeUrl + ' browser मध्ये type करा');
             }
         }
         
