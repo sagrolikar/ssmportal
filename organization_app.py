@@ -271,17 +271,28 @@ def update_department_info():
         db.session.rollback()
         return jsonify({'success': False, 'message': f'एरर: {str(e)}'})
 
+# Import fee management app functionality
+import sys
+import os
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+
+# Import main fee app
+try:
+    from app import app as fee_app
+    fee_app_available = True
+except ImportError:
+    fee_app_available = False
+
 # Fee Management System Integration Routes
 @app.route('/fee-system')
 def fee_management_home():
-    """Load main fee management app"""
-    # Show a page that redirects to main fee system
-    return render_template('fee_redirect.html')
+    """Redirect to integrated fee system"""
+    return redirect('/fee/')
 
 @app.route('/fee-system/<path:path>')
 def fee_management_routes(path):
-    """Handle fee management routes"""
-    return render_template('fee_redirect.html', path=path)
+    """Redirect fee system routes to integrated routes"""
+    return redirect(f'/fee/{path}')
 
 def create_default_data():
     """Create default departments and admin user"""
@@ -362,9 +373,61 @@ def create_default_data():
     db.session.commit()
     print("Default organization data created successfully!")
 
+# Fee Management Routes Integration
+def setup_fee_routes():
+    """Setup fee management system routes"""
+    try:
+        # Import fee management functions
+        from app import (
+            login as fee_login, logout as fee_logout, index as fee_index,
+            fee_collection, get_students, add_student, collect_fee,
+            view_receipt, get_dashboard_stats, reports, settings
+        )
+        
+        # Add fee management routes to organization app
+        @app.route('/fee/')
+        def fee_home():
+            return fee_index()
+            
+        @app.route('/fee/login', methods=['GET', 'POST'])  
+        def fee_login_route():
+            return fee_login()
+            
+        @app.route('/fee/logout')
+        def fee_logout_route():
+            return fee_logout()
+            
+        @app.route('/fee/collection')
+        def fee_collection_route():
+            return fee_collection()
+            
+        @app.route('/fee/students')
+        def fee_students_route():
+            try:
+                from app import students
+                return students()
+            except:
+                return get_students()
+            
+        @app.route('/fee/reports')
+        def fee_reports_route():
+            return reports()
+            
+        @app.route('/fee/settings')
+        def fee_settings_route():
+            return settings()
+            
+        print("✅ Fee management routes integrated successfully!")
+        return True
+        
+    except ImportError as e:
+        print(f"❌ Fee management system not available: {e}")
+        return False
+
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()
         create_default_data()
+        setup_fee_routes()
     
     app.run(host='0.0.0.0', port=5001, debug=True)

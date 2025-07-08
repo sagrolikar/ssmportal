@@ -812,45 +812,28 @@
         }
         
         function directOpenFeeSystem(path = '') {
-            // Method 1: Try redirect page first
-            const redirectUrl = window.location.origin + '/fee-system' + path;
-            window.open(redirectUrl, '_blank', 'width=1200,height=800,scrollbars=yes,resizable=yes');
+            // Method 1: Try integrated fee routes
+            const feeUrl = window.location.origin + '/fee' + path;
+            window.open(feeUrl, '_blank', 'width=1200,height=800,scrollbars=yes,resizable=yes');
             
-            // Method 2: Also try direct URLs as backup
+            // Show success message
+            const toast = document.createElement('div');
+            toast.innerHTML = `
+                <div class="alert alert-success alert-dismissible fade show position-fixed" 
+                     style="top: 20px; right: 20px; z-index: 9999; min-width: 300px;">
+                    <i class="fas fa-check-circle"></i> 
+                    <strong>फी सिस्टम उघडले!</strong> नवी tab पहा.
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+            document.body.appendChild(toast);
+            
+            // Auto-remove after 3 seconds
             setTimeout(() => {
-                const baseUrl = window.location.origin;
-                
-                // Multiple URL strategies
-                const possibleUrls = [
-                    baseUrl.replace('organization-', '') + path, // Remove org prefix
-                    baseUrl.replace(':5000', ':3000') + path, // Different port
-                    window.location.protocol + '//' + window.location.hostname.replace('organization.', '') + path, // Subdomain
-                    'http://localhost:5000' + path // Local fallback
-                ];
-                
-                // Try opening one more as backup
-                const backupUrl = possibleUrls[0];
-                window.open(backupUrl, '_blank', 'width=1200,height=800,scrollbars=yes,resizable=yes');
-                
-                // Show success message
-                const toast = document.createElement('div');
-                toast.innerHTML = `
-                    <div class="alert alert-info alert-dismissible fade show position-fixed" 
-                         style="top: 20px; right: 20px; z-index: 9999; min-width: 300px;">
-                        <i class="fas fa-external-link-alt"></i> 
-                        <strong>फी सिस्टम उघडत आहे!</strong> नवी tabs पहा.
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                    </div>
-                `;
-                document.body.appendChild(toast);
-                
-                // Auto-remove after 4 seconds
-                setTimeout(() => {
-                    if (toast.parentNode) {
-                        toast.parentNode.removeChild(toast);
-                    }
-                }, 4000);
-            }, 1000);
+                if (toast.parentNode) {
+                    toast.parentNode.removeChild(toast);
+                }
+            }, 3000);
         }
     </script>
 </body>
