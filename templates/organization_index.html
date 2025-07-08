@@ -96,6 +96,110 @@
             transform: translateY(-2px);
             box-shadow: 0 8px 20px rgba(230, 138, 0, 0.4);
         }
+        
+        /* 3D Department Tabs Styles */
+        .department-tabs-container {
+            perspective: 1000px;
+            padding: 20px 0;
+        }
+        
+        .department-tab-3d {
+            background: linear-gradient(145deg, #ffffff, #f0f0f0);
+            border-radius: 15px;
+            box-shadow: 
+                inset 5px 5px 10px #d9d9d9,
+                inset -5px -5px 10px #ffffff,
+                8px 8px 20px rgba(0, 0, 0, 0.15);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            transform-style: preserve-3d;
+            height: 120px;
+            margin: 10px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .department-tab-3d:hover {
+            transform: translateY(-8px) rotateX(10deg) rotateY(5deg);
+            box-shadow: 
+                inset 3px 3px 8px #d0d0d0,
+                inset -3px -3px 8px #ffffff,
+                15px 15px 30px rgba(0, 0, 0, 0.25);
+        }
+        
+        .department-tab-3d:active {
+            transform: translateY(-2px) rotateX(5deg);
+            box-shadow: 
+                inset 8px 8px 15px #c8c8c8,
+                inset -8px -8px 15px #ffffff,
+                5px 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .tab-content {
+            padding: 15px;
+            text-align: center;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            position: relative;
+            z-index: 2;
+        }
+        
+        .tab-icon {
+            font-size: 2rem;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, #FF9933, #138808);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.3));
+        }
+        
+        .tab-title {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #000080;
+            line-height: 1.2;
+            margin-bottom: 3px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+        
+        .tab-subtitle {
+            font-size: 0.6rem;
+            color: #666;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+        }
+        
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .department-tab-3d {
+                height: 100px;
+            }
+            
+            .tab-icon {
+                font-size: 1.5rem;
+            }
+            
+            .tab-title {
+                font-size: 0.7rem;
+            }
+            
+            .tab-subtitle {
+                font-size: 0.55rem;
+            }
+        }
+        
+        /* Modal Enhancements */
+        .modal-content {
+            border-radius: 20px;
+            overflow: hidden;
+        }
+        
+        .modal-header {
+            border-radius: 20px 20px 0 0;
+        }
     </style>
 </head>
 <body>
@@ -119,42 +223,85 @@
         </div>
     </div>
 
-    <!-- Departments Section -->
+    <!-- Departments 3D Tabs Section -->
     <div class="container my-5">
         <h2 class="text-center mb-5" style="color: #000080; font-weight: 700;">आमचे विभाग</h2>
         
-        <div class="row g-4">
-            {% for department in departments %}
-            <div class="col-lg-4 col-md-6">
-                <a href="{{ url_for('department_detail', department_code=department.code) }}" class="text-decoration-none">
-                    <div class="department-card p-4 text-center">
-                        <div class="department-icon {{ department.code.lower() }}-icon">
-                            {% if department.code == 'SCSHS' %}
-                                <i class="fas fa-graduation-cap"></i>
-                            {% elif department.code == 'SCSSV' %}
-                                <i class="fas fa-shield-alt"></i>
-                            {% elif department.code == 'JBS' %}
-                                <i class="fas fa-child"></i>
-                            {% elif department.code == 'SANTHA' %}
-                                <i class="fas fa-users"></i>
-                            {% elif department.code == 'ADMIN' %}
-                                <i class="fas fa-cogs"></i>
-                            {% endif %}
+        <!-- 3D Department Tabs -->
+        <div class="department-tabs-container mb-5">
+            <div class="row justify-content-center g-3">
+                {% for department in departments %}
+                <div class="col-lg-2 col-md-3 col-sm-4 col-6">
+                    <div class="department-tab-3d" data-department="{{ department.code }}" onclick="showLoginModal('{{ department.code }}', '{{ department.marathi_name }}')">
+                        <div class="tab-content">
+                            <div class="tab-icon">
+                                {% if department.code == 'SCSHS' %}
+                                    <i class="fas fa-graduation-cap"></i>
+                                {% elif department.code == 'SCSSV' %}
+                                    <i class="fas fa-shield-alt"></i>
+                                {% elif department.code == 'JBS' %}
+                                    <i class="fas fa-child"></i>
+                                {% elif department.code == 'SANTHA' %}
+                                    <i class="fas fa-users"></i>
+                                {% elif department.code == 'ADMIN' %}
+                                    <i class="fas fa-cogs"></i>
+                                {% endif %}
+                            </div>
+                            <div class="tab-title">{{ department.marathi_name }}</div>
+                            <div class="tab-subtitle">{{ department.code }}</div>
                         </div>
-                        
-                        <h4 class="mb-3" style="color: #000080;">{{ department.marathi_name }}</h4>
-                        <h6 class="text-muted mb-3">{{ department.name }}</h6>
-                        <p class="text-secondary small">{{ department.description }}</p>
-                        
-                        {% if department.established_year %}
-                        <div class="mt-3">
-                            <span class="badge bg-success">स्थापना: {{ department.established_year }}</span>
-                        </div>
-                        {% endif %}
                     </div>
-                </a>
+                </div>
+                {% endfor %}
             </div>
-            {% endfor %}
+        </div>
+
+        <!-- Login Modal -->
+        <div class="modal fade" id="loginModal" tabindex="-1" aria-labelledby="loginModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border-0 shadow">
+                    <div class="modal-header text-white border-0" style="background: linear-gradient(135deg, #FF9933, #138808);">
+                        <h5 class="modal-title" id="loginModalLabel">
+                            <i class="fas fa-sign-in-alt me-2"></i>
+                            <span id="modalDepartmentName">विभाग</span> - लॉगिन
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <form id="loginForm" method="POST" action="{{ url_for('login') }}">
+                            <input type="hidden" id="loginDepartment" name="department" value="">
+                            
+                            <div class="mb-3">
+                                <label for="username" class="form-label">
+                                    <i class="fas fa-user me-2 text-primary"></i>युजरनेम
+                                </label>
+                                <input type="text" class="form-control form-control-lg" id="username" name="username" required>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label for="password" class="form-label">
+                                    <i class="fas fa-lock me-2 text-primary"></i>पासवर्ड
+                                </label>
+                                <input type="password" class="form-control form-control-lg" id="password" name="password" required>
+                            </div>
+                            
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-lg" style="background: linear-gradient(135deg, #FF9933, #138808); color: white; border: none;">
+                                    <i class="fas fa-sign-in-alt me-2"></i>लॉगिन करा
+                                </button>
+                            </div>
+                        </form>
+                        
+                        <div class="mt-4 text-center">
+                            <small class="text-muted">
+                                <strong>Demo Login:</strong><br>
+                                admin / admin123 (प्रशासन)<br>
+                                scshs_admin / password123 (हायस्कूल)
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -249,5 +396,42 @@
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        function showLoginModal(departmentCode, departmentName) {
+            // Set department name in modal title
+            document.getElementById('modalDepartmentName').textContent = departmentName;
+            
+            // Set department code in hidden input
+            document.getElementById('loginDepartment').value = departmentCode;
+            
+            // Clear form fields
+            document.getElementById('username').value = '';
+            document.getElementById('password').value = '';
+            
+            // Show the modal
+            const loginModal = new bootstrap.Modal(document.getElementById('loginModal'));
+            loginModal.show();
+            
+            // Focus on username field after modal is shown
+            document.getElementById('loginModal').addEventListener('shown.bs.modal', function() {
+                document.getElementById('username').focus();
+            });
+        }
+        
+        // Add some visual feedback when tabs are clicked
+        document.addEventListener('DOMContentLoaded', function() {
+            const tabs = document.querySelectorAll('.department-tab-3d');
+            tabs.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    // Add click animation
+                    this.style.transform = 'translateY(-2px) rotateX(5deg)';
+                    setTimeout(() => {
+                        this.style.transform = '';
+                    }, 200);
+                });
+            });
+        });
+    </script>
 </body>
 </html>
