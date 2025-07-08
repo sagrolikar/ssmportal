@@ -396,7 +396,7 @@
                                     <i class="fas fa-list text-success"></i> विद्यार्थी यादी
                                 </a>
                                 <a href="#" class="list-group-item list-group-item-action" onclick="openSchoolReportSystem()">
-                                    <i class="fas fa-chart-line text-warning"></i> School Report System
+                                    <i class="fas fa-chart-line text-warning"></i> Student Report Management System
                                 </a>
                                 <a href="#" class="list-group-item list-group-item-action">
                                     <i class="fas fa-chart-pie text-info"></i> वर्गवार अहवाल
@@ -408,11 +408,11 @@
                             <div class="card mb-3">
                                 <div class="card-body text-center">
                                     <i class="fas fa-chart-line fa-3x text-primary mb-3"></i>
-                                    <h5>School Report System</h5>
-                                    <p class="text-muted">Complete school analytics and performance reports</p>
+                                    <h5>Student Report Management System</h5>
+                                    <p class="text-muted">Complete student analytics, performance reports & academic management</p>
                                     <button class="btn btn-gradient" onclick="openSchoolReportSystem()" 
                                             style="background: linear-gradient(135deg, #FF9933, #138808); color: white; border: none;">
-                                        <i class="fas fa-external-link-alt"></i> Report System उघडा
+                                        <i class="fas fa-external-link-alt"></i> Student Report System उघडा
                                     </button>
                                 </div>
                             </div>
@@ -848,8 +848,8 @@
         }
         
         function openSchoolReportSystem() {
-            // Open school report system through fee portal
-            const reportUrl = window.location.origin + '/fee-portal';
+            // Open existing Student Report Management System
+            const reportUrl = 'https://24373a95-35a7-4535-a203-88f9d2edbfee-00-39u168otf44yc.pike.replit.dev/';
             const reportWindow = window.open(reportUrl, 'SchoolReports', 'width=1200,height=800,scrollbars=yes,resizable=yes');
             
             if (reportWindow) {
@@ -860,7 +860,7 @@
                          style="top: 20px; right: 20px; z-index: 9999; min-width: 350px;">
                         <i class="fas fa-chart-line"></i> 
                         <strong>School Report System उघडले!</strong><br>
-                        📊 Reports section मध्ये जा - Class analysis, Fee collection reports उपलब्ध
+                        📊 Student Report Management System - Complete educational analytics dashboard
                         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                     </div>
                 `;

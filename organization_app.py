@@ -411,9 +411,33 @@ def start_fee_app():
     except Exception as e:
         return {"status": "error", "message": str(e)}
 
+# School Report System Routes
+@app.route('/school-reports')
+@login_required
+def school_reports_dashboard():
+    """School Report System Dashboard"""
+    school_data = {
+        'total_students': 125,
+        'total_classes': 8,
+        'avg_performance': 78.5,
+        'attendance_percentage': 92.3
+    }
+    return render_template('school_report_dashboard.html', **school_data)
+
+@app.route('/school-reports/students')
+@login_required  
+def school_students():
+    """Student Performance Report"""
+    students = [
+        {'id': 1, 'name': 'राहुल शर्मा', 'class': '10', 'division': 'अ', 'roll_no': '001', 'marks': {'मराठी': 85, 'गणित': 92, 'विज्ञान': 88, 'इंग्रजी': 76}},
+        {'id': 2, 'name': 'प्रिया पाटील', 'class': '10', 'division': 'अ', 'roll_no': '002', 'marks': {'मराठी': 90, 'गणित': 85, 'विज्ञान': 93, 'इंग्रजी': 89}},
+        {'id': 3, 'name': 'अमित देसाई', 'class': '9', 'division': 'ब', 'roll_no': '003', 'marks': {'मराठी': 78, 'गणित': 82, 'विज्ञान': 76, 'इंग्रजी': 84}},
+    ]
+    return render_template('school_students_report.html', students=students)
+
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()
         create_default_data()
     
-    app.run(host='0.0.0.0', port=5001, debug=True)
+    app.run(host='0.0.0.0', port=5000, debug=True)
