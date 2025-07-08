@@ -1,0 +1,212 @@
+#!/usr/bin/env python3
+"""
+School Report System - Dedicated Educational Analytics
+Integrated with organizational website for शिक्षण विभाग
+"""
+
+import os
+import sys
+from flask import Flask, render_template, request, redirect, url_for, flash, session, jsonify
+from werkzeug.security import generate_password_hash, check_password_hash
+from datetime import datetime, date
+import json
+import pandas as pd
+
+# School Report App
+school_app = Flask(__name__)
+school_app.secret_key = os.environ.get("SESSION_SECRET", "school_report_secret_key")
+
+# Sample school data
+SCHOOL_DATA = {
+    'students': [
+        {'id': 1, 'name': 'राहुल शर्मा', 'class': '10', 'division': 'अ', 'roll_no': '001', 'marks': {'मराठी': 85, 'गणित': 92, 'विज्ञान': 88, 'इंग्रजी': 76}},
+        {'id': 2, 'name': 'प्रिया पाटील', 'class': '10', 'division': 'अ', 'roll_no': '002', 'marks': {'मराठी': 90, 'गणित': 85, 'विज्ञान': 93, 'इंग्रजी': 89}},
+        {'id': 3, 'name': 'अमित देसाई', 'class': '9', 'division': 'ब', 'roll_no': '003', 'marks': {'मराठी': 78, 'गणित': 82, 'विज्ञान': 76, 'इंग्रजी': 84}},
+        {'id': 4, 'name': 'सुनीता कुमार', 'class': '11', 'division': 'अ', 'roll_no': '004', 'marks': {'मराठी': 95, 'गणित': 88, 'विज्ञान': 91, 'इंग्रजी': 87}},
+        {'id': 5, 'name': 'विकास जोशी', 'class': '8', 'division': 'ब', 'roll_no': '005', 'marks': {'मराठी': 72, 'गणित': 75, 'विज्ञान': 79, 'इंग्रजी': 73}},
+    ],
+    'classes': ['8', '9', '10', '11', '12'],
+    'divisions': ['अ', 'ब', 'क'],
+    'subjects': ['मराठी', 'गणित', 'विज्ञान', 'इंग्रजी', 'समाजशास्त्र', 'इतिहास']
+}
+
+ATTENDANCE_DATA = [
+    {'student_id': 1, 'date': '2025-01-01', 'status': 'Present', 'class': '10'},
+    {'student_id': 2, 'date': '2025-01-01', 'status': 'Present', 'class': '10'},
+    {'student_id': 3, 'date': '2025-01-01', 'status': 'Absent', 'class': '9'},
+    {'student_id': 4, 'date': '2025-01-01', 'status': 'Present', 'class': '11'},
+    {'student_id': 5, 'date': '2025-01-01', 'status': 'Present', 'class': '8'},
+]
+
+@school_app.route('/')
+def index():
+    """School Report Dashboard"""
+    # Calculate statistics
+    total_students = len(SCHOOL_DATA['students'])
+    total_classes = len(SCHOOL_DATA['classes'])
+    
+    # Calculate average marks
+    all_marks = []
+    for student in SCHOOL_DATA['students']:
+        marks = list(student['marks'].values())
+        all_marks.extend(marks)
+    
+    avg_performance = sum(all_marks) / len(all_marks) if all_marks else 0
+    
+    # Attendance percentage
+    present_count = sum(1 for record in ATTENDANCE_DATA if record['status'] == 'Present')
+    attendance_percentage = (present_count / len(ATTENDANCE_DATA)) * 100 if ATTENDANCE_DATA else 0
+    
+    return render_template('school_report_dashboard.html',
+                         total_students=total_students,
+                         total_classes=total_classes,
+                         avg_performance=round(avg_performance, 2),
+                         attendance_percentage=round(attendance_percentage, 2))
+
+@school_app.route('/students')
+def students():
+    """Student Performance Report"""
+    return render_template('school_students_report.html', 
+                         students=SCHOOL_DATA['students'],
+                         classes=SCHOOL_DATA['classes'])
+
+@school_app.route('/class-analysis')
+def class_analysis():
+    """Class-wise Performance Analysis"""
+    # Group students by class
+    class_data = {}
+    for student in SCHOOL_DATA['students']:
+        class_name = student['class']
+        if class_name not in class_data:
+            class_data[class_name] = {'students': [], 'avg_marks': 0}
+        
+        # Calculate student average
+        marks = list(student['marks'].values())
+        student_avg = sum(marks) / len(marks) if marks else 0
+        student['average'] = round(student_avg, 2)
+        class_data[class_name]['students'].append(student)
+    
+    # Calculate class averages
+    for class_name, data in class_data.items():
+        if data['students']:
+            class_avg = sum(s['average'] for s in data['students']) / len(data['students'])
+            data['avg_marks'] = round(class_avg, 2)
+            data['student_count'] = len(data['students'])
+    
+    return render_template('school_class_analysis.html', class_data=class_data)
+
+@school_app.route('/subject-wise')
+def subject_wise():
+    """Subject-wise Performance Report"""
+    subject_analysis = {}
+    
+    # Calculate subject-wise averages
+    for subject in SCHOOL_DATA['subjects']:
+        marks = []
+        for student in SCHOOL_DATA['students']:
+            if subject in student['marks']:
+                marks.append(student['marks'][subject])
+        
+        if marks:
+            subject_analysis[subject] = {
+                'average': round(sum(marks) / len(marks), 2),
+                'highest': max(marks),
+                'lowest': min(marks),
+                'total_students': len(marks)
+            }
+    
+    return render_template('school_subject_analysis.html', 
+                         subject_analysis=subject_analysis)
+
+@school_app.route('/attendance')
+def attendance():
+    """Attendance Analysis"""
+    # Group attendance by class
+    attendance_by_class = {}
+    for record in ATTENDANCE_DATA:
+        class_name = record['class']
+        if class_name not in attendance_by_class:
+            attendance_by_class[class_name] = {'present': 0, 'absent': 0, 'total': 0}
+        
+        attendance_by_class[class_name]['total'] += 1
+        if record['status'] == 'Present':
+            attendance_by_class[class_name]['present'] += 1
+        else:
+            attendance_by_class[class_name]['absent'] += 1
+    
+    # Calculate percentages
+    for class_name, data in attendance_by_class.items():
+        if data['total'] > 0:
+            data['percentage'] = round((data['present'] / data['total']) * 100, 2)
+    
+    return render_template('school_attendance_report.html', 
+                         attendance_data=attendance_by_class)
+
+@school_app.route('/export/<report_type>')
+def export_report(report_type):
+    """Export reports to Excel"""
+    try:
+        if report_type == 'students':
+            # Create student performance Excel
+            data = []
+            for student in SCHOOL_DATA['students']:
+                row = {
+                    'नाव': student['name'],
+                    'वर्ग': student['class'],
+                    'विभाग': student['division'],
+                    'अनुक्रमांक': student['roll_no']
+                }
+                row.update(student['marks'])
+                # Calculate average
+                marks = list(student['marks'].values())
+                row['सरासरी'] = round(sum(marks) / len(marks), 2) if marks else 0
+                data.append(row)
+            
+            df = pd.DataFrame(data)
+            
+        elif report_type == 'class':
+            # Create class-wise analysis Excel
+            data = []
+            class_data = {}
+            for student in SCHOOL_DATA['students']:
+                class_name = student['class']
+                if class_name not in class_data:
+                    class_data[class_name] = []
+                marks = list(student['marks'].values())
+                avg = sum(marks) / len(marks) if marks else 0
+                class_data[class_name].append(avg)
+            
+            for class_name, averages in class_data.items():
+                data.append({
+                    'वर्ग': class_name,
+                    'एकूण विद्यार्थी': len(averages),
+                    'वर्गाची सरासरी': round(sum(averages) / len(averages), 2) if averages else 0
+                })
+            
+            df = pd.DataFrame(data)
+        
+        else:
+            flash('Invalid report type', 'error')
+            return redirect(url_for('index'))
+        
+        # Create Excel file in memory
+        output = io.BytesIO()
+        with pd.ExcelWriter(output, engine='openpyxl') as writer:
+            df.to_excel(writer, sheet_name='Report', index=False)
+        
+        output.seek(0)
+        
+        # Return file for download
+        return send_file(
+            output,
+            as_attachment=True,
+            download_name=f'school_report_{report_type}_{datetime.now().strftime("%Y%m%d")}.xlsx',
+            mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        )
+        
+    except Exception as e:
+        flash(f'Export error: {str(e)}', 'error')
+        return redirect(url_for('index'))
+
+if __name__ == '__main__':
+    school_app.run(host='0.0.0.0', port=5002, debug=True)
