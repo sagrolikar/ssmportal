@@ -368,10 +368,74 @@
         }
         
         function openReportSystem() {
-            // Open standalone school report system
-            alert('स्वतंत्र School Report System deploy करा:\n\n1. नवीन Replit app बनवा\n2. standalone_school_report_app.py upload करा\n3. URL इथे update करा');
-            // Placeholder - replace with actual deployed URL
-            // const reportWindow = window.open('https://your-school-reports.replit.dev', 'StudentReports', 'width=1200,height=800,scrollbars=yes,resizable=yes');
+            // Show options for accessing report system
+            const modal = document.createElement('div');
+            modal.innerHTML = `
+                <div class="modal fade" id="reportSystemModal" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header bg-info text-white">
+                                <h5 class="modal-title">
+                                    <i class="fas fa-chart-line"></i> School Report System
+                                </h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="alert alert-info">
+                                    <i class="fas fa-info-circle"></i>
+                                    <strong>School Report Management System उपलब्ध आहे!</strong>
+                                </div>
+                                
+                                <div class="d-grid gap-2">
+                                    <button class="btn btn-primary" onclick="openLocalReportSystem()">
+                                        <i class="fas fa-desktop"></i> Local Report System उघडा
+                                    </button>
+                                    <button class="btn btn-success" onclick="downloadReportSystem()">
+                                        <i class="fas fa-download"></i> Standalone App Download करा
+                                    </button>
+                                    <button class="btn btn-outline-secondary" onclick="showReportInstructions()">
+                                        <i class="fas fa-book"></i> Setup Instructions
+                                    </button>
+                                </div>
+                                
+                                <div class="mt-3">
+                                    <h6>Default Login Credentials:</h6>
+                                    <ul class="list-unstyled small">
+                                        <li><strong>Admin:</strong> admin / admin123</li>
+                                        <li><strong>Principal:</strong> principal / principal123</li>
+                                        <li><strong>Teacher1:</strong> teacher1 / teacher123</li>
+                                        <li><strong>Teacher2:</strong> teacher2 / teacher123</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+            
+            const reportModal = new bootstrap.Modal(document.getElementById('reportSystemModal'));
+            reportModal.show();
+            
+            // Remove modal after closing
+            document.getElementById('reportSystemModal').addEventListener('hidden.bs.modal', function() {
+                document.body.removeChild(modal);
+            });
+        }
+        
+        function openLocalReportSystem() {
+            // Try to open local report system
+            const localUrl = window.location.origin + ':5003';
+            window.open(localUrl, 'LocalReports', 'width=1200,height=800,scrollbars=yes,resizable=yes');
+            showNotification('Local Report System उघडण्याचा प्रयत्न केला!', 'info');
+        }
+        
+        function downloadReportSystem() {
+            alert('स्वतंत्र School Report System:\n\n📁 Files तयार आहेत:\n- standalone_school_report_app.py\n- templates/report_*.html\n- STANDALONE_SCHOOL_REPORT_README.md\n\nया files copy करून नवीन folder मध्ये setup करा!');
+        }
+        
+        function showReportInstructions() {
+            alert('Setup Instructions:\n\n1. standalone_school_report_app.py file copy करा\n2. templates folder तयार करा\n3. सगळे report_*.html files copy करा\n4. python standalone_school_report_app.py run करा\n5. http://localhost:5003 वर access करा\n\nComplete instructions STANDALONE_SCHOOL_REPORT_README.md मध्ये आहेत!');
         }
         
         function showNotification(message, type) {
