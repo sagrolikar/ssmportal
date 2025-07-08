@@ -275,7 +275,7 @@
                                     <i class="fas fa-external-link-alt fa-3x text-primary mb-3"></i>
                                     <h5>फी मॅनेजमेंट सिस्टम</h5>
                                     <p class="text-muted">संपूर्ण फी संकलन व्यवस्थापन</p>
-                                    <button class="btn btn-primary btn-lg" onclick="openFeeManagement()">
+                                    <button class="btn btn-primary btn-lg" onclick="directOpenFeeSystem()">
                                         <i class="fas fa-calculator"></i> फी सिस्टम उघडा
                                     </button>
                                 </div>
@@ -287,7 +287,7 @@
                                     <i class="fas fa-users fa-3x text-success mb-3"></i>
                                     <h5>विद्यार्थी व्यवस्थापन</h5>
                                     <p class="text-muted">विद्यार्थी नोंदणी व डेटा</p>
-                                    <button class="btn btn-success" onclick="openFeeManagement('/students')">
+                                    <button class="btn btn-success" onclick="directOpenFeeSystem('/students')">
                                         <i class="fas fa-user-plus"></i> विद्यार्थी पहा
                                     </button>
                                 </div>
@@ -299,7 +299,7 @@
                                     <i class="fas fa-chart-bar fa-3x text-info mb-3"></i>
                                     <h5>अहवाल व रिपोर्ट</h5>
                                     <p class="text-muted">फी संकलन अहवाल</p>
-                                    <button class="btn btn-info" onclick="openFeeManagement('/reports')">
+                                    <button class="btn btn-info" onclick="directOpenFeeSystem('/reports')">
                                         <i class="fas fa-file-alt"></i> रिपोर्ट पहा
                                     </button>
                                 </div>
@@ -340,7 +340,7 @@
                                         </div>
                                     </div>
                                     <div class="text-center mt-3">
-                                        <button class="btn btn-lg btn-gradient me-3" onclick="openFeeManagement()" 
+                                        <button class="btn btn-lg btn-gradient me-3" onclick="directOpenFeeSystem()" 
                                                 style="background: linear-gradient(135deg, #FF9933, #138808); color: white; border: none;">
                                             <i class="fas fa-rocket"></i> फी मॅनेजमेंट सिस्टम सुरू करा
                                         </button>
@@ -750,7 +750,12 @@
                                 
                                 <div class="alert alert-warning">
                                     <i class="fas fa-exclamation-triangle"></i>
-                                    सध्या organizational website चालू आहे. फी सिस्टमसाठी app.py वापरा.
+                                    सध्या organizational website चालू आहे. "Main App उघडण्याचा प्रयत्न करा" बटण दाबा.
+                                </div>
+                                
+                                <div class="alert alert-success">
+                                    <i class="fas fa-lightbulb"></i>
+                                    <strong>Quick Solution:</strong> नवी tab उघडा आणि main URL टाइप करा (बिना /organization)
                                 </div>
                             </div>
                             <div class="modal-footer">
@@ -769,20 +774,83 @@
         }
         
         function tryOpenFeeSystem() {
-            // Try to open main domain or localhost
+            // Close the modal first
+            const modal = bootstrap.Modal.getInstance(document.getElementById('feeSystemModal'));
+            if (modal) modal.hide();
+            
+            // Try to open the main fee management system
+            // Use the same domain but try to access fee management
+            const currentUrl = window.location.origin;
+            
+            // Try multiple strategies
             const urls = [
-                window.location.origin.replace(':5000', ':3000'), // Try different port
-                'http://localhost:5000', // Local development
-                window.location.origin + '/app.py' // Try app.py route
+                currentUrl + '/', // Main homepage (fee system should be default)
+                'https://' + window.location.hostname, // Direct domain
+                currentUrl.replace('organization', 'fee'), // If subdomain exists
+                'http://localhost:5000' // Local fallback
             ];
             
-            urls.forEach(url => {
-                window.open(url, '_blank');
-            });
+            // Open each URL in new tab
+            setTimeout(() => {
+                urls.forEach((url, index) => {
+                    setTimeout(() => {
+                        try {
+                            const newWindow = window.open(url, '_blank', 'width=1200,height=800,scrollbars=yes,resizable=yes');
+                            if (!newWindow) {
+                                alert('Popup blocked. कृपया popup allow करा.');
+                            }
+                        } catch (e) {
+                            console.log('Failed to open:', url);
+                        }
+                    }, index * 500); // Stagger the opens
+                });
+            }, 300);
         }
         
         function showInstructions() {
             openFeeManagement();
+        }
+        
+        function directOpenFeeSystem(path = '') {
+            // Direct approach - try to open fee management system
+            const baseUrl = window.location.origin;
+            
+            // Remove any organization-specific path and go to root
+            let feeUrl = baseUrl.replace('/organization', '') + path;
+            
+            // If we're on a subdomain, try the main domain
+            if (window.location.hostname.includes('organization')) {
+                feeUrl = window.location.protocol + '//' + 
+                         window.location.hostname.replace('organization.', '') + 
+                         (window.location.port ? ':' + window.location.port : '') + path;
+            }
+            
+            // Open in new tab
+            const newTab = window.open(feeUrl, '_blank', 'width=1200,height=800,scrollbars=yes,resizable=yes');
+            
+            if (!newTab) {
+                // Fallback to instructions modal if popup blocked
+                openFeeManagement(path);
+            } else {
+                // Show brief success message
+                const toast = document.createElement('div');
+                toast.innerHTML = `
+                    <div class="alert alert-success alert-dismissible fade show position-fixed" 
+                         style="top: 20px; right: 20px; z-index: 9999; min-width: 300px;">
+                        <i class="fas fa-check-circle"></i> 
+                        <strong>फी सिस्टम उघडले!</strong> नवी tab पहा.
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                `;
+                document.body.appendChild(toast);
+                
+                // Auto-remove after 3 seconds
+                setTimeout(() => {
+                    if (toast.parentNode) {
+                        toast.parentNode.removeChild(toast);
+                    }
+                }, 3000);
+            }
         }
     </script>
 </body>
