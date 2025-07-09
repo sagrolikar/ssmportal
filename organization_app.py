@@ -652,8 +652,20 @@ def get_students():
     division = request.args.get('division')
     
     # Check if we have uploaded students data
-    if 'all_uploaded_students' in session:
-        uploaded_students = session['all_uploaded_students']
+    uploaded_students = []
+    if session.get('has_uploaded_data'):
+        # Load from temp file
+        import json
+        import os
+        temp_file = os.path.join('temp_uploads', 'latest_upload.json')
+        if os.path.exists(temp_file):
+            try:
+                with open(temp_file, 'r', encoding='utf-8') as f:
+                    uploaded_students = json.load(f)
+            except Exception as e:
+                print(f"Error loading uploaded data: {e}")
+    
+    if uploaded_students:
         
         # Filter uploaded students by class and division
         filtered_students = []
@@ -870,19 +882,26 @@ def upload_students():
                 # Process the Excel data according to your format
                 processed_students = process_student_excel_data(df)
                 
-                # Store in session for preview and full data for later use
+                # Store in session for preview 
                 session['uploaded_students'] = processed_students[:10]  # Preview first 10
-                # Store only essential data to avoid cookie size limit
-                essential_students = []
-                for student in processed_students:
-                    essential_students.append({
-                        'standard': student.get('standard', ''),
-                        'marathi_name': student.get('marathi_name', ''),
-                        'english_name': student.get('english_name', ''),
-                        'roll_no': student.get('roll_no', '')
-                    })
-                session['all_uploaded_students'] = essential_students
                 session['total_students'] = len(processed_students)
+                
+                # Write full data to temp file instead of session to avoid cookie size limit
+                import json
+                import tempfile
+                import os
+                
+                # Create temp directory if it doesn't exist
+                temp_dir = 'temp_uploads'
+                if not os.path.exists(temp_dir):
+                    os.makedirs(temp_dir)
+                
+                # Save full student data to file
+                temp_file = os.path.join(temp_dir, 'latest_upload.json')
+                with open(temp_file, 'w', encoding='utf-8') as f:
+                    json.dump(processed_students, f, ensure_ascii=False, indent=2)
+                
+                session['has_uploaded_data'] = True
                 
                 flash(f'✓ Excel फाइल यशस्वीरित्या वाचली! {len(processed_students)} विद्यार्थी आढळले.', 'success')
                 return render_template('student_upload_preview.html', 
@@ -982,10 +1001,10 @@ def process_student_excel_data(df):
     return students
 
 @app.route('/school-reports/confirm-upload', methods=['POST'])
-@login_required
+@login_required  
 def confirm_student_upload():
     """Confirm and save uploaded student data"""
-    if 'uploaded_students' not in session:
+    if 'uploaded_students' not in session and not session.get('has_uploaded_data'):
         flash('अपलोड केलेला डेटा आढळला नाही!', 'danger')
         return redirect(url_for('upload_students'))
     
@@ -994,10 +1013,7 @@ def confirm_student_upload():
         uploaded_students = session.get('uploaded_students', [])
         total_students = session.get('total_students', 0)
         
-        # Keep uploaded students in session for Result Entry
-        uploaded_students = session.get('uploaded_students', [])
-        if 'all_uploaded_students' not in session:
-            session['all_uploaded_students'] = uploaded_students
+        # Data is already saved to temp file during upload
         
         # Clear upload session data but keep uploaded students
         session.pop('uploaded_students', None)

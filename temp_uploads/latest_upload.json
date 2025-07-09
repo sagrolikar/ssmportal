@@ -1,0 +1,356 @@
+[
+  {
+    "roll_no": "1",
+    "standard": "8 वा अ",
+    "marathi_name": "आंबे सत्यभामा नागनाथ ",
+    "english_name": "Ambe Satyabhama Nagnath"
+  },
+  {
+    "roll_no": "2",
+    "standard": "8 वा अ",
+    "marathi_name": "आतनुरे श्रावणी राजकुमार ",
+    "english_name": "Atanure Shravani Rajkumar"
+  },
+  {
+    "roll_no": "3",
+    "standard": "8 वा अ",
+    "marathi_name": "आवरुल श्वेता लखमाजी",
+    "english_name": "Avrul Shweta Lakhmaji"
+  },
+  {
+    "roll_no": "4",
+    "standard": "8 वा अ",
+    "marathi_name": "आवरुल गौरव लखमाजी ",
+    "english_name": "Avrul Gaurav Lakhmaji"
+  },
+  {
+    "roll_no": "5",
+    "standard": "8 वा अ",
+    "marathi_name": "बामणे मनश्री सुरेश ",
+    "english_name": "Bamane Manshree Suresh"
+  },
+  {
+    "roll_no": "6",
+    "standard": "8 वा अ",
+    "marathi_name": "भोसले अनिकेत बालाजी ",
+    "english_name": "Bhosle Aniket Balaji"
+  },
+  {
+    "roll_no": "7",
+    "standard": "8 वा अ",
+    "marathi_name": "भोसले आशिष मारोती ",
+    "english_name": "Bhosle Ashish Maroti"
+  },
+  {
+    "roll_no": "8",
+    "standard": "8 वा अ",
+    "marathi_name": "भुरे शालिनी शिवाजी ",
+    "english_name": "Bhure Shalini Shivaji"
+  },
+  {
+    "roll_no": "9",
+    "standard": "",
+    "marathi_name": "बुट्टणवाड सुहास प्रभाकर ",
+    "english_name": "Buttanwad Suhas Prabhakar"
+  },
+  {
+    "roll_no": "10",
+    "standard": "8 वा अ",
+    "marathi_name": "चटलोड महेश अशोक ",
+    "english_name": "Chatload Mahesh Ashok"
+  },
+  {
+    "roll_no": "11",
+    "standard": "",
+    "marathi_name": "चौधरी निमशा मस्तान साब ",
+    "english_name": "Chaudhary Nimsha Mastan Saab"
+  },
+  {
+    "roll_no": "12",
+    "standard": "8 वा अ",
+    "marathi_name": "चेविती अवंतिका शेखर ",
+    "english_name": "Cheviti Avantika Shekhar"
+  },
+  {
+    "roll_no": "13",
+    "standard": "8 वा अ",
+    "marathi_name": "चिंतले दुर्गा अशोक ",
+    "english_name": "Chintale Durga Ashok"
+  },
+  {
+    "roll_no": "14",
+    "standard": "8 वा अ",
+    "marathi_name": "देठवे गोविंदराज विलास ",
+    "english_name": "Dethve Govindraj Vilas"
+  },
+  {
+    "roll_no": "15",
+    "standard": "8 वा अ",
+    "marathi_name": "धडे श्रीजा हनुमंत ",
+    "english_name": "Dhade Srija Hanumant"
+  },
+  {
+    "roll_no": "16",
+    "standard": "8 वा अ",
+    "marathi_name": "दोसलवार इरवंत सतीश ",
+    "english_name": "Dosalwar Irwant Satish"
+  },
+  {
+    "roll_no": "17",
+    "standard": "8 वा अ",
+    "marathi_name": "दुबकलोड श्रावणी लक्ष्मण ",
+    "english_name": "Dubaklod Shravani Laxman"
+  },
+  {
+    "roll_no": "18",
+    "standard": "8 वा अ",
+    "marathi_name": "एडकेवार श्रीकृष्ण गंगाधर ",
+    "english_name": "Edkewar Shrikrishna Gangadhar"
+  },
+  {
+    "roll_no": "19",
+    "standard": "8 वा अ",
+    "marathi_name": "गायकवाड अनिरुद्ध चंद्रकांत ",
+    "english_name": "Gaikwad Anirudh Chandrakant"
+  },
+  {
+    "roll_no": "20",
+    "standard": "8 वा अ",
+    "marathi_name": "गायकवाड जान्हवी किरण ",
+    "english_name": "Gaikwad Janhvi Kiran"
+  },
+  {
+    "roll_no": "21",
+    "standard": "8 वा अ",
+    "marathi_name": "गिरगावकर संदेश माधव",
+    "english_name": "Girgaonkar Sandesh Madhav"
+  },
+  {
+    "roll_no": "22",
+    "standard": "8 वा अ",
+    "marathi_name": "गिरगावकर वरद भगवान ",
+    "english_name": "Girgaonkar Varad Bhagwan"
+  },
+  {
+    "roll_no": "23",
+    "standard": "8 वा अ",
+    "marathi_name": "गुणेवार प्राजक्ता हनुमान ",
+    "english_name": "Gunevar Prajakta Hanuman"
+  },
+  {
+    "roll_no": "24",
+    "standard": "8 वा अ",
+    "marathi_name": "गुबगे तनुजा मारुती ",
+    "english_name": "Gubge Tanuja Maruti"
+  },
+  {
+    "roll_no": "25",
+    "standard": "8 वा अ",
+    "marathi_name": "इबितवार सानिका प्रकाश ",
+    "english_name": "Ibitwar Sanika Prakash"
+  },
+  {
+    "roll_no": "26",
+    "standard": "8 वा अ",
+    "marathi_name": "इंगळे दुर्गा हुलाची ",
+    "english_name": "Ingle Durga Hulachi"
+  },
+  {
+    "roll_no": "27",
+    "standard": "8 वा अ",
+    "marathi_name": "जाधव महेश दिलीप ",
+    "english_name": "Jadhav Mahesh Dilip"
+  },
+  {
+    "roll_no": "28",
+    "standard": "8 वा अ",
+    "marathi_name": "झुंजारे प्रतीक्षा विनोद",
+    "english_name": "Junjare Pratiksha Vinod"
+  },
+  {
+    "roll_no": "29",
+    "standard": "8 वा अ",
+    "marathi_name": "जोशी रेणुका सचिन ",
+    "english_name": "Joshi Renuka Sachin"
+  },
+  {
+    "roll_no": "30",
+    "standard": "8 वा अ",
+    "marathi_name": "जोशी स्फूर्ती शंकर ",
+    "english_name": "Joshi Spurthi Shankar"
+  },
+  {
+    "roll_no": "31",
+    "standard": "8 वा अ",
+    "marathi_name": "कदम अष्टविनायक रवींद्र ",
+    "english_name": "Kadam Ashtavinayak Rabindra"
+  },
+  {
+    "roll_no": "32",
+    "standard": "8 वा अ",
+    "marathi_name": "कदम प्रणिल पांडुरंग ",
+    "english_name": "Kadam Pranil Pandurang"
+  },
+  {
+    "roll_no": "33",
+    "standard": "8 वा अ",
+    "marathi_name": "कस्तुरे गौरव शिवकुमार ",
+    "english_name": "Kasture Gaurav Shivkumar"
+  },
+  {
+    "roll_no": "34",
+    "standard": "8 वा अ",
+    "marathi_name": "कवडे श्रद्धा राजेश्वर ",
+    "english_name": "Kavade Shraddha Rajeshwar"
+  },
+  {
+    "roll_no": "35",
+    "standard": "8 वा अ",
+    "marathi_name": "खंडागळे शांभवी रमेश ",
+    "english_name": "Khandagale Shambavi Ramesh"
+  },
+  {
+    "roll_no": "36",
+    "standard": "8 वा अ",
+    "marathi_name": "खासभागे स्वराली कैलास ",
+    "english_name": "Khasbhage Swarali Kailas"
+  },
+  {
+    "roll_no": "37",
+    "standard": "8 वा अ",
+    "marathi_name": "लगडे संस्कार उद्धव ",
+    "english_name": "Lagade Sanskar Udhav"
+  },
+  {
+    "roll_no": "38",
+    "standard": "8 वा अ",
+    "marathi_name": "लागेलवार प्रियंका दत्ता ",
+    "english_name": "Lagelwar Priyanka Dutta"
+  },
+  {
+    "roll_no": "39",
+    "standard": "8 वा अ",
+    "marathi_name": "मादाळे शिवम शंकर ",
+    "english_name": "Madale Shivam Shankar"
+  },
+  {
+    "roll_no": "40",
+    "standard": "8 वा अ",
+    "marathi_name": "महाजन वैभवी बालाजी ",
+    "english_name": "Mahajan Vaibhavi Balaji"
+  },
+  {
+    "roll_no": "41",
+    "standard": "8 वा अ",
+    "marathi_name": "महाजन वेदिका विश्वनाथ ",
+    "english_name": "Mahajan Vedika Vishwanath"
+  },
+  {
+    "roll_no": "42",
+    "standard": "8 वा अ",
+    "marathi_name": "माळगे ममता सुरेश",
+    "english_name": "Malge Mamta Suresh"
+  },
+  {
+    "roll_no": "43",
+    "standard": "8 वा अ",
+    "marathi_name": "मरखले मनीषा नागनाथ ",
+    "english_name": "Markhale Manisha Nagnath"
+  },
+  {
+    "roll_no": "44",
+    "standard": "8 वा अ",
+    "marathi_name": "मठपती रितिका महादेव आप्पा ",
+    "english_name": "Mathapati Ritika Mahadev Appa"
+  },
+  {
+    "roll_no": "45",
+    "standard": "8 वा अ",
+    "marathi_name": "मुंगडे कीर्ती बसवंत ",
+    "english_name": "Mungde Kirti Baswant"
+  },
+  {
+    "roll_no": "46",
+    "standard": "8 वा अ",
+    "marathi_name": "पाडमुख शाश्वत रितेश ",
+    "english_name": "Padmukh Shasht Ritesh"
+  },
+  {
+    "roll_no": "47",
+    "standard": "8 वा अ",
+    "marathi_name": "पाटील मनमत शंकर",
+    "english_name": "Patil Manmat Shankar"
+  },
+  {
+    "roll_no": "48",
+    "standard": "8 वा अ",
+    "marathi_name": "पाटील श्रावणी बळवंत",
+    "english_name": "Patil Shravani Balwant"
+  },
+  {
+    "roll_no": "49",
+    "standard": "8 वा अ",
+    "marathi_name": "सातेलीवार राम तुळशीराम ",
+    "english_name": "Sateliwar Ram Tulshiram"
+  },
+  {
+    "roll_no": "50",
+    "standard": "8 वा अ",
+    "marathi_name": "सिद्धापुरे वैष्णवी वेंकट ",
+    "english_name": "Siddhapure Vaishnavi Venkat"
+  },
+  {
+    "roll_no": "51",
+    "standard": "8 वा अ",
+    "marathi_name": "सोनकांबळे रोहित शेषराव",
+    "english_name": "Sonkamble Rohit Sesha Rao"
+  },
+  {
+    "roll_no": "52",
+    "standard": "8 वा अ",
+    "marathi_name": "स्वामी कपिल शिवदर्शन ",
+    "english_name": "Swami Kapil Shivdarshan"
+  },
+  {
+    "roll_no": "53",
+    "standard": "8 वा अ",
+    "marathi_name": "तमशेट्टे ऐश्वर्या शामसुंदर ",
+    "english_name": "Tamashette Aishwarya Shamsundar"
+  },
+  {
+    "roll_no": "54",
+    "standard": "8 वा अ",
+    "marathi_name": "तीडोळे अक्षरा अरुण",
+    "english_name": "Tidole Akshara Arun"
+  },
+  {
+    "roll_no": "55",
+    "standard": "8 वा अ",
+    "marathi_name": "वडजे अविष्कार श्रीकांत ",
+    "english_name": "Vadje Avishkar Srikanth"
+  },
+  {
+    "roll_no": "56",
+    "standard": "8 वा अ",
+    "marathi_name": "वडेटलू दुर्गेश्वरी बाबुराव ",
+    "english_name": "Vadetlu Durgeshwari Baburao"
+  },
+  {
+    "roll_no": "57",
+    "standard": "8 वा अ",
+    "marathi_name": "वाघमारे आरती संदीप",
+    "english_name": "Waghmare Aarti Sandeep"
+  },
+  {
+    "roll_no": "58",
+    "standard": "8 वा अ",
+    "marathi_name": "वानोळे पवन रामेश्वर",
+    "english_name": "Vanole Pawan Rameshwar"
+  },
+  {
+    "roll_no": "59",
+    "standard": "8 वा अ",
+    "marathi_name": "यदलोड श्रेया लक्ष्मण ",
+    "english_name": "Yadlod Shreya Laxman"
+  }
+]
