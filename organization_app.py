@@ -581,10 +581,14 @@ def school_report_exams():
     from datetime import datetime, date
     
     exams = [
-        {'id': 1, 'name': 'प्रथम सत्र परीक्षा', 'exam_date': date(2024, 9, 15), 'standard': '10th', 'status': 'पूर्ण', 'subject_name': 'मराठी', 'start_time': '10:00', 'max_marks': 100},
-        {'id': 2, 'name': 'द्वितीय सत्र परीक्षा', 'exam_date': date(2024, 12, 10), 'standard': '10th', 'status': 'नियोजित', 'subject_name': 'गणित', 'start_time': '10:00', 'max_marks': 100},
-        {'id': 3, 'name': 'प्रथम सत्र परीक्षा', 'exam_date': date(2024, 9, 12), 'standard': '9th', 'status': 'पूर्ण', 'subject_name': 'विज्ञान', 'start_time': '10:00', 'max_marks': 100},
-        {'id': 4, 'name': 'द्वितीय सत्र परीक्षा', 'exam_date': date(2024, 12, 8), 'standard': '9th', 'status': 'नियोजित', 'subject_name': 'इंग्रजी', 'start_time': '10:00', 'max_marks': 100}
+        {'id': 1, 'name': 'प्रथम सत्र परीक्षा', 'exam_date': date(2024, 9, 15), 'standard': '10th', 'status': 'पूर्ण', 'subject_name': 'मराठी', 'start_time': '10:00', 'max_marks': 100, 'exam_type': 'प्रथम सत्र'},
+        {'id': 2, 'name': 'द्वितीय सत्र परीक्षा', 'exam_date': date(2024, 12, 10), 'standard': '10th', 'status': 'नियोजित', 'subject_name': 'गणित', 'start_time': '10:00', 'max_marks': 100, 'exam_type': 'द्वितीय सत्र'},
+        {'id': 3, 'name': 'घटक चाचणी', 'exam_date': date(2024, 8, 20), 'standard': '10th', 'status': 'पूर्ण', 'subject_name': 'विज्ञान', 'start_time': '11:00', 'max_marks': 50, 'exam_type': 'घटक चाचणी'},
+        {'id': 4, 'name': 'प्रथम सत्र परीक्षा', 'exam_date': date(2024, 9, 12), 'standard': '9th', 'status': 'पूर्ण', 'subject_name': 'इंग्रजी', 'start_time': '10:00', 'max_marks': 100, 'exam_type': 'प्रथम सत्र'},
+        {'id': 5, 'name': 'घटक चाचणी', 'exam_date': date(2024, 8, 18), 'standard': '9th', 'status': 'पूर्ण', 'subject_name': 'गणित', 'start_time': '11:00', 'max_marks': 50, 'exam_type': 'घटक चाचणी'},
+        {'id': 6, 'name': 'द्वितीय सत्र परीक्षा', 'exam_date': date(2024, 12, 8), 'standard': '9th', 'status': 'नियोजित', 'subject_name': 'मराठी', 'start_time': '10:00', 'max_marks': 100, 'exam_type': 'द्वितीय सत्र'},
+        {'id': 7, 'name': 'घटक चाचणी', 'exam_date': date(2024, 11, 5), 'standard': '8th', 'status': 'नियोजित', 'subject_name': 'इतिहास', 'start_time': '11:00', 'max_marks': 50, 'exam_type': 'घटक चाचणी'},
+        {'id': 8, 'name': 'प्रथम सत्र परीक्षा', 'exam_date': date(2024, 9, 10), 'standard': '8th', 'status': 'पूर्ण', 'subject_name': 'भूगोल', 'start_time': '10:00', 'max_marks': 100, 'exam_type': 'प्रथम सत्र'}
     ]
     
     # Convert dictionaries to objects with attributes
@@ -601,10 +605,13 @@ def exam_schedule():
     """Exam Schedule Management"""
     from datetime import date
     schedule = [
-        {'date': date(2024, 11, 15), 'time': '10:00 AM', 'standard': '10th', 'subject': 'मराठी', 'duration': '3 तास', 'room': 'Room-A', 'supervisor': 'श्रीमती वर्मा'},
-        {'date': date(2024, 11, 16), 'time': '10:00 AM', 'standard': '10th', 'subject': 'गणित', 'duration': '3 तास', 'room': 'Room-B', 'supervisor': 'श्री पांडे'},
-        {'date': date(2024, 11, 17), 'time': '10:00 AM', 'standard': '9th', 'subject': 'विज्ञान', 'duration': '2.5 तास', 'room': 'Room-A', 'supervisor': 'श्रीमती शर्मा'},
-        {'date': date(2024, 11, 18), 'time': '10:00 AM', 'standard': '8th', 'subject': 'इंग्रजी', 'duration': '2 तास', 'room': 'Room-C', 'supervisor': 'श्री जॉन्सन'}
+        {'date': date(2024, 11, 15), 'time': '10:00 AM', 'standard': '10th', 'subject': 'मराठी', 'duration': '3 तास', 'room': 'Room-A', 'supervisor': 'श्रीमती वर्मा', 'exam_type': 'द्वितीय सत्र परीक्षा', 'max_marks': 100},
+        {'date': date(2024, 11, 16), 'time': '10:00 AM', 'standard': '10th', 'subject': 'गणित', 'duration': '3 तास', 'room': 'Room-B', 'supervisor': 'श्री पांडे', 'exam_type': 'द्वितीय सत्र परीक्षा', 'max_marks': 100},
+        {'date': date(2024, 11, 10), 'time': '11:00 AM', 'standard': '10th', 'subject': 'विज्ञान', 'duration': '1.5 तास', 'room': 'Room-C', 'supervisor': 'श्रीमती शर्मा', 'exam_type': 'घटक चाचणी', 'max_marks': 50},
+        {'date': date(2024, 11, 17), 'time': '10:00 AM', 'standard': '9th', 'subject': 'इंग्रजी', 'duration': '3 तास', 'room': 'Room-A', 'supervisor': 'श्री जॉन्सन', 'exam_type': 'द्वितीय सत्र परीक्षा', 'max_marks': 100},
+        {'date': date(2024, 11, 12), 'time': '11:00 AM', 'standard': '9th', 'subject': 'गणित', 'duration': '1.5 तास', 'room': 'Room-B', 'supervisor': 'श्री पांडे', 'exam_type': 'घटक चाचणी', 'max_marks': 50},
+        {'date': date(2024, 11, 18), 'time': '10:00 AM', 'standard': '8th', 'subject': 'भूगोल', 'duration': '2.5 तास', 'room': 'Room-C', 'supervisor': 'श्री देशपांडे', 'exam_type': 'प्रथम सत्र परीक्षा', 'max_marks': 100},
+        {'date': date(2024, 11, 14), 'time': '11:00 AM', 'standard': '8th', 'subject': 'इतिहास', 'duration': '1.5 तास', 'room': 'Room-A', 'supervisor': 'श्रीमती देशमुख', 'exam_type': 'घटक चाचणी', 'max_marks': 50}
     ]
     return render_template('exam_schedule.html', schedule=schedule)
 
