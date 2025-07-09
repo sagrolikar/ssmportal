@@ -704,14 +704,53 @@ def download_students_excel():
                 uploaded_students = json.load(f)
             
             for i, student in enumerate(uploaded_students, 1):
-                students_data.append({
-                    'Roll No': str(student.get('roll_no', '')),
-                    'Marathi Name': str(student.get('marathi_name', '')),
-                    'English Name': str(student.get('english_name', '')),
-                    'Class': str(student.get('standard', '')),
-                    'Division': 'A',
-                    'Admission No': f"ADM{str(student.get('roll_no', ''))}"
-                })
+                # Include ALL original columns from uploaded Excel with proper Marathi headers
+                student_row = {
+                    'रोल नंबर': str(student.get('roll_no', '')),
+                    'वर्ग': str(student.get('standard', '')),
+                    'जी.आर. नंबर': str(student.get('gr_no', '')),
+                    'विद्यार्थी आयडी': str(student.get('student_id', '')),
+                    'मराठी नाव': str(student.get('marathi_name', '')),
+                    'इंग्रजी नाव': str(student.get('english_name', '')),
+                    'वडील नाव (मराठी)': str(student.get('father_name_marathi', '')),
+                    'वडील नाव (इंग्रजी)': str(student.get('father_name_english', '')),
+                    'आई नाव (मराठी)': str(student.get('mother_name_marathi', '')),
+                    'आई नाव (इंग्रजी)': str(student.get('mother_name_english', '')),
+                    'जन्मतारीख': str(student.get('date_of_birth', '')),
+                    'लिंग': str(student.get('gender', '')),
+                    'पत्ता': str(student.get('address', '')),
+                    'गाव': str(student.get('village', '')),
+                    'तालुका': str(student.get('taluka', '')),
+                    'जिल्हा': str(student.get('district', '')),
+                    'पिन कोड': str(student.get('pin_code', '')),
+                    'मोबाइल नंबर': str(student.get('mobile', '')),
+                    'ईमेल आयडी': str(student.get('email_id', '')),
+                    'जात': str(student.get('caste', '')),
+                    'उपजात': str(student.get('sub_caste', '')),
+                    'धर्म': str(student.get('religion', '')),
+                    'श्रेणी': str(student.get('category', '')),
+                    'आधार नंबर': str(student.get('aadhar', '')),
+                    'बँक नाव': str(student.get('bank_name', '')),
+                    'खाते नंबर': str(student.get('account_no', '')),
+                    'आयएफएससी कोड': str(student.get('ifsc', '')),
+                    'प्रवेश दिनांक': str(student.get('admission_date', '')),
+                    'जमा फी': str(student.get('deposit_fee', '')),
+                    'बाकी फी': str(student.get('balance_fee', '')),
+                    'पूर्व शाळा': str(student.get('previous_school', '')),
+                    'टिप्पणी': str(student.get('remarks', ''))
+                }
+                
+                # Add any additional fields that might be present in original data
+                for key, value in student.items():
+                    if key not in ['roll_no', 'standard', 'gr_no', 'student_id', 'marathi_name', 'english_name', 
+                                   'father_name_marathi', 'father_name_english', 'mother_name_marathi', 'mother_name_english',
+                                   'date_of_birth', 'gender', 'address', 'village', 'taluka', 'district', 'pin_code',
+                                   'mobile', 'email_id', 'caste', 'sub_caste', 'religion', 'category', 'aadhar',
+                                   'bank_name', 'account_no', 'ifsc', 'admission_date', 'deposit_fee', 'balance_fee',
+                                   'previous_school', 'remarks']:
+                        student_row[key] = str(value)
+                
+                students_data.append(student_row)
         else:
             # Demo data if no uploaded data
             students_data = [
