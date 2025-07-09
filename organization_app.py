@@ -685,15 +685,16 @@ def get_all_students_api():
     ]
     return jsonify(demo_students)
 
-@app.route('/school-reports/download-students')
+@app.route('/school-reports/download-excel')
 @login_required
 def download_students_excel():
-    """Download all students data as Excel"""
+    """Download all students data as Excel - Fixed Version"""
     try:
         import pandas as pd
         import json
         import os
-        from io import BytesIO
+        import tempfile
+        from datetime import datetime
         
         # Load students from temp file
         temp_file = os.path.join('temp_uploads', 'latest_upload.json')
@@ -703,7 +704,7 @@ def download_students_excel():
             with open(temp_file, 'r', encoding='utf-8') as f:
                 uploaded_students = json.load(f)
             
-            for i, student in enumerate(uploaded_students, 1):
+            for student in uploaded_students:
                 # Include ALL original columns with both English and Marathi headers
                 student_row = {
                     'Roll No / रोल नंबर': str(student.get('roll_no', '')),
@@ -761,12 +762,51 @@ def download_students_excel():
             flash('डाउनलोड करण्यासाठी विद्यार्थी डेटा उपलब्ध नाही!', 'warning')
             return redirect(url_for('school_report_students'))
         
-        # Create DataFrame
+        # Create DataFrame  
         df = pd.DataFrame(students_data)
         
-        # Create temporary file for Excel generation
-        import tempfile
-        import os
+        # Create temporary Excel file
+        temp_fd, temp_path = tempfile.mkstemp(suffix='.xlsx')
+        
+        try:
+            # Simple Excel creation without complex formatting
+            with pd.ExcelWriter(temp_path, engine='openpyxl') as writer:
+                df.to_excel(writer, sheet_name='Students_Data', index=False, startrow=3)
+                
+                workbook = writer.book
+                worksheet = writer.sheets['Students_Data']
+                
+                # Add simple headers
+                worksheet['A1'] = 'संस्कृती संवर्धन मंडळ - Student Database'
+                worksheet['A2'] = f'Class: 8वा अ | Total Students: {len(students_data)} | Date: {datetime.now().strftime("%d/%m/%Y")}'
+                
+                # Basic formatting
+                from openpyxl.styles import Font
+                worksheet['A1'].font = Font(size=14, bold=True)
+                worksheet['A2'].font = Font(size=12, bold=True)
+            
+            # Generate filename
+            current_date = datetime.now().strftime('%Y%m%d_%H%M%S')
+            filename = f'Students_Data_{current_date}.xlsx'
+            
+            # Send file
+            return send_file(
+                temp_path,
+                as_attachment=True,
+                download_name=filename,
+                mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            )
+            
+        finally:
+            try:
+                os.close(temp_fd)
+                os.unlink(temp_path)
+            except:
+                pass
+        
+    except Exception as e:
+        flash(f'Excel download error: {str(e)}', 'danger')
+        return redirect(url_for('school_report_students'))
         
         # Create temporary Excel file
         temp_fd, temp_path = tempfile.mkstemp(suffix='.xlsx')
@@ -870,7 +910,7 @@ def download_students_excel():
                 worksheet.page_setup.fitToWidth = 1
                 worksheet.page_setup.fitToHeight = 0
                 
-                    # Set margins
+                # Set margins
                 worksheet.page_margins.left = 0.5
                 worksheet.page_margins.right = 0.5
                 worksheet.page_margins.top = 0.75
