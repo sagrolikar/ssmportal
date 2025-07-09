@@ -203,11 +203,20 @@ def logout():
 @login_required
 def dashboard():
     """User dashboard based on department"""
-    # Create simple department object
+    # Create proper department object with correct names
+    department_names = {
+        'SCSHS': {'name': 'Sanskruti Cultural Social High School', 'marathi_name': 'संस्कृती कल्चरल सोशल हायस्कूल'},
+        'SCSSV': {'name': 'Sanskruti Cultural Sainik Vidyalaya', 'marathi_name': 'संस्कृती कल्चरल सैनिक विद्यालय'},
+        'JBS': {'name': 'Junior Basic School', 'marathi_name': 'ज्युनियर बेसिक स्कूल'},
+        'SANTHA': {'name': 'Santha Cultural Department', 'marathi_name': 'सांता सांस्कृतिक विभाग'},
+        'ADMIN': {'name': 'Administration Department', 'marathi_name': 'प्रशासन विभाग'}
+    }
+    
+    dept_info = department_names.get(current_user.department, {'name': current_user.department, 'marathi_name': current_user.department})
     user_department = {
         'code': current_user.department,
-        'name': f'{current_user.department} विभाग',
-        'marathi_name': f'{current_user.department} विभाग'
+        'name': dept_info['name'],
+        'marathi_name': dept_info['marathi_name']
     }
     
     # Sample data to avoid database SSL issues
@@ -437,17 +446,53 @@ def fee_portal():
     """Dedicated fee management portal"""
     return render_template('fee_portal.html')
 
-# Fee Management - Redirect to Standalone System
+# Fee Management - Fully Integrated System
 @app.route('/fee')
 @app.route('/fee/')
-def fee_system_redirect():
-    """Redirect to standalone fee management system"""
-    return render_template('fee_system_home.html')
+@login_required  
+def fee_system_home():
+    """Fee Management System Home - Fully Integrated"""
+    # Check if user has permission for fee management
+    if current_user.department not in ['ADMIN', 'SCSHS', 'SCSSV', 'JBS']:
+        flash('फी मॅनेजमेंट सिस्टम फक्त लेखा विभागासाठी उपलब्ध आहे!', 'warning')
+        return redirect(url_for('dashboard'))
+    
+    # Render fee management homepage
+    return render_template('fee_management_integrated.html', user=current_user)
 
-@app.route('/fee/<path:path>')
-def fee_system_fallback(path):
-    """Fallback for all fee system routes"""
-    return render_template('fee_system_home.html')
+@app.route('/fee/login', methods=['GET', 'POST'])
+def fee_login():
+    """Fee Management Login - Simple Demo"""
+    if request.method == 'POST':
+        username = request.form.get('username') 
+        password = request.form.get('password')
+        
+        # Simple fee system login
+        fee_users = {
+            'admin': 'admin123',
+            'table1': 'table123', 
+            'table2': 'table123',
+            'table3': 'table123'
+        }
+        
+        if username in fee_users and fee_users[username] == password:
+            flash(f'फी सिस्टममध्ये स्वागत आहे, {username}!', 'success')
+            return redirect('/fee/dashboard')
+        else:
+            flash('चुकीची login details!', 'danger')
+    
+    return render_template('fee_login_integrated.html')
+
+@app.route('/fee/dashboard')
+def fee_dashboard():
+    """Fee Management Dashboard"""
+    stats = {
+        'total_students': 245,
+        'total_collected': 125000,
+        'today_collection': 5600,
+        'pending_students': 45
+    }
+    return render_template('fee_dashboard_integrated.html', stats=stats)
 
 @app.route('/start-fee-app', methods=['POST'])
 def start_fee_app():

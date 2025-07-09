@@ -88,6 +88,13 @@
     </style>
 </head>
 <body>
+    <script>
+        function quickLogin(username, password) {
+            document.getElementById('username').value = username;
+            document.getElementById('password').value = password;
+            document.querySelector('form').submit();
+        }
+    </script>
     <!-- Back to Home Button -->
     <a href="{{ url_for('index') }}" class="back-home btn btn-outline-light">
         <i class="fas fa-arrow-left"></i> मुख्यपृष्ठावर परत जा
@@ -139,15 +146,47 @@
                             </button>
                         </form>
                         
-                        <!-- Department Information -->
+                        <!-- Quick Login Options -->
                         <div class="department-info">
+                            <h6 class="mb-3" style="color: #138808;">
+                                <i class="fas fa-rocket"></i> द्रुत प्रवेश
+                            </h6>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <button type="button" class="btn btn-outline-primary btn-sm w-100" onclick="quickLogin('admin', 'admin123')">
+                                        <i class="fas fa-cogs"></i> Admin
+                                    </button>
+                                </div>
+                                <div class="col-6">
+                                    <button type="button" class="btn btn-outline-success btn-sm w-100" onclick="quickLogin('scshs', 'scshs123')">
+                                        <i class="fas fa-graduation-cap"></i> हायस्कूल
+                                    </button>
+                                </div>
+                                <div class="col-6">
+                                    <button type="button" class="btn btn-outline-warning btn-sm w-100" onclick="quickLogin('scssv', 'scssv123')">
+                                        <i class="fas fa-shield-alt"></i> सैनिक विद्यालय
+                                    </button>
+                                </div>
+                                <div class="col-6">
+                                    <button type="button" class="btn btn-outline-info btn-sm w-100" onclick="quickLogin('jbs', 'jbs123')">
+                                        <i class="fas fa-child"></i> जुनियर स्कूल
+                                    </button>
+                                </div>
+                                <div class="col-12">
+                                    <button type="button" class="btn btn-outline-secondary btn-sm w-100" onclick="quickLogin('santha', 'santha123')">
+                                        <i class="fas fa-music"></i> सांस्कृतिक विभाग
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Department Information -->
+                        <div class="department-info mt-3">
                             <h6 class="mb-2" style="color: #138808;">
                                 <i class="fas fa-info-circle"></i> विभाग माहिती
                             </h6>
                             <small class="text-muted">
-                                <strong>SCSHS:</strong> हायस्कूल<br>
-                                <strong>SCSSV:</strong> सैनिक विद्यालय<br>
-                                <strong>JBS:</strong> जुनियर स्कूल<br>
+                                फक्त द्रुत प्रवेश बटण दाबा किंवा manual login करा<br>
                                 <strong>SANTHA:</strong> संथा विभाग<br>
                                 <strong>ADMIN:</strong> प्रशासन
                             </small>
