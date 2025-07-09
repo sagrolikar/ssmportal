@@ -333,7 +333,8 @@
                             </div>
                             <div class="col-md-2">
                                 <label class="form-label">बॅच मार्क्स:</label>
-                                <input type="number" class="form-control batch-marks-input" id="batchMarks" placeholder="20" min="0" max="20">
+                                <input type="number" class="form-control batch-marks-input" id="batchMarks" placeholder="20" min="0" max="20" 
+                                       oninput="validateBatchMarks(this)" onchange="validateBatchMarks(this)">
                             </div>
                             <div class="col-md-2">
                                 <label class="form-label">&nbsp;</label>
@@ -487,7 +488,8 @@
                             <td>
                                 <input type="number" class="form-control marks-input-20" 
                                        min="0" max="20" placeholder="0" 
-                                       onchange="calculateGrade(this, ${index + 200}, 20)">
+                                       onchange="validateGhatakMarks(this, ${index + 200})" 
+                                       oninput="validateGhatakMarks(this, ${index + 200})">
                             </td>
                             <td>
                                 <span id="grade-${index + 200}" class="grade-badge bg-secondary text-white">-</span>
@@ -513,6 +515,14 @@
                 return;
             }
             
+            // Validate batch marks for घटक चाचणी
+            if (parseInt(batchMarks) > 20) {
+                alert('⚠️ घटक चाचणीमध्ये 20 पेक्षा जास्त गुण देता येत नाहीत!\n\nकृपया 0 ते 20 दरम्यान गुण एंटर करा.');
+                document.getElementById('batchMarks').value = '';
+                document.getElementById('batchMarks').focus();
+                return;
+            }
+            
             const marksInputs = document.querySelectorAll('#ghatakStudents .marks-input-20');
             marksInputs.forEach((input, index) => {
                 input.value = batchMarks;
@@ -520,6 +530,41 @@
             });
             
             alert(`सर्व विद्यार्थ्यांना ${batchMarks} गुण दिले!`);
+        }
+        
+        function validateBatchMarks(input) {
+            const marks = parseInt(input.value);
+            
+            if (marks > 20) {
+                alert('⚠️ घटक चाचणीमध्ये 20 पेक्षा जास्त गुण देता येत नाहीत!\n\nकृपया 0 ते 20 दरम्यान गुण एंटर करा.');
+                input.value = '';
+                input.focus();
+            }
+        }
+        
+        function validateGhatakMarks(input, rowIndex) {
+            const marks = parseInt(input.value);
+            
+            // Check if marks exceed 20
+            if (marks > 20) {
+                alert('⚠️ घटक चाचणीमध्ये 20 पेक्षा जास्त गुण देता येत नाहीत!\n\nकृपया 0 ते 20 दरम्यान गुण एंटर करा.');
+                input.value = '';
+                input.focus();
+                
+                // Reset grade and status
+                const gradeElement = document.getElementById(`grade-${rowIndex}`);
+                const statusElement = document.getElementById(`status-${rowIndex}`);
+                gradeElement.textContent = '-';
+                gradeElement.className = 'grade-badge bg-secondary text-white';
+                statusElement.textContent = 'प्रलंबित';
+                statusElement.className = 'badge bg-warning';
+                return;
+            }
+            
+            // If valid, calculate grade
+            if (marks >= 0 && marks <= 20) {
+                calculateGrade(input, rowIndex, 20);
+            }
         }
         
         function clearAllMarks() {
