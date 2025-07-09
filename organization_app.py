@@ -870,7 +870,7 @@ def download_students_excel():
                 worksheet.page_setup.fitToWidth = 1
                 worksheet.page_setup.fitToHeight = 0
                 
-                # Set margins
+                    # Set margins
                 worksheet.page_margins.left = 0.5
                 worksheet.page_margins.right = 0.5
                 worksheet.page_margins.top = 0.75
