@@ -411,7 +411,8 @@
                             <td>
                                 <input type="number" class="form-control marks-input" 
                                        min="0" max="100" placeholder="0" 
-                                       onchange="calculateGrade(this, ${index + 1}, 100)">
+                                       onchange="validateFirstTermMarks(this, ${index + 1})" 
+                                       oninput="validateFirstTermMarks(this, ${index + 1})">
                             </td>
                             <td>
                                 <span id="grade-${index + 1}" class="grade-badge bg-secondary text-white">-</span>
@@ -449,7 +450,8 @@
                             <td>
                                 <input type="number" class="form-control marks-input" 
                                        min="0" max="100" placeholder="0" 
-                                       onchange="calculateGrade(this, ${index + 100}, 100)">
+                                       onchange="validateSecondTermMarks(this, ${index + 100})" 
+                                       oninput="validateSecondTermMarks(this, ${index + 100})">
                             </td>
                             <td>
                                 <span id="grade-${index + 100}" class="grade-badge bg-secondary text-white">-</span>
@@ -539,6 +541,56 @@
                 alert('⚠️ घटक चाचणीमध्ये 20 पेक्षा जास्त गुण देता येत नाहीत!\n\nकृपया 0 ते 20 दरम्यान गुण एंटर करा.');
                 input.value = '';
                 input.focus();
+            }
+        }
+        
+        function validateFirstTermMarks(input, rowIndex) {
+            const marks = parseInt(input.value);
+            
+            // Check if marks exceed 100
+            if (marks > 100) {
+                alert('⚠️ प्रथम सत्र परीक्षेमध्ये 100 पेक्षा जास्त गुण देता येत नाहीत!\n\nकृपया 0 ते 100 दरम्यान गुण एंटर करा.');
+                input.value = '';
+                input.focus();
+                
+                // Reset grade and status
+                const gradeElement = document.getElementById(`grade-${rowIndex}`);
+                const statusElement = document.getElementById(`status-${rowIndex}`);
+                gradeElement.textContent = '-';
+                gradeElement.className = 'grade-badge bg-secondary text-white';
+                statusElement.textContent = 'प्रलंबित';
+                statusElement.className = 'badge bg-warning';
+                return;
+            }
+            
+            // If valid, calculate grade
+            if (marks >= 0 && marks <= 100) {
+                calculateGrade(input, rowIndex, 100);
+            }
+        }
+        
+        function validateSecondTermMarks(input, rowIndex) {
+            const marks = parseInt(input.value);
+            
+            // Check if marks exceed 100
+            if (marks > 100) {
+                alert('⚠️ द्वितीय सत्र परीक्षेमध्ये 100 पेक्षा जास्त गुण देता येत नाहीत!\n\nकृपया 0 ते 100 दरम्यान गुण एंटर करा.');
+                input.value = '';
+                input.focus();
+                
+                // Reset grade and status
+                const gradeElement = document.getElementById(`grade-${rowIndex}`);
+                const statusElement = document.getElementById(`status-${rowIndex}`);
+                gradeElement.textContent = '-';
+                gradeElement.className = 'grade-badge bg-secondary text-white';
+                statusElement.textContent = 'प्रलंबित';
+                statusElement.className = 'badge bg-warning';
+                return;
+            }
+            
+            // If valid, calculate grade
+            if (marks >= 0 && marks <= 100) {
+                calculateGrade(input, rowIndex, 100);
             }
         }
         
