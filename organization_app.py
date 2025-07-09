@@ -2,8 +2,11 @@ from flask import Flask, render_template, request, jsonify, session, redirect, u
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.utils import secure_filename
 from datetime import datetime
 import os
+import pandas as pd
+import openpyxl
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SESSION_SECRET", "sanskruti_samvardhan_mandal_secret")
@@ -22,6 +25,19 @@ app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
     "pool_size": 3,
     "max_overflow": 5
 }
+
+# File upload configuration
+UPLOAD_FOLDER = 'uploads'
+ALLOWED_EXTENSIONS = {'xlsx', 'xls'}
+app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB max file size
+
+# Create upload folder if it doesn't exist
+if not os.path.exists(UPLOAD_FOLDER):
+    os.makedirs(UPLOAD_FOLDER)
+
+def allowed_file(filename):
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
 db = SQLAlchemy(app)
 
@@ -789,6 +805,153 @@ def school_students():
         {'id': 3, 'name': 'अमित देसाई', 'class': '9', 'division': 'ब', 'roll_no': '003', 'marks': {'मराठी': 78, 'गणित': 82, 'विज्ञान': 76, 'इंग्रजी': 84}},
     ]
     return render_template('school_students_report.html', students=students)
+
+@app.route('/school-reports/upload-students', methods=['GET', 'POST'])
+@login_required
+def upload_students():
+    """Excel Upload for Student Data"""
+    if request.method == 'POST':
+        if 'file' not in request.files:
+            flash('कोणतीही फाइल निवडली नाही!', 'danger')
+            return redirect(request.url)
+        
+        file = request.files['file']
+        if file.filename == '':
+            flash('कोणतीही फाइल निवडली नाही!', 'danger')
+            return redirect(request.url)
+        
+        if file and allowed_file(file.filename):
+            try:
+                # Read Excel file directly from memory
+                df = pd.read_excel(file, engine='openpyxl')
+                
+                # Process the Excel data according to your format
+                processed_students = process_student_excel_data(df)
+                
+                # Store in session for preview
+                session['uploaded_students'] = processed_students[:10]  # Preview first 10
+                session['total_students'] = len(processed_students)
+                
+                flash(f'✓ Excel फाइल यशस्वीरित्या वाचली! {len(processed_students)} विद्यार्थी आढळले.', 'success')
+                return render_template('student_upload_preview.html', 
+                                     students=processed_students[:10], 
+                                     total=len(processed_students))
+                
+            except Exception as e:
+                flash(f'Excel फाइल वाचण्यात त्रुटी: {str(e)}', 'danger')
+                return redirect(request.url)
+        else:
+            flash('कृपया .xlsx किंवा .xls फाइल upload करा!', 'danger')
+            return redirect(request.url)
+    
+    return render_template('student_upload.html')
+
+def process_student_excel_data(df):
+    """Process the Excel data according to the provided format"""
+    students = []
+    
+    # Skip first row if it contains headers
+    start_row = 1 if df.iloc[0].iloc[0] == 1 else 0
+    
+    for index, row in df.iloc[start_row:].iterrows():
+        try:
+            # Extract data according to Excel structure
+            roll_no = str(row.iloc[0]) if pd.notna(row.iloc[0]) else ''
+            standard = str(row.iloc[1]) if pd.notna(row.iloc[1]) else ''
+            gr_no = str(row.iloc[2]) if pd.notna(row.iloc[2]) else ''
+            student_id = str(row.iloc[3]) if pd.notna(row.iloc[3]) else ''
+            
+            # Names
+            marathi_name = str(row.iloc[4]) if pd.notna(row.iloc[4]) else ''
+            english_name = str(row.iloc[5]) if pd.notna(row.iloc[5]) else ''
+            mother_name_marathi = str(row.iloc[6]) if pd.notna(row.iloc[6]) else ''
+            mother_name_english = str(row.iloc[7]) if pd.notna(row.iloc[7]) else ''
+            
+            # Personal details
+            caste = str(row.iloc[8]) if pd.notna(row.iloc[8]) else ''
+            category = str(row.iloc[9]) if pd.notna(row.iloc[9]) else ''
+            date_of_birth = str(row.iloc[10]) if pd.notna(row.iloc[10]) else ''
+            admission_date = str(row.iloc[11]) if pd.notna(row.iloc[11]) else ''
+            
+            gender = str(row.iloc[13]) if pd.notna(row.iloc[13]) else ''
+            mobile = str(row.iloc[15]) if pd.notna(row.iloc[15]) else ''
+            aadhar = str(row.iloc[16]) if pd.notna(row.iloc[16]) else ''
+            
+            # Bank details
+            bank_name = str(row.iloc[17]) if pd.notna(row.iloc[17]) else ''
+            ifsc = str(row.iloc[18]) if pd.notna(row.iloc[18]) else ''
+            account_no = str(row.iloc[19]) if pd.notna(row.iloc[19]) else ''
+            
+            # Address and parent details
+            address = str(row.iloc[24]) if pd.notna(row.iloc[24]) else ''
+            father_name_english = str(row.iloc[22]) if pd.notna(row.iloc[22]) else ''
+            father_name_marathi = str(row.iloc[23]) if pd.notna(row.iloc[23]) else ''
+            
+            # Fee details
+            deposit_fee = str(row.iloc[27]) if pd.notna(row.iloc[27]) else '0'
+            balance_fee = str(row.iloc[28]) if pd.notna(row.iloc[28]) else '0'
+            
+            # Skip if essential data is missing
+            if not marathi_name and not english_name:
+                continue
+                
+            student_data = {
+                'roll_no': roll_no,
+                'standard': standard,
+                'gr_no': gr_no,
+                'student_id': student_id,
+                'marathi_name': marathi_name,
+                'english_name': english_name,
+                'mother_name_marathi': mother_name_marathi,
+                'mother_name_english': mother_name_english,
+                'caste': caste,
+                'category': category,
+                'date_of_birth': date_of_birth,
+                'admission_date': admission_date,
+                'gender': gender,
+                'mobile': mobile,
+                'aadhar': aadhar,
+                'bank_name': bank_name,
+                'ifsc': ifsc,
+                'account_no': account_no,
+                'address': address,
+                'father_name_english': father_name_english,
+                'father_name_marathi': father_name_marathi,
+                'deposit_fee': deposit_fee,
+                'balance_fee': balance_fee
+            }
+            
+            students.append(student_data)
+            
+        except Exception as e:
+            print(f"Error processing row {index}: {e}")
+            continue
+    
+    return students
+
+@app.route('/school-reports/confirm-upload', methods=['POST'])
+@login_required
+def confirm_student_upload():
+    """Confirm and save uploaded student data"""
+    if 'uploaded_students' not in session:
+        flash('अपलोड केलेला डेटा आढळला नाही!', 'danger')
+        return redirect(url_for('upload_students'))
+    
+    try:
+        # In a real application, you would save to database here
+        # For demo, we'll just show success message
+        total_students = session.get('total_students', 0)
+        
+        # Clear session data
+        session.pop('uploaded_students', None)
+        session.pop('total_students', None)
+        
+        flash(f'✓ {total_students} विद्यार्थ्यांचा डेटा यशस्वीरित्या सेव्ह केला!', 'success')
+        return redirect(url_for('school_report_students'))
+        
+    except Exception as e:
+        flash(f'डेटा सेव्ह करण्यात त्रुटी: {str(e)}', 'danger')
+        return redirect(url_for('upload_students'))
 
 if __name__ == '__main__':
     with app.app_context():

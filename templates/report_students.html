@@ -66,9 +66,24 @@
         <div class="content-card p-4 mb-4">
             <div class="d-flex justify-content-between align-items-center">
                 <h2><i class="fas fa-users"></i> विद्यार्थी व्यवस्थापन</h2>
-                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addStudentModal">
-                    <i class="fas fa-plus"></i> नवा विद्यार्थी
-                </button>
+                <div>
+                    <a href="{{ url_for('upload_students') }}" class="btn btn-success me-2">
+                        <i class="fas fa-file-excel"></i> Excel Upload
+                    </a>
+                    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addStudentModal">
+                        <i class="fas fa-plus"></i> नवा विद्यार्थी
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Instructions -->
+        <div class="content-card p-3 mb-4">
+            <div class="alert alert-info mb-0">
+                <i class="fas fa-info-circle"></i>
+                <strong>Excel Upload:</strong> तुमच्याकडे विद्यार्थ्यांची Excel file आहे का? 
+                <a href="{{ url_for('upload_students') }}" class="alert-link fw-bold">Excel Upload</a> 
+                वापरून एकदाच सर्व डेटा import करा!
             </div>
         </div>
 
