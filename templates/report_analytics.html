@@ -38,31 +38,31 @@
     <!-- Navigation -->
     <nav class="navbar navbar-expand-lg navbar-custom mb-4">
         <div class="container">
-            <a class="navbar-brand fw-bold text-white" href="{{ url_for('dashboard') }}">
+            <a class="navbar-brand fw-bold text-white" href="{{ url_for('school_reports_dashboard') }}">
                 <i class="fas fa-chart-line"></i> School Report System
             </a>
             
             <div class="navbar-nav ms-auto">
-                <a href="{{ url_for('dashboard') }}" class="nav-link text-white">
+                <a href="{{ url_for('school_reports_dashboard') }}" class="nav-link text-white">
                     <i class="fas fa-home"></i> Dashboard
                 </a>
-                <a href="{{ url_for('students') }}" class="nav-link text-white">
+                <a href="{{ url_for('school_report_students') }}" class="nav-link text-white">
                     <i class="fas fa-users"></i> Students
                 </a>
-                <a href="{{ url_for('subjects') }}" class="nav-link text-white">
+                <a href="{{ url_for('school_report_subjects') }}" class="nav-link text-white">
                     <i class="fas fa-book"></i> Subjects
                 </a>
-                <a href="{{ url_for('exams') }}" class="nav-link text-white">
+                <a href="{{ url_for('school_report_exams') }}" class="nav-link text-white">
                     <i class="fas fa-clipboard-list"></i> Exams
                 </a>
-                <a href="{{ url_for('results') }}" class="nav-link text-white">
+                <a href="{{ url_for('school_report_analytics') }}" class="nav-link text-white active">
                     <i class="fas fa-chart-bar"></i> Results
                 </a>
-                <a href="{{ url_for('analytics') }}" class="nav-link text-white active">
+                <a href="{{ url_for('school_report_analytics') }}" class="nav-link text-white active">
                     <i class="fas fa-analytics"></i> Analytics
                 </a>
-                <a href="{{ url_for('logout') }}" class="nav-link text-white">
-                    <i class="fas fa-sign-out-alt"></i> Logout
+                <a href="{{ url_for('dashboard') }}" class="nav-link text-white">
+                    <i class="fas fa-arrow-left"></i> Back to Org
                 </a>
             </div>
         </div>
@@ -111,11 +111,11 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                {% for performance in class_performance %}
+                                {% for performance in analytics.class_performance %}
                                 <tr>
-                                    <td>{{ performance.standard }}</td>
+                                    <td>{{ performance.class }}</td>
                                     <td>{{ "%.2f"|format(performance.avg_marks) }}</td>
-                                    <td>{{ performance.total_results }}</td>
+                                    <td>{{ performance.total_students }}</td>
                                     <td>
                                         {% set percentage = (performance.avg_marks / 100) * 100 %}
                                         <span class="badge bg-{{ 'success' if percentage >= 60 else 'warning' if percentage >= 35 else 'danger' }}">
@@ -143,13 +143,13 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                {% for performance in subject_performance %}
+                                {% for performance in analytics.subject_wise %}
                                 <tr>
-                                    <td>{{ performance.name }}</td>
+                                    <td>{{ performance.subject }}</td>
                                     <td>{{ "%.2f"|format(performance.avg_marks) }}</td>
-                                    <td>{{ performance.total_results }}</td>
+                                    <td>{{ performance.pass_rate }}%</td>
                                     <td>
-                                        {% set percentage = (performance.avg_marks / 100) * 100 %}
+                                        {% set percentage = performance.pass_rate %}
                                         <span class="badge bg-{{ 'success' if percentage >= 60 else 'warning' if percentage >= 35 else 'danger' }}">
                                             {{ "%.1f"|format(percentage) }}%
                                         </span>
@@ -172,14 +172,14 @@
             type: 'bar',
             data: {
                 labels: [
-                    {% for performance in class_performance %}
-                    '{{ performance.standard }}वी',
+                    {% for performance in analytics.class_performance %}
+                    '{{ performance.class }}',
                     {% endfor %}
                 ],
                 datasets: [{
                     label: 'सरासरी गुण',
                     data: [
-                        {% for performance in class_performance %}
+                        {% for performance in analytics.class_performance %}
                         {{ performance.avg_marks }},
                         {% endfor %}
                     ],
@@ -218,14 +218,14 @@
             type: 'doughnut',
             data: {
                 labels: [
-                    {% for performance in subject_performance %}
-                    '{{ performance.name }}',
+                    {% for performance in analytics.subject_wise %}
+                    '{{ performance.subject }}',
                     {% endfor %}
                 ],
                 datasets: [{
                     label: 'सरासरी गुण',
                     data: [
-                        {% for performance in subject_performance %}
+                        {% for performance in analytics.subject_wise %}
                         {{ performance.avg_marks }},
                         {% endfor %}
                     ],

@@ -44,28 +44,28 @@
     <!-- Navigation -->
     <nav class="navbar navbar-expand-lg navbar-custom mb-4">
         <div class="container">
-            <a class="navbar-brand fw-bold text-white" href="{{ url_for('dashboard') }}">
+            <a class="navbar-brand fw-bold text-white" href="{{ url_for('school_reports_dashboard') }}">
                 <i class="fas fa-chart-line"></i> School Report System
             </a>
             
             <div class="navbar-nav ms-auto">
-                <a href="{{ url_for('students') }}" class="nav-link text-white">
+                <a href="{{ url_for('school_report_students') }}" class="nav-link text-white">
                     <i class="fas fa-users"></i> Students
                 </a>
-                <a href="{{ url_for('subjects') }}" class="nav-link text-white">
+                <a href="{{ url_for('school_report_subjects') }}" class="nav-link text-white">
                     <i class="fas fa-book"></i> Subjects
                 </a>
-                <a href="{{ url_for('exams') }}" class="nav-link text-white">
+                <a href="{{ url_for('school_report_exams') }}" class="nav-link text-white">
                     <i class="fas fa-clipboard-list"></i> Exams
                 </a>
-                <a href="{{ url_for('results') }}" class="nav-link text-white">
+                <a href="{{ url_for('school_report_analytics') }}" class="nav-link text-white">
                     <i class="fas fa-chart-bar"></i> Results
                 </a>
-                <a href="{{ url_for('analytics') }}" class="nav-link text-white">
+                <a href="{{ url_for('school_report_analytics') }}" class="nav-link text-white">
                     <i class="fas fa-analytics"></i> Analytics
                 </a>
-                <a href="{{ url_for('logout') }}" class="nav-link text-white">
-                    <i class="fas fa-sign-out-alt"></i> Logout
+                <a href="{{ url_for('dashboard') }}" class="nav-link text-white">
+                    <i class="fas fa-arrow-left"></i> Back to Org
                 </a>
             </div>
         </div>
@@ -74,8 +74,8 @@
     <div class="container">
         <!-- Welcome Header -->
         <div class="content-card p-4 mb-4">
-            <h2>स्वागत आहे, {{ current_user.full_name }}</h2>
-            <p class="text-muted mb-0">{{ current_user.role }} - School Report Management Dashboard</p>
+            <h2>स्वागत आहे, School Report System</h2>
+            <p class="text-muted mb-0">शिक्षण विभाग - विद्यार्थी कामगिरी व्यवस्थापन</p>
         </div>
 
         <!-- Statistics Cards -->
