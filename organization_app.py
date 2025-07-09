@@ -596,6 +596,100 @@ def school_report_exams():
     exam_objects = [ExamObj(e) for e in exams]
     return render_template('report_exams.html', exams=exam_objects)
 
+@app.route('/school-reports/exam-schedule')
+def exam_schedule():
+    """Exam Schedule Management"""
+    from datetime import date
+    schedule = [
+        {'date': date(2024, 11, 15), 'time': '10:00 AM', 'standard': '10th', 'subject': 'मराठी', 'duration': '3 तास', 'room': 'Room-A', 'supervisor': 'श्रीमती वर्मा'},
+        {'date': date(2024, 11, 16), 'time': '10:00 AM', 'standard': '10th', 'subject': 'गणित', 'duration': '3 तास', 'room': 'Room-B', 'supervisor': 'श्री पांडे'},
+        {'date': date(2024, 11, 17), 'time': '10:00 AM', 'standard': '9th', 'subject': 'विज्ञान', 'duration': '2.5 तास', 'room': 'Room-A', 'supervisor': 'श्रीमती शर्मा'},
+        {'date': date(2024, 11, 18), 'time': '10:00 AM', 'standard': '8th', 'subject': 'इंग्रजी', 'duration': '2 तास', 'room': 'Room-C', 'supervisor': 'श्री जॉन्सन'}
+    ]
+    return render_template('exam_schedule.html', schedule=schedule)
+
+@app.route('/school-reports/result-entry')
+def result_entry():
+    """Result Entry Page"""
+    students = [
+        {'id': 1, 'name': 'राहुल शर्मा', 'roll': '001', 'standard': '10th', 'division': 'अ'},
+        {'id': 2, 'name': 'प्रिया पटेल', 'roll': '002', 'standard': '10th', 'division': 'अ'},
+        {'id': 3, 'name': 'अमित कुमार', 'roll': '003', 'standard': '10th', 'division': 'ब'},
+        {'id': 4, 'name': 'सुनीता देशमुख', 'roll': '004', 'standard': '9th', 'division': 'अ'},
+        {'id': 5, 'name': 'विकास मोरे', 'roll': '005', 'standard': '9th', 'division': 'ब'}
+    ]
+    
+    subjects = ['मराठी', 'गणित', 'विज्ञान', 'इंग्रजी', 'इतिहास', 'भूगोल']
+    return render_template('result_entry.html', students=students, subjects=subjects)
+
+@app.route('/school-reports/performance-analysis')
+def performance_analysis():
+    """Performance Analysis Dashboard"""
+    analysis_data = {
+        'class_performance': [
+            {'standard': '10th', 'average': 78.5, 'passed': 45, 'failed': 5, 'distinction': 12, 'first_class': 20, 'second_class': 8},
+            {'standard': '9th', 'average': 82.1, 'passed': 48, 'failed': 2, 'distinction': 18, 'first_class': 22, 'second_class': 8},
+            {'standard': '8th', 'average': 75.8, 'passed': 42, 'failed': 8, 'distinction': 8, 'first_class': 18, 'second_class': 16}
+        ],
+        'subject_performance': [
+            {'subject': 'मराठी', 'average': 85.2, 'highest': 98, 'lowest': 45, 'pass_rate': 94},
+            {'subject': 'गणित', 'average': 72.8, 'highest': 100, 'lowest': 35, 'pass_rate': 86},
+            {'subject': 'विज्ञान', 'average': 79.4, 'highest': 95, 'lowest': 52, 'pass_rate': 91},
+            {'subject': 'इंग्रजी', 'average': 76.1, 'highest': 92, 'lowest': 48, 'pass_rate': 88}
+        ],
+        'top_performers': [
+            {'name': 'प्रिया पटेल', 'standard': '10th', 'percentage': 94.5, 'rank': 1, 'grade': 'A+'},
+            {'name': 'राहुल शर्मा', 'standard': '9th', 'percentage': 92.8, 'rank': 2, 'grade': 'A+'},
+            {'name': 'अनिता देशमुख', 'standard': '10th', 'percentage': 91.2, 'rank': 3, 'grade': 'A'},
+            {'name': 'विकास मोरे', 'standard': '8th', 'percentage': 89.7, 'rank': 4, 'grade': 'A'},
+            {'name': 'सुनीता जोशी', 'standard': '9th', 'percentage': 88.5, 'rank': 5, 'grade': 'A'}
+        ],
+        'monthly_trends': [
+            {'month': 'सप्टेंबर', 'avg_attendance': 92, 'avg_marks': 78.5, 'tests_conducted': 15},
+            {'month': 'ऑक्टोबर', 'avg_attendance': 94, 'avg_marks': 81.2, 'tests_conducted': 18},
+            {'month': 'नोव्हेंबर', 'avg_attendance': 89, 'avg_marks': 79.8, 'tests_conducted': 12}
+        ]
+    }
+    return render_template('performance_analysis.html', data=analysis_data)
+
+@app.route('/school-reports/report-cards')
+def report_cards():
+    """Report Card Generation"""
+    report_data = {
+        'students': [
+            {
+                'name': 'राहुल शर्मा', 'roll': '001', 'standard': '10th', 'division': 'अ',
+                'subjects': {
+                    'मराठी': {'marks': 85, 'grade': 'A', 'remarks': 'उत्तम'},
+                    'गणित': {'marks': 92, 'grade': 'A+', 'remarks': 'अतिउत्तम'},
+                    'विज्ञान': {'marks': 88, 'grade': 'A', 'remarks': 'उत्तम'},
+                    'इंग्रजी': {'marks': 76, 'grade': 'B+', 'remarks': 'चांगले'},
+                    'इतिहास': {'marks': 82, 'grade': 'A', 'remarks': 'उत्तम'}
+                },
+                'total': 423, 'percentage': 84.6, 'rank': 5, 'attendance': '95%'
+            }
+        ]
+    }
+    return render_template('report_cards.html', data=report_data)
+
+@app.route('/school-reports/attendance-management')
+def attendance_management():
+    """Attendance Management System"""
+    attendance_data = {
+        'daily_attendance': [
+            {'date': '2024-11-01', 'present': 145, 'absent': 12, 'percentage': 92.4},
+            {'date': '2024-11-02', 'present': 149, 'absent': 8, 'percentage': 94.9},
+            {'date': '2024-11-03', 'present': 143, 'absent': 14, 'percentage': 91.1}
+        ],
+        'class_wise': [
+            {'standard': '10th अ', 'present': 20, 'absent': 2, 'percentage': 90.9},
+            {'standard': '10th ब', 'present': 21, 'absent': 1, 'percentage': 95.5},
+            {'standard': '9th अ', 'present': 22, 'absent': 3, 'percentage': 88.0},
+            {'standard': '9th ब', 'present': 23, 'absent': 2, 'percentage': 92.0}
+        ]
+    }
+    return render_template('attendance_management.html', attendance=attendance_data)
+
 @app.route('/school-reports/analytics')
 def school_report_analytics():
     """Analytics and Performance Reports"""
