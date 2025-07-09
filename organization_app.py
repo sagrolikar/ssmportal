@@ -686,7 +686,6 @@ def get_all_students_api():
     return jsonify(demo_students)
 
 @app.route('/school-reports/download-excel')
-@login_required
 def download_students_excel():
     """Download all students data as Excel - Fixed Version"""
     try:
@@ -803,11 +802,6 @@ def download_students_excel():
                 os.unlink(temp_path)
             except:
                 pass
-        
-    except Exception as e:
-        flash(f'Excel download error: {str(e)}', 'danger')
-        return redirect(url_for('school_report_students'))
-
         
     except Exception as e:
         flash(f'Excel download error: {str(e)}', 'danger')

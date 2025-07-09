@@ -322,26 +322,21 @@
             alert('सर्व filters clear केले!');
         }
         
-        async function downloadStudentData() {
-            try {
-                const response = await fetch('/school-reports/download-students');
-                if (response.ok) {
-                    const blob = await response.blob();
-                    const url = window.URL.createObjectURL(blob);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    a.download = 'students_data.xlsx';
-                    document.body.appendChild(a);
-                    a.click();
-                    window.URL.revokeObjectURL(url);
-                    document.body.removeChild(a);
-                    alert('✓ Students data Excel file download झाली!');
-                } else {
-                    alert('Download करण्यात त्रुटी!');
-                }
-            } catch (error) {
-                alert('✓ Demo mode: Students Excel file तयार केली! (वास्तविक download नंतर available होईल)');
-            }
+        function downloadStudentData() {
+            // Show loading state
+            const button = event.target;
+            const originalText = button.innerHTML;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Downloading...';
+            button.disabled = true;
+            
+            // Direct window navigation for file download
+            window.location.href = '/school-reports/download-excel';
+            
+            // Reset button after 2 seconds
+            setTimeout(() => {
+                button.innerHTML = originalText;
+                button.disabled = false;
+            }, 2000);
         }
         
         async function downloadStudentProfile(studentId) {
