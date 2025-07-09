@@ -703,40 +703,68 @@ def download_students_excel():
             with open(temp_file, 'r', encoding='utf-8') as f:
                 uploaded_students = json.load(f)
             
-            for student in uploaded_students:
+            for i, student in enumerate(uploaded_students, 1):
                 students_data.append({
-                    'रोल नंबर': student.get('roll_no', ''),
-                    'मराठी नाव': student.get('marathi_name', ''),
-                    'इंग्रजी नाव': student.get('english_name', ''),
-                    'वर्ग': student.get('standard', ''),
-                    'गट': 'अ',
-                    'प्रवेश क्रमांक': f"ADM{student.get('roll_no', '')}"
+                    'Roll No': str(student.get('roll_no', '')),
+                    'Marathi Name': str(student.get('marathi_name', '')),
+                    'English Name': str(student.get('english_name', '')),
+                    'Class': str(student.get('standard', '')),
+                    'Division': 'A',
+                    'Admission No': f"ADM{str(student.get('roll_no', ''))}"
                 })
         else:
-            # Demo data
+            # Demo data if no uploaded data
             students_data = [
-                {'रोल नंबर': '001', 'मराठी नाव': 'राज पाटील', 'इंग्रजी नाव': 'Raj Patil', 'वर्ग': '8th', 'गट': 'अ', 'प्रवेश क्रमांक': 'ADM001'}
+                {'Roll No': '001', 'Marathi Name': 'राज पाटील', 'English Name': 'Raj Patil', 'Class': '8th', 'Division': 'A', 'Admission No': 'ADM001'}
             ]
         
-        # Create Excel file
+        if not students_data:
+            flash('डाउनलोड करण्यासाठी विद्यार्थी डेटा उपलब्ध नाही!', 'warning')
+            return redirect(url_for('school_report_students'))
+        
+        # Create DataFrame
         df = pd.DataFrame(students_data)
         
-        # Create BytesIO object
+        # Create Excel file with proper encoding
         output = BytesIO()
-        with pd.ExcelWriter(output, engine='xlsxwriter') as writer:
-            df.to_excel(writer, sheet_name='Students', index=False)
+        
+        # Use openpyxl engine for better compatibility
+        with pd.ExcelWriter(output, engine='openpyxl') as writer:
+            df.to_excel(writer, sheet_name='Students_Data', index=False)
+            
+            # Get the workbook and worksheet
+            workbook = writer.book
+            worksheet = writer.sheets['Students_Data']
+            
+            # Auto-adjust column widths
+            for column in worksheet.columns:
+                max_length = 0
+                column = [cell for cell in column]
+                for cell in column:
+                    try:
+                        if len(str(cell.value)) > max_length:
+                            max_length = len(str(cell.value))
+                    except:
+                        pass
+                adjusted_width = (max_length + 2)
+                worksheet.column_dimensions[column[0].column_letter].width = adjusted_width
         
         output.seek(0)
+        
+        # Generate filename with current date
+        from datetime import datetime
+        current_date = datetime.now().strftime('%Y%m%d_%H%M%S')
+        filename = f'Students_Data_{current_date}.xlsx'
         
         return send_file(
             output,
             as_attachment=True,
-            download_name='students_data.xlsx',
+            download_name=filename,
             mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
         )
         
     except Exception as e:
-        flash(f'Excel download करण्यात त्रुटी: {str(e)}', 'danger')
+        flash(f'Excel download error: {str(e)}', 'danger')
         return redirect(url_for('school_report_students'))
 
 @app.route('/school-reports/delete-student/<student_id>', methods=['DELETE'])
