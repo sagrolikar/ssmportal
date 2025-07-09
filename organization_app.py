@@ -651,7 +651,49 @@ def get_students():
     standard = request.args.get('standard')
     division = request.args.get('division')
     
-    # Sample student data based on class
+    # Check if we have uploaded students data
+    if 'all_uploaded_students' in session:
+        uploaded_students = session['all_uploaded_students']
+        
+        # Filter uploaded students by class and division
+        filtered_students = []
+        for student in uploaded_students:
+            student_class = student.get('standard', '').strip()
+            
+            # Handle "8 वा अ" format - extract class and division from single field
+            class_num = None
+            student_division = None
+            
+            # Parse class format like "8 वा अ" or "9 वा ब"
+            if 'वा' in student_class:
+                parts = student_class.split()
+                if len(parts) >= 3:
+                    class_num = parts[0]  # "8", "9", "10"
+                    student_division = parts[2]  # "अ", "ब"
+            
+            # Match class
+            class_match = False
+            if standard == '8th' and class_num == '8':
+                class_match = True
+            elif standard == '9th' and class_num == '9':
+                class_match = True
+            elif standard == '10th' and class_num == '10':
+                class_match = True
+            
+            # Match division
+            division_match = (student_division == division)
+            
+            if class_match and division_match:
+                filtered_students.append({
+                    'id': len(filtered_students) + 1,
+                    'name': student.get('marathi_name', student.get('english_name', 'Unknown')),
+                    'roll': student.get('roll_no', 'N/A')
+                })
+        
+        if filtered_students:
+            return jsonify(filtered_students)
+    
+    # Fallback to demo student data if no uploaded data
     all_students = {
         '10th': {
             'अ': [
@@ -828,8 +870,9 @@ def upload_students():
                 # Process the Excel data according to your format
                 processed_students = process_student_excel_data(df)
                 
-                # Store in session for preview
+                # Store in session for preview and full data for later use
                 session['uploaded_students'] = processed_students[:10]  # Preview first 10
+                session['all_uploaded_students'] = processed_students  # Store all students
                 session['total_students'] = len(processed_students)
                 
                 flash(f'✓ Excel फाइल यशस्वीरित्या वाचली! {len(processed_students)} विद्यार्थी आढळले.', 'success')
@@ -938,11 +981,16 @@ def confirm_student_upload():
         return redirect(url_for('upload_students'))
     
     try:
-        # In a real application, you would save to database here
-        # For demo, we'll just show success message
+        # Save uploaded students to session for Result Entry system
+        uploaded_students = session.get('uploaded_students', [])
         total_students = session.get('total_students', 0)
         
-        # Clear session data
+        # Store all uploaded students in persistent session for Result Entry
+        if 'uploaded_students' in session:
+            # Get all students from session (we stored only preview, need full data)
+            session['all_uploaded_students'] = session.get('all_uploaded_students', uploaded_students)
+        
+        # Clear upload session data but keep uploaded students
         session.pop('uploaded_students', None)
         session.pop('total_students', None)
         
