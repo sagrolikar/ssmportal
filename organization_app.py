@@ -50,7 +50,10 @@ def load_user(user_id):
                 self.department = data['department']
                 self.full_name = data['full_name']
                 self.role = data['role']
-                self.is_active = True
+            
+            @property
+            def is_active(self):
+                return True
         
         return TempUser(user_id, demo_users[user_id])
     return None
@@ -174,7 +177,10 @@ def login():
                     self.department = data['department']
                     self.full_name = data['full_name']
                     self.role = data['role']
-                    self.is_active = True
+                
+                @property
+                def is_active(self):
+                    return True
             
             user = TempUser(username, demo_users[username])
             login_user(user)
