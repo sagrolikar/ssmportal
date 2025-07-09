@@ -764,130 +764,141 @@ def download_students_excel():
         # Create DataFrame
         df = pd.DataFrame(students_data)
         
-        # Create Excel file with proper encoding
-        output = BytesIO()
+        # Create temporary file for Excel generation
+        import tempfile
+        import os
         
-        # Use openpyxl engine for better formatting
-        with pd.ExcelWriter(output, engine='openpyxl') as writer:
-            df.to_excel(writer, sheet_name='Students_Data', index=False, startrow=4)
+        # Create temporary Excel file
+        temp_fd, temp_path = tempfile.mkstemp(suffix='.xlsx')
+        
+        try:
+            # Use openpyxl engine for better formatting
+            with pd.ExcelWriter(temp_path, engine='openpyxl') as writer:
+                df.to_excel(writer, sheet_name='Students_Data', index=False, startrow=4)
+                
+                # Get the workbook and worksheet
+                workbook = writer.book
+                worksheet = writer.sheets['Students_Data']
+                
+                # Import openpyxl formatting modules
+                from openpyxl.styles import Font, PatternFill, Border, Side, Alignment
+                from openpyxl.utils import get_column_letter
+                
+                # Add school header information
+                worksheet['A1'] = 'संस्कृती संवर्धन मंडळ - Student Database'
+                worksheet['A1'].font = Font(name='Calibri', size=16, bold=True, color='000080')
+                worksheet['A1'].alignment = Alignment(horizontal='center')
+                
+                worksheet['A2'] = f'Class: 8वा अ | Total Students: {len(students_data)}'
+                worksheet['A2'].font = Font(name='Calibri', size=12, bold=True)
+                worksheet['A2'].alignment = Alignment(horizontal='center')
+                
+                worksheet['A3'] = f'Generated on: {datetime.now().strftime("%d/%m/%Y %H:%M")}'
+                worksheet['A3'].font = Font(name='Calibri', size=10, italic=True)
+                worksheet['A3'].alignment = Alignment(horizontal='center')
+                
+                # Merge header cells
+                worksheet.merge_cells(f'A1:{get_column_letter(len(df.columns))}1')
+                worksheet.merge_cells(f'A2:{get_column_letter(len(df.columns))}2')
+                worksheet.merge_cells(f'A3:{get_column_letter(len(df.columns))}3')
+                
+                # Define styles
+                header_fill = PatternFill(start_color='4472C4', end_color='4472C4', fill_type='solid')
+                header_font = Font(name='Calibri', size=11, bold=True, color='FFFFFF')
+                border = Border(
+                    left=Side(style='thin'),
+                    right=Side(style='thin'),
+                    top=Side(style='thin'),
+                    bottom=Side(style='thin')
+                )
+                
+                # Format header row (row 5, since data starts at row 5)
+                header_row = 5
+                for col_num, column_title in enumerate(df.columns, 1):
+                    cell = worksheet.cell(row=header_row, column=col_num)
+                    cell.fill = header_fill
+                    cell.font = header_font
+                    cell.border = border
+                    cell.alignment = Alignment(horizontal='center', vertical='center', wrap_text=True)
+                
+                # Format data rows
+                data_font = Font(name='Calibri', size=10)
+                alternate_fill = PatternFill(start_color='F2F2F2', end_color='F2F2F2', fill_type='solid')
+                
+                for row_num in range(header_row + 1, header_row + 1 + len(df)):
+                    for col_num in range(1, len(df.columns) + 1):
+                        cell = worksheet.cell(row=row_num, column=col_num)
+                        cell.border = border
+                        cell.font = data_font
+                        cell.alignment = Alignment(horizontal='left', vertical='center', wrap_text=True)
+                        
+                        # Alternate row coloring
+                        if (row_num - header_row) % 2 == 0:
+                            cell.fill = alternate_fill
+                
+                # Auto-adjust column widths with limits
+                for col_num, column in enumerate(df.columns, 1):
+                    column_letter = get_column_letter(col_num)
+                    max_length = len(str(column))  # Header length
+                    
+                    # Check data lengths
+                    for value in df[column]:
+                        try:
+                            if len(str(value)) > max_length:
+                                max_length = len(str(value))
+                        except:
+                            pass
+                    
+                    # Set width with limits (minimum 10, maximum 40)
+                    adjusted_width = min(max(max_length + 2, 10), 40)
+                    worksheet.column_dimensions[column_letter].width = adjusted_width
+                
+                # Set row heights
+                worksheet.row_dimensions[1].height = 25  # Header
+                worksheet.row_dimensions[2].height = 20  # Sub header
+                worksheet.row_dimensions[3].height = 15  # Date
+                worksheet.row_dimensions[header_row].height = 30  # Column headers
+                
+                # Set data row heights
+                for row_num in range(header_row + 1, header_row + 1 + len(df)):
+                    worksheet.row_dimensions[row_num].height = 25
+                
+                # Set page setup for A4
+                worksheet.page_setup.paperSize = worksheet.PAPERSIZE_A4
+                worksheet.page_setup.orientation = worksheet.ORIENTATION_LANDSCAPE
+                worksheet.page_setup.fitToPage = True
+                worksheet.page_setup.fitToWidth = 1
+                worksheet.page_setup.fitToHeight = 0
+                
+                # Set margins
+                worksheet.page_margins.left = 0.5
+                worksheet.page_margins.right = 0.5
+                worksheet.page_margins.top = 0.75
+                worksheet.page_margins.bottom = 0.75
+                
+                # Add print area
+                worksheet.print_area = f'A1:{get_column_letter(len(df.columns))}{header_row + len(df)}'
             
-            # Get the workbook and worksheet
-            workbook = writer.book
-            worksheet = writer.sheets['Students_Data']
+            # Generate filename with current date
+            from datetime import datetime
+            current_date = datetime.now().strftime('%Y%m%d_%H%M%S')
+            filename = f'Students_Data_{current_date}.xlsx'
             
-            # Import openpyxl formatting modules
-            from openpyxl.styles import Font, PatternFill, Border, Side, Alignment
-            from openpyxl.utils import get_column_letter
-            
-            # Add school header information
-            worksheet['A1'] = 'संस्कृती संवर्धन मंडळ - Student Database'
-            worksheet['A1'].font = Font(name='Calibri', size=16, bold=True, color='000080')
-            worksheet['A1'].alignment = Alignment(horizontal='center')
-            
-            worksheet['A2'] = f'Class: 8वा अ | Total Students: {len(students_data)}'
-            worksheet['A2'].font = Font(name='Calibri', size=12, bold=True)
-            worksheet['A2'].alignment = Alignment(horizontal='center')
-            
-            worksheet['A3'] = f'Generated on: {datetime.now().strftime("%d/%m/%Y %H:%M")}'
-            worksheet['A3'].font = Font(name='Calibri', size=10, italic=True)
-            worksheet['A3'].alignment = Alignment(horizontal='center')
-            
-            # Merge header cells
-            worksheet.merge_cells(f'A1:{get_column_letter(len(df.columns))}1')
-            worksheet.merge_cells(f'A2:{get_column_letter(len(df.columns))}2')
-            worksheet.merge_cells(f'A3:{get_column_letter(len(df.columns))}3')
-            
-            # Define styles
-            header_fill = PatternFill(start_color='4472C4', end_color='4472C4', fill_type='solid')
-            header_font = Font(name='Calibri', size=11, bold=True, color='FFFFFF')
-            border = Border(
-                left=Side(style='thin'),
-                right=Side(style='thin'),
-                top=Side(style='thin'),
-                bottom=Side(style='thin')
+            # Send the temporary file
+            return send_file(
+                temp_path,
+                as_attachment=True,
+                download_name=filename,
+                mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
             )
             
-            # Format header row (row 5, since data starts at row 5)
-            header_row = 5
-            for col_num, column_title in enumerate(df.columns, 1):
-                cell = worksheet.cell(row=header_row, column=col_num)
-                cell.fill = header_fill
-                cell.font = header_font
-                cell.border = border
-                cell.alignment = Alignment(horizontal='center', vertical='center', wrap_text=True)
-            
-            # Format data rows
-            data_font = Font(name='Calibri', size=10)
-            alternate_fill = PatternFill(start_color='F2F2F2', end_color='F2F2F2', fill_type='solid')
-            
-            for row_num in range(header_row + 1, header_row + 1 + len(df)):
-                for col_num in range(1, len(df.columns) + 1):
-                    cell = worksheet.cell(row=row_num, column=col_num)
-                    cell.border = border
-                    cell.font = data_font
-                    cell.alignment = Alignment(horizontal='left', vertical='center', wrap_text=True)
-                    
-                    # Alternate row coloring
-                    if (row_num - header_row) % 2 == 0:
-                        cell.fill = alternate_fill
-            
-            # Auto-adjust column widths with limits
-            for col_num, column in enumerate(df.columns, 1):
-                column_letter = get_column_letter(col_num)
-                max_length = len(str(column))  # Header length
-                
-                # Check data lengths
-                for value in df[column]:
-                    try:
-                        if len(str(value)) > max_length:
-                            max_length = len(str(value))
-                    except:
-                        pass
-                
-                # Set width with limits (minimum 10, maximum 40)
-                adjusted_width = min(max(max_length + 2, 10), 40)
-                worksheet.column_dimensions[column_letter].width = adjusted_width
-            
-            # Set row heights
-            worksheet.row_dimensions[1].height = 25  # Header
-            worksheet.row_dimensions[2].height = 20  # Sub header
-            worksheet.row_dimensions[3].height = 15  # Date
-            worksheet.row_dimensions[header_row].height = 30  # Column headers
-            
-            # Set data row heights
-            for row_num in range(header_row + 1, header_row + 1 + len(df)):
-                worksheet.row_dimensions[row_num].height = 25
-            
-            # Set page setup for A4
-            worksheet.page_setup.paperSize = worksheet.PAPERSIZE_A4
-            worksheet.page_setup.orientation = worksheet.ORIENTATION_LANDSCAPE
-            worksheet.page_setup.fitToPage = True
-            worksheet.page_setup.fitToWidth = 1
-            worksheet.page_setup.fitToHeight = 0
-            
-            # Set margins
-            worksheet.page_margins.left = 0.5
-            worksheet.page_margins.right = 0.5
-            worksheet.page_margins.top = 0.75
-            worksheet.page_margins.bottom = 0.75
-            
-            # Add print area
-            worksheet.print_area = f'A1:{get_column_letter(len(df.columns))}{header_row + len(df)}'
-        
-        output.seek(0)
-        
-        # Generate filename with current date
-        from datetime import datetime
-        current_date = datetime.now().strftime('%Y%m%d_%H%M%S')
-        filename = f'Students_Data_{current_date}.xlsx'
-        
-        # Create proper response with correct headers
-        response = make_response(output.getvalue())
-        response.headers['Content-Type'] = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-        response.headers['Content-Disposition'] = f'attachment; filename="{filename}"'
-        response.headers['Content-Length'] = len(output.getvalue())
-        
-        return response
+        finally:
+            # Clean up temporary file
+            try:
+                os.close(temp_fd)
+                os.unlink(temp_path)
+            except:
+                pass
         
     except Exception as e:
         flash(f'Excel download error: {str(e)}', 'danger')
