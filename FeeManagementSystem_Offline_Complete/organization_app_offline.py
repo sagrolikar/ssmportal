@@ -113,7 +113,32 @@ def dashboard():
         {'id': 'santha', 'name': 'SANTHA', 'full_name': 'सांस्कृतिक विभाग', 'color': '#7209B7'},
         {'id': 'admin', 'name': 'ADMIN', 'full_name': 'प्रशासकीय विभाग', 'color': '#A0153E'}
     ]
-    return render_template('main_dashboard.html', departments=departments)
+    
+    # Add statistics for dashboard
+    conn = get_db_connection()
+    total_students = conn.execute('SELECT COUNT(*) as count FROM students').fetchone()['count']
+    total_users = conn.execute('SELECT COUNT(*) as count FROM users').fetchone()['count']
+    conn.close()
+    
+    # Check if temp uploads exist
+    temp_file = os.path.join(UPLOAD_FOLDER, 'latest_upload.json')
+    uploaded_students = 0
+    if os.path.exists(temp_file):
+        try:
+            with open(temp_file, 'r', encoding='utf-8') as f:
+                uploaded_data = json.load(f)
+                uploaded_students = len(uploaded_data)
+        except:
+            pass
+    
+    stats = {
+        'total_students': total_students,
+        'uploaded_students': uploaded_students,
+        'total_users': total_users,
+        'system_status': 'Active'
+    }
+    
+    return render_template('main_dashboard.html', departments=departments, stats=stats)
 
 @app.route('/login', methods=['GET', 'POST'])
 def login():
@@ -299,18 +324,27 @@ def download_students_excel():
 
 def open_browser():
     """Open browser after server starts"""
-    time.sleep(2)
-    webbrowser.open('http://localhost:5000')
+    time.sleep(3)
+    try:
+        webbrowser.open('http://localhost:5000')
+        print("✅ Browser opened successfully!")
+    except Exception as e:
+        print(f"❌ Could not open browser: {e}")
+        print("🔗 Please manually open: http://localhost:5000")
 
 if __name__ == '__main__':
-    print("🚀 Starting संस्कृती संवर्धन मंडळ Educational Management System...")
+    print("="*60)
+    print("🚀 Starting संस्कृती संवर्धन मंडळ Educational Management System")
+    print("="*60)
     print("📊 Initializing database...")
     
     # Initialize database
     init_database()
     
-    print("🌐 Starting web server...")
-    print("📱 Opening browser...")
+    print("🌐 Starting web server on port 5000...")
+    print("📱 Browser will open automatically...")
+    print("🔗 Manual URL: http://localhost:5000")
+    print("="*60)
     
     # Start browser in background
     browser_thread = threading.Thread(target=open_browser)
@@ -318,4 +352,9 @@ if __name__ == '__main__':
     browser_thread.start()
     
     # Start Flask app
-    app.run(host='0.0.0.0', port=5000, debug=False)
+    try:
+        app.run(host='0.0.0.0', port=5000, debug=False)
+    except Exception as e:
+        print(f"❌ Server error: {e}")
+        print("🔄 Please try running again or check if port 5000 is available.")
+        input("Press Enter to exit...")
