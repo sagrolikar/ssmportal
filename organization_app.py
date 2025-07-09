@@ -413,7 +413,6 @@ def start_fee_app():
 
 # School Report System Routes
 @app.route('/school-reports')
-@login_required
 def school_reports_dashboard():
     """School Report System Dashboard - Fully Integrated"""
     # Sample statistics for dashboard
@@ -424,55 +423,77 @@ def school_reports_dashboard():
         'total_results': 1248
     }
     return render_template('report_dashboard.html', 
-                         stats=stats,
-                         department=current_user.department,
-                         user_role=current_user.role)
+                         stats=stats)
 
 @app.route('/school-reports/students')
-@login_required
 def school_report_students():
     """Student Performance Report Page"""
     students = [
-        {'id': 1, 'name': 'राहुल शर्मा', 'class': '10th', 'division': 'अ', 'roll_no': '001', 
+        {'id': 1, 'name': 'राहुल शर्मा', 'standard': '10th', 'division': 'अ', 'roll_number': '001', 'admission_number': 'ADM001', 'father_name': 'श्री राम शर्मा', 'mobile_number': '9876543210',
          'subjects': {'मराठी': 85, 'गणित': 92, 'विज्ञान': 88, 'इंग्रजी': 76, 'इतिहास': 82}},
-        {'id': 2, 'name': 'प्रिया पाटील', 'class': '10th', 'division': 'अ', 'roll_no': '002', 
+        {'id': 2, 'name': 'प्रिया पाटील', 'standard': '10th', 'division': 'अ', 'roll_number': '002', 'admission_number': 'ADM002', 'father_name': 'श्री सुनील पाटील', 'mobile_number': '9876543211',
          'subjects': {'मराठी': 90, 'गणित': 85, 'विज्ञान': 93, 'इंग्रजी': 89, 'इतिहास': 87}},
-        {'id': 3, 'name': 'अमित देसाई', 'class': '9th', 'division': 'ब', 'roll_no': '003', 
+        {'id': 3, 'name': 'अमित देसाई', 'standard': '9th', 'division': 'ब', 'roll_number': '003', 'admission_number': 'ADM003', 'father_name': 'श्री रमेश देसाई', 'mobile_number': '9876543212',
          'subjects': {'मराठी': 78, 'गणित': 82, 'विज्ञान': 76, 'इंग्रजी': 84, 'इतिहास': 80}},
-        {'id': 4, 'name': 'सुनीता जोशी', 'class': '9th', 'division': 'अ', 'roll_no': '004', 
+        {'id': 4, 'name': 'सुनीता जोशी', 'standard': '9th', 'division': 'अ', 'roll_number': '004', 'admission_number': 'ADM004', 'father_name': 'श्री विनोद जोशी', 'mobile_number': '9876543213',
          'subjects': {'मराठी': 88, 'गणित': 79, 'विज्ञान': 91, 'इंग्रजी': 82, 'इतिहास': 85}},
-        {'id': 5, 'name': 'विकास मोरे', 'class': '8th', 'division': 'ब', 'roll_no': '005', 
+        {'id': 5, 'name': 'विकास मोरे', 'standard': '8th', 'division': 'ब', 'roll_number': '005', 'admission_number': 'ADM005', 'father_name': 'श्री अनिल मोरे', 'mobile_number': '9876543214',
          'subjects': {'मराठी': 84, 'गणित': 87, 'विज्ञान': 80, 'इंग्रजी': 75, 'इतिहास': 78}}
     ]
-    return render_template('report_students.html', students=students)
+    
+    # Convert dictionaries to objects with attributes
+    class StudentObj:
+        def __init__(self, data):
+            for key, value in data.items():
+                setattr(self, key, value)
+    
+    student_objects = [StudentObj(s) for s in students]
+    return render_template('report_students.html', students=student_objects)
 
 @app.route('/school-reports/subjects')  
-@login_required
 def school_report_subjects():
     """Subject Management Page"""
+    from datetime import datetime
+    
     subjects = [
-        {'id': 1, 'name': 'मराठी', 'teacher': 'श्रीमती वर्मा', 'students': 45, 'avg_marks': 84.2},
-        {'id': 2, 'name': 'गणित', 'teacher': 'श्री पांडे', 'students': 45, 'avg_marks': 78.5},
-        {'id': 3, 'name': 'विज्ञान', 'teacher': 'श्रीमती शर्मा', 'students': 45, 'avg_marks': 82.1},
-        {'id': 4, 'name': 'इंग्रजी', 'teacher': 'श्री जॉन्सन', 'students': 45, 'avg_marks': 75.8},
-        {'id': 5, 'name': 'इतिहास', 'teacher': 'श्री देशपांडे', 'students': 45, 'avg_marks': 79.3}
+        {'id': 1, 'name': 'मराठी', 'code': 'MAR101', 'standard': '10th', 'max_marks': 100, 'teacher': 'श्रीमती वर्मा', 'students': 45, 'avg_marks': 84.2, 'created_at': datetime.now()},
+        {'id': 2, 'name': 'गणित', 'code': 'MATH101', 'standard': '10th', 'max_marks': 100, 'teacher': 'श्री पांडे', 'students': 45, 'avg_marks': 78.5, 'created_at': datetime.now()},
+        {'id': 3, 'name': 'विज्ञान', 'code': 'SCI101', 'standard': '10th', 'max_marks': 100, 'teacher': 'श्रीमती शर्मा', 'students': 45, 'avg_marks': 82.1, 'created_at': datetime.now()},
+        {'id': 4, 'name': 'इंग्रजी', 'code': 'ENG101', 'standard': '10th', 'max_marks': 100, 'teacher': 'श्री जॉन्सन', 'students': 45, 'avg_marks': 75.8, 'created_at': datetime.now()},
+        {'id': 5, 'name': 'इतिहास', 'code': 'HIS101', 'standard': '10th', 'max_marks': 100, 'teacher': 'श्री देशपांडे', 'students': 45, 'avg_marks': 79.3, 'created_at': datetime.now()}
     ]
-    return render_template('report_subjects.html', subjects=subjects)
+    
+    # Convert dictionaries to objects with attributes
+    class SubjectObj:
+        def __init__(self, data):
+            for key, value in data.items():
+                setattr(self, key, value)
+    
+    subject_objects = [SubjectObj(s) for s in subjects]
+    return render_template('report_subjects.html', subjects=subject_objects)
 
 @app.route('/school-reports/exams')
-@login_required  
 def school_report_exams():
     """Exam Management Page"""
+    from datetime import datetime, date
+    
     exams = [
-        {'id': 1, 'name': 'प्रथम सत्र परीक्षा', 'date': '2024-09-15', 'class': '10th', 'status': 'पूर्ण'},
-        {'id': 2, 'name': 'द्वितीय सत्र परीक्षा', 'date': '2024-12-10', 'class': '10th', 'status': 'नियोजित'},
-        {'id': 3, 'name': 'प्रथम सत्र परीक्षा', 'date': '2024-09-12', 'class': '9th', 'status': 'पूर्ण'},
-        {'id': 4, 'name': 'द्वितीय सत्र परीक्षा', 'date': '2024-12-08', 'class': '9th', 'status': 'नियोजित'}
+        {'id': 1, 'name': 'प्रथम सत्र परीक्षा', 'exam_date': date(2024, 9, 15), 'standard': '10th', 'status': 'पूर्ण', 'subject_name': 'मराठी', 'start_time': '10:00', 'max_marks': 100},
+        {'id': 2, 'name': 'द्वितीय सत्र परीक्षा', 'exam_date': date(2024, 12, 10), 'standard': '10th', 'status': 'नियोजित', 'subject_name': 'गणित', 'start_time': '10:00', 'max_marks': 100},
+        {'id': 3, 'name': 'प्रथम सत्र परीक्षा', 'exam_date': date(2024, 9, 12), 'standard': '9th', 'status': 'पूर्ण', 'subject_name': 'विज्ञान', 'start_time': '10:00', 'max_marks': 100},
+        {'id': 4, 'name': 'द्वितीय सत्र परीक्षा', 'exam_date': date(2024, 12, 8), 'standard': '9th', 'status': 'नियोजित', 'subject_name': 'इंग्रजी', 'start_time': '10:00', 'max_marks': 100}
     ]
-    return render_template('report_exams.html', exams=exams)
+    
+    # Convert dictionaries to objects with attributes
+    class ExamObj:
+        def __init__(self, data):
+            for key, value in data.items():
+                setattr(self, key, value)
+    
+    exam_objects = [ExamObj(e) for e in exams]
+    return render_template('report_exams.html', exams=exam_objects)
 
 @app.route('/school-reports/analytics')
-@login_required
 def school_report_analytics():
     """Analytics and Performance Reports"""
     analytics_data = {
@@ -491,8 +512,7 @@ def school_report_analytics():
     }
     return render_template('report_analytics.html', analytics=analytics_data)
 
-@app.route('/school-reports/students')
-@login_required  
+@app.route('/school-reports/students-detailed')
 def school_students():
     """Student Performance Report"""
     students = [

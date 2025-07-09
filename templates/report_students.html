@@ -99,7 +99,7 @@
                             <td>{{ student.father_name or 'N/A' }}</td>
                             <td>{{ student.mobile_number or 'N/A' }}</td>
                             <td>
-                                <a href="{{ url_for('student_report', student_id=student.id) }}" class="btn btn-sm btn-info">
+                                <a href="#" onclick="viewStudentReport({{ student.id }})" class="btn btn-sm btn-info">
                                     <i class="fas fa-chart-line"></i>
                                 </a>
                                 <button class="btn btn-sm btn-warning" onclick="editStudent({{ student.id }})">
