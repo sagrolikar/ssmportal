@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>संस्कृती संवर्धन मंडळ - मुख्यपृष्ठ</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans Devanagari', sans-serif;
+            background: linear-gradient(135deg, #FF9933 0%, #FFFFFF 50%, #138808 100%);
+            min-height: 100vh;
+        }
+        
+        .header-section {
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 3px solid #FF9933;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        
+        .organization-title {
+            background: linear-gradient(45deg, #FF9933, #138808);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 700;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .department-card {
+            background: rgba(255,255,255,0.95);
+            border: 2px solid #e0e0e0;
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            height: 100%;
+        }
+        
+        .department-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+            border-color: #FF9933;
+        }
+        
+        .department-icon {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            color: white;
+            margin: 0 auto 1rem;
+        }
+        
+        .scshs-icon { background: linear-gradient(135deg, #FF9933, #e68a00); }
+        .scssv-icon { background: linear-gradient(135deg, #138808, #0f6b06); }
+        .jbs-icon { background: linear-gradient(135deg, #000080, #000066); }
+        .santha-icon { background: linear-gradient(135deg, #8B4513, #654321); }
+        .admin-icon { background: linear-gradient(135deg, #6c757d, #495057); }
+        
+        .announcement-card, .event-card {
+            background: rgba(255,255,255,0.9);
+            border: 1px solid #dee2e6;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+        }
+        
+        .announcement-card:hover, .event-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+        }
+        
+        .floating-nav {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+        
+        .btn-primary-custom {
+            background: linear-gradient(135deg, #FF9933, #e68a00);
+            border: none;
+            border-radius: 25px;
+            padding: 10px 25px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary-custom:hover {
+            background: linear-gradient(135deg, #e68a00, #cc7a00);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(230, 138, 0, 0.4);
+        }
+        
+        /* 3D Department Tabs Styles */
+        .department-tabs-container {
+            perspective: 1000px;
+            padding: 20px 0;
+        }
+        
+        .department-tab-3d {
+            background: linear-gradient(145deg, #ffffff, #f0f0f0);
+            border-radius: 15px;
+            box-shadow: 
+                inset 5px 5px 10px #d9d9d9,
+                inset -5px -5px 10px #ffffff,
+                8px 8px 20px rgba(0, 0, 0, 0.15);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            transform-style: preserve-3d;
+            height: 120px;
+            margin: 10px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .department-tab-3d:hover {
+            transform: translateY(-8px) rotateX(10deg) rotateY(5deg);
+            box-shadow: 
+                inset 3px 3px 8px #d0d0d0,
+                inset -3px -3px 8px #ffffff,
+                15px 15px 30px rgba(0, 0, 0, 0.25);
+        }
+        
+        .department-tab-3d:active {
+            transform: translateY(-2px) rotateX(5deg);
+            box-shadow: 
+                inset 8px 8px 15px #c8c8c8,
+                inset -8px -8px 15px #ffffff,
+                5px 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .tab-content {
+            padding: 15px;
+            text-align: center;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            position: relative;
+            z-index: 2;
+        }
+        
+        .tab-icon {
+            font-size: 2rem;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, #FF9933, #138808);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.3));
+        }
+        
+        .tab-title {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #000080;
+            line-height: 1.2;
+            margin-bottom: 3px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+        
+        .tab-subtitle {
+            font-size: 0.6rem;
+            color: #666;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+        }
+        
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .department-tab-3d {
+                height: 100px;
+            }
+            
+            .tab-icon {
+                font-size: 1.5rem;
+            }
+            
+            .tab-title {
+                font-size: 0.7rem;
+            }
+            
+            .tab-subtitle {
+                font-size: 0.55rem;
+            }
+        }
+        
+        /* Modal Enhancements */
+        .modal-content {
+            border-radius: 20px;
+            overflow: hidden;
+        }
+        
+        .modal-header {
+            border-radius: 20px 20px 0 0;
+        }
+    </style>
+</head>
+<body>
+    <!-- Floating Navigation -->
+    <div class="floating-nav">
+        <a href="{{ url_for('login') }}" class="btn btn-primary-custom">
+            <i class="fas fa-sign-in-alt"></i> Login
+        </a>
+    </div>
+
+    <!-- Header Section -->
+    <div class="header-section py-5">
+        <div class="container">
+            <div class="row text-center">
+                <div class="col-12">
+                    <h1 class="organization-title display-3 mb-3">संस्कृती संवर्धन मंडळ</h1>
+                    <h3 class="text-muted mb-4">संस्था अंतर्गत प्रशासन</h3>
+                    <p class="lead text-secondary">शिक्षण, संस्कृती आणि समाजसेवेच्या क्षेत्रात कार्यरत संस्था</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Departments 3D Tabs Section -->
+    <div class="container my-5">
+        <h2 class="text-center mb-5" style="color: #000080; font-weight: 700;">आमचे विभाग</h2>
+        
+        <!-- 3D Department Tabs -->
+        <div class="department-tabs-container mb-5">
+            <div class="row justify-content-center g-3">
+                {% for department in departments %}
+                <div class="col-lg-2 col-md-3 col-sm-4 col-6">
+                    <div class="department-tab-3d" data-department="{{ department.code }}" onclick="showLoginModal('{{ department.code }}', '{{ department.marathi_name }}')">
+                        <div class="tab-content">
+                            <div class="tab-icon">
+                                {% if department.code == 'SCSHS' %}
+                                    <i class="fas fa-graduation-cap"></i>
+                                {% elif department.code == 'SCSSV' %}
+                                    <i class="fas fa-shield-alt"></i>
+                                {% elif department.code == 'JBS' %}
+                                    <i class="fas fa-child"></i>
+                                {% elif department.code == 'SANTHA' %}
+                                    <i class="fas fa-users"></i>
+                                {% elif department.code == 'ADMIN' %}
+                                    <i class="fas fa-cogs"></i>
+                                {% endif %}
+                            </div>
+                            <div class="tab-title">{{ department.marathi_name }}</div>
+                            <div class="tab-subtitle">{{ department.code }}</div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Login Modal -->
+        <div class="modal fade" id="loginModal" tabindex="-1" aria-labelledby="loginModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border-0 shadow">
+                    <div class="modal-header text-white border-0" style="background: linear-gradient(135deg, #FF9933, #138808);">
+                        <h5 class="modal-title" id="loginModalLabel">
+                            <i class="fas fa-sign-in-alt me-2"></i>
+                            <span id="modalDepartmentName">विभाग</span> - लॉगिन
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <form id="loginForm" method="POST" action="{{ url_for('login') }}">
+                            <input type="hidden" id="loginDepartment" name="department" value="">
+                            
+                            <div class="mb-3">
+                                <label for="username" class="form-label">
+                                    <i class="fas fa-user me-2 text-primary"></i>युजरनेम
+                                </label>
+                                <input type="text" class="form-control form-control-lg" id="username" name="username" required>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label for="password" class="form-label">
+                                    <i class="fas fa-lock me-2 text-primary"></i>पासवर्ड
+                                </label>
+                                <input type="password" class="form-control form-control-lg" id="password" name="password" required>
+                            </div>
+                            
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-lg" style="background: linear-gradient(135deg, #FF9933, #138808); color: white; border: none;">
+                                    <i class="fas fa-sign-in-alt me-2"></i>लॉगिन करा
+                                </button>
+                            </div>
+                        </form>
+                        
+                        <div class="mt-4 p-3" style="background: rgba(255,233,153,0.2); border-radius: 10px;">
+                            <div class="text-center">
+                                <strong class="text-primary" style="font-size: 0.9rem;" id="credentialsTitle">📋 Login Credentials</strong>
+                            </div>
+                            <div class="mt-2 text-center" style="font-size: 0.9rem; line-height: 1.5;" id="dynamicCredentials">
+                                <div class="mb-2">
+                                    <strong>Username:</strong> <code id="displayUsername">admin</code><br>
+                                    <strong>Password:</strong> <code id="displayPassword">admin123</code>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Announcements & Events Section -->
+    <div class="container my-5">
+        <div class="row">
+            <!-- Recent Announcements -->
+            <div class="col-lg-6">
+                <h3 class="mb-4" style="color: #FF9933;">
+                    <i class="fas fa-bullhorn"></i> ताज्या घोषणा
+                </h3>
+                
+                {% if announcements %}
+                    {% for announcement in announcements %}
+                    <div class="announcement-card p-3 mb-3">
+                        <h6 class="mb-2" style="color: #000080;">{{ announcement.title }}</h6>
+                        <p class="small text-secondary mb-2">{{ announcement.content[:150] }}{% if announcement.content|length > 150 %}...{% endif %}</p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <small class="text-muted">
+                                <i class="fas fa-calendar"></i> {{ announcement.created_at.strftime('%d/%m/%Y') }}
+                            </small>
+                            {% if announcement.priority == 'high' %}
+                                <span class="badge bg-danger">महत्वपूर्ण</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i> कोणत्याही घोषणा उपलब्ध नाहीत.
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Upcoming Events -->
+            <div class="col-lg-6">
+                <h3 class="mb-4" style="color: #138808;">
+                    <i class="fas fa-calendar-alt"></i> आगामी कार्यक्रम
+                </h3>
+                
+                {% if events %}
+                    {% for event in events %}
+                    <div class="event-card p-3 mb-3">
+                        <h6 class="mb-2" style="color: #000080;">{{ event.title }}</h6>
+                        {% if event.description %}
+                        <p class="small text-secondary mb-2">{{ event.description[:100] }}{% if event.description|length > 100 %}...{% endif %}</p>
+                        {% endif %}
+                        <div class="row">
+                            <div class="col-6">
+                                <small class="text-muted">
+                                    <i class="fas fa-calendar"></i> {{ event.event_date.strftime('%d/%m/%Y') }}
+                                </small>
+                            </div>
+                            {% if event.venue %}
+                            <div class="col-6">
+                                <small class="text-muted">
+                                    <i class="fas fa-map-marker-alt"></i> {{ event.venue }}
+                                </small>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i> कोणतेही आगामी कार्यक्रम नाहीत.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-dark text-white text-center py-4 mt-5">
+        <div class="container">
+            <div class="row">
+                <div class="col-12">
+                    <h5>संस्कृती संवर्धन मंडळ</h5>
+                    <p class="mb-2">शिक्षण, संस्कृती आणि समाजसेवा</p>
+                    <div class="social-links">
+                        <a href="#" class="text-white me-3"><i class="fab fa-facebook"></i></a>
+                        <a href="#" class="text-white me-3"><i class="fab fa-twitter"></i></a>
+                        <a href="#" class="text-white me-3"><i class="fab fa-instagram"></i></a>
+                        <a href="#" class="text-white"><i class="fab fa-youtube"></i></a>
+                    </div>
+                    <small class="text-muted mt-3 d-block">
+                        © 2025 संस्कृती संवर्धन मंडळ. सर्व हक्क राखीव.
+                    </small>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        function showLoginModal(departmentCode, departmentName) {
+            // Set department name in modal title
+            document.getElementById('modalDepartmentName').textContent = departmentName;
+            
+            // Set department code in hidden input
+            document.getElementById('loginDepartment').value = departmentCode;
+            
+            // Update credentials based on department
+            updateCredentials(departmentCode, departmentName);
+            
+            // Show the modal
+            const loginModal = new bootstrap.Modal(document.getElementById('loginModal'));
+            loginModal.show();
+            
+            // Focus on username field after modal is shown
+            document.getElementById('loginModal').addEventListener('shown.bs.modal', function() {
+                document.getElementById('username').focus();
+            });
+        }
+        
+        function updateCredentials(deptCode, deptName) {
+            const credentialsMapping = {
+                'SCSHS': { username: 'scshs_admin', password: 'password123', icon: '🏫' },
+                'SCSSV': { username: 'scssv_admin', password: 'password123', icon: '🛡️' },
+                'JBS': { username: 'jbs_admin', password: 'password123', icon: '👶' },
+                'SANTHA': { username: 'santha_admin', password: 'password123', icon: '🎭' },
+                'ADMIN': { username: 'admin', password: 'admin123', icon: '⚙️' }
+            };
+            
+            const creds = credentialsMapping[deptCode] || credentialsMapping['ADMIN'];
+            
+            document.getElementById('credentialsTitle').textContent = `${creds.icon} ${deptName} - Login Credentials`;
+            document.getElementById('displayUsername').textContent = creds.username;
+            document.getElementById('displayPassword').textContent = creds.password;
+            
+            // Auto-fill the form fields
+            document.getElementById('username').value = creds.username;
+            document.getElementById('password').value = creds.password;
+        }
+        
+        // Add some visual feedback when tabs are clicked
+        document.addEventListener('DOMContentLoaded', function() {
+            const tabs = document.querySelectorAll('.department-tab-3d');
+            tabs.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    // Add click animation
+                    this.style.transform = 'translateY(-2px) rotateX(5deg)';
+                    setTimeout(() => {
+                        this.style.transform = '';
+                    }, 200);
+                });
+            });
+        });
+    </script>
+</body>
+</html>

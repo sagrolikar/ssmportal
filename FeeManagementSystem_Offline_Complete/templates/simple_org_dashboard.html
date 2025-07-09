@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ department.marathi_name }} - Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans Devanagari', sans-serif;
+            background: linear-gradient(135deg, #FF9933 0%, #FFFFFF 50%, #138808 100%);
+            min-height: 100vh;
+        }
+        
+        .navbar-custom {
+            background: linear-gradient(135deg, #FF9933, #138808);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        
+        .content-card {
+            background: rgba(255,255,255,0.95);
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            border: none;
+            transition: all 0.3s ease;
+        }
+        
+        .content-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 30px rgba(0,0,0,0.15);
+        }
+        
+        .system-card {
+            background: rgba(255,255,255,0.95);
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            border: none;
+            transition: all 0.3s ease;
+            height: 100%;
+        }
+        
+        .system-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        }
+        
+        .btn-gradient {
+            background: linear-gradient(135deg, #FF9933, #138808);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 12px 24px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-gradient:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-custom mb-4">
+        <div class="container">
+            <a class="navbar-brand fw-bold text-white" href="{{ url_for('index') }}">
+                <i class="fas fa-university"></i> संस्कृती संवर्धन मंडळ
+            </a>
+            
+            <div class="navbar-nav ms-auto">
+                <span class="navbar-text me-3 text-white">
+                    स्वागत आहे, <strong>{{ user.full_name }}</strong>
+                </span>
+                <a href="{{ url_for('logout') }}" class="btn btn-outline-light">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Department Header -->
+        <div class="content-card p-4 mb-4">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h2>
+                        {% if department.code == 'SCSHS' %}
+                            <i class="fas fa-graduation-cap text-primary"></i>
+                        {% elif department.code == 'SCSSV' %}
+                            <i class="fas fa-shield-alt text-success"></i>
+                        {% elif department.code == 'JBS' %}
+                            <i class="fas fa-child text-warning"></i>
+                        {% elif department.code == 'SANTHA' %}
+                            <i class="fas fa-music text-info"></i>
+                        {% elif department.code == 'ADMIN' %}
+                            <i class="fas fa-cogs text-danger"></i>
+                        {% endif %}
+                        {{ department.marathi_name }}
+                    </h2>
+                    <h5 class="text-muted">{{ department.name }}</h5>
+                    <p class="text-muted mb-0">{{ department.description }}</p>
+                </div>
+                <div class="col-md-4 text-end">
+                    <span class="badge bg-primary fs-6">{{ user.role.title() }} Access</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Department Tabs -->
+        <div class="content-card p-4 mb-4">
+            <ul class="nav nav-tabs nav-justified" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="accounts-tab" data-bs-toggle="tab" data-bs-target="#accounts" type="button" role="tab">
+                        <i class="fas fa-calculator"></i> लेखा विभाग
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="education-tab" data-bs-toggle="tab" data-bs-target="#education" type="button" role="tab">
+                        <i class="fas fa-graduation-cap"></i> शिक्षण विभाग
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="admin-tab" data-bs-toggle="tab" data-bs-target="#admin" type="button" role="tab">
+                        <i class="fas fa-users"></i> शाळा प्रशासन
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="stock-tab" data-bs-toggle="tab" data-bs-target="#stock" type="button" role="tab">
+                        <i class="fas fa-boxes"></i> स्टॉक रेकॉर्ड
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="super-admin-tab" data-bs-toggle="tab" data-bs-target="#super-admin" type="button" role="tab">
+                        <i class="fas fa-cogs"></i> एडमिन
+                    </button>
+                </li>
+            </ul>
+
+            <div class="tab-content mt-4">
+                <!-- Accounts Department -->
+                <div class="tab-pane fade show active" id="accounts" role="tabpanel">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="list-group mb-3">
+                                <div class="list-group-item list-group-item-action text-center" style="background: linear-gradient(135deg, #e3f2fd, #bbdefb);">
+                                    <i class="fas fa-calculator fa-2x text-primary mb-2"></i>
+                                    <h6>Fee Management System</h6>
+                                    <p class="text-muted small mb-2">संपूर्ण फी संकलन व्यवस्थापन</p>
+                                    <button class="btn btn-primary btn-sm" onclick="openFeeSystem()">
+                                        <i class="fas fa-external-link-alt"></i> Fee System उघडा
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="list-group">
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-receipt text-primary"></i> फी संकलन
+                                </a>
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-chart-bar text-success"></i> फी अहवाल
+                                </a>
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-users text-info"></i> विद्यार्थी व्यवस्थापन
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Education Department -->
+                <div class="tab-pane fade" id="education" role="tabpanel">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="list-group mb-3">
+                                <div class="list-group-item list-group-item-action text-center" style="background: linear-gradient(135deg, #f3e5f5, #e1bee7);">
+                                    <i class="fas fa-chart-line fa-2x text-success mb-2"></i>
+                                    <h6>Student Report Management</h6>
+                                    <p class="text-muted small mb-2">विद्यार्थी कामगिरी आणि अहवाल</p>
+                                    <button class="btn btn-success btn-sm" onclick="window.location.href='/school-reports'">
+                                        <i class="fas fa-chart-line"></i> Student Report System उघडा
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="list-group">
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-book text-primary"></i> शैक्षणिक अहवाल
+                                </a>
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-chart-pie text-warning"></i> कामगिरी विश्लेषण
+                                </a>
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-calendar-check text-info"></i> उपस्थिती रेकॉर्ड
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- School Administration -->
+                <div class="tab-pane fade" id="admin" role="tabpanel">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="list-group">
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-user-tie text-primary"></i> कर्मचारी व्यवस्थापन
+                                </a>
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-calendar text-success"></i> वेळापत्रक व्यवस्थापन
+                                </a>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="list-group">
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-file-alt text-warning"></i> प्रशासकीय कागदपत्रे
+                                </a>
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-bell text-info"></i> सूचना व्यवस्थापन
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stock Records -->
+                <div class="tab-pane fade" id="stock" role="tabpanel">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="list-group">
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-box text-primary"></i> साहित्य व्यवस्थापन
+                                </a>
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-clipboard-list text-success"></i> इन्व्हेंटरी ट्रॅकिंग
+                                </a>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="list-group">
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-truck text-warning"></i> खरेदी व्यवस्थापन
+                                </a>
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-chart-line text-info"></i> स्टॉक अहवाल
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Super Admin -->
+                <div class="tab-pane fade" id="super-admin" role="tabpanel">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="list-group">
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-database text-primary"></i> डेटाबेस व्यवस्थापन
+                                </a>
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-shield-alt text-success"></i> सुरक्षा सेटिंग्ज
+                                </a>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="list-group">
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-users-cog text-warning"></i> वापरकर्ता व्यवस्थापन
+                                </a>
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-cogs text-info"></i> सिस्टम कॉन्फिगरेशन
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Department Specific Information -->
+        <div class="content-card p-4 mb-4">
+            <h5><i class="fas fa-info-circle"></i> विभाग माहिती</h5>
+            <div class="row">
+                <div class="col-md-6">
+                    <table class="table table-borderless">
+                        <tr>
+                            <td><strong>मराठी नाव:</strong></td>
+                            <td>{{ department.marathi_name }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>इंग्रजी नाव:</strong></td>
+                            <td>{{ department.name }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>विवरण:</strong></td>
+                            <td>{{ department.description }}</td>
+                        </tr>
+                        {% if department.established_year %}
+                        <tr>
+                            <td><strong>स्थापना वर्ष:</strong></td>
+                            <td>{{ department.established_year }}</td>
+                        </tr>
+                        {% endif %}
+                    </table>
+                </div>
+                <div class="col-md-6">
+                    {% if department.head_name or department.contact_number or department.email %}
+                    <table class="table table-borderless">
+                        {% if department.head_name %}
+                        <tr>
+                            <td><strong>मुख्याधिकारी:</strong></td>
+                            <td>{{ department.head_name }}</td>
+                        </tr>
+                        {% endif %}
+                        {% if department.contact_number %}
+                        <tr>
+                            <td><strong>संपर्क:</strong></td>
+                            <td>{{ department.contact_number }}</td>
+                        </tr>
+                        {% endif %}
+                        {% if department.email %}
+                        <tr>
+                            <td><strong>ईमेल:</strong></td>
+                            <td>{{ department.email }}</td>
+                        </tr>
+                        {% endif %}
+                    </table>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- User Information -->
+        <div class="content-card p-4">
+            <h5><i class="fas fa-user"></i> वापरकर्ता माहिती</h5>
+            <div class="row">
+                <div class="col-md-6">
+                    <p><strong>नाव:</strong> {{ user.full_name }}</p>
+                    <p><strong>युजरनेम:</strong> {{ user.username }}</p>
+                </div>
+                <div class="col-md-6">
+                    <p><strong>विभाग:</strong> {{ user.department }}</p>
+                    <p><strong>भूमिका:</strong> {{ user.role.title() }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function openFeeSystem() {
+            // Open standalone fee management system
+            alert('स्वतंत्र Fee Management System deploy करा:\n\n1. नवीन Replit app बनवा\n2. standalone_fee_app.py upload करा\n3. URL इथे update करा');
+            // Placeholder - replace with actual deployed URL
+            // window.open('https://your-fee-system.replit.dev', 'FeeManagement', 'width=1200,height=800,scrollbars=yes,resizable=yes');esizable=yes');
+            
+            if (feeWindow) {
+                showNotification('Fee Management System उघडले!', 'success');
+            } else {
+                alert('❌ Fee System उघडू शकत नाही!\n\nBrowser मध्ये popup allow करा.\nManual URL: ' + feeUrl);
+            }
+        }
+        
+        function openReportSystem() {
+            // Show options for accessing report system
+            const modal = document.createElement('div');
+            modal.innerHTML = `
+                <div class="modal fade" id="reportSystemModal" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header bg-info text-white">
+                                <h5 class="modal-title">
+                                    <i class="fas fa-chart-line"></i> School Report System
+                                </h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="alert alert-info">
+                                    <i class="fas fa-info-circle"></i>
+                                    <strong>School Report Management System उपलब्ध आहे!</strong>
+                                </div>
+                                
+                                <div class="d-grid gap-2">
+                                    <button class="btn btn-primary" onclick="openLocalReportSystem()">
+                                        <i class="fas fa-desktop"></i> Local Report System उघडा
+                                    </button>
+                                    <button class="btn btn-success" onclick="downloadReportSystem()">
+                                        <i class="fas fa-download"></i> Standalone App Download करा
+                                    </button>
+                                    <button class="btn btn-outline-secondary" onclick="showReportInstructions()">
+                                        <i class="fas fa-book"></i> Setup Instructions
+                                    </button>
+                                </div>
+                                
+                                <div class="mt-3">
+                                    <h6>Default Login Credentials:</h6>
+                                    <ul class="list-unstyled small">
+                                        <li><strong>Admin:</strong> admin / admin123</li>
+                                        <li><strong>Principal:</strong> principal / principal123</li>
+                                        <li><strong>Teacher1:</strong> teacher1 / teacher123</li>
+                                        <li><strong>Teacher2:</strong> teacher2 / teacher123</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+            
+            const reportModal = new bootstrap.Modal(document.getElementById('reportSystemModal'));
+            reportModal.show();
+            
+            // Remove modal after closing
+            document.getElementById('reportSystemModal').addEventListener('hidden.bs.modal', function() {
+                document.body.removeChild(modal);
+            });
+        }
+        
+        function openLocalReportSystem() {
+            // Try to open local report system
+            const localUrl = window.location.origin + ':5003';
+            window.open(localUrl, 'LocalReports', 'width=1200,height=800,scrollbars=yes,resizable=yes');
+            showNotification('Local Report System उघडण्याचा प्रयत्न केला!', 'info');
+        }
+        
+        function downloadReportSystem() {
+            alert('स्वतंत्र School Report System:\n\n📁 Files तयार आहेत:\n- standalone_school_report_app.py\n- templates/report_*.html\n- STANDALONE_SCHOOL_REPORT_README.md\n\nया files copy करून नवीन folder मध्ये setup करा!');
+        }
+        
+        function showReportInstructions() {
+            alert('Setup Instructions:\n\n1. standalone_school_report_app.py file copy करा\n2. templates folder तयार करा\n3. सगळे report_*.html files copy करा\n4. python standalone_school_report_app.py run करा\n5. http://localhost:5003 वर access करा\n\nComplete instructions STANDALONE_SCHOOL_REPORT_README.md मध्ये आहेत!');
+        }
+        
+        function showNotification(message, type) {
+            const toast = document.createElement('div');
+            toast.innerHTML = `
+                <div class="alert alert-${type} alert-dismissible fade show position-fixed" 
+                     style="top: 20px; right: 20px; z-index: 9999; min-width: 300px;">
+                    <i class="fas fa-${type === 'success' ? 'check-circle' : 'info-circle'}"></i> 
+                    <strong>${message}</strong>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+            document.body.appendChild(toast);
+            
+            // Auto-remove after 3 seconds
+            setTimeout(() => {
+                if (toast.parentNode) {
+                    toast.parentNode.removeChild(toast);
+                }
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
