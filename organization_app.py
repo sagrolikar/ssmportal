@@ -645,6 +645,127 @@ def result_entry():
     subjects = ['मराठी', 'गणित', 'विज्ञान', 'इंग्रजी', 'इतिहास', 'भूगोल']
     return render_template('result_entry_tabs.html', students=students, subjects=subjects)
 
+@app.route('/api/get-all-students')
+def get_all_students_api():
+    """Get all students for student management"""
+    import json
+    import os
+    
+    # Load from temp file if available
+    temp_file = os.path.join('temp_uploads', 'latest_upload.json')
+    if os.path.exists(temp_file):
+        try:
+            with open(temp_file, 'r', encoding='utf-8') as f:
+                uploaded_students = json.load(f)
+            
+            # Convert to format expected by frontend
+            students = []
+            for student in uploaded_students:
+                students.append({
+                    'id': student.get('roll_no', ''),
+                    'name': student.get('marathi_name', student.get('english_name', '')),
+                    'roll_number': student.get('roll_no', ''),
+                    'standard': student.get('standard', ''),
+                    'division': 'अ',  # Default division
+                    'admission_number': f"ADM{student.get('roll_no', '')}",
+                    'father_name': 'N/A',
+                    'mobile_number': 'N/A'
+                })
+            
+            return jsonify(students)
+        except Exception as e:
+            print(f"Error loading students: {e}")
+    
+    # Return demo data if no uploaded data
+    demo_students = [
+        {
+            'id': 1, 'name': 'राज पाटील', 'roll_number': '001', 'standard': '8th',
+            'division': 'अ', 'admission_number': 'ADM001', 'father_name': 'रमेश पाटील', 'mobile_number': '9876543210'
+        }
+    ]
+    return jsonify(demo_students)
+
+@app.route('/school-reports/download-students')
+@login_required
+def download_students_excel():
+    """Download all students data as Excel"""
+    try:
+        import pandas as pd
+        import json
+        import os
+        from io import BytesIO
+        
+        # Load students from temp file
+        temp_file = os.path.join('temp_uploads', 'latest_upload.json')
+        students_data = []
+        
+        if os.path.exists(temp_file):
+            with open(temp_file, 'r', encoding='utf-8') as f:
+                uploaded_students = json.load(f)
+            
+            for student in uploaded_students:
+                students_data.append({
+                    'रोल नंबर': student.get('roll_no', ''),
+                    'मराठी नाव': student.get('marathi_name', ''),
+                    'इंग्रजी नाव': student.get('english_name', ''),
+                    'वर्ग': student.get('standard', ''),
+                    'गट': 'अ',
+                    'प्रवेश क्रमांक': f"ADM{student.get('roll_no', '')}"
+                })
+        else:
+            # Demo data
+            students_data = [
+                {'रोल नंबर': '001', 'मराठी नाव': 'राज पाटील', 'इंग्रजी नाव': 'Raj Patil', 'वर्ग': '8th', 'गट': 'अ', 'प्रवेश क्रमांक': 'ADM001'}
+            ]
+        
+        # Create Excel file
+        df = pd.DataFrame(students_data)
+        
+        # Create BytesIO object
+        output = BytesIO()
+        with pd.ExcelWriter(output, engine='xlsxwriter') as writer:
+            df.to_excel(writer, sheet_name='Students', index=False)
+        
+        output.seek(0)
+        
+        return send_file(
+            output,
+            as_attachment=True,
+            download_name='students_data.xlsx',
+            mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        )
+        
+    except Exception as e:
+        flash(f'Excel download करण्यात त्रुटी: {str(e)}', 'danger')
+        return redirect(url_for('school_report_students'))
+
+@app.route('/school-reports/delete-student/<student_id>', methods=['DELETE'])
+@login_required
+def delete_student_api(student_id):
+    """Delete a student from uploaded data"""
+    try:
+        import json
+        import os
+        
+        temp_file = os.path.join('temp_uploads', 'latest_upload.json')
+        if os.path.exists(temp_file):
+            with open(temp_file, 'r', encoding='utf-8') as f:
+                students = json.load(f)
+            
+            # Filter out the student to delete
+            updated_students = [s for s in students if s.get('roll_no') != student_id]
+            
+            # Save updated data
+            with open(temp_file, 'w', encoding='utf-8') as f:
+                json.dump(updated_students, f, ensure_ascii=False, indent=2)
+            
+            return jsonify({'success': True, 'message': 'Student deleted successfully'})
+        else:
+            return jsonify({'success': False, 'message': 'No student data found'})
+            
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)})
+
 @app.route('/api/get-students')
 def get_students():
     """Get students by class and division for घटक चाचणी"""
