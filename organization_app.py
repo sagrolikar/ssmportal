@@ -872,7 +872,16 @@ def upload_students():
                 
                 # Store in session for preview and full data for later use
                 session['uploaded_students'] = processed_students[:10]  # Preview first 10
-                session['all_uploaded_students'] = processed_students  # Store all students
+                # Store only essential data to avoid cookie size limit
+                essential_students = []
+                for student in processed_students:
+                    essential_students.append({
+                        'standard': student.get('standard', ''),
+                        'marathi_name': student.get('marathi_name', ''),
+                        'english_name': student.get('english_name', ''),
+                        'roll_no': student.get('roll_no', '')
+                    })
+                session['all_uploaded_students'] = essential_students
                 session['total_students'] = len(processed_students)
                 
                 flash(f'✓ Excel फाइल यशस्वीरित्या वाचली! {len(processed_students)} विद्यार्थी आढळले.', 'success')
@@ -985,10 +994,10 @@ def confirm_student_upload():
         uploaded_students = session.get('uploaded_students', [])
         total_students = session.get('total_students', 0)
         
-        # Store all uploaded students in persistent session for Result Entry
-        if 'uploaded_students' in session:
-            # Get all students from session (we stored only preview, need full data)
-            session['all_uploaded_students'] = session.get('all_uploaded_students', uploaded_students)
+        # Keep uploaded students in session for Result Entry
+        uploaded_students = session.get('uploaded_students', [])
+        if 'all_uploaded_students' not in session:
+            session['all_uploaded_students'] = uploaded_students
         
         # Clear upload session data but keep uploaded students
         session.pop('uploaded_students', None)
