@@ -617,7 +617,7 @@ def exam_schedule():
 
 @app.route('/school-reports/result-entry')
 def result_entry():
-    """Result Entry Page"""
+    """Result Entry Page with Tabs"""
     students = [
         {'id': 1, 'name': 'राहुल शर्मा', 'roll': '001', 'standard': '10th', 'division': 'अ'},
         {'id': 2, 'name': 'प्रिया पटेल', 'roll': '002', 'standard': '10th', 'division': 'अ'},
@@ -627,7 +627,71 @@ def result_entry():
     ]
     
     subjects = ['मराठी', 'गणित', 'विज्ञान', 'इंग्रजी', 'इतिहास', 'भूगोल']
-    return render_template('result_entry.html', students=students, subjects=subjects)
+    return render_template('result_entry_tabs.html', students=students, subjects=subjects)
+
+@app.route('/api/get-students')
+def get_students():
+    """Get students by class and division for घटक चाचणी"""
+    standard = request.args.get('standard')
+    division = request.args.get('division')
+    
+    # Sample student data based on class
+    all_students = {
+        '10th': {
+            'अ': [
+                {'id': 1, 'name': 'राहुल शर्मा', 'roll': '001'},
+                {'id': 2, 'name': 'प्रिया पटेल', 'roll': '002'},
+                {'id': 3, 'name': 'अमित कुमार', 'roll': '003'},
+                {'id': 4, 'name': 'सुनिता देशमुख', 'roll': '004'},
+                {'id': 5, 'name': 'विकास जोशी', 'roll': '005'}
+            ],
+            'ब': [
+                {'id': 6, 'name': 'अनिता शर्मा', 'roll': '006'},
+                {'id': 7, 'name': 'राज पाटील', 'roll': '007'},
+                {'id': 8, 'name': 'रीता नायडू', 'roll': '008'},
+                {'id': 9, 'name': 'सचिन तेंडुलकर', 'roll': '009'},
+                {'id': 10, 'name': 'स्मिता जोशी', 'roll': '010'}
+            ]
+        },
+        '9th': {
+            'अ': [
+                {'id': 11, 'name': 'मीना कुलकर्णी', 'roll': '011'},
+                {'id': 12, 'name': 'संजय गुप्ता', 'roll': '012'},
+                {'id': 13, 'name': 'कविता जाधव', 'roll': '013'},
+                {'id': 14, 'name': 'अमोल देशपांडे', 'roll': '014'},
+                {'id': 15, 'name': 'पूजा मराठे', 'roll': '015'}
+            ],
+            'ब': [
+                {'id': 16, 'name': 'रोहित शर्मा', 'roll': '016'},
+                {'id': 17, 'name': 'सुमित्रा जोशी', 'roll': '017'},
+                {'id': 18, 'name': 'अशोक वर्मा', 'roll': '018'},
+                {'id': 19, 'name': 'नीता देशमुख', 'roll': '019'},
+                {'id': 20, 'name': 'विनय कुमार', 'roll': '020'}
+            ]
+        },
+        '8th': {
+            'अ': [
+                {'id': 21, 'name': 'मोनाली पाटील', 'roll': '021'},
+                {'id': 22, 'name': 'सतीश गुप्ता', 'roll': '022'},
+                {'id': 23, 'name': 'रुपाली नायडू', 'roll': '023'},
+                {'id': 24, 'name': 'राकेश जाधव', 'roll': '024'},
+                {'id': 25, 'name': 'नेहा कुलकर्णी', 'roll': '025'}
+            ],
+            'ब': [
+                {'id': 26, 'name': 'अरुण देशपांडे', 'roll': '026'},
+                {'id': 27, 'name': 'लक्ष्मी मोरे', 'roll': '027'},
+                {'id': 28, 'name': 'दिनेश शर्मा', 'roll': '028'},
+                {'id': 29, 'name': 'गीता पांडे', 'roll': '029'},
+                {'id': 30, 'name': 'भरत कुमार', 'roll': '030'}
+            ]
+        }
+    }
+    
+    students = []
+    if standard in all_students and division in all_students[standard]:
+        students = all_students[standard][division]
+    
+    return jsonify(students)
 
 @app.route('/school-reports/performance-analysis')
 def performance_analysis():
