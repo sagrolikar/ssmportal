@@ -17,6 +17,6 @@ echo.
 echo Press Ctrl+C to stop the server
 echo.
 
-python organization_app.py
+python organization_app_offline.py
 
 pause
