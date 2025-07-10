@@ -1076,7 +1076,6 @@ def download_sms_sheet(class_name, division=None):
                             'Exam Name': f'{class_name}th Class Second Unit Test',
                             'Mobile No': mobile_number,
                             'Name': student.get('english_name', student.get('marathi_name', 'Unknown')),
-                            'Class': f'{class_name}th {student_division}',
                             'Roll No': student.get('roll_no', ''),
                             'Mar': mar_marks,
                             'Hin': hin_marks,
@@ -1116,7 +1115,6 @@ def download_sms_sheet(class_name, division=None):
                     'Exam Name': f'{class_name}th Class Second Unit Test',
                     'Mobile No': student['mobile'],
                     'Name': student['name'],
-                    'Class': f'{class_name}th',
                     'Roll No': f'R{class_name}{i+1:02d}',
                     'Mar': mar_marks,
                     'Hin': hin_marks,
@@ -1249,7 +1247,7 @@ def download_all_sms_sheets():
                     'Exam Name': f'{class_name}th Class Second Unit Test',
                     'Mobile No': mobile_number,
                     'Name': student.get('english_name', student.get('marathi_name', 'Unknown')),
-                    'Class': f"{class_name}th {student.get('division', '')}",
+                    'Roll No': student.get('roll_no', ''),
                     'Mar': mar_marks,
                     'Hin': hin_marks,
                     'Eng': eng_marks,
@@ -1288,7 +1286,7 @@ def download_all_sms_sheets():
                     'Exam Name': f'{student["class"]}th Class Second Unit Test',
                     'Mobile No': student['mobile'],
                     'Name': student['name'],
-                    'Class': f"{student['class']}th {student['div']}",
+                    'Roll No': f'R{student["class"]}{student["div"]}{random.randint(1,30):02d}',
                     'Mar': mar_marks,
                     'Hin': hin_marks,
                     'Eng': eng_marks,
@@ -1452,21 +1450,22 @@ def download_filtered_sms_sheet():
                 class_name = student.get('standard', '').replace('th', '').replace('st', '').replace('nd', '').replace('rd', '')
                 
                 # Create exam name based on filters
-                exam_name_parts = []
-                if selected_class:
-                    exam_name_parts.append(f'{selected_class} Class')
-                if exam_type:
-                    exam_name_parts.append(exam_type)
-                if test_number:
-                    exam_name_parts.append(f'चाचणी {test_number}')
-                
-                exam_name = ' '.join(exam_name_parts) if exam_name_parts else f'{class_name}th Class Exam'
+                if exam_type == 'प्रथम सत्र':
+                    exam_name = f'{class_name}th Class First Unit Test'
+                elif exam_type == 'द्वितीय सत्र':
+                    exam_name = f'{class_name}th Class Second Unit Test'
+                elif exam_type == 'घटक चाचणी':
+                    if test_number:
+                        exam_name = f'{class_name}th Class Unit Test {test_number}'
+                    else:
+                        exam_name = f'{class_name}th Class Unit Test'
+                else:
+                    exam_name = f'{class_name}th Class Second Unit Test'
                 
                 sms_row = {
                     'Exam Name': exam_name,
                     'Mobile No': mobile_number,
                     'Name': student.get('english_name', student.get('marathi_name', 'Unknown')),
-                    'Class': f"{class_name}th {student.get('division', '')}",
                     'Roll No': student.get('roll_no', ''),
                     'Mar': mar_marks,
                     'Hin': hin_marks,
@@ -1527,21 +1526,22 @@ def download_filtered_sms_sheet():
                 result = "Pass" if percentage >= 35 else "Fail"
                 
                 # Create exam name based on filters
-                exam_name_parts = []
-                if selected_class:
-                    exam_name_parts.append(f'{selected_class} Class')
-                if exam_type:
-                    exam_name_parts.append(exam_type)
-                if test_number:
-                    exam_name_parts.append(f'चाचणी {test_number}')
-                
-                exam_name = ' '.join(exam_name_parts) if exam_name_parts else f'{student["class"]}th Class Exam'
+                if exam_type == 'प्रथम सत्र':
+                    exam_name = f'{student["class"]}th Class First Unit Test'
+                elif exam_type == 'द्वितीय सत्र':
+                    exam_name = f'{student["class"]}th Class Second Unit Test'
+                elif exam_type == 'घटक चाचणी':
+                    if test_number:
+                        exam_name = f'{student["class"]}th Class Unit Test {test_number}'
+                    else:
+                        exam_name = f'{student["class"]}th Class Unit Test'
+                else:
+                    exam_name = f'{student["class"]}th Class Second Unit Test'
                 
                 sms_row = {
                     'Exam Name': exam_name,
                     'Mobile No': student['mobile'],
                     'Name': student['name'],
-                    'Class': f"{student['class']}th {student['div']}",
                     'Roll No': f'R{student["class"]}{student["div"]}{random.randint(1,30):02d}',
                     'Mar': mar_marks,
                     'Hin': hin_marks,
