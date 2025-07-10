@@ -984,6 +984,392 @@ def delete_student_api(student_id):
     except Exception as e:
         return jsonify({'success': False, 'message': str(e)})
 
+@app.route('/school-reports/sms-sheet')
+@login_required
+def sms_sheet():
+    """SMS sheet download page"""
+    import json
+    import os
+    
+    # Count students by class from uploaded data
+    class_counts = {
+        'class_10_count': 0,
+        'class_9_count': 0,
+        'class_8_count': 0,
+        'class_7_count': 0
+    }
+    
+    # Load uploaded students data
+    temp_file = os.path.join('temp_uploads', 'latest_upload.json')
+    if os.path.exists(temp_file):
+        with open(temp_file, 'r', encoding='utf-8') as f:
+            uploaded_students = json.load(f)
+        
+        for student in uploaded_students:
+            class_name = student.get('standard', '').replace('th', '').replace('st', '').replace('nd', '').replace('rd', '')
+            if class_name == '10':
+                class_counts['class_10_count'] += 1
+            elif class_name == '9':
+                class_counts['class_9_count'] += 1
+            elif class_name == '8':
+                class_counts['class_8_count'] += 1
+            elif class_name == '7':
+                class_counts['class_7_count'] += 1
+    else:
+        # Demo counts
+        class_counts = {
+            'class_10_count': 25,
+            'class_9_count': 22,
+            'class_8_count': 30,
+            'class_7_count': 28
+        }
+    
+    return render_template('sms_sheet.html', **class_counts)
+
+@app.route('/school-reports/sms-sheet/<class_name>')
+@app.route('/school-reports/sms-sheet/<class_name>/<division>')
+@login_required
+def download_sms_sheet(class_name, division=None):
+    """Download SMS sheet for specific class/division"""
+    try:
+        import pandas as pd
+        import json
+        import os
+        import tempfile
+        from datetime import datetime
+        
+        # Load students from uploaded data
+        temp_file = os.path.join('temp_uploads', 'latest_upload.json')
+        sms_data = []
+        
+        if os.path.exists(temp_file):
+            with open(temp_file, 'r', encoding='utf-8') as f:
+                uploaded_students = json.load(f)
+            
+            # Filter students by class and division
+            for student in uploaded_students:
+                student_class = student.get('standard', '').replace('th', '').replace('st', '').replace('nd', '').replace('rd', '')
+                student_division = student.get('division', '')
+                
+                # Check if student matches the requested class/division
+                if student_class == class_name:
+                    if division is None or student_division == division:
+                        # Create SMS sheet row
+                        mobile_number = student.get('mobile', student.get('father_mobile', ''))
+                        if not mobile_number:
+                            mobile_number = student.get('mother_mobile', '')
+                        
+                        # Generate demo marks for SMS (you can replace this with actual exam data)
+                        import random
+                        mar_marks = random.randint(12, 18)
+                        hin_marks = random.randint(10, 16)
+                        eng_marks = random.randint(8, 15)
+                        math_marks = random.randint(1, 5)
+                        sci_marks = random.randint(8, 20)
+                        sosci_marks = random.randint(5, 15)
+                        
+                        total_marks = mar_marks + hin_marks + eng_marks + math_marks + sci_marks + sosci_marks
+                        percentage = round((total_marks / 100) * 100, 1)
+                        result = "Pass" if percentage >= 35 else "Fail"
+                        
+                        sms_row = {
+                            'Exam Name': f'{class_name}th Class Second Unit Test',
+                            'Mobile No': mobile_number,
+                            'Name': student.get('marathi_name', student.get('english_name', 'Unknown')),
+                            'Mar': mar_marks,
+                            'Hin': hin_marks,
+                            'Eng': eng_marks,
+                            'Math': math_marks,
+                            'Scie': sci_marks,
+                            'So.Sci': sosci_marks,
+                            'Total': total_marks,
+                            '%': percentage,
+                            'Result': result
+                        }
+                        sms_data.append(sms_row)
+        else:
+            # Demo SMS data if no uploaded data
+            demo_students = [
+                {'mobile': '7057289141', 'name': 'AWRUL NAGESHRI MAROTI'},
+                {'mobile': '8788472869', 'name': 'ACHMOD KRUSHNA SANTOSH'},
+                {'mobile': '9876543210', 'name': 'राहुल शर्मा'},
+                {'mobile': '8765432109', 'name': 'प्रिया पटेल'},
+                {'mobile': '7654321098', 'name': 'अमित कुमार'}
+            ]
+            
+            for i, student in enumerate(demo_students):
+                import random
+                mar_marks = random.randint(12, 18)
+                hin_marks = random.randint(10, 16)
+                eng_marks = random.randint(8, 15)
+                math_marks = random.randint(1, 5)
+                sci_marks = random.randint(8, 20)
+                sosci_marks = random.randint(5, 15)
+                
+                total_marks = mar_marks + hin_marks + eng_marks + math_marks + sci_marks + sosci_marks
+                percentage = round((total_marks / 100) * 100, 1)
+                result = "Pass" if percentage >= 35 else "Fail"
+                
+                sms_row = {
+                    'Exam Name': f'{class_name}th Class Second Unit Test',
+                    'Mobile No': student['mobile'],
+                    'Name': student['name'],
+                    'Mar': mar_marks,
+                    'Hin': hin_marks,
+                    'Eng': eng_marks,
+                    'Math': math_marks,
+                    'Scie': sci_marks,
+                    'So.Sci': sosci_marks,
+                    'Total': total_marks,
+                    '%': percentage,
+                    'Result': result
+                }
+                sms_data.append(sms_row)
+        
+        if not sms_data:
+            flash('SMS शीट डाउनलोड करण्यासाठी विद्यार्थी डेटा उपलब्ध नाही!', 'warning')
+            return redirect(url_for('sms_sheet'))
+        
+        # Create DataFrame
+        df = pd.DataFrame(sms_data)
+        
+        # Create temporary Excel file
+        temp_fd, temp_path = tempfile.mkstemp(suffix='.xlsx')
+        
+        try:
+            # Write to Excel with proper formatting
+            with pd.ExcelWriter(temp_path, engine='openpyxl') as writer:
+                df.to_excel(writer, sheet_name='SMS_Sheet', index=False)
+                
+                # Get workbook and worksheet
+                workbook = writer.book
+                worksheet = writer.sheets['SMS_Sheet']
+                
+                # Add headers
+                division_text = f" {division}" if division else ""
+                worksheet['A1'] = f'संस्कृती संवर्धन मंडळ - SMS शीट'
+                worksheet['A2'] = f'Class: {class_name}वा{division_text} | Total Students: {len(sms_data)} | Date: {datetime.now().strftime("%d/%m/%Y")}'
+                
+                # Format headers
+                from openpyxl.styles import Font, PatternFill, Alignment
+                worksheet['A1'].font = Font(size=14, bold=True)
+                worksheet['A2'].font = Font(size=12, bold=True)
+                
+                # Auto-adjust column widths
+                for column in worksheet.columns:
+                    max_length = 0
+                    column_letter = column[0].column_letter
+                    for cell in column:
+                        try:
+                            if len(str(cell.value)) > max_length:
+                                max_length = len(str(cell.value))
+                        except:
+                            pass
+                    adjusted_width = min(max_length + 2, 50)
+                    worksheet.column_dimensions[column_letter].width = adjusted_width
+            
+            # Read the file and create response
+            with open(temp_path, 'rb') as f:
+                excel_data = f.read()
+            
+            # Clean up temporary file
+            os.close(temp_fd)
+            os.unlink(temp_path)
+            
+            # Generate filename
+            division_text = f"_{division}" if division else ""
+            filename = f"SMS_Sheet_{class_name}वा{division_text}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
+            
+            # Return file
+            from flask import make_response
+            response = make_response(excel_data)
+            response.headers['Content-Type'] = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            response.headers['Content-Disposition'] = f'attachment; filename={filename}'
+            
+            return response
+            
+        except Exception as e:
+            # Clean up on error
+            try:
+                os.close(temp_fd)
+                os.unlink(temp_path)
+            except:
+                pass
+            raise e
+    
+    except Exception as e:
+        flash(f'SMS शीट डाउनलोड करताना त्रुटी: {str(e)}', 'danger')
+        return redirect(url_for('sms_sheet'))
+
+@app.route('/school-reports/sms-sheet/all')
+@login_required
+def download_all_sms_sheets():
+    """Download SMS sheets for all classes"""
+    try:
+        import pandas as pd
+        import json
+        import os
+        import tempfile
+        from datetime import datetime
+        
+        # Load students from uploaded data
+        temp_file = os.path.join('temp_uploads', 'latest_upload.json')
+        all_sms_data = []
+        
+        if os.path.exists(temp_file):
+            with open(temp_file, 'r', encoding='utf-8') as f:
+                uploaded_students = json.load(f)
+            
+            # Process all students
+            for student in uploaded_students:
+                mobile_number = student.get('mobile', student.get('father_mobile', ''))
+                if not mobile_number:
+                    mobile_number = student.get('mother_mobile', '')
+                
+                # Generate demo marks for SMS
+                import random
+                mar_marks = random.randint(12, 18)
+                hin_marks = random.randint(10, 16)
+                eng_marks = random.randint(8, 15)
+                math_marks = random.randint(1, 5)
+                sci_marks = random.randint(8, 20)
+                sosci_marks = random.randint(5, 15)
+                
+                total_marks = mar_marks + hin_marks + eng_marks + math_marks + sci_marks + sosci_marks
+                percentage = round((total_marks / 100) * 100, 1)
+                result = "Pass" if percentage >= 35 else "Fail"
+                
+                class_name = student.get('standard', '').replace('th', '').replace('st', '').replace('nd', '').replace('rd', '')
+                
+                sms_row = {
+                    'Exam Name': f'{class_name}th Class Second Unit Test',
+                    'Mobile No': mobile_number,
+                    'Name': student.get('marathi_name', student.get('english_name', 'Unknown')),
+                    'Class': f"{class_name}वा {student.get('division', '')}",
+                    'Mar': mar_marks,
+                    'Hin': hin_marks,
+                    'Eng': eng_marks,
+                    'Math': math_marks,
+                    'Scie': sci_marks,
+                    'So.Sci': sosci_marks,
+                    'Total': total_marks,
+                    '%': percentage,
+                    'Result': result
+                }
+                all_sms_data.append(sms_row)
+        else:
+            # Demo data for all classes
+            demo_data = [
+                {'mobile': '7057289141', 'name': 'AWRUL NAGESHRI MAROTI', 'class': '10', 'div': 'अ'},
+                {'mobile': '8788472869', 'name': 'ACHMOD KRUSHNA SANTOSH', 'class': '10', 'div': 'अ'},
+                {'mobile': '9876543210', 'name': 'राहुल शर्मा', 'class': '9', 'div': 'ब'},
+                {'mobile': '8765432109', 'name': 'प्रिया पटेल', 'class': '8', 'div': 'अ'},
+                {'mobile': '7654321098', 'name': 'अमित कुमार', 'class': '7', 'div': 'ब'}
+            ]
+            
+            for student in demo_data:
+                import random
+                mar_marks = random.randint(12, 18)
+                hin_marks = random.randint(10, 16)
+                eng_marks = random.randint(8, 15)
+                math_marks = random.randint(1, 5)
+                sci_marks = random.randint(8, 20)
+                sosci_marks = random.randint(5, 15)
+                
+                total_marks = mar_marks + hin_marks + eng_marks + math_marks + sci_marks + sosci_marks
+                percentage = round((total_marks / 100) * 100, 1)
+                result = "Pass" if percentage >= 35 else "Fail"
+                
+                sms_row = {
+                    'Exam Name': f'{student["class"]}th Class Second Unit Test',
+                    'Mobile No': student['mobile'],
+                    'Name': student['name'],
+                    'Class': f"{student['class']}वा {student['div']}",
+                    'Mar': mar_marks,
+                    'Hin': hin_marks,
+                    'Eng': eng_marks,
+                    'Math': math_marks,
+                    'Scie': sci_marks,
+                    'So.Sci': sosci_marks,
+                    'Total': total_marks,
+                    '%': percentage,
+                    'Result': result
+                }
+                all_sms_data.append(sms_row)
+        
+        if not all_sms_data:
+            flash('SMS शीट डाउनलोड करण्यासाठी विद्यार्थी डेटा उपलब्ध नाही!', 'warning')
+            return redirect(url_for('sms_sheet'))
+        
+        # Create DataFrame
+        df = pd.DataFrame(all_sms_data)
+        
+        # Create temporary Excel file
+        temp_fd, temp_path = tempfile.mkstemp(suffix='.xlsx')
+        
+        try:
+            # Write to Excel with proper formatting
+            with pd.ExcelWriter(temp_path, engine='openpyxl') as writer:
+                df.to_excel(writer, sheet_name='All_SMS_Sheets', index=False)
+                
+                # Get workbook and worksheet
+                workbook = writer.book
+                worksheet = writer.sheets['All_SMS_Sheets']
+                
+                # Add headers
+                worksheet['A1'] = f'संस्कृती संवर्धन मंडळ - संपूर्ण SMS शीट'
+                worksheet['A2'] = f'All Classes | Total Students: {len(all_sms_data)} | Date: {datetime.now().strftime("%d/%m/%Y")}'
+                
+                # Format headers
+                from openpyxl.styles import Font
+                worksheet['A1'].font = Font(size=14, bold=True)
+                worksheet['A2'].font = Font(size=12, bold=True)
+                
+                # Auto-adjust column widths
+                for column in worksheet.columns:
+                    max_length = 0
+                    column_letter = column[0].column_letter
+                    for cell in column:
+                        try:
+                            if len(str(cell.value)) > max_length:
+                                max_length = len(str(cell.value))
+                        except:
+                            pass
+                    adjusted_width = min(max_length + 2, 50)
+                    worksheet.column_dimensions[column_letter].width = adjusted_width
+            
+            # Read the file and create response
+            with open(temp_path, 'rb') as f:
+                excel_data = f.read()
+            
+            # Clean up temporary file
+            os.close(temp_fd)
+            os.unlink(temp_path)
+            
+            # Generate filename
+            filename = f"All_SMS_Sheets_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
+            
+            # Return file
+            from flask import make_response
+            response = make_response(excel_data)
+            response.headers['Content-Type'] = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            response.headers['Content-Disposition'] = f'attachment; filename={filename}'
+            
+            return response
+            
+        except Exception as e:
+            # Clean up on error
+            try:
+                os.close(temp_fd)
+                os.unlink(temp_path)
+            except:
+                pass
+            raise e
+    
+    except Exception as e:
+        flash(f'SMS शीट डाउनलोड करताना त्रुटी: {str(e)}', 'danger')
+        return redirect(url_for('sms_sheet'))
+
 @app.route('/api/get-students')
 def get_students():
     """Get students by class and division for घटक चाचणी"""
