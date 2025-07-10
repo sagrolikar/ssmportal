@@ -19,8 +19,13 @@ if not os.path.exists('instance'):
     os.makedirs('instance')
 
 # SQLite Database Configuration for Offline
-app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///instance/organization_offline.db"
+basedir = os.path.abspath(os.path.dirname(__file__))
+app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{os.path.join(basedir, 'instance', 'organization_offline.db')}"
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+    'pool_pre_ping': True,
+    'pool_recycle': 300,
+}
 
 # File upload configuration
 UPLOAD_FOLDER = 'uploads'
@@ -374,21 +379,32 @@ def open_browser():
     webbrowser.open('http://localhost:5000')
 
 if __name__ == '__main__':
-    # Create tables
-    with app.app_context():
-        db.create_all()
-        create_default_data()
-    
-    # Start browser in separate thread
-    threading.Thread(target=open_browser, daemon=True).start()
-    
-    print("=" * 50)
-    print("🚀 Sanskruti Educational System - SMS Fixed")
-    print("=" * 50)
-    print("🌐 Server: http://localhost:5000")
-    print("🔑 Login: admin / admin@123")
-    print("📱 SMS Sheet Downloads: Working!")
-    print("=" * 50)
-    
-    # Run the app
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    try:
+        # Create tables and initialize database
+        with app.app_context():
+            print("Creating database tables...")
+            db.create_all()
+            print("Database tables created successfully!")
+            
+            print("Creating default data...")
+            create_default_data()
+            print("Default data created successfully!")
+        
+        # Start browser in separate thread
+        threading.Thread(target=open_browser, daemon=True).start()
+        
+        print("=" * 50)
+        print("🚀 Sanskruti Educational System - SMS Fixed")
+        print("=" * 50)
+        print("🌐 Server: http://localhost:5000")
+        print("🔑 Login: admin / admin@123")
+        print("📱 SMS Sheet Downloads: Working!")
+        print("=" * 50)
+        
+        # Run the app
+        app.run(debug=True, host='0.0.0.0', port=5000, use_reloader=False)
+        
+    except Exception as e:
+        print(f"Error starting application: {e}")
+        print("Please install required packages: pip install -r offline_requirements.txt")
+        input("Press Enter to exit...")
