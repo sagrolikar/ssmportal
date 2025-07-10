@@ -261,21 +261,35 @@ def logout():
 @login_required
 def dashboard():
     """User dashboard based on department"""
-    # Create proper department object with correct names
-    department_names = {
-        'SCSHS': {'name': 'Sanskruti Cultural Social High School', 'marathi_name': 'संस्कृती कल्चरल सोशल हायस्कूल'},
-        'SCSSV': {'name': 'Sanskruti Cultural Sainik Vidyalaya', 'marathi_name': 'संस्कृती कल्चरल सैनिक विद्यालय'},
-        'JBS': {'name': 'Junior Basic School', 'marathi_name': 'ज्युनियर बेसिक स्कूल'},
-        'SANTHA': {'name': 'Santha Cultural Department', 'marathi_name': 'सांता सांस्कृतिक विभाग'},
-        'ADMIN': {'name': 'Administration Department', 'marathi_name': 'प्रशासन विभाग'}
-    }
+    # Try to get department from database first
+    department = Department.query.filter_by(code=current_user.department, is_active=True).first()
     
-    dept_info = department_names.get(current_user.department, {'name': current_user.department, 'marathi_name': current_user.department})
-    user_department = {
-        'code': current_user.department,
-        'name': dept_info['name'],
-        'marathi_name': dept_info['marathi_name']
-    }
+    if not department:
+        # Fallback to hardcoded department names
+        department_names = {
+            'SCSHS': {'name': 'Sanskruti Cultural Social High School', 'marathi_name': 'संस्कृती कल्चरल सोशल हायस्कूल'},
+            'SCSSV': {'name': 'Sanskruti Cultural Sainik Vidyalaya', 'marathi_name': 'संस्कृती कल्चरल सैनिक विद्यालय'},
+            'JBS': {'name': 'Junior Basic School', 'marathi_name': 'ज्युनियर बेसिक स्कूल'},
+            'SANTHA': {'name': 'Santha Cultural Department', 'marathi_name': 'सांता सांस्कृतिक विभाग'},
+            'ADMIN': {'name': 'Administration Department', 'marathi_name': 'प्रशासन विभाग'},
+            'MES': {'name': 'Millennium School', 'marathi_name': 'मिलेनियम स्कूल'}
+        }
+        
+        dept_info = department_names.get(current_user.department, {'name': current_user.department, 'marathi_name': current_user.department})
+        
+        # Create a fake department object for template compatibility
+        class FakeDepartment:
+            def __init__(self, code, name, marathi_name):
+                self.code = code
+                self.name = name
+                self.marathi_name = marathi_name
+                self.description = None
+                self.head_name = None
+                self.contact_number = None
+                self.email = None
+                self.established_year = None
+        
+        department = FakeDepartment(current_user.department, dept_info['name'], dept_info['marathi_name'])
     
     # Sample data to avoid database SSL issues
     announcements = [
@@ -297,7 +311,7 @@ def dashboard():
     
     return render_template('simple_org_dashboard.html',
                          user=current_user,
-                         department=user_department,
+                         department=department,
                          announcements=announcements,
                          events=events,
                          stats=stats)
@@ -370,8 +384,8 @@ def add_department():
 
 @app.route('/api/update_department/<int:dept_id>', methods=['PUT'])
 @login_required
-def update_department(dept_id):
-    """Update department details"""
+def update_department_admin(dept_id):
+    """Update department details from admin panel"""
     if current_user.department != 'ADMIN' and current_user.role != 'admin':
         return jsonify({'error': 'Unauthorized'}), 403
     
@@ -488,36 +502,7 @@ def create_event():
     
     return jsonify({'success': True, 'message': 'कार्यक्रम यशस्वीरित्या तयार केला गेला!'})
 
-@app.route('/api/update_department_info', methods=['POST'])
-@login_required
-def update_department_info():
-    """Update department information"""
-    try:
-        data = request.get_json()
-        
-        # Get current user's department
-        department = Department.query.filter_by(code=current_user.department).first()
-        if not department:
-            return jsonify({'success': False, 'message': 'विभाग सापडला नाही'})
-        
-        # Update department information
-        department.marathi_name = data.get('marathi_name', department.marathi_name)
-        department.name = data.get('name', department.name)
-        department.description = data.get('description', department.description)
-        if data.get('established_year'):
-            department.established_year = int(data.get('established_year'))
-        department.contact_number = data.get('contact_number', department.contact_number)
-        department.email = data.get('email', department.email)
-        department.head_name = data.get('head_name', department.head_name)
-        department.address = data.get('address', department.address)
-        
-        db.session.commit()
-        
-        return jsonify({'success': True, 'message': 'विभाग माहिती यशस्वीपणे अपडेट झाली'})
-        
-    except Exception as e:
-        db.session.rollback()
-        return jsonify({'success': False, 'message': f'एरर: {str(e)}'})
+
 
 # Import fee management app functionality
 import sys
@@ -1504,6 +1489,48 @@ def delete_user(username):
     except Exception as e:
         db.session.rollback()
         return jsonify({'error': f'Error: {str(e)}'}), 500
+
+@app.route('/update-department/<department_code>', methods=['POST'])
+@login_required
+def update_department_dashboard(department_code):
+    """Update department information from dashboard"""
+    try:
+        # Check if user has permission to edit this department
+        if current_user.department != department_code and current_user.role != 'admin':
+            return jsonify({'success': False, 'message': 'या विभागात बदल करण्याची परवानगी नाही!'})
+        
+        department = Department.query.filter_by(code=department_code, is_active=True).first()
+        if not department:
+            return jsonify({'success': False, 'message': 'विभाग सापडला नाही!'})
+        
+        data = request.get_json()
+        
+        # Update department fields
+        if 'marathi_name' in data:
+            department.marathi_name = data['marathi_name']
+        if 'english_name' in data:
+            department.name = data['english_name']
+        if 'description' in data:
+            department.description = data['description']
+        if 'head_name' in data:
+            department.head_name = data['head_name']
+        if 'contact_number' in data:
+            department.contact_number = data['contact_number']
+        if 'email' in data:
+            department.email = data['email']
+        if 'established_year' in data and data['established_year']:
+            try:
+                department.established_year = int(data['established_year'])
+            except:
+                pass
+        
+        db.session.commit()
+        return jsonify({'success': True, 'message': 'विभाग माहिती यशस्वीरित्या अपडेट झाली!'})
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error updating department: {e}")
+        return jsonify({'success': False, 'message': 'डेटाबेस त्रुटी आली!'})
 
 if __name__ == '__main__':
     with app.app_context():

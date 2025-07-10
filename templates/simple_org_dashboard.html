@@ -285,21 +285,26 @@
 
         <!-- Department Specific Information -->
         <div class="content-card p-4 mb-4">
-            <h5><i class="fas fa-info-circle"></i> विभाग माहिती</h5>
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5><i class="fas fa-info-circle"></i> विभाग माहिती</h5>
+                <button class="btn btn-sm btn-outline-primary" onclick="showEditModal()" title="माहिती संपादित करा">
+                    <i class="fas fa-edit"></i> संपादित करा
+                </button>
+            </div>
             <div class="row">
                 <div class="col-md-6">
                     <table class="table table-borderless">
                         <tr>
                             <td><strong>मराठी नाव:</strong></td>
-                            <td>{{ department.marathi_name }}</td>
+                            <td id="marathiName">{{ department.marathi_name }}</td>
                         </tr>
                         <tr>
                             <td><strong>इंग्रजी नाव:</strong></td>
-                            <td>{{ department.name }}</td>
+                            <td id="englishName">{{ department.name }}</td>
                         </tr>
                         <tr>
                             <td><strong>विवरण:</strong></td>
-                            <td>{{ department.description }}</td>
+                            <td id="deptDescription">{{ department.description or 'विवरण उपलब्ध नाही' }}</td>
                         </tr>
                         {% if department.established_year %}
                         <tr>
@@ -312,24 +317,18 @@
                 <div class="col-md-6">
                     {% if department.head_name or department.contact_number or department.email %}
                     <table class="table table-borderless">
-                        {% if department.head_name %}
                         <tr>
                             <td><strong>मुख्याधिकारी:</strong></td>
-                            <td>{{ department.head_name }}</td>
+                            <td id="headName">{{ department.head_name or 'अद्यापित नाही' }}</td>
                         </tr>
-                        {% endif %}
-                        {% if department.contact_number %}
                         <tr>
                             <td><strong>संपर्क:</strong></td>
-                            <td>{{ department.contact_number }}</td>
+                            <td id="contactNumber">{{ department.contact_number or 'अद्यापित नाही' }}</td>
                         </tr>
-                        {% endif %}
-                        {% if department.email %}
                         <tr>
                             <td><strong>ईमेल:</strong></td>
-                            <td>{{ department.email }}</td>
+                            <td id="emailAddress">{{ department.email or 'अद्यापित नाही' }}</td>
                         </tr>
-                        {% endif %}
                     </table>
                     {% endif %}
                 </div>
@@ -347,6 +346,64 @@
                 <div class="col-md-6">
                     <p><strong>विभाग:</strong> {{ user.department }}</p>
                     <p><strong>भूमिका:</strong> {{ user.role.title() }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Department Edit Modal -->
+    <div class="modal fade" id="editDepartmentModal" tabindex="-1" aria-labelledby="editDepartmentModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header" style="background: linear-gradient(135deg, #FF9933, #138808); color: white;">
+                    <h5 class="modal-title" id="editDepartmentModalLabel">
+                        <i class="fas fa-edit me-2"></i>विभाग माहिती संपादित करा
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="editDepartmentForm">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="editMarathiName" class="form-label">मराठी नाव</label>
+                                    <input type="text" class="form-control" id="editMarathiName" value="{{ department.marathi_name }}">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="editEnglishName" class="form-label">इंग्रजी नाव</label>
+                                    <input type="text" class="form-control" id="editEnglishName" value="{{ department.name }}">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="editDescription" class="form-label">विवरण</label>
+                                    <textarea class="form-control" id="editDescription" rows="3">{{ department.description or '' }}</textarea>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="editHeadName" class="form-label">मुख्याधिकारी</label>
+                                    <input type="text" class="form-control" id="editHeadName" value="{{ department.head_name or '' }}">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="editContactNumber" class="form-label">संपर्क क्रमांक</label>
+                                    <input type="text" class="form-control" id="editContactNumber" value="{{ department.contact_number or '' }}">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="editEmail" class="form-label">ईमेल</label>
+                                    <input type="email" class="form-control" id="editEmail" value="{{ department.email or '' }}">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="editEstablishedYear" class="form-label">स्थापना वर्ष</label>
+                                    <input type="number" class="form-control" id="editEstablishedYear" value="{{ department.established_year or '' }}">
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>
+                    <button type="button" class="btn btn-primary" onclick="saveDepartmentChanges()">
+                        <i class="fas fa-save"></i> बदल जतन करा
+                    </button>
                 </div>
             </div>
         </div>
@@ -438,6 +495,59 @@
             alert('Setup Instructions:\n\n1. standalone_school_report_app.py file copy करा\n2. templates folder तयार करा\n3. सगळे report_*.html files copy करा\n4. python standalone_school_report_app.py run करा\n5. http://localhost:5003 वर access करा\n\nComplete instructions STANDALONE_SCHOOL_REPORT_README.md मध्ये आहेत!');
         }
         
+        function showEditModal() {
+            const editModal = new bootstrap.Modal(document.getElementById('editDepartmentModal'));
+            editModal.show();
+        }
+        
+        function saveDepartmentChanges() {
+            const formData = {
+                marathi_name: document.getElementById('editMarathiName').value,
+                english_name: document.getElementById('editEnglishName').value,
+                description: document.getElementById('editDescription').value,
+                head_name: document.getElementById('editHeadName').value,
+                contact_number: document.getElementById('editContactNumber').value,
+                email: document.getElementById('editEmail').value,
+                established_year: document.getElementById('editEstablishedYear').value
+            };
+            
+            // Send AJAX request to update department
+            fetch('/update-department/{{ department.code }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(formData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Update the display values
+                    document.getElementById('marathiName').textContent = formData.marathi_name;
+                    document.getElementById('englishName').textContent = formData.english_name;
+                    document.getElementById('deptDescription').textContent = formData.description || 'विवरण उपलब्ध नाही';
+                    document.getElementById('headName').textContent = formData.head_name || 'अद्यापित नाही';
+                    document.getElementById('contactNumber').textContent = formData.contact_number || 'अद्यापित नाही';
+                    document.getElementById('emailAddress').textContent = formData.email || 'अद्यापित नाही';
+                    
+                    // Close modal and show success message
+                    bootstrap.Modal.getInstance(document.getElementById('editDepartmentModal')).hide();
+                    showNotification('विभाग माहिती यशस्वीरित्या अपडेट झाली!', 'success');
+                    
+                    // Reload page after 2 seconds to reflect all changes
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 2000);
+                } else {
+                    showNotification('त्रुटी: ' + data.message, 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showNotification('अपडेट करताना त्रुटी आली!', 'error');
+            });
+        }
+
         function showNotification(message, type) {
             const toast = document.createElement('div');
             toast.innerHTML = `
