@@ -165,7 +165,32 @@ def get_departments_for_homepage():
 @app.route('/')
 def index():
     """Main organization homepage"""
-    departments = get_departments_for_homepage()
+    try:
+        # Get departments directly from database
+        departments = Department.query.filter_by(is_active=True).all()
+        print(f"Found {len(departments)} departments in database")
+        for dept in departments:
+            print(f"Dept: {dept.code} - {dept.marathi_name}")
+    except Exception as e:
+        print(f"Database error: {e}")
+        # Fallback to hardcoded departments
+        departments = []
+    
+    # If no departments found, use fallback
+    if not departments:
+        class FakeDept:
+            def __init__(self, code, marathi_name, color):
+                self.code = code
+                self.marathi_name = marathi_name
+                self.color = color
+        
+        departments = [
+            FakeDept('SCSHS', 'श्री छत्रपति शिवाजी हायस्कूल', '#FF6B35'),
+            FakeDept('SCSSV', 'श्री छत्रपति शाहू सैनिक विद्यालय', '#004E89'),
+            FakeDept('JBS', 'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल', '#009639'),
+            FakeDept('SANTHA', 'संस्कृती संवर्धन मंडळ - संथा', '#7209B7'),
+            FakeDept('ADMIN', 'प्रशासन विभाग', '#A0153E')
+        ]
     
     return render_template('organization_index.html', 
                          departments=departments)
