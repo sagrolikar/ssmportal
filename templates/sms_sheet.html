@@ -106,171 +106,117 @@
             <div class="row align-items-center">
                 <div class="col-md-8">
                     <h2><i class="fas fa-sms text-primary"></i> SMS शीट डाउनलोड</h2>
-                    <p class="text-muted mb-0">वर्गानुसार पालकांच्या संपर्क माहितीसह गुण पाठवण्यासाठी Excel शीट डाउनलोड करा</p>
+                    <p class="text-muted mb-0">फिल्टर करून पालकांच्या संपर्क माहितीसह गुण पाठवण्यासाठी Excel शीट डाउनलोड करा</p>
                 </div>
                 <div class="col-md-4 text-end">
-                    <a href="/school-reports/sms-sheet/all" class="btn btn-gradient">
-                        <i class="fas fa-download"></i> सर्व वर्ग डाउनलोड
+                    <button onclick="downloadFilteredSheet()" class="btn btn-gradient me-2">
+                        <i class="fas fa-download"></i> फिल्टर केलेली शीट
+                    </button>
+                    <a href="/school-reports/sms-sheet/all" class="btn btn-outline-primary">
+                        <i class="fas fa-download"></i> सर्व वर्ग
                     </a>
                 </div>
             </div>
         </div>
 
-        <!-- Class-wise Downloads -->
-        <div class="row">
-            <div class="col-md-6 mb-4">
-                <div class="class-card">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h4 class="mb-0"><i class="fas fa-graduation-cap text-primary"></i> 10वा वर्ग</h4>
-                        <span class="student-count">{{ class_10_count }} विद्यार्थी</span>
-                    </div>
-                    <p class="text-muted mb-3">10वा वर्गातील सर्व विद्यार्थ्यांची माहिती</p>
-                    
-                    <div class="row">
-                        <div class="col-6 mb-2">
-                            <a href="/school-reports/sms-sheet/10/अ" class="btn download-btn w-100">
-                                <i class="fas fa-download"></i> 10वा अ
-                            </a>
-                        </div>
-                        <div class="col-6 mb-2">
-                            <a href="/school-reports/sms-sheet/10/ब" class="btn download-btn w-100">
-                                <i class="fas fa-download"></i> 10वा ब
-                            </a>
-                        </div>
-                        <div class="col-6 mb-2">
-                            <a href="/school-reports/sms-sheet/10/क" class="btn download-btn w-100">
-                                <i class="fas fa-download"></i> 10वा क
-                            </a>
-                        </div>
-                        <div class="col-6 mb-2">
-                            <a href="/school-reports/sms-sheet/10/ड" class="btn download-btn w-100">
-                                <i class="fas fa-download"></i> 10वा ड
-                            </a>
-                        </div>
+        <!-- Advanced Filter Section -->
+        <div class="content-card p-4 mb-4">
+            <h4 class="mb-3"><i class="fas fa-filter text-primary"></i> फिल्टर निवडा</h4>
+            <form id="smsFilterForm">
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <label class="form-label fw-bold">वर्ग निवडा</label>
+                        <select class="form-select" id="classFilter" onchange="updateDivisions()">
+                            <option value="">सर्व वर्ग</option>
+                            <option value="8th">8वा वर्ग</option>
+                            <option value="9th">9वा वर्ग</option>
+                            <option value="10th">10वा वर्ग</option>
+                            <option value="11th">11वा वर्ग</option>
+                            <option value="12th">12वा वर्ग</option>
+                        </select>
                     </div>
                     
-                    <div class="mt-3">
-                        <a href="/school-reports/sms-sheet/10" class="btn btn-outline-primary w-100">
-                            <i class="fas fa-download"></i> संपूर्ण 10वा वर्ग
-                        </a>
+                    <div class="col-md-3 mb-3">
+                        <label class="form-label fw-bold">तुकडी निवडा</label>
+                        <select class="form-select" id="divisionFilter">
+                            <option value="">सर्व तुकडी</option>
+                            <option value="अ">अ तुकडी</option>
+                            <option value="ब">ब तुकडी</option>
+                            <option value="क">क तुकडी</option>
+                            <option value="ड">ड तुकडी</option>
+                        </select>
+                    </div>
+                    
+                    <div class="col-md-3 mb-3">
+                        <label class="form-label fw-bold">परीक्षा प्रकार</label>
+                        <select class="form-select" id="examTypeFilter">
+                            <option value="">सर्व परीक्षा</option>
+                            <option value="प्रथम सत्र">प्रथम सत्र</option>
+                            <option value="द्वितीय सत्र">द्वितीय सत्र</option>
+                            <option value="घटक चाचणी">घटक चाचणी</option>
+                            <option value="वार्षिक">वार्षिक परीक्षा</option>
+                        </select>
+                    </div>
+                    
+                    <div class="col-md-3 mb-3">
+                        <label class="form-label fw-bold">चाचणी क्रमांक</label>
+                        <select class="form-select" id="testNumberFilter">
+                            <option value="">सर्व चाचणी</option>
+                            <option value="1">चाचणी १</option>
+                            <option value="2">चाचणी २</option>
+                            <option value="3">चाचणी ३</option>
+                            <option value="4">चाचणी ४</option>
+                        </select>
                     </div>
                 </div>
-            </div>
-
-            <div class="col-md-6 mb-4">
-                <div class="class-card">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h4 class="mb-0"><i class="fas fa-graduation-cap text-success"></i> 9वा वर्ग</h4>
-                        <span class="student-count">{{ class_9_count }} विद्यार्थी</span>
-                    </div>
-                    <p class="text-muted mb-3">9वा वर्गातील सर्व विद्यार्थ्यांची माहिती</p>
-                    
-                    <div class="row">
-                        <div class="col-6 mb-2">
-                            <a href="/school-reports/sms-sheet/9/अ" class="btn download-btn w-100">
-                                <i class="fas fa-download"></i> 9वा अ
-                            </a>
-                        </div>
-                        <div class="col-6 mb-2">
-                            <a href="/school-reports/sms-sheet/9/ब" class="btn download-btn w-100">
-                                <i class="fas fa-download"></i> 9वा ब
-                            </a>
-                        </div>
-                        <div class="col-6 mb-2">
-                            <a href="/school-reports/sms-sheet/9/क" class="btn download-btn w-100">
-                                <i class="fas fa-download"></i> 9वा क
-                            </a>
-                        </div>
-                        <div class="col-6 mb-2">
-                            <a href="/school-reports/sms-sheet/9/ड" class="btn download-btn w-100">
-                                <i class="fas fa-download"></i> 9वा ड
-                            </a>
-                        </div>
-                    </div>
-                    
-                    <div class="mt-3">
-                        <a href="/school-reports/sms-sheet/9" class="btn btn-outline-success w-100">
-                            <i class="fas fa-download"></i> संपूर्ण 9वा वर्ग
-                        </a>
+                
+                <div class="row">
+                    <div class="col-md-12 text-center">
+                        <button type="button" onclick="previewFilteredStudents()" class="btn btn-outline-info me-2">
+                            <i class="fas fa-eye"></i> Preview ({{ student_count }} विद्यार्थी)
+                        </button>
+                        <button type="button" onclick="clearAllFilters()" class="btn btn-outline-warning me-2">
+                            <i class="fas fa-times"></i> फिल्टर Clear करा
+                        </button>
+                        <button type="button" onclick="downloadFilteredSheet()" class="btn btn-success">
+                            <i class="fas fa-download"></i> डाउनलोड करा
+                        </button>
                     </div>
                 </div>
-            </div>
+            </form>
+        </div>
 
-            <div class="col-md-6 mb-4">
-                <div class="class-card">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h4 class="mb-0"><i class="fas fa-graduation-cap text-warning"></i> 8वा वर्ग</h4>
-                        <span class="student-count">{{ class_8_count }} विद्यार्थी</span>
-                    </div>
-                    <p class="text-muted mb-3">8वा वर्गातील सर्व विद्यार्थ्यांची माहिती</p>
-                    
-                    <div class="row">
-                        <div class="col-6 mb-2">
-                            <a href="/school-reports/sms-sheet/8/अ" class="btn download-btn w-100">
-                                <i class="fas fa-download"></i> 8वा अ
-                            </a>
-                        </div>
-                        <div class="col-6 mb-2">
-                            <a href="/school-reports/sms-sheet/8/ब" class="btn download-btn w-100">
-                                <i class="fas fa-download"></i> 8वा ब
-                            </a>
-                        </div>
-                        <div class="col-6 mb-2">
-                            <a href="/school-reports/sms-sheet/8/क" class="btn download-btn w-100">
-                                <i class="fas fa-download"></i> 8वा क
-                            </a>
-                        </div>
-                        <div class="col-6 mb-2">
-                            <a href="/school-reports/sms-sheet/8/ड" class="btn download-btn w-100">
-                                <i class="fas fa-download"></i> 8वा ड
-                            </a>
-                        </div>
-                    </div>
-                    
-                    <div class="mt-3">
-                        <a href="/school-reports/sms-sheet/8" class="btn btn-outline-warning w-100">
-                            <i class="fas fa-download"></i> संपूर्ण 8वा वर्ग
-                        </a>
-                    </div>
+        <!-- Preview Section -->
+        <div class="content-card p-4 mb-4" id="previewSection" style="display: none;">
+            <h5><i class="fas fa-eye text-info"></i> निवडलेले विद्यार्थी Preview</h5>
+            <div id="previewContent">
+                <!-- Preview content will be loaded here -->
+            </div>
+        </div>
+
+        <!-- Quick Actions - Class wise Download -->
+        <div class="content-card p-4 mb-4">
+            <h5><i class="fas fa-lightning text-warning"></i> Quick Class-wise Download</h5>
+            <div class="row">
+                <div class="col-md-3 mb-2">
+                    <a href="/school-reports/sms-sheet/8th" class="btn btn-outline-primary w-100">
+                        <i class="fas fa-download"></i> 8वा वर्ग ({{ class_8_count or 0 }})
+                    </a>
                 </div>
-            </div>
-
-            <div class="col-md-6 mb-4">
-                <div class="class-card">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h4 class="mb-0"><i class="fas fa-graduation-cap text-info"></i> 7वा वर्ग</h4>
-                        <span class="student-count">{{ class_7_count }} विद्यार्थी</span>
-                    </div>
-                    <p class="text-muted mb-3">7वा वर्गातील सर्व विद्यार्थ्यांची माहिती</p>
-                    
-                    <div class="row">
-                        <div class="col-6 mb-2">
-                            <a href="/school-reports/sms-sheet/7/अ" class="btn download-btn w-100">
-                                <i class="fas fa-download"></i> 7वा अ
-                            </a>
-                        </div>
-                        <div class="col-6 mb-2">
-                            <a href="/school-reports/sms-sheet/7/ब" class="btn download-btn w-100">
-                                <i class="fas fa-download"></i> 7वा ब
-                            </a>
-                        </div>
-                        <div class="col-6 mb-2">
-                            <a href="/school-reports/sms-sheet/7/क" class="btn download-btn w-100">
-                                <i class="fas fa-download"></i> 7वा क
-                            </a>
-                        </div>
-                        <div class="col-6 mb-2">
-                            <a href="/school-reports/sms-sheet/7/ड" class="btn download-btn w-100">
-                                <i class="fas fa-download"></i> 7वा ड
-                            </a>
-                        </div>
-                    </div>
-                    
-                    <div class="mt-3">
-                        <a href="/school-reports/sms-sheet/7" class="btn btn-outline-info w-100">
-                            <i class="fas fa-download"></i> संपूर्ण 7वा वर्ग
-                        </a>
-                    </div>
+                <div class="col-md-3 mb-2">
+                    <a href="/school-reports/sms-sheet/9th" class="btn btn-outline-success w-100">
+                        <i class="fas fa-download"></i> 9वा वर्ग ({{ class_9_count or 0 }})
+                    </a>
+                </div>
+                <div class="col-md-3 mb-2">
+                    <a href="/school-reports/sms-sheet/10th" class="btn btn-outline-warning w-100">
+                        <i class="fas fa-download"></i> 10वा वर्ग ({{ class_10_count or 0 }})
+                    </a>
+                </div>
+                <div class="col-md-3 mb-2">
+                    <a href="/school-reports/sms-sheet/all" class="btn btn-outline-danger w-100">
+                        <i class="fas fa-download"></i> सर्व वर्ग ({{ total_students or 0 }})
+                    </a>
                 </div>
             </div>
         </div>
@@ -300,5 +246,108 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // Update divisions based on selected class
+        function updateDivisions() {
+            const classFilter = document.getElementById('classFilter').value;
+            const divisionFilter = document.getElementById('divisionFilter');
+            
+            // Clear current divisions
+            divisionFilter.innerHTML = '<option value="">सर्व तुकडी</option>';
+            
+            if (classFilter) {
+                // Add divisions based on class
+                const divisions = ['अ', 'ब', 'क', 'ड'];
+                divisions.forEach(div => {
+                    const option = document.createElement('option');
+                    option.value = div;
+                    option.textContent = div + ' तुकडी';
+                    divisionFilter.appendChild(option);
+                });
+            }
+        }
+        
+        // Clear all filters
+        function clearAllFilters() {
+            document.getElementById('classFilter').value = '';
+            document.getElementById('divisionFilter').value = '';
+            document.getElementById('examTypeFilter').value = '';
+            document.getElementById('testNumberFilter').value = '';
+            
+            // Hide preview section
+            document.getElementById('previewSection').style.display = 'none';
+            
+            // Update division dropdown
+            updateDivisions();
+        }
+        
+        // Preview filtered students
+        function previewFilteredStudents() {
+            const classValue = document.getElementById('classFilter').value;
+            const divisionValue = document.getElementById('divisionFilter').value;
+            const examType = document.getElementById('examTypeFilter').value;
+            const testNumber = document.getElementById('testNumberFilter').value;
+            
+            let previewText = 'निवडलेले फिल्टर: ';
+            if (classValue) previewText += `वर्ग: ${classValue} `;
+            if (divisionValue) previewText += `तुकडी: ${divisionValue} `;
+            if (examType) previewText += `परीक्षा: ${examType} `;
+            if (testNumber) previewText += `चाचणी: ${testNumber}`;
+            
+            if (!classValue && !divisionValue && !examType && !testNumber) {
+                previewText = 'कोणतेही फिल्टर निवडलेले नाहीत - सर्व विद्यार्थी दाखवले जातील';
+            }
+            
+            document.getElementById('previewContent').innerHTML = `
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle"></i> ${previewText}
+                    <br><small class="text-muted">डाउनलोड बटण दाबा Excel शीट मिळवण्यासाठी</small>
+                </div>
+            `;
+            
+            document.getElementById('previewSection').style.display = 'block';
+        }
+        
+        // Download filtered sheet
+        function downloadFilteredSheet() {
+            const classValue = document.getElementById('classFilter').value;
+            const divisionValue = document.getElementById('divisionFilter').value;
+            const examType = document.getElementById('examTypeFilter').value;
+            const testNumber = document.getElementById('testNumberFilter').value;
+            
+            // Build URL with parameters
+            let url = '/school-reports/sms-sheet/filtered?';
+            const params = new URLSearchParams();
+            
+            if (classValue) params.append('class', classValue);
+            if (divisionValue) params.append('division', divisionValue);
+            if (examType) params.append('exam_type', examType);
+            if (testNumber) params.append('test_number', testNumber);
+            
+            url += params.toString();
+            
+            // Show loading message
+            const downloadBtn = event.target;
+            const originalText = downloadBtn.innerHTML;
+            downloadBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> डाउनलोड करत आहे...';
+            downloadBtn.disabled = true;
+            
+            // Create download link
+            window.location.href = url;
+            
+            // Reset button after delay
+            setTimeout(() => {
+                downloadBtn.innerHTML = originalText;
+                downloadBtn.disabled = false;
+            }, 2000);
+        }
+        
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', function() {
+            // Set default values if needed
+            updateDivisions();
+        });
+    </script>
 </body>
 </html>
