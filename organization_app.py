@@ -110,6 +110,7 @@ class Department(db.Model):
     email = db.Column(db.String(120))
     address = db.Column(db.Text)
     established_year = db.Column(db.Integer)
+    color = db.Column(db.String(10), default='#FF6B35')  # Tab color
     is_active = db.Column(db.Boolean, default=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
@@ -143,17 +144,31 @@ class Event(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
 # Routes
+def get_departments_for_homepage():
+    """Get departments formatted for homepage"""
+    try:
+        departments = Department.query.filter_by(is_active=True).all()
+        if departments:
+            return [{'id': dept.code.lower(), 'name': dept.code, 'full_name': dept.marathi_name, 'color': dept.color or '#FF6B35'} for dept in departments]
+    except:
+        pass
+    
+    # Fallback to default departments
+    return [
+        {'id': 'scshs', 'name': 'SCSHS', 'full_name': 'संस्कृती चंद्रशेखर सामाजिक हायस्कूल', 'color': '#FF6B35'},
+        {'id': 'scssv', 'name': 'SCSSV', 'full_name': 'संस्कृती चंद्रशेखर सैनिक विद्यालय', 'color': '#004E89'},
+        {'id': 'jbs', 'name': 'JBS', 'full_name': 'जूनियर बेसिक स्कूल', 'color': '#009639'},
+        {'id': 'santha', 'name': 'SANTHA', 'full_name': 'सांस्कृतिक विभाग', 'color': '#7209B7'},
+        {'id': 'admin', 'name': 'ADMIN', 'full_name': 'प्रशासकीय विभाग', 'color': '#A0153E'}
+    ]
+
 @app.route('/')
 def index():
     """Main organization homepage"""
-    departments = Department.query.filter_by(is_active=True).all()
-    recent_announcements = Announcement.query.filter_by(is_active=True).order_by(Announcement.created_at.desc()).limit(5).all()
-    upcoming_events = Event.query.filter_by(is_active=True).filter(Event.event_date >= datetime.utcnow()).order_by(Event.event_date.asc()).limit(5).all()
+    departments = get_departments_for_homepage()
     
     return render_template('organization_index.html', 
-                         departments=departments,
-                         announcements=recent_announcements,
-                         events=upcoming_events)
+                         departments=departments)
 
 @app.route('/department/<department_code>')
 def department_detail(department_code):
@@ -268,16 +283,139 @@ def admin_panel():
         flash('केवळ Admin users हा page access करू शकतात!', 'danger')
         return redirect(url_for('dashboard'))
     
+    # Get all departments for management
     departments = Department.query.all()
-    users = OrganizationUser.query.all()
-    all_announcements = Announcement.query.order_by(Announcement.created_at.desc()).all()
-    all_events = Event.query.order_by(Event.event_date.desc()).all()
     
-    return render_template('organization_admin.html',
+    # Default colors for new departments
+    default_colors = ['#FF6B35', '#004E89', '#009639', '#7209B7', '#A0153E', '#FF5733', '#33A1FF', '#33FF57', '#FF33A1', '#A133FF']
+    
+    return render_template('admin_panel.html',
                          departments=departments,
-                         users=users,
-                         announcements=all_announcements,
-                         events=all_events)
+                         default_colors=default_colors)
+
+# Department Management API Routes
+@app.route('/api/add_department', methods=['POST'])
+@login_required
+def add_department():
+    """Add new department"""
+    if current_user.department != 'ADMIN' and current_user.role != 'admin':
+        return jsonify({'error': 'Unauthorized'}), 403
+    
+    try:
+        data = request.get_json()
+        
+        # Check if department code already exists
+        existing_dept = Department.query.filter_by(code=data['code'].upper()).first()
+        if existing_dept:
+            return jsonify({'error': 'Department code already exists'}), 400
+        
+        department = Department(
+            code=data['code'].upper(),
+            name=data['name'],
+            marathi_name=data['marathi_name'],
+            color=data.get('color', '#FF6B35'),
+            description=data.get('description', ''),
+            head_name=data.get('head_name', ''),
+            contact_number=data.get('contact_number', ''),
+            email=data.get('email', ''),
+            address=data.get('address', ''),
+            established_year=data.get('established_year')
+        )
+        
+        db.session.add(department)
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': f'नवीन विभाग "{data["marathi_name"]}" यशस्वीरित्या जोडला गेला!',
+            'department': {
+                'id': department.id,
+                'code': department.code,
+                'name': department.name,
+                'marathi_name': department.marathi_name,
+                'color': department.color
+            }
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': f'Error: {str(e)}'}), 500
+
+@app.route('/api/update_department/<int:dept_id>', methods=['PUT'])
+@login_required
+def update_department(dept_id):
+    """Update department details"""
+    if current_user.department != 'ADMIN' and current_user.role != 'admin':
+        return jsonify({'error': 'Unauthorized'}), 403
+    
+    try:
+        department = Department.query.get_or_404(dept_id)
+        data = request.get_json()
+        
+        # Check if new code conflicts with existing departments
+        if data.get('code') and data['code'].upper() != department.code:
+            existing_dept = Department.query.filter_by(code=data['code'].upper()).first()
+            if existing_dept:
+                return jsonify({'error': 'Department code already exists'}), 400
+        
+        # Update fields
+        if 'code' in data:
+            department.code = data['code'].upper()
+        if 'name' in data:
+            department.name = data['name']
+        if 'marathi_name' in data:
+            department.marathi_name = data['marathi_name']
+        if 'color' in data:
+            department.color = data['color']
+        if 'description' in data:
+            department.description = data['description']
+        if 'head_name' in data:
+            department.head_name = data['head_name']
+        if 'contact_number' in data:
+            department.contact_number = data['contact_number']
+        if 'email' in data:
+            department.email = data['email']
+        if 'address' in data:
+            department.address = data['address']
+        if 'established_year' in data:
+            department.established_year = data['established_year']
+        
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': f'विभाग "{department.marathi_name}" यशस्वीरित्या अपडेट केला गेला!'
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': f'Error: {str(e)}'}), 500
+
+@app.route('/api/delete_department/<int:dept_id>', methods=['DELETE'])
+@login_required
+def delete_department(dept_id):
+    """Delete department"""
+    if current_user.department != 'ADMIN' and current_user.role != 'admin':
+        return jsonify({'error': 'Unauthorized'}), 403
+    
+    try:
+        department = Department.query.get_or_404(dept_id)
+        
+        # Don't allow deleting ADMIN department
+        if department.code == 'ADMIN':
+            return jsonify({'error': 'Admin department cannot be deleted'}), 400
+        
+        department.is_active = False  # Soft delete
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': f'विभाग "{department.marathi_name}" यशस्वीरित्या काढून टाकला गेला!'
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': f'Error: {str(e)}'}), 500
 
 # API Routes
 @app.route('/api/create_announcement', methods=['POST'])
