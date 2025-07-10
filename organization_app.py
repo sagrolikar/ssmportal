@@ -1051,8 +1051,11 @@ def download_sms_sheet(class_name, division=None):
                 student_class = student.get('standard', '').replace('th', '').replace('st', '').replace('nd', '').replace('rd', '')
                 student_division = student.get('division', '')
                 
+                # Clean class_name to match - remove 'th' suffix
+                clean_class_name = class_name.replace('th', '') if class_name else ''
+                
                 # Check if student matches the requested class/division
-                if student_class == class_name:
+                if student_class == clean_class_name:
                     if division is None or student_division == division:
                         # Create SMS sheet row
                         mobile_number = student.get('mobile', student.get('father_mobile', ''))
@@ -1073,7 +1076,7 @@ def download_sms_sheet(class_name, division=None):
                         result = "Pass" if percentage >= 35 else "Fail"
                         
                         sms_row = {
-                            'Exam Name': f'{class_name}th Class Second Unit Test',
+                            'Exam Name': f'{clean_class_name}th Class Second Unit Test',
                             'Mobile No': mobile_number,
                             'Name': student.get('english_name', student.get('marathi_name', 'Unknown')),
                             'Roll No': student.get('roll_no', ''),
@@ -1091,42 +1094,48 @@ def download_sms_sheet(class_name, division=None):
         else:
             # Demo SMS data if no uploaded data
             demo_students = [
-                {'mobile': '7057289141', 'name': 'AWRUL NAGESHRI MAROTI'},
-                {'mobile': '8788472869', 'name': 'ACHMOD KRUSHNA SANTOSH'},
-                {'mobile': '9876543210', 'name': 'राहुल शर्मा'},
-                {'mobile': '8765432109', 'name': 'प्रिया पटेल'},
-                {'mobile': '7654321098', 'name': 'अमित कुमार'}
+                {'mobile': '7057289141', 'name': 'AWRUL NAGESHRI MAROTI', 'class': '8', 'div': 'अ'},
+                {'mobile': '8788472869', 'name': 'ACHMOD KRUSHNA SANTOSH', 'class': '8', 'div': 'ब'},
+                {'mobile': '9876543210', 'name': 'राहुल शर्मा', 'class': '9', 'div': 'अ'},
+                {'mobile': '8765432109', 'name': 'प्रिया पटेल', 'class': '9', 'div': 'ब'},
+                {'mobile': '7654321098', 'name': 'अमित कुमार', 'class': '10', 'div': 'अ'}
             ]
             
+            # Clean class_name to match - remove 'th' suffix
+            clean_class_name = class_name.replace('th', '') if class_name else ''
+            
             for i, student in enumerate(demo_students):
-                import random
-                mar_marks = random.randint(12, 18)
-                hin_marks = random.randint(10, 16)
-                eng_marks = random.randint(8, 15)
-                math_marks = random.randint(1, 5)
-                sci_marks = random.randint(8, 20)
-                sosci_marks = random.randint(5, 15)
-                
-                total_marks = mar_marks + hin_marks + eng_marks + math_marks + sci_marks + sosci_marks
-                percentage = round((total_marks / 100) * 100, 1)
-                result = "Pass" if percentage >= 35 else "Fail"
-                
-                sms_row = {
-                    'Exam Name': f'{class_name}th Class Second Unit Test',
-                    'Mobile No': student['mobile'],
-                    'Name': student['name'],
-                    'Roll No': f'R{class_name}{i+1:02d}',
-                    'Mar': mar_marks,
-                    'Hin': hin_marks,
-                    'Eng': eng_marks,
-                    'Math': math_marks,
-                    'Scie': sci_marks,
-                    'So.Sci': sosci_marks,
-                    'Total': total_marks,
-                    '%': percentage,
-                    'Result': result
-                }
-                sms_data.append(sms_row)
+                # Filter by class and division
+                if student['class'] == clean_class_name:
+                    if division is None or student['div'] == division:
+                        import random
+                        mar_marks = random.randint(12, 18)
+                        hin_marks = random.randint(10, 16)
+                        eng_marks = random.randint(8, 15)
+                        math_marks = random.randint(1, 5)
+                        sci_marks = random.randint(8, 20)
+                        sosci_marks = random.randint(5, 15)
+                        
+                        total_marks = mar_marks + hin_marks + eng_marks + math_marks + sci_marks + sosci_marks
+                        percentage = round((total_marks / 100) * 100, 1)
+                        result = "Pass" if percentage >= 35 else "Fail"
+                        
+                        sms_row = {
+                            'Exam Name': f'{clean_class_name}th Class Second Unit Test',
+                            'Mobile No': student['mobile'],
+                            'Name': student['name'],
+                            'Roll No': f'R{clean_class_name}{student["div"]}{i+1:02d}',
+                            'Mar': mar_marks,
+                            'Hin': hin_marks,
+                            'Eng': eng_marks,
+                            'Math': math_marks,
+                            'Scie': sci_marks,
+                            'So.Sci': sosci_marks,
+                            'Total': total_marks,
+                            '%': percentage,
+                            'Result': result
+                        }
+                        sms_data.append(sms_row)
         
         if not sms_data:
             flash('SMS शीट डाउनलोड करण्यासाठी विद्यार्थी डेटा उपलब्ध नाही!', 'warning')
