@@ -398,6 +398,13 @@
             const examType = document.getElementById('examTypeFilter').value;
             const testNumber = document.getElementById('testNumberFilter').value;
             
+            // Show loading message on all download buttons
+            const downloadBtns = document.querySelectorAll('button[onclick="downloadFilteredSheet()"]');
+            downloadBtns.forEach(btn => {
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> डाउनलोड करत आहे...';
+                btn.disabled = true;
+            });
+            
             // Build URL with parameters
             let url = '/school-reports/sms-sheet/filtered?';
             const params = new URLSearchParams();
@@ -409,20 +416,18 @@
             
             url += params.toString();
             
-            // Show loading message
-            const downloadBtn = event.target;
-            const originalText = downloadBtn.innerHTML;
-            downloadBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> डाउनलोड करत आहे...';
-            downloadBtn.disabled = true;
+            console.log('Downloading filtered SMS sheet:', url);
             
             // Create download link
             window.location.href = url;
             
-            // Reset button after delay
+            // Reset buttons after delay
             setTimeout(() => {
-                downloadBtn.innerHTML = originalText;
-                downloadBtn.disabled = false;
-            }, 2000);
+                downloadBtns.forEach(btn => {
+                    btn.innerHTML = '<i class="fas fa-download"></i> डाउनलोड करा';
+                    btn.disabled = false;
+                });
+            }, 3000);
         }
         
         // Initialize page
