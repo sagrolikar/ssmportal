@@ -1075,7 +1075,9 @@ def download_sms_sheet(class_name, division=None):
                         sms_row = {
                             'Exam Name': f'{class_name}th Class Second Unit Test',
                             'Mobile No': mobile_number,
-                            'Name': student.get('marathi_name', student.get('english_name', 'Unknown')),
+                            'Name': student.get('english_name', student.get('marathi_name', 'Unknown')),
+                            'Class': f'{class_name}th {student_division}',
+                            'Roll No': student.get('roll_no', ''),
                             'Mar': mar_marks,
                             'Hin': hin_marks,
                             'Eng': eng_marks,
@@ -1114,6 +1116,8 @@ def download_sms_sheet(class_name, division=None):
                     'Exam Name': f'{class_name}th Class Second Unit Test',
                     'Mobile No': student['mobile'],
                     'Name': student['name'],
+                    'Class': f'{class_name}th',
+                    'Roll No': f'R{class_name}{i+1:02d}',
                     'Mar': mar_marks,
                     'Hin': hin_marks,
                     'Eng': eng_marks,
@@ -1147,8 +1151,8 @@ def download_sms_sheet(class_name, division=None):
                 
                 # Add headers
                 division_text = f" {division}" if division else ""
-                worksheet['A1'] = f'संस्कृती संवर्धन मंडळ - SMS शीट'
-                worksheet['A2'] = f'Class: {class_name}वा{division_text} | Total Students: {len(sms_data)} | Date: {datetime.now().strftime("%d/%m/%Y")}'
+                worksheet['A1'] = f'Sanskruti Samvardhan Mandal - SMS Sheet'
+                worksheet['A2'] = f'Class: {class_name}th{division_text} | Total Students: {len(sms_data)} | Date: {datetime.now().strftime("%d/%m/%Y")}'
                 
                 # Format headers
                 from openpyxl.styles import Font, PatternFill, Alignment
@@ -1244,8 +1248,8 @@ def download_all_sms_sheets():
                 sms_row = {
                     'Exam Name': f'{class_name}th Class Second Unit Test',
                     'Mobile No': mobile_number,
-                    'Name': student.get('marathi_name', student.get('english_name', 'Unknown')),
-                    'Class': f"{class_name}वा {student.get('division', '')}",
+                    'Name': student.get('english_name', student.get('marathi_name', 'Unknown')),
+                    'Class': f"{class_name}th {student.get('division', '')}",
                     'Mar': mar_marks,
                     'Hin': hin_marks,
                     'Eng': eng_marks,
@@ -1284,7 +1288,7 @@ def download_all_sms_sheets():
                     'Exam Name': f'{student["class"]}th Class Second Unit Test',
                     'Mobile No': student['mobile'],
                     'Name': student['name'],
-                    'Class': f"{student['class']}वा {student['div']}",
+                    'Class': f"{student['class']}th {student['div']}",
                     'Mar': mar_marks,
                     'Hin': hin_marks,
                     'Eng': eng_marks,
@@ -1461,8 +1465,8 @@ def download_filtered_sms_sheet():
                 sms_row = {
                     'Exam Name': exam_name,
                     'Mobile No': mobile_number,
-                    'Name': student.get('marathi_name', student.get('english_name', 'Unknown')),
-                    'Class': f"{class_name}वा {student.get('division', '')}",
+                    'Name': student.get('english_name', student.get('marathi_name', 'Unknown')),
+                    'Class': f"{class_name}th {student.get('division', '')}",
                     'Roll No': student.get('roll_no', ''),
                     'Mar': mar_marks,
                     'Hin': hin_marks,
@@ -1537,7 +1541,7 @@ def download_filtered_sms_sheet():
                     'Exam Name': exam_name,
                     'Mobile No': student['mobile'],
                     'Name': student['name'],
-                    'Class': f"{student['class']}वा {student['div']}",
+                    'Class': f"{student['class']}th {student['div']}",
                     'Roll No': f'R{student["class"]}{student["div"]}{random.randint(1,30):02d}',
                     'Mar': mar_marks,
                     'Hin': hin_marks,
