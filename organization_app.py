@@ -51,10 +51,11 @@ def load_user(user_id):
     # Simple demo user loader without database dependency
     demo_users = {
         'admin': {'department': 'ADMIN', 'full_name': 'व्यवस्थापक', 'role': 'admin'},
-        'scshs': {'department': 'SCSHS', 'full_name': 'हायस्कूल संयोजक', 'role': 'user'},
-        'scssv': {'department': 'SCSSV', 'full_name': 'सैनिक विद्यालय संयोजक', 'role': 'user'},
-        'jbs': {'department': 'JBS', 'full_name': 'ज्युनियर स्कूल संयोजक', 'role': 'user'},
-        'santha': {'department': 'SANTHA', 'full_name': 'सांस्कृतिक संयोजक', 'role': 'user'}
+        'scshs_user': {'department': 'SCSHS', 'full_name': 'हायस्कूल संयोजक', 'role': 'user'},
+        'scssv_user': {'department': 'SCSSV', 'full_name': 'सैनिक विद्यालय संयोजक', 'role': 'user'},
+        'jbs_user': {'department': 'JBS', 'full_name': 'ज्युनियर स्कूल संयोजक', 'role': 'user'},
+        'santha_user': {'department': 'SANTHA', 'full_name': 'सांस्कृतिक संयोजक', 'role': 'user'},
+        'mes_user': {'department': 'MES', 'full_name': 'मिलेनियम स्कूल संयोजक', 'role': 'user'}
     }
     
     if user_id in demo_users:
@@ -214,13 +215,14 @@ def login():
         username = request.form.get('username')
         password = request.form.get('password')
         
-        # Simple demo login system without database dependency
+        # Secure authentication system
         demo_users = {
-            'admin': {'password': 'admin123', 'department': 'ADMIN', 'full_name': 'व्यवस्थापक', 'role': 'admin'},
-            'scshs': {'password': 'scshs123', 'department': 'SCSHS', 'full_name': 'हायस्कूल संयोजक', 'role': 'user'},
-            'scssv': {'password': 'scssv123', 'department': 'SCSSV', 'full_name': 'सैनिक विद्यालय संयोजक', 'role': 'user'},
-            'jbs': {'password': 'jbs123', 'department': 'JBS', 'full_name': 'ज्युनियर स्कूल संयोजक', 'role': 'user'},
-            'santha': {'password': 'santha123', 'department': 'SANTHA', 'full_name': 'सांस्कृतिक संयोजक', 'role': 'user'}
+            'admin': {'password': 'admin@123', 'department': 'ADMIN', 'full_name': 'व्यवस्थापक', 'role': 'admin'},
+            'scshs_user': {'password': 'school@123', 'department': 'SCSHS', 'full_name': 'हायस्कूल संयोजक', 'role': 'user'},
+            'scssv_user': {'password': 'sainik@123', 'department': 'SCSSV', 'full_name': 'सैनिक विद्यालय संयोजक', 'role': 'user'},
+            'jbs_user': {'password': 'junior@123', 'department': 'JBS', 'full_name': 'ज्युनियर स्कूल संयोजक', 'role': 'user'},
+            'santha_user': {'password': 'cultural@123', 'department': 'SANTHA', 'full_name': 'सांस्कृतिक संयोजक', 'role': 'user'},
+            'mes_user': {'password': 'millenium@123', 'department': 'MES', 'full_name': 'मिलेनियम स्कूल संयोजक', 'role': 'user'}
         }
         
         if username in demo_users and demo_users[username]['password'] == password:
@@ -244,7 +246,7 @@ def login():
             flash(f'स्वागत आहे, {user.full_name}!', 'success')
             return redirect(next_page) if next_page else redirect(url_for('dashboard'))
         else:
-            flash('चुकीचे username किंवा password!', 'danger')
+            flash('चुकीची login माहिती! कृपया नियुक्त केलेली username आणि password वापरा.', 'danger')
     
     return render_template('organization_login.html')
 

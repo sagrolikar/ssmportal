@@ -235,7 +235,7 @@
             <div class="row justify-content-center g-3">
                 {% for department in departments %}
                 <div class="col-lg-2 col-md-3 col-sm-4 col-6">
-                    <div class="department-tab-3d" data-department="{{ department.code }}" onclick="directLogin('{{ department.code }}')">
+                    <div class="department-tab-3d" data-department="{{ department.code }}" onclick="showLoginModal('{{ department.code }}', '{{ department.marathi_name }}')">
                         <div class="tab-content">
                             <div class="tab-icon">
                                 {% if department.code == 'SCSHS' %}
@@ -428,51 +428,18 @@
         }
         
         function directLogin(departmentCode) {
-            // Direct login without showing form
-            const credentialsMapping = {
-                'SCSHS': { username: 'scshs', password: 'scshs123' },
-                'SCSSV': { username: 'scssv', password: 'scssv123' },
-                'JBS': { username: 'jbs', password: 'jbs123' },
-                'SANTHA': { username: 'santha', password: 'santha123' },
-                'ADMIN': { username: 'admin', password: 'admin123' }
-            };
-            
-            const creds = credentialsMapping[departmentCode] || credentialsMapping['ADMIN'];
-            
-            // Create a form and submit it automatically
-            const form = document.createElement('form');
-            form.method = 'POST';
-            form.action = '{{ url_for("login") }}';
-            
-            const usernameInput = document.createElement('input');
-            usernameInput.type = 'hidden';
-            usernameInput.name = 'username';
-            usernameInput.value = creds.username;
-            form.appendChild(usernameInput);
-            
-            const passwordInput = document.createElement('input');
-            passwordInput.type = 'hidden';
-            passwordInput.name = 'password';
-            passwordInput.value = creds.password;
-            form.appendChild(passwordInput);
-            
-            const departmentInput = document.createElement('input');
-            departmentInput.type = 'hidden';
-            departmentInput.name = 'department';
-            departmentInput.value = departmentCode;
-            form.appendChild(departmentInput);
-            
-            document.body.appendChild(form);
-            form.submit();
+            // This function can be used for quick access if needed
+            showLoginModal(departmentCode, departmentCode);
         }
 
         function updateCredentials(deptCode, deptName) {
             const credentialsMapping = {
-                'SCSHS': { username: 'scshs', password: 'scshs123', icon: '🏫' },
-                'SCSSV': { username: 'scssv', password: 'scssv123', icon: '🛡️' },
-                'JBS': { username: 'jbs', password: 'jbs123', icon: '👶' },
-                'SANTHA': { username: 'santha', password: 'santha123', icon: '🎭' },
-                'ADMIN': { username: 'admin', password: 'admin123', icon: '⚙️' }
+                'SCSHS': { username: 'scshs_user', password: 'school@123', icon: '🏫' },
+                'SCSSV': { username: 'scssv_user', password: 'sainik@123', icon: '🛡️' },
+                'JBS': { username: 'jbs_user', password: 'junior@123', icon: '👶' },
+                'SANTHA': { username: 'santha_user', password: 'cultural@123', icon: '🎭' },
+                'ADMIN': { username: 'admin', password: 'admin@123', icon: '⚙️' },
+                'MES': { username: 'mes_user', password: 'millenium@123', icon: '🏢' }
             };
             
             const creds = credentialsMapping[deptCode] || credentialsMapping['ADMIN'];
@@ -481,9 +448,9 @@
             document.getElementById('displayUsername').textContent = creds.username;
             document.getElementById('displayPassword').textContent = creds.password;
             
-            // Auto-fill the form fields
-            document.getElementById('username').value = creds.username;
-            document.getElementById('password').value = creds.password;
+            // Clear the form fields so user has to enter manually
+            document.getElementById('username').value = '';
+            document.getElementById('password').value = '';
         }
         
         // Add some visual feedback when tabs are clicked
