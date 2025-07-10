@@ -154,6 +154,22 @@
                 <div class="feature-card p-4">
                     <div class="row align-items-center">
                         <div class="col-md-4 text-center">
+                            <i class="fas fa-sms fa-4x text-success"></i>
+                        </div>
+                        <div class="col-md-8">
+                            <h5>SMS शीट डाउनलोड</h5>
+                            <p class="text-muted">वर्गानुसार पालकांच्या संपर्क माहितीसह गुण पाठवण्यासाठी</p>
+                            <a href="/school-reports/sms-sheet" class="btn btn-success">
+                                <i class="fas fa-download"></i> SMS शीट
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="feature-card p-4">
+                    <div class="row align-items-center">
+                        <div class="col-md-4 text-center">
                             <i class="fas fa-book fa-4x text-info"></i>
                         </div>
                         <div class="col-md-8">
@@ -166,6 +182,9 @@
                     </div>
                 </div>
             </div>
+        </div>
+
+        <div class="row mb-4">
             <div class="col-md-6">
                 <div class="feature-card p-4">
                     <div class="row align-items-center">
@@ -182,6 +201,22 @@
                     </div>
                 </div>
             </div>
+            <div class="col-md-6">
+                <div class="feature-card p-4">
+                    <div class="row align-items-center">
+                        <div class="col-md-4 text-center">
+                            <i class="fas fa-file-excel fa-4x text-primary"></i>
+                        </div>
+                        <div class="col-md-8">
+                            <h5>Excel Export</h5>
+                            <p class="text-muted">संपूर्ण विद्यार्थी डेटा Excel मध्ये डाउनलोड करा</p>
+                            <a href="/school-reports/download-excel" class="btn btn-primary">
+                                <i class="fas fa-download"></i> Excel डाउनलोड
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <!-- Export Options -->
@@ -192,17 +227,22 @@
                         <i class="fas fa-download"></i> Export Options
                     </h5>
                     <div class="row">
-                        <div class="col-md-4">
-                            <a href="/export/students" class="btn btn-gradient w-100 mb-2">
+                        <div class="col-md-3">
+                            <a href="/school-reports/download-excel" class="btn btn-gradient w-100 mb-2">
                                 <i class="fas fa-file-excel"></i> विद्यार्थी अहवाल Excel
                             </a>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-3">
+                            <a href="/school-reports/sms-sheet" class="btn btn-gradient w-100 mb-2" style="background: linear-gradient(135deg, #28a745, #20c997);">
+                                <i class="fas fa-sms"></i> SMS शीट डाउनलोड
+                            </a>
+                        </div>
+                        <div class="col-md-3">
                             <a href="/export/class" class="btn btn-gradient w-100 mb-2">
                                 <i class="fas fa-file-excel"></i> वर्गवार अहवाल Excel
                             </a>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-3">
                             <a href="/export/attendance" class="btn btn-gradient w-100 mb-2">
                                 <i class="fas fa-file-excel"></i> उपस्थिती अहवाल Excel
                             </a>
