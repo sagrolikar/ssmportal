@@ -1378,6 +1378,131 @@ def confirm_student_upload():
         flash(f'डेटा सेव्ह करण्यात त्रुटी: {str(e)}', 'danger')
         return redirect(url_for('upload_students'))
 
+# API Routes for Admin Panel
+@app.route('/api/update_dashboard_info/<dept_code>', methods=['PUT'])
+@login_required
+def update_dashboard_info(dept_code):
+    """Update dashboard information for a department"""
+    if current_user.department != 'ADMIN' and current_user.role != 'admin':
+        return jsonify({'error': 'Unauthorized'}), 403
+    
+    try:
+        department = Department.query.filter_by(code=dept_code).first_or_404()
+        data = request.get_json()
+        
+        # Update dashboard info fields
+        if 'head_name' in data:
+            department.head_name = data['head_name']
+        if 'contact_number' in data:
+            department.contact_number = data['contact_number']
+        if 'email' in data:
+            department.email = data['email']
+        if 'address' in data:
+            department.address = data['address']
+        if 'established_year' in data:
+            department.established_year = int(data['established_year']) if data['established_year'] else None
+        
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': f'विभाग "{department.marathi_name}" ची माहिती अपडेट केली गेली!'
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': f'Error: {str(e)}'}), 500
+
+@app.route('/api/add_user', methods=['POST'])
+@login_required
+def add_user():
+    """Add new user"""
+    if current_user.department != 'ADMIN' and current_user.role != 'admin':
+        return jsonify({'error': 'Unauthorized'}), 403
+    
+    try:
+        data = request.get_json()
+        
+        # Check if username already exists
+        existing_user = OrganizationUser.query.filter_by(username=data['username']).first()
+        if existing_user:
+            return jsonify({'error': 'Username already exists'}), 400
+        
+        # Create new user
+        user = OrganizationUser(
+            username=data['username'],
+            department=data['department'],
+            role='user',
+            full_name=data['full_name']
+        )
+        user.set_password(data['password'])
+        
+        db.session.add(user)
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': f'नवीन यूजर "{data["full_name"]}" यशस्वीरित्या जोडला गेला!'
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': f'Error: {str(e)}'}), 500
+
+@app.route('/api/get_users', methods=['GET'])
+@login_required
+def get_users():
+    """Get all users"""
+    if current_user.department != 'ADMIN' and current_user.role != 'admin':
+        return jsonify({'error': 'Unauthorized'}), 403
+    
+    try:
+        users = OrganizationUser.query.all()
+        users_data = []
+        
+        for user in users:
+            users_data.append({
+                'username': user.username,
+                'full_name': user.full_name,
+                'department': user.department,
+                'role': user.role,
+                'is_active': user.is_active
+            })
+        
+        return jsonify({
+            'success': True,
+            'users': users_data
+        })
+        
+    except Exception as e:
+        return jsonify({'error': f'Error: {str(e)}'}), 500
+
+@app.route('/api/delete_user/<username>', methods=['DELETE'])
+@login_required
+def delete_user(username):
+    """Delete user"""
+    if current_user.department != 'ADMIN' and current_user.role != 'admin':
+        return jsonify({'error': 'Unauthorized'}), 403
+    
+    try:
+        user = OrganizationUser.query.filter_by(username=username).first_or_404()
+        
+        # Don't allow deleting admin user
+        if user.role == 'admin':
+            return jsonify({'error': 'Admin user cannot be deleted'}), 400
+        
+        db.session.delete(user)
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': f'यूजर "{user.full_name}" यशस्वीरित्या काढून टाकला गेला!'
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': f'Error: {str(e)}'}), 500
+
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()
