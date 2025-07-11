@@ -205,7 +205,7 @@ def index():
         {'code': 'SANTHA', 'marathi_name': 'संस्कृती संवर्धन मंडळ - संथा', 'color': '#FF6B35'},
         {'code': 'MES', 'marathi_name': 'मिलिनियम स्कूल', 'color': '#dc3545'}
     ]
-    return render_template('index.html', departments=departments)
+    return render_template('org_index.html', departments=departments)
 
 @app.route('/department/<department_code>')
 def department_detail(department_code):
