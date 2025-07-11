@@ -45,7 +45,15 @@ login_manager.login_message = 'कृपया लॉगिन करा'
 
 @login_manager.user_loader
 def load_user(user_id):
-    return User.query.get(int(user_id))
+    try:
+        # Try to get user by integer ID (fee management users)
+        if user_id.isdigit():
+            return User.query.get(int(user_id))
+        else:
+            # Get user by string username (organizational users)
+            return User.query.filter_by(username=user_id).first()
+    except:
+        return None
 
 # Routes
 # Helper functions for dashboard stats
