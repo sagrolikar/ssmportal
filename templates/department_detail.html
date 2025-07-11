@@ -169,6 +169,32 @@
                             <i class="fas fa-bullhorn"></i> घोषणा
                         </button>
                     </li>
+                    
+                    {% if department.code == 'SANTHA' %}
+                    <!-- SANTHA: Cultural Activities Only -->
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="cultural-tab" data-bs-toggle="tab" data-bs-target="#cultural" type="button" role="tab">
+                            <i class="fas fa-theater-masks"></i> सांस्कृतिक कार्यक्रम
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="events-tab" data-bs-toggle="tab" data-bs-target="#events" type="button" role="tab">
+                            <i class="fas fa-calendar-alt"></i> कार्यक्रम आयोजन
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="stock-tab" data-bs-toggle="tab" data-bs-target="#stock" type="button" role="tab">
+                            <i class="fas fa-boxes"></i> स्टॉक रेकॉर्ड
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="admin-tab" data-bs-toggle="tab" data-bs-target="#admin" type="button" role="tab">
+                            <i class="fas fa-cogs"></i> एडमिन
+                        </button>
+                    </li>
+                    
+                    {% else %}
+                    <!-- Other Departments: Full Education System -->
                     <li class="nav-item" role="presentation">
                         <button class="nav-link" id="accounts-tab" data-bs-toggle="tab" data-bs-target="#accounts" type="button" role="tab">
                             <i class="fas fa-calculator"></i> लेखा विभाग
@@ -189,6 +215,7 @@
                             <i class="fas fa-cogs"></i> एडमिन
                         </button>
                     </li>
+                    {% endif %}
                 </ul>
             
             <div class="tab-content mt-4" id="departmentTabsContent">
@@ -218,8 +245,74 @@
                     {% endif %}
                 </div>
 
+                {% if department.code == 'SANTHA' %}
+                <!-- Cultural Activities Tab (सांस्कृतिक कार्यक्रम) -->
+                <div class="tab-pane fade" id="cultural" role="tabpanel">
+                    <h4 class="mb-4" style="color: #FF9933;">
+                        <i class="fas fa-theater-masks"></i> सांस्कृतिक कार्यक्रम
+                    </h4>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <div class="card p-3 text-center" style="background: linear-gradient(135deg, #FF9933, #e6821a); color: white;">
+                                <i class="fas fa-music fa-2x mb-2"></i>
+                                <h5>संगीत कार्यक्रम</h5>
+                                <p class="small mb-2">शास्त्रीय व लोक संगीत</p>
+                                <button class="btn btn-light mt-2" onclick="alert('संगीत कार्यक्रम व्यवस्थापन लवकरच उपलब्ध होईल')">पहा</button>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="card p-3 text-center" style="background: linear-gradient(135deg, #138808, #0f6b06); color: white;">
+                                <i class="fas fa-paint-brush fa-2x mb-2"></i>
+                                <h5>कला प्रदर्शन</h5>
+                                <p class="small mb-2">चित्रकला व शिल्पकला</p>
+                                <button class="btn btn-light mt-2" onclick="alert('कला प्रदर्शन व्यवस्थापन लवकरच उपलब्ध होईल')">पहा</button>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="card p-3 text-center" style="background: linear-gradient(135deg, #dc3545, #c82333); color: white;">
+                                <i class="fas fa-masks-theater fa-2x mb-2"></i>
+                                <h5>नाटक व नृत्य</h5>
+                                <p class="small mb-2">रंगभूमी कार्यक्रम</p>
+                                <button class="btn btn-light mt-2" onclick="alert('नाटक व नृत्य व्यवस्थापन लवकरच उपलब्ध होईल')">पहा</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
+                <!-- Events Tab (कार्यक्रम आयोजन) -->
+                <div class="tab-pane fade" id="events" role="tabpanel">
+                    <h4 class="mb-4" style="color: #6f42c1;">
+                        <i class="fas fa-calendar-alt"></i> कार्यक्रम आयोजन
+                    </h4>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <div class="card p-3 text-center" style="background: linear-gradient(135deg, #6f42c1, #5a32a3); color: white;">
+                                <i class="fas fa-star fa-2x mb-2"></i>
+                                <h5>वार्षिक समारंभ</h5>
+                                <p class="small mb-2">वार्षिक उत्सव व पुरस्कार</p>
+                                <button class="btn btn-light mt-2" onclick="alert('वार्षिक समारंभ व्यवस्थापन लवकरच उपलब्ध होईल')">पहा</button>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="card p-3 text-center" style="background: linear-gradient(135deg, #fd7e14, #e8590c); color: white;">
+                                <i class="fas fa-flag fa-2x mb-2"></i>
+                                <h5>राष्ट्रीय सण</h5>
+                                <p class="small mb-2">स्वातंत्र्य दिन व गणतंत्र दिन</p>
+                                <button class="btn btn-light mt-2" onclick="alert('राष्ट्रीय सण व्यवस्थापन लवकरच उपलब्ध होईल')">पहा</button>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="card p-3 text-center" style="background: linear-gradient(135deg, #20c997, #1aa085); color: white;">
+                                <i class="fas fa-pray fa-2x mb-2"></i>
+                                <h5>धार्मिक कार्यक्रम</h5>
+                                <p class="small mb-2">गणपती व अन्य धार्मिक उत्सव</p>
+                                <button class="btn btn-light mt-2" onclick="alert('धार्मिक कार्यक्रम व्यवस्थापन लवकरच उपलब्ध होईल')">पहा</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
+                {% else %}
                 <!-- Accounts Tab (लेखा विभाग) -->
                 <div class="tab-pane fade" id="accounts" role="tabpanel">
                     <h4 class="mb-4" style="color: #FF9933;">
@@ -265,6 +358,7 @@
                         </div>
                     </div>
                 </div>
+                {% endif %}
 
                 <!-- Admin Tab (शाळा प्रशासन) -->
                 <div class="tab-pane fade" id="admin" role="tabpanel">
