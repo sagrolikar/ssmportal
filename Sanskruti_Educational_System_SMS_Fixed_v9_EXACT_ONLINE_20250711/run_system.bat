@@ -1,10 +1,10 @@
 @echo off
 chcp 65001 >nul
-title संस्कृती संवर्धन मंडळ - Exact Online Copy v9
+title संस्कृती संवर्धन मंडळ - Complete System v9
 
 echo.
 echo ==========================================
-echo  संस्कृती संवर्धन मंडळ - Exact Online Copy v9
+echo  संस्कृती संवर्धन मंडळ - Complete System v9
 echo ==========================================
 echo.
 
@@ -34,39 +34,41 @@ echo 📁 Creating directories...
 if not exist "instance" mkdir instance
 if not exist "uploads" mkdir uploads  
 if not exist "temp_uploads" mkdir temp_uploads
-if not exist "static\uploads" mkdir static\\uploads
+if not exist "static\uploads" mkdir static\uploads
 echo ✅ Directories created!
 echo.
 
 REM Install requirements
 echo 📦 Installing packages...
 echo This may take a few minutes on first run...
-pip install -r requirements.txt --quiet --disable-pip-version-check
+pip install flask flask-sqlalchemy flask-login pandas openpyxl werkzeug sqlalchemy --quiet --disable-pip-version-check
 if errorlevel 1 (
     echo ❌ Package installation failed!
     echo.
     echo Please check your internet connection and try again
-    echo Or manually run: pip install -r requirements.txt
     pause
     exit /b 1
 )
 echo ✅ Packages installed!
 echo.
 
-echo 🚀 Starting exact online copy...
+echo 🚀 Starting complete system...
 echo.
-echo 📋 This is EXACT COPY of online system:
-echo    • Same interface as online
-echo    • Same functionality
-echo    • Same department structure
-echo    • Same login system
+echo 📋 Complete Features Available:
+echo    • Fee Management System
+echo    • Student Management with Excel
+echo    • Stock Record Management  
+echo    • Demand & Purchase Management
+echo    • Academic Management & Marks Entry
+echo    • SMS Sheet Generation
+echo    • Multi-department Access Control
 echo.
 echo Press Ctrl+C to stop the server
 echo Browser will open automatically...
 echo.
 
 REM Run the application
-python app.py
+python organization_app.py
 
 echo.
 echo System stopped.

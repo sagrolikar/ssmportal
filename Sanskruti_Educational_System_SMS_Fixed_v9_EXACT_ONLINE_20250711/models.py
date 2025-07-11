@@ -1,235 +1,346 @@
-from flask_sqlalchemy import SQLAlchemy
-from flask_login import UserMixin
+from app import db
 from datetime import datetime
-from sqlalchemy.orm import DeclarativeBase
-
-# Create base class for SQLAlchemy models
-class Base(DeclarativeBase):
-    pass
-
-# Initialize SQLAlchemy
-db = SQLAlchemy(model_class=Base)
+from werkzeug.security import generate_password_hash, check_password_hash
+from flask_login import UserMixin
 
 class User(UserMixin, db.Model):
-    __tablename__ = 'users'
-    id = db.Column(db.Integer, primary_key=True)
-    username = db.Column(db.String(80), unique=True, nullable=False)
-    password = db.Column(db.String(120), nullable=False)
-    role = db.Column(db.String(20), default='user')
-    department = db.Column(db.String(50))
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-
-class Student(db.Model):
-    __tablename__ = 'students'
-    id = db.Column(db.Integer, primary_key=True)
-    roll_no = db.Column(db.String(20), unique=True, nullable=False)
-    class_name = db.Column(db.String(10), nullable=False)
-    division = db.Column(db.String(10), nullable=False)
-    gr_no = db.Column(db.String(20), unique=True)
-    student_id = db.Column(db.String(20), unique=True)
-    
-    # Names
-    marathi_name = db.Column(db.String(100), nullable=False)
-    english_name = db.Column(db.String(100), nullable=False)
-    
-    # Parent details
-    father_name = db.Column(db.String(100))
-    mother_name = db.Column(db.String(100))
-    
-    # Contact information
-    mobile = db.Column(db.String(15))
-    address = db.Column(db.Text)
-    village = db.Column(db.String(50))
-    
-    # Student details
-    caste = db.Column(db.String(50))
-    gender = db.Column(db.String(10))
-    date_of_birth = db.Column(db.Date)
-    
-    # Bank details
-    bank_account = db.Column(db.String(50))
-    ifsc_code = db.Column(db.String(20))
-    
-    # Fee information
-    regular_fee = db.Column(db.Float, default=0.0)
-    package_fee = db.Column(db.Float, default=0.0)
-    
-    # Academic information
-    subjects = db.Column(db.Text)  # JSON string of subjects
-    
-    # Marks for different exams
-    first_exam_marks = db.Column(db.Text)  # JSON string of subject-wise marks
-    second_exam_marks = db.Column(db.Text)  # JSON string of subject-wise marks
-    unit_test_marks = db.Column(db.Text)  # JSON string of subject-wise marks
-    
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-
-class FeeType(db.Model):
-    __tablename__ = 'fee_types'
-    id = db.Column(db.Integer, primary_key=True)
-    name = db.Column(db.String(100), nullable=False)
-    amount = db.Column(db.Float, nullable=False)
-    category = db.Column(db.String(50), default='Regular')  # Regular or Package
-    description = db.Column(db.Text)
-    is_active = db.Column(db.Boolean, default=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-
-class Receipt(db.Model):
-    __tablename__ = 'receipts'
-    id = db.Column(db.Integer, primary_key=True)
-    receipt_number = db.Column(db.String(20), unique=True, nullable=False)
-    student_id = db.Column(db.Integer, db.ForeignKey('students.id'), nullable=False)
-    total_amount = db.Column(db.Float, nullable=False)
-    payment_mode = db.Column(db.String(20), default='Cash')  # Cash, Online, Bank Transfer
-    utr_number = db.Column(db.String(50))  # For online payments
-    payment_date = db.Column(db.DateTime, default=datetime.utcnow)
-    collected_by = db.Column(db.String(50))  # Table1, Table2, Table3, Admin
-    remarks = db.Column(db.Text)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    
-    # Relationship
-    student = db.relationship('Student', backref='receipts')
-
-class FeePayment(db.Model):
-    __tablename__ = 'fee_payments'
-    id = db.Column(db.Integer, primary_key=True)
-    receipt_id = db.Column(db.Integer, db.ForeignKey('receipts.id'), nullable=False)
-    fee_type_id = db.Column(db.Integer, db.ForeignKey('fee_types.id'), nullable=False)
-    amount = db.Column(db.Float, nullable=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    
-    # Relationships
-    receipt = db.relationship('Receipt', backref='fee_payments')
-    fee_type = db.relationship('FeeType', backref='payments')
-
-class OrganizationUser(UserMixin, db.Model):
-    __tablename__ = 'organization_users'
+    """Model for user authentication - multiple fee collection tables."""
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(80), unique=True, nullable=False)
     password_hash = db.Column(db.String(256), nullable=False)
-    department = db.Column(db.String(50), nullable=False)
-    role = db.Column(db.String(50), default='user')
-    full_name = db.Column(db.String(100), nullable=False)
-    email = db.Column(db.String(120))
-    phone = db.Column(db.String(15))
+    table_name = db.Column(db.String(50), nullable=False)  # Table1, Table2, Table3, Admin
     is_active = db.Column(db.Boolean, default=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    is_admin = db.Column(db.Boolean, default=False)  # Admin permissions
+    created_at = db.Column(db.DateTime, default=datetime.now)
+    
+    # Relationship to track which payments were made by this user
+    fee_payments = db.relationship('FeePayment', backref='created_by_user', lazy=True)
+    receipts = db.relationship('Receipt', backref='created_by_user', lazy=True)
+    
+    def set_password(self, password):
+        """Set password hash."""
+        self.password_hash = generate_password_hash(password)
+    
+    def check_password(self, password):
+        """Check if password matches."""
+        return check_password_hash(self.password_hash, password)
+    
+    def __repr__(self):
+        return f"<User {self.username} - {self.table_name}>"
 
-class Department(db.Model):
-    __tablename__ = 'departments'
+class Student(db.Model):
+    """Model representing a student."""
     id = db.Column(db.Integer, primary_key=True)
-    code = db.Column(db.String(20), unique=True, nullable=False)
-    name = db.Column(db.String(200), nullable=False)
-    marathi_name = db.Column(db.String(200), nullable=False)
-    description = db.Column(db.Text)
-    head_name = db.Column(db.String(100))
-    contact_number = db.Column(db.String(15))
-    email = db.Column(db.String(120))
-    address = db.Column(db.Text)
-    established_year = db.Column(db.Integer)
-    color = db.Column(db.String(10), default='#FF6B35')
-    is_active = db.Column(db.Boolean, default=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    name = db.Column(db.String(100), nullable=False)
+    roll_number = db.Column(db.String(20), nullable=False)
+    standard = db.Column(db.String(10), nullable=False)  # Class/Standard
+    division = db.Column(db.String(10), nullable=False)
+    admission_number = db.Column(db.String(20), unique=True, nullable=False)
+    mobile_number = db.Column(db.String(15), nullable=True)  # Mobile number for SMS
+    
+    # Relationships
+    fee_payments = db.relationship('FeePayment', backref='student', lazy=True)
+    receipts = db.relationship('Receipt', backref='student', lazy=True)
+    
+    def __repr__(self):
+        return f"<Student {self.name} ({self.standard}-{self.division})>"
 
-class Announcement(db.Model):
-    __tablename__ = 'announcements'
+class FeeType(db.Model):
+    """Model representing a type of fee."""
     id = db.Column(db.Integer, primary_key=True)
-    title = db.Column(db.String(200), nullable=False)
-    content = db.Column(db.Text, nullable=False)
-    department_code = db.Column(db.String(20), db.ForeignKey('departments.code'), nullable=False)
-    priority = db.Column(db.String(20), default='normal')
-    is_active = db.Column(db.Boolean, default=True)
-    created_by = db.Column(db.Integer, db.ForeignKey('organization_users.id'))
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    expires_at = db.Column(db.DateTime)
+    name = db.Column(db.String(100), nullable=False)
+    amount = db.Column(db.Float, nullable=False, default=0.0)
+    category = db.Column(db.String(50), default="नियमित फी")  # Category like "Regular", "Special", etc.
+    
+    # Relationships
+    fee_payments = db.relationship('FeePayment', backref='fee_type', lazy=True, cascade="all, delete-orphan")
+    
+    def __repr__(self):
+        return f"<FeeType {self.name} ({self.amount})>"
 
-class Event(db.Model):
-    __tablename__ = 'events'
+class FeePayment(db.Model):
+    """Model representing a payment of a specific fee type."""
     id = db.Column(db.Integer, primary_key=True)
-    title = db.Column(db.String(200), nullable=False)
-    description = db.Column(db.Text)
-    department_code = db.Column(db.String(20), db.ForeignKey('departments.code'), nullable=False)
-    event_date = db.Column(db.DateTime, nullable=False)
-    venue = db.Column(db.String(200))
-    organizer = db.Column(db.String(100))
-    is_active = db.Column(db.Boolean, default=True)
-    created_by = db.Column(db.Integer, db.ForeignKey('organization_users.id'))
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    student_id = db.Column(db.Integer, db.ForeignKey('student.id'), nullable=False)
+    fee_type_id = db.Column(db.Integer, db.ForeignKey('fee_type.id'), nullable=False)
+    amount = db.Column(db.Float, nullable=False)
+    payment_date = db.Column(db.DateTime, nullable=False, default=datetime.now)
+    receipt_id = db.Column(db.Integer, db.ForeignKey('receipt.id'), nullable=False)
+    created_by_user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=True)  # Track which user/table created this payment
+    
+    def __repr__(self):
+        return f"<FeePayment {self.fee_type.name} for {self.student.name}>"
+
+class Receipt(db.Model):
+    """Model representing a receipt for fee payments."""
+    id = db.Column(db.Integer, primary_key=True)
+    receipt_number = db.Column(db.String(20), unique=True, nullable=True)  # Unique receipt number with prefix
+    fee_category = db.Column(db.String(50), default="नियमित फी")  # Fee category (Regular or Package)
+    student_id = db.Column(db.Integer, db.ForeignKey('student.id'), nullable=False)
+    payment_date = db.Column(db.DateTime, nullable=False, default=datetime.now)
+    total_amount = db.Column(db.Float, nullable=False)
+    payment_mode = db.Column(db.String(50), nullable=False)  # Cash, Online, etc.
+    payment_reference = db.Column(db.String(100), nullable=True)  # Reference number for online payments
+    created_by_user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=True)  # Track which user/table created this receipt
+    
+    # Relationships
+    fee_payments = db.relationship('FeePayment', backref='receipt', lazy=True)
+    
+    def get_receipt_prefix(self):
+        """Return the prefix based on fee category"""
+        if self.fee_category == "पॅकेज फी":
+            return "PKG"
+        else:
+            return "NIY"  # Changed from NIF to NIY for नियमित फी
+    
+    def generate_receipt_number(self):
+        """Generate a unique receipt number with prefix"""
+        if not self.receipt_number:
+            prefix = self.get_receipt_prefix()
+            
+            # Use a database transaction to ensure thread safety
+            # Only count committed receipts with the SAME prefix
+            existing_receipts = db.session.query(Receipt.receipt_number).filter(
+                Receipt.receipt_number.like(f"{prefix}%"),
+                Receipt.receipt_number.isnot(None)
+            ).all()
+            
+            # Extract numbers and find the highest one for this specific prefix
+            max_num = 0
+            for receipt in existing_receipts:
+                if receipt.receipt_number and len(receipt.receipt_number) == 7:
+                    try:
+                        num_part = receipt.receipt_number[3:]  # Get last 4 digits
+                        num = int(num_part)
+                        max_num = max(max_num, num)
+                    except (ValueError, IndexError):
+                        continue
+            
+            # Next number is max + 1 (ensures no gaps for each prefix separately)
+            next_num = max_num + 1
+            
+            # Format: PREFIX + zero-padded 4-digit number
+            self.receipt_number = f"{prefix}{next_num:04d}"
+            
+            # Mark the object as dirty to ensure it gets saved
+            db.session.merge(self)
+            
+        return self.receipt_number
+    
+    def __repr__(self):
+        return f"<Receipt #{self.receipt_number} for {self.student.name}>"
+
+
+class ClassMaster(db.Model):
+    """Model for managing class options"""
+    __tablename__ = 'class_master'
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(50), unique=True, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.now)
+    
+    def __repr__(self):
+        return f'<ClassMaster {self.name}>'
+
+
+class DivisionMaster(db.Model):
+    """Model for managing division options"""
+    __tablename__ = 'division_master'
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(50), unique=True, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.now)
+    
+    def __repr__(self):
+        return f'<DivisionMaster {self.name}>'
+
 
 class DemandRequest(db.Model):
+    """Model for managing department demands/requests"""
     __tablename__ = 'demand_requests'
     id = db.Column(db.Integer, primary_key=True)
-    department = db.Column(db.String(50), nullable=False)
     item_name = db.Column(db.String(200), nullable=False)
-    estimated_cost = db.Column(db.Float, nullable=False)
-    item_usage_info = db.Column(db.Text)
-    status = db.Column(db.String(50), default='प्रलंबित')
-    priority = db.Column(db.String(50), default='मध्यम')
+    description = db.Column(db.Text)
+    department = db.Column(db.String(50), nullable=False)  # SCSHS, SCSSV, JBS, SANTHA, MES, ADMIN
+    estimated_amount = db.Column(db.Float, nullable=False)
+    priority = db.Column(db.String(20), default='medium')  # high, medium, low
+    status = db.Column(db.String(20), default='pending')  # pending, approved, rejected
+    contractor_details = db.Column(db.Text)  # Contractor/supplier info
+    required_date = db.Column(db.Date)
     requested_by = db.Column(db.String(100), nullable=False)
-    request_date = db.Column(db.DateTime, default=datetime.utcnow)
-    contractor_name = db.Column(db.String(200))
-    required_date = db.Column(db.DateTime)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    approved_by = db.Column(db.String(100))
-    approved_at = db.Column(db.DateTime)
+    created_at = db.Column(db.DateTime, default=datetime.now)
+    updated_at = db.Column(db.DateTime, default=datetime.now, onupdate=datetime.now)
+    
+    # Relationships
+    attachments = db.relationship('DemandAttachment', backref='demand', lazy=True, cascade="all, delete-orphan")
+    
+    @property
+    def department_name(self):
+        """Get full department name"""
+        dept_names = {
+            'SCSHS': 'श्री छत्रपति शिवाजी हायस्कूल',
+            'SCSSV': 'श्री छत्रपति शाहू सैनिक विद्यालय', 
+            'JBS': 'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल',
+            'SANTHA': 'संस्कृती संवर्धन मंडळ - संथा',
+            'MES': 'मिलिनियम स्कूल',
+            'ADMIN': 'प्रशासन विभाग'
+        }
+        return dept_names.get(self.department, self.department)
+    
+    @property 
+    def quotations(self):
+        """Check if quotations are available"""
+        return len([att for att in self.attachments if 'quotation' in att.filename.lower() or 'rate' in att.filename.lower()]) > 0
+    
+    def __repr__(self):
+        return f'<DemandRequest {self.item_name} - {self.department}>'
+
+
+class DemandAttachment(db.Model):
+    """Model for demand request attachments"""
+    __tablename__ = 'demand_attachments'
+    id = db.Column(db.Integer, primary_key=True)
+    demand_id = db.Column(db.Integer, db.ForeignKey('demand_requests.id'), nullable=False)
+    filename = db.Column(db.String(255), nullable=False)
+    file_path = db.Column(db.String(500), nullable=False)
+    file_type = db.Column(db.String(50))  # pdf, image, document
+    uploaded_at = db.Column(db.DateTime, default=datetime.now)
+    
+    def __repr__(self):
+        return f'<DemandAttachment {self.filename}>'
+
 
 class PurchaseOrder(db.Model):
+    """Model for managing purchase orders"""
     __tablename__ = 'purchase_orders'
     id = db.Column(db.Integer, primary_key=True)
-    po_number = db.Column(db.String(50), unique=True, nullable=False)
-    department = db.Column(db.String(50), nullable=False)
+    po_number = db.Column(db.String(50), unique=True, nullable=False)  # PO/2025/001
     supplier_name = db.Column(db.String(200), nullable=False)
-    supplier_contact = db.Column(db.String(15))
+    supplier_contact = db.Column(db.String(100))
     supplier_address = db.Column(db.Text)
-    item_details = db.Column(db.Text, nullable=False)
-    quantity = db.Column(db.Integer, nullable=False)
-    unit_price = db.Column(db.Float, nullable=False)
-    total_amount = db.Column(db.Float, nullable=False)
-    gst_amount = db.Column(db.Float, default=0.0)
-    final_amount = db.Column(db.Float, nullable=False)
-    status = db.Column(db.String(50), default='प्रलंबित')
-    order_date = db.Column(db.DateTime, default=datetime.utcnow)
-    delivery_date = db.Column(db.DateTime)
-    remarks = db.Column(db.Text)
-    created_by = db.Column(db.String(100), nullable=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    supplier_gst = db.Column(db.String(20))
+    
+    department = db.Column(db.String(50), nullable=False)
+    total_amount = db.Column(db.Float, nullable=False, default=0.0)
+    tax_amount = db.Column(db.Float, default=0.0)
+    final_amount = db.Column(db.Float, nullable=False, default=0.0)
+    
+    order_date = db.Column(db.Date, nullable=False, default=datetime.now().date)
+    expected_delivery = db.Column(db.Date)
+    status = db.Column(db.String(20), default='pending')  # pending, approved, ordered, received, paid
+    payment_status = db.Column(db.String(20), default='unpaid')  # unpaid, partial, paid
+    
+    ordered_by = db.Column(db.String(100), nullable=False)
+    approved_by = db.Column(db.String(100))
+    approval_date = db.Column(db.Date)
+    
+    notes = db.Column(db.Text)
+    created_at = db.Column(db.DateTime, default=datetime.now)
+    updated_at = db.Column(db.DateTime, default=datetime.now, onupdate=datetime.now)
+    
+    # Relationships
+    items = db.relationship('PurchaseItem', backref='purchase_order', lazy=True, cascade="all, delete-orphan")
+    bills = db.relationship('PurchaseBill', backref='purchase_order', lazy=True)
+    
+    @property
+    def department_name(self):
+        """Get full department name"""
+        dept_names = {
+            'SCSHS': 'श्री छत्रपति शिवाजी हायस्कूल',
+            'SCSSV': 'श्री छत्रपति शाहू सैनिक विद्यालय', 
+            'JBS': 'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल',
+            'SANTHA': 'संस्कृती संवर्धन मंडळ - संथा',
+            'MES': 'मिलिनियम स्कूल',
+            'ADMIN': 'प्रशासन विभाग'
+        }
+        return dept_names.get(self.department, self.department)
+    
+    def generate_po_number(self):
+        """Generate unique PO number"""
+        from datetime import datetime
+        year = datetime.now().year
+        last_po = PurchaseOrder.query.filter(
+            PurchaseOrder.po_number.like(f'PO/{year}/%')
+        ).order_by(PurchaseOrder.id.desc()).first()
+        
+        if last_po:
+            last_num = int(last_po.po_number.split('/')[-1])
+            new_num = last_num + 1
+        else:
+            new_num = 1
+            
+        return f'PO/{year}/{new_num:03d}'
+    
+    def __repr__(self):
+        return f'<PurchaseOrder {self.po_number} - {self.supplier_name}>'
+
 
 class PurchaseItem(db.Model):
+    """Model for purchase order items"""
     __tablename__ = 'purchase_items'
     id = db.Column(db.Integer, primary_key=True)
     purchase_order_id = db.Column(db.Integer, db.ForeignKey('purchase_orders.id'), nullable=False)
+    
     item_name = db.Column(db.String(200), nullable=False)
+    description = db.Column(db.Text)
     quantity = db.Column(db.Integer, nullable=False)
-    unit_price = db.Column(db.Float, nullable=False)
-    total_price = db.Column(db.Float, nullable=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    unit = db.Column(db.String(20), default='नग')  # नग, किलो, लिटर, etc.
+    rate_per_unit = db.Column(db.Float, nullable=False)
+    total_amount = db.Column(db.Float, nullable=False)
+    
+    received_quantity = db.Column(db.Integer, default=0)
+    pending_quantity = db.Column(db.Integer, default=0)
+    
+    def __repr__(self):
+        return f'<PurchaseItem {self.item_name} - {self.quantity} {self.unit}>'
+
 
 class PurchaseBill(db.Model):
+    """Model for supplier bills"""
     __tablename__ = 'purchase_bills'
     id = db.Column(db.Integer, primary_key=True)
     purchase_order_id = db.Column(db.Integer, db.ForeignKey('purchase_orders.id'), nullable=False)
-    bill_number = db.Column(db.String(50), nullable=False)
-    bill_date = db.Column(db.DateTime, nullable=False)
-    amount = db.Column(db.Float, nullable=False)
-    gst_amount = db.Column(db.Float, default=0.0)
+    
+    bill_number = db.Column(db.String(100), nullable=False)
+    bill_date = db.Column(db.Date, nullable=False)
+    bill_amount = db.Column(db.Float, nullable=False)
+    tax_amount = db.Column(db.Float, default=0.0)
     total_amount = db.Column(db.Float, nullable=False)
-    payment_status = db.Column(db.String(50), default='प्रलंबित')
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    payment_terms = db.Column(db.String(100))  # 30 days, immediate, etc.
+    due_date = db.Column(db.Date)
+    payment_status = db.Column(db.String(20), default='pending')  # pending, paid, overdue
+    payment_date = db.Column(db.Date)
+    payment_mode = db.Column(db.String(50))  # cash, cheque, bank transfer, etc.
+    payment_reference = db.Column(db.String(100))
+    
+    received_by = db.Column(db.String(100), nullable=False)
+    verified_by = db.Column(db.String(100))
+    
+    notes = db.Column(db.Text)
+    created_at = db.Column(db.DateTime, default=datetime.now)
+    
+    def __repr__(self):
+        return f'<PurchaseBill {self.bill_number} - ₹{self.total_amount}>'
+
 
 class StockItem(db.Model):
+    """Model for department stock items uploaded via Excel."""
     __tablename__ = 'stock_items'
+    
     id = db.Column(db.Integer, primary_key=True)
-    department = db.Column(db.String(50), nullable=False)
+    department = db.Column(db.String(100), nullable=False)  # SCSHS, SCSSV, JBS, MES
     item_name = db.Column(db.String(200), nullable=False)
-    category = db.Column(db.String(100))
-    quantity = db.Column(db.Integer, default=0)
-    unit = db.Column(db.String(50))
-    rate_per_unit = db.Column(db.Float, default=0.0)
-    total_value = db.Column(db.Float, default=0.0)
-    supplier_name = db.Column(db.String(200))
-    condition_status = db.Column(db.String(100))
-    location = db.Column(db.String(200))
-    remarks = db.Column(db.Text)
-    uploaded_by = db.Column(db.String(100))
-    uploaded_at = db.Column(db.DateTime, default=datetime.utcnow)
+    category = db.Column(db.String(100), nullable=True)  # Item category
+    quantity = db.Column(db.Integer, nullable=False, default=0)
+    unit = db.Column(db.String(50), nullable=True)  # पीस, किलो, etc.
+    rate_per_unit = db.Column(db.Float, nullable=True, default=0.0)
+    total_value = db.Column(db.Float, nullable=True, default=0.0)
+    purchase_date = db.Column(db.Date, nullable=True)
+    supplier_name = db.Column(db.String(200), nullable=True)
+    condition_status = db.Column(db.String(50), nullable=True)  # चांगली, मध्यम, खराब
+    location = db.Column(db.String(200), nullable=True)  # Storage location
+    remarks = db.Column(db.Text, nullable=True)
+    uploaded_by = db.Column(db.String(100), nullable=True)
+    uploaded_at = db.Column(db.DateTime, nullable=False, default=datetime.now)
+    
+    def __repr__(self):
+        return f"<StockItem {self.item_name} - {self.department}>"

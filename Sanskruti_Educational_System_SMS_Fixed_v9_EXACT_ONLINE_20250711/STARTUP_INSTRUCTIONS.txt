@@ -1,0 +1,48 @@
+संस्कृती संवर्धन मंडळ - Complete System v9
+===========================================
+
+🚀 QUICK START GUIDE:
+
+STEP 1: First Time Setup
+   • Double-click: setup_pc.bat
+   • Wait for installation to complete (2-3 minutes)
+
+STEP 2: Run System  
+   • Double-click: run_system.bat
+   • Browser will open automatically
+
+STEP 3: Login
+   • URL: http://localhost:5000
+   • Username: admin
+   • Password: admin123
+
+✅ SUCCESS INDICATORS:
+   • Console shows "Server running..."
+   • Browser opens automatically
+   • Login page appears
+   • Department cards visible
+
+❌ IF PROBLEMS:
+   • Try: setup_and_run.bat
+   • Or manually: python organization_app.py
+   • Check Python installation
+
+📞 LOGIN CREDENTIALS:
+   admin/admin123 (Full Access)
+   scshs/scshs123 (SCSHS School)
+   scssv/scssv123 (SCSSV School)
+   jbs/jbs123 (JBS School)
+   santha/santha123 (SANTHA)
+   mes/mes123 (MES School)
+
+🎯 COMPLETE FEATURES:
+   ✓ Fee Management
+   ✓ Student Management
+   ✓ Stock Management
+   ✓ Demand & Purchase Management
+   ✓ Academic Management
+   ✓ Excel Upload/Download
+   ✓ Multi-Department Access
+
+💾 BACKUP YOUR DATA:
+   Copy entire folder to backup location
