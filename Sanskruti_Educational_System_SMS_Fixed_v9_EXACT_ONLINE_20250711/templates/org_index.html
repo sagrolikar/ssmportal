@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>संस्कृती संवर्धन मंडळ</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Noto Sans Devanagari', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, rgba(255,153,51,0.1) 0%, rgba(255,255,255,0.9) 50%, rgba(19,136,8,0.1) 100%);
+            min-height: 100vh;
+        }
+        
+        .tricolor-header {
+            background: linear-gradient(to right, #FF9933 33.33%, #FFFFFF 33.33%, #FFFFFF 66.66%, #138808 66.66%);
+            padding: 20px 0;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        
+        .main-title {
+            background: rgba(255,255,255,0.95);
+            padding: 15px 30px;
+            border-radius: 15px;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.3);
+            color: #000080;
+            font-weight: 700;
+            text-align: center;
+            border: 3px solid #ddd;
+        }
+        
+        .department-card {
+            background: rgba(255,255,255,0.9);
+            border-radius: 15px;
+            padding: 25px;
+            margin: 15px 0;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+            transition: all 0.3s ease;
+            border: 3px solid #e0e0e0;
+            cursor: pointer;
+        }
+        
+        .department-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 24px rgba(0,0,0,0.3);
+            border-color: #007bff;
+        }
+        
+        .department-card.scshs {
+            border-left: 6px solid #ff6b35;
+        }
+        
+        .department-card.scssv {
+            border-left: 6px solid #f7931e;
+        }
+        
+        .department-card.jbs {
+            border-left: 6px solid #ffb700;
+        }
+        
+        .department-card.santha {
+            border-left: 6px solid #c5050c;
+        }
+        
+        .department-card.mes {
+            border-left: 6px solid #4472ca;
+        }
+        
+        .department-card.admin {
+            border-left: 6px solid #6c757d;
+        }
+        
+        .dept-title {
+            color: #000080;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+        
+        .dept-subtitle {
+            color: #138808;
+            font-weight: 500;
+            margin-bottom: 10px;
+        }
+        
+        .dept-description {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 15px;
+        }
+        
+        .dept-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+            opacity: 0.8;
+        }
+        
+        .login-section {
+            background: rgba(255,255,255,0.95);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+            border: 3px solid #e0e0e0;
+            margin-top: 30px;
+        }
+        
+        .btn-dept {
+            background: linear-gradient(45deg, #FF9933, #138808);
+            border: none;
+            color: white;
+            padding: 10px 25px;
+            border-radius: 25px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-dept:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+            color: white;
+        }
+        
+        .footer-section {
+            background: rgba(0,0,128,0.9);
+            color: white;
+            padding: 20px 0;
+            margin-top: 50px;
+        }
+        
+        .status-badge {
+            background: #28a745;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header Section -->
+    <div class="tricolor-header">
+        <div class="container">
+            <div class="main-title">
+                <h1 class="mb-2">संस्कृती संवर्धन मंडळ</h1>
+                <h4 class="mb-0" style="color: #138808;">शैक्षणिक संस्था व्यवस्थापन प्रणाली</h4>
+                <p class="mb-0 mt-2" style="color: #666; font-size: 16px;">Cultural Development Association - Educational Management System</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="container mt-4">
+        <!-- Department Cards -->
+        <div class="row">
+            <!-- SCSHS -->
+            <div class="col-lg-4 col-md-6">
+                <div class="department-card scshs" onclick="loginDepartment('scshs')">
+                    <div class="text-center">
+                        <div class="dept-icon" style="color: #ff6b35;">
+                            <i class="fas fa-graduation-cap"></i>
+                        </div>
+                        <h4 class="dept-title">श्री छत्रपति शिवाजी हायस्कूल</h4>
+                        <h6 class="dept-subtitle">SCSHS - High School</h6>
+                        <p class="dept-description">माध्यमिक शिक्षण विभाग - वर्ग 8वी ते 10वी पर्यंत</p>
+                        <span class="status-badge">सक्रिय</span>
+                        <div class="mt-3">
+                            <button class="btn btn-dept">प्रवेश करा</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SCSSV -->
+            <div class="col-lg-4 col-md-6">
+                <div class="department-card scssv" onclick="loginDepartment('scssv')">
+                    <div class="text-center">
+                        <div class="dept-icon" style="color: #f7931e;">
+                            <i class="fas fa-shield-alt"></i>
+                        </div>
+                        <h4 class="dept-title">श्री छत्रपति शाहू सैनिक विद्यालय</h4>
+                        <h6 class="dept-subtitle">SCSSV - Sainik Vidyalaya</h6>
+                        <p class="dept-description">सैनिक शिक्षण विभाग - अनुशासित शिक्षण पद्धती</p>
+                        <span class="status-badge">सक्रिय</span>
+                        <div class="mt-3">
+                            <button class="btn btn-dept">प्रवेश करा</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- JBS -->
+            <div class="col-lg-4 col-md-6">
+                <div class="department-card jbs" onclick="loginDepartment('jbs')">
+                    <div class="text-center">
+                        <div class="dept-icon" style="color: #ffb700;">
+                            <i class="fas fa-child"></i>
+                        </div>
+                        <h4 class="dept-title">श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल</h4>
+                        <h6 class="dept-subtitle">JBS - Junior Basic School</h6>
+                        <p class="dept-description">प्राथमिक शिक्षण विभाग - वर्ग 1ली ते 7वी पर्यंत</p>
+                        <span class="status-badge">सक्रिय</span>
+                        <div class="mt-3">
+                            <button class="btn btn-dept">प्रवेश करा</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SANTHA -->
+            <div class="col-lg-4 col-md-6">
+                <div class="department-card santha" onclick="loginDepartment('santha')">
+                    <div class="text-center">
+                        <div class="dept-icon" style="color: #c5050c;">
+                            <i class="fas fa-theater-masks"></i>
+                        </div>
+                        <h4 class="dept-title">संस्कृती संवर्धन मंडळ</h4>
+                        <h6 class="dept-subtitle">SANTHA - Cultural Department</h6>
+                        <p class="dept-description">सांस्कृतिक कार्यक्रम व संस्था व्यवस्थापन विभाग</p>
+                        <span class="status-badge">सक्रिय</span>
+                        <div class="mt-3">
+                            <button class="btn btn-dept">प्रवेश करा</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MES -->
+            <div class="col-lg-4 col-md-6">
+                <div class="department-card mes" onclick="loginDepartment('mes')">
+                    <div class="text-center">
+                        <div class="dept-icon" style="color: #4472ca;">
+                            <i class="fas fa-globe"></i>
+                        </div>
+                        <h4 class="dept-title">मिलिनियम एजुकेशन स्कूल</h4>
+                        <h6 class="dept-subtitle">MES - Millennium School</h6>
+                        <p class="dept-description">आधुनिक शिक्षण पद्धती व तंत्रज्ञान विभाग</p>
+                        <span class="status-badge">सक्रिय</span>
+                        <div class="mt-3">
+                            <button class="btn btn-dept">प्रवेश करा</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ADMIN -->
+            <div class="col-lg-4 col-md-6">
+                <div class="department-card admin" onclick="loginDepartment('admin')">
+                    <div class="text-center">
+                        <div class="dept-icon" style="color: #6c757d;">
+                            <i class="fas fa-cogs"></i>
+                        </div>
+                        <h4 class="dept-title">प्रशासन विभाग</h4>
+                        <h6 class="dept-subtitle">ADMIN - Administration</h6>
+                        <p class="dept-description">केंद्रीय प्रशासन व संपूर्ण संस्था व्यवस्थापन</p>
+                        <span class="status-badge">सक्रिय</span>
+                        <div class="mt-3">
+                            <button class="btn btn-dept">प्रवेश करा</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Access Section -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="login-section">
+                    <h4 class="text-center mb-4" style="color: #000080;">त्वरित प्रवेश</h4>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6 style="color: #138808;">विभाग लॉगिन:</h6>
+                            <ul class="list-unstyled">
+                                <li><strong>Username:</strong> scshs, scssv, jbs, santha, mes, admin</li>
+                                <li><strong>Password:</strong> [username]123</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 style="color: #138808;">फी व्यवस्थापन लॉगिन:</h6>
+                            <ul class="list-unstyled">
+                                <li><strong>Admin:</strong> admin / admin123</li>
+                                <li><strong>Counter:</strong> table1, table2, table3 / [username]123</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer-section">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-6">
+                    <h6>संस्कृती संवर्धन मंडळ</h6>
+                    <p class="mb-0">शैक्षणिक संस्था व्यवस्थापन प्रणाली v9</p>
+                </div>
+                <div class="col-md-6 text-end">
+                    <p class="mb-0">सर्व हक्क सुरक्षित</p>
+                    <p class="mb-0">© 2025 Cultural Development Association</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Login Modal -->
+    <div class="modal fade" id="loginModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header" style="background: linear-gradient(45deg, #FF9933, #138808); color: white;">
+                    <h5 class="modal-title">विभाग लॉगिन</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="loginForm" action="/org_login" method="POST">
+                        <div class="mb-3">
+                            <label for="username" class="form-label">वापरकर्ता नाव</label>
+                            <input type="text" class="form-control" id="username" name="username" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="password" class="form-label">पासवर्ड</label>
+                            <input type="password" class="form-control" id="password" name="password" required>
+                        </div>
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-dept">लॉगिन करा</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function loginDepartment(dept) {
+            // Auto-fill credentials
+            const credentials = {
+                'scshs': { user: 'scshs', pass: 'scshs123' },
+                'scssv': { user: 'scssv', pass: 'scssv123' },
+                'jbs': { user: 'jbs', pass: 'jbs123' },
+                'santha': { user: 'santha', pass: 'santha123' },
+                'mes': { user: 'mes', pass: 'mes123' },
+                'admin': { user: 'admin', pass: 'admin123' }
+            };
+            
+            document.getElementById('username').value = credentials[dept].user;
+            document.getElementById('password').value = credentials[dept].pass;
+            
+            // Show modal
+            new bootstrap.Modal(document.getElementById('loginModal')).show();
+        }
+
+        // Auto-submit after 1 second
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Show loading
+            const submitBtn = this.querySelector('button[type="submit"]');
+            submitBtn.innerHTML = 'लॉगिन करत आहे...';
+            submitBtn.disabled = true;
+            
+            // Submit form after brief delay
+            setTimeout(() => {
+                this.submit();
+            }, 500);
+        });
+    </script>
+</body>
+</html>

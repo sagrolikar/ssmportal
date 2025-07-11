@@ -1,128 +1,236 @@
 <!DOCTYPE html>
-<html lang="mr">
+<html lang="hi">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Fee Management System - Login</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <title>फी व्यवस्थापन प्रणाली - लॉगिन</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        body {
+        * {
             font-family: 'Noto Sans Devanagari', sans-serif;
-            background: linear-gradient(135deg, #FF9933 0%, #FFFFFF 50%, #138808 100%);
+        }
+        
+        body {
+            background: linear-gradient(135deg, rgba(255,153,51,0.2) 0%, rgba(255,255,255,0.9) 50%, rgba(19,136,8,0.2) 100%);
             min-height: 100vh;
             display: flex;
             align-items: center;
+            justify-content: center;
         }
         
-        .login-card {
+        .login-container {
             background: rgba(255,255,255,0.95);
-            border-radius: 15px;
-            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
-            border: none;
-            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.3);
+            border: 3px solid #e0e0e0;
+            max-width: 450px;
+            width: 100%;
         }
         
-        .btn-gradient {
-            background: linear-gradient(135deg, #FF9933, #138808);
-            color: white;
-            border: none;
-            border-radius: 8px;
-            padding: 12px 24px;
-            font-weight: 500;
+        .login-title {
+            background: linear-gradient(45deg, #FF9933, #138808);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .user-option {
+            background: rgba(255,255,255,0.8);
+            border: 2px solid #e0e0e0;
+            border-radius: 15px;
+            padding: 15px;
+            margin: 10px 0;
+            cursor: pointer;
             transition: all 0.3s ease;
         }
         
-        .btn-gradient:hover {
+        .user-option:hover {
+            border-color: #007bff;
             transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        
+        .user-option.selected {
+            border-color: #28a745;
+            background: rgba(40,167,69,0.1);
+        }
+        
+        .btn-login {
+            background: linear-gradient(45deg, #FF9933, #138808);
+            border: none;
             color: white;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-weight: 500;
+            width: 100%;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-login:hover {
+            transform: scale(1.02);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+            color: white;
+        }
+        
+        .btn-login:disabled {
+            opacity: 0.6;
+            transform: none;
         }
     </style>
 </head>
 <body>
-    <div class="container">
-        <div class="row justify-content-center">
-            <div class="col-md-6 col-lg-5">
-                <div class="login-card p-5">
-                    <div class="text-center mb-4">
-                        <i class="fas fa-calculator fa-3x text-primary mb-3"></i>
-                        <h2 class="mb-2">Fee Management System</h2>
-                        <p class="text-muted">फी व्यवस्थापन प्रणाली</p>
+    <div class="login-container">
+        <!-- Header -->
+        <div class="text-center mb-4">
+            <i class="fas fa-money-bill-wave" style="font-size: 64px; color: #28a745;"></i>
+            <h2 class="login-title">फी व्यवस्थापन प्रणाली</h2>
+            <p style="color: #666;">सिस्टम लॉगिन निवडा</p>
+        </div>
+
+        <!-- User Selection -->
+        <form id="loginForm" action="/fee_login" method="POST">
+            <input type="hidden" id="selectedUser" name="username" value="">
+            <input type="hidden" id="selectedPass" name="password" value="">
+            
+            <!-- Admin Option -->
+            <div class="user-option" onclick="selectUser('admin', 'admin123')">
+                <div class="d-flex align-items-center">
+                    <div class="me-3">
+                        <i class="fas fa-user-shield" style="font-size: 32px; color: #dc3545;"></i>
                     </div>
-
-                    {% with messages = get_flashed_messages(with_categories=true) %}
-                        {% if messages %}
-                            {% for category, message in messages %}
-                                <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show">
-                                    {{ message }}
-                                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                                </div>
-                            {% endfor %}
-                        {% endif %}
-                    {% endwith %}
-
-                    <form method="POST">
-                        <div class="mb-3">
-                            <label for="username" class="form-label">
-                                <i class="fas fa-user"></i> Username
-                            </label>
-                            <input type="text" class="form-control" id="username" name="username" required>
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="password" class="form-label">
-                                <i class="fas fa-lock"></i> Password
-                            </label>
-                            <input type="password" class="form-control" id="password" name="password" required>
-                        </div>
-
-                        <div class="d-grid">
-                            <button type="submit" class="btn btn-gradient">
-                                <i class="fas fa-sign-in-alt"></i> Login
-                            </button>
-                        </div>
-                    </form>
-
-                    <hr class="my-4">
-
-                    <div class="text-center">
-                        <h6 class="text-muted mb-3">Quick Login Options:</h6>
-                        <div class="row g-2">
-                            <div class="col-6">
-                                <button class="btn btn-outline-primary btn-sm w-100" onclick="quickLogin('admin', 'admin123')">
-                                    <i class="fas fa-cogs"></i> Admin
-                                </button>
-                            </div>
-                            <div class="col-6">
-                                <button class="btn btn-outline-success btn-sm w-100" onclick="quickLogin('table1', 'table123')">
-                                    <i class="fas fa-calculator"></i> Table1
-                                </button>
-                            </div>
-                            <div class="col-6">
-                                <button class="btn btn-outline-info btn-sm w-100" onclick="quickLogin('table2', 'table123')">
-                                    <i class="fas fa-calculator"></i> Table2
-                                </button>
-                            </div>
-                            <div class="col-6">
-                                <button class="btn btn-outline-warning btn-sm w-100" onclick="quickLogin('table3', 'table123')">
-                                    <i class="fas fa-calculator"></i> Table3
-                                </button>
-                            </div>
-                        </div>
+                    <div>
+                        <h5 class="mb-1">Admin</h5>
+                        <p class="mb-0 text-muted">पूर्ण प्रशासकीय प्रवेश</p>
+                    </div>
+                    <div class="ms-auto">
+                        <i class="fas fa-circle-check" style="color: #28a745; display: none;" id="check-admin"></i>
                     </div>
                 </div>
             </div>
+
+            <!-- Table 1 Option -->
+            <div class="user-option" onclick="selectUser('table1', 'table1123')">
+                <div class="d-flex align-items-center">
+                    <div class="me-3">
+                        <i class="fas fa-desktop" style="font-size: 32px; color: #007bff;"></i>
+                    </div>
+                    <div>
+                        <h5 class="mb-1">Table 1</h5>
+                        <p class="mb-0 text-muted">काउंटर 1 - फी संकलन</p>
+                    </div>
+                    <div class="ms-auto">
+                        <i class="fas fa-circle-check" style="color: #28a745; display: none;" id="check-table1"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Table 2 Option -->
+            <div class="user-option" onclick="selectUser('table2', 'table2123')">
+                <div class="d-flex align-items-center">
+                    <div class="me-3">
+                        <i class="fas fa-desktop" style="font-size: 32px; color: #28a745;"></i>
+                    </div>
+                    <div>
+                        <h5 class="mb-1">Table 2</h5>
+                        <p class="mb-0 text-muted">काउंटर 2 - फी संकलन</p>
+                    </div>
+                    <div class="ms-auto">
+                        <i class="fas fa-circle-check" style="color: #28a745; display: none;" id="check-table2"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Table 3 Option -->
+            <div class="user-option" onclick="selectUser('table3', 'table3123')">
+                <div class="d-flex align-items-center">
+                    <div class="me-3">
+                        <i class="fas fa-desktop" style="font-size: 32px; color: #ffc107;"></i>
+                    </div>
+                    <div>
+                        <h5 class="mb-1">Table 3</h5>
+                        <p class="mb-0 text-muted">काउंटर 3 - फी संकलन</p>
+                    </div>
+                    <div class="ms-auto">
+                        <i class="fas fa-circle-check" style="color: #28a745; display: none;" id="check-table3"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Login Button -->
+            <div class="mt-4">
+                <button type="submit" class="btn btn-login" id="loginButton" disabled>
+                    <i class="fas fa-sign-in-alt me-2"></i>लॉगिन करा
+                </button>
+            </div>
+        </form>
+
+        <!-- Back Button -->
+        <div class="text-center mt-3">
+            <a href="/" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-2"></i>मुख्यपृष्ठावर परत जा
+            </a>
         </div>
+
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="mt-3">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ 'danger' if category == 'danger' else 'success' }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
     <script>
-        function quickLogin(username, password) {
-            document.getElementById('username').value = username;
-            document.getElementById('password').value = password;
+        let selectedUserType = null;
+
+        function selectUser(username, password) {
+            // Clear previous selections
+            document.querySelectorAll('.user-option').forEach(option => {
+                option.classList.remove('selected');
+            });
+            document.querySelectorAll('[id^="check-"]').forEach(check => {
+                check.style.display = 'none';
+            });
+
+            // Select new user
+            event.currentTarget.classList.add('selected');
+            document.getElementById('check-' + username).style.display = 'block';
+            
+            // Set form values
+            document.getElementById('selectedUser').value = username;
+            document.getElementById('selectedPass').value = password;
+            
+            // Enable login button
+            document.getElementById('loginButton').disabled = false;
+            
+            selectedUserType = username;
         }
+
+        // Auto-submit form
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            if (!selectedUserType) {
+                e.preventDefault();
+                alert('कृपया एक वापरकर्ता निवडा');
+                return;
+            }
+
+            // Show loading
+            const loginButton = document.getElementById('loginButton');
+            loginButton.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>लॉगिन करत आहे...';
+            loginButton.disabled = true;
+        });
     </script>
 </body>
 </html>
