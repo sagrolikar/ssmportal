@@ -2559,8 +2559,8 @@ def download_demands_excel():
             
             # Create response
             response = make_response(excel_data)
-            filename = f'मागणी_यादी_{user_dept}_{datetime.now().strftime("%d%m%Y_%H%M")}.xlsx'
-            response.headers['Content-Disposition'] = f'attachment; filename="{filename}"'
+            filename = f'Demand_List_{user_dept}_{datetime.now().strftime("%d%m%Y_%H%M")}.xlsx'
+            response.headers['Content-Disposition'] = f'attachment; filename={filename}'
             response.headers['Content-Type'] = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
             response.headers['Content-Length'] = len(excel_data)
             
