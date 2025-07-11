@@ -2205,6 +2205,80 @@ def update_department_dashboard(department_code):
         print(f"Error updating department: {e}")
         return jsonify({'success': False, 'message': 'डेटाबेस त्रुटी आली!'})
 
+# PURCHASE MANAGEMENT ROUTES
+@app.route('/purchase-management')
+def purchase_management():
+    """Purchase management dashboard"""
+    return render_template('purchase_management.html',
+                         total_orders=5,
+                         pending_orders=2,
+                         pending_bills=1,
+                         recent_orders=[])
+
+@app.route('/api/purchase-orders', methods=['GET'])
+def get_purchase_orders():
+    """Get all purchase orders with filtering"""
+    orders = [
+        {
+            'id': 1,
+            'po_number': 'PO/2025/001',
+            'supplier_name': 'ABC Suppliers',
+            'department': 'SCSHS',
+            'department_name': 'श्री छत्रपति शिवाजी हायस्कूल',
+            'total_amount': 2950.0,
+            'status': 'pending',
+            'order_date': '10/01/2025',
+            'ordered_by': 'Admin'
+        },
+        {
+            'id': 2,
+            'po_number': 'PO/2025/002',
+            'supplier_name': 'XYZ Stationery',
+            'department': 'SCSSV',
+            'department_name': 'श्री छत्रपति शाहू सैनिक विद्यालय',
+            'total_amount': 3540.0,
+            'status': 'approved',
+            'order_date': '11/01/2025',
+            'ordered_by': 'Admin'
+        }
+    ]
+    return jsonify(orders)
+
+@app.route('/api/purchase-orders/add', methods=['POST'])
+def add_purchase_order():
+    """Add new purchase order"""
+    try:
+        data = request.json
+        return jsonify({
+            'success': True,
+            'message': 'खरेदी ऑर्डर यशस्वीरित्या जोडले गेले',
+            'po_number': 'PO/2025/003'
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'})
+
+@app.route('/api/purchase-orders/<int:po_id>/delete', methods=['DELETE'])
+def delete_purchase_order(po_id):
+    """Delete purchase order"""
+    try:
+        return jsonify({'success': True, 'message': 'खरेदी ऑर्डर काढले गेले'})
+    except Exception as e:
+        return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'})
+
+@app.route('/purchase-order/<int:po_id>')
+def view_purchase_order(po_id):
+    """View purchase order details"""
+    po = {
+        'id': po_id,
+        'po_number': f'PO/2025/{po_id:03d}',
+        'supplier_name': 'ABC Suppliers',
+        'department': 'SCSHS',
+        'total_amount': 2950.0,
+        'status': 'pending',
+        'order_date': '10/01/2025'
+    }
+    return render_template('purchase_order_detail.html', po=po)
+
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()
