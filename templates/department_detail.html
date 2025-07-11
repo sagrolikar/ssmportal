@@ -97,6 +97,11 @@
             <a class="navbar-brand fw-bold" href="{{ url_for('index') }}" style="color: #FF9933;">
                 <i class="fas fa-university"></i> संस्कृती संवर्धन मंडळ
             </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="{{ url_for('index') }}" style="color: #FF9933; font-weight: 500;">
+                    <i class="fas fa-home"></i> मुख्यपृष्ठ
+                </a>
+            </div>
             <a href="{{ url_for('login') }}" class="btn btn-outline-primary">
                 <i class="fas fa-sign-in-alt"></i> Login
             </a>
@@ -307,8 +312,8 @@
 
         <!-- Back to Home -->
         <div class="text-center mt-4">
-            <a href="{{ url_for('index') }}" class="btn btn-lg btn-outline-primary">
-                <i class="fas fa-arrow-left"></i> मुख्यपृष्ठावर परत जा
+            <a href="{{ url_for('index') }}" class="btn btn-lg" style="background: linear-gradient(135deg, #FF9933, #138808); border: none; padding: 15px 40px; font-weight: 600; color: white; font-size: 1.1rem;">
+                <i class="fas fa-home"></i> मुख्यपृष्ठावर परत जा
             </a>
         </div>
     </div>
