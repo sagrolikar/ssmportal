@@ -2581,6 +2581,63 @@ def download_demands_excel():
         flash('Excel file तयार करताना त्रुटी झाली', 'error')
         return redirect(url_for('demand_management'))
 
+@app.route('/api/submit-department-demand', methods=['POST'])
+@login_required
+def submit_department_demand():
+    """Submit demand from department to SANTHA purchase committee"""
+    try:
+        from models import DemandRequest
+        from datetime import datetime, date
+        
+        # Get JSON data from request
+        data = request.get_json()
+        
+        # Map department names to codes
+        dept_name_to_code = {
+            'श्री छत्रपति शिवाजी हायस्कूल': 'SCSHS',
+            'श्री छत्रपति शाहू सैनिक विद्यालय': 'SCSSV', 
+            'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल': 'JBS',
+            'मिलिनियम स्कूल': 'MES',
+            'संस्कृती संवर्धन मंडळ - संथा': 'SANTHA',
+            'प्रशासन विभाग': 'ADMIN'
+        }
+        
+        dept_code = dept_name_to_code.get(data.get('dept_name'), current_user.department)
+        
+        # Parse dates
+        demand_date = datetime.strptime(data.get('demand_date'), '%Y-%m-%d').date()
+        required_date = datetime.strptime(data.get('required_date'), '%Y-%m-%d').date()
+        
+        # Create demand request
+        demand = DemandRequest(
+            item_name=data.get('item_name'),
+            department=dept_code,
+            estimated_amount=float(data.get('estimated_cost', 0)),
+            description=data.get('usage_info', ''),
+            priority=data.get('priority', 'medium').lower(),
+            contractor_details=data.get('contractor', ''),
+            required_date=required_date,
+            requested_by=data.get('requester'),
+            status='pending'
+        )
+        
+        db.session.add(demand)
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': f'मागणी यशस्वीरित्या नोंदवली गेली! SANTHA खरेदी समितीकडे पाठवली गेली.',
+            'demand_id': demand.id
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error submitting demand: {e}")
+        return jsonify({
+            'success': False,
+            'message': f'मागणी नोंदवताना त्रुटी: {str(e)}'
+        }), 500
+
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()

@@ -828,7 +828,7 @@
                 return;
             }
             
-            // Demo implementation - in real app would send to backend
+            // Prepare data for API
             const demandData = {
                 dept_name: deptName,
                 item_name: itemName,
@@ -842,20 +842,36 @@
                 required_date: requiredDate
             };
             
-            // Simulate API call
-            setTimeout(() => {
-                // Close modal
-                bootstrap.Modal.getInstance(document.getElementById('departmentDemandModal')).hide();
-                
-                // Reset form
-                document.getElementById('departmentDemandForm').reset();
-                document.getElementById('demandDate').value = new Date().toISOString().split('T')[0];
-                
-                // Show success message
-                showNotification('मागणी यशस्वीरित्या नोंदवली गेली! SANTHA खरेदी समितीकडे पाठवली गेली.', 'success');
-                
-                console.log('Demand submitted:', demandData);
-            }, 1000);
+            console.log('Demand submitted:', demandData);
+            
+            // Send to backend API
+            fetch('/api/submit-department-demand', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(demandData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Close modal
+                    bootstrap.Modal.getInstance(document.getElementById('departmentDemandModal')).hide();
+                    
+                    // Reset form
+                    document.getElementById('departmentDemandForm').reset();
+                    document.getElementById('demandDate').value = new Date().toISOString().split('T')[0];
+                    
+                    // Show success message
+                    showNotification(data.message, 'success');
+                } else {
+                    showNotification(data.message || 'मागणी नोंदवताना त्रुटी आली!', 'danger');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showNotification('मागणी नोंदवताना त्रुटी आली!', 'danger');
+            });
         }
     </script>
 </body>
