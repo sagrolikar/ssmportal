@@ -2297,8 +2297,14 @@ def demand_management():
         # Fetch real demands from database
         from sqlalchemy import text
         
-        # Get all demands from database
-        query = text("SELECT * FROM demand_requests ORDER BY created_at DESC")
+        # Get all demands from database with approval details
+        query = text("""
+            SELECT id, item_name, description, department, estimated_amount, priority, 
+                   status, contractor_details, required_date, requested_by, created_at, 
+                   updated_at, approved_by, approved_at, remarks 
+            FROM demand_requests 
+            ORDER BY created_at DESC
+        """)
         result = db.session.execute(query)
         db_demands = result.fetchall()
         

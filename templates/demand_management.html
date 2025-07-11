@@ -288,13 +288,15 @@
                                             {% endif %}
                                         </strong><br>
                                         <small>
-                                            <strong>मंजूर करणारा अधिकारी:</strong> {{ demand.approved_by }}<br>
+                                            {% if demand.approved_by %}
+                                            <strong>{{ 'मंजूर' if demand.status == 'approved' else 'नाकार' }} करणारा अधिकारी:</strong> {{ demand.approved_by }}<br>
+                                            {% endif %}
                                             {% if demand.approved_at %}
-                                            <strong>मंजूर केलेली दिनांक:</strong> {{ demand.approved_at }}<br>
+                                            <strong>{{ 'मंजूर' if demand.status == 'approved' else 'नाकार' }} केलेली दिनांक:</strong> {{ demand.approved_at }}<br>
                                             {% endif %}
                                             {% if demand.remarks %}
                                             <strong>टिप्पणी:</strong> 
-                                            <span style="white-space: pre-line;">{{ demand.remarks }}</span>
+                                            <div style="white-space: pre-line; margin-top: 5px;">{{ demand.remarks }}</div>
                                             {% endif %}
                                         </small>
                                     </div>
