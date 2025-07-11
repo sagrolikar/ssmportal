@@ -1,6 +1,6 @@
 import os
 import logging
-from app import app, db
+from organization_app import app, db
 
 # Set up logging for easier debugging
 logging.basicConfig(level=logging.DEBUG)
