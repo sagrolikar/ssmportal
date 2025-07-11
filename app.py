@@ -3938,6 +3938,133 @@ def view_purchase_order(po_id):
     po = PurchaseOrder.query.get_or_404(po_id)
     return render_template('purchase_order_detail.html', purchase_order=po)
 
+# Stock Management API Routes for Main System
+@app.route('/api/upload-stock-excel', methods=['POST'])
+def upload_stock_excel():
+    """Upload department stock items from Excel file"""
+    try:
+        if 'file' not in request.files:
+            return jsonify({'success': False, 'error': 'फाइल निवडली नाही'})
+        
+        file = request.files['file']
+        department = request.form.get('department', '')
+        
+        if file.filename == '':
+            return jsonify({'success': False, 'error': 'फाइल निवडली नाही'})
+        
+        # Save uploaded file
+        filename = secure_filename(file.filename)
+        filepath = os.path.join('uploads', filename)
+        file.save(filepath)
+        
+        # Read Excel file
+        try:
+            df = pd.read_excel(filepath)
+        except Exception as e:
+            os.remove(filepath)  # Clean up
+            return jsonify({'success': False, 'error': f'Excel file read करता आली नाही: {str(e)}'})
+        
+        # Process and save stock items
+        uploaded_count = 0
+        
+        for index, row in df.iterrows():
+            try:
+                # Create new stock item
+                stock_item = StockItem(
+                    department=department,
+                    item_name=str(row.get('वस्तूचे नाव', '')).strip(),
+                    category=str(row.get('श्रेणी', '')).strip() if pd.notna(row.get('श्रेणी')) else None,
+                    quantity=int(row.get('संख्या', 0)) if pd.notna(row.get('संख्या')) else 0,
+                    unit=str(row.get('एकक', '')).strip() if pd.notna(row.get('एकक')) else None,
+                    rate_per_unit=float(row.get('दराची प्रति एकक', 0)) if pd.notna(row.get('दराची प्रति एकक')) else 0.0,
+                    total_value=float(row.get('एकूण मूल्य', 0)) if pd.notna(row.get('एकूण मूल्य')) else 0.0,
+                    supplier_name=str(row.get('पुरवठादाराचे नाव', '')).strip() if pd.notna(row.get('पुरवठादाराचे नाव')) else None,
+                    condition_status=str(row.get('स्थिती', '')).strip() if pd.notna(row.get('स्थिती')) else None,
+                    location=str(row.get('स्थान', '')).strip() if pd.notna(row.get('स्थान')) else None,
+                    remarks=str(row.get('टिप्पणी', '')).strip() if pd.notna(row.get('टिप्पणी')) else None,
+                    uploaded_by=department,
+                    uploaded_at=datetime.now()
+                )
+                
+                # Skip empty rows
+                if stock_item.item_name and stock_item.item_name.strip():
+                    db.session.add(stock_item)
+                    uploaded_count += 1
+                    
+            except Exception as e:
+                print(f"Error processing row {index}: {str(e)}")
+                continue
+        
+        # Commit to database
+        try:
+            db.session.commit()
+            os.remove(filepath)  # Clean up uploaded file
+            return jsonify({'success': True, 'uploaded_count': uploaded_count})
+        except Exception as e:
+            db.session.rollback()
+            os.remove(filepath)  # Clean up
+            return jsonify({'success': False, 'error': f'Database मध्ये save करता आले नाही: {str(e)}'})
+            
+    except Exception as e:
+        return jsonify({'success': False, 'error': f'Upload error: {str(e)}'})
+
+@app.route('/api/download-stock-template')
+def download_stock_template():
+    """Download Excel template for stock upload"""
+    try:
+        import pandas as pd
+        
+        # Create template with Marathi headers
+        template_data = {
+            'वस्तूचे नाव': ['उदा. कॉम्प्युटर', 'उदा. टेबल', 'उदा. खुर्ची'],
+            'श्रेणी': ['इलेक्ट्रॉनिक्स', 'फर्निचर', 'फर्निचर'],
+            'संख्या': [1, 5, 10],
+            'एकक': ['पीस', 'पीस', 'पीस'],
+            'दराची प्रति एकक': [50000, 3000, 1500],
+            'एकूण मूल्य': [50000, 15000, 15000],
+            'खरेदी दिनांक': ['2024-01-15', '2024-02-10', '2024-03-05'],
+            'पुरवठादाराचे नाव': ['ABC Computers', 'XYZ Furniture', 'XYZ Furniture'],
+            'स्थिती': ['चांगली', 'चांगली', 'मध्यम'],
+            'स्थान': ['कार्यालय', 'वर्गखोली', 'वर्गखोली'],
+            'टिप्पणी': ['नवीन खरेदी', 'नूतनीकरण', 'जुने']
+        }
+        
+        df = pd.DataFrame(template_data)
+        
+        # Create Excel file in memory
+        from io import BytesIO
+        output = BytesIO()
+        
+        with pd.ExcelWriter(output, engine='openpyxl') as writer:
+            df.to_excel(writer, sheet_name='Stock Template', index=False)
+        
+        output.seek(0)
+        
+        response = make_response(output.getvalue())
+        response.headers['Content-Type'] = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        response.headers['Content-Disposition'] = 'attachment; filename=Stock_Upload_Template.xlsx'
+        
+        return response
+        
+    except Exception as e:
+        return jsonify({'error': f'Template create करता आले नाही: {str(e)}'})
+
+@app.route('/api/get-stock-counts')
+def get_stock_counts():
+    """Get stock item counts for all departments"""
+    try:
+        counts = {}
+        departments = ['SCSHS', 'SCSSV', 'JBS', 'MES']
+        
+        for dept in departments:
+            count = StockItem.query.filter_by(department=dept).count()
+            counts[dept] = count
+        
+        return jsonify({'success': True, 'counts': counts})
+        
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)})
+
 # Create tables and default data
 with app.app_context():
     db.create_all()

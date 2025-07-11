@@ -320,3 +320,27 @@ class PurchaseBill(db.Model):
     
     def __repr__(self):
         return f'<PurchaseBill {self.bill_number} - ₹{self.total_amount}>'
+
+
+class StockItem(db.Model):
+    """Model for department stock items uploaded via Excel."""
+    __tablename__ = 'stock_items'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    department = db.Column(db.String(100), nullable=False)  # SCSHS, SCSSV, JBS, MES
+    item_name = db.Column(db.String(200), nullable=False)
+    category = db.Column(db.String(100), nullable=True)  # Item category
+    quantity = db.Column(db.Integer, nullable=False, default=0)
+    unit = db.Column(db.String(50), nullable=True)  # पीस, किलो, etc.
+    rate_per_unit = db.Column(db.Float, nullable=True, default=0.0)
+    total_value = db.Column(db.Float, nullable=True, default=0.0)
+    purchase_date = db.Column(db.Date, nullable=True)
+    supplier_name = db.Column(db.String(200), nullable=True)
+    condition_status = db.Column(db.String(50), nullable=True)  # चांगली, मध्यम, खराब
+    location = db.Column(db.String(200), nullable=True)  # Storage location
+    remarks = db.Column(db.Text, nullable=True)
+    uploaded_by = db.Column(db.String(100), nullable=True)
+    uploaded_at = db.Column(db.DateTime, nullable=False, default=datetime.now)
+    
+    def __repr__(self):
+        return f"<StockItem {self.item_name} - {self.department}>"

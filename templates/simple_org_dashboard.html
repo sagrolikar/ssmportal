@@ -380,8 +380,55 @@
                 <!-- Stock Records -->
                 <div class="tab-pane fade" id="stock" role="tabpanel">
                     {% if department.code == 'SANTHA' %}
-                    <!-- SANTHA: Full Purchase Management -->
+                    <!-- SANTHA: Full Purchase Management with Central Stock View -->
                     <div class="row">
+                        <div class="col-md-12 mb-4">
+                            <!-- Central Stock Overview -->
+                            <div class="card" style="background: linear-gradient(135deg, #fff3cd, #ffeaa7); border: 2px solid #f39c12;">
+                                <div class="card-header text-center" style="background: linear-gradient(135deg, #f39c12, #e67e22); color: white;">
+                                    <h5 class="mb-0">
+                                        <i class="fas fa-warehouse me-2"></i>केंद्रीय स्टॉक निरीक्षण (सर्व विभाग)
+                                    </h5>
+                                </div>
+                                <div class="card-body text-center">
+                                    <div class="row">
+                                        <div class="col-md-3">
+                                            <div class="text-center p-3" style="background: #d4edda; border-radius: 10px;">
+                                                <h4 class="text-success mb-1" id="scshsStockCount">0</h4>
+                                                <small>SCSHS Items</small>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="text-center p-3" style="background: #cce5ff; border-radius: 10px;">
+                                                <h4 class="text-primary mb-1" id="scssvStockCount">0</h4>
+                                                <small>SCSSV Items</small>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="text-center p-3" style="background: #fff3cd; border-radius: 10px;">
+                                                <h4 class="text-warning mb-1" id="jbsStockCount">0</h4>
+                                                <small>JBS Items</small>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="text-center p-3" style="background: #f8d7da; border-radius: 10px;">
+                                                <h4 class="text-danger mb-1" id="mesStockCount">0</h4>
+                                                <small>MES Items</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="mt-3">
+                                        <button class="btn btn-primary btn-lg me-2" onclick="viewAllDepartmentStock()">
+                                            <i class="fas fa-eye me-2"></i>सर्व विभागांची स्टॉक पहा
+                                        </button>
+                                        <button class="btn btn-success btn-lg" onclick="exportAllStockToExcel()">
+                                            <i class="fas fa-file-excel me-2"></i>संपूर्ण स्टॉक Excel मध्ये Export करा
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
                         <div class="col-md-6">
                             <div class="list-group">
                                 <a href="#" class="list-group-item list-group-item-action">
@@ -410,8 +457,50 @@
                         </div>
                     </div>
                     {% else %}
-                    <!-- Schools: Only Demand Submission -->
+                    <!-- Schools: Stock Management with Excel Upload -->
                     <div class="row">
+                        <div class="col-md-12 mb-4">
+                            <!-- Excel Upload Section -->
+                            <div class="card" style="background: linear-gradient(135deg, #e3f2fd, #bbdefb); border: 2px solid #2196f3;">
+                                <div class="card-header text-center" style="background: linear-gradient(135deg, #2196f3, #1976d2); color: white;">
+                                    <h5 class="mb-0">
+                                        <i class="fas fa-file-excel me-2"></i>विभागीय साहित्य यादी Upload करा
+                                    </h5>
+                                </div>
+                                <div class="card-body">
+                                    <form id="stockUploadForm" enctype="multipart/form-data">
+                                        <div class="row align-items-center">
+                                            <div class="col-md-8">
+                                                <div class="input-group">
+                                                    <input type="file" class="form-control" id="stockExcelFile" 
+                                                           accept=".xlsx,.xls" required>
+                                                    <label class="input-group-text" for="stockExcelFile">
+                                                        <i class="fas fa-upload"></i>
+                                                    </label>
+                                                </div>
+                                                <small class="text-muted">
+                                                    * फक्त Excel files (.xlsx, .xls) upload करा
+                                                </small>
+                                            </div>
+                                            <div class="col-md-4 text-center">
+                                                <button type="button" class="btn btn-success btn-lg" onclick="uploadStockFile()">
+                                                    <i class="fas fa-cloud-upload-alt"></i> Upload करा
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </form>
+                                    <div class="mt-3 text-center">
+                                        <button class="btn btn-outline-primary btn-sm me-2" onclick="downloadStockTemplate()">
+                                            <i class="fas fa-download"></i> Template Download करा
+                                        </button>
+                                        <button class="btn btn-outline-success btn-sm" onclick="viewCurrentStock()">
+                                            <i class="fas fa-eye"></i> सध्याची स्टॉक पहा
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
                         <div class="col-md-6">
                             <div class="list-group">
                                 <a href="#" class="list-group-item list-group-item-action">
@@ -716,6 +805,93 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
+        // Stock Management Functions
+        function uploadStockFile() {
+            const fileInput = document.getElementById('stockExcelFile');
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                alert('कृपया Excel file निवडा!');
+                return;
+            }
+            
+            if (!file.name.match(/\.(xlsx|xls)$/)) {
+                alert('कृपया फक्त Excel files (.xlsx, .xls) upload करा!');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('department', '{{ department.code }}');
+            
+            // Show loading
+            const uploadBtn = document.querySelector('[onclick="uploadStockFile()"]');
+            const originalText = uploadBtn.innerHTML;
+            uploadBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Upload होत आहे...';
+            uploadBtn.disabled = true;
+            
+            fetch('/api/upload-stock-excel', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert(`यशस्वी! ${data.uploaded_count} items upload झाले आहेत.`);
+                    fileInput.value = ''; // Clear file input
+                    viewCurrentStock(); // Refresh stock view
+                } else {
+                    alert('Error: ' + (data.error || 'Upload failed'));
+                }
+            })
+            .catch(error => {
+                console.error('Upload error:', error);
+                alert('Upload मध्ये त्रुटी झाली. कृपया पुन्हा प्रयत्न करा.');
+            })
+            .finally(() => {
+                // Reset button
+                uploadBtn.innerHTML = originalText;
+                uploadBtn.disabled = false;
+            });
+        }
+        
+        function downloadStockTemplate() {
+            window.open('/api/download-stock-template', '_blank');
+        }
+        
+        function viewCurrentStock() {
+            window.open('/api/view-department-stock?dept={{ department.code }}', '_blank');
+        }
+        
+        function viewAllDepartmentStock() {
+            window.open('/api/view-all-stock', '_blank');
+        }
+        
+        function exportAllStockToExcel() {
+            window.open('/api/export-all-stock-excel', '_blank');
+        }
+        
+        // Load stock counts on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            if ('{{ department.code }}' === 'SANTHA') {
+                loadStockCounts();
+            }
+        });
+        
+        function loadStockCounts() {
+            fetch('/api/get-stock-counts')
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    document.getElementById('scshsStockCount').textContent = data.counts.SCSHS || 0;
+                    document.getElementById('scssvStockCount').textContent = data.counts.SCSSV || 0;
+                    document.getElementById('jbsStockCount').textContent = data.counts.JBS || 0;
+                    document.getElementById('mesStockCount').textContent = data.counts.MES || 0;
+                }
+            })
+            .catch(error => console.error('Error loading stock counts:', error));
+        }
+        
         function openFeeSystem() {
             // Open standalone fee management system
             alert('स्वतंत्र Fee Management System deploy करा:\n\n1. नवीन Replit app बनवा\n2. standalone_fee_app.py upload करा\n3. URL इथे update करा');
