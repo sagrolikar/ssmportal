@@ -113,6 +113,31 @@
         <!-- Department Tabs -->
         <div class="content-card p-4 mb-4">
             <ul class="nav nav-tabs nav-justified" role="tablist">
+                {% if department.code == 'SANTHA' %}
+                <!-- SANTHA: Cultural Activities Only -->
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="cultural-tab" data-bs-toggle="tab" data-bs-target="#cultural" type="button" role="tab">
+                        <i class="fas fa-theater-masks"></i> सांस्कृतिक कार्यक्रम
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="events-tab" data-bs-toggle="tab" data-bs-target="#events" type="button" role="tab">
+                        <i class="fas fa-calendar-alt"></i> कार्यक्रम आयोजन
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="stock-tab" data-bs-toggle="tab" data-bs-target="#stock" type="button" role="tab">
+                        <i class="fas fa-boxes"></i> स्टॉक रेकॉर्ड
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="super-admin-tab" data-bs-toggle="tab" data-bs-target="#super-admin" type="button" role="tab">
+                        <i class="fas fa-cogs"></i> एडमिन
+                    </button>
+                </li>
+                
+                {% else %}
+                <!-- Other Departments: Full Education System -->
                 <li class="nav-item" role="presentation">
                     <button class="nav-link active" id="accounts-tab" data-bs-toggle="tab" data-bs-target="#accounts" type="button" role="tab">
                         <i class="fas fa-calculator"></i> लेखा विभाग
@@ -138,9 +163,72 @@
                         <i class="fas fa-cogs"></i> एडमिन
                     </button>
                 </li>
+                {% endif %}
             </ul>
 
             <div class="tab-content mt-4">
+                {% if department.code == 'SANTHA' %}
+                <!-- Cultural Activities Tab -->
+                <div class="tab-pane fade show active" id="cultural" role="tabpanel">
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <div class="system-card p-3 text-center" style="background: linear-gradient(135deg, #FF9933, #e6821a); color: white;">
+                                <i class="fas fa-music fa-3x mb-3"></i>
+                                <h5>संगीत कार्यक्रम</h5>
+                                <p class="mb-2">शास्त्रीय व लोक संगीत</p>
+                                <button class="btn btn-light" onclick="alert('संगीत कार्यक्रम व्यवस्थापन लवकरच उपलब्ध होईल')">पहा</button>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="system-card p-3 text-center" style="background: linear-gradient(135deg, #138808, #0f6b06); color: white;">
+                                <i class="fas fa-paint-brush fa-3x mb-3"></i>
+                                <h5>कला प्रदर्शन</h5>
+                                <p class="mb-2">चित्रकला व शिल्पकला</p>
+                                <button class="btn btn-light" onclick="alert('कला प्रदर्शन व्यवस्थापन लवकरच उपलब्ध होईल')">पहा</button>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="system-card p-3 text-center" style="background: linear-gradient(135deg, #dc3545, #c82333); color: white;">
+                                <i class="fas fa-masks-theater fa-3x mb-3"></i>
+                                <h5>नाटक व नृत्य</h5>
+                                <p class="mb-2">रंगभूमी कार्यक्रम</p>
+                                <button class="btn btn-light" onclick="alert('नाटक व नृत्य व्यवस्थापन लवकरच उपलब्ध होईल')">पहा</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Events Tab -->
+                <div class="tab-pane fade" id="events" role="tabpanel">
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <div class="system-card p-3 text-center" style="background: linear-gradient(135deg, #6f42c1, #5a32a3); color: white;">
+                                <i class="fas fa-star fa-3x mb-3"></i>
+                                <h5>वार्षिक समारंभ</h5>
+                                <p class="mb-2">वार्षिक उत्सव व पुरस्कार</p>
+                                <button class="btn btn-light" onclick="alert('वार्षिक समारंभ व्यवस्थापन लवकरच उपलब्ध होईल')">पहा</button>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="system-card p-3 text-center" style="background: linear-gradient(135deg, #fd7e14, #e8590c); color: white;">
+                                <i class="fas fa-flag fa-3x mb-3"></i>
+                                <h5>राष्ट्रीय सण</h5>
+                                <p class="mb-2">स्वातंत्र्य दिन व गणतंत्र दिन</p>
+                                <button class="btn btn-light" onclick="alert('राष्ट्रीय सण व्यवस्थापन लवकरच उपलब्ध होईल')">पहा</button>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="system-card p-3 text-center" style="background: linear-gradient(135deg, #20c997, #1aa085); color: white;">
+                                <i class="fas fa-pray fa-3x mb-3"></i>
+                                <h5>धार्मिक कार्यक्रम</h5>
+                                <p class="mb-2">गणपती व अन्य धार्मिक उत्सव</p>
+                                <button class="btn btn-light" onclick="alert('धार्मिक कार्यक्रम व्यवस्थापन लवकरच उपलब्ध होईल')">पहा</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {% else %}
                 <!-- Accounts Department -->
                 <div class="tab-pane fade show active" id="accounts" role="tabpanel">
                     <div class="row">
@@ -206,7 +294,71 @@
                     </div>
                 </div>
 
-                <!-- School Administration -->
+                <!-- Stock Records (Common for all departments) -->
+                <div class="tab-pane fade" id="stock" role="tabpanel">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="list-group">
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-box text-primary"></i> साहित्य व्यवस्थापन
+                                </a>
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-clipboard-list text-success"></i> इन्व्हेंटरी ट्रॅकिंग
+                                </a>
+                                {% if department.code != 'SANTHA' %}
+                                <div class="list-group-item list-group-item-action">
+                                    <i class="fas fa-shopping-cart text-warning"></i> मागणी नोंदणी
+                                    <button class="btn btn-sm btn-outline-primary float-end" onclick="window.location.href='/demand-management'">
+                                        प्रवेश करा
+                                    </button>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="list-group">
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-chart-line text-info"></i> स्टॉक अहवाल
+                                </a>
+                                <div class="list-group-item list-group-item-action">
+                                    <i class="fas fa-truck text-warning"></i> खरेदी व्यवस्थापन
+                                    <button class="btn btn-sm btn-outline-primary float-end" onclick="window.location.href='/purchase-management'">
+                                        प्रवेश करा
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Super Admin -->
+                <div class="tab-pane fade" id="super-admin" role="tabpanel">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="list-group">
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-database text-primary"></i> डेटाबेस व्यवस्थापन
+                                </a>
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-shield-alt text-success"></i> सुरक्षा सेटिंग्ज
+                                </a>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="list-group">
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-users text-warning"></i> User व्यवस्थापन
+                                </a>
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-cog text-info"></i> System Settings
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- School Administration for non-SANTHA departments -->
+                {% if department.code != 'SANTHA' %}
                 <div class="tab-pane fade" id="admin" role="tabpanel">
                     <div class="row">
                         <div class="col-md-6">
@@ -231,58 +383,8 @@
                         </div>
                     </div>
                 </div>
-
-                <!-- Stock Records -->
-                <div class="tab-pane fade" id="stock" role="tabpanel">
-                    <div class="row">
-                        <div class="col-md-6">
-                            <div class="list-group">
-                                <a href="#" class="list-group-item list-group-item-action">
-                                    <i class="fas fa-box text-primary"></i> साहित्य व्यवस्थापन
-                                </a>
-                                <a href="#" class="list-group-item list-group-item-action">
-                                    <i class="fas fa-clipboard-list text-success"></i> इन्व्हेंटरी ट्रॅकिंग
-                                </a>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="list-group">
-                                <a href="#" class="list-group-item list-group-item-action">
-                                    <i class="fas fa-truck text-warning"></i> खरेदी व्यवस्थापन
-                                </a>
-                                <a href="#" class="list-group-item list-group-item-action">
-                                    <i class="fas fa-chart-line text-info"></i> स्टॉक अहवाल
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Super Admin -->
-                <div class="tab-pane fade" id="super-admin" role="tabpanel">
-                    <div class="row">
-                        <div class="col-md-6">
-                            <div class="list-group">
-                                <a href="#" class="list-group-item list-group-item-action">
-                                    <i class="fas fa-database text-primary"></i> डेटाबेस व्यवस्थापन
-                                </a>
-                                <a href="#" class="list-group-item list-group-item-action">
-                                    <i class="fas fa-shield-alt text-success"></i> सुरक्षा सेटिंग्ज
-                                </a>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="list-group">
-                                <a href="#" class="list-group-item list-group-item-action">
-                                    <i class="fas fa-users-cog text-warning"></i> वापरकर्ता व्यवस्थापन
-                                </a>
-                                <a href="#" class="list-group-item list-group-item-action">
-                                    <i class="fas fa-cogs text-info"></i> सिस्टम कॉन्फिगरेशन
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                {% endif %}
+                {% endif %}
             </div>
         </div>
 
