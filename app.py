@@ -3604,6 +3604,150 @@ def get_divisions_for_reports():
         print(f"Error getting divisions for reports: {e}")
         return jsonify([])
 
+# Demand Management Routes
+@app.route('/demand-management')
+@login_required
+def demand_management():
+    """Demand management page"""
+    try:
+        from models import DemandRequest
+        
+        # Get all demands
+        demands = DemandRequest.query.order_by(DemandRequest.created_at.desc()).all()
+        
+        # Calculate statistics
+        stats = {
+            'pending': DemandRequest.query.filter_by(status='pending').count(),
+            'approved': DemandRequest.query.filter_by(status='approved').count(),
+            'total_amount': db.session.query(db.func.sum(DemandRequest.estimated_amount)).filter_by(status='approved').scalar() or 0,
+            'departments': DemandRequest.query.with_entities(DemandRequest.department).distinct().count()
+        }
+        
+        return render_template('demand_management.html', demands=demands, stats=stats)
+        
+    except Exception as e:
+        print(f"Error in demand management: {e}")
+        return render_template('demand_management.html', demands=[], stats={'pending': 0, 'approved': 0, 'total_amount': 0, 'departments': 0})
+
+@app.route('/api/add-demand', methods=['POST'])
+@login_required  
+def add_demand():
+    """Add new demand request"""
+    try:
+        from models import DemandRequest, DemandAttachment
+        import os
+        from werkzeug.utils import secure_filename
+        
+        # Get form data
+        item_name = request.form.get('item_name')
+        department = request.form.get('department')
+        estimated_amount = float(request.form.get('estimated_amount', 0))
+        description = request.form.get('description', '')
+        priority = request.form.get('priority', 'medium')
+        contractor_details = request.form.get('contractor_details', '')
+        required_date = request.form.get('required_date')
+        requested_by = request.form.get('requested_by', 'अज्ञात')
+        
+        # Validate required fields
+        if not item_name or not department or not estimated_amount:
+            return jsonify({'success': False, 'message': 'सर्व आवश्यक फील्ड भरावेत'})
+        
+        # Create demand request
+        demand = DemandRequest(
+            item_name=item_name,
+            department=department,
+            estimated_amount=estimated_amount,
+            description=description,
+            priority=priority,
+            contractor_details=contractor_details,
+            requested_by=requested_by
+        )
+        
+        # Parse required date
+        if required_date:
+            try:
+                demand.required_date = datetime.strptime(required_date, '%Y-%m-%d').date()
+            except:
+                pass
+        
+        db.session.add(demand)
+        db.session.flush()  # To get the ID
+        
+        # Handle file uploads
+        uploaded_files = request.files.getlist('attachments')
+        if uploaded_files:
+            # Ensure upload directory exists
+            upload_dir = os.path.join('static', 'demand_attachments')
+            os.makedirs(upload_dir, exist_ok=True)
+            
+            for file in uploaded_files:
+                if file and file.filename:
+                    filename = secure_filename(file.filename)
+                    # Add timestamp to prevent naming conflicts
+                    filename = f"{int(datetime.now().timestamp())}_{filename}"
+                    file_path = os.path.join(upload_dir, filename)
+                    file.save(file_path)
+                    
+                    # Create attachment record
+                    attachment = DemandAttachment(
+                        demand_id=demand.id,
+                        filename=file.filename,
+                        file_path=f'/static/demand_attachments/{filename}',
+                        file_type=file.content_type or 'unknown'
+                    )
+                    db.session.add(attachment)
+        
+        db.session.commit()
+        return jsonify({'success': True, 'message': 'मागणी यशस्वीरित्या जोडली गेली'})
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error adding demand: {e}")
+        return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'})
+
+@app.route('/api/delete-demand/<int:demand_id>', methods=['DELETE'])
+@login_required
+def delete_demand(demand_id):
+    """Delete demand request"""
+    try:
+        from models import DemandRequest
+        
+        demand = DemandRequest.query.get_or_404(demand_id)
+        
+        # Only allow deletion of pending demands
+        if demand.status != 'pending':
+            return jsonify({'success': False, 'message': 'केवळ प्रलंबित मागणी काढल्या जाऊ शकतात'})
+        
+        # Delete associated files
+        for attachment in demand.attachments:
+            try:
+                file_path = attachment.file_path.replace('/static/', 'static/')
+                if os.path.exists(file_path):
+                    os.remove(file_path)
+            except:
+                pass
+        
+        db.session.delete(demand)
+        db.session.commit()
+        
+        return jsonify({'success': True, 'message': 'मागणी काढली गेली'})
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'})
+
+@app.route('/demand/<int:demand_id>')
+@login_required
+def view_demand(demand_id):
+    """View demand details"""
+    try:
+        from models import DemandRequest
+        demand = DemandRequest.query.get_or_404(demand_id)
+        return render_template('demand_detail.html', demand=demand)
+    except Exception as e:
+        print(f"Error viewing demand: {e}")
+        return "Demand not found", 404
+
 # Create tables and default data
 with app.app_context():
     db.create_all()

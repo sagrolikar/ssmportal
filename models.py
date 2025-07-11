@@ -151,3 +151,58 @@ class DivisionMaster(db.Model):
     
     def __repr__(self):
         return f'<DivisionMaster {self.name}>'
+
+
+class DemandRequest(db.Model):
+    """Model for managing department demands/requests"""
+    __tablename__ = 'demand_requests'
+    id = db.Column(db.Integer, primary_key=True)
+    item_name = db.Column(db.String(200), nullable=False)
+    description = db.Column(db.Text)
+    department = db.Column(db.String(50), nullable=False)  # SCSHS, SCSSV, JBS, SANTHA, MES, ADMIN
+    estimated_amount = db.Column(db.Float, nullable=False)
+    priority = db.Column(db.String(20), default='medium')  # high, medium, low
+    status = db.Column(db.String(20), default='pending')  # pending, approved, rejected
+    contractor_details = db.Column(db.Text)  # Contractor/supplier info
+    required_date = db.Column(db.Date)
+    requested_by = db.Column(db.String(100), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.now)
+    updated_at = db.Column(db.DateTime, default=datetime.now, onupdate=datetime.now)
+    
+    # Relationships
+    attachments = db.relationship('DemandAttachment', backref='demand', lazy=True, cascade="all, delete-orphan")
+    
+    @property
+    def department_name(self):
+        """Get full department name"""
+        dept_names = {
+            'SCSHS': 'श्री छत्रपति शिवाजी हायस्कूल',
+            'SCSSV': 'श्री छत्रपति शाहू सैनिक विद्यालय', 
+            'JBS': 'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल',
+            'SANTHA': 'संस्कृती संवर्धन मंडळ - संथा',
+            'MES': 'मिलिनियम स्कूल',
+            'ADMIN': 'प्रशासन विभाग'
+        }
+        return dept_names.get(self.department, self.department)
+    
+    @property 
+    def quotations(self):
+        """Check if quotations are available"""
+        return len([att for att in self.attachments if 'quotation' in att.filename.lower() or 'rate' in att.filename.lower()]) > 0
+    
+    def __repr__(self):
+        return f'<DemandRequest {self.item_name} - {self.department}>'
+
+
+class DemandAttachment(db.Model):
+    """Model for demand request attachments"""
+    __tablename__ = 'demand_attachments'
+    id = db.Column(db.Integer, primary_key=True)
+    demand_id = db.Column(db.Integer, db.ForeignKey('demand_requests.id'), nullable=False)
+    filename = db.Column(db.String(255), nullable=False)
+    file_path = db.Column(db.String(500), nullable=False)
+    file_type = db.Column(db.String(50))  # pdf, image, document
+    uploaded_at = db.Column(db.DateTime, default=datetime.now)
+    
+    def __repr__(self):
+        return f'<DemandAttachment {self.filename}>'
