@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>School Report System - शिक्षण विभाग</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans Devanagari', sans-serif;
+            background: linear-gradient(135deg, #FF9933 0%, #FFFFFF 50%, #138808 100%);
+            min-height: 100vh;
+        }
+        
+        .navbar-custom {
+            background: linear-gradient(135deg, #FF9933, #138808);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        
+        .stats-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            border: none;
+        }
+        
+        .stats-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+        }
+        
+        .feature-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            transition: all 0.3s ease;
+            border: none;
+        }
+        
+        .feature-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        }
+        
+        .btn-gradient {
+            background: linear-gradient(135deg, #FF9933, #138808);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 12px 24px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-gradient:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-custom mb-4">
+        <div class="container">
+            <a class="navbar-brand fw-bold text-white" href="#">
+                <i class="fas fa-chart-line"></i> School Report System
+            </a>
+            <div class="navbar-nav ms-auto">
+                <span class="navbar-text me-3 text-white">
+                    शिक्षण विभाग - संस्कृती संवर्धन मंडळ
+                </span>
+                <a href="javascript:window.close()" class="btn btn-outline-light">
+                    <i class="fas fa-times"></i> बंद करा
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Header Stats -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="stats-card p-4 text-center">
+                    <i class="fas fa-users fa-3x text-primary mb-3"></i>
+                    <h3 class="text-primary">{{ total_students }}</h3>
+                    <p class="text-muted mb-0">एकूण विद्यार्थी</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card p-4 text-center">
+                    <i class="fas fa-chalkboard fa-3x text-success mb-3"></i>
+                    <h3 class="text-success">{{ total_classes }}</h3>
+                    <p class="text-muted mb-0">एकूण वर्ग</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card p-4 text-center">
+                    <i class="fas fa-chart-bar fa-3x text-warning mb-3"></i>
+                    <h3 class="text-warning">{{ avg_performance }}%</h3>
+                    <p class="text-muted mb-0">सरासरी कामगिरी</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card p-4 text-center">
+                    <i class="fas fa-calendar-check fa-3x text-info mb-3"></i>
+                    <h3 class="text-info">{{ attendance_percentage }}%</h3>
+                    <p class="text-muted mb-0">उपस्थिती टक्केवारी</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Features -->
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="feature-card p-4">
+                    <div class="row align-items-center">
+                        <div class="col-md-4 text-center">
+                            <i class="fas fa-user-graduate fa-4x text-primary"></i>
+                        </div>
+                        <div class="col-md-8">
+                            <h5>विद्यार्थी व्यवस्थापन</h5>
+                            <p class="text-muted">विद्यार्थी डेटा, अहवाल आणि SMS शीट डाउनलोड</p>
+                            <div class="d-flex gap-2">
+                                <a href="/school-reports/students" class="btn btn-primary btn-sm">
+                                    <i class="fas fa-users"></i> विद्यार्थी यादी
+                                </a>
+                                <a href="/school-reports/sms-sheet" class="btn btn-success btn-sm">
+                                    <i class="fas fa-sms"></i> SMS शीट
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="feature-card p-4">
+                    <div class="row align-items-center">
+                        <div class="col-md-4 text-center">
+                            <i class="fas fa-layer-group fa-4x text-success"></i>
+                        </div>
+                        <div class="col-md-8">
+                            <h5>वर्गवार विश्लेषण</h5>
+                            <p class="text-muted">प्रत्येक वर्गाची एकूण कामगिरी आणि तुलना</p>
+                            <a href="/class-analysis" class="btn btn-success">
+                                <i class="fas fa-chart-pie"></i> विश्लेषण पहा
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="feature-card p-4">
+                    <div class="row align-items-center">
+                        <div class="col-md-4 text-center">
+                            <i class="fas fa-sms fa-4x text-success"></i>
+                        </div>
+                        <div class="col-md-8">
+                            <h5>SMS शीट डाउनलोड</h5>
+                            <p class="text-muted">वर्गानुसार पालकांच्या संपर्क माहितीसह गुण पाठवण्यासाठी</p>
+                            <a href="/school-reports/sms-sheet" class="btn btn-success">
+                                <i class="fas fa-download"></i> SMS शीट
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="feature-card p-4">
+                    <div class="row align-items-center">
+                        <div class="col-md-4 text-center">
+                            <i class="fas fa-book fa-4x text-info"></i>
+                        </div>
+                        <div class="col-md-8">
+                            <h5>विषयवार अहवाल</h5>
+                            <p class="text-muted">प्रत्येक विषयातील विद्यार्थी कामगिरी</p>
+                            <a href="/subject-wise" class="btn btn-info">
+                                <i class="fas fa-chart-line"></i> विषय अहवाल
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="feature-card p-4">
+                    <div class="row align-items-center">
+                        <div class="col-md-4 text-center">
+                            <i class="fas fa-calendar-alt fa-4x text-warning"></i>
+                        </div>
+                        <div class="col-md-8">
+                            <h5>उपस्थिती अहवाल</h5>
+                            <p class="text-muted">वर्गवार उपस्थिती विश्लेषण आणि ट्रेंड</p>
+                            <a href="/attendance" class="btn btn-warning">
+                                <i class="fas fa-user-check"></i> उपस्थिती पहा
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="feature-card p-4">
+                    <div class="row align-items-center">
+                        <div class="col-md-4 text-center">
+                            <i class="fas fa-file-excel fa-4x text-primary"></i>
+                        </div>
+                        <div class="col-md-8">
+                            <h5>Excel Export</h5>
+                            <p class="text-muted">संपूर्ण विद्यार्थी डेटा Excel मध्ये डाउनलोड करा</p>
+                            <a href="/school-reports/download-excel" class="btn btn-primary">
+                                <i class="fas fa-download"></i> Excel डाउनलोड
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Export Options -->
+        <div class="row">
+            <div class="col-12">
+                <div class="feature-card p-4">
+                    <h5 class="mb-3">
+                        <i class="fas fa-download"></i> Export Options
+                    </h5>
+                    <div class="row">
+                        <div class="col-md-3">
+                            <a href="/school-reports/download-excel" class="btn btn-gradient w-100 mb-2">
+                                <i class="fas fa-file-excel"></i> विद्यार्थी अहवाल Excel
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="/school-reports/sms-sheet" class="btn btn-gradient w-100 mb-2" style="background: linear-gradient(135deg, #28a745, #20c997);">
+                                <i class="fas fa-sms"></i> SMS शीट डाउनलोड
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="/export/class" class="btn btn-gradient w-100 mb-2">
+                                <i class="fas fa-file-excel"></i> वर्गवार अहवाल Excel
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="/export/attendance" class="btn btn-gradient w-100 mb-2">
+                                <i class="fas fa-file-excel"></i> उपस्थिती अहवाल Excel
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

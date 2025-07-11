@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ department.marathi_name }} - Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans Devanagari', sans-serif;
+            background: linear-gradient(135deg, #FF9933 0%, #FFFFFF 50%, #138808 100%);
+            min-height: 100vh;
+        }
+        
+        .navbar-custom {
+            background: linear-gradient(135deg, #FF9933, #138808);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        
+        .content-card {
+            background: rgba(255,255,255,0.95);
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            border: none;
+            transition: all 0.3s ease;
+        }
+        
+        .content-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 30px rgba(0,0,0,0.15);
+        }
+        
+        .system-card {
+            background: rgba(255,255,255,0.95);
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            border: none;
+            transition: all 0.3s ease;
+            height: 100%;
+        }
+        
+        .system-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        }
+        
+        .btn-gradient {
+            background: linear-gradient(135deg, #FF9933, #138808);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 12px 24px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-gradient:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-custom mb-4">
+        <div class="container">
+            <a class="navbar-brand fw-bold text-white" href="{{ url_for('index') }}">
+                <i class="fas fa-university"></i> संस्कृती संवर्धन मंडळ
+            </a>
+            
+            <div class="navbar-nav ms-auto">
+                <span class="navbar-text me-3 text-white">
+                    स्वागत आहे, <strong>{{ user.full_name }}</strong>
+                </span>
+                <a href="{{ url_for('logout') }}" class="btn btn-outline-light">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Department Header -->
+        <div class="content-card p-4 mb-4">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h2>
+                        {% if department.code == 'SCSHS' %}
+                            <i class="fas fa-graduation-cap text-primary"></i>
+                        {% elif department.code == 'SCSSV' %}
+                            <i class="fas fa-shield-alt text-success"></i>
+                        {% elif department.code == 'JBS' %}
+                            <i class="fas fa-child text-warning"></i>
+                        {% elif department.code == 'SANTHA' %}
+                            <i class="fas fa-music text-info"></i>
+                        {% elif department.code == 'ADMIN' %}
+                            <i class="fas fa-cogs text-danger"></i>
+                        {% endif %}
+                        {{ department.marathi_name }}
+                    </h2>
+                    <h5 class="text-muted">{{ department.name }}</h5>
+                    <p class="text-muted mb-0">{{ department.description }}</p>
+                </div>
+                <div class="col-md-4 text-end">
+                    <span class="badge bg-primary fs-6">{{ user.role.title() }} Access</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Department Tabs -->
+        <div class="content-card p-4 mb-4">
+            <ul class="nav nav-tabs nav-justified" role="tablist">
+                {% if department.code == 'SANTHA' %}
+                <!-- SANTHA: Only basic department tabs -->
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="purchase-committee-tab" data-bs-toggle="tab" data-bs-target="#purchase-committee" type="button" role="tab">
+                        <i class="fas fa-shopping-cart"></i> खरेदी समिती
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="demand-tracking-tab" data-bs-toggle="tab" data-bs-target="#demand-tracking" type="button" role="tab">
+                        <i class="fas fa-calendar-alt"></i> मागणी ट्रॅकिंग
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="stock-tab" data-bs-toggle="tab" data-bs-target="#stock" type="button" role="tab">
+                        <i class="fas fa-boxes"></i> स्टॉक रेकॉर्ड
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="super-admin-tab" data-bs-toggle="tab" data-bs-target="#super-admin" type="button" role="tab">
+                        <i class="fas fa-cogs"></i> एडमिन
+                    </button>
+                </li>
+                
+                {% else %}
+                <!-- Other Departments: Full Education System -->
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="accounts-tab" data-bs-toggle="tab" data-bs-target="#accounts" type="button" role="tab">
+                        <i class="fas fa-calculator"></i> लेखा विभाग
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="education-tab" data-bs-toggle="tab" data-bs-target="#education" type="button" role="tab">
+                        <i class="fas fa-graduation-cap"></i> शिक्षण विभाग
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="admin-tab" data-bs-toggle="tab" data-bs-target="#admin" type="button" role="tab">
+                        <i class="fas fa-users"></i> शाळा प्रशासन
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="stock-tab" data-bs-toggle="tab" data-bs-target="#stock" type="button" role="tab">
+                        <i class="fas fa-boxes"></i> स्टॉक रेकॉर्ड
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="super-admin-tab" data-bs-toggle="tab" data-bs-target="#super-admin" type="button" role="tab">
+                        <i class="fas fa-cogs"></i> एडमिन
+                    </button>
+                </li>
+                {% endif %}
+            </ul>
+
+            <div class="tab-content mt-4">
+                {% if department.code == 'SANTHA' %}
+                <!-- Purchase Committee Tab for SANTHA -->
+                <div class="tab-pane fade show active" id="purchase-committee" role="tabpanel">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <div class="system-card p-3">
+                                <h5><i class="fas fa-list-ul text-primary"></i> विभागवार मागणी</h5>
+                                <p class="text-muted">सर्व विभागांकडून आलेली वस्तूंची मागणी</p>
+                                <div class="list-group">
+                                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                                        <span><i class="fas fa-graduation-cap text-primary"></i> SCSHS मागणी</span>
+                                        <span class="badge bg-warning">5 प्रलंबित</span>
+                                    </div>
+                                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                                        <span><i class="fas fa-shield-alt text-success"></i> SCSSV मागणी</span>
+                                        <span class="badge bg-warning">3 प्रलंबित</span>
+                                    </div>
+                                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                                        <span><i class="fas fa-child text-info"></i> JBS मागणी</span>
+                                        <span class="badge bg-warning">2 प्रलंबित</span>
+                                    </div>
+                                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                                        <span><i class="fas fa-school text-secondary"></i> MES मागणी</span>
+                                        <span class="badge bg-warning">1 प्रलंबित</span>
+                                    </div>
+                                </div>
+                                <button class="btn btn-primary mt-3 w-100" onclick="window.location.href='/central-demand-tracking'">
+                                    <i class="fas fa-calendar-alt"></i> दिनांकवार मागणी पहा
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="system-card p-3">
+                                <h5><i class="fas fa-clipboard-check text-success"></i> मंजूर केलेली मागणी</h5>
+                                <p class="text-muted">खरेदीसाठी तयार वस्तू</p>
+                                <div class="list-group">
+                                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <strong>स्टेशनरी सामग्री</strong><br>
+                                            <small class="text-muted">SCSHS विभाग</small>
+                                        </div>
+                                        <span class="badge bg-success">मंजूर</span>
+                                    </div>
+                                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <strong>कॉम्प्युटर उपकरणे</strong><br>
+                                            <small class="text-muted">SCSSV विभाग</small>
+                                        </div>
+                                        <span class="badge bg-success">मंजूर</span>
+                                    </div>
+                                </div>
+                                <button class="btn btn-success mt-3 w-100" onclick="window.location.href='/purchase-management'">
+                                    <i class="fas fa-shopping-cart"></i> खरेदी ऑर्डर करा
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <div class="system-card p-3 text-center" style="background: linear-gradient(135deg, #FF9933, #e6821a); color: white;">
+                                <i class="fas fa-chart-bar fa-2x mb-2"></i>
+                                <h6>एकूण मागणी</h6>
+                                <h3>11</h3>
+                                <small>या महिन्यात</small>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="system-card p-3 text-center" style="background: linear-gradient(135deg, #138808, #0f6b06); color: white;">
+                                <i class="fas fa-check-circle fa-2x mb-2"></i>
+                                <h6>मंजूर केलेली</h6>
+                                <h3>8</h3>
+                                <small>प्रक्रियेत</small>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="system-card p-3 text-center" style="background: linear-gradient(135deg, #dc3545, #c82333); color: white;">
+                                <i class="fas fa-clock fa-2x mb-2"></i>
+                                <h6>प्रलंबित</h6>
+                                <h3>7</h3>
+                                <small>प्रतीक्षेत</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Demand Tracking Tab for SANTHA -->
+                <div class="tab-pane fade" id="demand-tracking" role="tabpanel">
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="system-card p-4">
+                                <h4><i class="fas fa-calendar-alt text-primary me-2"></i>दिनांकवार मागणी ट्रॅकिंग सिस्टम</h4>
+                                <p class="text-muted mb-4">सर्व शैक्षणिक संस्थांकडून प्राप्त मागण्यांचे date wise व्यवस्थापन</p>
+                                
+                                <div class="row mb-4">
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #e3f2fd; border-radius: 10px;">
+                                            <h3 class="text-primary mb-1">7</h3>
+                                            <small>एकूण मागण्या</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #fff3cd; border-radius: 10px;">
+                                            <h3 class="text-warning mb-1">4</h3>
+                                            <small>प्रलंबित</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #d4edda; border-radius: 10px;">
+                                            <h3 class="text-success mb-1">2</h3>
+                                            <small>मंजूर</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #f8d7da; border-radius: 10px;">
+                                            <h3 class="text-danger mb-1">1</h3>
+                                            <small>नाकारलेले</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="text-center">
+                                    <button class="btn btn-primary btn-lg me-3" onclick="window.location.href='/central-demand-tracking'">
+                                        <i class="fas fa-calendar-alt me-2"></i>संपूर्ण मागणी ट्रॅकिंग पहा
+                                    </button>
+                                    <button class="btn btn-success btn-lg" onclick="window.location.href='/api/export-demands-excel'">
+                                        <i class="fas fa-file-excel me-2"></i>Excel Export करा
+                                    </button>
+                                </div>
+                                
+                                <div class="mt-4">
+                                    <h6><i class="fas fa-info-circle text-info me-2"></i>वैशिष्ट्ये:</h6>
+                                    <ul class="list-unstyled ms-3">
+                                        <li><i class="fas fa-check text-success me-2"></i>सर्व 4 विभागांची मागणी एकत्र</li>
+                                        <li><i class="fas fa-check text-success me-2"></i>दिनांकवार sorting</li>
+                                        <li><i class="fas fa-check text-success me-2"></i>स्थिती आणि विभाग filtering</li>
+                                        <li><i class="fas fa-check text-success me-2"></i>मंजूर/नाकार कृती</li>
+                                        <li><i class="fas fa-check text-success me-2"></i>Excel export सुविधा</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                {% else %}
+                <!-- Accounts Department -->
+                <div class="tab-pane fade show active" id="accounts" role="tabpanel">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="list-group mb-3">
+                                <div class="list-group-item list-group-item-action text-center" style="background: linear-gradient(135deg, #e3f2fd, #bbdefb);">
+                                    <i class="fas fa-calculator fa-2x text-primary mb-2"></i>
+                                    <h6>Fee Management System</h6>
+                                    <p class="text-muted small mb-2">संपूर्ण फी संकलन व्यवस्थापन</p>
+                                    <button class="btn btn-primary btn-sm" onclick="openFeeSystem()">
+                                        <i class="fas fa-external-link-alt"></i> Fee System उघडा
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="list-group">
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-receipt text-primary"></i> फी संकलन
+                                </a>
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-chart-bar text-success"></i> फी अहवाल
+                                </a>
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-users text-info"></i> विद्यार्थी व्यवस्थापन
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Education Department -->
+                <div class="tab-pane fade" id="education" role="tabpanel">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="list-group mb-3">
+                                <div class="list-group-item list-group-item-action text-center" style="background: linear-gradient(135deg, #f3e5f5, #e1bee7);">
+                                    <i class="fas fa-chart-line fa-2x text-success mb-2"></i>
+                                    <h6>Student Report Management</h6>
+                                    <p class="text-muted small mb-2">विद्यार्थी कामगिरी आणि अहवाल</p>
+                                    <button class="btn btn-success btn-sm" onclick="window.location.href='/school-reports'">
+                                        <i class="fas fa-chart-line"></i> Student Report System उघडा
+                                    </button>
+                                </div>
+                            </div>
+                            
+
+                        </div>
+                        <div class="col-md-6">
+                            <div class="list-group">
+
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-book text-primary"></i> शैक्षणिक अहवाल
+                                </a>
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-chart-pie text-warning"></i> कामगिरी विश्लेषण
+                                </a>
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-calendar-check text-info"></i> उपस्थिती रेकॉर्ड
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stock Records -->
+                <div class="tab-pane fade" id="stock" role="tabpanel">
+                    {% if department.code == 'SANTHA' %}
+                    <!-- SANTHA: Full Purchase Management with Central Stock View -->
+                    <div class="row">
+                        <div class="col-md-12 mb-4">
+                            <!-- Central Stock Overview -->
+                            <div class="card" style="background: linear-gradient(135deg, #fff3cd, #ffeaa7); border: 2px solid #f39c12;">
+                                <div class="card-header text-center" style="background: linear-gradient(135deg, #f39c12, #e67e22); color: white;">
+                                    <h5 class="mb-0">
+                                        <i class="fas fa-warehouse me-2"></i>केंद्रीय स्टॉक निरीक्षण (सर्व विभाग)
+                                    </h5>
+                                </div>
+                                <div class="card-body text-center">
+                                    <div class="row">
+                                        <div class="col-md-3">
+                                            <div class="text-center p-3" style="background: #d4edda; border-radius: 10px;">
+                                                <h4 class="text-success mb-1" id="scshsStockCount">0</h4>
+                                                <small>SCSHS Items</small>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="text-center p-3" style="background: #cce5ff; border-radius: 10px;">
+                                                <h4 class="text-primary mb-1" id="scssvStockCount">0</h4>
+                                                <small>SCSSV Items</small>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="text-center p-3" style="background: #fff3cd; border-radius: 10px;">
+                                                <h4 class="text-warning mb-1" id="jbsStockCount">0</h4>
+                                                <small>JBS Items</small>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="text-center p-3" style="background: #f8d7da; border-radius: 10px;">
+                                                <h4 class="text-danger mb-1" id="mesStockCount">0</h4>
+                                                <small>MES Items</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="mt-3">
+                                        <button class="btn btn-primary btn-lg me-2" onclick="viewAllDepartmentStock()">
+                                            <i class="fas fa-eye me-2"></i>सर्व विभागांची स्टॉक पहा
+                                        </button>
+                                        <button class="btn btn-success btn-lg" onclick="exportAllStockToExcel()">
+                                            <i class="fas fa-file-excel me-2"></i>संपूर्ण स्टॉक Excel मध्ये Export करा
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="list-group">
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-box text-primary"></i> साहित्य व्यवस्थापन
+                                </a>
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-clipboard-list text-success"></i> इन्व्हेंटरी ट्रॅकिंग
+                                </a>
+                                <a href="/demand-management" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-clipboard-list text-warning"></i> मागणी व्यवस्थापन
+                                </a>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="list-group">
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-chart-line text-info"></i> स्टॉक अहवाल
+                                </a>
+                                <div class="list-group-item list-group-item-action">
+                                    <i class="fas fa-truck text-warning"></i> खरेदी व्यवस्थापन
+                                    <button class="btn btn-sm btn-outline-primary float-end" onclick="window.location.href='/purchase-management'">
+                                        प्रवेश करा
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <!-- Schools: Stock Management with Excel Upload -->
+                    <div class="row">
+                        <div class="col-md-12 mb-4">
+                            <!-- Excel Upload Section -->
+                            <div class="card" style="background: linear-gradient(135deg, #e3f2fd, #bbdefb); border: 2px solid #2196f3;">
+                                <div class="card-header text-center" style="background: linear-gradient(135deg, #2196f3, #1976d2); color: white;">
+                                    <h5 class="mb-0">
+                                        <i class="fas fa-file-excel me-2"></i>विभागीय साहित्य यादी Upload करा
+                                    </h5>
+                                </div>
+                                <div class="card-body">
+                                    <form id="stockUploadForm" enctype="multipart/form-data">
+                                        <div class="row align-items-center">
+                                            <div class="col-md-8">
+                                                <div class="input-group">
+                                                    <input type="file" class="form-control" id="stockExcelFile" 
+                                                           accept=".xlsx,.xls" required>
+                                                    <label class="input-group-text" for="stockExcelFile">
+                                                        <i class="fas fa-upload"></i>
+                                                    </label>
+                                                </div>
+                                                <small class="text-muted">
+                                                    * फक्त Excel files (.xlsx, .xls) upload करा
+                                                </small>
+                                            </div>
+                                            <div class="col-md-4 text-center">
+                                                <button type="button" class="btn btn-success btn-lg" onclick="uploadStockFile()">
+                                                    <i class="fas fa-cloud-upload-alt"></i> Upload करा
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </form>
+                                    <div class="mt-3 text-center">
+                                        <button class="btn btn-outline-primary btn-sm me-2" onclick="downloadStockTemplate()">
+                                            <i class="fas fa-download"></i> Template Download करा
+                                        </button>
+                                        <button class="btn btn-outline-success btn-sm" onclick="viewCurrentStock()">
+                                            <i class="fas fa-eye"></i> सध्याची स्टॉक पहा
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="list-group">
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-box text-primary"></i> साहित्य व्यवस्थापन
+                                </a>
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-clipboard-list text-success"></i> इन्व्हेंटरी ट्रॅकिंग
+                                </a>
+                                <button class="list-group-item list-group-item-action" data-bs-toggle="modal" data-bs-target="#departmentDemandModal">
+                                    <i class="fas fa-shopping-cart text-warning"></i> नवी मागणी जोडा
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="list-group">
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-chart-line text-info"></i> स्टॉक अहवाल
+                                </a>
+                                <a href="/demand-management" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-list text-info"></i> मागणी स्थिती पहा
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Super Admin -->
+                <div class="tab-pane fade" id="super-admin" role="tabpanel">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="list-group">
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-database text-primary"></i> डेटाबेस व्यवस्थापन
+                                </a>
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-shield-alt text-success"></i> सुरक्षा सेटिंग्ज
+                                </a>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="list-group">
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-users text-warning"></i> User व्यवस्थापन
+                                </a>
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-cog text-info"></i> System Settings
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- School Administration for non-SANTHA departments -->
+                {% if department.code != 'SANTHA' %}
+                <div class="tab-pane fade" id="admin" role="tabpanel">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="list-group">
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-user-tie text-primary"></i> कर्मचारी व्यवस्थापन
+                                </a>
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-calendar text-success"></i> वेळापत्रक व्यवस्थापन
+                                </a>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="list-group">
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-file-alt text-warning"></i> प्रशासकीय कागदपत्रे
+                                </a>
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-bell text-info"></i> सूचना व्यवस्थापन
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Department Specific Information -->
+        <div class="content-card p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5><i class="fas fa-info-circle"></i> विभाग माहिती</h5>
+                <button class="btn btn-sm btn-outline-primary" onclick="showEditModal()" title="माहिती संपादित करा">
+                    <i class="fas fa-edit"></i> संपादित करा
+                </button>
+            </div>
+            <div class="row">
+                <div class="col-md-6">
+                    <table class="table table-borderless">
+                        <tr>
+                            <td><strong>मराठी नाव:</strong></td>
+                            <td id="marathiName">{{ department.marathi_name }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>इंग्रजी नाव:</strong></td>
+                            <td id="englishName">{{ department.name }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>विवरण:</strong></td>
+                            <td id="deptDescription">{{ department.description or 'विवरण उपलब्ध नाही' }}</td>
+                        </tr>
+                        {% if department.established_year %}
+                        <tr>
+                            <td><strong>स्थापना वर्ष:</strong></td>
+                            <td>{{ department.established_year }}</td>
+                        </tr>
+                        {% endif %}
+                    </table>
+                </div>
+                <div class="col-md-6">
+                    {% if department.head_name or department.contact_number or department.email %}
+                    <table class="table table-borderless">
+                        <tr>
+                            <td><strong>मुख्याधिकारी:</strong></td>
+                            <td id="headName">{{ department.head_name or 'अद्यापित नाही' }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>संपर्क:</strong></td>
+                            <td id="contactNumber">{{ department.contact_number or 'अद्यापित नाही' }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>ईमेल:</strong></td>
+                            <td id="emailAddress">{{ department.email or 'अद्यापित नाही' }}</td>
+                        </tr>
+                    </table>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- User Information -->
+        <div class="content-card p-4">
+            <h5><i class="fas fa-user"></i> वापरकर्ता माहिती</h5>
+            <div class="row">
+                <div class="col-md-6">
+                    <p><strong>नाव:</strong> {{ user.full_name }}</p>
+                    <p><strong>युजरनेम:</strong> {{ user.username }}</p>
+                </div>
+                <div class="col-md-6">
+                    <p><strong>विभाग:</strong> {{ user.department }}</p>
+                    <p><strong>भूमिका:</strong> {{ user.role.title() }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Department Edit Modal -->
+    <div class="modal fade" id="editDepartmentModal" tabindex="-1" aria-labelledby="editDepartmentModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header" style="background: linear-gradient(135deg, #FF9933, #138808); color: white;">
+                    <h5 class="modal-title" id="editDepartmentModalLabel">
+                        <i class="fas fa-edit me-2"></i>विभाग माहिती संपादित करा
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="editDepartmentForm">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="editMarathiName" class="form-label">मराठी नाव</label>
+                                    <input type="text" class="form-control" id="editMarathiName" value="{{ department.marathi_name }}">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="editEnglishName" class="form-label">इंग्रजी नाव</label>
+                                    <input type="text" class="form-control" id="editEnglishName" value="{{ department.name }}">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="editDescription" class="form-label">विवरण</label>
+                                    <textarea class="form-control" id="editDescription" rows="3">{{ department.description or '' }}</textarea>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="editHeadName" class="form-label">मुख्याधिकारी</label>
+                                    <input type="text" class="form-control" id="editHeadName" value="{{ department.head_name or '' }}">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="editContactNumber" class="form-label">संपर्क क्रमांक</label>
+                                    <input type="text" class="form-control" id="editContactNumber" value="{{ department.contact_number or '' }}">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="editEmail" class="form-label">ईमेल</label>
+                                    <input type="email" class="form-control" id="editEmail" value="{{ department.email or '' }}">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="editEstablishedYear" class="form-label">स्थापना वर्ष</label>
+                                    <input type="number" class="form-control" id="editEstablishedYear" value="{{ department.established_year or '' }}">
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>
+                    <button type="button" class="btn btn-primary" onclick="saveDepartmentChanges()">
+                        <i class="fas fa-save"></i> बदल जतन करा
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Department Demand Form Modal -->
+    <div class="modal fade" id="departmentDemandModal" tabindex="-1" aria-labelledby="departmentDemandModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header" style="background: linear-gradient(135deg, #FF9933, #138808); color: white;">
+                    <h5 class="modal-title" id="departmentDemandModalLabel">
+                        <i class="fas fa-shopping-cart me-2"></i>नवी मागणी नोंदणी - {{ department.marathi_name if department else 'विभाग' }}
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="departmentDemandForm">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="demandDeptName" class="form-label">विभागाचे नाव</label>
+                                    <input type="text" class="form-control" id="demandDeptName" 
+                                           value="{{ department.marathi_name if department else '' }}" readonly>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="demandItemName" class="form-label">वस्तूचे नाव *</label>
+                                    <input type="text" class="form-control" id="demandItemName" 
+                                           placeholder="उदा. कॉम्प्युटर, स्टेशनरी, फर्निचर" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="demandEstimatedCost" class="form-label">अंदाजित किमत *</label>
+                                    <input type="number" class="form-control" id="demandEstimatedCost" 
+                                           placeholder="रुपयांमध्ये" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="demandUsageInfo" class="form-label">वस्तू वापर माहिती *</label>
+                                    <textarea class="form-control" id="demandUsageInfo" rows="3" 
+                                              placeholder="या वस्तूचा वापर कशासाठी होणार आहे?" required></textarea>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="demandStatus" class="form-label">स्थिती</label>
+                                    <select class="form-control" id="demandStatus">
+                                        <option value="प्रलंबित" selected>प्रलंबित</option>
+                                        <option value="तातडीचे">तातडीचे</option>
+                                        <option value="सामान्य">सामान्य</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="demandPriority" class="form-label">प्राधान्यता *</label>
+                                    <select class="form-control" id="demandPriority" required>
+                                        <option value="">निवडा</option>
+                                        <option value="उच्च">उच्च</option>
+                                        <option value="मध्यम">मध्यम</option>
+                                        <option value="कमी">कमी</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="demandRequester" class="form-label">मागणी करणारा *</label>
+                                    <input type="text" class="form-control" id="demandRequester" 
+                                           placeholder="उदा. प्राचार्य, शिक्षक, कर्मचारी" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="demandDate" class="form-label">मागणी दिनांक *</label>
+                                    <input type="date" class="form-control" id="demandDate" 
+                                           value="{{ today }}" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="demandContractor" class="form-label">कंत्राटदार</label>
+                                    <input type="text" class="form-control" id="demandContractor" 
+                                           placeholder="उदा. ABC Suppliers, XYZ Ltd">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="demandRequiredDate" class="form-label">आवश्यक दिनांक *</label>
+                                    <input type="date" class="form-control" id="demandRequiredDate" required>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i>
+                            <strong>सूचना:</strong> तुमची मागणी SANTHA खरेदी समितीकडे पाठवली जाईल मंजुरीसाठी.
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times"></i> रद्द करा
+                    </button>
+                    <button type="button" class="btn btn-primary" onclick="submitDepartmentDemand()">
+                        <i class="fas fa-paper-plane"></i> मागणी सबमिट करा
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Stock Management Functions
+        function uploadStockFile() {
+            const fileInput = document.getElementById('stockExcelFile');
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                alert('कृपया Excel file निवडा!');
+                return;
+            }
+            
+            if (!file.name.match(/\.(xlsx|xls)$/)) {
+                alert('कृपया फक्त Excel files (.xlsx, .xls) upload करा!');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('department', '{{ department.code }}');
+            
+            // Show loading
+            const uploadBtn = document.querySelector('[onclick="uploadStockFile()"]');
+            const originalText = uploadBtn.innerHTML;
+            uploadBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Upload होत आहे...';
+            uploadBtn.disabled = true;
+            
+            fetch('/api/upload-stock-excel', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert(`यशस्वी! ${data.uploaded_count} items upload झाले आहेत.`);
+                    fileInput.value = ''; // Clear file input
+                    viewCurrentStock(); // Refresh stock view
+                } else {
+                    alert('Error: ' + (data.error || 'Upload failed'));
+                }
+            })
+            .catch(error => {
+                console.error('Upload error:', error);
+                alert('Upload मध्ये त्रुटी झाली. कृपया पुन्हा प्रयत्न करा.');
+            })
+            .finally(() => {
+                // Reset button
+                uploadBtn.innerHTML = originalText;
+                uploadBtn.disabled = false;
+            });
+        }
+        
+        function downloadStockTemplate() {
+            window.open('/api/download-stock-template', '_blank');
+        }
+        
+        function viewCurrentStock() {
+            window.open('/api/view-department-stock?dept={{ department.code }}', '_blank');
+        }
+        
+        function viewAllDepartmentStock() {
+            window.open('/api/view-all-stock', '_blank');
+        }
+        
+        function exportAllStockToExcel() {
+            window.open('/api/export-all-stock-excel', '_blank');
+        }
+        
+        // Load stock counts on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            if ('{{ department.code }}' === 'SANTHA') {
+                loadStockCounts();
+            }
+        });
+        
+        function loadStockCounts() {
+            fetch('/api/get-stock-counts')
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    document.getElementById('scshsStockCount').textContent = data.counts.SCSHS || 0;
+                    document.getElementById('scssvStockCount').textContent = data.counts.SCSSV || 0;
+                    document.getElementById('jbsStockCount').textContent = data.counts.JBS || 0;
+                    document.getElementById('mesStockCount').textContent = data.counts.MES || 0;
+                }
+            })
+            .catch(error => console.error('Error loading stock counts:', error));
+        }
+        
+        function openFeeSystem() {
+            // Open standalone fee management system
+            alert('स्वतंत्र Fee Management System deploy करा:\n\n1. नवीन Replit app बनवा\n2. standalone_fee_app.py upload करा\n3. URL इथे update करा');
+            // Placeholder - replace with actual deployed URL
+            // window.open('https://your-fee-system.replit.dev', 'FeeManagement', 'width=1200,height=800,scrollbars=yes,resizable=yes');esizable=yes');
+            
+            if (feeWindow) {
+                showNotification('Fee Management System उघडले!', 'success');
+            } else {
+                alert('❌ Fee System उघडू शकत नाही!\n\nBrowser मध्ये popup allow करा.\nManual URL: ' + feeUrl);
+            }
+        }
+        
+        function openReportSystem() {
+            // Show options for accessing report system
+            const modal = document.createElement('div');
+            modal.innerHTML = `
+                <div class="modal fade" id="reportSystemModal" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header bg-info text-white">
+                                <h5 class="modal-title">
+                                    <i class="fas fa-chart-line"></i> School Report System
+                                </h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="alert alert-info">
+                                    <i class="fas fa-info-circle"></i>
+                                    <strong>School Report Management System उपलब्ध आहे!</strong>
+                                </div>
+                                
+                                <div class="d-grid gap-2">
+                                    <button class="btn btn-primary" onclick="openLocalReportSystem()">
+                                        <i class="fas fa-desktop"></i> Local Report System उघडा
+                                    </button>
+                                    <button class="btn btn-success" onclick="downloadReportSystem()">
+                                        <i class="fas fa-download"></i> Standalone App Download करा
+                                    </button>
+                                    <button class="btn btn-outline-secondary" onclick="showReportInstructions()">
+                                        <i class="fas fa-book"></i> Setup Instructions
+                                    </button>
+                                </div>
+                                
+                                <div class="mt-3">
+                                    <h6>Default Login Credentials:</h6>
+                                    <ul class="list-unstyled small">
+                                        <li><strong>Admin:</strong> admin / admin123</li>
+                                        <li><strong>Principal:</strong> principal / principal123</li>
+                                        <li><strong>Teacher1:</strong> teacher1 / teacher123</li>
+                                        <li><strong>Teacher2:</strong> teacher2 / teacher123</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+            
+            const reportModal = new bootstrap.Modal(document.getElementById('reportSystemModal'));
+            reportModal.show();
+            
+            // Remove modal after closing
+            document.getElementById('reportSystemModal').addEventListener('hidden.bs.modal', function() {
+                document.body.removeChild(modal);
+            });
+        }
+        
+        function openLocalReportSystem() {
+            // Try to open local report system
+            const localUrl = window.location.origin + ':5003';
+            window.open(localUrl, 'LocalReports', 'width=1200,height=800,scrollbars=yes,resizable=yes');
+            showNotification('Local Report System उघडण्याचा प्रयत्न केला!', 'info');
+        }
+        
+        function downloadReportSystem() {
+            alert('स्वतंत्र School Report System:\n\n📁 Files तयार आहेत:\n- standalone_school_report_app.py\n- templates/report_*.html\n- STANDALONE_SCHOOL_REPORT_README.md\n\nया files copy करून नवीन folder मध्ये setup करा!');
+        }
+        
+        function showReportInstructions() {
+            alert('Setup Instructions:\n\n1. standalone_school_report_app.py file copy करा\n2. templates folder तयार करा\n3. सगळे report_*.html files copy करा\n4. python standalone_school_report_app.py run करा\n5. http://localhost:5003 वर access करा\n\nComplete instructions STANDALONE_SCHOOL_REPORT_README.md मध्ये आहेत!');
+        }
+        
+        function showEditModal() {
+            const editModal = new bootstrap.Modal(document.getElementById('editDepartmentModal'));
+            editModal.show();
+        }
+        
+        function saveDepartmentChanges() {
+            const formData = {
+                marathi_name: document.getElementById('editMarathiName').value,
+                english_name: document.getElementById('editEnglishName').value,
+                description: document.getElementById('editDescription').value,
+                head_name: document.getElementById('editHeadName').value,
+                contact_number: document.getElementById('editContactNumber').value,
+                email: document.getElementById('editEmail').value,
+                established_year: document.getElementById('editEstablishedYear').value
+            };
+            
+            // Send AJAX request to update department
+            fetch('/update-department/{{ department.code }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(formData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Update the display values
+                    document.getElementById('marathiName').textContent = formData.marathi_name;
+                    document.getElementById('englishName').textContent = formData.english_name;
+                    document.getElementById('deptDescription').textContent = formData.description || 'विवरण उपलब्ध नाही';
+                    document.getElementById('headName').textContent = formData.head_name || 'अद्यापित नाही';
+                    document.getElementById('contactNumber').textContent = formData.contact_number || 'अद्यापित नाही';
+                    document.getElementById('emailAddress').textContent = formData.email || 'अद्यापित नाही';
+                    
+                    // Close modal and show success message
+                    bootstrap.Modal.getInstance(document.getElementById('editDepartmentModal')).hide();
+                    showNotification('विभाग माहिती यशस्वीरित्या अपडेट झाली!', 'success');
+                    
+                    // Reload page after 2 seconds to reflect all changes
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 2000);
+                } else {
+                    showNotification('त्रुटी: ' + data.message, 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showNotification('अपडेट करताना त्रुटी आली!', 'error');
+            });
+        }
+
+        function showNotification(message, type) {
+            const toast = document.createElement('div');
+            toast.innerHTML = `
+                <div class="alert alert-${type} alert-dismissible fade show position-fixed" 
+                     style="top: 20px; right: 20px; z-index: 9999; min-width: 300px;">
+                    <i class="fas fa-${type === 'success' ? 'check-circle' : 'info-circle'}"></i> 
+                    <strong>${message}</strong>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+            document.body.appendChild(toast);
+            
+            // Auto-remove after 3 seconds
+            setTimeout(() => {
+                if (toast.parentNode) {
+                    toast.parentNode.removeChild(toast);
+                }
+            }, 3000);
+        }
+        
+        function submitDepartmentDemand() {
+            // Get form data
+            const deptName = document.getElementById('demandDeptName').value;
+            const itemName = document.getElementById('demandItemName').value;
+            const estimatedCost = document.getElementById('demandEstimatedCost').value;
+            const usageInfo = document.getElementById('demandUsageInfo').value;
+            const status = document.getElementById('demandStatus').value;
+            const priority = document.getElementById('demandPriority').value;
+            const requester = document.getElementById('demandRequester').value;
+            const demandDate = document.getElementById('demandDate').value;
+            const contractor = document.getElementById('demandContractor').value;
+            const requiredDate = document.getElementById('demandRequiredDate').value;
+            
+            // Validate required fields
+            if (!itemName || !estimatedCost || !usageInfo || !priority || !requester || !demandDate || !requiredDate) {
+                showNotification('कृपया सर्व आवश्यक फील्ड भरा!', 'warning');
+                return;
+            }
+            
+            // Prepare data for API
+            const demandData = {
+                dept_name: deptName,
+                item_name: itemName,
+                estimated_cost: estimatedCost,
+                usage_info: usageInfo,
+                status: status,
+                priority: priority,
+                requester: requester,
+                demand_date: demandDate,
+                contractor: contractor,
+                required_date: requiredDate
+            };
+            
+            console.log('Demand submitted:', demandData);
+            
+            // Send to backend API
+            fetch('/api/submit-department-demand', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(demandData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Close modal
+                    bootstrap.Modal.getInstance(document.getElementById('departmentDemandModal')).hide();
+                    
+                    // Reset form
+                    document.getElementById('departmentDemandForm').reset();
+                    document.getElementById('demandDate').value = new Date().toISOString().split('T')[0];
+                    
+                    // Show success message
+                    showNotification(data.message, 'success');
+                } else {
+                    showNotification(data.message || 'मागणी नोंदवताना त्रुटी आली!', 'danger');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showNotification('मागणी नोंदवताना त्रुटी आली!', 'danger');
+            });
+        }
+    </script>
+</body>
+</html>

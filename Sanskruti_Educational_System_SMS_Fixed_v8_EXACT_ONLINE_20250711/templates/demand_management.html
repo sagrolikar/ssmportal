@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>मागणी व्यवस्थापन - संस्कृती संवर्धन मंडळ</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Noto Sans Devanagari', sans-serif;
+        }
+        body {
+            background: linear-gradient(135deg, #ff9933, #ffffff, #138808);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            min-height: 100vh;
+        }
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .content-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .navbar {
+            background: rgba(0, 0, 128, 0.9) !important;
+            backdrop-filter: blur(10px);
+        }
+        .btn-primary {
+            background: #FF9933;
+            border-color: #FF9933;
+        }
+        .btn-primary:hover {
+            background: #e6821a;
+            border-color: #e6821a;
+        }
+        .btn-success {
+            background: #138808;
+            border-color: #138808;
+        }
+        .btn-success:hover {
+            background: #0e6606;
+            border-color: #0e6606;
+        }
+        .text-primary {
+            color: #FF9933 !important;
+        }
+        .text-success {
+            color: #138808 !important;
+        }
+        .form-control:focus {
+            border-color: #FF9933;
+            box-shadow: 0 0 0 0.2rem rgba(255, 153, 51, 0.25);
+        }
+        .table {
+            background: rgba(255, 255, 255, 0.9);
+        }
+        .demand-item {
+            border-left: 4px solid #FF9933;
+            transition: all 0.3s ease;
+        }
+        .demand-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        .priority-high {
+            border-left-color: #dc3545 !important;
+        }
+        .priority-medium {
+            border-left-color: #ffc107 !important;
+        }
+        .priority-low {
+            border-left-color: #28a745 !important;
+        }
+        .attachment-preview {
+            max-width: 50px;
+            max-height: 50px;
+            object-fit: cover;
+            border-radius: 5px;
+        }
+        .department-tag {
+            background: #138808;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 0.8em;
+        }
+        .status-pending {
+            background: #ffc107;
+            color: #000;
+        }
+        .status-approved {
+            background: #28a745;
+            color: white;
+        }
+        .status-rejected {
+            background: #dc3545;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-graduation-cap me-2"></i>
+                संस्कृती संवर्धन मंडळ
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="/dashboard">
+                    <i class="fas fa-arrow-left"></i> मुख्य डॅशबोर्ड
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <!-- Header -->
+        <div class="content-card p-4 mb-4">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h2>
+                        <i class="fas fa-clipboard-list text-primary"></i>
+                        मागणी व्यवस्थापन प्रणाली
+                    </h2>
+                    <p class="text-muted mb-0">{{ user_department }} विभागाकडून संथाकडे पाठवलेल्या मागण्या (दिनांकवार यादी)</p>
+                </div>
+                <div class="col-md-4 text-end">
+                    <div class="d-flex gap-2 justify-content-end">
+                        <a href="/dashboard" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> डॅशबोर्डवर परत जा
+                        </a>
+                        {% if user_department == 'SANTHA' %}
+                        <a href="/download-demands-excel" class="btn btn-success">
+                            <i class="fas fa-download"></i> Excel Download
+                        </a>
+                        {% endif %}
+                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addDemandModal">
+                            <i class="fas fa-plus"></i> नवी मागणी जोडा
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Only show stats for SANTHA users or admin -->
+        {% if stats %}
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="content-card p-3 text-center" style="background: linear-gradient(135deg, #FFF3CD, #F8D7DA); border-left: 4px solid #ffc107;">
+                    <i class="fas fa-hourglass-half text-warning fa-2x mb-2"></i>
+                    <h4 class="text-warning">{{ stats.pending }}</h4>
+                    <small class="text-muted">प्रलंबित मागणी</small>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="content-card p-3 text-center" style="background: linear-gradient(135deg, #D4EDDA, #C3E6CB); border-left: 4px solid #28a745;">
+                    <i class="fas fa-check-circle text-success fa-2x mb-2"></i>
+                    <h4 class="text-success">{{ stats.approved }}</h4>
+                    <small class="text-muted">मंजूर मागणी</small>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="content-card p-3 text-center" style="background: linear-gradient(135deg, #CCE5FF, #B3D9FF); border-left: 4px solid #007bff;">
+                    <i class="fas fa-rupee-sign text-primary fa-2x mb-2"></i>
+                    <h4 class="text-primary">₹{{ "{:,.0f}".format(stats.total_amount) }}</h4>
+                    <small class="text-muted">एकूण रक्कम</small>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="content-card p-3 text-center" style="background: linear-gradient(135deg, #E2E3E5, #D6D8DB); border-left: 4px solid #6c757d;">
+                    <i class="fas fa-building text-info fa-2x mb-2"></i>
+                    <h4 class="text-info">{{ stats.departments }}</h4>
+                    <small class="text-muted">सक्रिय विभाग</small>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Filter Section - Only show for SANTHA users -->
+        {% if user_department == 'SANTHA' or user_department == 'admin' %}
+        <div class="content-card p-3 mb-4">
+            <div class="row">
+                <div class="col-md-3">
+                    <select class="form-select" id="departmentFilter">
+                        <option value="">सर्व विभाग</option>
+                        <option value="SCSHS">श्री छत्रपति शिवाजी हायस्कूल</option>
+                        <option value="SCSSV">श्री छत्रपति शाहू सैनिक विद्यालय</option>
+                        <option value="JBS">श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल</option>
+                        <option value="SANTHA">संस्कृती संवर्धन मंडळ - संथा</option>
+                        <option value="MES">मिलिनियम स्कूल</option>
+                        <option value="ADMIN">प्रशासन विभाग</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select" id="statusFilter">
+                        <option value="">सर्व स्थिती</option>
+                        <option value="pending">प्रलंबित</option>
+                        <option value="approved">मंजूर</option>
+                        <option value="rejected">नाकारली</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select" id="priorityFilter">
+                        <option value="">सर्व प्राधान्यता</option>
+                        <option value="high">उच्च</option>
+                        <option value="medium">मध्यम</option>
+                        <option value="low">कम</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <input type="text" class="form-control" id="searchBox" placeholder="वस्तू शोधा...">
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Demands List -->
+        <div class="content-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="mb-0">
+                    <i class="fas fa-calendar-alt text-success"></i> तुमच्या विभागाकडून पाठवलेल्या मागण्या (दिनांकवार)
+                </h5>
+                <small class="text-muted">एकूण: {{ demands|length if demands else 0 }} मागण्या</small>
+            </div>
+            
+            <div id="demandsContainer">
+                {% if demands and demands|length > 0 %}
+                {% for demand in demands %}
+                <div class="demand-item content-card p-3 mb-3 priority-{{ demand.priority }}" 
+                     data-department="{{ demand.विभागाचे_नाव }}" 
+                     data-status="{{ demand.status }}" 
+                     data-priority="{{ demand.priority }}">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <!-- Main Information -->
+                            <div class="row mb-2">
+                                <div class="col-md-6">
+                                    <strong class="text-primary">विभागाचे नाव:</strong>
+                                    <span class="text-dark">{{ demand.विभागाचे_नाव }}</span>
+                                </div>
+                                <div class="col-md-6">
+                                    <strong class="text-success">वस्तूचे नाव:</strong>
+                                    <span class="text-dark">{{ demand.वस्तूचे_नाव }}</span>
+                                </div>
+                            </div>
+                            <div class="row mb-2">
+                                <div class="col-md-6">
+                                    <strong class="text-warning">किमत:</strong>
+                                    <span class="text-dark">{{ demand.किमत }}</span>
+                                </div>
+                                <div class="col-md-6">
+                                    <strong class="text-info">मागणी दिनांक:</strong>
+                                    <span class="text-dark badge bg-light text-dark">{{ demand.created_at }}</span>
+                                </div>
+                            </div>
+                            <div class="row mb-2">
+                                <div class="col-12">
+                                    <strong class="text-secondary">कशासाठी लागणार आहे:</strong><br>
+                                    <span class="text-muted">{{ demand.कशासाठी_लागणार_आहे }}</span>
+                                </div>
+                            </div>
+                            <div class="row mb-2">
+                                <div class="col-12">
+                                    <strong class="text-secondary">वस्तू वापर माहिती:</strong><br>
+                                    <span class="text-muted">{{ demand.वस्तू_वापर_माहिती }}</span>
+                                </div>
+                            </div>
+                            {% if demand.contractor_name %}
+                            <div class="row mb-2">
+                                <div class="col-12">
+                                    <strong class="text-secondary">कंत्राटदार माहिती:</strong><br>
+                                    <span class="text-muted">{{ demand.contractor_name }}</span>
+                                </div>
+                            </div>
+                            {% endif %}
+                            
+                            <!-- Approval Details - Show only for approved/rejected demands -->
+                            {% if demand.status in ['approved', 'rejected'] and demand.approved_by %}
+                            <div class="row mb-2">
+                                <div class="col-12">
+                                    <div class="alert alert-{{ 'success' if demand.status == 'approved' else 'danger' }} py-2">
+                                        <strong>
+                                            {% if demand.status == 'approved' %}
+                                            <i class="fas fa-check-circle"></i> मंजूर केलेली माहिती:
+                                            {% else %}
+                                            <i class="fas fa-times-circle"></i> नाकारलेली माहिती:
+                                            {% endif %}
+                                        </strong><br>
+                                        <small>
+                                            {% if demand.approved_by %}
+                                            <strong>{{ 'मंजूर' if demand.status == 'approved' else 'नाकार' }} करणारा अधिकारी:</strong> {{ demand.approved_by }}<br>
+                                            {% endif %}
+                                            {% if demand.approved_at %}
+                                            <strong>{{ 'मंजूर' if demand.status == 'approved' else 'नाकार' }} केलेली दिनांक:</strong> {{ demand.approved_at }}<br>
+                                            {% endif %}
+                                            {% if demand.remarks %}
+                                            <strong>टिप्पणी:</strong> 
+                                            <div style="white-space: pre-line; margin-top: 5px;">{{ demand.remarks }}</div>
+                                            {% endif %}
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endif %}
+                            {% if demand.quotation_filename %}
+                            <div class="row mb-2">
+                                <div class="col-12">
+                                    <strong class="text-secondary">Quotation:</strong>
+                                    <a href="#" class="text-primary ms-2">
+                                        <i class="fas fa-file-pdf"></i> {{ demand.quotation_filename }}
+                                    </a>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-4 text-end">
+                            <!-- Status and Actions -->
+                            <div class="mb-2">
+                                {% if demand.status == 'pending' %}
+                                <span class="badge bg-warning">प्रलंबित</span>
+                                {% elif demand.status == 'approved' %}
+                                <span class="badge bg-success">मंजूर</span>
+                                {% elif demand.status == 'rejected' %}
+                                <span class="badge bg-danger">नाकारली</span>
+                                {% endif %}
+                                
+                                {% if demand.priority == 'high' %}
+                                <span class="badge bg-danger ms-1">उच्च प्राधान्य</span>
+                                {% elif demand.priority == 'medium' %}
+                                <span class="badge bg-warning ms-1">मध्यम प्राधान्य</span>
+                                {% else %}
+                                <span class="badge bg-secondary ms-1">कम प्राधान्य</span>
+                                {% endif %}
+                            </div>
+                            <div class="btn-group-vertical" role="group">
+                                <button class="btn btn-sm btn-primary mb-1" onclick="viewDemand({{ demand.id }})">
+                                    <i class="fas fa-eye"></i> तपशील
+                                </button>
+                                
+                                {% if user_department == 'SANTHA' and demand.status == 'pending' %}
+                                <!-- SANTHA Admin Approval Controls -->
+                                <button class="btn btn-sm btn-success mb-1" onclick="updateDemandStatus({{ demand.id }}, 'approved')">
+                                    <i class="fas fa-check"></i> मंजूर करा
+                                </button>
+                                <button class="btn btn-sm btn-warning mb-1" onclick="rejectDemand({{ demand.id }})">
+                                    <i class="fas fa-times"></i> नाकारा
+                                </button>
+                                {% endif %}
+                                
+                                <button class="btn btn-sm btn-danger" onclick="deleteDemand({{ demand.id }})">
+                                    <i class="fas fa-trash"></i> काढून टाका
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    {% if demand.attachments %}
+                    <div class="mt-2">
+                        <small class="text-muted">संलग्नक:</small>
+                        <div class="d-flex gap-2 mt-1">
+                            {% for attachment in demand.attachments %}
+                            <img src="{{ attachment.file_path }}" class="attachment-preview" alt="संलग्नक" data-bs-toggle="tooltip" title="{{ attachment.filename }}">
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+                {% else %}
+                <div class="alert alert-info text-center">
+                    <i class="fas fa-info-circle fa-2x mb-2"></i>
+                    <h5>कोणत्याही मागणी उपलब्ध नाहीत</h5>
+                    <p class="mb-0">नवी मागणी जोडण्यासाठी वरील बटण दाबा</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Demand Modal -->
+    <div class="modal fade" id="addDemandModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">नवी मागणी जोडा</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addDemandForm" enctype="multipart/form-data">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">वस्तूचे नाव *</label>
+                                <input type="text" class="form-control" name="item_name" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">विभाग *</label>
+                                <select class="form-select" name="department" required>
+                                    <option value="">विभाग निवडा</option>
+                                    <option value="SCSHS">श्री छत्रपति शिवाजी हायस्कूल</option>
+                                    <option value="SCSSV">श्री छत्रपति शाहू सैनिक विद्यालय</option>
+                                    <option value="JBS">श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल</option>
+                                    <option value="SANTHA">संस्कृती संवर्धन मंडळ - संथा</option>
+                                    <option value="MES">मिलिनियम स्कूल</option>
+                                    <option value="ADMIN">प्रशासन विभाग</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">अंदाजित किंमत *</label>
+                                <input type="number" class="form-control" name="estimated_amount" step="0.01" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">प्राधान्यता</label>
+                                <select class="form-select" name="priority">
+                                    <option value="medium">मध्यम</option>
+                                    <option value="high">उच्च</option>
+                                    <option value="low">कम</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">तपशील</label>
+                            <textarea class="form-control" name="description" rows="3" placeholder="वस्तूचा तपशील, गरज, वापर इ."></textarea>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">कंत्राटकर्ता/पुरवठादाराची माहिती</label>
+                            <textarea class="form-control" name="contractor_details" rows="2" placeholder="नाव, फोन नंबर, पत्ता इ."></textarea>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">कोटेशन/संलग्नक</label>
+                            <input type="file" class="form-control" name="attachments" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx">
+                            <small class="text-muted">कोटेशन, रेट कार्ड किंवा इतर दस्तऐवज संलग्न करा</small>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">आवश्यकतेची तारीख</label>
+                                <input type="date" class="form-control" name="required_date">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">मागणी करणार्याचे नाव</label>
+                                <input type="text" class="form-control" name="requested_by" value="{{ current_user.username }}" readonly>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>
+                    <button type="button" class="btn btn-primary" onclick="submitDemand()">मागणी सबमिट करा</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rejection Reason Modal -->
+    <div class="modal fade" id="rejectionModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">मागणी नाकारण्याचे कारण</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="rejectionReason" class="form-label">नाकारण्याचे कारण लिहा:</label>
+                        <textarea class="form-control" id="rejectionReason" rows="4" placeholder="मागणी नाकारण्याचे कारण येथे लिहा... (उदा: बजेट उपलब्ध नाही, आवश्यकता नाही, इतर प्राधान्यता इ.)"></textarea>
+                    </div>
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i> 
+                        <strong>सूचना:</strong> हे कारण मागणी करणार्या विभागाला दिसेल.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>
+                    <button type="button" class="btn btn-warning" onclick="confirmRejection()">मागणी नाकारा</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Initialize tooltips
+        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
+        var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl)
+        });
+
+        // Filter functionality
+        document.getElementById('departmentFilter').addEventListener('change', filterDemands);
+        document.getElementById('statusFilter').addEventListener('change', filterDemands);
+        document.getElementById('priorityFilter').addEventListener('change', filterDemands);
+        document.getElementById('searchBox').addEventListener('input', filterDemands);
+
+        function filterDemands() {
+            const department = document.getElementById('departmentFilter').value;
+            const status = document.getElementById('statusFilter').value;
+            const priority = document.getElementById('priorityFilter').value;
+            const search = document.getElementById('searchBox').value.toLowerCase();
+
+            const demands = document.querySelectorAll('.demand-item');
+            
+            demands.forEach(demand => {
+                const demandDept = demand.dataset.department;
+                const demandStatus = demand.dataset.status;
+                const demandPriority = demand.dataset.priority;
+                const demandText = demand.textContent.toLowerCase();
+
+                const departmentMatch = !department || demandDept === department;
+                const statusMatch = !status || demandStatus === status;
+                const priorityMatch = !priority || demandPriority === priority;
+                const searchMatch = !search || demandText.includes(search);
+
+                if (departmentMatch && statusMatch && priorityMatch && searchMatch) {
+                    demand.style.display = '';
+                } else {
+                    demand.style.display = 'none';
+                }
+            });
+        }
+
+        function submitDemand() {
+            const form = document.getElementById('addDemandForm');
+            const formData = new FormData(form);
+
+            fetch('/api/add-demand', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('मागणी यशस्वीरित्या जोडली गेली!');
+                    location.reload();
+                } else {
+                    alert('त्रुटी: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('मागणी जोडताना त्रुटी झाली');
+            });
+        }
+
+        function viewDemand(id) {
+            // View demand details
+            window.open('/demand/' + id, '_blank');
+        }
+
+        function editDemand(id) {
+            // Edit demand
+            alert('संपादन सुविधा लवकरच उपलब्ध होईल');
+        }
+
+        function deleteDemand(id) {
+            if (confirm('तुम्हाला खरोखर ही मागणी काढायची आहे का?')) {
+                fetch('/api/demand/' + id + '/delete', {
+                    method: 'DELETE'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(data.message);
+                        location.reload();
+                    } else {
+                        alert('त्रुटी: ' + data.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('मागणी काढताना त्रुटी झाली');
+                });
+            }
+        }
+        
+        let currentDemandId = null;
+
+        function updateDemandStatus(demandId, status) {
+            let statusText = status === 'approved' ? 'मंजूर' : 'नाकार';
+            let message = 'तुम्हाला खात्री आहे की तुम्ही ही मागणी ' + statusText + ' करू इच्छिता?';
+            
+            if (confirm(message)) {
+                fetch('/api/demand/' + demandId + '/status', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({status: status})
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(data.message);
+                        location.reload(); // Refresh to show updated status
+                    } else {
+                        alert('त्रुटी: ' + data.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('स्थिती अपडेट करताना त्रुटी झाली');
+                });
+            }
+        }
+
+        function rejectDemand(demandId) {
+            currentDemandId = demandId;
+            document.getElementById('rejectionReason').value = '';
+            var modal = new bootstrap.Modal(document.getElementById('rejectionModal'));
+            modal.show();
+        }
+
+        function confirmRejection() {
+            const reason = document.getElementById('rejectionReason').value.trim();
+            if (!reason) {
+                alert('कृपया नाकारण्याचे कारण लिहा!');
+                return;
+            }
+
+            fetch('/api/demand/' + currentDemandId + '/status', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    status: 'rejected',
+                    rejection_reason: reason
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert(data.message);
+                    bootstrap.Modal.getInstance(document.getElementById('rejectionModal')).hide();
+                    location.reload();
+                } else {
+                    alert('त्रुटी: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('स्थिती अपडेट करताना त्रुटी झाली');
+            });
+        }
+    </script>
+</body>
+</html>
