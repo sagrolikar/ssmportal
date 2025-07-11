@@ -2384,7 +2384,14 @@ def update_demand_status(demand_id):
                     remarks = :remarks
                 WHERE id = :id
             """)
-            approval_remarks = f"मागणी {user_dept} खरेदी समिती द्वारे {('मंजूर' if new_status == 'approved' else 'नाकारली')} केली गेली"
+            
+            # Handle rejection reason
+            rejection_reason = request.json.get('rejection_reason', '')
+            if new_status == 'rejected' and rejection_reason:
+                approval_remarks = f"मागणी {user_dept} खरेदी समिती द्वारे नाकारली केली गेली\nकारण: {rejection_reason}"
+            else:
+                approval_remarks = f"मागणी {user_dept} खरेदी समिती द्वारे {('मंजूर' if new_status == 'approved' else 'नाकारली')} केली गेली"
+            
             db.session.execute(query, {
                 'status': new_status, 
                 'id': demand_id,
