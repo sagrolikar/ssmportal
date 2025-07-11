@@ -131,13 +131,18 @@
                         <i class="fas fa-clipboard-list text-primary"></i>
                         मागणी व्यवस्थापन प्रणाली
                     </h2>
-                    <p class="text-muted mb-0">विभागनिहाय वस्तूंची मागणी आणि व्यवस्थापन</p>
+                    <p class="text-muted mb-0">{{ user_department }} विभागाकडून संथाकडे पाठवलेल्या मागण्या (दिनांकवार यादी)</p>
                 </div>
                 <div class="col-md-4 text-end">
                     <div class="d-flex gap-2 justify-content-end">
+                        <a href="/dashboard" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> डॅशबोर्डवर परत जा
+                        </a>
+                        {% if user_department == 'SANTHA' %}
                         <a href="/download-demands-excel" class="btn btn-success">
                             <i class="fas fa-download"></i> Excel Download
                         </a>
+                        {% endif %}
                         <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addDemandModal">
                             <i class="fas fa-plus"></i> नवी मागणी जोडा
                         </button>
@@ -220,9 +225,12 @@
 
         <!-- Demands List -->
         <div class="content-card p-4">
-            <h5 class="mb-3">
-                <i class="fas fa-list text-success"></i> मागणी यादी
-            </h5>
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="mb-0">
+                    <i class="fas fa-calendar-alt text-success"></i> तुमच्या विभागाकडून पाठवलेल्या मागण्या (दिनांकवार)
+                </h5>
+                <small class="text-muted">एकूण: {{ demands|length if demands else 0 }} मागण्या</small>
+            </div>
             
             <div id="demandsContainer">
                 {% if demands and demands|length > 0 %}
@@ -251,7 +259,7 @@
                                 </div>
                                 <div class="col-md-6">
                                     <strong class="text-info">मागणी दिनांक:</strong>
-                                    <span class="text-dark">{{ demand.created_at }}</span>
+                                    <span class="text-dark badge bg-light text-dark">{{ demand.created_at }}</span>
                                 </div>
                             </div>
                             <div class="row mb-2">
