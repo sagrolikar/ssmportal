@@ -2335,9 +2335,9 @@ def demand_management():
                 'created_at': demand.created_at.strftime('%d-%m-%Y %H:%M') if demand.created_at else 'N/A',
                 'contractor_name': demand.contractor_details or 'N/A',
                 'required_date': demand.required_date.strftime('%d-%m-%Y') if demand.required_date else 'N/A',
-                'approved_by': getattr(demand, 'approved_by', None),
-                'approved_at': demand.approved_at.strftime('%d-%m-%Y %H:%M') if hasattr(demand, 'approved_at') and demand.approved_at else None,
-                'remarks': getattr(demand, 'remarks', None)
+                'approved_by': demand.approved_by if demand.approved_by else None,
+                'approved_at': demand.approved_at.strftime('%d-%m-%Y %H:%M') if demand.approved_at else None,
+                'remarks': demand.remarks if demand.remarks else None
             }
             all_demands.append(formatted_demand)
         
