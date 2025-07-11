@@ -2287,6 +2287,79 @@ def view_purchase_order(po_id):
     return render_template('purchase_order_detail.html', po=po)
 
 # Demand Management Routes for Purchase Committee
+@app.route('/central-demand-tracking')
+@login_required
+def central_demand_tracking():
+    """Central demand tracking page for SANTHA - Date wise view of all department demands"""
+    try:
+        user_dept = current_user.department if hasattr(current_user, 'department') else 'SANTHA'
+        
+        # Only SANTHA can access this page
+        if user_dept != 'SANTHA':
+            flash('केवळ संथा विभाग या पानाला प्रवेश करू शकतो!', 'danger')
+            return redirect(url_for('dashboard'))
+        
+        # Get all demands from database
+        from sqlalchemy import text
+        query = text("""
+            SELECT * FROM demand_requests 
+            ORDER BY created_at DESC
+        """)
+        result = db.session.execute(query)
+        demands_data = result.fetchall()
+        
+        # Format demands data
+        all_demands = []
+        department_mapping = {
+            'SCSHS': 'श्री छत्रपति शिवाजी हायस्कूल',
+            'SCSSV': 'श्री छत्रपति शाहू सैनिक विद्यालय', 
+            'JBS': 'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल',
+            'MES': 'मिलिनियम स्कूल',
+            'SANTHA': 'संस्कृती संवर्धन मंडळ - संथा'
+        }
+        
+        for demand in demands_data:
+            dept_full_name = department_mapping.get(demand.department, demand.department)
+            formatted_demand = {
+                'id': demand.id,
+                'विभागाचे_नाव': f"{demand.department} - {dept_full_name}",
+                'department_code': demand.department,
+                'वस्तूचे_नाव': demand.item_name,
+                'किमत': f'₹{demand.estimated_amount:,.0f}',
+                'कशासाठी_लागणार_आहे': demand.description or 'N/A',
+                'वस्तू_वापर_माहिती': demand.description or 'N/A',
+                'quotation_filename': None,
+                'status': demand.status,
+                'priority': demand.priority,
+                'requested_by': demand.requested_by,
+                'created_at': demand.created_at.strftime('%d-%m-%Y %H:%M') if demand.created_at else 'N/A',
+                'contractor_name': demand.contractor_details or 'N/A',
+                'required_date': demand.required_date.strftime('%d-%m-%Y') if demand.required_date else 'N/A',
+                'approved_by': demand.approved_by if demand.approved_by else None,
+                'approved_at': demand.approved_at.strftime('%d-%m-%Y %H:%M') if demand.approved_at else None,
+                'remarks': demand.remarks if demand.remarks else None
+            }
+            all_demands.append(formatted_demand)
+        
+        # Calculate statistics
+        stats = {
+            'total_demands': len(all_demands),
+            'pending_demands': len([d for d in all_demands if d['status'] == 'pending']),
+            'approved_demands': len([d for d in all_demands if d['status'] == 'approved']),
+            'rejected_demands': len([d for d in all_demands if d['status'] == 'rejected'])
+        }
+        
+        print(f"Central tracking - showing all {len(all_demands)} demands for SANTHA")
+        
+        return render_template('central_demand_tracking.html', 
+                             demands=all_demands, 
+                             stats=stats,
+                             user_department=user_dept)
+        
+    except Exception as e:
+        print(f"Error in central demand tracking: {e}")
+        return render_template('central_demand_tracking.html', demands=[], stats={'total_demands': 0, 'pending_demands': 0, 'approved_demands': 0, 'rejected_demands': 0}, user_department='SANTHA')
+
 @app.route('/demand-management')
 @login_required
 def demand_management():
@@ -2707,6 +2780,188 @@ def submit_department_demand():
             'success': False,
             'message': f'मागणी नोंदवताना त्रुटी: {str(e)}'
         }), 500
+
+@app.route('/api/export-demands-excel')
+@login_required
+def export_demands_excel():
+    """Download all demands as Excel file for SANTHA department"""
+    try:
+        user_dept = current_user.department if hasattr(current_user, 'department') else 'SANTHA'
+        
+        # Only SANTHA can export
+        if user_dept != 'SANTHA':
+            flash('केवळ संथा विभाग Excel export करू शकतो!', 'danger')
+            return redirect(url_for('dashboard'))
+            
+        # Get all demands from database
+        from sqlalchemy import text
+        query = text("""
+            SELECT * FROM demand_requests 
+            ORDER BY created_at DESC
+        """)
+        result = db.session.execute(query)
+        demands_data = result.fetchall()
+        
+        # Create Excel file
+        import xlsxwriter
+        from io import BytesIO
+        
+        excel_buffer = BytesIO()
+        workbook = xlsxwriter.Workbook(excel_buffer)
+        worksheet = workbook.add_worksheet('सर्व मागण्या')
+        
+        # Headers
+        headers = [
+            'क्रमांक', 'दिनांक', 'विभाग', 'वस्तूचे नाव', 'अंदाजित किमत', 
+            'वापर माहिती', 'प्राधान्यता', 'स्थिती', 'मागणी करणारा', 
+            'आवश्यक दिनांक', 'कंत्राटदार', 'मंजूर/नाकार अधिकारी', 
+            'मंजूर/नाकार दिनांक', 'टिप्पणी'
+        ]
+        
+        # Header format
+        header_format = workbook.add_format({
+            'bold': True,
+            'bg_color': '#FF9933',
+            'font_color': 'white',
+            'align': 'center',
+            'valign': 'vcenter',
+            'border': 1
+        })
+        
+        # Write headers
+        for col, header in enumerate(headers):
+            worksheet.write(0, col, header, header_format)
+            
+        # Data formats
+        data_format = workbook.add_format({'border': 1, 'align': 'center'})
+        currency_format = workbook.add_format({'border': 1, 'align': 'right', 'num_format': '₹#,##0'})
+        
+        # Department mapping
+        department_mapping = {
+            'SCSHS': 'श्री छत्रपति शिवाजी हायस्कूल',
+            'SCSSV': 'श्री छत्रपति शाहू सैनिक विद्यालय', 
+            'JBS': 'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल',
+            'MES': 'मिलिनियम स्कूल',
+            'SANTHA': 'संस्कृती संवर्धन मंडळ - संथा'
+        }
+        
+        # Write data
+        for row, demand in enumerate(demands_data, start=1):
+            dept_name = department_mapping.get(demand.department, demand.department)
+            
+            data = [
+                row,  # Serial number
+                demand.created_at.strftime('%d-%m-%Y') if demand.created_at else '',
+                f"{demand.department} - {dept_name}",
+                demand.item_name or '',
+                demand.estimated_amount or 0,
+                demand.description or '',
+                demand.priority or '',
+                'प्रलंबित' if demand.status == 'pending' else 'मंजूर' if demand.status == 'approved' else 'नाकारले',
+                demand.requested_by or '',
+                demand.required_date.strftime('%d-%m-%Y') if demand.required_date else '',
+                demand.contractor_details or '',
+                demand.approved_by or '',
+                demand.approved_at.strftime('%d-%m-%Y') if demand.approved_at else '',
+                demand.remarks or ''
+            ]
+            
+            for col, value in enumerate(data):
+                if col == 4:  # Amount column
+                    worksheet.write(row, col, value, currency_format)
+                else:
+                    worksheet.write(row, col, value, data_format)
+        
+        # Auto-adjust column widths
+        worksheet.set_column('A:A', 8)  # Serial
+        worksheet.set_column('B:B', 12) # Date
+        worksheet.set_column('C:C', 25) # Department
+        worksheet.set_column('D:D', 20) # Item name
+        worksheet.set_column('E:E', 15) # Amount
+        worksheet.set_column('F:F', 25) # Usage info
+        worksheet.set_column('G:G', 12) # Priority
+        worksheet.set_column('H:H', 12) # Status
+        worksheet.set_column('I:I', 15) # Requester
+        worksheet.set_column('J:J', 15) # Required date
+        worksheet.set_column('K:K', 15) # Contractor
+        worksheet.set_column('L:L', 20) # Approver
+        worksheet.set_column('M:M', 15) # Approved date
+        worksheet.set_column('N:N', 25) # Remarks
+        
+        workbook.close()
+        excel_buffer.seek(0)
+        
+        # Create response
+        from flask import Response
+        from datetime import datetime
+        
+        filename = f"संथा_मागणी_अहवाल_{datetime.now().strftime('%d_%m_%Y')}.xlsx"
+        
+        return Response(
+            excel_buffer.getvalue(),
+            mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            headers={
+                'Content-Disposition': f'attachment; filename="{filename}"',
+                'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            }
+        )
+        
+    except Exception as e:
+        print(f"Error in export demands excel: {e}")
+        flash('Excel export मध्ये त्रुटी आली!', 'danger')
+        return redirect(url_for('dashboard'))
+
+@app.route('/api/demand/<int:demand_id>/status', methods=['POST'])
+@login_required
+def update_demand_status_api(demand_id):
+    """Update demand status (SANTHA only)"""
+    try:
+        user_dept = current_user.department if hasattr(current_user, 'department') else 'SANTHA'
+        
+        if user_dept != 'SANTHA':
+            return jsonify({'success': False, 'message': 'केवळ संथा विभाग status update करू शकतो!'}), 403
+            
+        data = request.get_json()
+        new_status = data.get('status')
+        rejection_reason = data.get('rejection_reason', '')
+        
+        from sqlalchemy import text
+        
+        if new_status == 'approved':
+            # Update to approved status
+            update_query = text("""
+                UPDATE demand_requests 
+                SET status = 'approved', 
+                    approved_by = 'संथा खरेदी समिती',
+                    approved_at = CURRENT_TIMESTAMP
+                WHERE id = :demand_id
+            """)
+            db.session.execute(update_query, {'demand_id': demand_id})
+            
+        elif new_status == 'rejected':
+            # Update to rejected status with reason
+            update_query = text("""
+                UPDATE demand_requests 
+                SET status = 'rejected', 
+                    approved_by = 'संथा खरेदी समिती',
+                    approved_at = CURRENT_TIMESTAMP,
+                    remarks = :rejection_reason
+                WHERE id = :demand_id
+            """)
+            db.session.execute(update_query, {'demand_id': demand_id, 'rejection_reason': rejection_reason})
+        
+        db.session.commit()
+        
+        status_text = 'मंजूर' if new_status == 'approved' else 'नाकारली'
+        return jsonify({
+            'success': True, 
+            'message': f'मागणी यशस्वीरित्या {status_text} केली गेली!'
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error updating demand status: {e}")
+        return jsonify({'success': False, 'message': f'Status update मध्ये त्रुटी: {str(e)}'}), 500
 
 if __name__ == '__main__':
     with app.app_context():

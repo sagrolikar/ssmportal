@@ -121,6 +121,11 @@
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="demand-tracking-tab" data-bs-toggle="tab" data-bs-target="#demand-tracking" type="button" role="tab">
+                        <i class="fas fa-calendar-alt"></i> मागणी ट्रॅकिंग
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
                     <button class="nav-link" id="stock-tab" data-bs-toggle="tab" data-bs-target="#stock" type="button" role="tab">
                         <i class="fas fa-boxes"></i> स्टॉक रेकॉर्ड
                     </button>
@@ -188,8 +193,8 @@
                                         <span class="badge bg-warning">1 प्रलंबित</span>
                                     </div>
                                 </div>
-                                <button class="btn btn-primary mt-3 w-100" onclick="window.location.href='/demand-management'">
-                                    <i class="fas fa-eye"></i> सर्व मागणी पहा
+                                <button class="btn btn-primary mt-3 w-100" onclick="window.location.href='/central-demand-tracking'">
+                                    <i class="fas fa-calendar-alt"></i> दिनांकवार मागणी पहा
                                 </button>
                             </div>
                         </div>
@@ -242,6 +247,65 @@
                                 <h6>प्रलंबित</h6>
                                 <h3>7</h3>
                                 <small>प्रतीक्षेत</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Demand Tracking Tab for SANTHA -->
+                <div class="tab-pane fade" id="demand-tracking" role="tabpanel">
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="system-card p-4">
+                                <h4><i class="fas fa-calendar-alt text-primary me-2"></i>दिनांकवार मागणी ट्रॅकिंग सिस्टम</h4>
+                                <p class="text-muted mb-4">सर्व शैक्षणिक संस्थांकडून प्राप्त मागण्यांचे date wise व्यवस्थापन</p>
+                                
+                                <div class="row mb-4">
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #e3f2fd; border-radius: 10px;">
+                                            <h3 class="text-primary mb-1">7</h3>
+                                            <small>एकूण मागण्या</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #fff3cd; border-radius: 10px;">
+                                            <h3 class="text-warning mb-1">4</h3>
+                                            <small>प्रलंबित</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #d4edda; border-radius: 10px;">
+                                            <h3 class="text-success mb-1">2</h3>
+                                            <small>मंजूर</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #f8d7da; border-radius: 10px;">
+                                            <h3 class="text-danger mb-1">1</h3>
+                                            <small>नाकारलेले</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="text-center">
+                                    <button class="btn btn-primary btn-lg me-3" onclick="window.location.href='/central-demand-tracking'">
+                                        <i class="fas fa-calendar-alt me-2"></i>संपूर्ण मागणी ट्रॅकिंग पहा
+                                    </button>
+                                    <button class="btn btn-success btn-lg" onclick="window.location.href='/api/export-demands-excel'">
+                                        <i class="fas fa-file-excel me-2"></i>Excel Export करा
+                                    </button>
+                                </div>
+                                
+                                <div class="mt-4">
+                                    <h6><i class="fas fa-info-circle text-info me-2"></i>वैशिष्ट्ये:</h6>
+                                    <ul class="list-unstyled ms-3">
+                                        <li><i class="fas fa-check text-success me-2"></i>सर्व 4 विभागांची मागणी एकत्र</li>
+                                        <li><i class="fas fa-check text-success me-2"></i>दिनांकवार sorting</li>
+                                        <li><i class="fas fa-check text-success me-2"></i>स्थिती आणि विभाग filtering</li>
+                                        <li><i class="fas fa-check text-success me-2"></i>मंजूर/नाकार कृती</li>
+                                        <li><i class="fas fa-check text-success me-2"></i>Excel export सुविधा</li>
+                                    </ul>
+                                </div>
                             </div>
                         </div>
                     </div>
