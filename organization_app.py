@@ -2291,7 +2291,8 @@ def demand_management():
     """Demand management page - shows demands based on user's department"""
     try:
         # Get current user's department
-        user_dept = current_user.department if current_user else 'SANTHA'
+        user_dept = current_user.department if hasattr(current_user, 'department') and current_user.department else 'SANTHA'
+        print(f"Demand management - user_dept: {user_dept}, current_user: {current_user}")
         
         # Fetch real demands from database
         from sqlalchemy import text
@@ -2335,9 +2336,11 @@ def demand_management():
         if user_dept == 'SANTHA':
             # SANTHA users see all demands (Purchase Committee view)
             filtered_demands = all_demands
+            print(f"SANTHA user - showing all {len(all_demands)} demands")
         else:
             # Other department users see only their department's demands
             filtered_demands = [d for d in all_demands if d['department_code'] == user_dept]
+            print(f"Department {user_dept} user - showing {len(filtered_demands)} out of {len(all_demands)} demands")
         
         return render_template('demand_management.html', 
                              demands=filtered_demands, 
