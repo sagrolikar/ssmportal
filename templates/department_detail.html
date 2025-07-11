@@ -375,6 +375,8 @@
                     <h4 class="mb-4" style="color: #dc3545;">
                         <i class="fas fa-boxes"></i> स्टॉक रेकॉर्ड
                     </h4>
+                    {% if department.code == 'SANTHA' %}
+                    <!-- SANTHA: Full Purchase Management -->
                     <div class="row">
                         <div class="col-md-4 mb-3">
                             <div class="card p-3 text-center" style="background: linear-gradient(135deg, #28a745, #1e7e34); color: white;">
@@ -416,7 +418,19 @@
                                 <button class="btn btn-light mt-2" onclick="alert('लवकरच उपलब्ध होईल')">पहा</button>
                             </div>
                         </div>
-                        <div class="col-md-12 mb-3">
+                        <div class="col-md-4 mb-3">
+                            <div class="card p-3 text-center" style="background: linear-gradient(135deg, #dc3545, #c82333); color: white;">
+                                <i class="fas fa-clipboard-list fa-2x mb-2"></i>
+                                <h5>मागणी व्यवस्थापन</h5>
+                                <p class="small mb-2">सर्व विभागांची मागणी</p>
+                                <a href="/demand-management" class="btn btn-light mt-2">व्यवस्थापन करा</a>
+                            </div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <!-- Schools: Only Demand Submission -->
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
                             <div class="card p-3 text-center" style="background: linear-gradient(135deg, #dc3545, #c82333); color: white;">
                                 <i class="fas fa-clipboard-list fa-2x mb-2"></i>
                                 <h5>मागणी नोंदणी</h5>
@@ -424,7 +438,16 @@
                                 <a href="/demand-management" class="btn btn-light mt-2">मागणी करा</a>
                             </div>
                         </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="card p-3 text-center" style="background: linear-gradient(135deg, #6f42c1, #5a32a3); color: white;">
+                                <i class="fas fa-eye fa-2x mb-2"></i>
+                                <h5>मागणी स्थिती</h5>
+                                <p class="small mb-2">तुमच्या मागणीची स्थिती पहा</p>
+                                <a href="/demand-management" class="btn btn-light mt-2">स्थिती पहा</a>
+                            </div>
+                        </div>
                     </div>
+                    {% endif %}
                 </div>
 
             </div>
