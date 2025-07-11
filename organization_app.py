@@ -309,12 +309,17 @@ def dashboard():
         'active_users': 12
     }
     
+    # Add today's date for demand form
+    from datetime import date
+    today = date.today().strftime('%Y-%m-%d')
+    
     return render_template('simple_org_dashboard.html',
                          user=current_user,
                          department=department,
                          announcements=announcements,
                          events=events,
-                         stats=stats)
+                         stats=stats,
+                         today=today)
 
 @app.route('/admin')
 @login_required

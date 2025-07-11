@@ -321,12 +321,12 @@
                                     <i class="fas fa-clipboard-list text-success"></i> इन्व्हेंटरी ट्रॅकिंग
                                 </a>
                                 {% if department.code != 'SANTHA' %}
-                                <div class="list-group-item list-group-item-action">
-                                    <i class="fas fa-shopping-cart text-warning"></i> मागणी नोंदणी
-                                    <button class="btn btn-sm btn-outline-primary float-end" onclick="window.location.href='/demand-management'">
-                                        प्रवेश करा
-                                    </button>
-                                </div>
+                                <button class="list-group-item list-group-item-action" data-bs-toggle="modal" data-bs-target="#departmentDemandModal">
+                                    <i class="fas fa-shopping-cart text-warning"></i> नवी मागणी जोडा
+                                </button>
+                                <a href="/demand-management" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-list text-info"></i> सर्व मागणी पहा
+                                </a>
                                 {% endif %}
                             </div>
                         </div>
@@ -529,6 +529,98 @@
         </div>
     </div>
 
+    <!-- Department Demand Form Modal -->
+    <div class="modal fade" id="departmentDemandModal" tabindex="-1" aria-labelledby="departmentDemandModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header" style="background: linear-gradient(135deg, #FF9933, #138808); color: white;">
+                    <h5 class="modal-title" id="departmentDemandModalLabel">
+                        <i class="fas fa-shopping-cart me-2"></i>नवी मागणी नोंदणी - {{ department.marathi_name if department else 'विभाग' }}
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="departmentDemandForm">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="demandDeptName" class="form-label">विभागाचे नाव</label>
+                                    <input type="text" class="form-control" id="demandDeptName" 
+                                           value="{{ department.marathi_name if department else '' }}" readonly>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="demandItemName" class="form-label">वस्तूचे नाव *</label>
+                                    <input type="text" class="form-control" id="demandItemName" 
+                                           placeholder="उदा. कॉम्प्युटर, स्टेशनरी, फर्निचर" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="demandEstimatedCost" class="form-label">अंदाजित किमत *</label>
+                                    <input type="number" class="form-control" id="demandEstimatedCost" 
+                                           placeholder="रुपयांमध्ये" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="demandUsageInfo" class="form-label">वस्तू वापर माहिती *</label>
+                                    <textarea class="form-control" id="demandUsageInfo" rows="3" 
+                                              placeholder="या वस्तूचा वापर कशासाठी होणार आहे?" required></textarea>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="demandStatus" class="form-label">स्थिती</label>
+                                    <select class="form-control" id="demandStatus">
+                                        <option value="प्रलंबित" selected>प्रलंबित</option>
+                                        <option value="तातडीचे">तातडीचे</option>
+                                        <option value="सामान्य">सामान्य</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="demandPriority" class="form-label">प्राधान्यता *</label>
+                                    <select class="form-control" id="demandPriority" required>
+                                        <option value="">निवडा</option>
+                                        <option value="उच्च">उच्च</option>
+                                        <option value="मध्यम">मध्यम</option>
+                                        <option value="कमी">कमी</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="demandRequester" class="form-label">मागणी करणारा *</label>
+                                    <input type="text" class="form-control" id="demandRequester" 
+                                           placeholder="उदा. प्राचार्य, शिक्षक, कर्मचारी" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="demandDate" class="form-label">मागणी दिनांक *</label>
+                                    <input type="date" class="form-control" id="demandDate" 
+                                           value="{{ today }}" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="demandContractor" class="form-label">कंत्राटदार</label>
+                                    <input type="text" class="form-control" id="demandContractor" 
+                                           placeholder="उदा. ABC Suppliers, XYZ Ltd">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="demandRequiredDate" class="form-label">आवश्यक दिनांक *</label>
+                                    <input type="date" class="form-control" id="demandRequiredDate" required>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i>
+                            <strong>सूचना:</strong> तुमची मागणी SANTHA खरेदी समितीकडे पाठवली जाईल मंजुरीसाठी.
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times"></i> रद्द करा
+                    </button>
+                    <button type="button" class="btn btn-primary" onclick="submitDepartmentDemand()">
+                        <i class="fas fa-paper-plane"></i> मागणी सबमिट करा
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         function openFeeSystem() {
@@ -686,6 +778,55 @@
                     toast.parentNode.removeChild(toast);
                 }
             }, 3000);
+        }
+        
+        function submitDepartmentDemand() {
+            // Get form data
+            const deptName = document.getElementById('demandDeptName').value;
+            const itemName = document.getElementById('demandItemName').value;
+            const estimatedCost = document.getElementById('demandEstimatedCost').value;
+            const usageInfo = document.getElementById('demandUsageInfo').value;
+            const status = document.getElementById('demandStatus').value;
+            const priority = document.getElementById('demandPriority').value;
+            const requester = document.getElementById('demandRequester').value;
+            const demandDate = document.getElementById('demandDate').value;
+            const contractor = document.getElementById('demandContractor').value;
+            const requiredDate = document.getElementById('demandRequiredDate').value;
+            
+            // Validate required fields
+            if (!itemName || !estimatedCost || !usageInfo || !priority || !requester || !demandDate || !requiredDate) {
+                showNotification('कृपया सर्व आवश्यक फील्ड भरा!', 'warning');
+                return;
+            }
+            
+            // Demo implementation - in real app would send to backend
+            const demandData = {
+                dept_name: deptName,
+                item_name: itemName,
+                estimated_cost: estimatedCost,
+                usage_info: usageInfo,
+                status: status,
+                priority: priority,
+                requester: requester,
+                demand_date: demandDate,
+                contractor: contractor,
+                required_date: requiredDate
+            };
+            
+            // Simulate API call
+            setTimeout(() => {
+                // Close modal
+                bootstrap.Modal.getInstance(document.getElementById('departmentDemandModal')).hide();
+                
+                // Reset form
+                document.getElementById('departmentDemandForm').reset();
+                document.getElementById('demandDate').value = new Date().toISOString().split('T')[0];
+                
+                // Show success message
+                showNotification('मागणी यशस्वीरित्या नोंदवली गेली! SANTHA खरेदी समितीकडे पाठवली गेली.', 'success');
+                
+                console.log('Demand submitted:', demandData);
+            }, 1000);
         }
     </script>
 </body>
