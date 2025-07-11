@@ -19,7 +19,10 @@ app = Flask(__name__)
 app.secret_key = "sanskruti_samvardhan_mandal_secret_offline_v8"
 
 # Offline SQLite Database Configuration
-app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///instance/organization_offline_v8.db"
+import os
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATABASE_PATH = os.path.join(BASE_DIR, 'instance', 'organization_offline_v8.db')
+app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{DATABASE_PATH}"
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
     "pool_recycle": 300,
@@ -475,28 +478,63 @@ def create_default_data():
     db.session.commit()
 
 if __name__ == '__main__':
-    with app.app_context():
-        db.create_all()
-        create_default_data()
-        print("Offline v8 system started successfully!")
-        print("Access URL: http://localhost:5000")
-        print("Demo credentials:")
-        print("- admin / admin123")
-        print("- scshs / scshs123")
-        print("- scssv / scssv123") 
-        print("- jbs / jbs123")
-        print("- santha / santha123")
-        print("- mes / mes123")
-    
-    # Auto-open browser
-    import webbrowser
-    import threading
-    
-    def open_browser():
-        import time
-        time.sleep(1.5)
-        webbrowser.open('http://localhost:5000')
-    
-    threading.Thread(target=open_browser).start()
-    
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    try:
+        # Ensure instance directory exists
+        os.makedirs(os.path.dirname(DATABASE_PATH), exist_ok=True)
+        
+        print("संस्कृती संवर्धन मंडळ - Starting Offline System v8...")
+        print("=" * 50)
+        
+        with app.app_context():
+            print("Creating database tables...")
+            db.create_all()
+            print("Setting up default data...")
+            create_default_data()
+            print("✅ Database setup completed!")
+        
+        print("\n🚀 System started successfully!")
+        print("📍 Access URL: http://localhost:5000")
+        print("\n🔐 Demo Login Credentials:")
+        print("   admin / admin123    (Full Admin Access)")
+        print("   scshs / scshs123    (SCSHS School)")
+        print("   scssv / scssv123    (SCSSV School)")
+        print("   jbs / jbs123        (JBS School)")
+        print("   santha / santha123  (Purchase Committee)")
+        print("   mes / mes123        (MES School)")
+        print("\n📊 Features Available:")
+        print("   ✓ Stock Record Excel Upload")
+        print("   ✓ Demand Management")
+        print("   ✓ Purchase Management")
+        print("   ✓ Student Management")
+        print("   ✓ SMS Sheet Generation")
+        print("   ✓ Complete Department Management")
+        
+        # Auto-open browser
+        import webbrowser
+        import threading
+        
+        def open_browser():
+            import time
+            time.sleep(2)
+            try:
+                webbrowser.open('http://localhost:5000')
+                print("\n🌐 Browser opened automatically!")
+            except:
+                print("\n⚠️  Please manually open: http://localhost:5000")
+        
+        threading.Thread(target=open_browser, daemon=True).start()
+        
+        print("\n" + "=" * 50)
+        print("Server running... Press Ctrl+C to stop")
+        
+        app.run(host='127.0.0.1', port=5000, debug=False)
+        
+    except Exception as e:
+        print(f"\n❌ Error starting system: {str(e)}")
+        print("\nTroubleshooting:")
+        print("1. Make sure Python is installed")
+        print("2. Run: pip install -r requirements.txt")
+        print("3. Check if port 5000 is available")
+        input("\nPress Enter to exit...")
+        import sys
+        sys.exit(1)
