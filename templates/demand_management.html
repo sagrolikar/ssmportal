@@ -146,8 +146,8 @@
             </div>
         </div>
 
-        <!-- Only show stats for non-SANTHA users -->
-        {% if user_department != 'SANTHA' and stats %}
+        <!-- Only show stats for SANTHA users or admin -->
+        {% if stats %}
         <div class="row mb-4">
             <div class="col-md-3">
                 <div class="content-card p-3 text-center" style="background: linear-gradient(135deg, #FFF3CD, #F8D7DA); border-left: 4px solid #ffc107;">
@@ -180,7 +180,8 @@
         </div>
         {% endif %}
 
-        <!-- Filter Section -->
+        <!-- Filter Section - Only show for SANTHA users -->
+        {% if user_department == 'SANTHA' or user_department == 'admin' %}
         <div class="content-card p-3 mb-4">
             <div class="row">
                 <div class="col-md-3">
@@ -215,6 +216,7 @@
                 </div>
             </div>
         </div>
+        {% endif %}
 
         <!-- Demands List -->
         <div class="content-card p-4">

@@ -3616,27 +3616,50 @@ def get_divisions_for_reports():
 @app.route('/demand-management')
 @login_required
 def demand_management():
-    """Demand management page with detailed information"""
+    """Demand management page with detailed information - department specific filtering"""
     try:
         from models import DemandRequest
         
-        # Get all demands
-        demands = DemandRequest.query.order_by(DemandRequest.created_at.desc()).all()
+        # Check if we have user context for department filtering
+        current_user_dept = getattr(current_user, 'table_name', None) or getattr(current_user, 'username', 'admin')
         
-        # Calculate statistics
-        stats = {
-            'pending': DemandRequest.query.filter_by(status='pending').count(),
-            'approved': DemandRequest.query.filter_by(status='approved').count(),
-            'total_amount': db.session.query(db.func.sum(DemandRequest.estimated_amount)).filter_by(status='approved').scalar() or 0,
-            'departments': DemandRequest.query.with_entities(DemandRequest.department).distinct().count()
-        }
+        # For fee system users (admin, table1, table2, table3), show all demands by default
+        # For organization users, filter by department
+        if hasattr(current_user, 'department'):
+            user_dept = current_user.department
+            
+            # Filter demands based on user department
+            if user_dept == 'SANTHA':
+                # SANTHA users see all demands (Purchase Committee view)
+                demands = DemandRequest.query.order_by(DemandRequest.created_at.desc()).all()
+                show_stats = True
+            else:
+                # Other department users see only their department's demands
+                demands = DemandRequest.query.filter_by(department=user_dept).order_by(DemandRequest.created_at.desc()).all()
+                show_stats = False  # Don't show aggregate stats for department-specific view
+        else:
+            # Fee system users see all demands
+            demands = DemandRequest.query.order_by(DemandRequest.created_at.desc()).all()
+            show_stats = True
+            user_dept = 'admin'
+        
+        # Calculate statistics only for SANTHA or admin users
+        stats = None
+        if show_stats:
+            stats = {
+                'pending': DemandRequest.query.filter_by(status='pending').count(),
+                'approved': DemandRequest.query.filter_by(status='approved').count(),
+                'total_amount': db.session.query(db.func.sum(DemandRequest.estimated_amount)).filter_by(status='approved').scalar() or 0,
+                'departments': DemandRequest.query.with_entities(DemandRequest.department).distinct().count()
+            }
         
         # Enhanced demands with additional details for display
         enhanced_demands = []
         for demand in demands:
             enhanced_demand = {
                 'id': demand.id,
-                'विभागाचे_नाव': demand.department,
+                'विभागाचे_नाव': demand.department_name if hasattr(demand, 'department_name') else demand.department,
+                'department_code': demand.department,
                 'वस्तूचे_नाव': demand.item_name,
                 'किमत': f"₹{demand.estimated_amount:,.2f}",
                 'कशासाठी_लागणार_आहे': demand.description,
@@ -3651,7 +3674,10 @@ def demand_management():
             }
             enhanced_demands.append(enhanced_demand)
         
-        return render_template('demand_management.html', demands=enhanced_demands, stats=stats)
+        return render_template('demand_management.html', 
+                             demands=enhanced_demands, 
+                             stats=stats,
+                             user_department=user_dept if 'user_dept' in locals() else 'admin')
         
     except Exception as e:
         print(f"Error in demand management: {e}")
