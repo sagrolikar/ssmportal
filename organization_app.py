@@ -2283,13 +2283,17 @@ def view_purchase_order(po_id):
 @app.route('/demand-management')
 @login_required
 def demand_management():
-    """Demand management page with detailed information for Purchase Committee"""
+    """Demand management page - shows demands based on user's department"""
     try:
-        # Sample demand data for demo
-        sample_demands = [
+        # Get current user's department
+        user_dept = current_user.department if current_user else 'SANTHA'
+        
+        # All departments sample demand data
+        all_demands = [
             {
                 'id': 1,
                 'विभागाचे_नाव': 'SCSHS - श्री छत्रपति शिवाजी हायस्कूल',
+                'department_code': 'SCSHS',
                 'वस्तूचे_नाव': 'कॉम्प्युटर व प्रिंटर',
                 'किमत': '₹45,000',
                 'कशासाठी_लागणार_आहे': 'शाळेतील ऑनलाइन परीक्षा व प्रशासकीय कामकाजासाठी',
@@ -2305,6 +2309,7 @@ def demand_management():
             {
                 'id': 2,
                 'विभागाचे_नाव': 'SCSSV - श्री छत्रपति शाहू सैनिक विद्यालय',
+                'department_code': 'SCSSV',
                 'वस्तूचे_नाव': 'खेळाचे साहित्य',
                 'किमत': '₹15,000',
                 'कशासाठी_लागणार_आहे': 'विद्यार्थी खेळ स्पर्धा व शारीरिक शिक्षणासाठी',
@@ -2320,6 +2325,7 @@ def demand_management():
             {
                 'id': 3,
                 'विभागाचे_नाव': 'JBS - श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल',
+                'department_code': 'JBS',
                 'वस्तूचे_नाव': 'स्टेशनरी व वह्या',
                 'किमत': '₹8,500',
                 'कशासाठी_लागणार_आहे': 'विद्यार्थी वर्गकार्य व गृहपाठ लेखनासाठी',
@@ -2331,22 +2337,41 @@ def demand_management():
                 'created_at': '09-07-2025 16:45',
                 'contractor_name': 'Paper Mart, नागपूर',
                 'required_date': '15-07-2025'
+            },
+            {
+                'id': 4,
+                'विभागाचे_नाव': 'SANTHA - संस्कृती संवर्धन मंडळ',
+                'department_code': 'SANTHA',
+                'वस्तूचे_नाव': 'सांस्कृतिक कार्यक्रम साहित्य',
+                'किमत': '₹12,000',
+                'कशासाठी_लागणार_आहे': 'वार्षिक सांस्कृतिक उत्सव व कार्यक्रमांसाठी',
+                'वस्तू_वापर_माहिती': 'माईक, स्पीकर, सजावट साहित्य, प्रकाश व्यवस्था',
+                'quotation_filename': 'cultural_quotation.pdf',
+                'status': 'pending',
+                'priority': 'high',
+                'requested_by': 'सांस्कृतिक संयोजक',
+                'created_at': '11-07-2025 10:00',
+                'contractor_name': 'Event Planners, नागपूर',
+                'required_date': '30-07-2025'
             }
         ]
         
-        # Calculate stats
-        stats = {
-            'pending': sum(1 for d in sample_demands if d['status'] == 'pending'),
-            'approved': sum(1 for d in sample_demands if d['status'] == 'approved'),
-            'total_amount': sum(float(d['किमत'].replace('₹', '').replace(',', '')) for d in sample_demands),
-            'departments': len(set(d['विभागाचे_नाव'] for d in sample_demands))
-        }
+        # Filter demands based on user department
+        if user_dept == 'SANTHA':
+            # SANTHA users see all demands (Purchase Committee view)
+            filtered_demands = all_demands
+        else:
+            # Other department users see only their department's demands
+            filtered_demands = [d for d in all_demands if d['department_code'] == user_dept]
         
-        return render_template('demand_management.html', demands=sample_demands, stats=stats)
+        return render_template('demand_management.html', 
+                             demands=filtered_demands, 
+                             stats=None,  # No stats display as requested
+                             user_department=user_dept)
         
     except Exception as e:
         print(f"Error in demand management: {e}")
-        return render_template('demand_management.html', demands=[], stats={'pending': 0, 'approved': 0, 'total_amount': 0, 'departments': 0})
+        return render_template('demand_management.html', demands=[], stats=None, user_department='SANTHA')
 
 @app.route('/purchase-management')
 @login_required
