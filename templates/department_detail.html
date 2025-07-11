@@ -103,6 +103,18 @@
         .tab-pane.show.active {
             display: block !important;
         }
+        
+        /* Force stock tab visibility */
+        #stock.show.active {
+            display: block !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+        }
+        
+        #stock .row {
+            display: flex !important;
+            flex-wrap: wrap !important;
+        }
     </style>
 </head>
 <body>
@@ -375,6 +387,19 @@
                         if (targetPane) {
                             targetPane.classList.add('show', 'active');
                             console.log('Activated tab pane:', targetId);
+                            
+                            // Special handling for stock tab to ensure content is visible
+                            if (targetId === '#stock') {
+                                setTimeout(() => {
+                                    console.log('Stock tab content should be visible now');
+                                    const stockContent = document.querySelector('#stock .row');
+                                    if (stockContent) {
+                                        console.log('Stock content found:', stockContent.children.length, 'cards');
+                                        stockContent.style.display = 'flex';
+                                        stockContent.style.flexWrap = 'wrap';
+                                    }
+                                }, 100);
+                            }
                         }
                         
                         // Update tab active state
@@ -386,6 +411,17 @@
                         console.log('Tab switched successfully to:', this.textContent.trim());
                     }
                 });
+            });
+            
+            // Debugging: Check all tabs and their content
+            console.log('All available tabs:');
+            document.querySelectorAll('.nav-link').forEach(tab => {
+                console.log('Tab:', tab.textContent.trim(), 'Target:', tab.getAttribute('data-bs-target'));
+            });
+            
+            console.log('All tab panes:');
+            document.querySelectorAll('.tab-pane').forEach(pane => {
+                console.log('Pane ID:', pane.id, 'Visible:', pane.classList.contains('show'), 'Active:', pane.classList.contains('active'));
             });
         });
     </script>
