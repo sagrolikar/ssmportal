@@ -527,7 +527,8 @@ if __name__ == '__main__':
         print("\n" + "=" * 50)
         print("Server running... Press Ctrl+C to stop")
         
-        app.run(host='127.0.0.1', port=5000, debug=False)
+        # Use reloader=False to prevent auto-restart issues
+        app.run(host='127.0.0.1', port=5000, debug=False, use_reloader=False)
         
     except Exception as e:
         print(f"\n❌ Error starting system: {str(e)}")
