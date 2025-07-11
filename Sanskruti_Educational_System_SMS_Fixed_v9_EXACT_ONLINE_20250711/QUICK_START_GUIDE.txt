@@ -1,0 +1,72 @@
+संस्कृती संवर्धन मंडळ - Offline System v9 (FINAL)
+======================================================
+
+🚀 QUICK START - 3 Easy Methods:
+
+METHOD 1: Run BAT File (Windows)
+--------------------------------
+1. Double-click "run_system.bat"
+2. Wait for automatic setup
+3. Browser will open at localhost:5000
+
+METHOD 2: Python Direct Run
+---------------------------
+1. Double-click "run_direct.py"
+2. Automatic package installation
+3. System starts with detailed info
+
+METHOD 3: Manual Command
+------------------------
+1. Open Command Prompt in folder
+2. Run: python organization_app.py
+3. Open browser: http://localhost:5000
+
+🔐 LOGIN CREDENTIALS:
+====================
+admin / admin123        → Full Admin Access
+scshs / scshs123        → SCSHS School
+scssv / scssv123        → SCSSV School  
+jbs / jbs123            → JBS School
+santha / santha123      → Purchase Committee
+mes / mes123            → MES School
+
+📊 FEATURES INCLUDED:
+====================
+✓ Stock Record Excel Upload System
+✓ Department-wise Demand Management  
+✓ Purchase Management (PO Generation)
+✓ Student Management + Excel Import/Export
+✓ SMS Sheet Generation with Filtering
+✓ Marks Entry with Validation
+✓ Multi-department Authentication
+✓ Complete Offline Database (SQLite)
+
+🔧 TROUBLESHOOTING:
+==================
+If system doesn't start:
+1. Install Python 3.8+ from python.org
+2. Add Python to PATH during installation
+3. Run: pip install -r requirements.txt
+4. Try method 2 or 3 above
+
+📁 SYSTEM REQUIREMENTS:
+======================
+- Windows 7/10/11
+- Python 3.8 or higher
+- 100MB free space
+- Modern web browser
+
+💡 TIPS:
+========
+- All data stored in "instance/" folder
+- Upload Excel files using provided templates
+- SANTHA users can see all department data
+- System works completely offline
+- Use Ctrl+C in command window to stop
+
+🆘 SUPPORT:
+===========
+System is standalone and needs no internet after setup.
+All functionality matches online version exactly.
+
+Happy managing! 🎉

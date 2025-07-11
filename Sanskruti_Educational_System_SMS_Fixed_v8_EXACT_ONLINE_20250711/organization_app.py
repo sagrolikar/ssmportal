@@ -16,12 +16,12 @@ import openpyxl
 import tempfile
 
 app = Flask(__name__)
-app.secret_key = "sanskruti_samvardhan_mandal_secret_offline_v8"
+app.secret_key = "sanskruti_samvardhan_mandal_secret_offline_v9"
 
 # Offline SQLite Database Configuration
 import os
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATABASE_PATH = os.path.join(BASE_DIR, 'instance', 'organization_offline_v8.db')
+DATABASE_PATH = os.path.join(BASE_DIR, 'instance', 'organization_offline_v9.db')
 app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{DATABASE_PATH}"
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
@@ -482,7 +482,7 @@ if __name__ == '__main__':
         # Ensure instance directory exists
         os.makedirs(os.path.dirname(DATABASE_PATH), exist_ok=True)
         
-        print("संस्कृती संवर्धन मंडळ - Starting Offline System v8...")
+        print("संस्कृती संवर्धन मंडळ - Starting Offline System v9...")
         print("=" * 50)
         
         with app.app_context():

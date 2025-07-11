@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SMS शीट डाउनलोड - School Report System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans Devanagari', sans-serif;
+            background: linear-gradient(135deg, #FF9933 0%, #FFFFFF 50%, #138808 100%);
+            min-height: 100vh;
+        }
+        
+        .navbar-custom {
+            background: linear-gradient(135deg, #FF9933, #138808);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        
+        .content-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            border: none;
+        }
+        
+        .btn-gradient {
+            background: linear-gradient(135deg, #FF9933, #138808);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 20px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-gradient:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+            color: white;
+        }
+        
+        .class-card {
+            border: 1px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            transition: all 0.3s ease;
+        }
+        
+        .class-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .student-count {
+            background: linear-gradient(135deg, #FF9933, #138808);
+            color: white;
+            border-radius: 50px;
+            padding: 5px 15px;
+            font-size: 0.9em;
+            font-weight: 600;
+        }
+        
+        .download-btn {
+            background: linear-gradient(135deg, #007bff, #0056b3);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 8px 16px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .download-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-custom mb-4">
+        <div class="container">
+            <a class="navbar-brand fw-bold text-white" href="/school-reports">
+                <i class="fas fa-sms"></i> SMS शीट डाउनलोड
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a href="/school-reports/students" class="btn btn-outline-light me-2">
+                    <i class="fas fa-arrow-left"></i> विद्यार्थी अहवाल
+                </a>
+                <a href="/school-reports" class="btn btn-outline-light">
+                    <i class="fas fa-home"></i> Dashboard
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Page Header -->
+        <div class="content-card p-4 mb-4">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h2><i class="fas fa-sms text-primary"></i> SMS शीट डाउनलोड</h2>
+                    <p class="text-muted mb-0">फिल्टर करून पालकांच्या संपर्क माहितीसह गुण पाठवण्यासाठी Excel शीट डाउनलोड करा</p>
+                </div>
+                <div class="col-md-4 text-end">
+                    <button onclick="downloadFilteredSheet()" class="btn btn-gradient me-2">
+                        <i class="fas fa-download"></i> फिल्टर केलेली शीट
+                    </button>
+                    <a href="/school-reports/sms-sheet/all" class="btn btn-outline-primary">
+                        <i class="fas fa-download"></i> सर्व वर्ग
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Advanced Filter Section -->
+        <div class="content-card p-4 mb-4">
+            <h4 class="mb-3"><i class="fas fa-filter text-primary"></i> फिल्टर निवडा</h4>
+            <form id="smsFilterForm">
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <label class="form-label fw-bold">वर्ग निवडा</label>
+                        <select class="form-select" id="classFilter" onchange="updateDivisions()">
+                            <option value="">सर्व वर्ग</option>
+                            <option value="8th">8वा वर्ग</option>
+                            <option value="9th">9वा वर्ग</option>
+                            <option value="10th">10वा वर्ग</option>
+                            <option value="11th">11वा वर्ग</option>
+                            <option value="12th">12वा वर्ग</option>
+                        </select>
+                    </div>
+                    
+                    <div class="col-md-3 mb-3">
+                        <label class="form-label fw-bold">तुकडी निवडा</label>
+                        <select class="form-select" id="divisionFilter">
+                            <option value="">सर्व तुकडी</option>
+                            <option value="अ">अ तुकडी</option>
+                            <option value="ब">ब तुकडी</option>
+                            <option value="क">क तुकडी</option>
+                            <option value="ड">ड तुकडी</option>
+                        </select>
+                    </div>
+                    
+                    <div class="col-md-3 mb-3">
+                        <label class="form-label fw-bold">परीक्षा प्रकार</label>
+                        <select class="form-select" id="examTypeFilter">
+                            <option value="">सर्व परीक्षा</option>
+                            <option value="प्रथम सत्र">प्रथम सत्र</option>
+                            <option value="द्वितीय सत्र">द्वितीय सत्र</option>
+                            <option value="घटक चाचणी">घटक चाचणी</option>
+                            <option value="वार्षिक">वार्षिक परीक्षा</option>
+                        </select>
+                    </div>
+                    
+                    <div class="col-md-3 mb-3">
+                        <label class="form-label fw-bold">चाचणी क्रमांक</label>
+                        <select class="form-select" id="testNumberFilter">
+                            <option value="">सर्व चाचणी</option>
+                            <option value="1">चाचणी १</option>
+                            <option value="2">चाचणी २</option>
+                            <option value="3">चाचणी ३</option>
+                            <option value="4">चाचणी ४</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-12 text-center">
+                        <button type="button" onclick="previewFilteredStudents()" class="btn btn-outline-info me-2">
+                            <i class="fas fa-eye"></i> Preview ({{ student_count }} विद्यार्थी)
+                        </button>
+                        <button type="button" onclick="clearAllFilters()" class="btn btn-outline-warning me-2">
+                            <i class="fas fa-times"></i> फिल्टर Clear करा
+                        </button>
+                        <button type="button" onclick="downloadFilteredSheet()" class="btn btn-success">
+                            <i class="fas fa-download"></i> डाउनलोड करा
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- Preview Section -->
+        <div class="content-card p-4 mb-4" id="previewSection" style="display: none;">
+            <h5><i class="fas fa-eye text-info"></i> निवडलेले विद्यार्थी Preview</h5>
+            <div id="previewContent">
+                <!-- Preview content will be loaded here -->
+            </div>
+        </div>
+
+        <!-- Quick Actions - Class wise Download -->
+        <div class="content-card p-4 mb-4">
+            <h5><i class="fas fa-lightning text-warning"></i> Quick Class-wise Download</h5>
+            <div class="row">
+                <div class="col-md-3 mb-2">
+                    <a href="/school-reports/sms-sheet/8th" class="btn btn-outline-primary w-100">
+                        <i class="fas fa-download"></i> 8वा वर्ग ({{ class_8_count or 0 }})
+                    </a>
+                </div>
+                <div class="col-md-3 mb-2">
+                    <a href="/school-reports/sms-sheet/9th" class="btn btn-outline-success w-100">
+                        <i class="fas fa-download"></i> 9वा वर्ग ({{ class_9_count or 0 }})
+                    </a>
+                </div>
+                <div class="col-md-3 mb-2">
+                    <a href="/school-reports/sms-sheet/10th" class="btn btn-outline-warning w-100">
+                        <i class="fas fa-download"></i> 10वा वर्ग ({{ class_10_count or 0 }})
+                    </a>
+                </div>
+                <div class="col-md-3 mb-2">
+                    <a href="/school-reports/sms-sheet/all" class="btn btn-outline-danger w-100">
+                        <i class="fas fa-download"></i> सर्व वर्ग ({{ total_students or 0 }})
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Division-wise Download -->
+        <div class="content-card p-4 mb-4">
+            <h5><i class="fas fa-users text-info"></i> तुकडीनिहाय डाउनलोड</h5>
+            <div class="row">
+                <div class="col-md-12 mb-3">
+                    <h6>8वा वर्ग तुकडी</h6>
+                    <div class="row">
+                        <div class="col-md-3 mb-2">
+                            <a href="/school-reports/sms-sheet/8th/अ" class="btn btn-sm btn-outline-primary w-100">
+                                <i class="fas fa-download"></i> 8वा अ
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <a href="/school-reports/sms-sheet/8th/ब" class="btn btn-sm btn-outline-primary w-100">
+                                <i class="fas fa-download"></i> 8वा ब
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <a href="/school-reports/sms-sheet/8th/क" class="btn btn-sm btn-outline-primary w-100">
+                                <i class="fas fa-download"></i> 8वा क
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <a href="/school-reports/sms-sheet/8th/ड" class="btn btn-sm btn-outline-primary w-100">
+                                <i class="fas fa-download"></i> 8वा ड
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-12 mb-3">
+                    <h6>9वा वर्ग तुकडी</h6>
+                    <div class="row">
+                        <div class="col-md-3 mb-2">
+                            <a href="/school-reports/sms-sheet/9th/अ" class="btn btn-sm btn-outline-success w-100">
+                                <i class="fas fa-download"></i> 9वा अ
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <a href="/school-reports/sms-sheet/9th/ब" class="btn btn-sm btn-outline-success w-100">
+                                <i class="fas fa-download"></i> 9वा ब
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <a href="/school-reports/sms-sheet/9th/क" class="btn btn-sm btn-outline-success w-100">
+                                <i class="fas fa-download"></i> 9वा क
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <a href="/school-reports/sms-sheet/9th/ड" class="btn btn-sm btn-outline-success w-100">
+                                <i class="fas fa-download"></i> 9वा ड
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-12 mb-3">
+                    <h6>10वा वर्ग तुकडी</h6>
+                    <div class="row">
+                        <div class="col-md-3 mb-2">
+                            <a href="/school-reports/sms-sheet/10th/अ" class="btn btn-sm btn-outline-warning w-100">
+                                <i class="fas fa-download"></i> 10वा अ
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <a href="/school-reports/sms-sheet/10th/ब" class="btn btn-sm btn-outline-warning w-100">
+                                <i class="fas fa-download"></i> 10वा ब
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <a href="/school-reports/sms-sheet/10th/क" class="btn btn-sm btn-outline-warning w-100">
+                                <i class="fas fa-download"></i> 10वा क
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <a href="/school-reports/sms-sheet/10th/ड" class="btn btn-sm btn-outline-warning w-100">
+                                <i class="fas fa-download"></i> 10वा ड
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Instructions -->
+        <div class="content-card p-4 mb-4">
+            <h5><i class="fas fa-info-circle text-primary"></i> SMS शीट वापरण्याच्या सूचना</h5>
+            <div class="row">
+                <div class="col-md-6">
+                    <ul class="list-unstyled">
+                        <li><i class="fas fa-check text-success"></i> <strong>Mobile Number:</strong> पालकांचा मोबाइल नंबर</li>
+                        <li><i class="fas fa-check text-success"></i> <strong>Name:</strong> विद्यार्थ्याचे नाव</li>
+                        <li><i class="fas fa-check text-success"></i> <strong>Class:</strong> वर्ग आणि शाखा</li>
+                        <li><i class="fas fa-check text-success"></i> <strong>Roll No:</strong> गुंडाळी क्रमांक</li>
+                    </ul>
+                </div>
+                <div class="col-md-6">
+                    <ul class="list-unstyled">
+                        <li><i class="fas fa-check text-success"></i> <strong>Exam Marks:</strong> परीक्षेतील गुण</li>
+                        <li><i class="fas fa-check text-success"></i> <strong>Total:</strong> एकूण गुण</li>
+                        <li><i class="fas fa-check text-success"></i> <strong>Percentage:</strong> टक्केवारी</li>
+                        <li><i class="fas fa-check text-success"></i> <strong>Result:</strong> निकाल (Pass/Fail)</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // Update divisions based on selected class
+        function updateDivisions() {
+            const classFilter = document.getElementById('classFilter').value;
+            const divisionFilter = document.getElementById('divisionFilter');
+            
+            // Clear current divisions
+            divisionFilter.innerHTML = '<option value="">सर्व तुकडी</option>';
+            
+            if (classFilter) {
+                // Add divisions based on class
+                const divisions = ['अ', 'ब', 'क', 'ड'];
+                divisions.forEach(div => {
+                    const option = document.createElement('option');
+                    option.value = div;
+                    option.textContent = div + ' तुकडी';
+                    divisionFilter.appendChild(option);
+                });
+            }
+        }
+        
+        // Clear all filters
+        function clearAllFilters() {
+            document.getElementById('classFilter').value = '';
+            document.getElementById('divisionFilter').value = '';
+            document.getElementById('examTypeFilter').value = '';
+            document.getElementById('testNumberFilter').value = '';
+            
+            // Hide preview section
+            document.getElementById('previewSection').style.display = 'none';
+            
+            // Update division dropdown
+            updateDivisions();
+        }
+        
+        // Preview filtered students
+        function previewFilteredStudents() {
+            const classValue = document.getElementById('classFilter').value;
+            const divisionValue = document.getElementById('divisionFilter').value;
+            const examType = document.getElementById('examTypeFilter').value;
+            const testNumber = document.getElementById('testNumberFilter').value;
+            
+            let previewText = 'निवडलेले फिल्टर: ';
+            if (classValue) previewText += `वर्ग: ${classValue} `;
+            if (divisionValue) previewText += `तुकडी: ${divisionValue} `;
+            if (examType) previewText += `परीक्षा: ${examType} `;
+            if (testNumber) previewText += `चाचणी: ${testNumber}`;
+            
+            if (!classValue && !divisionValue && !examType && !testNumber) {
+                previewText = 'कोणतेही फिल्टर निवडलेले नाहीत - सर्व विद्यार्थी दाखवले जातील';
+            }
+            
+            document.getElementById('previewContent').innerHTML = `
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle"></i> ${previewText}
+                    <br><small class="text-muted">डाउनलोड बटण दाबा Excel शीट मिळवण्यासाठी</small>
+                </div>
+            `;
+            
+            document.getElementById('previewSection').style.display = 'block';
+        }
+        
+        // Download filtered sheet
+        function downloadFilteredSheet() {
+            const classValue = document.getElementById('classFilter').value;
+            const divisionValue = document.getElementById('divisionFilter').value;
+            const examType = document.getElementById('examTypeFilter').value;
+            const testNumber = document.getElementById('testNumberFilter').value;
+            
+            // Show loading message on all download buttons
+            const downloadBtns = document.querySelectorAll('button[onclick="downloadFilteredSheet()"]');
+            downloadBtns.forEach(btn => {
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> डाउनलोड करत आहे...';
+                btn.disabled = true;
+            });
+            
+            // Build URL with parameters
+            let url = '/school-reports/sms-sheet/filtered?';
+            const params = new URLSearchParams();
+            
+            if (classValue) params.append('class', classValue);
+            if (divisionValue) params.append('division', divisionValue);
+            if (examType) params.append('exam_type', examType);
+            if (testNumber) params.append('test_number', testNumber);
+            
+            url += params.toString();
+            
+            console.log('Downloading filtered SMS sheet:', url);
+            
+            // Create download link
+            window.location.href = url;
+            
+            // Reset buttons after delay
+            setTimeout(() => {
+                downloadBtns.forEach(btn => {
+                    btn.innerHTML = '<i class="fas fa-download"></i> डाउनलोड करा';
+                    btn.disabled = false;
+                });
+            }, 3000);
+        }
+        
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', function() {
+            // Set default values if needed
+            updateDivisions();
+        });
+    </script>
+</body>
+</html>

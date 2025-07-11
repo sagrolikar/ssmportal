@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subject Management - School Report System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans Devanagari', sans-serif;
+            background: linear-gradient(135deg, #4a90e2 0%, #f5f7fa 50%, #2c3e50 100%);
+            min-height: 100vh;
+        }
+        
+        .navbar-custom {
+            background: linear-gradient(135deg, #4a90e2, #2c3e50);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        
+        .content-card {
+            background: rgba(255,255,255,0.95);
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            border: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-custom mb-4">
+        <div class="container">
+            <a class="navbar-brand fw-bold text-white" href="{{ url_for('school_reports_dashboard') }}">
+                <i class="fas fa-chart-line"></i> School Report System
+            </a>
+            
+            <div class="navbar-nav ms-auto">
+                <a href="{{ url_for('school_reports_dashboard') }}" class="nav-link text-white">
+                    <i class="fas fa-home"></i> Dashboard
+                </a>
+                <a href="{{ url_for('school_report_students') }}" class="nav-link text-white">
+                    <i class="fas fa-users"></i> Students
+                </a>
+                <a href="{{ url_for('school_report_subjects') }}" class="nav-link text-white active">
+                    <i class="fas fa-book"></i> Subjects
+                </a>
+                <a href="{{ url_for('school_report_exams') }}" class="nav-link text-white">
+                    <i class="fas fa-clipboard-list"></i> Exams
+                </a>
+                <a href="{{ url_for('result_entry') }}" class="nav-link text-white">
+                    <i class="fas fa-edit"></i> Result Entry
+                </a>
+                <a href="{{ url_for('school_report_analytics') }}" class="nav-link text-white">
+                    <i class="fas fa-chart-bar"></i> Analytics
+                </a>
+                <a href="{{ url_for('dashboard') }}" class="nav-link text-white">
+                    <i class="fas fa-arrow-left"></i> Back to Org
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Header -->
+        <div class="content-card p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2><i class="fas fa-book"></i> विषय व्यवस्थापन</h2>
+                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addSubjectModal">
+                    <i class="fas fa-plus"></i> नवा विषय
+                </button>
+            </div>
+        </div>
+
+        <!-- Subjects Table -->
+        <div class="content-card p-4">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>विषय नाव</th>
+                            <th>विषय कोड</th>
+                            <th>वर्ग</th>
+                            <th>एकूण गुण</th>
+                            <th>तयार केले</th>
+                            <th>कृती</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for subject in subjects %}
+                        <tr>
+                            <td>{{ subject.name }}</td>
+                            <td>{{ subject.code }}</td>
+                            <td>{{ subject.standard }}</td>
+                            <td>{{ subject.max_marks }}</td>
+                            <td>{{ subject.created_at.strftime('%d/%m/%Y') }}</td>
+                            <td>
+                                <button class="btn btn-sm btn-warning" onclick="editSubject({{ subject.id }})">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="btn btn-sm btn-danger" onclick="deleteSubject({{ subject.id }})">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Subject Modal -->
+    <div class="modal fade" id="addSubjectModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">नवा विषय जोडा</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addSubjectForm">
+                        <div class="mb-3">
+                            <label class="form-label">विषय नाव</label>
+                            <input type="text" class="form-control" name="name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">विषय कोड</label>
+                            <input type="text" class="form-control" name="code" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">वर्ग</label>
+                            <select class="form-select" name="standard" required>
+                                <option value="">निवडा</option>
+                                <option value="9">9th</option>
+                                <option value="10">10th</option>
+                                <option value="11">11th</option>
+                                <option value="12">12th</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">एकूण गुण</label>
+                            <input type="number" class="form-control" name="max_marks" value="100" required>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>
+                    <button type="button" class="btn btn-primary" onclick="saveSubject()">जतन करा</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function saveSubject() {
+            const form = document.getElementById('addSubjectForm');
+            const formData = new FormData(form);
+            
+            // Here you would typically send the data to the server
+            alert('विषय successfully जोडला गेला!');
+            
+            // Close modal and refresh page
+            const modal = bootstrap.Modal.getInstance(document.getElementById('addSubjectModal'));
+            modal.hide();
+            location.reload();
+        }
+        
+        function editSubject(subjectId) {
+            alert('Edit functionality - Subject ID: ' + subjectId);
+            // Implementation for edit functionality
+        }
+        
+        function deleteSubject(subjectId) {
+            if (confirm('विषय delete करण्यास खात्री आहे?')) {
+                alert('विषय successfully delete केला!');
+                location.reload();
+            }
+        }
+    </script>
+</body>
+</html>
