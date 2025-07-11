@@ -389,49 +389,15 @@ def download_sms_sheet():
         flash(f'SMS शीट डाउनलोड करताना त्रुटी: {str(e)}', 'error')
         return redirect(url_for('student_management'))
 
-# Marks Entry Routes
+
+
+# Marks Entry Route
 @app.route('/marks-entry')
 @login_required
 def marks_entry():
-    """Marks Entry Page with Three Exam Types"""
+    """Simple Marks Entry Page"""
     students = Student.query.all()
-    return render_template('marks_entry.html', students=students)
-
-@app.route('/api/save-marks', methods=['POST'])
-@login_required  
-def save_marks():
-    """Save marks for students"""
-    try:
-        data = request.get_json()
-        exam_type = data.get('exam_type')
-        marks_data = data.get('marks_data', [])
-        
-        # Update student marks based on exam type
-        for mark_entry in marks_data:
-            student_id = mark_entry.get('student_id')
-            marks = int(mark_entry.get('marks', 0))
-            student = Student.query.get(student_id)
-            
-            if student:
-                if exam_type == 'first_sem':
-                    student.marks_first_sem = marks
-                elif exam_type == 'second_sem':
-                    student.marks_second_sem = marks
-                elif exam_type == 'unit_test':
-                    student.marks_unit_test = marks
-        
-        db.session.commit()
-        
-        return jsonify({
-            'success': True,
-            'message': f'{exam_type} चे गुण यशस्वीरित्या save झाले!',
-            'saved_count': len(marks_data)
-        })
-    except Exception as e:
-        return jsonify({
-            'success': False,
-            'message': f'गुण save करताना त्रुटी: {str(e)}'
-        }), 400
+    return render_template('marks_entry_simple.html', students=students)
 
 # Auto-open browser function
 def open_browser():
