@@ -2328,7 +2328,10 @@ def demand_management():
                 'requested_by': demand.requested_by,
                 'created_at': demand.created_at.strftime('%d-%m-%Y %H:%M') if demand.created_at else 'N/A',
                 'contractor_name': demand.contractor_details or 'N/A',
-                'required_date': demand.required_date.strftime('%d-%m-%Y') if demand.required_date else 'N/A'
+                'required_date': demand.required_date.strftime('%d-%m-%Y') if demand.required_date else 'N/A',
+                'approved_by': getattr(demand, 'approved_by', None),
+                'approved_at': demand.approved_at.strftime('%d-%m-%Y %H:%M') if hasattr(demand, 'approved_at') and demand.approved_at else None,
+                'remarks': getattr(demand, 'remarks', None)
             }
             all_demands.append(formatted_demand)
         
@@ -2367,10 +2370,32 @@ def update_demand_status(demand_id):
         if new_status not in ['pending', 'approved', 'rejected']:
             return jsonify({'success': False, 'message': 'अवैध स्थिती'})
         
-        # Update demand in database
+        # Update demand in database with approval details
         from sqlalchemy import text
-        query = text("UPDATE demand_requests SET status = :status WHERE id = :id")
-        db.session.execute(query, {'status': new_status, 'id': demand_id})
+        from datetime import datetime
+        
+        if new_status in ['approved', 'rejected']:
+            # Add approval details
+            query = text("""
+                UPDATE demand_requests 
+                SET status = :status, 
+                    approved_by = :approved_by, 
+                    approved_at = :approved_at,
+                    remarks = :remarks
+                WHERE id = :id
+            """)
+            approval_remarks = f"मागणी {user_dept} खरेदी समिती द्वारे {('मंजूर' if new_status == 'approved' else 'नाकारली')} केली गेली"
+            db.session.execute(query, {
+                'status': new_status, 
+                'id': demand_id,
+                'approved_by': f"{current_user.full_name} ({user_dept})",
+                'approved_at': datetime.now(),
+                'remarks': approval_remarks
+            })
+        else:
+            query = text("UPDATE demand_requests SET status = :status WHERE id = :id")
+            db.session.execute(query, {'status': new_status, 'id': demand_id})
+        
         db.session.commit()
         
         status_text = {'pending': 'प्रलंबित', 'approved': 'मंजूर', 'rejected': 'नाकारली'}
