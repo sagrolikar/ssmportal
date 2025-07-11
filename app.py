@@ -35,7 +35,7 @@ app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 db.init_app(app)
 
 # Import models
-from models import Student, FeeType, FeePayment, Receipt, User, PurchaseOrder, PurchaseItem, PurchaseBill
+from models import Student, FeeType, FeePayment, Receipt, User, PurchaseOrder, PurchaseItem, PurchaseBill, StockItem
 
 # Initialize Flask-Login
 login_manager = LoginManager()
