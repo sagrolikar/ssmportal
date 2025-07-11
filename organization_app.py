@@ -2279,6 +2279,117 @@ def view_purchase_order(po_id):
     }
     return render_template('purchase_order_detail.html', po=po)
 
+# Demand Management Routes for Purchase Committee
+@app.route('/demand-management')
+@login_required
+def demand_management():
+    """Demand management page with detailed information for Purchase Committee"""
+    try:
+        # Sample demand data for demo
+        sample_demands = [
+            {
+                'id': 1,
+                'विभागाचे_नाव': 'SCSHS - श्री छत्रपति शिवाजी हायस्कूल',
+                'वस्तूचे_नाव': 'कॉम्प्युटर व प्रिंटर',
+                'किमत': '₹45,000',
+                'कशासाठी_लागणार_आहे': 'शाळेतील ऑनलाइन परीक्षा व प्रशासकीय कामकाजासाठी',
+                'वस्तू_वापर_माहिती': 'विद्यार्थी परीक्षा, मार्कशीट तयार करणे, प्रशासकीय कामे',
+                'quotation_filename': 'computer_quotation.pdf',
+                'status': 'pending',
+                'priority': 'high',
+                'requested_by': 'प्राचार्य महोदय',
+                'created_at': '10-07-2025 14:30',
+                'contractor_name': 'ABC Computers, नागपूर',
+                'required_date': '25-07-2025'
+            },
+            {
+                'id': 2,
+                'विभागाचे_नाव': 'SCSSV - श्री छत्रपति शाहू सैनिक विद्यालय',
+                'वस्तूचे_नाव': 'खेळाचे साहित्य',
+                'किमत': '₹15,000',
+                'कशासाठी_लागणार_आहे': 'विद्यार्थी खेळ स्पर्धा व शारीरिक शिक्षणासाठी',
+                'वस्तू_वापर_माहिती': 'फुटबॉल, व्हॉलीबॉल, बॅडमिंटन रॅकेट, टेनिस बॉल',
+                'quotation_filename': 'sports_quotation.pdf',
+                'status': 'approved',
+                'priority': 'medium',
+                'requested_by': 'खेळ शिक्षक',
+                'created_at': '08-07-2025 11:15',
+                'contractor_name': 'Sports World, नागपूर',
+                'required_date': '20-07-2025'
+            },
+            {
+                'id': 3,
+                'विभागाचे_नाव': 'JBS - श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल',
+                'वस्तूचे_नाव': 'स्टेशनरी व वह्या',
+                'किमत': '₹8,500',
+                'कशासाठी_लागणार_आहे': 'विद्यार्थी वर्गकार्य व गृहपाठ लेखनासाठी',
+                'वस्तू_वापर_माहिती': 'कॉपी, पेन, पेन्सिल, रबर, रुलर, चाक',
+                'quotation_filename': None,
+                'status': 'pending',
+                'priority': 'medium',
+                'requested_by': 'वर्गशिक्षक',
+                'created_at': '09-07-2025 16:45',
+                'contractor_name': 'Paper Mart, नागपूर',
+                'required_date': '15-07-2025'
+            }
+        ]
+        
+        # Calculate stats
+        stats = {
+            'pending': sum(1 for d in sample_demands if d['status'] == 'pending'),
+            'approved': sum(1 for d in sample_demands if d['status'] == 'approved'),
+            'total_amount': sum(float(d['किमत'].replace('₹', '').replace(',', '')) for d in sample_demands),
+            'departments': len(set(d['विभागाचे_नाव'] for d in sample_demands))
+        }
+        
+        return render_template('demand_management.html', demands=sample_demands, stats=stats)
+        
+    except Exception as e:
+        print(f"Error in demand management: {e}")
+        return render_template('demand_management.html', demands=[], stats={'pending': 0, 'approved': 0, 'total_amount': 0, 'departments': 0})
+
+@app.route('/purchase-management')
+@login_required
+def purchase_management_route():
+    """Purchase management page for Purchase Committee"""
+    try:
+        # Sample purchase order data
+        sample_orders = [
+            {
+                'id': 1,
+                'po_number': 'PO/2025/001',
+                'supplier': 'ABC Computers',
+                'items': 'कॉम्प्युटर व प्रिंटर',
+                'amount': 45000,
+                'status': 'प्रलंबित',
+                'department': 'SCSHS',
+                'created_at': '10-07-2025'
+            },
+            {
+                'id': 2,
+                'po_number': 'PO/2025/002',
+                'supplier': 'Sports World',
+                'items': 'खेळाचे साहित्य',
+                'amount': 15000,
+                'status': 'मंजूर',
+                'department': 'SCSSV',
+                'created_at': '08-07-2025'
+            }
+        ]
+        
+        stats = {
+            'pending': sum(1 for o in sample_orders if o['status'] == 'प्रलंबित'),
+            'approved': sum(1 for o in sample_orders if o['status'] == 'मंजूर'),
+            'total_amount': sum(o['amount'] for o in sample_orders),
+            'suppliers': len(set(o['supplier'] for o in sample_orders))
+        }
+        
+        return render_template('purchase_management.html', orders=sample_orders, stats=stats)
+        
+    except Exception as e:
+        print(f"Error in purchase management: {e}")
+        return render_template('purchase_management.html', orders=[], stats={'pending': 0, 'approved': 0, 'total_amount': 0, 'suppliers': 0})
+
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()
