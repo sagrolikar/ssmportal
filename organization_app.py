@@ -2293,73 +2293,43 @@ def demand_management():
         # Get current user's department
         user_dept = current_user.department if current_user else 'SANTHA'
         
-        # All departments sample demand data
-        all_demands = [
-            {
-                'id': 1,
-                'विभागाचे_नाव': 'SCSHS - श्री छत्रपति शिवाजी हायस्कूल',
-                'department_code': 'SCSHS',
-                'वस्तूचे_नाव': 'कॉम्प्युटर व प्रिंटर',
-                'किमत': '₹45,000',
-                'कशासाठी_लागणार_आहे': 'शाळेतील ऑनलाइन परीक्षा व प्रशासकीय कामकाजासाठी',
-                'वस्तू_वापर_माहिती': 'विद्यार्थी परीक्षा, मार्कशीट तयार करणे, प्रशासकीय कामे',
-                'quotation_filename': 'computer_quotation.pdf',
-                'status': 'pending',
-                'priority': 'high',
-                'requested_by': 'प्राचार्य महोदय',
-                'created_at': '10-07-2025 14:30',
-                'contractor_name': 'ABC Computers, नागपूर',
-                'required_date': '25-07-2025'
-            },
-            {
-                'id': 2,
-                'विभागाचे_नाव': 'SCSSV - श्री छत्रपति शाहू सैनिक विद्यालय',
-                'department_code': 'SCSSV',
-                'वस्तूचे_नाव': 'खेळाचे साहित्य',
-                'किमत': '₹15,000',
-                'कशासाठी_लागणार_आहे': 'विद्यार्थी खेळ स्पर्धा व शारीरिक शिक्षणासाठी',
-                'वस्तू_वापर_माहिती': 'फुटबॉल, व्हॉलीबॉल, बॅडमिंटन रॅकेट, टेनिस बॉल',
-                'quotation_filename': 'sports_quotation.pdf',
-                'status': 'approved',
-                'priority': 'medium',
-                'requested_by': 'खेळ शिक्षक',
-                'created_at': '08-07-2025 11:15',
-                'contractor_name': 'Sports World, नागपूर',
-                'required_date': '20-07-2025'
-            },
-            {
-                'id': 3,
-                'विभागाचे_नाव': 'JBS - श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल',
-                'department_code': 'JBS',
-                'वस्तूचे_नाव': 'स्टेशनरी व वह्या',
-                'किमत': '₹8,500',
-                'कशासाठी_लागणार_आहे': 'विद्यार्थी वर्गकार्य व गृहपाठ लेखनासाठी',
-                'वस्तू_वापर_माहिती': 'कॉपी, पेन, पेन्सिल, रबर, रुलर, चाक',
+        # Fetch real demands from database
+        from sqlalchemy import text
+        
+        # Get all demands from database
+        query = text("SELECT * FROM demand_requests ORDER BY created_at DESC")
+        result = db.session.execute(query)
+        db_demands = result.fetchall()
+        
+        # Convert database records to demand format
+        all_demands = []
+        department_mapping = {
+            'SCSHS': 'श्री छत्रपति शिवाजी हायस्कूल',
+            'SCSSV': 'श्री छत्रपति शाहू सैनिक विद्यालय', 
+            'JBS': 'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल',
+            'MES': 'मिलिनियम स्कूल',
+            'SANTHA': 'संस्कृती संवर्धन मंडळ - संथा'
+        }
+        
+        for demand in db_demands:
+            dept_full_name = department_mapping.get(demand.department, demand.department)
+            formatted_demand = {
+                'id': demand.id,
+                'विभागाचे_नाव': f"{demand.department} - {dept_full_name}",
+                'department_code': demand.department,
+                'वस्तूचे_नाव': demand.item_name,
+                'किमत': f'₹{demand.estimated_amount:,.0f}',
+                'कशासाठी_लागणार_आहे': demand.description or 'N/A',
+                'वस्तू_वापर_माहिती': demand.description or 'N/A',
                 'quotation_filename': None,
-                'status': 'pending',
-                'priority': 'medium',
-                'requested_by': 'वर्गशिक्षक',
-                'created_at': '09-07-2025 16:45',
-                'contractor_name': 'Paper Mart, नागपूर',
-                'required_date': '15-07-2025'
-            },
-            {
-                'id': 4,
-                'विभागाचे_नाव': 'SANTHA - संस्कृती संवर्धन मंडळ',
-                'department_code': 'SANTHA',
-                'वस्तूचे_नाव': 'सांस्कृतिक कार्यक्रम साहित्य',
-                'किमत': '₹12,000',
-                'कशासाठी_लागणार_आहे': 'वार्षिक सांस्कृतिक उत्सव व कार्यक्रमांसाठी',
-                'वस्तू_वापर_माहिती': 'माईक, स्पीकर, सजावट साहित्य, प्रकाश व्यवस्था',
-                'quotation_filename': 'cultural_quotation.pdf',
-                'status': 'pending',
-                'priority': 'high',
-                'requested_by': 'सांस्कृतिक संयोजक',
-                'created_at': '11-07-2025 10:00',
-                'contractor_name': 'Event Planners, नागपूर',
-                'required_date': '30-07-2025'
+                'status': demand.status,
+                'priority': demand.priority,
+                'requested_by': demand.requested_by,
+                'created_at': demand.created_at.strftime('%d-%m-%Y %H:%M') if demand.created_at else 'N/A',
+                'contractor_name': demand.contractor_details or 'N/A',
+                'required_date': demand.required_date.strftime('%d-%m-%Y') if demand.required_date else 'N/A'
             }
-        ]
+            all_demands.append(formatted_demand)
         
         # Filter demands based on user department
         if user_dept == 'SANTHA':
