@@ -2351,6 +2351,56 @@ def demand_management():
         print(f"Error in demand management: {e}")
         return render_template('demand_management.html', demands=[], stats=None, user_department='SANTHA')
 
+@app.route('/api/demand/<int:demand_id>/status', methods=['POST'])
+@login_required
+def update_demand_status(demand_id):
+    """Update demand status (SANTHA only)"""
+    try:
+        user_dept = current_user.department if hasattr(current_user, 'department') else 'SANTHA'
+        
+        if user_dept != 'SANTHA':
+            return jsonify({'success': False, 'message': 'फक्त खरेदी समिती demand status update करू शकते'})
+        
+        data = request.json
+        new_status = data.get('status')
+        
+        if new_status not in ['pending', 'approved', 'rejected']:
+            return jsonify({'success': False, 'message': 'अवैध स्थिती'})
+        
+        # Update demand in database
+        from sqlalchemy import text
+        query = text("UPDATE demand_requests SET status = :status WHERE id = :id")
+        db.session.execute(query, {'status': new_status, 'id': demand_id})
+        db.session.commit()
+        
+        status_text = {'pending': 'प्रलंबित', 'approved': 'मंजूर', 'rejected': 'नाकारली'}
+        
+        return jsonify({
+            'success': True, 
+            'message': f'मागणी {status_text[new_status]} केली गेली!'
+        })
+        
+    except Exception as e:
+        print(f"Error updating demand status: {e}")
+        return jsonify({'success': False, 'message': 'स्थिती अपडेट करताना त्रुटी'})
+
+@app.route('/api/demand/<int:demand_id>/delete', methods=['DELETE'])
+@login_required  
+def delete_demand_api(demand_id):
+    """Delete demand"""
+    try:
+        # Delete demand from database
+        from sqlalchemy import text
+        query = text("DELETE FROM demand_requests WHERE id = :id")
+        db.session.execute(query, {'id': demand_id})
+        db.session.commit()
+        
+        return jsonify({'success': True, 'message': 'मागणी काढून टाकली गेली!'})
+        
+    except Exception as e:
+        print(f"Error deleting demand: {e}")
+        return jsonify({'success': False, 'message': 'मागणी काढताना त्रुटी'})
+
 @app.route('/purchase-management')
 @login_required
 def purchase_management_route():

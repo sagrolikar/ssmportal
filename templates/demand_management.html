@@ -505,17 +505,21 @@
 
         function deleteDemand(id) {
             if (confirm('तुम्हाला खरोखर ही मागणी काढायची आहे का?')) {
-                fetch('/api/delete-demand/' + id, {
+                fetch('/api/demand/' + id + '/delete', {
                     method: 'DELETE'
                 })
                 .then(response => response.json())
                 .then(data => {
                     if (data.success) {
-                        alert('मागणी काढली गेली');
+                        alert(data.message);
                         location.reload();
                     } else {
                         alert('त्रुटी: ' + data.message);
                     }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('मागणी काढताना त्रुटी झाली');
                 });
             }
         }
@@ -525,33 +529,26 @@
             let message = 'तुम्हाला खात्री आहे की तुम्ही ही मागणी ' + statusText + ' करू इच्छिता?';
             
             if (confirm(message)) {
-                // Demo implementation - show visual feedback
-                let demandCards = document.querySelectorAll('.demand-item');
-                demandCards.forEach(card => {
-                    let cardId = card.querySelector('button[onclick*="' + demandId + '"]');
-                    if (cardId) {
-                        let badges = card.querySelectorAll('.badge');
-                        badges.forEach(badge => {
-                            if (badge.textContent.includes('प्रलंबित')) {
-                                if (status === 'approved') {
-                                    badge.className = 'badge bg-success';
-                                    badge.textContent = 'मंजूर';
-                                } else {
-                                    badge.className = 'badge bg-danger';
-                                    badge.textContent = 'नाकारली';
-                                }
-                            }
-                        });
-                        
-                        // Hide approve/reject buttons
-                        let approveBtn = card.querySelector('.btn-success');
-                        let rejectBtn = card.querySelector('.btn-warning');
-                        if (approveBtn) approveBtn.style.display = 'none';
-                        if (rejectBtn) rejectBtn.style.display = 'none';
+                fetch('/api/demand/' + demandId + '/status', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({status: status})
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(data.message);
+                        location.reload(); // Refresh to show updated status
+                    } else {
+                        alert('त्रुटी: ' + data.message);
                     }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('स्थिती अपडेट करताना त्रुटी झाली');
                 });
-                
-                alert('मागणी ' + statusText + ' केली गेली!');
             }
         }
     </script>
