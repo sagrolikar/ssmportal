@@ -55,7 +55,8 @@ def load_user(user_id):
         'scssv_user': {'department': 'SCSSV', 'full_name': 'सैनिक विद्यालय संयोजक', 'role': 'user'},
         'jbs_user': {'department': 'JBS', 'full_name': 'ज्युनियर स्कूल संयोजक', 'role': 'user'},
         'santha_user': {'department': 'SANTHA', 'full_name': 'सांस्कृतिक संयोजक', 'role': 'user'},
-        'mes_user': {'department': 'MES', 'full_name': 'मिलेनियम स्कूल संयोजक', 'role': 'user'}
+        'mes_user': {'department': 'MES', 'full_name': 'मिलेनियम स्कूल संयोजक', 'role': 'user'},
+        'mes_admin': {'department': 'MES', 'full_name': 'मिलेनियम स्कूल संयोजक', 'role': 'user'}
     }
     
     if user_id in demo_users:
@@ -222,7 +223,8 @@ def login():
             'scssv_user': {'password': 'sainik@123', 'department': 'SCSSV', 'full_name': 'सैनिक विद्यालय संयोजक', 'role': 'user'},
             'jbs_user': {'password': 'junior@123', 'department': 'JBS', 'full_name': 'ज्युनियर स्कूल संयोजक', 'role': 'user'},
             'santha_user': {'password': 'cultural@123', 'department': 'SANTHA', 'full_name': 'सांस्कृतिक संयोजक', 'role': 'user'},
-            'mes_user': {'password': 'millenium@123', 'department': 'MES', 'full_name': 'मिलेनियम स्कूल संयोजक', 'role': 'user'}
+            'mes_user': {'password': 'millenium@123', 'department': 'MES', 'full_name': 'मिलेनियम स्कूल संयोजक', 'role': 'user'},
+            'mes_admin': {'password': 'mes@123', 'department': 'MES', 'full_name': 'मिलेनियम स्कूल संयोजक', 'role': 'user'}
         }
         
         if username in demo_users and demo_users[username]['password'] == password:
@@ -2352,7 +2354,11 @@ def demand_management():
             print(f"Department {user_dept} user - showing {len(filtered_demands)} out of {len(all_demands)} demands")
             print(f"Available departments in data: {set([d['department_code'] for d in all_demands])}")
             print(f"User department: {user_dept}")
-            print(f"Matching demands: {[d['वस्तूचे_नाव'] for d in filtered_demands]}")
+            print(f"Filtered demands for {user_dept}: {[d['वस्तूचे_नाव'] for d in filtered_demands]}")
+            
+            # Debug: Show all demands with their departments
+            for demand in all_demands[:3]:  # Show first 3 for debugging
+                print(f"Demand: {demand['वस्तूचे_नाव']} - Dept: {demand['department_code']}")
         
         return render_template('demand_management.html', 
                              demands=filtered_demands, 
