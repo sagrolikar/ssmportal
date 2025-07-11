@@ -218,47 +218,89 @@
             <div id="demandsContainer">
                 {% for demand in demands %}
                 <div class="demand-item content-card p-3 mb-3 priority-{{ demand.priority }}" 
-                     data-department="{{ demand.department }}" 
+                     data-department="{{ demand.विभागाचे_नाव }}" 
                      data-status="{{ demand.status }}" 
                      data-priority="{{ demand.priority }}">
-                    <div class="row align-items-center">
-                        <div class="col-md-6">
-                            <h6 class="mb-1">{{ demand.item_name }}</h6>
-                            <p class="text-muted small mb-1">{{ demand.description }}</p>
-                            <div class="d-flex align-items-center gap-2">
-                                <span class="department-tag">{{ demand.department_name }}</span>
-                                {% if demand.quotations %}
-                                <span class="badge bg-info">
-                                    <i class="fas fa-file-invoice"></i> कोटेशन उपलब्ध
-                                </span>
+                    <div class="row">
+                        <div class="col-md-8">
+                            <!-- Main Information -->
+                            <div class="row mb-2">
+                                <div class="col-md-6">
+                                    <strong class="text-primary">विभागाचे नाव:</strong>
+                                    <span class="text-dark">{{ demand.विभागाचे_नाव }}</span>
+                                </div>
+                                <div class="col-md-6">
+                                    <strong class="text-success">वस्तूचे नाव:</strong>
+                                    <span class="text-dark">{{ demand.वस्तूचे_नाव }}</span>
+                                </div>
+                            </div>
+                            <div class="row mb-2">
+                                <div class="col-md-6">
+                                    <strong class="text-warning">किमत:</strong>
+                                    <span class="text-dark">{{ demand.किमत }}</span>
+                                </div>
+                                <div class="col-md-6">
+                                    <strong class="text-info">मागणी दिनांक:</strong>
+                                    <span class="text-dark">{{ demand.created_at }}</span>
+                                </div>
+                            </div>
+                            <div class="row mb-2">
+                                <div class="col-12">
+                                    <strong class="text-secondary">कशासाठी लागणार आहे:</strong><br>
+                                    <span class="text-muted">{{ demand.कशासाठी_लागणार_आहे }}</span>
+                                </div>
+                            </div>
+                            <div class="row mb-2">
+                                <div class="col-12">
+                                    <strong class="text-secondary">वस्तू वापर माहिती:</strong><br>
+                                    <span class="text-muted">{{ demand.वस्तू_वापर_माहिती }}</span>
+                                </div>
+                            </div>
+                            {% if demand.contractor_name %}
+                            <div class="row mb-2">
+                                <div class="col-12">
+                                    <strong class="text-secondary">कंत्राटदार माहिती:</strong><br>
+                                    <span class="text-muted">{{ demand.contractor_name }}</span>
+                                </div>
+                            </div>
+                            {% endif %}
+                            {% if demand.quotation_filename %}
+                            <div class="row mb-2">
+                                <div class="col-12">
+                                    <strong class="text-secondary">Quotation:</strong>
+                                    <a href="#" class="text-primary ms-2">
+                                        <i class="fas fa-file-pdf"></i> {{ demand.quotation_filename }}
+                                    </a>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-4 text-end">
+                            <!-- Status and Actions -->
+                            <div class="mb-2">
+                                {% if demand.status == 'pending' %}
+                                <span class="badge bg-warning">प्रलंबित</span>
+                                {% elif demand.status == 'approved' %}
+                                <span class="badge bg-success">मंजूर</span>
+                                {% elif demand.status == 'rejected' %}
+                                <span class="badge bg-danger">नाकारली</span>
+                                {% endif %}
+                                
+                                {% if demand.priority == 'high' %}
+                                <span class="badge bg-danger ms-1">उच्च प्राधान्य</span>
+                                {% elif demand.priority == 'medium' %}
+                                <span class="badge bg-warning ms-1">मध्यम प्राधान्य</span>
+                                {% else %}
+                                <span class="badge bg-secondary ms-1">कम प्राधान्य</span>
                                 {% endif %}
                             </div>
-                        </div>
-                        <div class="col-md-2 text-center">
-                            <strong class="text-primary">₹{{ "{:,.0f}".format(demand.estimated_amount) }}</strong>
-                            <br><small class="text-muted">अंदाजित किंमत</small>
-                        </div>
-                        <div class="col-md-2 text-center">
-                            <span class="badge status-{{ demand.status }} px-3 py-2">
-                                {% if demand.status == 'pending' %}प्रलंबित
-                                {% elif demand.status == 'approved' %}मंजूर
-                                {% elif demand.status == 'rejected' %}नाकारली
-                                {% endif %}
-                            </span>
-                        </div>
-                        <div class="col-md-2 text-end">
-                            <div class="btn-group">
-                                <button class="btn btn-sm btn-outline-primary" onclick="viewDemand({{ demand.id }})">
-                                    <i class="fas fa-eye"></i>
+                            <div class="btn-group-vertical" role="group">
+                                <button class="btn btn-sm btn-primary mb-1" onclick="viewDemand({{ demand.id }})">
+                                    <i class="fas fa-eye"></i> तपशील
                                 </button>
-                                <button class="btn btn-sm btn-outline-success" onclick="editDemand({{ demand.id }})">
-                                    <i class="fas fa-edit"></i>
+                                <button class="btn btn-sm btn-danger" onclick="deleteDemand({{ demand.id }})">
+                                    <i class="fas fa-trash"></i> काढून टाका
                                 </button>
-                                {% if demand.status == 'pending' %}
-                                <button class="btn btn-sm btn-outline-danger" onclick="deleteDemand({{ demand.id }})">
-                                    <i class="fas fa-trash"></i>
-                                </button>
-                                {% endif %}
                             </div>
                         </div>
                     </div>

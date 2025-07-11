@@ -3616,7 +3616,7 @@ def get_divisions_for_reports():
 @app.route('/demand-management')
 @login_required
 def demand_management():
-    """Demand management page"""
+    """Demand management page with detailed information"""
     try:
         from models import DemandRequest
         
@@ -3631,7 +3631,27 @@ def demand_management():
             'departments': DemandRequest.query.with_entities(DemandRequest.department).distinct().count()
         }
         
-        return render_template('demand_management.html', demands=demands, stats=stats)
+        # Enhanced demands with additional details for display
+        enhanced_demands = []
+        for demand in demands:
+            enhanced_demand = {
+                'id': demand.id,
+                'विभागाचे_नाव': demand.department,
+                'वस्तूचे_नाव': demand.item_name,
+                'किमत': f"₹{demand.estimated_amount:,.2f}",
+                'कशासाठी_लागणार_आहे': demand.description,
+                'वस्तू_वापर_माहिती': f"{demand.item_name} - {demand.description}",
+                'quotation_filename': getattr(demand, 'quotation_filename', None),
+                'status': demand.status,
+                'priority': demand.priority,
+                'requested_by': demand.requested_by,
+                'created_at': demand.created_at.strftime('%d-%m-%Y %H:%M'),
+                'contractor_name': getattr(demand, 'contractor_details', ''),
+                'required_date': demand.required_date.strftime('%d-%m-%Y') if hasattr(demand, 'required_date') and demand.required_date else ''
+            }
+            enhanced_demands.append(enhanced_demand)
+        
+        return render_template('demand_management.html', demands=enhanced_demands, stats=stats)
         
     except Exception as e:
         print(f"Error in demand management: {e}")
