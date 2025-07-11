@@ -2415,6 +2415,167 @@ def purchase_management_route():
         print(f"Error in purchase management: {e}")
         return render_template('purchase_management.html', orders=[], stats={'pending': 0, 'approved': 0, 'total_amount': 0, 'suppliers': 0})
 
+@app.route('/download-demands-excel')
+@login_required
+def download_demands_excel():
+    """Download all demands as Excel file"""
+    try:
+        # Get current user's department
+        user_dept = current_user.department if current_user else 'SANTHA'
+        
+        # All departments sample demand data
+        all_demands = [
+            {
+                'अनुक्रमांक': 1,
+                'विभागाचे_नाव': 'SCSHS - श्री छत्रपति शिवाजी हायस्कूल',
+                'वस्तूचे_नाव': 'कॉम्प्युटर व प्रिंटर',
+                'किमत': '45,000',
+                'कशासाठी_लागणार_आहे': 'शाळेतील ऑनलाइन परीक्षा व प्रशासकीय कामकाजासाठी',
+                'वस्तू_वापर_माहिती': 'विद्यार्थी परीक्षा, मार्कशीट तयार करणे, प्रशासकीय कामे',
+                'quotation_filename': 'computer_quotation.pdf',
+                'स्थिती': 'प्रलंबित',
+                'प्राधान्यता': 'उच्च',
+                'मागणी_करणारा': 'प्राचार्य महोदय',
+                'मागणी_दिनांक': '10-07-2025',
+                'कंत्राटदार': 'ABC Computers, नागपूर',
+                'आवश्यक_दिनांक': '25-07-2025'
+            },
+            {
+                'अनुक्रमांक': 2,
+                'विभागाचे_नाव': 'SCSSV - श्री छत्रपति शाहू सैनिक विद्यालय',
+                'वस्तूचे_नाव': 'खेळाचे साहित्य',
+                'किमत': '15,000',
+                'कशासाठी_लागणार_आहे': 'विद्यार्थी खेळ स्पर्धा व शारीरिक शिक्षणासाठी',
+                'वस्तू_वापर_माहिती': 'फुटबॉल, व्हॉलीबॉल, बॅडमिंटन रॅकेट, टेनिस बॉल',
+                'quotation_filename': 'sports_quotation.pdf',
+                'स्थिती': 'मंजूर',
+                'प्राधान्यता': 'मध्यम',
+                'मागणी_करणारा': 'खेळ शिक्षक',
+                'मागणी_दिनांक': '08-07-2025',
+                'कंत्राटदार': 'Sports World, नागपूर',
+                'आवश्यक_दिनांक': '20-07-2025'
+            },
+            {
+                'अनुक्रमांक': 3,
+                'विभागाचे_नाव': 'JBS - श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल',
+                'वस्तूचे_नाव': 'स्टेशनरी व वह्या',
+                'किमत': '8,500',
+                'कशासाठी_लागणार_आहे': 'विद्यार्थी वर्गकार्य व गृहपाठ लेखनासाठी',
+                'वस्तू_वापर_माहिती': 'कॉपी, पेन, पेन्सिल, रबर, रुलर, चाक',
+                'quotation_filename': '',
+                'स्थिती': 'प्रलंबित',
+                'प्राधान्यता': 'मध्यम',
+                'मागणी_करणारा': 'वर्गशिक्षक',
+                'मागणी_दिनांक': '09-07-2025',
+                'कंत्राटदार': 'Paper Mart, नागपूर',
+                'आवश्यक_दिनांक': '15-07-2025'
+            },
+            {
+                'अनुक्रमांक': 4,
+                'विभागाचे_नाव': 'SANTHA - संस्कृती संवर्धन मंडळ',
+                'वस्तूचे_नाव': 'सांस्कृतिक कार्यक्रम साहित्य',
+                'किमत': '12,000',
+                'कशासाठी_लागणार_आहे': 'वार्षिक सांस्कृतिक उत्सव व कार्यक्रमांसाठी',
+                'वस्तू_वापर_माहिती': 'माईक, स्पीकर, सजावट साहित्य, प्रकाश व्यवस्था',
+                'quotation_filename': 'cultural_quotation.pdf',
+                'स्थिती': 'प्रलंबित',
+                'प्राधान्यता': 'उच्च',
+                'मागणी_करणारा': 'सांस्कृतिक संयोजक',
+                'मागणी_दिनांक': '11-07-2025',
+                'कंत्राटदार': 'Event Planners, नागपूर',
+                'आवश्यक_दिनांक': '30-07-2025'
+            }
+        ]
+        
+        # Filter demands based on user department
+        if user_dept == 'SANTHA':
+            # SANTHA users see all demands (Purchase Committee view)
+            filtered_demands = all_demands
+        else:
+            # Other department users see only their department's demands
+            filtered_demands = [d for d in all_demands if user_dept in d['विभागाचे_नाव']]
+        
+        # Create DataFrame
+        df = pd.DataFrame(filtered_demands)
+        
+        # Rearrange columns for better display
+        columns_order = [
+            'अनुक्रमांक', 'विभागाचे_नाव', 'वस्तूचे_नाव', 'किमत', 
+            'कशासाठी_लागणार_आहे', 'वस्तू_वापर_माहिती', 'स्थिती', 
+            'प्राधान्यता', 'मागणी_करणारा', 'मागणी_दिनांक', 
+            'कंत्राटदार', 'आवश्यक_दिनांक', 'quotation_filename'
+        ]
+        
+        df = df[columns_order]
+        
+        # Create temporary file
+        import tempfile
+        temp_fd, temp_path = tempfile.mkstemp(suffix='.xlsx')
+        
+        try:
+            # Write to Excel with proper formatting
+            with pd.ExcelWriter(temp_path, engine='openpyxl') as writer:
+                df.to_excel(writer, sheet_name='मागणी_यादी', index=False, startrow=2)
+                
+                # Get workbook and worksheet
+                workbook = writer.book
+                worksheet = writer.sheets['मागणी_यादी']
+                
+                # Add headers
+                if user_dept == 'SANTHA':
+                    title = 'संस्कृती संवर्धन मंडळ - सर्व विभागांची मागणी यादी'
+                else:
+                    title = f'{user_dept} - विभागीय मागणी यादी'
+                
+                worksheet['A1'] = title
+                worksheet['A2'] = f'तयार केल्याची तारीख: {datetime.now().strftime("%d/%m/%Y %H:%M")} | एकूण मागण्या: {len(filtered_demands)}'
+                
+                # Format headers
+                from openpyxl.styles import Font, Alignment
+                worksheet['A1'].font = Font(size=16, bold=True)
+                worksheet['A1'].alignment = Alignment(horizontal='center')
+                worksheet['A2'].font = Font(size=12, bold=True)
+                
+                # Auto-adjust column widths
+                for column in worksheet.columns:
+                    max_length = 0
+                    column_letter = column[0].column_letter
+                    for cell in column:
+                        try:
+                            if len(str(cell.value)) > max_length:
+                                max_length = len(str(cell.value))
+                        except:
+                            pass
+                    adjusted_width = min(max_length + 2, 50)
+                    worksheet.column_dimensions[column_letter].width = adjusted_width
+            
+            # Read the file and create response
+            with open(temp_path, 'rb') as f:
+                excel_data = f.read()
+            
+            # Clean up temporary file
+            os.close(temp_fd)
+            os.unlink(temp_path)
+            
+            # Create response
+            response = make_response(excel_data)
+            filename = f'मागणी_यादी_{user_dept}_{datetime.now().strftime("%d%m%Y_%H%M")}.xlsx'
+            response.headers['Content-Disposition'] = f'attachment; filename="{filename}"'
+            response.headers['Content-Type'] = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            response.headers['Content-Length'] = len(excel_data)
+            
+            return response
+            
+        except Exception as e:
+            os.close(temp_fd)
+            os.unlink(temp_path)
+            raise e
+            
+    except Exception as e:
+        print(f"Error creating Excel file: {e}")
+        flash('Excel file तयार करताना त्रुटी झाली', 'error')
+        return redirect(url_for('demand_management'))
+
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()
