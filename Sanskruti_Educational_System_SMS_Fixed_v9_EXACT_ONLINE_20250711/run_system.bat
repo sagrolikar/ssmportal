@@ -1,10 +1,10 @@
 @echo off
 chcp 65001 >nul
-title संस्कृती संवर्धन मंडळ - Offline System v9
+title संस्कृती संवर्धन मंडळ - Exact Online Copy v9
 
 echo.
 echo ==========================================
-echo  संस्कृती संवर्धन मंडळ - Offline System v9
+echo  संस्कृती संवर्धन मंडळ - Exact Online Copy v9
 echo ==========================================
 echo.
 
@@ -34,6 +34,7 @@ echo 📁 Creating directories...
 if not exist "instance" mkdir instance
 if not exist "uploads" mkdir uploads  
 if not exist "temp_uploads" mkdir temp_uploads
+if not exist "static\uploads" mkdir static\\uploads
 echo ✅ Directories created!
 echo.
 
@@ -52,14 +53,20 @@ if errorlevel 1 (
 echo ✅ Packages installed!
 echo.
 
-echo 🚀 Starting system...
+echo 🚀 Starting exact online copy...
+echo.
+echo 📋 This is EXACT COPY of online system:
+echo    • Same interface as online
+echo    • Same functionality
+echo    • Same department structure
+echo    • Same login system
 echo.
 echo Press Ctrl+C to stop the server
 echo Browser will open automatically...
 echo.
 
 REM Run the application
-python organization_app.py
+python app.py
 
 echo.
 echo System stopped.
