@@ -85,9 +85,23 @@
         }
         
         .nav-tabs .nav-link.active {
-            background-color: #FF9933;
-            color: white;
-            border-color: #FF9933;
+            background-color: #FF9933 !important;
+            color: white !important;
+            border-color: #FF9933 !important;
+        }
+        
+        /* Force tab content visibility */
+        .tab-content {
+            display: block !important;
+        }
+        
+        .tab-pane {
+            display: none !important;
+        }
+        
+        .tab-pane.active,
+        .tab-pane.show.active {
+            display: block !important;
         }
     </style>
 </head>
@@ -343,30 +357,36 @@
                 });
             });
             
-            // Special handling for Stock Record tab
-            const stockTab = document.getElementById('stock-tab');
-            if (stockTab) {
-                stockTab.addEventListener('click', function(e) {
+            // Manual tab switching for all tabs
+            tabElements.forEach(function(element) {
+                element.addEventListener('click', function(e) {
                     e.preventDefault();
-                    console.log('Stock Record tab clicked');
-                    const targetPane = document.getElementById('stock');
-                    if (targetPane) {
-                        // Hide all other tab panes
+                    const targetId = this.getAttribute('data-bs-target');
+                    console.log('Manual tab switch to:', targetId);
+                    
+                    if (targetId) {
+                        // Hide all tab panes
                         document.querySelectorAll('.tab-pane').forEach(pane => {
                             pane.classList.remove('show', 'active');
                         });
-                        // Show stock tab pane
-                        targetPane.classList.add('show', 'active');
+                        
+                        // Show target tab pane
+                        const targetPane = document.querySelector(targetId);
+                        if (targetPane) {
+                            targetPane.classList.add('show', 'active');
+                            console.log('Activated tab pane:', targetId);
+                        }
                         
                         // Update tab active state
                         document.querySelectorAll('.nav-link').forEach(link => {
                             link.classList.remove('active');
                         });
                         this.classList.add('active');
-                        console.log('Stock Record tab activated');
+                        
+                        console.log('Tab switched successfully to:', this.textContent.trim());
                     }
                 });
-            }
+            });
         });
     </script>
 </body>
