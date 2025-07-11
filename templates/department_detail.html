@@ -89,41 +89,30 @@
 
         <!-- Department Tabs -->
         <div class="content-card p-4 mb-4">
-            <div class="table-responsive">
-                <ul class="nav nav-tabs" id="departmentTabs" role="tablist" style="min-width: 900px; flex-wrap: nowrap;">
+            <ul class="nav nav-tabs" id="departmentTabs" role="tablist">
                     <li class="nav-item" role="presentation">
                         <button class="nav-link active" id="announcements-tab" data-bs-toggle="tab" data-bs-target="#announcements" type="button" role="tab">
                             <i class="fas fa-bullhorn"></i> घोषणा
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link" id="events-tab" data-bs-toggle="tab" data-bs-target="#events" type="button" role="tab">
-                            <i class="fas fa-calendar-alt"></i> कार्यक्रम
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
                         <button class="nav-link" id="accounts-tab" data-bs-toggle="tab" data-bs-target="#accounts" type="button" role="tab">
-                            <i class="fas fa-calculator"></i> लेखा
+                            <i class="fas fa-calculator"></i> लेखा विभाग
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
                         <button class="nav-link" id="education-tab" data-bs-toggle="tab" data-bs-target="#education" type="button" role="tab">
-                            <i class="fas fa-graduation-cap"></i> शिक्षण
+                            <i class="fas fa-graduation-cap"></i> शिक्षण विभाग
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
                         <button class="nav-link" id="stock-tab" data-bs-toggle="tab" data-bs-target="#stock" type="button" role="tab">
-                            <i class="fas fa-boxes"></i> स्टॉक
+                            <i class="fas fa-boxes"></i> स्टॉक रेकॉर्ड
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
                         <button class="nav-link" id="admin-tab" data-bs-toggle="tab" data-bs-target="#admin" type="button" role="tab">
-                            <i class="fas fa-cogs"></i> प्रशासन
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link" id="dept-admin-tab" data-bs-toggle="tab" data-bs-target="#dept-admin" type="button" role="tab">
-                            <i class="fas fa-user-cog"></i> एडमिन
+                            <i class="fas fa-cogs"></i> एडमिन
                         </button>
                     </li>
                 </ul>
@@ -156,40 +145,7 @@
                     {% endif %}
                 </div>
 
-                <!-- Events Tab -->
-                <div class="tab-pane fade" id="events" role="tabpanel">
-                    <h4 class="mb-4" style="color: #138808;">
-                        <i class="fas fa-calendar-alt"></i> कार्यक्रम
-                    </h4>
-                    {% if events %}
-                        {% for event in events %}
-                        <div class="card p-3 mb-3 border-0" style="background: #f8f9fa;">
-                            <h6 class="mb-2" style="color: #000080;">{{ event.title }}</h6>
-                            {% if event.description %}
-                            <p class="mb-2">{{ event.description }}</p>
-                            {% endif %}
-                            <div class="row">
-                                <div class="col-6">
-                                    <small class="text-muted">
-                                        <i class="fas fa-calendar"></i> {{ event.event_date.strftime('%d/%m/%Y %H:%M') }}
-                                    </small>
-                                </div>
-                                {% if event.venue %}
-                                <div class="col-6">
-                                    <small class="text-muted">
-                                        <i class="fas fa-map-marker-alt"></i> {{ event.venue }}
-                                    </small>
-                                </div>
-                                {% endif %}
-                            </div>
-                        </div>
-                        {% endfor %}
-                    {% else %}
-                        <div class="alert alert-info">
-                            <i class="fas fa-info-circle"></i> कोणतेही आगामी कार्यक्रम नाहीत.
-                        </div>
-                    {% endif %}
-                </div>
+
 
                 <!-- Accounts Tab (लेखा विभाग) -->
                 <div class="tab-pane fade" id="accounts" role="tabpanel">
@@ -288,15 +244,7 @@
                     </div>
                 </div>
 
-                <!-- Department Admin Tab (एडमिन) -->
-                <div class="tab-pane fade" id="dept-admin" role="tabpanel">
-                    <h4 class="mb-4" style="color: #6c757d;">
-                        <i class="fas fa-user-cog"></i> एडमिन
-                    </h4>
-                    <div class="alert alert-warning">
-                        <i class="fas fa-lock"></i> केवळ अधिकृत व्यक्तींसाठी प्रवेश मर्यादित आहे.
-                    </div>
-                </div>
+
             </div>
         </div>
 
