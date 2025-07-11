@@ -313,8 +313,10 @@
                     </div>
                 </div>
 
-                <!-- Stock Records (Common for all departments) -->
+                <!-- Stock Records -->
                 <div class="tab-pane fade" id="stock" role="tabpanel">
+                    {% if department.code == 'SANTHA' %}
+                    <!-- SANTHA: Full Purchase Management -->
                     <div class="row">
                         <div class="col-md-6">
                             <div class="list-group">
@@ -324,14 +326,9 @@
                                 <a href="#" class="list-group-item list-group-item-action">
                                     <i class="fas fa-clipboard-list text-success"></i> इन्व्हेंटरी ट्रॅकिंग
                                 </a>
-                                {% if department.code != 'SANTHA' %}
-                                <button class="list-group-item list-group-item-action" data-bs-toggle="modal" data-bs-target="#departmentDemandModal">
-                                    <i class="fas fa-shopping-cart text-warning"></i> नवी मागणी जोडा
-                                </button>
                                 <a href="/demand-management" class="list-group-item list-group-item-action">
-                                    <i class="fas fa-list text-info"></i> सर्व मागणी पहा
+                                    <i class="fas fa-clipboard-list text-warning"></i> मागणी व्यवस्थापन
                                 </a>
-                                {% endif %}
                             </div>
                         </div>
                         <div class="col-md-6">
@@ -348,6 +345,34 @@
                             </div>
                         </div>
                     </div>
+                    {% else %}
+                    <!-- Schools: Only Demand Submission -->
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="list-group">
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-box text-primary"></i> साहित्य व्यवस्थापन
+                                </a>
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-clipboard-list text-success"></i> इन्व्हेंटरी ट्रॅकिंग
+                                </a>
+                                <button class="list-group-item list-group-item-action" data-bs-toggle="modal" data-bs-target="#departmentDemandModal">
+                                    <i class="fas fa-shopping-cart text-warning"></i> नवी मागणी जोडा
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="list-group">
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-chart-line text-info"></i> स्टॉक अहवाल
+                                </a>
+                                <a href="/demand-management" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-list text-info"></i> मागणी स्थिती पहा
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
                 </div>
 
                 <!-- Super Admin -->
