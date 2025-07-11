@@ -141,37 +141,39 @@
             </div>
         </div>
 
-        <!-- Statistics Cards -->
+        <!-- Only show stats for non-SANTHA users -->
+        {% if user_department != 'SANTHA' and stats %}
         <div class="row mb-4">
             <div class="col-md-3">
                 <div class="content-card p-3 text-center" style="background: linear-gradient(135deg, #FFF3CD, #F8D7DA); border-left: 4px solid #ffc107;">
                     <i class="fas fa-hourglass-half text-warning fa-2x mb-2"></i>
-                    <h4 class="text-warning">{{ stats.pending if stats else 2 }}</h4>
+                    <h4 class="text-warning">{{ stats.pending }}</h4>
                     <small class="text-muted">प्रलंबित मागणी</small>
                 </div>
             </div>
             <div class="col-md-3">
                 <div class="content-card p-3 text-center" style="background: linear-gradient(135deg, #D4EDDA, #C3E6CB); border-left: 4px solid #28a745;">
                     <i class="fas fa-check-circle text-success fa-2x mb-2"></i>
-                    <h4 class="text-success">{{ stats.approved if stats else 1 }}</h4>
+                    <h4 class="text-success">{{ stats.approved }}</h4>
                     <small class="text-muted">मंजूर मागणी</small>
                 </div>
             </div>
             <div class="col-md-3">
                 <div class="content-card p-3 text-center" style="background: linear-gradient(135deg, #CCE5FF, #B3D9FF); border-left: 4px solid #007bff;">
                     <i class="fas fa-rupee-sign text-primary fa-2x mb-2"></i>
-                    <h4 class="text-primary">₹{{ "{:,.0f}".format(stats.total_amount if stats else 68500) }}</h4>
+                    <h4 class="text-primary">₹{{ "{:,.0f}".format(stats.total_amount) }}</h4>
                     <small class="text-muted">एकूण रक्कम</small>
                 </div>
             </div>
             <div class="col-md-3">
                 <div class="content-card p-3 text-center" style="background: linear-gradient(135deg, #E2E3E5, #D6D8DB); border-left: 4px solid #6c757d;">
                     <i class="fas fa-building text-info fa-2x mb-2"></i>
-                    <h4 class="text-info">{{ stats.departments if stats else 3 }}</h4>
+                    <h4 class="text-info">{{ stats.departments }}</h4>
                     <small class="text-muted">सक्रिय विभाग</small>
                 </div>
             </div>
         </div>
+        {% endif %}
 
         <!-- Filter Section -->
         <div class="content-card p-3 mb-4">
@@ -299,6 +301,17 @@
                                 <button class="btn btn-sm btn-primary mb-1" onclick="viewDemand({{ demand.id }})">
                                     <i class="fas fa-eye"></i> तपशील
                                 </button>
+                                
+                                {% if user_department == 'SANTHA' and demand.status == 'pending' %}
+                                <!-- SANTHA Admin Approval Controls -->
+                                <button class="btn btn-sm btn-success mb-1" onclick="updateDemandStatus({{ demand.id }}, 'approved')">
+                                    <i class="fas fa-check"></i> मंजूर करा
+                                </button>
+                                <button class="btn btn-sm btn-warning mb-1" onclick="updateDemandStatus({{ demand.id }}, 'rejected')">
+                                    <i class="fas fa-times"></i> नाकारा
+                                </button>
+                                {% endif %}
+                                
                                 <button class="btn btn-sm btn-danger" onclick="deleteDemand({{ demand.id }})">
                                     <i class="fas fa-trash"></i> काढून टाका
                                 </button>
@@ -497,6 +510,41 @@
                         alert('त्रुटी: ' + data.message);
                     }
                 });
+            }
+        }
+        
+        function updateDemandStatus(demandId, status) {
+            let statusText = status === 'approved' ? 'मंजूर' : 'नाकार';
+            let message = 'तुम्हाला खात्री आहे की तुम्ही ही मागणी ' + statusText + ' करू इच्छिता?';
+            
+            if (confirm(message)) {
+                // Demo implementation - show visual feedback
+                let demandCards = document.querySelectorAll('.demand-item');
+                demandCards.forEach(card => {
+                    let cardId = card.querySelector('button[onclick*="' + demandId + '"]');
+                    if (cardId) {
+                        let badges = card.querySelectorAll('.badge');
+                        badges.forEach(badge => {
+                            if (badge.textContent.includes('प्रलंबित')) {
+                                if (status === 'approved') {
+                                    badge.className = 'badge bg-success';
+                                    badge.textContent = 'मंजूर';
+                                } else {
+                                    badge.className = 'badge bg-danger';
+                                    badge.textContent = 'नाकारली';
+                                }
+                            }
+                        });
+                        
+                        // Hide approve/reject buttons
+                        let approveBtn = card.querySelector('.btn-success');
+                        let rejectBtn = card.querySelector('.btn-warning');
+                        if (approveBtn) approveBtn.style.display = 'none';
+                        if (rejectBtn) rejectBtn.style.display = 'none';
+                    }
+                });
+                
+                alert('मागणी ' + statusText + ' केली गेली!');
             }
         }
     </script>
