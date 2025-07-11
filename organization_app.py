@@ -2350,6 +2350,9 @@ def demand_management():
             # Other department users see only their department's demands
             filtered_demands = [d for d in all_demands if d['department_code'] == user_dept]
             print(f"Department {user_dept} user - showing {len(filtered_demands)} out of {len(all_demands)} demands")
+            print(f"Available departments in data: {set([d['department_code'] for d in all_demands])}")
+            print(f"User department: {user_dept}")
+            print(f"Matching demands: {[d['वस्तूचे_नाव'] for d in filtered_demands]}")
         
         return render_template('demand_management.html', 
                              demands=filtered_demands, 
