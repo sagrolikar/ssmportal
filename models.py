@@ -206,3 +206,117 @@ class DemandAttachment(db.Model):
     
     def __repr__(self):
         return f'<DemandAttachment {self.filename}>'
+
+
+class PurchaseOrder(db.Model):
+    """Model for managing purchase orders"""
+    __tablename__ = 'purchase_orders'
+    id = db.Column(db.Integer, primary_key=True)
+    po_number = db.Column(db.String(50), unique=True, nullable=False)  # PO/2025/001
+    supplier_name = db.Column(db.String(200), nullable=False)
+    supplier_contact = db.Column(db.String(100))
+    supplier_address = db.Column(db.Text)
+    supplier_gst = db.Column(db.String(20))
+    
+    department = db.Column(db.String(50), nullable=False)
+    total_amount = db.Column(db.Float, nullable=False, default=0.0)
+    tax_amount = db.Column(db.Float, default=0.0)
+    final_amount = db.Column(db.Float, nullable=False, default=0.0)
+    
+    order_date = db.Column(db.Date, nullable=False, default=datetime.now().date)
+    expected_delivery = db.Column(db.Date)
+    status = db.Column(db.String(20), default='pending')  # pending, approved, ordered, received, paid
+    payment_status = db.Column(db.String(20), default='unpaid')  # unpaid, partial, paid
+    
+    ordered_by = db.Column(db.String(100), nullable=False)
+    approved_by = db.Column(db.String(100))
+    approval_date = db.Column(db.Date)
+    
+    notes = db.Column(db.Text)
+    created_at = db.Column(db.DateTime, default=datetime.now)
+    updated_at = db.Column(db.DateTime, default=datetime.now, onupdate=datetime.now)
+    
+    # Relationships
+    items = db.relationship('PurchaseItem', backref='purchase_order', lazy=True, cascade="all, delete-orphan")
+    bills = db.relationship('PurchaseBill', backref='purchase_order', lazy=True)
+    
+    @property
+    def department_name(self):
+        """Get full department name"""
+        dept_names = {
+            'SCSHS': 'श्री छत्रपति शिवाजी हायस्कूल',
+            'SCSSV': 'श्री छत्रपति शाहू सैनिक विद्यालय', 
+            'JBS': 'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल',
+            'SANTHA': 'संस्कृती संवर्धन मंडळ - संथा',
+            'MES': 'मिलिनियम स्कूल',
+            'ADMIN': 'प्रशासन विभाग'
+        }
+        return dept_names.get(self.department, self.department)
+    
+    def generate_po_number(self):
+        """Generate unique PO number"""
+        from datetime import datetime
+        year = datetime.now().year
+        last_po = PurchaseOrder.query.filter(
+            PurchaseOrder.po_number.like(f'PO/{year}/%')
+        ).order_by(PurchaseOrder.id.desc()).first()
+        
+        if last_po:
+            last_num = int(last_po.po_number.split('/')[-1])
+            new_num = last_num + 1
+        else:
+            new_num = 1
+            
+        return f'PO/{year}/{new_num:03d}'
+    
+    def __repr__(self):
+        return f'<PurchaseOrder {self.po_number} - {self.supplier_name}>'
+
+
+class PurchaseItem(db.Model):
+    """Model for purchase order items"""
+    __tablename__ = 'purchase_items'
+    id = db.Column(db.Integer, primary_key=True)
+    purchase_order_id = db.Column(db.Integer, db.ForeignKey('purchase_orders.id'), nullable=False)
+    
+    item_name = db.Column(db.String(200), nullable=False)
+    description = db.Column(db.Text)
+    quantity = db.Column(db.Integer, nullable=False)
+    unit = db.Column(db.String(20), default='नग')  # नग, किलो, लिटर, etc.
+    rate_per_unit = db.Column(db.Float, nullable=False)
+    total_amount = db.Column(db.Float, nullable=False)
+    
+    received_quantity = db.Column(db.Integer, default=0)
+    pending_quantity = db.Column(db.Integer, default=0)
+    
+    def __repr__(self):
+        return f'<PurchaseItem {self.item_name} - {self.quantity} {self.unit}>'
+
+
+class PurchaseBill(db.Model):
+    """Model for supplier bills"""
+    __tablename__ = 'purchase_bills'
+    id = db.Column(db.Integer, primary_key=True)
+    purchase_order_id = db.Column(db.Integer, db.ForeignKey('purchase_orders.id'), nullable=False)
+    
+    bill_number = db.Column(db.String(100), nullable=False)
+    bill_date = db.Column(db.Date, nullable=False)
+    bill_amount = db.Column(db.Float, nullable=False)
+    tax_amount = db.Column(db.Float, default=0.0)
+    total_amount = db.Column(db.Float, nullable=False)
+    
+    payment_terms = db.Column(db.String(100))  # 30 days, immediate, etc.
+    due_date = db.Column(db.Date)
+    payment_status = db.Column(db.String(20), default='pending')  # pending, paid, overdue
+    payment_date = db.Column(db.Date)
+    payment_mode = db.Column(db.String(50))  # cash, cheque, bank transfer, etc.
+    payment_reference = db.Column(db.String(100))
+    
+    received_by = db.Column(db.String(100), nullable=False)
+    verified_by = db.Column(db.String(100))
+    
+    notes = db.Column(db.Text)
+    created_at = db.Column(db.DateTime, default=datetime.now)
+    
+    def __repr__(self):
+        return f'<PurchaseBill {self.bill_number} - ₹{self.total_amount}>'

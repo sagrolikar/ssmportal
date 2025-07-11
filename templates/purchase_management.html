@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>खरेदी व्यवस्थापन - संस्कृती संवर्धन मंडळ</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .header-card {
+            background: linear-gradient(135deg, #28a745, #1e7e34);
+            color: white;
+            border-radius: 15px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+        }
+
+        .stats-card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            border: none;
+            transition: transform 0.3s ease;
+        }
+
+        .stats-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stats-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .content-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            border: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #28a745, #1e7e34);
+            border: none;
+            border-radius: 8px;
+            padding: 0.75rem 1.5rem;
+            font-weight: 500;
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #1e7e34, #155724);
+        }
+
+        .table th {
+            background: #f8f9fa;
+            font-weight: 600;
+            border: none;
+        }
+
+        .badge-status {
+            font-size: 0.75rem;
+            padding: 0.5rem 0.75rem;
+        }
+
+        .nav-tabs .nav-link {
+            border: none;
+            border-radius: 8px 8px 0 0;
+            margin-right: 0.5rem;
+            color: #6c757d;
+            font-weight: 500;
+        }
+
+        .nav-tabs .nav-link.active {
+            background: linear-gradient(135deg, #28a745, #1e7e34);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid px-4 py-3">
+        <!-- Header -->
+        <div class="header-card text-center">
+            <i class="fas fa-shopping-cart fa-3x mb-3"></i>
+            <h1 class="mb-2">खरेदी व्यवस्थापन</h1>
+            <p class="mb-0 fs-5">Purchase Management System</p>
+            <p class="mb-0">वस्तू खरेदी, बिल व्यवस्थापन आणि पेमेंट ट्रॅकिंग</p>
+        </div>
+
+        <!-- Statistics -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="stats-card text-center">
+                    <div class="stats-number text-primary">{{ total_orders }}</div>
+                    <h6 class="text-muted">एकूण ऑर्डर</h6>
+                    <small class="text-muted">Total Orders</small>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card text-center">
+                    <div class="stats-number text-warning">{{ pending_orders }}</div>
+                    <h6 class="text-muted">प्रलंबित ऑर्डर</h6>
+                    <small class="text-muted">Pending Orders</small>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card text-center">
+                    <div class="stats-number text-danger">{{ pending_bills }}</div>
+                    <h6 class="text-muted">प्रलंबित बिल</h6>
+                    <small class="text-muted">Pending Bills</small>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card text-center">
+                    <div class="stats-number text-success">
+                        <i class="fas fa-rupee-sign"></i>
+                    </div>
+                    <h6 class="text-muted">मासिक खर्च</h6>
+                    <small class="text-muted">Monthly Expense</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="content-card">
+            <!-- Navigation Tabs -->
+            <ul class="nav nav-tabs p-3" id="purchaseTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="orders-tab" data-bs-toggle="tab" data-bs-target="#orders" type="button" role="tab">
+                        <i class="fas fa-list"></i> खरेदी ऑर्डर
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="bills-tab" data-bs-toggle="tab" data-bs-target="#bills" type="button" role="tab">
+                        <i class="fas fa-file-invoice"></i> बिल व्यवस्थापन
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="suppliers-tab" data-bs-toggle="tab" data-bs-target="#suppliers" type="button" role="tab">
+                        <i class="fas fa-truck"></i> पुरवठादार
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="reports-tab" data-bs-toggle="tab" data-bs-target="#reports" type="button" role="tab">
+                        <i class="fas fa-chart-bar"></i> अहवाल
+                    </button>
+                </li>
+            </ul>
+
+            <!-- Tab Content -->
+            <div class="tab-content p-4" id="purchaseTabsContent">
+                <!-- Purchase Orders Tab -->
+                <div class="tab-pane fade show active" id="orders" role="tabpanel">
+                    <!-- Action Buttons -->
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h4 class="mb-0">
+                            <i class="fas fa-list text-primary"></i> खरेदी ऑर्डर यादी
+                        </h4>
+                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addOrderModal">
+                            <i class="fas fa-plus"></i> नवा ऑर्डर
+                        </button>
+                    </div>
+
+                    <!-- Filters -->
+                    <div class="row mb-3">
+                        <div class="col-md-3">
+                            <select class="form-select" id="departmentFilter">
+                                <option value="">सर्व विभाग</option>
+                                <option value="SCSHS">श्री छत्रपति शिवाजी हायस्कूल</option>
+                                <option value="SCSSV">श्री छत्रपति शाहू सैनिक विद्यालय</option>
+                                <option value="JBS">जुनियर बेसिक स्कूल</option>
+                                <option value="SANTHA">संस्कृती संवर्धन मंडळ</option>
+                                <option value="MES">मिलिनियम स्कूल</option>
+                                <option value="ADMIN">प्रशासन विभाग</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <select class="form-select" id="statusFilter">
+                                <option value="">सर्व स्थिती</option>
+                                <option value="pending">प्रलंबित</option>
+                                <option value="approved">मंजूर</option>
+                                <option value="ordered">ऑर्डर केले</option>
+                                <option value="received">प्राप्त</option>
+                                <option value="paid">पेड</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="input-group">
+                                <input type="text" class="form-control" id="searchInput" placeholder="PO नंबर, पुरवठादार नाव शोधा...">
+                                <button class="btn btn-outline-secondary" type="button">
+                                    <i class="fas fa-search"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Orders Table -->
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="ordersTable">
+                            <thead>
+                                <tr>
+                                    <th>PO नंबर</th>
+                                    <th>पुरवठादार</th>
+                                    <th>विभाग</th>
+                                    <th>रक्कम</th>
+                                    <th>दिनांक</th>
+                                    <th>स्थिती</th>
+                                    <th>ऑर्डरकर्ता</th>
+                                    <th>कृती</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ordersTableBody">
+                                <!-- Data will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Bills Tab -->
+                <div class="tab-pane fade" id="bills" role="tabpanel">
+                    <div class="text-center py-5">
+                        <i class="fas fa-file-invoice fa-4x text-muted mb-3"></i>
+                        <h4 class="text-muted">बिल व्यवस्थापन</h4>
+                        <p class="text-muted">लवकरच उपलब्ध होईल</p>
+                    </div>
+                </div>
+
+                <!-- Suppliers Tab -->
+                <div class="tab-pane fade" id="suppliers" role="tabpanel">
+                    <div class="text-center py-5">
+                        <i class="fas fa-truck fa-4x text-muted mb-3"></i>
+                        <h4 class="text-muted">पुरवठादार व्यवस्थापन</h4>
+                        <p class="text-muted">लवकरच उपलब्ध होईल</p>
+                    </div>
+                </div>
+
+                <!-- Reports Tab -->
+                <div class="tab-pane fade" id="reports" role="tabpanel">
+                    <div class="text-center py-5">
+                        <i class="fas fa-chart-bar fa-4x text-muted mb-3"></i>
+                        <h4 class="text-muted">खरेदी अहवाल</h4>
+                        <p class="text-muted">लवकरच उपलब्ध होईल</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Back Button -->
+        <div class="text-center mt-4">
+            <a href="/" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left"></i> मुख्यपृष्ठावर परत जा
+            </a>
+        </div>
+    </div>
+
+    <!-- Add Order Modal -->
+    <div class="modal fade" id="addOrderModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-plus text-primary"></i> नवा खरेदी ऑर्डर
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addOrderForm">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">पुरवठादार नाव *</label>
+                                <input type="text" class="form-control" name="supplier_name" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">संपर्क नंबर</label>
+                                <input type="text" class="form-control" name="supplier_contact">
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">विभाग *</label>
+                                <select class="form-select" name="department" required>
+                                    <option value="">विभाग निवडा</option>
+                                    <option value="SCSHS">श्री छत्रपति शिवाजी हायस्कूल</option>
+                                    <option value="SCSSV">श्री छत्रपति शाहू सैनिक विद्यालय</option>
+                                    <option value="JBS">जुनियर बेसिक स्कूल</option>
+                                    <option value="SANTHA">संस्कृती संवर्धन मंडळ</option>
+                                    <option value="MES">मिलिनियम स्कूल</option>
+                                    <option value="ADMIN">प्रशासन विभाग</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">अपेक्षित डिलिव्हरी</label>
+                                <input type="date" class="form-control" name="expected_delivery">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">पत्ता</label>
+                            <textarea class="form-control" name="supplier_address" rows="2"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">GST नंबर</label>
+                            <input type="text" class="form-control" name="supplier_gst">
+                        </div>
+
+                        <!-- Items Section -->
+                        <h6 class="mb-3">
+                            <i class="fas fa-list"></i> वस्तूंची यादी
+                        </h6>
+                        <div id="itemsContainer">
+                            <div class="item-row border rounded p-3 mb-3">
+                                <div class="row">
+                                    <div class="col-md-4 mb-2">
+                                        <input type="text" class="form-control" placeholder="वस्तूचे नाव *" name="item_name[]" required>
+                                    </div>
+                                    <div class="col-md-2 mb-2">
+                                        <input type="number" class="form-control" placeholder="संख्या *" name="quantity[]" required>
+                                    </div>
+                                    <div class="col-md-2 mb-2">
+                                        <input type="text" class="form-control" placeholder="नग" name="unit[]" value="नग">
+                                    </div>
+                                    <div class="col-md-3 mb-2">
+                                        <input type="number" step="0.01" class="form-control" placeholder="दर *" name="rate_per_unit[]" required>
+                                    </div>
+                                    <div class="col-md-1 mb-2">
+                                        <button type="button" class="btn btn-outline-danger btn-sm remove-item">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-12">
+                                        <textarea class="form-control" placeholder="तपशील (ऐच्छिक)" name="description[]" rows="1"></textarea>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-outline-primary mb-3" id="addItemBtn">
+                            <i class="fas fa-plus"></i> वस्तू जोडा
+                        </button>
+
+                        <div class="mb-3">
+                            <label class="form-label">टिप्पणी</label>
+                            <textarea class="form-control" name="notes" rows="2"></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>
+                    <button type="button" class="btn btn-primary" id="saveOrderBtn">
+                        <i class="fas fa-save"></i> ऑर्डर सेव्ह करा
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Load purchase orders
+        function loadPurchaseOrders() {
+            const department = document.getElementById('departmentFilter').value;
+            const status = document.getElementById('statusFilter').value;
+            
+            const params = new URLSearchParams();
+            if (department) params.append('department', department);
+            if (status) params.append('status', status);
+            
+            fetch(`/api/purchase-orders?${params}`)
+                .then(response => response.json())
+                .then(orders => {
+                    const tbody = document.getElementById('ordersTableBody');
+                    tbody.innerHTML = '';
+                    
+                    orders.forEach(order => {
+                        const statusBadge = getStatusBadge(order.status);
+                        const row = `
+                            <tr>
+                                <td><strong>${order.po_number}</strong></td>
+                                <td>${order.supplier_name}</td>
+                                <td>${order.department_name}</td>
+                                <td>₹${order.total_amount.toLocaleString()}</td>
+                                <td>${order.order_date}</td>
+                                <td>${statusBadge}</td>
+                                <td>${order.ordered_by}</td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-primary" onclick="viewOrder(${order.id})">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-danger" onclick="deleteOrder(${order.id})">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        `;
+                        tbody.innerHTML += row;
+                    });
+                })
+                .catch(error => console.error('Error loading orders:', error));
+        }
+
+        function getStatusBadge(status) {
+            const badges = {
+                'pending': '<span class="badge bg-warning">प्रलंबित</span>',
+                'approved': '<span class="badge bg-success">मंजूर</span>',
+                'ordered': '<span class="badge bg-info">ऑर्डर केले</span>',
+                'received': '<span class="badge bg-primary">प्राप्त</span>',
+                'paid': '<span class="badge bg-dark">पेड</span>'
+            };
+            return badges[status] || '<span class="badge bg-secondary">अज्ञात</span>';
+        }
+
+        // Add item functionality
+        document.getElementById('addItemBtn').addEventListener('click', function() {
+            const container = document.getElementById('itemsContainer');
+            const newItem = container.querySelector('.item-row').cloneNode(true);
+            
+            // Clear input values
+            newItem.querySelectorAll('input, textarea').forEach(input => {
+                if (input.name !== 'unit[]') input.value = '';
+            });
+            
+            container.appendChild(newItem);
+        });
+
+        // Remove item functionality
+        document.addEventListener('click', function(e) {
+            if (e.target.closest('.remove-item')) {
+                const itemRows = document.querySelectorAll('.item-row');
+                if (itemRows.length > 1) {
+                    e.target.closest('.item-row').remove();
+                }
+            }
+        });
+
+        // Save order
+        document.getElementById('saveOrderBtn').addEventListener('click', function() {
+            const form = document.getElementById('addOrderForm');
+            const formData = new FormData(form);
+            
+            // Collect items
+            const items = [];
+            const itemNames = formData.getAll('item_name[]');
+            const quantities = formData.getAll('quantity[]');
+            const units = formData.getAll('unit[]');
+            const rates = formData.getAll('rate_per_unit[]');
+            const descriptions = formData.getAll('description[]');
+            
+            for (let i = 0; i < itemNames.length; i++) {
+                if (itemNames[i] && quantities[i] && rates[i]) {
+                    items.push({
+                        item_name: itemNames[i],
+                        quantity: quantities[i],
+                        unit: units[i] || 'नग',
+                        rate_per_unit: rates[i],
+                        description: descriptions[i] || ''
+                    });
+                }
+            }
+            
+            if (items.length === 0) {
+                alert('कृपया किमान एक वस्तू जोडा');
+                return;
+            }
+            
+            const orderData = {
+                supplier_name: formData.get('supplier_name'),
+                supplier_contact: formData.get('supplier_contact'),
+                supplier_address: formData.get('supplier_address'),
+                supplier_gst: formData.get('supplier_gst'),
+                department: formData.get('department'),
+                expected_delivery: formData.get('expected_delivery'),
+                notes: formData.get('notes'),
+                items: items
+            };
+            
+            fetch('/api/purchase-orders/add', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(orderData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert(data.message);
+                    bootstrap.Modal.getInstance(document.getElementById('addOrderModal')).hide();
+                    form.reset();
+                    loadPurchaseOrders();
+                } else {
+                    alert('त्रुटी: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('ऑर्डर सेव्ह करताना त्रुटी');
+            });
+        });
+
+        // Filter change events
+        document.getElementById('departmentFilter').addEventListener('change', loadPurchaseOrders);
+        document.getElementById('statusFilter').addEventListener('change', loadPurchaseOrders);
+
+        // Delete order
+        function deleteOrder(orderId) {
+            if (confirm('हा ऑर्डर डिलीट करायचा आहे का?')) {
+                fetch(`/api/purchase-orders/${orderId}/delete`, {
+                    method: 'DELETE'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(data.message);
+                        loadPurchaseOrders();
+                    } else {
+                        alert('त्रुटी: ' + data.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('ऑर्डर डिलीट करताना त्रुटी');
+                });
+            }
+        }
+
+        // View order
+        function viewOrder(orderId) {
+            window.open(`/purchase-order/${orderId}`, '_blank');
+        }
+
+        // Load data on page load
+        document.addEventListener('DOMContentLoaded', loadPurchaseOrders);
+    </script>
+</body>
+</html>

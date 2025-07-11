@@ -3748,6 +3748,138 @@ def view_demand(demand_id):
         print(f"Error viewing demand: {e}")
         return "Demand not found", 404
 
+# PURCHASE MANAGEMENT ROUTES
+@app.route('/purchase-management')
+@login_required
+def purchase_management():
+    """Purchase management dashboard"""
+    from models import PurchaseOrder, PurchaseBill
+    
+    # Get statistics
+    total_orders = PurchaseOrder.query.count()
+    pending_orders = PurchaseOrder.query.filter_by(status='pending').count()
+    pending_bills = PurchaseBill.query.filter_by(payment_status='pending').count()
+    
+    # Get recent orders
+    recent_orders = PurchaseOrder.query.order_by(PurchaseOrder.created_at.desc()).limit(10).all()
+    
+    return render_template('purchase_management.html',
+                         total_orders=total_orders,
+                         pending_orders=pending_orders,
+                         pending_bills=pending_bills,
+                         recent_orders=recent_orders)
+
+@app.route('/api/purchase-orders', methods=['GET'])
+@login_required
+def get_purchase_orders():
+    """Get all purchase orders with filtering"""
+    from models import PurchaseOrder
+    
+    # Get filter parameters
+    department = request.args.get('department', '')
+    status = request.args.get('status', '')
+    
+    query = PurchaseOrder.query
+    
+    if department:
+        query = query.filter_by(department=department)
+    if status:
+        query = query.filter_by(status=status)
+    
+    orders = query.order_by(PurchaseOrder.created_at.desc()).all()
+    
+    return jsonify([{
+        'id': order.id,
+        'po_number': order.po_number,
+        'supplier_name': order.supplier_name,
+        'department': order.department,
+        'department_name': order.department_name,
+        'total_amount': order.final_amount,
+        'status': order.status,
+        'order_date': order.order_date.strftime('%d/%m/%Y'),
+        'ordered_by': order.ordered_by
+    } for order in orders])
+
+@app.route('/api/purchase-orders/add', methods=['POST'])
+@login_required
+def add_purchase_order():
+    """Add new purchase order"""
+    try:
+        from models import PurchaseOrder, PurchaseItem
+        data = request.json
+        
+        # Create purchase order
+        po = PurchaseOrder()
+        po.po_number = po.generate_po_number()
+        po.supplier_name = data['supplier_name']
+        po.supplier_contact = data.get('supplier_contact', '')
+        po.supplier_address = data.get('supplier_address', '')
+        po.supplier_gst = data.get('supplier_gst', '')
+        po.department = data['department']
+        po.expected_delivery = datetime.strptime(data['expected_delivery'], '%Y-%m-%d').date() if data.get('expected_delivery') else None
+        po.ordered_by = current_user.username
+        po.notes = data.get('notes', '')
+        
+        db.session.add(po)
+        db.session.flush()  # Get PO ID
+        
+        # Add items
+        total_amount = 0
+        for item_data in data['items']:
+            item = PurchaseItem()
+            item.purchase_order_id = po.id
+            item.item_name = item_data['item_name']
+            item.description = item_data.get('description', '')
+            item.quantity = int(item_data['quantity'])
+            item.unit = item_data.get('unit', 'नग')
+            item.rate_per_unit = float(item_data['rate_per_unit'])
+            item.total_amount = item.quantity * item.rate_per_unit
+            item.pending_quantity = item.quantity
+            
+            total_amount += item.total_amount
+            db.session.add(item)
+        
+        # Calculate final amounts
+        po.total_amount = total_amount
+        po.tax_amount = total_amount * 0.18  # 18% GST
+        po.final_amount = total_amount + po.tax_amount
+        
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': f'खरेदी ऑर्डर {po.po_number} यशस्वीपणे तयार केला',
+            'po_number': po.po_number
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'})
+
+@app.route('/api/purchase-orders/<int:po_id>/delete', methods=['DELETE'])
+@login_required
+def delete_purchase_order(po_id):
+    """Delete purchase order"""
+    try:
+        from models import PurchaseOrder
+        po = PurchaseOrder.query.get_or_404(po_id)
+        
+        db.session.delete(po)
+        db.session.commit()
+        
+        return jsonify({'success': True, 'message': 'खरेदी ऑर्डर डिलीट केला'})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'})
+
+@app.route('/purchase-order/<int:po_id>')
+@login_required
+def view_purchase_order(po_id):
+    """View purchase order details"""
+    from models import PurchaseOrder
+    po = PurchaseOrder.query.get_or_404(po_id)
+    return render_template('purchase_order_detail.html', purchase_order=po)
+
 # Create tables and default data
 with app.app_context():
     db.create_all()
