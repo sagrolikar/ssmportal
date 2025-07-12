@@ -152,6 +152,37 @@
             </div>
         </div>
 
+        <!-- Latest Announcements -->
+        {% if announcements %}
+        <div class="row mb-4">
+            <div class="col-md-12">
+                <div class="footer-section">
+                    <h5><i class="fas fa-bullhorn text-warning"></i> ताजी घोषणा (Latest Announcements)</h5>
+                    <div class="row mt-3">
+                        {% for announcement in announcements[:3] %}
+                        <div class="col-md-4">
+                            <div class="alert alert-info mb-3">
+                                <h6 class="alert-heading">
+                                    <i class="fas fa-bell"></i> {{ announcement.title }}
+                                </h6>
+                                <p class="mb-1">{{ announcement.content[:100] }}{% if announcement.content|length > 100 %}...{% endif %}</p>
+                                <small class="text-muted">
+                                    <i class="fas fa-calendar"></i> 
+                                    {% if announcement.created_at %}
+                                        {{ announcement.created_at.strftime('%d/%m/%Y') }}
+                                    {% else %}
+                                        आज
+                                    {% endif %}
+                                </small>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
         <!-- Departments Grid -->
         <div class="row">
             {% for dept in departments %}

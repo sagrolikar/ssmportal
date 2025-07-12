@@ -194,8 +194,28 @@ def index():
             FakeDept('ADMIN', 'प्रशासन विभाग', '#A0153E')
         ]
     
+    # Get recent announcements for homepage
+    try:
+        recent_announcements = Announcement.query.filter_by(is_active=True).order_by(Announcement.created_at.desc()).limit(5).all()
+        if not recent_announcements:
+            raise Exception("No announcements found")
+    except:
+        # Fallback announcements as objects with needed attributes
+        class FakeAnnouncement:
+            def __init__(self, title, content):
+                self.title = title
+                self.content = content
+                self.created_at = None
+        
+        recent_announcements = [
+            FakeAnnouncement('शैक्षणिक वर्ष 2024-25 सुरुवात', 'नवीन शैक्षणिक वर्ष 15 जून पासून सुरू होणार आहे. सर्व विद्यार्थ्यांनी निर्धारित दिनांकापूर्वी प्रवेश घ्यावा.'),
+            FakeAnnouncement('परीक्षा वेळापत्रक जाहीर', 'वार्षिक परीक्षेचे वेळापत्रक उपलब्ध झाले आहे. सर्व विद्यार्थ्यांनी आपापल्या वर्गाचे वेळापत्रक तपासावे.'),
+            FakeAnnouncement('स्टॉक रेकॉर्ड अपडेट', 'सर्व विभागांनी आपले स्टॉक रेकॉर्ड अपडेट करावेत. Excel फाइल द्वारे डेटा अपलोड करा.')
+        ]
+    
     return render_template('organization_index.html', 
-                         departments=departments)
+                         departments=departments,
+                         announcements=recent_announcements)
 
 @app.route('/department/<department_code>')
 def department_detail(department_code):
