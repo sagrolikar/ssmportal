@@ -2352,10 +2352,26 @@ def submit_grocery_requisition():
 def get_grocery_orders_status():
     """Get grocery order status for mess"""
     try:
+        # Get mes type from request parameter
+        mes_type_filter = request.args.get('mes_type', '')
+        
         # Get all demands that contain "किराणा मागणी" in description
-        grocery_demands = DemandRequest.query.filter(
+        query = DemandRequest.query.filter(
             DemandRequest.description.contains('किराणा मागणी')
-        ).order_by(DemandRequest.created_at.desc()).all()
+        )
+        
+        # Filter by specific mes type if provided
+        if mes_type_filter:
+            mes_names = {
+                'sardar': 'सरदार मेस',
+                'sainiki': 'सैनिकी मेस',
+                'balkmandir': 'बालकमंदिर मेस',
+                'sevashram': 'सेवाश्रम मेस'
+            }
+            if mes_type_filter in mes_names:
+                query = query.filter(DemandRequest.requested_by.contains(mes_names[mes_type_filter]))
+        
+        grocery_demands = query.order_by(DemandRequest.created_at.desc()).all()
         
         orders = []
         for demand in grocery_demands:
