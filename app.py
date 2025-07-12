@@ -4065,6 +4065,70 @@ def get_stock_counts():
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
 
+@app.route('/all-stock-view')
+def all_stock_view():
+    """SANTHA central stock view - all departments combined"""
+    try:
+        all_stock = StockItem.query.order_by(StockItem.department, StockItem.item_name).all()
+        
+        # Group by department
+        stock_by_dept = {}
+        for item in all_stock:
+            if item.department not in stock_by_dept:
+                stock_by_dept[item.department] = []
+            stock_by_dept[item.department].append(item)
+        
+        return render_template('all_stock_view.html', stock_by_dept=stock_by_dept)
+        
+    except Exception as e:
+        return render_template('error.html', error=f'Stock view error: {str(e)}')
+
+@app.route('/api/export-all-stock-excel')
+def export_all_stock_excel():
+    """Export all department stock to Excel"""
+    try:
+        import pandas as pd
+        from io import BytesIO
+        
+        all_stock = StockItem.query.order_by(StockItem.department, StockItem.item_name).all()
+        
+        # Prepare data for Excel
+        stock_data = []
+        for item in all_stock:
+            stock_data.append({
+                'विभाग': item.department,
+                'वस्तूचे नाव': item.item_name,
+                'श्रेणी': item.category or 'N/A',
+                'संख्या': item.quantity,
+                'एकक': item.unit or 'N/A',
+                'दराची प्रति एकक': item.rate_per_unit,
+                'एकूण मूल्य': item.total_value,
+                'पुरवठादाराचे नाव': item.supplier_name or 'N/A',
+                'स्थिती': item.condition_status or 'N/A',
+                'स्थान': item.location or 'N/A',
+                'टिप्पणी': item.remarks or 'N/A',
+                'Upload केली': item.uploaded_by or 'N/A',
+                'Upload दिनांक': item.uploaded_at.strftime('%d-%m-%Y') if item.uploaded_at else 'N/A'
+            })
+        
+        df = pd.DataFrame(stock_data)
+        
+        # Create Excel file in memory
+        output = BytesIO()
+        with pd.ExcelWriter(output, engine='openpyxl') as writer:
+            df.to_excel(writer, sheet_name='All Stock', index=False)
+        
+        output.seek(0)
+        
+        response = make_response(output.getvalue())
+        response.headers['Content-Type'] = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        response.headers['Content-Disposition'] = 'attachment; filename=All_Departments_Stock.xlsx'
+        
+        return response
+        
+    except Exception as e:
+        return jsonify({'error': f'Excel export error: {str(e)}'})
+
 # Create tables and default data
 with app.app_context():
     db.create_all()
