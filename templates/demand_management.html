@@ -521,16 +521,22 @@
 
             const demands = document.querySelectorAll('.demand-item');
             
+            console.log('Filter values:', {department, status, priority, search});
+            
             demands.forEach(demand => {
                 const demandDept = demand.dataset.department;
                 const demandStatus = demand.dataset.status;
                 const demandPriority = demand.dataset.priority;
                 const demandText = demand.textContent.toLowerCase();
 
+                console.log('Demand data:', {demandDept, demandStatus, demandPriority});
+
                 const departmentMatch = !department || demandDept === department;
                 const statusMatch = !status || demandStatus === status;
                 const priorityMatch = !priority || demandPriority === priority;
                 const searchMatch = !search || demandText.includes(search);
+
+                console.log('Matches:', {departmentMatch, statusMatch, priorityMatch, searchMatch});
 
                 if (departmentMatch && statusMatch && priorityMatch && searchMatch) {
                     demand.style.display = '';
