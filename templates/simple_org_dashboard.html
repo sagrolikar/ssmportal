@@ -162,6 +162,11 @@
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="hr-dept-tab" data-bs-toggle="tab" data-bs-target="#hr-dept" type="button" role="tab">
+                        <i class="fas fa-users"></i> मानव संसाधन विभाग
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
                     <button class="nav-link" id="kumar-store-tab" data-bs-toggle="tab" data-bs-target="#kumar-store" type="button" role="tab">
                         <i class="fas fa-store"></i> कुमार वस्तू भांडार
                     </button>
@@ -634,6 +639,97 @@
                                         <li><i class="fas fa-check text-success me-2"></i>किराणा सामान खरेदी आणि inventory</li>
                                         <li><i class="fas fa-check text-success me-2"></i>आहार खर्च आणि बजेट व्यवस्थापन</li>
                                         <li><i class="fas fa-check text-success me-2"></i>स्वच्छता आणि गुणवत्ता नियंत्रण</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- HR Department Tab for SANTHA -->
+                <div class="tab-pane fade" id="hr-dept" role="tabpanel">
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="system-card p-4">
+                                <h4><i class="fas fa-users text-primary me-2"></i>मानव संसाधन विभाग व्यवस्थापन</h4>
+                                <p class="text-muted mb-4">संस्थेच्या सर्व कर्मचारी व्यवस्थापन, भरती प्रक्रिया आणि HR धोरणे</p>
+                                
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="list-group">
+                                            <a href="#" class="list-group-item list-group-item-action" data-bs-toggle="modal" data-bs-target="#newEmployeeModal">
+                                                <i class="fas fa-user-plus text-primary"></i> नवीन कर्मचारी नियुक्ती
+                                            </a>
+                                            <a href="#" class="list-group-item list-group-item-action">
+                                                <i class="fas fa-id-card text-success"></i> कर्मचारी प्रोफाइल व्यवस्थापन
+                                            </a>
+                                            <a href="#" class="list-group-item list-group-item-action">
+                                                <i class="fas fa-calendar-check text-warning"></i> हजेरी व्यवस्थापन
+                                            </a>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="list-group">
+                                            <a href="#" class="list-group-item list-group-item-action">
+                                                <i class="fas fa-money-check-alt text-info"></i> पगार आणि भत्ते व्यवस्थापन
+                                            </a>
+                                            <a href="#" class="list-group-item list-group-item-action">
+                                                <i class="fas fa-graduation-cap text-danger"></i> प्रशिक्षण आणि विकास
+                                            </a>
+                                            <a href="#" class="list-group-item list-group-item-action">
+                                                <i class="fas fa-chart-bar text-secondary"></i> HR अहवाल आणि विश्लेषण
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="row mt-4">
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #e3f2fd; border-radius: 10px;">
+                                            <h3 class="text-primary mb-1">85</h3>
+                                            <small>एकूण कर्मचारी</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #d4edda; border-radius: 10px;">
+                                            <h3 class="text-success mb-1">45</h3>
+                                            <small>शिक्षक</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #fff3cd; border-radius: 10px;">
+                                            <h3 class="text-warning mb-1">25</h3>
+                                            <small>प्रशासकीय</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #f8d7da; border-radius: 10px;">
+                                            <h3 class="text-danger mb-1">15</h3>
+                                            <small>सहायक कर्मचारी</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="text-center mt-4">
+                                    <button class="btn btn-primary btn-lg me-3" data-bs-toggle="modal" data-bs-target="#newEmployeeModal">
+                                        <i class="fas fa-user-plus me-2"></i>नवीन कर्मचारी जोडा
+                                    </button>
+                                    <button class="btn btn-success btn-lg me-3">
+                                        <i class="fas fa-file-import me-2"></i>कर्मचारी डेटा Import करा
+                                    </button>
+                                    <button class="btn btn-info btn-lg">
+                                        <i class="fas fa-file-excel me-2"></i>HR अहवाल Export करा
+                                    </button>
+                                </div>
+                                
+                                <div class="mt-4">
+                                    <h6><i class="fas fa-info-circle text-info me-2"></i>वैशिष्ट्ये:</h6>
+                                    <ul class="list-unstyled ms-3">
+                                        <li><i class="fas fa-check text-success me-2"></i>सर्व शाळांचे कर्मचारी एकत्र व्यवस्थापन</li>
+                                        <li><i class="fas fa-check text-success me-2"></i>भरती प्रक्रिया आणि इंटरव्ह्यू शेड्यूलिंग</li>
+                                        <li><i class="fas fa-check text-success me-2"></i>पगार प्रणाली आणि कर्मचारी भत्ते</li>
+                                        <li><i class="fas fa-check text-success me-2"></i>हजेरी ट्रॅकिंग आणि रजा व्यवस्थापन</li>
+                                        <li><i class="fas fa-check text-success me-2"></i>कामगिरी मूल्यांकन आणि प्रशिक्षण</li>
                                     </ul>
                                 </div>
                             </div>
@@ -2695,6 +2791,177 @@
             // Reset form and close modal
             form.reset();
             bootstrap.Modal.getInstance(document.getElementById('menuPlanningModal')).hide();
+        }
+    </script>
+    
+    <!-- New Employee Registration Modal -->
+    <div class="modal fade" id="newEmployeeModal" tabindex="-1" aria-labelledby="newEmployeeModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header" style="background: linear-gradient(135deg, #FF9933, #138808); color: white;">
+                    <h5 class="modal-title" id="newEmployeeModalLabel">
+                        <i class="fas fa-user-plus me-2"></i>नवीन कर्मचारी नियुक्ती
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="newEmployeeForm">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="empName" class="form-label">कर्मचाऱ्याचे नाव *</label>
+                                    <input type="text" class="form-control" id="empName" 
+                                           placeholder="संपूर्ण नाव" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="empId" class="form-label">कर्मचारी आयडी *</label>
+                                    <input type="text" class="form-control" id="empId" 
+                                           placeholder="उदा. EMP001" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="empDepartment" class="form-label">विभाग/शाळा *</label>
+                                    <select class="form-control" id="empDepartment" required>
+                                        <option value="">निवडा</option>
+                                        <option value="SCSHS">श्री छत्रपति शिवाजी हायस्कूल</option>
+                                        <option value="SCSSV">श्री छत्रपति शाहू सैनिक विद्यालय</option>
+                                        <option value="JBS">श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल</option>
+                                        <option value="MES">मिलिनियम स्कूल</option>
+                                        <option value="SANTHA">संस्कृती संवर्धन मंडळ</option>
+                                        <option value="ADMIN">प्रशासन विभाग</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="empDesignation" class="form-label">पदनाम *</label>
+                                    <select class="form-control" id="empDesignation" required>
+                                        <option value="">निवडा</option>
+                                        <option value="मुख्याध्यापक">मुख्याध्यापक</option>
+                                        <option value="सहायक मुख्याध्यापक">सहायक मुख्याध्यापक</option>
+                                        <option value="शिक्षक">शिक्षक</option>
+                                        <option value="प्राध्यापक">प्राध्यापक</option>
+                                        <option value="लिपिक">लिपिक</option>
+                                        <option value="चपराशी">चपराशी</option>
+                                        <option value="साफसफाई कर्मचारी">साफसफाई कर्मचारी</option>
+                                        <option value="रसोईया">रसोईया</option>
+                                        <option value="सुरक्षा रक्षक">सुरक्षा रक्षक</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="empMobile" class="form-label">मोबाइल नंबर *</label>
+                                    <input type="tel" class="form-control" id="empMobile" 
+                                           placeholder="10 अंकी मोबाइल नंबर" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="empEmail" class="form-label">ई-मेल</label>
+                                    <input type="email" class="form-control" id="empEmail" 
+                                           placeholder="example@email.com">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="empAddress" class="form-label">पत्ता *</label>
+                                    <textarea class="form-control" id="empAddress" rows="2" 
+                                              placeholder="संपूर्ण पत्ता" required></textarea>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="empJoinDate" class="form-label">सेवेत रुजू दिनांक *</label>
+                                    <input type="date" class="form-control" id="empJoinDate" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="empSalary" class="form-label">मासिक पगार (रु.) *</label>
+                                    <input type="number" class="form-control" id="empSalary" 
+                                           placeholder="मासिक पगार" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="empQualification" class="form-label">शिक्षणिक पात्रता *</label>
+                                    <input type="text" class="form-control" id="empQualification" 
+                                           placeholder="उदा. बी.एड., एम.ए." required>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="empExperience" class="form-label">अनुभव (वर्षे)</label>
+                                    <input type="number" class="form-control" id="empExperience" 
+                                           placeholder="एकूण अनुभव वर्षांमध्ये">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="empRemarks" class="form-label">टिप्पणी</label>
+                                    <input type="text" class="form-control" id="empRemarks" 
+                                           placeholder="कोणतीही विशेष टिप्पणी">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i>
+                            <strong>सूचना:</strong> कर्मचारी नोंदणी केल्यानंतर त्यांचे login credentials तयार होतील.
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times"></i> रद्द करा
+                    </button>
+                    <button type="button" class="btn btn-primary" onclick="submitEmployeeRegistration()">
+                        <i class="fas fa-save"></i> कर्मचारी नोंदवा
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function submitEmployeeRegistration() {
+            const form = document.getElementById('newEmployeeForm');
+            
+            const empData = {
+                name: document.getElementById('empName').value,
+                empId: document.getElementById('empId').value,
+                department: document.getElementById('empDepartment').value,
+                designation: document.getElementById('empDesignation').value,
+                mobile: document.getElementById('empMobile').value,
+                email: document.getElementById('empEmail').value,
+                address: document.getElementById('empAddress').value,
+                joinDate: document.getElementById('empJoinDate').value,
+                salary: document.getElementById('empSalary').value,
+                qualification: document.getElementById('empQualification').value,
+                experience: document.getElementById('empExperience').value,
+                remarks: document.getElementById('empRemarks').value,
+                createdAt: new Date().toISOString()
+            };
+            
+            // Validation
+            if (!empData.name || !empData.empId || !empData.department || 
+                !empData.designation || !empData.mobile || !empData.address || 
+                !empData.joinDate || !empData.salary || !empData.qualification) {
+                alert('कृपया सर्व आवश्यक फील्ड भरा!');
+                return;
+            }
+            
+            // Mobile validation
+            if (empData.mobile.length !== 10) {
+                alert('कृपया 10 अंकी मोबाइल नंबर टाका!');
+                return;
+            }
+            
+            // Save to localStorage (demo functionality)
+            let employees = JSON.parse(localStorage.getItem('employees') || '[]');
+            empData.id = Date.now();
+            employees.push(empData);
+            localStorage.setItem('employees', JSON.stringify(employees));
+            
+            alert('कर्मचारी यशस्वीरित्या नोंदवले गेले!\n\nनाव: ' + empData.name + 
+                  '\nकर्मचारी आयडी: ' + empData.empId + 
+                  '\nविभाग: ' + empData.department + 
+                  '\nपदनाम: ' + empData.designation + 
+                  '\nमासिक पगार: ₹' + empData.salary +
+                  '\nसेवेत रुजू: ' + empData.joinDate);
+            
+            // Reset form and close modal
+            form.reset();
+            bootstrap.Modal.getInstance(document.getElementById('newEmployeeModal')).hide();
         }
     </script>
 </body>
