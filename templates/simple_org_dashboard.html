@@ -3952,6 +3952,13 @@
         function showGroceryOrderStatus(mesType) {
             console.log('Showing grocery status for:', mesType);
             
+            // Check if user is in भोजन विभाग tab
+            const currentTab = document.querySelector('.nav-link.active');
+            if (!currentTab || !currentTab.textContent.includes('भोजन')) {
+                alert('केवळ भोजन विभागातून मागणी स्थिती पाहता येईल');
+                return;
+            }
+            
             const mesNames = {
                 'sardar': 'सरदार मेस',
                 'sainiki': 'सैनिकी मेस', 
