@@ -601,8 +601,8 @@
                                                     <a href="#" class="list-group-item list-group-item-action">
                                                         <i class="fas fa-calendar-alt text-primary"></i> सरदार मेस दैनिक मेनू
                                                     </a>
-                                                    <a href="#" class="list-group-item list-group-item-action">
-                                                        <i class="fas fa-shopping-cart text-success"></i> सरदार मेस किराणा व्यवस्थापन
+                                                    <a href="#" class="list-group-item list-group-item-action" data-bs-toggle="modal" data-bs-target="#sardarMesGroceryModal">
+                                                        <i class="fas fa-shopping-cart text-success"></i> सरदार मेस किराणा मागणी
                                                     </a>
                                                 </div>
                                             </div>
@@ -653,8 +653,8 @@
                                                     <a href="#" class="list-group-item list-group-item-action">
                                                         <i class="fas fa-calendar-alt text-primary"></i> सैनिकी मेस दैनिक मेनू
                                                     </a>
-                                                    <a href="#" class="list-group-item list-group-item-action">
-                                                        <i class="fas fa-shopping-cart text-success"></i> सैनिकी मेस किराणा व्यवस्थापन
+                                                    <a href="#" class="list-group-item list-group-item-action" data-bs-toggle="modal" data-bs-target="#sainikiMesGroceryModal">
+                                                        <i class="fas fa-shopping-cart text-success"></i> सैनिकी मेस किराणा मागणी
                                                     </a>
                                                 </div>
                                             </div>
@@ -705,8 +705,8 @@
                                                     <a href="#" class="list-group-item list-group-item-action">
                                                         <i class="fas fa-calendar-alt text-primary"></i> बालकमंदिर मेस दैनिक मेनू
                                                     </a>
-                                                    <a href="#" class="list-group-item list-group-item-action">
-                                                        <i class="fas fa-shopping-cart text-success"></i> बालकमंदिर मेस किराणा व्यवस्थापन
+                                                    <a href="#" class="list-group-item list-group-item-action" data-bs-toggle="modal" data-bs-target="#balkmandirMesGroceryModal">
+                                                        <i class="fas fa-shopping-cart text-success"></i> बालकमंदिर मेस किराणा मागणी
                                                     </a>
                                                 </div>
                                             </div>
@@ -757,8 +757,8 @@
                                                     <a href="#" class="list-group-item list-group-item-action">
                                                         <i class="fas fa-calendar-alt text-primary"></i> सेवाश्रम मेस दैनिक मेनू
                                                     </a>
-                                                    <a href="#" class="list-group-item list-group-item-action">
-                                                        <i class="fas fa-shopping-cart text-success"></i> सेवाश्रम मेस किराणा व्यवस्थापन
+                                                    <a href="#" class="list-group-item list-group-item-action" data-bs-toggle="modal" data-bs-target="#sevashramMesGroceryModal">
+                                                        <i class="fas fa-shopping-cart text-success"></i> सेवाश्रम मेस किराणा मागणी
                                                     </a>
                                                 </div>
                                             </div>
@@ -3239,6 +3239,406 @@
         }
     </script>
     
+    <!-- Sardar Mes Grocery Requisition Modal -->
+    <div class="modal fade" id="sardarMesGroceryModal" tabindex="-1" aria-labelledby="sardarMesGroceryModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header" style="background: linear-gradient(45deg, #FF9933, #FFFFFF, #138808); color: white;">
+                    <h5 class="modal-title" id="sardarMesGroceryModalLabel">
+                        <i class="fas fa-crown me-2"></i>सरदार मेस - किराणा मागणी फॉर्म
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i>
+                        <strong>सूचना:</strong> ही मागणी खरेदी समितीकडे मंजुरीसाठी पाठवली जाईल.
+                    </div>
+                    <form id="sardarMesGroceryForm">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="sardarRequisitionDate" class="form-label">मागणी दिनांक *</label>
+                                <input type="date" class="form-control" id="sardarRequisitionDate" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="sardarRequiredDate" class="form-label">आवश्यक दिनांक *</label>
+                                <input type="date" class="form-control" id="sardarRequiredDate" required>
+                            </div>
+                        </div>
+                        
+                        <h6><i class="fas fa-list me-2"></i>किराणा यादी</h6>
+                        <div class="table-responsive">
+                            <table class="table table-bordered" id="sardarGroceryTable">
+                                <thead class="table-primary">
+                                    <tr>
+                                        <th>अ.क्र.</th>
+                                        <th>वस्तूचे नाव *</th>
+                                        <th>प्रमाण *</th>
+                                        <th>एकक *</th>
+                                        <th>अंदाजित रक्कम (₹) *</th>
+                                        <th>टिप्पणी</th>
+                                        <th>कार्य</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>1</td>
+                                        <td><input type="text" class="form-control" placeholder="वस्तूचे नाव" required></td>
+                                        <td><input type="number" class="form-control" placeholder="प्रमाण" min="0.1" step="0.1" required onchange="calculateTotal('sardar')"></td>
+                                        <td>
+                                            <select class="form-control" required>
+                                                <option value="">निवडा</option>
+                                                <option value="किलो">किलो</option>
+                                                <option value="क्विंटल">क्विंटल</option>
+                                                <option value="ग्राम">ग्राम</option>
+                                                <option value="लिटर">लिटर</option>
+                                                <option value="पीस">पीस</option>
+                                                <option value="डझन">डझन</option>
+                                                <option value="पॅकेट">पॅकेट</option>
+                                            </select>
+                                        </td>
+                                        <td><input type="number" class="form-control" placeholder="रक्कम" min="1" required onchange="calculateTotal('sardar')"></td>
+                                        <td><input type="text" class="form-control" placeholder="टिप्पणी"></td>
+                                        <td><button type="button" class="btn btn-danger btn-sm" onclick="removeGroceryRow(this, 'sardar')"><i class="fas fa-trash"></i></button></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="text-center mb-3">
+                            <button type="button" class="btn btn-success" onclick="addGroceryRow('sardar')">
+                                <i class="fas fa-plus me-2"></i>नवी ओळ जोडा
+                            </button>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="sardarTotalAmount" class="form-label">एकूण अंदाजित रक्कम (₹)</label>
+                                    <input type="number" class="form-control" id="sardarTotalAmount" readonly>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="sardarRemarks" class="form-label">अतिरिक्त टिप्पणी</label>
+                                    <textarea class="form-control" id="sardarRemarks" rows="2" placeholder="काही विशेष सूचना..."></textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times"></i> रद्द करा
+                    </button>
+                    <button type="button" class="btn btn-primary" onclick="submitGroceryRequisition('sardar')">
+                        <i class="fas fa-paper-plane"></i> खरेदी समितीकडे पाठवा
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sainiki Mes Grocery Requisition Modal -->
+    <div class="modal fade" id="sainikiMesGroceryModal" tabindex="-1" aria-labelledby="sainikiMesGroceryModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header" style="background: linear-gradient(45deg, #FF9933, #FFFFFF, #138808); color: white;">
+                    <h5 class="modal-title" id="sainikiMesGroceryModalLabel">
+                        <i class="fas fa-shield-alt me-2"></i>सैनिकी मेस - किराणा मागणी फॉर्म
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i>
+                        <strong>सूचना:</strong> ही मागणी खरेदी समितीकडे मंजुरीसाठी पाठवली जाईल.
+                    </div>
+                    <form id="sainikiMesGroceryForm">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="sainikiRequisitionDate" class="form-label">मागणी दिनांक *</label>
+                                <input type="date" class="form-control" id="sainikiRequisitionDate" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="sainikiRequiredDate" class="form-label">आवश्यक दिनांक *</label>
+                                <input type="date" class="form-control" id="sainikiRequiredDate" required>
+                            </div>
+                        </div>
+                        
+                        <h6><i class="fas fa-list me-2"></i>किराणा यादी</h6>
+                        <div class="table-responsive">
+                            <table class="table table-bordered" id="sainikiGroceryTable">
+                                <thead class="table-primary">
+                                    <tr>
+                                        <th>अ.क्र.</th>
+                                        <th>वस्तूचे नाव *</th>
+                                        <th>प्रमाण *</th>
+                                        <th>एकक *</th>
+                                        <th>अंदाजित रक्कम (₹) *</th>
+                                        <th>टिप्पणी</th>
+                                        <th>कार्य</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>1</td>
+                                        <td><input type="text" class="form-control" placeholder="वस्तूचे नाव" required></td>
+                                        <td><input type="number" class="form-control" placeholder="प्रमाण" min="0.1" step="0.1" required></td>
+                                        <td>
+                                            <select class="form-control" required>
+                                                <option value="">निवडा</option>
+                                                <option value="किलो">किलो</option>
+                                                <option value="क्विंटल">क्विंटल</option>
+                                                <option value="ग्राम">ग्राम</option>
+                                                <option value="लिटर">लिटर</option>
+                                                <option value="पीस">पीस</option>
+                                                <option value="डझन">डझन</option>
+                                                <option value="पॅकेट">पॅकेट</option>
+                                            </select>
+                                        </td>
+                                        <td><input type="number" class="form-control" placeholder="रक्कम" min="1" required onchange="calculateTotal('sainiki')"></td>
+                                        <td><input type="text" class="form-control" placeholder="टिप्पणी"></td>
+                                        <td><button type="button" class="btn btn-danger btn-sm" onclick="removeGroceryRow(this, 'sainiki')"><i class="fas fa-trash"></i></button></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="text-center mb-3">
+                            <button type="button" class="btn btn-success" onclick="addGroceryRow('sainiki')">
+                                <i class="fas fa-plus me-2"></i>नवी ओळ जोडा
+                            </button>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="sainikiTotalAmount" class="form-label">एकूण अंदाजित रक्कम (₹)</label>
+                                    <input type="number" class="form-control" id="sainikiTotalAmount" readonly>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="sainikiRemarks" class="form-label">अतिरिक्त टिप्पणी</label>
+                                    <textarea class="form-control" id="sainikiRemarks" rows="2" placeholder="काही विशेष सूचना..."></textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times"></i> रद्द करा
+                    </button>
+                    <button type="button" class="btn btn-primary" onclick="submitGroceryRequisition('sainiki')">
+                        <i class="fas fa-paper-plane"></i> खरेदी समितीकडे पाठवा
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Balkmandir Mes Grocery Requisition Modal -->
+    <div class="modal fade" id="balkmandirMesGroceryModal" tabindex="-1" aria-labelledby="balkmandirMesGroceryModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header" style="background: linear-gradient(45deg, #FF9933, #FFFFFF, #138808); color: white;">
+                    <h5 class="modal-title" id="balkmandirMesGroceryModalLabel">
+                        <i class="fas fa-child me-2"></i>बालकमंदिर मेस - किराणा मागणी फॉर्म
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i>
+                        <strong>सूचना:</strong> ही मागणी खरेदी समितीकडे मंजुरीसाठी पाठवली जाईल.
+                    </div>
+                    <form id="balkmandirMesGroceryForm">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="balkmandirRequisitionDate" class="form-label">मागणी दिनांक *</label>
+                                <input type="date" class="form-control" id="balkmandirRequisitionDate" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="balkmandirRequiredDate" class="form-label">आवश्यक दिनांक *</label>
+                                <input type="date" class="form-control" id="balkmandirRequiredDate" required>
+                            </div>
+                        </div>
+                        
+                        <h6><i class="fas fa-list me-2"></i>किराणा यादी</h6>
+                        <div class="table-responsive">
+                            <table class="table table-bordered" id="balkmandirGroceryTable">
+                                <thead class="table-primary">
+                                    <tr>
+                                        <th>अ.क्र.</th>
+                                        <th>वस्तूचे नाव *</th>
+                                        <th>प्रमाण *</th>
+                                        <th>एकक *</th>
+                                        <th>अंदाजित रक्कम (₹) *</th>
+                                        <th>टिप्पणी</th>
+                                        <th>कार्य</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>1</td>
+                                        <td><input type="text" class="form-control" placeholder="वस्तूचे नाव" required></td>
+                                        <td><input type="number" class="form-control" placeholder="प्रमाण" min="0.1" step="0.1" required onchange="calculateTotal('balkmandir')"></td>
+                                        <td>
+                                            <select class="form-control" required>
+                                                <option value="">निवडा</option>
+                                                <option value="किलो">किलो</option>
+                                                <option value="क्विंटल">क्विंटल</option>
+                                                <option value="ग्राम">ग्राम</option>
+                                                <option value="लिटर">लिटर</option>
+                                                <option value="पीस">पीस</option>
+                                                <option value="डझन">डझन</option>
+                                                <option value="पॅकेट">पॅकेट</option>
+                                            </select>
+                                        </td>
+                                        <td><input type="number" class="form-control" placeholder="रक्कम" min="1" required onchange="calculateTotal('balkmandir')"></td>
+                                        <td><input type="text" class="form-control" placeholder="टिप्पणी"></td>
+                                        <td><button type="button" class="btn btn-danger btn-sm" onclick="removeGroceryRow(this, 'balkmandir')"><i class="fas fa-trash"></i></button></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="text-center mb-3">
+                            <button type="button" class="btn btn-success" onclick="addGroceryRow('balkmandir')">
+                                <i class="fas fa-plus me-2"></i>नवी ओळ जोडा
+                            </button>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="balkmandirTotalAmount" class="form-label">एकूण अंदाजित रक्कम (₹)</label>
+                                    <input type="number" class="form-control" id="balkmandirTotalAmount" readonly>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="balkmandirRemarks" class="form-label">अतिरिक्त टिप्पणी</label>
+                                    <textarea class="form-control" id="balkmandirRemarks" rows="2" placeholder="काही विशेष सूचना..."></textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times"></i> रद्द करा
+                    </button>
+                    <button type="button" class="btn btn-primary" onclick="submitGroceryRequisition('balkmandir')">
+                        <i class="fas fa-paper-plane"></i> खरेदी समितीकडे पाठवा
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sevashram Mes Grocery Requisition Modal -->
+    <div class="modal fade" id="sevashramMesGroceryModal" tabindex="-1" aria-labelledby="sevashramMesGroceryModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header" style="background: linear-gradient(45deg, #FF9933, #FFFFFF, #138808); color: white;">
+                    <h5 class="modal-title" id="sevashramMesGroceryModalLabel">
+                        <i class="fas fa-hands-helping me-2"></i>सेवाश्रम मेस - किराणा मागणी फॉर्म
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i>
+                        <strong>सूचना:</strong> ही मागणी खरेदी समितीकडे मंजुरीसाठी पाठवली जाईल.
+                    </div>
+                    <form id="sevashramMesGroceryForm">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="sevashramRequisitionDate" class="form-label">मागणी दिनांक *</label>
+                                <input type="date" class="form-control" id="sevashramRequisitionDate" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="sevashramRequiredDate" class="form-label">आवश्यक दिनांक *</label>
+                                <input type="date" class="form-control" id="sevashramRequiredDate" required>
+                            </div>
+                        </div>
+                        
+                        <h6><i class="fas fa-list me-2"></i>किराणा यादी</h6>
+                        <div class="table-responsive">
+                            <table class="table table-bordered" id="sevashramGroceryTable">
+                                <thead class="table-primary">
+                                    <tr>
+                                        <th>अ.क्र.</th>
+                                        <th>वस्तूचे नाव *</th>
+                                        <th>प्रमाण *</th>
+                                        <th>एकक *</th>
+                                        <th>अंदाजित रक्कम (₹) *</th>
+                                        <th>टिप्पणी</th>
+                                        <th>कार्य</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>1</td>
+                                        <td><input type="text" class="form-control" placeholder="वस्तूचे नाव" required></td>
+                                        <td><input type="number" class="form-control" placeholder="प्रमाण" min="0.1" step="0.1" required onchange="calculateTotal('sevashram')"></td>
+                                        <td>
+                                            <select class="form-control" required>
+                                                <option value="">निवडा</option>
+                                                <option value="किलो">किलो</option>
+                                                <option value="क्विंटल">क्विंटल</option>
+                                                <option value="ग्राम">ग्राम</option>
+                                                <option value="लिटर">लिटर</option>
+                                                <option value="पीस">पीस</option>
+                                                <option value="डझन">डझन</option>
+                                                <option value="पॅकेट">पॅकेट</option>
+                                            </select>
+                                        </td>
+                                        <td><input type="number" class="form-control" placeholder="रक्कम" min="1" required onchange="calculateTotal('sevashram')"></td>
+                                        <td><input type="text" class="form-control" placeholder="टिप्पणी"></td>
+                                        <td><button type="button" class="btn btn-danger btn-sm" onclick="removeGroceryRow(this, 'sevashram')"><i class="fas fa-trash"></i></button></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="text-center mb-3">
+                            <button type="button" class="btn btn-success" onclick="addGroceryRow('sevashram')">
+                                <i class="fas fa-plus me-2"></i>नवी ओळ जोडा
+                            </button>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="sevashramTotalAmount" class="form-label">एकूण अंदाजित रक्कम (₹)</label>
+                                    <input type="number" class="form-control" id="sevashramTotalAmount" readonly>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="sevashramRemarks" class="form-label">अतिरिक्त टिप्पणी</label>
+                                    <textarea class="form-control" id="sevashramRemarks" rows="2" placeholder="काही विशेष सूचना..."></textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times"></i> रद्द करा
+                    </button>
+                    <button type="button" class="btn btn-primary" onclick="submitGroceryRequisition('sevashram')">
+                        <i class="fas fa-paper-plane"></i> खरेदी समितीकडे पाठवा
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- New Vehicle Registration Modal -->
     <div class="modal fade" id="newVehicleModal" tabindex="-1" aria-labelledby="newVehicleModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-xl">
@@ -3365,6 +3765,167 @@
     </div>
 
     <script>
+        // Set today's date for all requisition forms
+        document.addEventListener('DOMContentLoaded', function() {
+            const today = new Date().toISOString().split('T')[0];
+            ['sardar', 'sainiki', 'balkmandir', 'sevashram'].forEach(mesType => {
+                const reqDateEl = document.getElementById(mesType + 'RequisitionDate');
+                const requiredDateEl = document.getElementById(mesType + 'RequiredDate');
+                if (reqDateEl) reqDateEl.value = today;
+                
+                // Set required date as 3 days from today
+                const futureDate = new Date();
+                futureDate.setDate(futureDate.getDate() + 3);
+                if (requiredDateEl) requiredDateEl.value = futureDate.toISOString().split('T')[0];
+            });
+        });
+
+        // Add new grocery row to table
+        function addGroceryRow(mesType) {
+            const table = document.getElementById(mesType + 'GroceryTable').getElementsByTagName('tbody')[0];
+            const rowCount = table.rows.length + 1;
+            
+            const newRow = table.insertRow();
+            newRow.innerHTML = `
+                <td>${rowCount}</td>
+                <td><input type="text" class="form-control" placeholder="वस्तूचे नाव" required></td>
+                <td><input type="number" class="form-control" placeholder="प्रमाण" min="0.1" step="0.1" required onchange="calculateTotal('${mesType}')"></td>
+                <td>
+                    <select class="form-control" required>
+                        <option value="">निवडा</option>
+                        <option value="किलो">किलो</option>
+                        <option value="क्विंटल">क्विंटल</option>
+                        <option value="ग्राम">ग्राम</option>
+                        <option value="लिटर">लिटर</option>
+                        <option value="पीस">पीस</option>
+                        <option value="डझन">डझन</option>
+                        <option value="पॅकेट">पॅकेट</option>
+                    </select>
+                </td>
+                <td><input type="number" class="form-control" placeholder="रक्कम" min="1" required onchange="calculateTotal('${mesType}')"></td>
+                <td><input type="text" class="form-control" placeholder="टिप्पणी"></td>
+                <td><button type="button" class="btn btn-danger btn-sm" onclick="removeGroceryRow(this, '${mesType}')"><i class="fas fa-trash"></i></button></td>
+            `;
+        }
+
+        // Remove grocery row from table
+        function removeGroceryRow(button, mesType) {
+            const row = button.closest('tr');
+            const table = row.closest('tbody');
+            
+            if (table.rows.length > 1) {
+                row.remove();
+                // Update serial numbers
+                Array.from(table.rows).forEach((row, index) => {
+                    row.cells[0].textContent = index + 1;
+                });
+                calculateTotal(mesType);
+            } else {
+                alert('कमीत कमी एक ओळ असणे आवश्यक आहे!');
+            }
+        }
+
+        // Calculate total amount for mes
+        function calculateTotal(mesType) {
+            const table = document.getElementById(mesType + 'GroceryTable');
+            const rows = table.getElementsByTagName('tbody')[0].rows;
+            let total = 0;
+            
+            for (let i = 0; i < rows.length; i++) {
+                const amountInput = rows[i].cells[4].querySelector('input');
+                const amount = parseFloat(amountInput.value) || 0;
+                total += amount;
+            }
+            
+            document.getElementById(mesType + 'TotalAmount').value = total;
+        }
+
+        // Submit grocery requisition to purchase committee
+        function submitGroceryRequisition(mesType) {
+            const form = document.getElementById(mesType + 'MesGroceryForm');
+            const table = document.getElementById(mesType + 'GroceryTable');
+            const rows = table.getElementsByTagName('tbody')[0].rows;
+            
+            // Validate form
+            if (!form.checkValidity()) {
+                alert('कृपया सर्व आवश्यक फील्ड भरा!');
+                return;
+            }
+            
+            // Collect grocery items
+            const groceryItems = [];
+            for (let i = 0; i < rows.length; i++) {
+                const row = rows[i];
+                const itemName = row.cells[1].querySelector('input').value;
+                const quantity = row.cells[2].querySelector('input').value;
+                const unit = row.cells[3].querySelector('select').value;
+                const amount = row.cells[4].querySelector('input').value;
+                const remarks = row.cells[5].querySelector('input').value;
+                
+                if (itemName && quantity && unit && amount) {
+                    groceryItems.push({
+                        name: itemName,
+                        quantity: quantity,
+                        unit: unit,
+                        amount: parseFloat(amount),
+                        remarks: remarks
+                    });
+                }
+            }
+            
+            if (groceryItems.length === 0) {
+                alert('कमीत कमी एक वस्तू जोडा!');
+                return;
+            }
+            
+            const requisitionData = {
+                mesType: mesType,
+                mesName: getMesName(mesType),
+                requisitionDate: document.getElementById(mesType + 'RequisitionDate').value,
+                requiredDate: document.getElementById(mesType + 'RequiredDate').value,
+                items: groceryItems,
+                totalAmount: parseFloat(document.getElementById(mesType + 'TotalAmount').value),
+                remarks: document.getElementById(mesType + 'Remarks').value,
+                status: 'प्रलंबित',
+                submittedAt: new Date().toISOString(),
+                submittedBy: 'SANTHA'
+            };
+            
+            // Save to localStorage (demo functionality)
+            let groceryRequisitions = JSON.parse(localStorage.getItem('groceryRequisitions') || '[]');
+            requisitionData.id = Date.now();
+            groceryRequisitions.push(requisitionData);
+            localStorage.setItem('groceryRequisitions', JSON.stringify(groceryRequisitions));
+            
+            // Generate summary for alert
+            let itemSummary = requisitionData.items.map(item => 
+                `${item.name} - ${item.quantity} ${item.unit} (₹${item.amount})`
+            ).join('\n');
+            
+            alert(`किराणा मागणी यशस्वीरित्या पाठवली गेली!\n\n` +
+                  `मेस: ${requisitionData.mesName}\n` +
+                  `आवश्यक दिनांक: ${requisitionData.requiredDate}\n` +
+                  `एकूण वस्तू: ${requisitionData.items.length}\n` +
+                  `एकूण रक्कम: ₹${requisitionData.totalAmount}\n\n` +
+                  `वस्तू यादी:\n${itemSummary}\n\n` +
+                  `स्थिती: खरेदी समितीकडे मंजुरीसाठी पाठवली`);
+            
+            // Reset form and close modal
+            form.reset();
+            calculateTotal(mesType);
+            bootstrap.Modal.getInstance(document.getElementById(mesType + 'MesGroceryModal')).hide();
+        }
+        
+        function getMesName(mesType) {
+            const mesNames = {
+                'sardar': 'सरदार मेस',
+                'sainiki': 'सैनिकी मेस',
+                'balkmandir': 'बालकमंदिर मेस',
+                'sevashram': 'सेवाश्रम मेस'
+            };
+            return mesNames[mesType] || mesType;
+        }
+
         function submitVehicleRegistration() {
             const form = document.getElementById('newVehicleForm');
             
