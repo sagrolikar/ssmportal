@@ -152,36 +152,59 @@
             </div>
         </div>
 
-        <!-- Latest Announcements -->
-        {% if announcements %}
+        <!-- Organization Information -->
         <div class="row mb-4">
-            <div class="col-md-12">
+            <div class="col-md-6">
                 <div class="footer-section">
-                    <h5><i class="fas fa-bullhorn text-warning"></i> ताजी घोषणा (Latest Announcements)</h5>
-                    <div class="row mt-3">
-                        {% for announcement in announcements[:3] %}
-                        <div class="col-md-4">
-                            <div class="alert alert-info mb-3">
-                                <h6 class="alert-heading">
-                                    <i class="fas fa-bell"></i> {{ announcement.title }}
+                    <h5><i class="fas fa-university text-primary"></i> संस्थेची माहिती (Organization Details)</h5>
+                    <div class="mt-3">
+                        <div class="card border-0 shadow-sm">
+                            <div class="card-body">
+                                <h6 class="card-title text-primary">
+                                    <i class="fas fa-building"></i> संस्कृती संवर्धन मंडळ (SSM)
                                 </h6>
-                                <p class="mb-1">{{ announcement.content[:100] }}{% if announcement.content|length > 100 %}...{% endif %}</p>
-                                <small class="text-muted">
-                                    <i class="fas fa-calendar"></i> 
-                                    {% if announcement.created_at %}
-                                        {{ announcement.created_at.strftime('%d/%m/%Y') }}
-                                    {% else %}
-                                        आज
-                                    {% endif %}
-                                </small>
+                                <p class="card-text">
+                                    <strong>स्थापना:</strong> 1995<br>
+                                    <strong>उद्देश:</strong> शिक्षण, संस्कृती आणि सामाजिक विकास<br>
+                                    <strong>मुख्यालय:</strong> महाराष्ट्र, भारत<br>
+                                    <strong>विभाग:</strong> 6 शैक्षणिक संस्था
+                                </p>
+                                <div class="mt-2">
+                                    <span class="badge bg-success me-1">शैक्षणिक संस्था</span>
+                                    <span class="badge bg-info me-1">सांस्कृतिक केंद्र</span>
+                                    <span class="badge bg-warning text-dark">प्रशासकीय विभाग</span>
+                                </div>
                             </div>
                         </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="footer-section">
+                    <h5><i class="fas fa-bullhorn text-warning"></i> ताजी घोषणा (Latest Announcements)</h5>
+                    <div class="mt-3">
+                        {% if announcements %}
+                        {% for announcement in announcements[:2] %}
+                        <div class="alert alert-info mb-2">
+                            <h6 class="alert-heading mb-1">
+                                <i class="fas fa-bell"></i> {{ announcement.title }}
+                            </h6>
+                            <p class="mb-1 small">{{ announcement.content[:80] }}{% if announcement.content|length > 80 %}...{% endif %}</p>
+                            <small class="text-muted">
+                                <i class="fas fa-calendar"></i> 
+                                {% if announcement.created_at %}
+                                    {{ announcement.created_at.strftime('%d/%m/%Y') }}
+                                {% else %}
+                                    आज
+                                {% endif %}
+                            </small>
+                        </div>
                         {% endfor %}
+                        {% endif %}
                     </div>
                 </div>
             </div>
         </div>
-        {% endif %}
 
         <!-- Departments Grid -->
         <div class="row">
@@ -249,8 +272,24 @@
                         </a>
 
                         <span class="text-muted">
-                            Version: SMS_Fixed_20250710 | Status: Offline Ready
+                            Version: SMS_Fixed_20250712 | Status: Online System Ready
                         </span>
+                    </div>
+                    
+                    <!-- Contact Information -->
+                    <div class="mt-4 p-3 bg-light rounded">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6><i class="fas fa-phone text-success"></i> संपर्क माहिती</h6>
+                                <p class="mb-1"><strong>फोन:</strong> +91-XXX-XXX-XXXX</p>
+                                <p class="mb-1"><strong>ईमेल:</strong> info@ssm-education.org</p>
+                            </div>
+                            <div class="col-md-6">
+                                <h6><i class="fas fa-map-marker-alt text-danger"></i> पत्ता</h6>
+                                <p class="mb-0">संस्कृती संवर्धन मंडळ<br>
+                                मुख्य कार्यालय, महाराष्ट्र</p>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
