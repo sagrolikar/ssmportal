@@ -11,7 +11,7 @@
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
     <!-- Force browser refresh -->
-    <meta name="cache-buster" content="20250712-1325" />
+    <meta name="cache-buster" content="20250712-1330" />
     <style>
         body {
             font-family: 'Noto Sans Devanagari', sans-serif;
@@ -160,20 +160,8 @@
             </div>
         </div>
 
-        <!-- Admin Central Access Panel (Only for Admin users) -->
-        {% if user.department == 'ADMIN' and user.role == 'admin' %}
-        <div class="content-card p-4 mb-4">
-            <div class="alert alert-info mb-0">
-                <h5><i class="fas fa-user-shield"></i> केंद्रीय प्रशासन Access Panel</h5>
-                <p class="mb-3">Admin म्हणून तुम्ही कोणत्याही विभागात direct access करू शकता:</p>
-                <div class="mb-3 text-end">
-                    <a href="/dashboard" class="btn btn-outline-primary btn-sm">
-                        <i class="fas fa-home"></i> Main Admin Dashboard
-                    </a>
-                </div>
-        
-        <!-- Warning for Admin Access Mode -->
-        {% elif admin_access %}
+        <!-- Admin Access Mode Warning -->
+        {% if admin_access %}
         <div class="content-card p-4 mb-4">
             <div class="alert alert-warning mb-0">
                 <h5><i class="fas fa-exclamation-triangle"></i> Admin Access Mode</h5>
@@ -185,7 +173,10 @@
                 </div>
             </div>
         </div>
-        {% elif user.department == 'ADMIN' and user.role == 'admin' %}
+        {% endif %}
+
+        <!-- Admin Central Access Panel (Only for Admin users in main dashboard) -->
+        {% if user.department == 'ADMIN' and user.role == 'admin' and not admin_access %}
         <div class="content-card p-4 mb-4">
             <div class="alert alert-info mb-0">
                 <h5><i class="fas fa-user-shield"></i> केंद्रीय प्रशासन Access Panel</h5>
