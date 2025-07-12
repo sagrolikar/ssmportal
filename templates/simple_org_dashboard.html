@@ -369,7 +369,7 @@
                                 <div class="row">
                                     <div class="col-md-6">
                                         <div class="list-group">
-                                            <a href="#" class="list-group-item list-group-item-action">
+                                            <a href="#" class="list-group-item list-group-item-action" data-bs-toggle="modal" data-bs-target="#newConstructionModal">
                                                 <i class="fas fa-building text-primary"></i> नवीन बांधकाम प्रकल्प
                                             </a>
                                             <a href="#" class="list-group-item list-group-item-action">
@@ -1908,6 +1908,163 @@
                 });
             }
         });
+    </script>
+    
+    <!-- New Construction Project Modal -->
+    <div class="modal fade" id="newConstructionModal" tabindex="-1" aria-labelledby="newConstructionModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header" style="background: linear-gradient(135deg, #FF9933, #138808); color: white;">
+                    <h5 class="modal-title" id="newConstructionModalLabel">
+                        <i class="fas fa-building me-2"></i>नवीन बांधकाम प्रकल्प नोंदणी
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="newConstructionForm">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="constructionName" class="form-label">बांधकामाचे नाव *</label>
+                                    <input type="text" class="form-control" id="constructionName" 
+                                           placeholder="उदा. नवीन वर्गखोली, शौचालय, खेळाचे मैदान" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="constructionDepartment" class="form-label">विभागाचे नाव *</label>
+                                    <select class="form-control" id="constructionDepartment" required>
+                                        <option value="">निवडा</option>
+                                        <option value="SCSHS">श्री छत्रपति शिवाजी हायस्कूल</option>
+                                        <option value="SCSSV">श्री छत्रपति शाहू सैनिक विद्यालय</option>
+                                        <option value="JBS">श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल</option>
+                                        <option value="MES">मिलिनियम स्कूल</option>
+                                        <option value="SANTHA">संस्कृती संवर्धन मंडळ - संथा</option>
+                                        <option value="ADMIN">प्रशासन विभाग</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="constructionCost" class="form-label">एकूण खर्च (रु.) *</label>
+                                    <input type="number" class="form-control" id="constructionCost" 
+                                           placeholder="रुपयांमध्ये अंदाजित खर्च" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="constructionSize" class="form-label">बांधकामची साइज *</label>
+                                    <input type="text" class="form-control" id="constructionSize" 
+                                           placeholder="उदा. 20x30 फूट, 500 चौ.फूट" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="constructionMaterial" class="form-label">लागणारे मटेरियल *</label>
+                                    <textarea class="form-control" id="constructionMaterial" rows="4" 
+                                              placeholder="उदा. सिमेंट, वाळू, दगड, रॉड, वीट, टाइल्स..." required></textarea>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="constructionFunding" class="form-label">कोणत्या प्रकल्पातून निधी वापरणार *</label>
+                                    <select class="form-control" id="constructionFunding" required>
+                                        <option value="">निवडा</option>
+                                        <option value="सरकारी अनुदान">सरकारी अनुदान</option>
+                                        <option value="स्थानिक निधी">स्थानिक निधी</option>
+                                        <option value="दानवीर निधी">दानवीर निधी</option>
+                                        <option value="संस्था निधी">संस्था निधी</option>
+                                        <option value="CSR निधी">CSR निधी</option>
+                                        <option value="विशेष प्रकल्प">विशेष प्रकल्प</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="constructionBeneficiary" class="form-label">कोणत्या विभागासाठी बांधकाम कार्य *</label>
+                                    <select class="form-control" id="constructionBeneficiary" required>
+                                        <option value="">निवडा</option>
+                                        <option value="SCSHS">श्री छत्रपति शिवाजी हायस्कूल</option>
+                                        <option value="SCSSV">श्री छत्रपति शाहू सैनिक विद्यालय</option>
+                                        <option value="JBS">श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल</option>
+                                        <option value="MES">मिलिनियम स्कूल</option>
+                                        <option value="सर्व विभाग">सर्व विभाग</option>
+                                        <option value="सामान्य सुविधा">सामान्य सुविधा</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="constructionDuration" class="form-label">किती वेळ लागणार बांधकाम पूर्ण होण्यासाठी *</label>
+                                    <select class="form-control" id="constructionDuration" required>
+                                        <option value="">निवडा</option>
+                                        <option value="1 महिना">1 महिना</option>
+                                        <option value="2 महिने">2 महिने</option>
+                                        <option value="3 महिने">3 महिने</option>
+                                        <option value="6 महिने">6 महिने</option>
+                                        <option value="1 वर्ष">1 वर्ष</option>
+                                        <option value="1 वर्षाहून अधिक">1 वर्षाहून अधिक</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="constructionContractor" class="form-label">कंत्राटदार माहिती</label>
+                                    <textarea class="form-control" id="constructionContractor" rows="3" 
+                                              placeholder="कंत्राटदाराचे नाव, फोन नंबर, पत्ता"></textarea>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="constructionStartDate" class="form-label">अपेक्षित सुरुवात दिनांक</label>
+                                    <input type="date" class="form-control" id="constructionStartDate">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i>
+                            <strong>सूचना:</strong> बांधकाम प्रकल्प मंजुरीसाठी संबंधित अधिकार्‍यांकडे पाठवला जाईल.
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times"></i> रद्द करा
+                    </button>
+                    <button type="button" class="btn btn-primary" onclick="submitConstructionProject()">
+                        <i class="fas fa-save"></i> प्रकल्प नोंदवा
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function submitConstructionProject() {
+            const form = document.getElementById('newConstructionForm');
+            const formData = new FormData(form);
+            
+            const constructionData = {
+                name: document.getElementById('constructionName').value,
+                department: document.getElementById('constructionDepartment').value,
+                cost: document.getElementById('constructionCost').value,
+                size: document.getElementById('constructionSize').value,
+                material: document.getElementById('constructionMaterial').value,
+                funding: document.getElementById('constructionFunding').value,
+                beneficiary: document.getElementById('constructionBeneficiary').value,
+                duration: document.getElementById('constructionDuration').value,
+                contractor: document.getElementById('constructionContractor').value,
+                startDate: document.getElementById('constructionStartDate').value,
+                createdAt: new Date().toISOString()
+            };
+            
+            // Validation
+            if (!constructionData.name || !constructionData.department || !constructionData.cost || 
+                !constructionData.size || !constructionData.material || !constructionData.funding || 
+                !constructionData.beneficiary || !constructionData.duration) {
+                alert('कृपया सर्व आवश्यक फील्ड भरा!');
+                return;
+            }
+            
+            // Save to localStorage (demo functionality)
+            let projects = JSON.parse(localStorage.getItem('constructionProjects') || '[]');
+            constructionData.id = Date.now();
+            projects.push(constructionData);
+            localStorage.setItem('constructionProjects', JSON.stringify(projects));
+            
+            alert('बांधकाम प्रकल्प यशस्वीरित्या नोंदवला गेला!\n\nप्रकल्प: ' + constructionData.name + 
+                  '\nविभाग: ' + constructionData.department + 
+                  '\nखर्च: ₹' + constructionData.cost + 
+                  '\nकालावधी: ' + constructionData.duration);
+            
+            // Reset form and close modal
+            form.reset();
+            bootstrap.Modal.getInstance(document.getElementById('newConstructionModal')).hide();
+        }
     </script>
 </body>
 </html>
