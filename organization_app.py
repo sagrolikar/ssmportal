@@ -479,7 +479,8 @@ def admin_access_department(department_code):
                          events=events,
                          stats=stats,
                          today=today,
-                         admin_access=True)
+                         admin_access=True,
+                         show_admin_back=True)
 
 # Department Management API Routes
 @app.route('/api/add_department', methods=['POST'])

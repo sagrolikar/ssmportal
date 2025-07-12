@@ -11,7 +11,7 @@
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
     <!-- Force browser refresh -->
-    <meta name="cache-buster" content="20250712-1320" />
+    <meta name="cache-buster" content="20250712-1325" />
     <style>
         body {
             font-family: 'Noto Sans Devanagari', sans-serif;
@@ -137,10 +137,19 @@
                 </div>
                 <div class="col-md-4 text-end">
                     <span class="badge bg-primary fs-6">{{ user.role.title() }} Access</span>
-                    {% if user.department == 'ADMIN' and user.role == 'admin' %}
+                    {% if admin_access or (user.username and 'admin_accessing_' in user.username) %}
+                    <div class="mt-2">
+                        <a href="/dashboard" class="btn btn-outline-warning btn-sm me-2">
+                            <i class="fas fa-arrow-left"></i> Admin Dashboard परत
+                        </a>
+                        <a href="/logout" class="btn btn-outline-danger btn-sm">
+                            <i class="fas fa-sign-out-alt"></i> Logout
+                        </a>
+                    </div>
+                    {% elif user.department == 'ADMIN' and user.role == 'admin' %}
                     <div class="mt-2">
                         <a href="/dashboard" class="btn btn-outline-secondary btn-sm me-2">
-                            <i class="fas fa-arrow-left"></i> Admin Dashboard परत
+                            <i class="fas fa-home"></i> Admin Dashboard
                         </a>
                         <a href="/logout" class="btn btn-outline-danger btn-sm">
                             <i class="fas fa-sign-out-alt"></i> Logout
@@ -162,6 +171,21 @@
                         <i class="fas fa-home"></i> Main Admin Dashboard
                     </a>
                 </div>
+        
+        <!-- Warning for Admin Access Mode -->
+        {% elif admin_access %}
+        <div class="content-card p-4 mb-4">
+            <div class="alert alert-warning mb-0">
+                <h5><i class="fas fa-exclamation-triangle"></i> Admin Access Mode</h5>
+                <p class="mb-3">तुम्ही Admin म्हणून या विभागात access केले आहे. सर्व functions available आहेत.</p>
+                <div class="text-center">
+                    <a href="/dashboard" class="btn btn-warning btn-lg">
+                        <i class="fas fa-arrow-left"></i> Admin Dashboard ला परत जा
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
                 <div class="row">
                     <div class="col-md-2 mb-2">
                         <a href="/admin/access-department/SCSHS" class="btn btn-outline-primary btn-sm w-100">
