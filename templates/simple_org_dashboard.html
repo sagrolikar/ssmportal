@@ -1931,15 +1931,23 @@
                                 </div>
                                 <div class="mb-3">
                                     <label for="constructionDepartment" class="form-label">विभागाचे नाव *</label>
-                                    <select class="form-control" id="constructionDepartment" required>
-                                        <option value="">निवडा</option>
-                                        <option value="SCSHS">श्री छत्रपति शिवाजी हायस्कूल</option>
-                                        <option value="SCSSV">श्री छत्रपति शाहू सैनिक विद्यालय</option>
-                                        <option value="JBS">श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल</option>
-                                        <option value="MES">मिलिनियम स्कूल</option>
-                                        <option value="SANTHA">संस्कृती संवर्धन मंडळ - संथा</option>
-                                        <option value="ADMIN">प्रशासन विभाग</option>
-                                    </select>
+                                    <div class="input-group">
+                                        <select class="form-control" id="constructionDepartment" required>
+                                            <option value="">निवडा</option>
+                                            <option value="SCSHS">श्री छत्रपति शिवाजी हायस्कूल</option>
+                                            <option value="SCSSV">श्री छत्रपति शाहू सैनिक विद्यालय</option>
+                                            <option value="JBS">श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल</option>
+                                            <option value="MES">मिलिनियम स्कूल</option>
+                                            <option value="SANTHA">संस्कृती संवर्धन मंडळ - संथा</option>
+                                            <option value="ADMIN">प्रशासन विभाग</option>
+                                            <option value="custom">➕ नवीन विभाग जोडा</option>
+                                        </select>
+                                        <button class="btn btn-outline-primary" type="button" onclick="addNewDepartment()">
+                                            <i class="fas fa-plus"></i>
+                                        </button>
+                                    </div>
+                                    <input type="text" class="form-control mt-2" id="customDepartmentName" 
+                                           placeholder="नवीन विभागाचे नाव टाका" style="display: none;">
                                 </div>
                                 <div class="mb-3">
                                     <label for="constructionCost" class="form-label">एकूण खर्च (रु.) *</label>
@@ -1960,15 +1968,23 @@
                             <div class="col-md-6">
                                 <div class="mb-3">
                                     <label for="constructionFunding" class="form-label">कोणत्या प्रकल्पातून निधी वापरणार *</label>
-                                    <select class="form-control" id="constructionFunding" required>
-                                        <option value="">निवडा</option>
-                                        <option value="सरकारी अनुदान">सरकारी अनुदान</option>
-                                        <option value="स्थानिक निधी">स्थानिक निधी</option>
-                                        <option value="दानवीर निधी">दानवीर निधी</option>
-                                        <option value="संस्था निधी">संस्था निधी</option>
-                                        <option value="CSR निधी">CSR निधी</option>
-                                        <option value="विशेष प्रकल्प">विशेष प्रकल्प</option>
-                                    </select>
+                                    <div class="input-group">
+                                        <select class="form-control" id="constructionFunding" required>
+                                            <option value="">निवडा</option>
+                                            <option value="सरकारी अनुदान">सरकारी अनुदान</option>
+                                            <option value="स्थानिक निधी">स्थानिक निधी</option>
+                                            <option value="दानवीर निधी">दानवीर निधी</option>
+                                            <option value="संस्था निधी">संस्था निधी</option>
+                                            <option value="CSR निधी">CSR निधी</option>
+                                            <option value="विशेष प्रकल्प">विशेष प्रकल्प</option>
+                                            <option value="custom_funding">➕ नवीन निधी प्रकार जोडा</option>
+                                        </select>
+                                        <button class="btn btn-outline-success" type="button" onclick="addNewFunding()">
+                                            <i class="fas fa-plus"></i>
+                                        </button>
+                                    </div>
+                                    <input type="text" class="form-control mt-2" id="customFundingName" 
+                                           placeholder="नवीन निधी प्रकाराचे नाव टाका" style="display: none;">
                                 </div>
                                 <div class="mb-3">
                                     <label for="constructionBeneficiary" class="form-label">कोणत्या विभागासाठी बांधकाम कार्य *</label>
@@ -2024,17 +2040,161 @@
     </div>
 
     <script>
+        function addNewDepartment() {
+            const deptSelect = document.getElementById('constructionDepartment');
+            const customInput = document.getElementById('customDepartmentName');
+            
+            if (deptSelect.value === 'custom') {
+                customInput.style.display = 'block';
+                customInput.focus();
+            } else {
+                const newDeptName = prompt('नवीन विभागाचे नाव टाका:');
+                if (newDeptName && newDeptName.trim()) {
+                    // Add to dropdown
+                    const newOption = document.createElement('option');
+                    newOption.value = newDeptName.trim();
+                    newOption.textContent = newDeptName.trim();
+                    deptSelect.insertBefore(newOption, deptSelect.children[deptSelect.children.length - 1]);
+                    deptSelect.value = newDeptName.trim();
+                    
+                    // Save to localStorage
+                    let customDepts = JSON.parse(localStorage.getItem('customDepartments') || '[]');
+                    if (!customDepts.includes(newDeptName.trim())) {
+                        customDepts.push(newDeptName.trim());
+                        localStorage.setItem('customDepartments', JSON.stringify(customDepts));
+                    }
+                    
+                    alert('नवीन विभाग जोडला गेला: ' + newDeptName.trim());
+                }
+            }
+        }
+        
+        function addNewFunding() {
+            const fundingSelect = document.getElementById('constructionFunding');
+            const customInput = document.getElementById('customFundingName');
+            
+            if (fundingSelect.value === 'custom_funding') {
+                customInput.style.display = 'block';
+                customInput.focus();
+            } else {
+                const newFundingName = prompt('नवीन निधी प्रकाराचे नाव टाका:');
+                if (newFundingName && newFundingName.trim()) {
+                    // Add to dropdown
+                    const newOption = document.createElement('option');
+                    newOption.value = newFundingName.trim();
+                    newOption.textContent = newFundingName.trim();
+                    fundingSelect.insertBefore(newOption, fundingSelect.children[fundingSelect.children.length - 1]);
+                    fundingSelect.value = newFundingName.trim();
+                    
+                    // Save to localStorage
+                    let customFundings = JSON.parse(localStorage.getItem('customFundings') || '[]');
+                    if (!customFundings.includes(newFundingName.trim())) {
+                        customFundings.push(newFundingName.trim());
+                        localStorage.setItem('customFundings', JSON.stringify(customFundings));
+                    }
+                    
+                    alert('नवीन निधी प्रकार जोडला गेला: ' + newFundingName.trim());
+                }
+            }
+        }
+        
+        // Handle department dropdown change
+        document.addEventListener('DOMContentLoaded', function() {
+            const deptSelect = document.getElementById('constructionDepartment');
+            if (deptSelect) {
+                deptSelect.addEventListener('change', function() {
+                    const customInput = document.getElementById('customDepartmentName');
+                    if (this.value === 'custom') {
+                        customInput.style.display = 'block';
+                        customInput.focus();
+                    } else {
+                        customInput.style.display = 'none';
+                        customInput.value = '';
+                    }
+                });
+            }
+            
+            const fundingSelect = document.getElementById('constructionFunding');
+            if (fundingSelect) {
+                fundingSelect.addEventListener('change', function() {
+                    const customInput = document.getElementById('customFundingName');
+                    if (this.value === 'custom_funding') {
+                        customInput.style.display = 'block';
+                        customInput.focus();
+                    } else {
+                        customInput.style.display = 'none';
+                        customInput.value = '';
+                    }
+                });
+            }
+            
+            // Load saved custom departments and funding types
+            loadCustomOptions();
+        });
+        
+        function loadCustomOptions() {
+            // Load custom departments
+            const customDepts = JSON.parse(localStorage.getItem('customDepartments') || '[]');
+            const deptSelect = document.getElementById('constructionDepartment');
+            if (deptSelect && customDepts.length > 0) {
+                customDepts.forEach(dept => {
+                    const option = document.createElement('option');
+                    option.value = dept;
+                    option.textContent = dept;
+                    deptSelect.insertBefore(option, deptSelect.children[deptSelect.children.length - 1]);
+                });
+            }
+            
+            // Load custom funding types
+            const customFundings = JSON.parse(localStorage.getItem('customFundings') || '[]');
+            const fundingSelect = document.getElementById('constructionFunding');
+            if (fundingSelect && customFundings.length > 0) {
+                customFundings.forEach(funding => {
+                    const option = document.createElement('option');
+                    option.value = funding;
+                    option.textContent = funding;
+                    fundingSelect.insertBefore(option, fundingSelect.children[fundingSelect.children.length - 1]);
+                });
+            }
+        }
+
         function submitConstructionProject() {
             const form = document.getElementById('newConstructionForm');
             const formData = new FormData(form);
             
+            // Handle custom department input
+            let departmentValue = document.getElementById('constructionDepartment').value;
+            const customDeptInput = document.getElementById('customDepartmentName');
+            if (departmentValue === 'custom' && customDeptInput.value.trim()) {
+                departmentValue = customDeptInput.value.trim();
+                // Add to saved departments
+                let customDepts = JSON.parse(localStorage.getItem('customDepartments') || '[]');
+                if (!customDepts.includes(departmentValue)) {
+                    customDepts.push(departmentValue);
+                    localStorage.setItem('customDepartments', JSON.stringify(customDepts));
+                }
+            }
+            
+            // Handle custom funding input
+            let fundingValue = document.getElementById('constructionFunding').value;
+            const customFundingInput = document.getElementById('customFundingName');
+            if (fundingValue === 'custom_funding' && customFundingInput.value.trim()) {
+                fundingValue = customFundingInput.value.trim();
+                // Add to saved funding types
+                let customFundings = JSON.parse(localStorage.getItem('customFundings') || '[]');
+                if (!customFundings.includes(fundingValue)) {
+                    customFundings.push(fundingValue);
+                    localStorage.setItem('customFundings', JSON.stringify(customFundings));
+                }
+            }
+            
             const constructionData = {
                 name: document.getElementById('constructionName').value,
-                department: document.getElementById('constructionDepartment').value,
+                department: departmentValue,
                 cost: document.getElementById('constructionCost').value,
                 size: document.getElementById('constructionSize').value,
                 material: document.getElementById('constructionMaterial').value,
-                funding: document.getElementById('constructionFunding').value,
+                funding: fundingValue,
                 beneficiary: document.getElementById('constructionBeneficiary').value,
                 duration: document.getElementById('constructionDuration').value,
                 contractor: document.getElementById('constructionContractor').value,
