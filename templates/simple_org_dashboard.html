@@ -156,16 +156,7 @@
                         <i class="fas fa-store"></i> कुमार वस्तू भांडार
                     </button>
                 </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="demand-tracking-tab" data-bs-toggle="tab" data-bs-target="#demand-tracking" type="button" role="tab">
-                        <i class="fas fa-calendar-alt"></i> मागणी ट्रॅकिंग
-                    </button>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="stock-tab" data-bs-toggle="tab" data-bs-target="#stock" type="button" role="tab">
-                        <i class="fas fa-boxes"></i> स्टॉक रेकॉर्ड
-                    </button>
-                </li>
+
                 <li class="nav-item" role="presentation">
                     <button class="nav-link" id="super-admin-tab" data-bs-toggle="tab" data-bs-target="#super-admin" type="button" role="tab">
                         <i class="fas fa-cogs"></i> एडमिन
@@ -207,82 +198,161 @@
                 <!-- Purchase Committee Tab for SANTHA -->
                 <div class="tab-pane fade show active" id="purchase-committee" role="tabpanel">
                     <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <div class="system-card p-3">
-                                <h5><i class="fas fa-list-ul text-primary"></i> विभागवार मागणी</h5>
-                                <p class="text-muted">सर्व विभागांकडून आलेली वस्तूंची मागणी</p>
-                                <div class="list-group">
-                                    <div class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span><i class="fas fa-graduation-cap text-primary"></i> SCSHS मागणी</span>
-                                        <span class="badge bg-warning">5 प्रलंबित</span>
+                        <div class="col-12">
+                            <div class="system-card p-4">
+                                <h4><i class="fas fa-shopping-cart text-primary me-2"></i>खरेदी समिती व्यवस्थापन</h4>
+                                <p class="text-muted mb-4">सर्व शैक्षणिक संस्थांच्या मागण्यांचे केंद्रीकृत खरेदी व्यवस्थापन</p>
+                                
+                                <!-- Sub-tabs for Purchase Committee -->
+                                <ul class="nav nav-pills mb-4" role="tablist">
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link active" id="purchase-overview-tab" data-bs-toggle="pill" data-bs-target="#purchase-overview" type="button" role="tab">
+                                            <i class="fas fa-chart-bar"></i> Overview
+                                        </button>
+                                    </li>
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link" id="demand-tracking-subtab" data-bs-toggle="pill" data-bs-target="#demand-tracking-content" type="button" role="tab">
+                                            <i class="fas fa-calendar-alt"></i> मागणी ट्रॅकिंग
+                                        </button>
+                                    </li>
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link" id="stock-record-subtab" data-bs-toggle="pill" data-bs-target="#stock-record-content" type="button" role="tab">
+                                            <i class="fas fa-boxes"></i> स्टॉक रेकॉर्ड
+                                        </button>
+                                    </li>
+                                </ul>
+                                
+                                <!-- Sub-tab content -->
+                                <div class="tab-content">
+                                    <!-- Purchase Overview -->
+                                    <div class="tab-pane fade show active" id="purchase-overview" role="tabpanel">
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <h5><i class="fas fa-list-ul text-primary"></i> विभागवार मागणी</h5>
+                                                <p class="text-muted">सर्व विभागांकडून आलेली वस्तूंची मागणी</p>
+                                                <div class="list-group">
+                                                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                                                        <span><i class="fas fa-graduation-cap text-primary"></i> SCSHS मागणी</span>
+                                                        <span class="badge bg-warning">5 प्रलंबित</span>
+                                                    </div>
+                                                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                                                        <span><i class="fas fa-shield-alt text-success"></i> SCSSV मागणी</span>
+                                                        <span class="badge bg-warning">3 प्रलंबित</span>
+                                                    </div>
+                                                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                                                        <span><i class="fas fa-child text-info"></i> JBS मागणी</span>
+                                                        <span class="badge bg-warning">2 प्रलंबित</span>
+                                                    </div>
+                                                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                                                        <span><i class="fas fa-school text-secondary"></i> MES मागणी</span>
+                                                        <span class="badge bg-warning">1 प्रलंबित</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <h5><i class="fas fa-clipboard-check text-success"></i> मंजूर केलेली मागणी</h5>
+                                                <p class="text-muted">खरेदीसाठी तयार वस्तू</p>
+                                                <div class="list-group">
+                                                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                                                        <div>
+                                                            <strong>स्टेशनरी सामग्री</strong><br>
+                                                            <small class="text-muted">SCSHS विभाग</small>
+                                                        </div>
+                                                        <span class="badge bg-success">मंजूर</span>
+                                                    </div>
+                                                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                                                        <div>
+                                                            <strong>कॉम्प्युटर उपकरणे</strong><br>
+                                                            <small class="text-muted">SCSSV विभाग</small>
+                                                        </div>
+                                                        <span class="badge bg-success">मंजूर</span>
+                                                    </div>
+                                                </div>
+                                                <button class="btn btn-success mt-3 w-100" onclick="window.location.href='/purchase-management'">
+                                                    <i class="fas fa-shopping-cart"></i> खरेदी ऑर्डर करा
+                                                </button>
+                                            </div>
+                                        </div>
                                     </div>
-                                    <div class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span><i class="fas fa-shield-alt text-success"></i> SCSSV मागणी</span>
-                                        <span class="badge bg-warning">3 प्रलंबित</span>
+                                    
+                                    <!-- Demand Tracking Content -->
+                                    <div class="tab-pane fade" id="demand-tracking-content" role="tabpanel">
+                                        <div class="row">
+                                            <div class="col-12">
+                                                <h5><i class="fas fa-calendar-alt text-primary me-2"></i>मागणी ट्रॅकिंग व्यवस्थापन</h5>
+                                                <p class="text-muted">सर्व विभागांच्या मागण्यांचे detailed tracking आणि approval workflow</p>
+                                                
+                                                <div class="row">
+                                                    <div class="col-md-6">
+                                                        <div class="list-group">
+                                                            <a href="/demand-management" class="list-group-item list-group-item-action">
+                                                                <i class="fas fa-list text-primary"></i> सर्व मागण्या पहा
+                                                            </a>
+                                                            <a href="#" class="list-group-item list-group-item-action">
+                                                                <i class="fas fa-check text-success"></i> मंजूरी देणे
+                                                            </a>
+                                                            <a href="#" class="list-group-item list-group-item-action">
+                                                                <i class="fas fa-clock text-warning"></i> प्रलंबित मागण्या
+                                                            </a>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <div class="list-group">
+                                                            <a href="#" class="list-group-item list-group-item-action">
+                                                                <i class="fas fa-chart-line text-info"></i> Department-wise Report
+                                                            </a>
+                                                            <a href="#" class="list-group-item list-group-item-action">
+                                                                <i class="fas fa-calendar text-danger"></i> Timeline View
+                                                            </a>
+                                                            <a href="#" class="list-group-item list-group-item-action">
+                                                                <i class="fas fa-file-excel text-secondary"></i> Export Report
+                                                            </a>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
-                                    <div class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span><i class="fas fa-child text-info"></i> JBS मागणी</span>
-                                        <span class="badge bg-warning">2 प्रलंबित</span>
-                                    </div>
-                                    <div class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span><i class="fas fa-school text-secondary"></i> MES मागणी</span>
-                                        <span class="badge bg-warning">1 प्रलंबित</span>
+                                    
+                                    <!-- Stock Record Content -->
+                                    <div class="tab-pane fade" id="stock-record-content" role="tabpanel">
+                                        <div class="row">
+                                            <div class="col-12">
+                                                <h5><i class="fas fa-boxes text-primary me-2"></i>स्टॉक रेकॉर्ड व्यवस्थापन</h5>
+                                                <p class="text-muted">सर्व विभागांच्या stock records चे centralized management</p>
+                                                
+                                                <div class="row">
+                                                    <div class="col-md-6">
+                                                        <div class="list-group">
+                                                            <a href="/all-stock-view" class="list-group-item list-group-item-action">
+                                                                <i class="fas fa-eye text-primary"></i> सर्व स्टॉक पहा
+                                                            </a>
+                                                            <a href="#" class="list-group-item list-group-item-action">
+                                                                <i class="fas fa-upload text-success"></i> Stock Upload करा
+                                                            </a>
+                                                            <a href="#" class="list-group-item list-group-item-action">
+                                                                <i class="fas fa-download text-warning"></i> Template Download
+                                                            </a>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <div class="list-group">
+                                                            <a href="#" class="list-group-item list-group-item-action">
+                                                                <i class="fas fa-chart-pie text-info"></i> Department-wise Stock
+                                                            </a>
+                                                            <a href="#" class="list-group-item list-group-item-action">
+                                                                <i class="fas fa-exclamation-triangle text-danger"></i> Low Stock Alert
+                                                            </a>
+                                                            <a href="#" class="list-group-item list-group-item-action">
+                                                                <i class="fas fa-file-excel text-secondary"></i> Stock Report Export
+                                                            </a>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
-                                <button class="btn btn-primary mt-3 w-100" onclick="window.location.href='/central-demand-tracking'">
-                                    <i class="fas fa-calendar-alt"></i> दिनांकवार मागणी पहा
-                                </button>
-                            </div>
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <div class="system-card p-3">
-                                <h5><i class="fas fa-clipboard-check text-success"></i> मंजूर केलेली मागणी</h5>
-                                <p class="text-muted">खरेदीसाठी तयार वस्तू</p>
-                                <div class="list-group">
-                                    <div class="list-group-item d-flex justify-content-between align-items-center">
-                                        <div>
-                                            <strong>स्टेशनरी सामग्री</strong><br>
-                                            <small class="text-muted">SCSHS विभाग</small>
-                                        </div>
-                                        <span class="badge bg-success">मंजूर</span>
-                                    </div>
-                                    <div class="list-group-item d-flex justify-content-between align-items-center">
-                                        <div>
-                                            <strong>कॉम्प्युटर उपकरणे</strong><br>
-                                            <small class="text-muted">SCSSV विभाग</small>
-                                        </div>
-                                        <span class="badge bg-success">मंजूर</span>
-                                    </div>
-                                </div>
-                                <button class="btn btn-success mt-3 w-100" onclick="window.location.href='/purchase-management'">
-                                    <i class="fas fa-shopping-cart"></i> खरेदी ऑर्डर करा
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="row">
-                        <div class="col-md-4 mb-3">
-                            <div class="system-card p-3 text-center" style="background: linear-gradient(135deg, #FF9933, #e6821a); color: white;">
-                                <i class="fas fa-chart-bar fa-2x mb-2"></i>
-                                <h6>एकूण मागणी</h6>
-                                <h3>11</h3>
-                                <small>या महिन्यात</small>
-                            </div>
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <div class="system-card p-3 text-center" style="background: linear-gradient(135deg, #138808, #0f6b06); color: white;">
-                                <i class="fas fa-check-circle fa-2x mb-2"></i>
-                                <h6>मंजूर केलेली</h6>
-                                <h3>8</h3>
-                                <small>प्रक्रियेत</small>
-                            </div>
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <div class="system-card p-3 text-center" style="background: linear-gradient(135deg, #dc3545, #c82333); color: white;">
-                                <i class="fas fa-clock fa-2x mb-2"></i>
-                                <h6>प्रलंबित</h6>
-                                <h3>7</h3>
-                                <small>प्रतीक्षेत</small>
                             </div>
                         </div>
                     </div>
@@ -469,65 +539,7 @@
                         </div>
                     </div>
                 </div>
-                
-                <!-- Demand Tracking Tab for SANTHA -->
-                <div class="tab-pane fade" id="demand-tracking" role="tabpanel">
-                    <div class="row">
-                        <div class="col-12">
-                            <div class="system-card p-4">
-                                <h4><i class="fas fa-calendar-alt text-primary me-2"></i>दिनांकवार मागणी ट्रॅकिंग सिस्टम</h4>
-                                <p class="text-muted mb-4">सर्व शैक्षणिक संस्थांकडून प्राप्त मागण्यांचे date wise व्यवस्थापन</p>
-                                
-                                <div class="row mb-4">
-                                    <div class="col-md-3">
-                                        <div class="text-center p-3" style="background: #e3f2fd; border-radius: 10px;">
-                                            <h3 class="text-primary mb-1">7</h3>
-                                            <small>एकूण मागण्या</small>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-3">
-                                        <div class="text-center p-3" style="background: #fff3cd; border-radius: 10px;">
-                                            <h3 class="text-warning mb-1">4</h3>
-                                            <small>प्रलंबित</small>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-3">
-                                        <div class="text-center p-3" style="background: #d4edda; border-radius: 10px;">
-                                            <h3 class="text-success mb-1">2</h3>
-                                            <small>मंजूर</small>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-3">
-                                        <div class="text-center p-3" style="background: #f8d7da; border-radius: 10px;">
-                                            <h3 class="text-danger mb-1">1</h3>
-                                            <small>नाकारलेले</small>
-                                        </div>
-                                    </div>
-                                </div>
-                                
-                                <div class="text-center">
-                                    <button class="btn btn-primary btn-lg me-3" onclick="window.location.href='/central-demand-tracking'">
-                                        <i class="fas fa-calendar-alt me-2"></i>संपूर्ण मागणी ट्रॅकिंग पहा
-                                    </button>
-                                    <button class="btn btn-success btn-lg" onclick="window.location.href='/api/export-demands-excel'">
-                                        <i class="fas fa-file-excel me-2"></i>Excel Export करा
-                                    </button>
-                                </div>
-                                
-                                <div class="mt-4">
-                                    <h6><i class="fas fa-info-circle text-info me-2"></i>वैशिष्ट्ये:</h6>
-                                    <ul class="list-unstyled ms-3">
-                                        <li><i class="fas fa-check text-success me-2"></i>सर्व 4 विभागांची मागणी एकत्र</li>
-                                        <li><i class="fas fa-check text-success me-2"></i>दिनांकवार sorting</li>
-                                        <li><i class="fas fa-check text-success me-2"></i>स्थिती आणि विभाग filtering</li>
-                                        <li><i class="fas fa-check text-success me-2"></i>मंजूर/नाकार कृती</li>
-                                        <li><i class="fas fa-check text-success me-2"></i>Excel export सुविधा</li>
-                                    </ul>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+
                 
                 {% else %}
                 <!-- Accounts Department -->
