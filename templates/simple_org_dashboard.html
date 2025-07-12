@@ -61,6 +61,32 @@
             box-shadow: 0 8px 20px rgba(0,0,0,0.2);
             color: white;
         }
+        
+        /* Compact Tab Styling */
+        .nav-tabs .nav-link {
+            padding: 8px 12px;
+            font-size: 14px;
+            border-radius: 8px 8px 0 0;
+            margin-right: 2px;
+            font-weight: 500;
+        }
+        
+        .nav-tabs .nav-link i {
+            font-size: 12px;
+            margin-right: 6px;
+        }
+        
+        @media (max-width: 768px) {
+            .nav-tabs .nav-link {
+                padding: 6px 8px;
+                font-size: 12px;
+            }
+            
+            .nav-tabs .nav-link i {
+                font-size: 10px;
+                margin-right: 4px;
+            }
+        }
     </style>
 </head>
 <body>
@@ -68,7 +94,7 @@
     <nav class="navbar navbar-expand-lg navbar-custom mb-4">
         <div class="container">
             <a class="navbar-brand fw-bold text-white" href="{{ url_for('index') }}">
-                <i class="fas fa-university"></i> संस्कृती संवर्धन मंडळ
+                <i class="fas fa-university"></i> SSM- Management System
             </a>
             
             <div class="navbar-nav ms-auto">
@@ -549,6 +575,9 @@
                                 <a href="#" class="list-group-item list-group-item-action">
                                     <i class="fas fa-users text-warning"></i> User व्यवस्थापन
                                 </a>
+                                <button class="list-group-item list-group-item-action" data-bs-toggle="modal" data-bs-target="#meetingAnnouncementModal">
+                                    <i class="fas fa-calendar-plus text-success"></i> मीटिंग घोषणा व्यवस्थापन
+                                </button>
                                 <a href="#" class="list-group-item list-group-item-action">
                                     <i class="fas fa-cog text-info"></i> System Settings
                                 </a>
@@ -800,6 +829,257 @@
                     </button>
                     <button type="button" class="btn btn-primary" onclick="submitDepartmentDemand()">
                         <i class="fas fa-paper-plane"></i> मागणी सबमिट करा
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Meeting Announcement Modal -->
+    <div class="modal fade" id="meetingAnnouncementModal" tabindex="-1" aria-labelledby="meetingAnnouncementModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header" style="background: linear-gradient(135deg, #FF9933, #138808); color: white;">
+                    <h5 class="modal-title" id="meetingAnnouncementModalLabel">
+                        <i class="fas fa-calendar-plus me-2"></i>मीटिंग घोषणा व्यवस्थापन
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <!-- Meeting Type Tabs -->
+                    <ul class="nav nav-pills nav-justified mb-4" id="meetingTypeTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="coordination-tab" data-bs-toggle="pill" data-bs-target="#coordination" type="button" role="tab">
+                                <i class="fas fa-handshake"></i> समन्वय समिती
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="purchase-committee-tab" data-bs-toggle="pill" data-bs-target="#purchase-committee-meetings" type="button" role="tab">
+                                <i class="fas fa-shopping-cart"></i> खरेदी समिती
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="board-member-tab" data-bs-toggle="pill" data-bs-target="#board-member" type="button" role="tab">
+                                <i class="fas fa-users-cog"></i> बोर्ड मेंबर
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="hod-meeting-tab" data-bs-toggle="pill" data-bs-target="#hod-meeting" type="button" role="tab">
+                                <i class="fas fa-user-tie"></i> HOD मीटिंग
+                            </button>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content" id="meetingTypeTabContent">
+                        <!-- Coordination Committee Tab -->
+                        <div class="tab-pane fade show active" id="coordination" role="tabpanel">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="card">
+                                        <div class="card-header bg-primary text-white">
+                                            <h6><i class="fas fa-plus"></i> नवी समन्वय समिती मीटिंग</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <form id="coordinationMeetingForm">
+                                                <div class="mb-3">
+                                                    <label class="form-label">मीटिंग शीर्षक</label>
+                                                    <input type="text" class="form-control" id="coordTitle" 
+                                                           placeholder="उदा: मासिक समन्वय समिती मीटिंग">
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label">दिनांक आणि वेळ</label>
+                                                    <input type="datetime-local" class="form-control" id="coordDateTime">
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label">स्थान</label>
+                                                    <input type="text" class="form-control" id="coordLocation" 
+                                                           placeholder="उदा: मुख्य कार्यालय, कॉन्फरन्स रूम">
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label">मुख्य मुद्दे</label>
+                                                    <textarea class="form-control" id="coordAgenda" rows="4" 
+                                                              placeholder="मीटिंगमध्ये चर्चा होणारे मुख्य मुद्दे लिहा..."></textarea>
+                                                </div>
+                                                <button type="button" class="btn btn-primary" onclick="saveMeetingAnnouncement('coordination')">
+                                                    <i class="fas fa-save"></i> घोषणा सेव्ह करा
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="card">
+                                        <div class="card-header bg-info text-white">
+                                            <h6><i class="fas fa-calendar"></i> चालू समन्वय समिती घोषणा</h6>
+                                        </div>
+                                        <div class="card-body" id="coordinationAnnouncements">
+                                            <div class="text-muted text-center py-3">
+                                                कोणतीही सक्रिय घोषणा नाही
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Purchase Committee Tab -->
+                        <div class="tab-pane fade" id="purchase-committee-meetings" role="tabpanel">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="card">
+                                        <div class="card-header bg-success text-white">
+                                            <h6><i class="fas fa-plus"></i> नवी खरेदी समिती मीटिंग</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <form id="purchaseMeetingForm">
+                                                <div class="mb-3">
+                                                    <label class="form-label">मीटिंग शीर्षक</label>
+                                                    <input type="text" class="form-control" id="purchaseTitle" 
+                                                           placeholder="उदा: साप्ताहिक खरेदी समिती मीटिंग">
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label">दिनांक आणि वेळ</label>
+                                                    <input type="datetime-local" class="form-control" id="purchaseDateTime">
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label">स्थान</label>
+                                                    <input type="text" class="form-control" id="purchaseLocation" 
+                                                           placeholder="उदा: SANTHA कार्यालय">
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label">चर्चेचे विषय</label>
+                                                    <textarea class="form-control" id="purchaseAgenda" rows="4" 
+                                                              placeholder="खरेदी संबंधी चर्चा होणारे विषय..."></textarea>
+                                                </div>
+                                                <button type="button" class="btn btn-success" onclick="saveMeetingAnnouncement('purchase')">
+                                                    <i class="fas fa-save"></i> घोषणा सेव्ह करा
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="card">
+                                        <div class="card-header bg-warning text-dark">
+                                            <h6><i class="fas fa-calendar"></i> चालू खरेदी समिती घोषणा</h6>
+                                        </div>
+                                        <div class="card-body" id="purchaseAnnouncements">
+                                            <div class="text-muted text-center py-3">
+                                                कोणतीही सक्रिय घोषणा नाही
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Board Member Tab -->
+                        <div class="tab-pane fade" id="board-member" role="tabpanel">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="card">
+                                        <div class="card-header bg-warning text-dark">
+                                            <h6><i class="fas fa-plus"></i> नवी बोर्ड मेंबर मीटिंग</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <form id="boardMeetingForm">
+                                                <div class="mb-3">
+                                                    <label class="form-label">मीटिंग शीर्षक</label>
+                                                    <input type="text" class="form-control" id="boardTitle" 
+                                                           placeholder="उदा: त्रैमासिक बोर्ड मीटिंग">
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label">दिनांक आणि वेळ</label>
+                                                    <input type="datetime-local" class="form-control" id="boardDateTime">
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label">स्थान</label>
+                                                    <input type="text" class="form-control" id="boardLocation" 
+                                                           placeholder="उदा: बोर्ड रूम, मुख्य कार्यालय">
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label">महत्त्वाचे निर्णय</label>
+                                                    <textarea class="form-control" id="boardAgenda" rows="4" 
+                                                              placeholder="बोर्ड मीटिंगमध्ये घेण्याचे निर्णय..."></textarea>
+                                                </div>
+                                                <button type="button" class="btn btn-warning" onclick="saveMeetingAnnouncement('board')">
+                                                    <i class="fas fa-save"></i> घोषणा सेव्ह करा
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="card">
+                                        <div class="card-header bg-danger text-white">
+                                            <h6><i class="fas fa-calendar"></i> चालू बोर्ड मेंबर घोषणा</h6>
+                                        </div>
+                                        <div class="card-body" id="boardAnnouncements">
+                                            <div class="text-muted text-center py-3">
+                                                कोणतीही सक्रिय घोषणा नाही
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- HOD Meeting Tab -->
+                        <div class="tab-pane fade" id="hod-meeting" role="tabpanel">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="card">
+                                        <div class="card-header bg-dark text-white">
+                                            <h6><i class="fas fa-plus"></i> नवी HOD मीटिंग</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <form id="hodMeetingForm">
+                                                <div class="mb-3">
+                                                    <label class="form-label">मीटिंग शीर्षक</label>
+                                                    <input type="text" class="form-control" id="hodTitle" 
+                                                           placeholder="उदा: मासिक HOD मीटिंग">
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label">दिनांक आणि वेळ</label>
+                                                    <input type="datetime-local" class="form-control" id="hodDateTime">
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label">स्थान</label>
+                                                    <input type="text" class="form-control" id="hodLocation" 
+                                                           placeholder="उदा: प्राचार्य कार्यालय">
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label">चर्चेचे मुद्दे</label>
+                                                    <textarea class="form-control" id="hodAgenda" rows="4" 
+                                                              placeholder="विभाग प्रमुखांसोबत चर्चा होणारे मुद्दे..."></textarea>
+                                                </div>
+                                                <button type="button" class="btn btn-dark" onclick="saveMeetingAnnouncement('hod')">
+                                                    <i class="fas fa-save"></i> घोषणा सेव्ह करा
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="card">
+                                        <div class="card-header bg-secondary text-white">
+                                            <h6><i class="fas fa-calendar"></i> चालू HOD मीटिंग घोषणा</h6>
+                                        </div>
+                                        <div class="card-body" id="hodAnnouncements">
+                                            <div class="text-muted text-center py-3">
+                                                कोणतीही सक्रिय घोषणा नाही
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">बंद करा</button>
+                    <button type="button" class="btn btn-primary" onclick="loadAllMeetingAnnouncements()">
+                        <i class="fas fa-refresh"></i> सर्व घोषणा रिफ्रेश करा
                     </button>
                 </div>
             </div>
@@ -1248,6 +1528,177 @@
                 showNotification('मागणी नोंदवताना त्रुटी आली!', 'danger');
             });
         }
+
+        // Meeting Announcement Functions
+        function saveMeetingAnnouncement(meetingType) {
+            let formData = {};
+            
+            switch(meetingType) {
+                case 'coordination':
+                    formData = {
+                        type: 'coordination',
+                        title: document.getElementById('coordTitle').value,
+                        datetime: document.getElementById('coordDateTime').value,
+                        location: document.getElementById('coordLocation').value,
+                        agenda: document.getElementById('coordAgenda').value
+                    };
+                    break;
+                case 'purchase':
+                    formData = {
+                        type: 'purchase',
+                        title: document.getElementById('purchaseTitle').value,
+                        datetime: document.getElementById('purchaseDateTime').value,
+                        location: document.getElementById('purchaseLocation').value,
+                        agenda: document.getElementById('purchaseAgenda').value
+                    };
+                    break;
+                case 'board':
+                    formData = {
+                        type: 'board',
+                        title: document.getElementById('boardTitle').value,
+                        datetime: document.getElementById('boardDateTime').value,
+                        location: document.getElementById('boardLocation').value,
+                        agenda: document.getElementById('boardAgenda').value
+                    };
+                    break;
+                case 'hod':
+                    formData = {
+                        type: 'hod',
+                        title: document.getElementById('hodTitle').value,
+                        datetime: document.getElementById('hodDateTime').value,
+                        location: document.getElementById('hodLocation').value,
+                        agenda: document.getElementById('hodAgenda').value
+                    };
+                    break;
+            }
+            
+            // Validation
+            if (!formData.title || !formData.datetime || !formData.location || !formData.agenda) {
+                alert('कृपया सर्व फील्ड भरा!');
+                return;
+            }
+            
+            // Save to localStorage (demo functionality)
+            let announcements = JSON.parse(localStorage.getItem('meetingAnnouncements') || '[]');
+            formData.id = Date.now();
+            formData.created_at = new Date().toLocaleString('mr-IN');
+            announcements.push(formData);
+            localStorage.setItem('meetingAnnouncements', JSON.stringify(announcements));
+            
+            // Clear form
+            clearMeetingForm(meetingType);
+            
+            // Refresh announcements display
+            loadMeetingAnnouncements(meetingType);
+            
+            alert('मीटिंग घोषणा यशस्वीरित्या सेव्ह केली!');
+        }
+        
+        function clearMeetingForm(meetingType) {
+            switch(meetingType) {
+                case 'coordination':
+                    document.getElementById('coordTitle').value = '';
+                    document.getElementById('coordDateTime').value = '';
+                    document.getElementById('coordLocation').value = '';
+                    document.getElementById('coordAgenda').value = '';
+                    break;
+                case 'purchase':
+                    document.getElementById('purchaseTitle').value = '';
+                    document.getElementById('purchaseDateTime').value = '';
+                    document.getElementById('purchaseLocation').value = '';
+                    document.getElementById('purchaseAgenda').value = '';
+                    break;
+                case 'board':
+                    document.getElementById('boardTitle').value = '';
+                    document.getElementById('boardDateTime').value = '';
+                    document.getElementById('boardLocation').value = '';
+                    document.getElementById('boardAgenda').value = '';
+                    break;
+                case 'hod':
+                    document.getElementById('hodTitle').value = '';
+                    document.getElementById('hodDateTime').value = '';
+                    document.getElementById('hodLocation').value = '';
+                    document.getElementById('hodAgenda').value = '';
+                    break;
+            }
+        }
+        
+        function loadMeetingAnnouncements(meetingType) {
+            const announcements = JSON.parse(localStorage.getItem('meetingAnnouncements') || '[]');
+            const filteredAnnouncements = announcements.filter(a => a.type === meetingType);
+            
+            let containerId = '';
+            switch(meetingType) {
+                case 'coordination':
+                    containerId = 'coordinationAnnouncements';
+                    break;
+                case 'purchase':
+                    containerId = 'purchaseAnnouncements';
+                    break;
+                case 'board':
+                    containerId = 'boardAnnouncements';
+                    break;
+                case 'hod':
+                    containerId = 'hodAnnouncements';
+                    break;
+            }
+            
+            const container = document.getElementById(containerId);
+            
+            if (filteredAnnouncements.length === 0) {
+                container.innerHTML = '<div class="text-muted text-center py-3">कोणतीही सक्रिय घोषणा नाही</div>';
+                return;
+            }
+            
+            container.innerHTML = filteredAnnouncements.map(announcement => `
+                <div class="card mb-2">
+                    <div class="card-body p-3">
+                        <h6 class="card-title mb-2">${announcement.title}</h6>
+                        <p class="card-text small mb-1">
+                            <i class="fas fa-calendar"></i> ${new Date(announcement.datetime).toLocaleString('mr-IN')}
+                        </p>
+                        <p class="card-text small mb-1">
+                            <i class="fas fa-map-marker-alt"></i> ${announcement.location}
+                        </p>
+                        <p class="card-text small mb-2">${announcement.agenda}</p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <small class="text-muted">Created: ${announcement.created_at}</small>
+                            <button class="btn btn-sm btn-outline-danger" onclick="deleteMeetingAnnouncement(${announcement.id}, '${meetingType}')">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function deleteMeetingAnnouncement(id, meetingType) {
+            if (confirm('तुम्हाला खरोखर ही घोषणा काढायची आहे का?')) {
+                let announcements = JSON.parse(localStorage.getItem('meetingAnnouncements') || '[]');
+                announcements = announcements.filter(a => a.id !== id);
+                localStorage.setItem('meetingAnnouncements', JSON.stringify(announcements));
+                loadMeetingAnnouncements(meetingType);
+                alert('घोषणा काढली!');
+            }
+        }
+        
+        function loadAllMeetingAnnouncements() {
+            loadMeetingAnnouncements('coordination');
+            loadMeetingAnnouncements('purchase');
+            loadMeetingAnnouncements('board');
+            loadMeetingAnnouncements('hod');
+        }
+        
+        // Load announcements when modal opens
+        document.addEventListener('DOMContentLoaded', function() {
+            // Set up event listener for modal
+            const meetingModal = document.getElementById('meetingAnnouncementModal');
+            if (meetingModal) {
+                meetingModal.addEventListener('shown.bs.modal', function () {
+                    loadAllMeetingAnnouncements();
+                });
+            }
+        });
     </script>
 </body>
 </html>
