@@ -138,19 +138,9 @@
                     {% endif %}
                 </div>
                 <div class="col-md-4 text-end">
-                    <div class="d-flex gap-2 justify-content-end">
-                        <a href="/dashboard" class="btn btn-secondary">
-                            <i class="fas fa-arrow-left"></i> डॅशबोर्डवर परत जा
-                        </a>
-                        {% if user_department == 'SANTHA' %}
-                        <a href="/download-demands-excel" class="btn btn-success">
-                            <i class="fas fa-download"></i> Excel Download
-                        </a>
-                        {% endif %}
-                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addDemandModal">
-                            <i class="fas fa-plus"></i> नवी मागणी जोडा
-                        </button>
-                    </div>
+                    <a href="/dashboard" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left"></i> मुख्य डॅशबोर्ड
+                    </a>
                 </div>
             </div>
         </div>
