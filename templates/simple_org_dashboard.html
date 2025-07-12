@@ -605,6 +605,11 @@
                                 <a href="#" class="list-group-item list-group-item-action">
                                     <i class="fas fa-file-alt text-warning"></i> प्रशासकीय कागदपत्रे
                                 </a>
+                                {% if department.code == 'ADMIN' %}
+                                <button class="list-group-item list-group-item-action" data-bs-toggle="modal" data-bs-target="#meetingAnnouncementModal">
+                                    <i class="fas fa-calendar-plus text-success"></i> मीटिंग घोषणा व्यवस्थापन
+                                </button>
+                                {% endif %}
                                 <a href="#" class="list-group-item list-group-item-action">
                                     <i class="fas fa-bell text-info"></i> सूचना व्यवस्थापन
                                 </a>
