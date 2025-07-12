@@ -179,7 +179,11 @@
                         <i class="fas fa-store"></i> कुमार वस्तू भांडार
                     </button>
                 </li>
-
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="student-management-tab" data-bs-toggle="tab" data-bs-target="#student-management" type="button" role="tab">
+                        <i class="fas fa-user-graduate"></i> विद्यार्थी व्यवस्थापन
+                    </button>
+                </li>
                 <li class="nav-item" role="presentation">
                     <button class="nav-link" id="super-admin-tab" data-bs-toggle="tab" data-bs-target="#super-admin" type="button" role="tab">
                         <i class="fas fa-cogs"></i> एडमिन
@@ -1504,6 +1508,138 @@
                         </div>
                     </div>
                     {% endif %}
+                </div>
+
+                <!-- Student Management Tab for SANTHA -->
+                <div class="tab-pane fade" id="student-management" role="tabpanel">
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="system-card p-4">
+                                <h4><i class="fas fa-user-graduate text-primary me-2"></i>केंद्रीय विद्यार्थी व्यवस्थापन</h4>
+                                <p class="text-muted mb-4">सर्व विभागातील विद्यार्थ्यांची एकत्रित माहिती</p>
+                                
+                                <!-- Department-wise Student Count -->
+                                <div class="row mb-4">
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #d4edda; border-radius: 10px;">
+                                            <h4 class="text-success mb-1" id="scshsStudentCount">0</h4>
+                                            <small>SCSHS विद्यार्थी</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #cce5ff; border-radius: 10px;">
+                                            <h4 class="text-primary mb-1" id="scssvStudentCount">0</h4>
+                                            <small>SCSSV विद्यार्थी</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #fff3cd; border-radius: 10px;">
+                                            <h4 class="text-warning mb-1" id="jbsStudentCount">0</h4>
+                                            <small>JBS विद्यार्थी</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #f8d7da; border-radius: 10px;">
+                                            <h4 class="text-danger mb-1" id="mesStudentCount">0</h4>
+                                            <small>MES विद्यार्थी</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Action Buttons -->
+                                <div class="row mb-4">
+                                    <div class="col-md-6">
+                                        <div class="list-group">
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="viewAllStudents()">
+                                                <i class="fas fa-list text-primary"></i> सर्व विद्यार्थ्यांची यादी
+                                            </a>
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="searchStudentByDepartment()">
+                                                <i class="fas fa-search text-success"></i> विभागानुसार शोधा
+                                            </a>
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="viewStudentsByClass()">
+                                                <i class="fas fa-users text-warning"></i> वर्गानुसार पहा
+                                            </a>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="list-group">
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="exportAllStudentsData()">
+                                                <i class="fas fa-file-excel text-success"></i> सर्व डेटा Excel मध्ये Export
+                                            </a>
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="generateStudentReport()">
+                                                <i class="fas fa-chart-bar text-info"></i> विद्यार्थी अहवाल तयार करा
+                                            </a>
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="viewStudentStatistics()">
+                                                <i class="fas fa-chart-pie text-primary"></i> आकडेवारी पहा
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Search and Filter Section -->
+                                <div class="card mb-4">
+                                    <div class="card-header">
+                                        <h5 class="mb-0"><i class="fas fa-filter me-2"></i>विद्यार्थी शोध आणि फिल्टर</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-md-3">
+                                                <label for="searchDepartment" class="form-label">विभाग निवडा</label>
+                                                <select class="form-control" id="searchDepartment" onchange="filterStudentsByDepartment()">
+                                                    <option value="">सर्व विभाग</option>
+                                                    <option value="SCSHS">SCSHS - हायस्कूल</option>
+                                                    <option value="SCSSV">SCSSV - सैनिक विद्यालय</option>
+                                                    <option value="JBS">JBS - जुनियर बेसिक स्कूल</option>
+                                                    <option value="MES">MES - मिलिनियम स्कूल</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label for="searchClass" class="form-label">वर्ग निवडा</label>
+                                                <select class="form-control" id="searchClass" onchange="filterStudentsByClass()">
+                                                    <option value="">सर्व वर्ग</option>
+                                                    <option value="1">१वा</option>
+                                                    <option value="2">२रा</option>
+                                                    <option value="3">३रा</option>
+                                                    <option value="4">४था</option>
+                                                    <option value="5">५वा</option>
+                                                    <option value="6">६वा</option>
+                                                    <option value="7">७वा</option>
+                                                    <option value="8">८वा</option>
+                                                    <option value="9">९वा</option>
+                                                    <option value="10">१०वा</option>
+                                                    <option value="11">११वा</option>
+                                                    <option value="12">१२वा</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label for="searchStudentName" class="form-label">विद्यार्थ्याचे नाव</label>
+                                                <input type="text" class="form-control" id="searchStudentName" placeholder="नाव टाका" onkeyup="searchStudentByName()">
+                                            </div>
+                                            <div class="col-md-2">
+                                                <label class="form-label">&nbsp;</label>
+                                                <button class="btn btn-primary form-control" onclick="clearAllFilters()">
+                                                    <i class="fas fa-eraser"></i> साफ करा
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Students Display Area -->
+                                <div class="card">
+                                    <div class="card-header d-flex justify-content-between align-items-center">
+                                        <h5 class="mb-0"><i class="fas fa-users me-2"></i>विद्यार्थ्यांची यादी</h5>
+                                        <span class="badge bg-primary" id="studentCountBadge">0 विद्यार्थी</span>
+                                    </div>
+                                    <div class="card-body">
+                                        <div id="studentsTableContainer">
+                                            <p class="text-muted text-center">विद्यार्थी माहिती लोड करण्यासाठी "सर्व विद्यार्थ्यांची यादी" बटणावर क्लिक करा</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Super Admin -->
@@ -4756,6 +4892,217 @@
             alert('Library Excel Template डाउनलोड होत आहे... हे feature लवकरच उपलब्ध होईल!');
         }
         
+        // Student Management Functions for SANTHA
+        function viewAllStudents() {
+            // Get demo students from all departments
+            const allStudents = getDemoStudentsData();
+            displayStudentsTable(allStudents);
+            updateStudentCounts(allStudents);
+        }
+        
+        function getDemoStudentsData() {
+            // Demo data for all departments - comprehensive student list
+            return [
+                // SCSHS Students
+                {id: 1, name: "राम शर्मा", class: "10", division: "अ", department: "SCSHS", rollNo: "001", mobile: "9876543210", fatherName: "श्याम शर्मा", village: "पुणे"},
+                {id: 2, name: "सीता पाटील", class: "9", division: "ब", department: "SCSHS", rollNo: "002", mobile: "9876543211", fatherName: "गणेश पाटील", village: "मुंबई"},
+                {id: 3, name: "अर्जुन कुलकर्णी", class: "11", division: "अ", department: "SCSHS", rollNo: "003", mobile: "9876543212", fatherName: "विजय कुलकर्णी", village: "नाशिक"},
+                {id: 4, name: "प्रिया देशमुख", class: "8", division: "ब", department: "SCSHS", rollNo: "004", mobile: "9876543213", fatherName: "संजय देशमुख", village: "सातारा"},
+                {id: 5, name: "विकास जाधव", class: "12", division: "अ", department: "SCSHS", rollNo: "005", mobile: "9876543214", fatherName: "रमेश जाधव", village: "कोल्हापूर"},
+                
+                // SCSSV Students
+                {id: 6, name: "अभिषेक सिंह", class: "10", division: "अ", department: "SCSSV", rollNo: "101", mobile: "9876543215", fatherName: "राजेंद्र सिंह", village: "पुणे"},
+                {id: 7, name: "अनिता राजपूत", class: "9", division: "ब", department: "SCSSV", rollNo: "102", mobile: "9876543216", fatherName: "महेंद्र राजपूत", village: "औरंगाबाद"},
+                {id: 8, name: "करण ठाकूर", class: "11", division: "अ", department: "SCSSV", rollNo: "103", mobile: "9876543217", fatherName: "सुरेश ठाकूर", village: "नागपूर"},
+                {id: 9, name: "रुपाली वर्मा", class: "8", division: "ब", department: "SCSSV", rollNo: "104", mobile: "9876543218", fatherName: "अनिल वर्मा", village: "लातूर"},
+                
+                // JBS Students
+                {id: 10, name: "आदित्य शाह", class: "5", division: "अ", department: "JBS", rollNo: "201", mobile: "9876543219", fatherName: "विकास शाह", village: "पुणे"},
+                {id: 11, name: "काव्या मेहता", class: "4", division: "ब", department: "JBS", rollNo: "202", mobile: "9876543220", fatherName: "नितीन मेहता", village: "मुंबई"},
+                {id: 12, name: "अर्णव गुप्ता", class: "6", division: "अ", department: "JBS", rollNo: "203", mobile: "9876543221", fatherName: "संदीप गुप्ता", village: "ठाणे"},
+                {id: 13, name: "साक्षी पवार", class: "3", division: "ब", department: "JBS", rollNo: "204", mobile: "9876543222", fatherName: "प्रकाश पवार", village: "नाशिक"},
+                {id: 14, name: "ऋषी भोसले", class: "7", division: "अ", department: "JBS", rollNo: "205", mobile: "9876543223", fatherName: "अजय भोसले", village: "सोलापूर"},
+                
+                // MES Students
+                {id: 15, name: "तन्वी अग्रवाल", class: "6", division: "अ", department: "MES", rollNo: "301", mobile: "9876543224", fatherName: "राहुल अग्रवाल", village: "पुणे"},
+                {id: 16, name: "आर्यन चौहान", class: "5", division: "ब", department: "MES", rollNo: "302", mobile: "9876543225", fatherName: "विनोद चौहान", village: "मुंबई"},
+                {id: 17, name: "अदिती कपूर", class: "7", division: "अ", department: "MES", rollNo: "303", mobile: "9876543226", fatherName: "सुनील कपूर", village: "कल्याण"},
+                {id: 18, name: "वैभव राठोड", class: "4", division: "ब", department: "MES", rollNo: "304", mobile: "9876543227", fatherName: "मनोज राठोड", village: "उल्हासनगर"}
+            ];
+        }
+        
+        function displayStudentsTable(students) {
+            const container = document.getElementById('studentsTableContainer');
+            
+            if (students.length === 0) {
+                container.innerHTML = '<p class="text-muted text-center">कोणतेही विद्यार्थी सापडले नाहीत</p>';
+                return;
+            }
+            
+            let tableHTML = `
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>ID</th>
+                                <th>नाव</th>
+                                <th>वर्ग</th>
+                                <th>तुकडी</th>
+                                <th>विभाग</th>
+                                <th>रोल नं.</th>
+                                <th>मोबाईल</th>
+                                <th>वडिलांचे नाव</th>
+                                <th>गाव</th>
+                                <th>कृती</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+            
+            students.forEach(student => {
+                const departmentBadge = getDepartmentBadge(student.department);
+                tableHTML += `
+                    <tr>
+                        <td>${student.id}</td>
+                        <td><strong>${student.name}</strong></td>
+                        <td>${student.class}</td>
+                        <td>${student.division}</td>
+                        <td>${departmentBadge}</td>
+                        <td>${student.rollNo}</td>
+                        <td>${student.mobile}</td>
+                        <td>${student.fatherName}</td>
+                        <td>${student.village}</td>
+                        <td>
+                            <button class="btn btn-sm btn-info" onclick="viewStudentDetails(${student.id})" title="तपशील पहा">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+            
+            tableHTML += '</tbody></table></div>';
+            container.innerHTML = tableHTML;
+            
+            // Update count badge
+            document.getElementById('studentCountBadge').textContent = `${students.length} विद्यार्थी`;
+        }
+        
+        function getDepartmentBadge(department) {
+            const badges = {
+                'SCSHS': '<span class="badge bg-success">SCSHS</span>',
+                'SCSSV': '<span class="badge bg-primary">SCSSV</span>',
+                'JBS': '<span class="badge bg-warning">JBS</span>',
+                'MES': '<span class="badge bg-danger">MES</span>'
+            };
+            return badges[department] || '<span class="badge bg-secondary">Unknown</span>';
+        }
+        
+        function updateStudentCounts(students) {
+            const counts = {
+                SCSHS: students.filter(s => s.department === 'SCSHS').length,
+                SCSSV: students.filter(s => s.department === 'SCSSV').length,
+                JBS: students.filter(s => s.department === 'JBS').length,
+                MES: students.filter(s => s.department === 'MES').length
+            };
+            
+            document.getElementById('scshsStudentCount').textContent = counts.SCSHS;
+            document.getElementById('scssvStudentCount').textContent = counts.SCSSV;
+            document.getElementById('jbsStudentCount').textContent = counts.JBS;
+            document.getElementById('mesStudentCount').textContent = counts.MES;
+        }
+        
+        function filterStudentsByDepartment() {
+            const selectedDept = document.getElementById('searchDepartment').value;
+            const allStudents = getDemoStudentsData();
+            
+            if (selectedDept === '') {
+                displayStudentsTable(allStudents);
+            } else {
+                const filteredStudents = allStudents.filter(student => student.department === selectedDept);
+                displayStudentsTable(filteredStudents);
+            }
+        }
+        
+        function filterStudentsByClass() {
+            const selectedClass = document.getElementById('searchClass').value;
+            const allStudents = getDemoStudentsData();
+            
+            if (selectedClass === '') {
+                displayStudentsTable(allStudents);
+            } else {
+                const filteredStudents = allStudents.filter(student => student.class === selectedClass);
+                displayStudentsTable(filteredStudents);
+            }
+        }
+        
+        function searchStudentByName() {
+            const searchName = document.getElementById('searchStudentName').value.toLowerCase();
+            const allStudents = getDemoStudentsData();
+            
+            if (searchName === '') {
+                displayStudentsTable(allStudents);
+            } else {
+                const filteredStudents = allStudents.filter(student => 
+                    student.name.toLowerCase().includes(searchName) ||
+                    student.fatherName.toLowerCase().includes(searchName)
+                );
+                displayStudentsTable(filteredStudents);
+            }
+        }
+        
+        function clearAllFilters() {
+            document.getElementById('searchDepartment').value = '';
+            document.getElementById('searchClass').value = '';
+            document.getElementById('searchStudentName').value = '';
+            viewAllStudents();
+        }
+        
+        function viewStudentDetails(studentId) {
+            const students = getDemoStudentsData();
+            const student = students.find(s => s.id === studentId);
+            
+            if (student) {
+                alert(`विद्यार्थ्याची संपूर्ण माहिती:\n\n` +
+                      `नाव: ${student.name}\n` +
+                      `वर्ग: ${student.class} - ${student.division}\n` +
+                      `विभाग: ${student.department}\n` +
+                      `रोल नं.: ${student.rollNo}\n` +
+                      `मोबाईल: ${student.mobile}\n` +
+                      `वडिलांचे नाव: ${student.fatherName}\n` +
+                      `गाव: ${student.village}`);
+            }
+        }
+        
+        function exportAllStudentsData() {
+            alert('सर्व विद्यार्थ्यांचा डेटा Excel मध्ये Export होत आहे...');
+        }
+        
+        function generateStudentReport() {
+            alert('विद्यार्थी अहवाल तयार केला जात आहे...');
+        }
+        
+        function viewStudentStatistics() {
+            const students = getDemoStudentsData();
+            const stats = {
+                total: students.length,
+                byDepartment: {
+                    SCSHS: students.filter(s => s.department === 'SCSHS').length,
+                    SCSSV: students.filter(s => s.department === 'SCSSV').length,
+                    JBS: students.filter(s => s.department === 'JBS').length,
+                    MES: students.filter(s => s.department === 'MES').length
+                }
+            };
+            
+            alert(`विद्यार्थी आकडेवारी:\n\n` +
+                  `एकूण विद्यार्थी: ${stats.total}\n\n` +
+                  `विभागवार वाटप:\n` +
+                  `SCSHS: ${stats.byDepartment.SCSHS}\n` +
+                  `SCSSV: ${stats.byDepartment.SCSSV}\n` +
+                  `JBS: ${stats.byDepartment.JBS}\n` +
+                  `MES: ${stats.byDepartment.MES}`);
+        }
+
         // Initialize library stats when page loads
         document.addEventListener('DOMContentLoaded', function() {
             // Set today's date as default
@@ -4775,6 +5122,12 @@
             }
             
             updateLibraryStats();
+            
+            // Initialize student counts for SANTHA
+            if (window.location.hash === '#student-management' || document.getElementById('scshsStudentCount')) {
+                const allStudents = getDemoStudentsData();
+                updateStudentCounts(allStudents);
+            }
         });
     </script>
 </body>
