@@ -219,6 +219,13 @@
 
         <!-- Department Tabs -->
         <div class="content-card p-2 mb-4">
+            {% if user.department == 'ADMIN' and user.role == 'admin' and not admin_access %}
+            <!-- Admin Monitoring Dashboard - No departmental tabs needed -->
+            <div class="alert alert-success text-center">
+                <h5><i class="fas fa-eye"></i> केंद्रीय निरीक्षण डॅशबोर्ड</h5>
+                <p class="mb-0">Admin म्हणून तुम्ही सर्व विभागांचे monitoring करू शकता. विशिष्ट कार्यासाठी वरील buttons वापरा.</p>
+            </div>
+            {% else %}
             <div class="tab-scroll-container" style="overflow-x: auto;">
                 <ul class="nav nav-tabs flex-nowrap" role="tablist" style="min-width: max-content;">
                     {% if department.code == 'SANTHA' %}
