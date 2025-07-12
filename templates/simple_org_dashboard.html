@@ -140,55 +140,56 @@
         </div>
 
         <!-- Department Tabs -->
-        <div class="content-card p-4 mb-4">
-            <ul class="nav nav-tabs nav-justified" role="tablist">
-                {% if department.code == 'SANTHA' %}
-                <!-- SANTHA: Only basic department tabs -->
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link active" id="purchase-committee-tab" data-bs-toggle="tab" data-bs-target="#purchase-committee" type="button" role="tab">
-                        <i class="fas fa-shopping-cart"></i> खरेदी समिती
-                    </button>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="construction-dept-tab" data-bs-toggle="tab" data-bs-target="#construction-dept" type="button" role="tab">
-                        <i class="fas fa-hard-hat"></i> बांधकाम विभाग
-                    </button>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="housing-dept-tab" data-bs-toggle="tab" data-bs-target="#housing-dept" type="button" role="tab">
-                        <i class="fas fa-home"></i> वस्तिगृह विभाग
-                    </button>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="kitchen-dept-tab" data-bs-toggle="tab" data-bs-target="#kitchen-dept" type="button" role="tab">
-                        <i class="fas fa-utensils"></i> भोजन विभाग
-                    </button>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="hr-dept-tab" data-bs-toggle="tab" data-bs-target="#hr-dept" type="button" role="tab">
-                        <i class="fas fa-users"></i> मानव संसाधन विभाग
-                    </button>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="vehicle-dept-tab" data-bs-toggle="tab" data-bs-target="#vehicle-dept" type="button" role="tab">
-                        <i class="fas fa-car"></i> वाहन व्यवस्थापन
-                    </button>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="kumar-store-tab" data-bs-toggle="tab" data-bs-target="#kumar-store" type="button" role="tab">
-                        <i class="fas fa-store"></i> कुमार वस्तू भांडार
-                    </button>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="student-management-tab" data-bs-toggle="tab" data-bs-target="#student-management" type="button" role="tab">
-                        <i class="fas fa-user-graduate"></i> विद्यार्थी व्यवस्थापन
-                    </button>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="super-admin-tab" data-bs-toggle="tab" data-bs-target="#super-admin" type="button" role="tab">
-                        <i class="fas fa-cogs"></i> एडमिन
-                    </button>
-                </li>
+        <div class="content-card p-2 mb-4">
+            <div class="tab-scroll-container" style="overflow-x: auto;">
+                <ul class="nav nav-tabs flex-nowrap" role="tablist" style="min-width: max-content;">
+                    {% if department.code == 'SANTHA' %}
+                    <!-- SANTHA: Compact department tabs with scrolling -->
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active compact-tab" id="purchase-committee-tab" data-bs-toggle="tab" data-bs-target="#purchase-committee" type="button" role="tab">
+                            <i class="fas fa-shopping-cart me-1"></i> खरेदी
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link compact-tab" id="construction-dept-tab" data-bs-toggle="tab" data-bs-target="#construction-dept" type="button" role="tab">
+                            <i class="fas fa-hard-hat me-1"></i> बांधकाम
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link compact-tab" id="housing-dept-tab" data-bs-toggle="tab" data-bs-target="#housing-dept" type="button" role="tab">
+                            <i class="fas fa-home me-1"></i> वस्तिगृह
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link compact-tab" id="kitchen-dept-tab" data-bs-toggle="tab" data-bs-target="#kitchen-dept" type="button" role="tab">
+                            <i class="fas fa-utensils me-1"></i> भोजन
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link compact-tab" id="hr-dept-tab" data-bs-toggle="tab" data-bs-target="#hr-dept" type="button" role="tab">
+                            <i class="fas fa-users me-1"></i> मानव संसाधन
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link compact-tab" id="vehicle-dept-tab" data-bs-toggle="tab" data-bs-target="#vehicle-dept" type="button" role="tab">
+                            <i class="fas fa-car me-1"></i> वाहन
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link compact-tab" id="kumar-store-tab" data-bs-toggle="tab" data-bs-target="#kumar-store" type="button" role="tab">
+                            <i class="fas fa-store me-1"></i> कुमार वस्तू
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link compact-tab" id="student-management-tab" data-bs-toggle="tab" data-bs-target="#student-management" type="button" role="tab">
+                            <i class="fas fa-user-graduate me-1"></i> विद्यार्थी व्यवस्थापन
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link compact-tab" id="super-admin-tab" data-bs-toggle="tab" data-bs-target="#super-admin" type="button" role="tab">
+                            <i class="fas fa-cogs me-1"></i> एडमिन
+                        </button>
+                    </li>
                 
                 {% else %}
                 <!-- Other Departments: Full Education System -->
@@ -218,9 +219,11 @@
                     </button>
                 </li>
                 {% endif %}
-            </ul>
-
-            <div class="tab-content mt-4">
+                </ul>
+            </div>
+        
+        <!-- Tab Content -->
+        <div class="tab-content mt-4">
                 {% if department.code == 'SANTHA' %}
                 <!-- Purchase Committee Tab for SANTHA -->
                 <div class="tab-pane fade show active" id="purchase-committee" role="tabpanel">
