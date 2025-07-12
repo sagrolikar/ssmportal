@@ -11,7 +11,7 @@
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
     <!-- Force browser refresh -->
-    <meta name="cache-buster" content="20250712-1245" />
+    <meta name="cache-buster" content="20250712-1310" />
     <style>
         body {
             font-family: 'Noto Sans Devanagari', sans-serif;
@@ -5280,9 +5280,21 @@
             if (studentTab) {
                 studentTab.addEventListener('shown.bs.tab', function() {
                     console.log('Student management tab shown, loading data...');
-                    const allStudents = getDemoStudentsData();
-                    updateStudentCounts(allStudents);
-                    displayStudentsTable(allStudents);
+                    setTimeout(() => {
+                        const allStudents = getDemoStudentsData();
+                        updateStudentCounts(allStudents);
+                        displayStudentsTable(allStudents);
+                    }, 100);
+                });
+                
+                // Force load on any click
+                studentTab.addEventListener('click', function() {
+                    console.log('Student tab clicked, forcing data load...');
+                    setTimeout(() => {
+                        const allStudents = getDemoStudentsData();
+                        updateStudentCounts(allStudents);
+                        displayStudentsTable(allStudents);
+                    }, 200);
                 });
                 
                 // Also load immediately if tab is already active
@@ -5292,6 +5304,16 @@
                     displayStudentsTable(allStudents);
                 }
             }
+            
+            // Force refresh current tab content
+            setTimeout(() => {
+                console.log('Force loading student data on page load...');
+                const allStudents = getDemoStudentsData();
+                if (document.getElementById('scshsStudentCount')) {
+                    updateStudentCounts(allStudents);
+                    displayStudentsTable(allStudents);
+                }
+            }, 500);
         });
     </script>
 </body>
