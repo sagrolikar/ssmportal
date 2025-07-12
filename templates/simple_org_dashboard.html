@@ -11,7 +11,7 @@
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
     <!-- Force browser refresh -->
-    <meta name="cache-buster" content="20250712-1510" />
+    <meta name="cache-buster" content="20250712-1520" />
     <style>
         body {
             font-family: 'Noto Sans Devanagari', sans-serif;
@@ -5719,45 +5719,42 @@
             
             updateLibraryStats();
             
-            // Initialize student counts for SANTHA when tab is shown
-            const studentTab = document.getElementById('student-management-tab');
-            if (studentTab) {
-                studentTab.addEventListener('shown.bs.tab', function() {
-                    console.log('Student management tab shown, loading data...');
-                    setTimeout(() => {
-                        const allStudents = getDemoStudentsData();
-                        updateStudentCounts(allStudents);
-                        displayStudentsTable(allStudents);
-                    }, 100);
-                });
+            // Initialize Alumni Management for SANTHA department
+            const currentDept = sessionStorage.getItem('currentDepartment');
+            if (currentDept === 'SANTHA') {
+                console.log('SANTHA Alumni Management System Loading...');
                 
-                // Force load on any click
-                studentTab.addEventListener('click', function() {
-                    console.log('Student tab clicked, forcing data load...');
-                    setTimeout(() => {
-                        const allStudents = getDemoStudentsData();
-                        updateStudentCounts(allStudents);
-                        displayStudentsTable(allStudents);
-                    }, 200);
-                });
-                
-                // Also load immediately if tab is already active
-                if (document.getElementById('scshsStudentCount')) {
-                    const allStudents = getDemoStudentsData();
-                    updateStudentCounts(allStudents);
-                    displayStudentsTable(allStudents);
-                }
+                // Initialize alumni system
+                setTimeout(() => {
+                    // Show initial message in alumni results
+                    const alumniDisplay = document.getElementById('alumniResultsDisplay');
+                    if (alumniDisplay) {
+                        alumniDisplay.innerHTML = `
+                            <div class="alert alert-success text-center">
+                                <i class="fas fa-graduation-cap me-2"></i>
+                                <strong>माजी विद्यार्थी व्यवस्थापन सिस्टम तयार आहे!</strong><br>
+                                कृपया वरील "बॅच निवड आणि व्यवस्थापन" मध्ये filters निवडा:<br>
+                                <small class="text-muted">उदाहरण: वर्ष = 1970, विभाग = SCSHS, वर्ग = 10th</small>
+                            </div>
+                        `;
+                    }
+                    
+                    // Initialize sample alumni data
+                    generateAlumniData();
+                    
+                    // Set up filter event listeners
+                    const filters = ['yearFilter', 'departmentFilter', 'classFilter', 'searchStudent'];
+                    filters.forEach(filterId => {
+                        const element = document.getElementById(filterId);
+                        if (element) {
+                            element.addEventListener('change', updateBatchData);
+                            element.addEventListener('input', updateBatchData);
+                        }
+                    });
+                    
+                    console.log('Alumni management system initialized successfully!');
+                }, 300);
             }
-            
-            // Force refresh current tab content
-            setTimeout(() => {
-                console.log('Force loading student data on page load...');
-                const allStudents = getDemoStudentsData();
-                if (document.getElementById('scshsStudentCount')) {
-                    updateStudentCounts(allStudents);
-                    displayStudentsTable(allStudents);
-                }
-            }, 500);
         });
     </script>
 </body>
