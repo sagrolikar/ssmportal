@@ -11,7 +11,7 @@
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
     <!-- Force browser refresh -->
-    <meta name="cache-buster" content="20250712-1500" />
+    <meta name="cache-buster" content="20250712-1510" />
     <style>
         body {
             font-family: 'Noto Sans Devanagari', sans-serif;
@@ -1737,109 +1737,22 @@
                                     </div>
                                 </div>
                                 
-                                <!-- Search and Filter Section -->
-                                <div class="card mb-4">
-                                    <div class="card-header">
-                                        <h5 class="mb-0"><i class="fas fa-filter me-2"></i>विद्यार्थी शोध आणि फिल्टर</h5>
-                                    </div>
-                                    <div class="card-body">
-                                        <div class="row mb-3">
-                                            <div class="col-md-2">
-                                                <label for="searchYear" class="form-label">वर्ष निवडा</label>
-                                                <select class="form-control" id="searchYear" onchange="filterStudentsByYear()">
-                                                    <option value="">सर्व वर्ष</option>
-                                                    <option value="2024">2024</option>
-                                                    <option value="2023">2023</option>
-                                                    <option value="2022">2022</option>
-                                                    <option value="2021">2021</option>
-                                                    <option value="2020">2020</option>
-                                                    <option value="2019">2019</option>
-                                                    <option value="2018">2018</option>
-                                                    <option value="2017">2017</option>
-                                                    <option value="2016">2016</option>
-                                                    <option value="2015">2015</option>
-                                                    <option value="2010">2010</option>
-                                                    <option value="2005">2005</option>
-                                                    <option value="2000">2000</option>
-                                                    <option value="1995">1995</option>
-                                                    <option value="1990">1990</option>
-                                                    <option value="1985">1985</option>
-                                                    <option value="1980">1980</option>
-                                                    <option value="1975">1975</option>
-                                                    <option value="1970">1970</option>
-                                                    <option value="1965">1965</option>
-                                                </select>
-                                            </div>
-                                            <div class="col-md-3">
-                                                <label for="searchDepartment" class="form-label">विभाग निवडा</label>
-                                                <select class="form-control" id="searchDepartment" onchange="filterStudentsByDepartment()">
-                                                    <option value="">सर्व विभाग</option>
-                                                    <option value="SCSHS">SCSHS - हायस्कूल</option>
-                                                    <option value="SCSSV">SCSSV - सैनिक विद्यालय</option>
-                                                    <option value="JBS">JBS - जुनियर बेसिक स्कूल</option>
-                                                    <option value="MES">MES - मिलिनियम स्कूल</option>
-                                                </select>
-                                            </div>
-                                            <div class="col-md-2">
-                                                <label for="searchClass" class="form-label">वर्ग निवडा</label>
-                                                <select class="form-control" id="searchClass" onchange="filterStudentsByClass()">
-                                                    <option value="">सर्व वर्ग</option>
-                                                    <option value="1">१वा</option>
-                                                    <option value="2">२रा</option>
-                                                    <option value="3">३रा</option>
-                                                    <option value="4">४था</option>
-                                                    <option value="5">५वा</option>
-                                                    <option value="6">६वा</option>
-                                                    <option value="7">७वा</option>
-                                                    <option value="8">८वा</option>
-                                                    <option value="9">९वा</option>
-                                                    <option value="10">१०वा</option>
-                                                    <option value="11">११वा</option>
-                                                    <option value="12">१२वा</option>
-                                                </select>
-                                            </div>
-                                            <div class="col-md-3">
-                                                <label for="searchStudentName" class="form-label">विद्यार्थ्याचे नाव</label>
-                                                <input type="text" class="form-control" id="searchStudentName" placeholder="नाव टाका" onkeyup="searchStudentByName()">
-                                            </div>
-                                            <div class="col-md-2">
-                                                <label class="form-label">&nbsp;</label>
-                                                <button class="btn btn-primary form-control" onclick="clearAllFilters()">
-                                                    <i class="fas fa-eraser"></i> साफ करा
-                                                </button>
-                                            </div>
-                                        </div>
-                                        
-                                        <!-- Download Section -->
-                                        <div class="row">
-                                            <div class="col-12">
-                                                <div class="alert alert-info mb-0">
-                                                    <div class="row align-items-center">
-                                                        <div class="col-md-8">
-                                                            <i class="fas fa-download me-2"></i>
-                                                            <strong>डेटा डाउनलोड:</strong> वरील filters निवडून specific data download करा
-                                                        </div>
-                                                        <div class="col-md-4 text-end">
-                                                            <button class="btn btn-success" onclick="downloadFilteredData()">
-                                                                <i class="fas fa-file-excel me-1"></i> निवडलेला डेटा डाउनलोड करा
-                                                            </button>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                
-                                <!-- Students Display Area -->
+                                <!-- Alumni Results Display Section -->
                                 <div class="card">
-                                    <div class="card-header d-flex justify-content-between align-items-center">
-                                        <h5 class="mb-0"><i class="fas fa-users me-2"></i>विद्यार्थ्यांची यादी</h5>
-                                        <span class="badge bg-primary" id="studentCountBadge">0 विद्यार्थी</span>
+                                    <div class="card-header bg-dark text-white">
+                                        <h5 class="mb-0"><i class="fas fa-list"></i> माजी विद्यार्थ्यांची यादी</h5>
                                     </div>
                                     <div class="card-body">
-                                        <div id="studentsTableContainer">
-                                            <p class="text-muted text-center">विद्यार्थी माहिती लोड करण्यासाठी "सर्व विद्यार्थ्यांची यादी" बटणावर क्लिक करा</p>
+                                        <div id="alumniResultsDisplay">
+                                            <div class="alert alert-info text-center">
+                                                <i class="fas fa-info-circle me-2"></i>
+                                                <strong>माजी विद्यार्थी शोधण्यासाठी:</strong><br>
+                                                1. वरील "बॅच निवड आणि व्यवस्थापन" मध्ये पासिंग वर्ष निवडा (उदा: 1970)<br>
+                                                2. विभाग निवडा (उदा: SCSHS)<br>
+                                                3. वर्ग निवडा (उदा: 10th)<br>
+                                                4. "शोधा" बटणावर क्लिक करा<br><br>
+                                                <strong>उदाहरण:</strong> 1970 ची दहावीची बॅच SCSHS विभागातील
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
@@ -5439,12 +5352,79 @@
             // Update batch summary
             updateBatchSummary();
             
+            // Update alumni results display
+            updateAlumniResultsDisplay();
+            
             // Enable/disable buttons
             const hasData = selectedBatchData.length > 0;
-            document.getElementById('downloadBatchBtn').disabled = !hasData;
-            document.getElementById('contactListBtn').disabled = !hasData;
-            document.getElementById('bulkSMSBtn').disabled = !hasData;
-            document.getElementById('reunionBtn').disabled = !hasData;
+            const downloadBtn = document.getElementById('downloadBatchBtn');
+            const contactBtn = document.getElementById('contactListBtn');
+            const smsBtn = document.getElementById('bulkSMSBtn');
+            const reunionBtn = document.getElementById('reunionBtn');
+            
+            if (downloadBtn) downloadBtn.disabled = !hasData;
+            if (contactBtn) contactBtn.disabled = !hasData;
+            if (smsBtn) smsBtn.disabled = !hasData;
+            if (reunionBtn) reunionBtn.disabled = !hasData;
+        }
+        
+        function updateAlumniResultsDisplay() {
+            const resultsDiv = document.getElementById('alumniResultsDisplay');
+            if (!resultsDiv) return;
+            
+            if (selectedBatchData.length === 0) {
+                resultsDiv.innerHTML = `
+                    <div class="alert alert-warning text-center">
+                        <i class="fas fa-search"></i>
+                        <strong>कोणते माजी विद्यार्थी सापडले नाहीत</strong><br>
+                        कृपया वेगळे फिल्टर वापरून पुन्हा प्रयत्न करा
+                    </div>
+                `;
+                return;
+            }
+            
+            let tableHTML = `
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>नाव</th>
+                                <th>विभाग</th>
+                                <th>वर्ग</th>
+                                <th>पासिंग वर्ष</th>
+                                <th>मोबाईल</th>
+                                <th>पत्ता</th>
+                                <th>सध्याचे काम</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+            
+            selectedBatchData.forEach(alumni => {
+                tableHTML += `
+                    <tr>
+                        <td><strong>${alumni.name}</strong></td>
+                        <td><span class="badge bg-primary">${alumni.department}</span></td>
+                        <td><span class="badge bg-success">${alumni.class}</span></td>
+                        <td><span class="badge bg-info">${alumni.passingYear}</span></td>
+                        <td><a href="tel:${alumni.mobile}" class="text-decoration-none">${alumni.mobile}</a></td>
+                        <td>${alumni.address}</td>
+                        <td>${alumni.currentJob}</td>
+                    </tr>
+                `;
+            });
+            
+            tableHTML += `
+                        </tbody>
+                    </table>
+                </div>
+                <div class="alert alert-success mt-3">
+                    <i class="fas fa-check-circle"></i>
+                    <strong>मिळालेले परिणाम:</strong> ${selectedBatchData.length} माजी विद्यार्थी
+                </div>
+            `;
+            
+            resultsDiv.innerHTML = tableHTML;
         }
 
         function generateAlumniData() {
