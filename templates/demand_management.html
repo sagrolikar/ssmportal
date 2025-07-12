@@ -346,6 +346,13 @@
                                     <i class="fas fa-eye"></i> तपशील
                                 </button>
                                 
+                                {% if user_department == 'SANTHA' %}
+                                <!-- SANTHA Detailed Tracking -->
+                                <button class="btn btn-sm btn-info mb-1" onclick="showDetailedTracking({{ demand.id }})">
+                                    <i class="fas fa-truck"></i> खरेदी ट्रॅकिंग
+                                </button>
+                                {% endif %}
+                                
                                 {% if user_department == 'SANTHA' and demand.status == 'pending' %}
                                 <!-- SANTHA Admin Approval Controls -->
                                 <button class="btn btn-sm btn-success mb-1" onclick="updateDemandStatus({{ demand.id }}, 'approved')">
@@ -656,6 +663,244 @@
                 alert('स्थिती अपडेट करताना त्रुटी झाली');
             });
         }
+
+        let currentTrackingDemandId = null;
+
+        function showDetailedTracking(demandId) {
+            currentTrackingDemandId = demandId;
+            
+            // Fetch current demand details
+            fetch('/api/demand/' + demandId + '/details')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        populateTrackingForm(data.demand);
+                        var modal = new bootstrap.Modal(document.getElementById('trackingModal'));
+                        modal.show();
+                    } else {
+                        alert('मागणी तपशील मिळू शकले नाही');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Error loading demand details');
+                });
+        }
+
+        function populateTrackingForm(demand) {
+            document.getElementById('trackingItemName').textContent = demand.item_name || demand.वस्तूचे_नाव;
+            document.getElementById('trackingDepartment').textContent = demand.department_name || demand.विभागाचे_नाव;
+            
+            // Purchase decision
+            document.getElementById('purchaseDecision').value = demand.purchase_decision || 'pending';
+            document.getElementById('rejectionReasonDetail').value = demand.rejection_reason || '';
+            
+            // Approval details
+            document.getElementById('approvalDate').value = demand.approval_date || '';
+            document.getElementById('approvedBy').value = demand.approved_by || '';
+            
+            // Supplier details  
+            document.getElementById('selectedSupplier').value = demand.selected_supplier || '';
+            document.getElementById('supplierContact').value = demand.supplier_contact || '';
+            document.getElementById('quotedAmount').value = demand.quoted_amount || '';
+            
+            // Delivery details
+            document.getElementById('expectedDeliveryDate').value = demand.expected_delivery_date || '';
+            document.getElementById('deliveryStatus').value = demand.delivery_status || 'pending';
+            
+            // Additional details
+            document.getElementById('poNumber').value = demand.po_number || '';
+            document.getElementById('trackingNotes').value = demand.tracking_notes || '';
+        }
+
+        function saveTrackingDetails() {
+            const trackingData = {
+                demand_id: currentTrackingDemandId,
+                purchase_decision: document.getElementById('purchaseDecision').value,
+                rejection_reason: document.getElementById('rejectionReasonDetail').value,
+                approval_date: document.getElementById('approvalDate').value,
+                approved_by: document.getElementById('approvedBy').value,
+                selected_supplier: document.getElementById('selectedSupplier').value,
+                supplier_contact: document.getElementById('supplierContact').value,
+                quoted_amount: document.getElementById('quotedAmount').value,
+                expected_delivery_date: document.getElementById('expectedDeliveryDate').value,
+                delivery_status: document.getElementById('deliveryStatus').value,
+                po_number: document.getElementById('poNumber').value,
+                tracking_notes: document.getElementById('trackingNotes').value
+            };
+
+            fetch('/api/update-demand-tracking', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(trackingData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('ट्रॅकिंग तपशील सेव्ह केले!');
+                    bootstrap.Modal.getInstance(document.getElementById('trackingModal')).hide();
+                    location.reload();
+                } else {
+                    alert('त्रुटी: ' + data.error);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('डेटा सेव्ह करताना त्रुटी झाली');
+            });
+        }
     </script>
+
+    <!-- Detailed Tracking Modal -->
+    <div class="modal fade" id="trackingModal" tabindex="-1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header" style="background: linear-gradient(135deg, #FF9933, #138808); color: white;">
+                    <h5 class="modal-title">
+                        <i class="fas fa-truck me-2"></i>खरेदी ट्रॅकिंग तपशील
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <!-- Item Info -->
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <strong>वस्तूचे नाव:</strong> <span id="trackingItemName"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <strong>विभाग:</strong> <span id="trackingDepartment"></span>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <!-- Purchase Decision -->
+                            <div class="card mb-3">
+                                <div class="card-header bg-primary text-white">
+                                    <i class="fas fa-clipboard-check"></i> खरेदी निर्णय
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <label class="form-label">निर्णय स्थिती</label>
+                                        <select class="form-control" id="purchaseDecision">
+                                            <option value="pending">प्रलंबित</option>
+                                            <option value="approved">मंजूर</option>
+                                            <option value="rejected">नाकारली</option>
+                                            <option value="ordered">ऑर्डर केली</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">नाकारण्याचे कारण (व्हाईट बोर्ड का नाकारले?)</label>
+                                        <textarea class="form-control" id="rejectionReasonDetail" rows="3" 
+                                            placeholder="उदा: बजेट नाही, आवश्यकता नाही, दुसरे alternative आहे"></textarea>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Approval Details -->
+                            <div class="card mb-3">
+                                <div class="card-header bg-success text-white">
+                                    <i class="fas fa-check-circle"></i> मंजूरी तपशील
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <label class="form-label">मंजूरी दिनांक (कधी मंजूर झाले?)</label>
+                                        <input type="date" class="form-control" id="approvalDate">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">मंजूर करणारे अधिकारी</label>
+                                        <input type="text" class="form-control" id="approvedBy" 
+                                            placeholder="उदा: प्राचार्य, सचिव, अध्यक्ष">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <!-- Supplier Details -->
+                            <div class="card mb-3">
+                                <div class="card-header bg-warning text-dark">
+                                    <i class="fas fa-store"></i> पुरवठादार तपशील
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <label class="form-label">पुरवठादार (कोणाकडून घेत आहोत?)</label>
+                                        <input type="text" class="form-control" id="selectedSupplier" 
+                                            placeholder="उदा: राम स्टेशनरी, श्याम इलेक्ट्रॉनिक्स">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">संपर्क नंबर</label>
+                                        <input type="text" class="form-control" id="supplierContact" 
+                                            placeholder="उदा: 9876543210">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">अंतिम दर (₹)</label>
+                                        <input type="number" class="form-control" id="quotedAmount" 
+                                            placeholder="उदा: 5000">
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Delivery Details -->
+                            <div class="card mb-3">
+                                <div class="card-header bg-info text-white">
+                                    <i class="fas fa-shipping-fast"></i> डिलिव्हरी तपशील  
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <label class="form-label">अपेक्षित डिलिव्हरी दिनांक (कधी मळणार?)</label>
+                                        <input type="date" class="form-control" id="expectedDeliveryDate">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">डिलिव्हरी स्थिती</label>
+                                        <select class="form-control" id="deliveryStatus">
+                                            <option value="pending">प्रलंबित</option>
+                                            <option value="shipped">पाठवले</option>
+                                            <option value="delivered">मिळाले</option>
+                                            <option value="cancelled">रद्द</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Additional Details -->
+                    <div class="card">
+                        <div class="card-header bg-secondary text-white">
+                            <i class="fas fa-sticky-note"></i> अतिरिक्त तपशील
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label class="form-label">Purchase Order नंबर</label>
+                                        <input type="text" class="form-control" id="poNumber" 
+                                            placeholder="उदा: PO/2025/001">
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <!-- Empty for spacing -->
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">ट्रॅकिंग नोट्स / टिप्पणी</label>
+                                <textarea class="form-control" id="trackingNotes" rows="4" 
+                                    placeholder="कोणतीही अतिरिक्त माहिती, फॉलो-अप नोट्स, इ."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">बंद करा</button>
+                    <button type="button" class="btn btn-primary" onclick="saveTrackingDetails()">
+                        <i class="fas fa-save"></i> तपशील सेव्ह करा
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 </body>
 </html>

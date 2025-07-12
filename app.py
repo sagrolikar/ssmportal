@@ -4188,6 +4188,93 @@ def update_department_stock_reason():
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)})
 
+@app.route('/api/update-demand-tracking', methods=['POST'])
+def update_demand_tracking():
+    """Update demand tracking details"""
+    try:
+        data = request.get_json()
+        demand_id = data.get('demand_id')
+        
+        demand = DemandRequest.query.get_or_404(demand_id)
+        
+        # Update purchase decision
+        if 'purchase_decision' in data:
+            demand.purchase_decision = data['purchase_decision']
+            
+        # Update rejection reason
+        if 'rejection_reason' in data:
+            demand.rejection_reason = data['rejection_reason']
+            
+        # Update approval details
+        if 'approval_date' in data and data['approval_date']:
+            from datetime import datetime
+            demand.approval_date = datetime.strptime(data['approval_date'], '%Y-%m-%d').date()
+        if 'approved_by' in data:
+            demand.approved_by = data['approved_by']
+            
+        # Update supplier details
+        if 'selected_supplier' in data:
+            demand.selected_supplier = data['selected_supplier']
+        if 'supplier_contact' in data:
+            demand.supplier_contact = data['supplier_contact']
+        if 'quoted_amount' in data and data['quoted_amount']:
+            demand.quoted_amount = float(data['quoted_amount'])
+            
+        # Update delivery details
+        if 'expected_delivery_date' in data and data['expected_delivery_date']:
+            from datetime import datetime
+            demand.expected_delivery_date = datetime.strptime(data['expected_delivery_date'], '%Y-%m-%d').date()
+        if 'delivery_status' in data:
+            demand.delivery_status = data['delivery_status']
+            
+        # Update tracking notes
+        if 'tracking_notes' in data:
+            demand.tracking_notes = data['tracking_notes']
+            
+        # Update PO number
+        if 'po_number' in data:
+            demand.po_number = data['po_number']
+        
+        demand.updated_at = datetime.now()
+        db.session.commit()
+        
+        return jsonify({'success': True, 'message': 'मागणी तपशील अपडेट केले'})
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)})
+
+@app.route('/api/demand/<int:demand_id>/details')
+def get_demand_details(demand_id):
+    """Get detailed demand information for tracking"""
+    try:
+        demand = DemandRequest.query.get_or_404(demand_id)
+        
+        demand_data = {
+            'id': demand.id,
+            'item_name': demand.item_name,
+            'वस्तूचे_नाव': demand.item_name,
+            'department_name': demand.department_name,
+            'विभागाचे_नाव': demand.department_name,
+            'estimated_amount': demand.estimated_amount,
+            'purchase_decision': demand.purchase_decision,
+            'rejection_reason': demand.rejection_reason,
+            'approval_date': demand.approval_date.strftime('%Y-%m-%d') if demand.approval_date else '',
+            'approved_by': demand.approved_by,
+            'selected_supplier': demand.selected_supplier,
+            'supplier_contact': demand.supplier_contact,
+            'quoted_amount': demand.quoted_amount,
+            'expected_delivery_date': demand.expected_delivery_date.strftime('%Y-%m-%d') if demand.expected_delivery_date else '',
+            'delivery_status': demand.delivery_status,
+            'po_number': demand.po_number,
+            'tracking_notes': demand.tracking_notes
+        }
+        
+        return jsonify({'success': True, 'demand': demand_data})
+        
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)})
+
 # Create tables and default data
 with app.app_context():
     db.create_all()

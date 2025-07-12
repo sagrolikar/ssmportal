@@ -169,6 +169,26 @@ class DemandRequest(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.now)
     updated_at = db.Column(db.DateTime, default=datetime.now, onupdate=datetime.now)
     
+    # Purchase tracking fields
+    purchase_decision = db.Column(db.String(50), default='pending')  # approved, rejected, pending, ordered
+    rejection_reason = db.Column(db.Text)  # Why rejected (e.g., white board ka nakarle)
+    approval_date = db.Column(db.Date)  # Kadhi manjur jhale
+    approved_by = db.Column(db.String(100))  # Konani manjur kele
+    
+    # Supplier/Vendor details
+    selected_supplier = db.Column(db.String(200))  # Konakadun ghet ahot
+    supplier_contact = db.Column(db.String(100))
+    quoted_amount = db.Column(db.Float)  # Final rate
+    
+    # Delivery tracking
+    expected_delivery_date = db.Column(db.Date)  # Kadhi malnar
+    actual_delivery_date = db.Column(db.Date)  # Actual delivery
+    delivery_status = db.Column(db.String(50), default='pending')  # pending, shipped, delivered
+    
+    # Purchase order reference
+    po_number = db.Column(db.String(50))  # Reference to purchase order
+    tracking_notes = db.Column(db.Text)  # Additional tracking information
+    
     # Relationships
     attachments = db.relationship('DemandAttachment', backref='demand', lazy=True, cascade="all, delete-orphan")
     
