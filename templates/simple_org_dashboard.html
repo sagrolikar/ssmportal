@@ -5275,10 +5275,22 @@
             
             updateLibraryStats();
             
-            // Initialize student counts for SANTHA
-            if (window.location.hash === '#student-management' || document.getElementById('scshsStudentCount')) {
-                const allStudents = getDemoStudentsData();
-                updateStudentCounts(allStudents);
+            // Initialize student counts for SANTHA when tab is shown
+            const studentTab = document.getElementById('student-management-tab');
+            if (studentTab) {
+                studentTab.addEventListener('shown.bs.tab', function() {
+                    console.log('Student management tab shown, loading data...');
+                    const allStudents = getDemoStudentsData();
+                    updateStudentCounts(allStudents);
+                    displayStudentsTable(allStudents);
+                });
+                
+                // Also load immediately if tab is already active
+                if (document.getElementById('scshsStudentCount')) {
+                    const allStudents = getDemoStudentsData();
+                    updateStudentCounts(allStudents);
+                    displayStudentsTable(allStudents);
+                }
             }
         });
     </script>
