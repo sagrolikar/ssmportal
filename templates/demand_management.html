@@ -131,7 +131,11 @@
                         <i class="fas fa-clipboard-list text-primary"></i>
                         मागणी व्यवस्थापन प्रणाली
                     </h2>
+                    {% if user_department == 'SANTHA' %}
+                    <p class="text-muted mb-0">संस्कृती संवर्धन मंडळ खरेदी समिती (विभागवार मागण्या)</p>
+                    {% else %}
                     <p class="text-muted mb-0">{{ user_department }} विभागाकडून संथाकडे पाठवलेल्या मागण्या (दिनांकवार यादी)</p>
+                    {% endif %}
                 </div>
                 <div class="col-md-4 text-end">
                     <div class="d-flex gap-2 justify-content-end">
