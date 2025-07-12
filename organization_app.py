@@ -1,4 +1,5 @@
 from flask import Flask, render_template, request, jsonify, session, redirect, url_for, flash, send_file, make_response
+import time
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -3256,6 +3257,11 @@ def get_stock_counts():
         
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
+
+@app.context_processor
+def inject_cache_buster():
+    """Add timestamp for cache busting"""
+    return dict(timestamp=int(time.time()))
 
 if __name__ == '__main__':
     with app.app_context():
