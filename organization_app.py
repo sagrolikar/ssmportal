@@ -2328,6 +2328,54 @@ def submit_grocery_requisition():
             'error': f'किराणा मागणी पाठवताना त्रुटी: {str(e)}'
         }), 500
 
+@app.route('/api/grocery-orders-status', methods=['GET'])
+@login_required
+def get_grocery_orders_status():
+    """Get grocery order status for mess"""
+    try:
+        from models import DemandRequest
+        
+        # Get all demands that contain "किराणा मागणी" in description
+        grocery_demands = DemandRequest.query.filter(
+            DemandRequest.description.contains('किराणा मागणी')
+        ).order_by(DemandRequest.request_date.desc()).all()
+        
+        orders = []
+        for demand in grocery_demands:
+            # Extract mess type from requested_by field
+            mes_type = 'unknown'
+            if 'सरदार मेस' in demand.requested_by:
+                mes_type = 'sardar'
+            elif 'सैनिकी मेस' in demand.requested_by:
+                mes_type = 'sainiki'
+            elif 'बालकमंदिर मेस' in demand.requested_by:
+                mes_type = 'balkmandir'
+            elif 'सेवाश्रम मेस' in demand.requested_by:
+                mes_type = 'sevashram'
+            
+            orders.append({
+                'id': demand.id,
+                'mes_type': mes_type,
+                'date': demand.request_date.strftime('%d/%m/%Y') if demand.request_date else 'N/A',
+                'item_name': demand.item_name,
+                'amount': float(demand.estimated_amount) if demand.estimated_amount else 0,
+                'status': demand.status,
+                'remarks': demand.description.split('\n')[1] if '\n' in demand.description else '-'
+            })
+        
+        return jsonify({
+            'success': True,
+            'orders': orders,
+            'total_orders': len(orders)
+        })
+        
+    except Exception as e:
+        print(f"Error getting grocery orders status: {e}")
+        return jsonify({
+            'success': False,
+            'error': f'मागणी स्थिती मिळवताना त्रुटी: {str(e)}'
+        }), 500
+
 @app.route('/api/purchase-orders/add', methods=['POST'])
 def add_purchase_order():
     """Add new purchase order"""

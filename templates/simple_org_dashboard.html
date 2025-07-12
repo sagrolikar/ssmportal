@@ -604,6 +604,9 @@
                                                     <a href="#" class="list-group-item list-group-item-action" data-bs-toggle="modal" data-bs-target="#sardarMesGroceryModal">
                                                         <i class="fas fa-shopping-cart text-success"></i> सरदार मेस किराणा मागणी
                                                     </a>
+                                                    <a href="#" class="list-group-item list-group-item-action" onclick="showGroceryOrderStatus('sardar')">
+                                                        <i class="fas fa-clipboard-list text-info"></i> सरदार मेस मागणी स्थिती
+                                                    </a>
                                                 </div>
                                             </div>
                                             <div class="col-md-6">
@@ -655,6 +658,9 @@
                                                     </a>
                                                     <a href="#" class="list-group-item list-group-item-action" data-bs-toggle="modal" data-bs-target="#sainikiMesGroceryModal">
                                                         <i class="fas fa-shopping-cart text-success"></i> सैनिकी मेस किराणा मागणी
+                                                    </a>
+                                                    <a href="#" class="list-group-item list-group-item-action" onclick="showGroceryOrderStatus('sainiki')">
+                                                        <i class="fas fa-clipboard-list text-info"></i> सैनिकी मेस मागणी स्थिती
                                                     </a>
                                                 </div>
                                             </div>
@@ -708,6 +714,9 @@
                                                     <a href="#" class="list-group-item list-group-item-action" data-bs-toggle="modal" data-bs-target="#balkmandirMesGroceryModal">
                                                         <i class="fas fa-shopping-cart text-success"></i> बालकमंदिर मेस किराणा मागणी
                                                     </a>
+                                                    <a href="#" class="list-group-item list-group-item-action" onclick="showGroceryOrderStatus('balkmandir')">
+                                                        <i class="fas fa-clipboard-list text-info"></i> बालकमंदिर मेस मागणी स्थिती
+                                                    </a>
                                                 </div>
                                             </div>
                                             <div class="col-md-6">
@@ -759,6 +768,9 @@
                                                     </a>
                                                     <a href="#" class="list-group-item list-group-item-action" data-bs-toggle="modal" data-bs-target="#sevashramMesGroceryModal">
                                                         <i class="fas fa-shopping-cart text-success"></i> सेवाश्रम मेस किराणा मागणी
+                                                    </a>
+                                                    <a href="#" class="list-group-item list-group-item-action" onclick="showGroceryOrderStatus('sevashram')">
+                                                        <i class="fas fa-clipboard-list text-info"></i> सेवाश्रम मेस मागणी स्थिती
                                                     </a>
                                                 </div>
                                             </div>
@@ -3934,6 +3946,126 @@
                 'sevashram': 'सेवाश्रम मेस'
             };
             return mesNames[mesType] || mesType;
+        }
+
+        // Show grocery order status for specific mess
+        function showGroceryOrderStatus(mesType) {
+            const mesNames = {
+                'sardar': 'सरदार मेस',
+                'sainiki': 'सैनिकी मेस', 
+                'balkmandir': 'बालकमंदिर मेस',
+                'sevashram': 'सेवाश्रम मेस'
+            };
+            
+            const mesName = mesNames[mesType] || mesType;
+            
+            // Get grocery orders for this mess from backend
+            fetch('/api/grocery-orders-status')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        const orders = data.orders.filter(order => order.mes_type === mesType);
+                        displayGroceryOrderStatus(mesName, orders);
+                    } else {
+                        alert('मागणी स्थिती लोड करताना त्रुटी आली');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Server शी कनेक्शन त्रुटी');
+                });
+        }
+
+        // Display grocery order status in modal
+        function displayGroceryOrderStatus(mesName, orders) {
+            let content = `
+                <div class="modal fade" id="groceryStatusModal" tabindex="-1">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header" style="background: linear-gradient(135deg, #ff9933, #ffffff, #138808);">
+                                <h5 class="modal-title">
+                                    <i class="fas fa-clipboard-list text-primary"></i>
+                                    ${mesName} - किराणा मागणी स्थिती
+                                </h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+            `;
+
+            if (orders.length === 0) {
+                content += `
+                    <div class="text-center py-4">
+                        <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">अजून कोणतीही मागणी नाही</h5>
+                        <p class="text-muted">तुम्ही अजून या मेसमधून कोणतीही किराणा मागणी केलेली नाही.</p>
+                    </div>
+                `;
+            } else {
+                content += `
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead class="table-primary">
+                                <tr>
+                                    <th>दिनांक</th>
+                                    <th>वस्तू</th>
+                                    <th>रक्कम</th>
+                                    <th>स्थिती</th>
+                                    <th>टिप्पणी</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                `;
+
+                orders.forEach(order => {
+                    const statusBadge = order.status === 'pending' ? 
+                        '<span class="badge bg-warning">प्रलंबित</span>' :
+                        order.status === 'approved' ? 
+                        '<span class="badge bg-success">मंजूर</span>' :
+                        '<span class="badge bg-danger">नाकारले</span>';
+
+                    content += `
+                        <tr>
+                            <td>${order.date}</td>
+                            <td>${order.item_name}</td>
+                            <td>₹${order.amount}</td>
+                            <td>${statusBadge}</td>
+                            <td>${order.remarks || '-'}</td>
+                        </tr>
+                    `;
+                });
+
+                content += `
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            }
+
+            content += `
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">बंद करा</button>
+                                <a href="/demand-management" class="btn btn-primary">
+                                    <i class="fas fa-external-link-alt"></i> सर्व मागण्या पहा
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Remove existing modal if any
+            const existingModal = document.getElementById('groceryStatusModal');
+            if (existingModal) {
+                existingModal.remove();
+            }
+
+            // Add new modal to DOM
+            document.body.insertAdjacentHTML('beforeend', content);
+
+            // Show modal
+            const modal = new bootstrap.Modal(document.getElementById('groceryStatusModal'));
+            modal.show();
         }
 
         function submitVehicleRegistration() {
