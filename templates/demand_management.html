@@ -236,7 +236,7 @@
                 {% if demands and demands|length > 0 %}
                 {% for demand in demands %}
                 <div class="demand-item content-card p-3 mb-3 priority-{{ demand.priority }}" 
-                     data-department="{{ demand.विभागाचे_नाव }}" 
+                     data-department="{% if demand.विभागाचे_नाव == 'श्री छत्रपति शिवाजी हायस्कूल' %}SCSHS{% elif demand.विभागाचे_नाव == 'श्री छत्रपति शाहू सैनिक विद्यालय' %}SCSSV{% elif demand.विभागाचे_नाव == 'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल' %}JBS{% elif demand.विभागाचे_नाव == 'संस्कृती संवर्धन मंडळ - संथा' %}SANTHA{% elif demand.विभागाचे_नाव == 'मिलिनियम स्कूल' %}MES{% elif demand.विभागाचे_नाव == 'प्रशासन विभाग' %}ADMIN{% else %}{{ demand.विभागाचे_नाव }}{% endif %}" 
                      data-status="{{ demand.status }}" 
                      data-priority="{{ demand.priority }}">
                     <div class="row">
