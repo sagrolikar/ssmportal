@@ -2333,12 +2333,14 @@ def submit_grocery_requisition():
 def get_grocery_orders_status():
     """Get grocery order status for mess"""
     try:
+        from app import db
         from models import DemandRequest
         
         # Get all demands that contain "किराणा मागणी" in description
-        grocery_demands = DemandRequest.query.filter(
-            DemandRequest.description.contains('किराणा मागणी')
-        ).order_by(DemandRequest.created_at.desc()).all()
+        with app.app_context():
+            grocery_demands = db.session.query(DemandRequest).filter(
+                DemandRequest.description.contains('किराणा मागणी')
+            ).order_by(DemandRequest.created_at.desc()).all()
         
         orders = []
         for demand in grocery_demands:

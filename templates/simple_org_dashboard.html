@@ -3950,6 +3950,8 @@
 
         // Show grocery order status for specific mess
         function showGroceryOrderStatus(mesType) {
+            console.log('Showing grocery status for:', mesType);
+            
             const mesNames = {
                 'sardar': 'सरदार मेस',
                 'sainiki': 'सैनिकी मेस', 
@@ -3959,20 +3961,28 @@
             
             const mesName = mesNames[mesType] || mesType;
             
+            // Show loading message first
+            alert(`${mesName} - मागणी स्थिती लोड करत आहे...`);
+            
             // Get grocery orders for this mess from backend
             fetch('/api/grocery-orders-status')
-                .then(response => response.json())
+                .then(response => {
+                    console.log('Response status:', response.status);
+                    return response.json();
+                })
                 .then(data => {
+                    console.log('API Response:', data);
                     if (data.success) {
                         const orders = data.orders.filter(order => order.mes_type === mesType);
+                        console.log('Filtered orders for', mesType, ':', orders);
                         displayGroceryOrderStatus(mesName, orders);
                     } else {
-                        alert('मागणी स्थिती लोड करताना त्रुटी आली');
+                        alert('मागणी स्थिती लोड करताना त्रुटी आली: ' + (data.error || 'Unknown error'));
                     }
                 })
                 .catch(error => {
                     console.error('Error:', error);
-                    alert('Server शी कनेक्शन त्रुटी');
+                    alert('Server शी कनेक्शन त्रुटी: ' + error.message);
                 });
         }
 
