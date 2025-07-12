@@ -3885,35 +3885,45 @@
                 requiredDate: document.getElementById(mesType + 'RequiredDate').value,
                 items: groceryItems,
                 totalAmount: parseFloat(document.getElementById(mesType + 'TotalAmount').value),
-                remarks: document.getElementById(mesType + 'Remarks').value,
-                status: 'प्रलंबित',
-                submittedAt: new Date().toISOString(),
-                submittedBy: 'SANTHA'
+                remarks: document.getElementById(mesType + 'Remarks').value
             };
             
-            // Save to localStorage (demo functionality)
-            let groceryRequisitions = JSON.parse(localStorage.getItem('groceryRequisitions') || '[]');
-            requisitionData.id = Date.now();
-            groceryRequisitions.push(requisitionData);
-            localStorage.setItem('groceryRequisitions', JSON.stringify(groceryRequisitions));
-            
-            // Generate summary for alert
-            let itemSummary = requisitionData.items.map(item => 
-                `${item.name} - ${item.quantity} ${item.unit} (₹${item.amount})`
-            ).join('\n');
-            
-            alert(`किराणा मागणी यशस्वीरित्या पाठवली गेली!\n\n` +
-                  `मेस: ${requisitionData.mesName}\n` +
-                  `आवश्यक दिनांक: ${requisitionData.requiredDate}\n` +
-                  `एकूण वस्तू: ${requisitionData.items.length}\n` +
-                  `एकूण रक्कम: ₹${requisitionData.totalAmount}\n\n` +
-                  `वस्तू यादी:\n${itemSummary}\n\n` +
-                  `स्थिती: खरेदी समितीकडे मंजुरीसाठी पाठवली`);
-            
-            // Reset form and close modal
-            form.reset();
-            calculateTotal(mesType);
-            bootstrap.Modal.getInstance(document.getElementById(mesType + 'MesGroceryModal')).hide();
+            // Submit to backend API
+            fetch('/api/grocery-requisition', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(requisitionData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Generate summary for alert
+                    let itemSummary = requisitionData.items.map(item => 
+                        `${item.name} - ${item.quantity} ${item.unit} (₹${item.amount})`
+                    ).join('\n');
+                    
+                    alert(`किराणा मागणी यशस्वीरित्या पाठवली गेली!\n\n` +
+                          `मेस: ${requisitionData.mesName}\n` +
+                          `आवश्यक दिनांक: ${requisitionData.requiredDate}\n` +
+                          `एकूण वस्तू: ${data.demands_created}\n` +
+                          `एकूण रक्कम: ₹${requisitionData.totalAmount}\n\n` +
+                          `वस्तू यादी:\n${itemSummary}\n\n` +
+                          `स्थिती: खरेदी समितीकडे database मध्ये save झाली!`);
+                    
+                    // Reset form and close modal
+                    form.reset();
+                    calculateTotal(mesType);
+                    bootstrap.Modal.getInstance(document.getElementById(mesType + 'MesGroceryModal')).hide();
+                } else {
+                    alert(`त्रुटी: ${data.error || 'किराणा मागणी पाठवताना समस्या आली'}`);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('किराणा मागणी पाठवताना तांत्रिक समस्या आली. कृपया पुन्हा प्रयत्न करा.');
+            });
         }
         
         function getMesName(mesType) {

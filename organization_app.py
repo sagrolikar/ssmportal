@@ -2271,6 +2271,63 @@ def get_purchase_orders():
     ]
     return jsonify(orders)
 
+@app.route('/api/grocery-requisition', methods=['POST'])
+@login_required
+def submit_grocery_requisition():
+    """Submit grocery requisition from mess to purchase committee"""
+    try:
+        data = request.get_json()
+        
+        # Get requisition data
+        mes_type = data.get('mesType')
+        mes_name = data.get('mesName')
+        items = data.get('items', [])
+        total_amount = data.get('totalAmount', 0)
+        
+        # Create individual demand requests for each grocery item
+        created_demands = []
+        
+        from models import DemandRequest
+        
+        for item in items:
+            # Create demand request for each item
+            demand = DemandRequest(
+                item_name=f"{item['name']} ({item['quantity']} {item['unit']})",
+                description=f"किराणा मागणी - {mes_name}\n{item.get('remarks', '')}",
+                department='SANTHA',  # All grocery goes through SANTHA
+                estimated_amount=float(item['amount']),
+                priority='medium',
+                status='pending',
+                requested_by=f"{mes_name} - {current_user.full_name}",
+                required_date=datetime.strptime(data.get('requiredDate'), '%Y-%m-%d').date() if data.get('requiredDate') else None
+            )
+            
+            db.session.add(demand)
+            created_demands.append({
+                'item_name': item['name'],
+                'quantity': item['quantity'],
+                'unit': item['unit'],
+                'amount': item['amount']
+            })
+        
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': f'{mes_name} मधून {len(items)} वस्तूंची किराणा मागणी यशस्वीरित्या खरेदी समितीकडे पाठवली गेली!',
+            'demands_created': len(items),
+            'total_amount': total_amount,
+            'items': created_demands
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error submitting grocery requisition: {e}")
+        return jsonify({
+            'success': False,
+            'error': f'किराणा मागणी पाठवताना त्रुटी: {str(e)}'
+        }), 500
+
 @app.route('/api/purchase-orders/add', methods=['POST'])
 def add_purchase_order():
     """Add new purchase order"""
