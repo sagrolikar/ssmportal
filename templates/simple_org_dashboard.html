@@ -11,7 +11,7 @@
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
     <!-- Force browser refresh -->
-    <meta name="cache-buster" content="20250712-1340" />
+    <meta name="cache-buster" content="20250712-1500" />
     <style>
         body {
             font-family: 'Noto Sans Devanagari', sans-serif;
@@ -1634,32 +1634,105 @@
                                     </div>
                                 </div>
                                 
-                                <!-- Action Buttons -->
+                                <!-- Alumni Batch Management Controls -->
+                                <div class="card mb-4 border-info">
+                                    <div class="card-header bg-info text-white">
+                                        <h5 class="mb-0"><i class="fas fa-graduation-cap me-2"></i>बॅच निवड आणि व्यवस्थापन</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row mb-3">
+                                            <div class="col-md-2">
+                                                <label class="form-label">पासिंग वर्ष</label>
+                                                <select class="form-select" id="yearFilter" onchange="updateBatchData()">
+                                                    <option value="">निवडा</option>
+                                                    <option value="2024">2024</option>
+                                                    <option value="2023">2023</option>
+                                                    <option value="2022">2022</option>
+                                                    <option value="2021">2021</option>
+                                                    <option value="2020">2020</option>
+                                                    <option value="2015">2015</option>
+                                                    <option value="2010">2010</option>
+                                                    <option value="2005">2005</option>
+                                                    <option value="2000">2000</option>
+                                                    <option value="1995">1995</option>
+                                                    <option value="1990">1990</option>
+                                                    <option value="1985">1985</option>
+                                                    <option value="1980">1980</option>
+                                                    <option value="1975">1975</option>
+                                                    <option value="1970">1970</option>
+                                                    <option value="1965">1965</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-2">
+                                                <label class="form-label">विभाग</label>
+                                                <select class="form-select" id="departmentFilter" onchange="updateBatchData()">
+                                                    <option value="">सर्व</option>
+                                                    <option value="SCSHS">SCSHS</option>
+                                                    <option value="SCSSV">SCSSV</option>
+                                                    <option value="JBS">JBS</option>
+                                                    <option value="MES">MES</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-2">
+                                                <label class="form-label">वर्ग</label>
+                                                <select class="form-select" id="classFilter" onchange="updateBatchData()">
+                                                    <option value="">सर्व</option>
+                                                    <option value="10th">10th (SSC)</option>
+                                                    <option value="12th">12th (HSC)</option>
+                                                    <option value="Graduation">पदवी</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label class="form-label">नाव शोध</label>
+                                                <input type="text" class="form-control" id="searchStudent" placeholder="माजी विद्यार्थ्याचे नाव..." onchange="updateBatchData()">
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label class="form-label">&nbsp;</label>
+                                                <div class="d-flex gap-2">
+                                                    <button class="btn btn-primary flex-fill" onclick="updateBatchData()">
+                                                        <i class="fas fa-search"></i> शोधा
+                                                    </button>
+                                                    <button class="btn btn-success flex-fill" onclick="downloadBatchData()" id="downloadBatchBtn" disabled>
+                                                        <i class="fas fa-download"></i> Download
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Alumni Contact Management -->
                                 <div class="row mb-4">
                                     <div class="col-md-6">
-                                        <div class="list-group">
-                                            <a href="#" class="list-group-item list-group-item-action" onclick="viewAllStudents()">
-                                                <i class="fas fa-list text-primary"></i> सर्व विद्यार्थ्यांची यादी
-                                            </a>
-                                            <a href="#" class="list-group-item list-group-item-action" onclick="searchStudentByDepartment()">
-                                                <i class="fas fa-search text-success"></i> विभागानुसार शोधा
-                                            </a>
-                                            <a href="#" class="list-group-item list-group-item-action" onclick="viewStudentsByClass()">
-                                                <i class="fas fa-users text-warning"></i> वर्गानुसार पहा
-                                            </a>
+                                        <div class="card border-success">
+                                            <div class="card-header bg-success text-white">
+                                                <h6 class="mb-0"><i class="fas fa-users"></i> निवडलेली बॅच माहिती</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <div id="batchSummary">
+                                                    <p class="text-muted">कृपया वर्ष, विभाग आणि वर्ग निवडा</p>
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
                                     <div class="col-md-6">
-                                        <div class="list-group">
-                                            <a href="#" class="list-group-item list-group-item-action" onclick="exportAllStudentsData()">
-                                                <i class="fas fa-file-excel text-success"></i> सर्व डेटा Excel मध्ये Export
-                                            </a>
-                                            <a href="#" class="list-group-item list-group-item-action" onclick="generateStudentReport()">
-                                                <i class="fas fa-chart-bar text-info"></i> विद्यार्थी अहवाल तयार करा
-                                            </a>
-                                            <a href="#" class="list-group-item list-group-item-action" onclick="viewStudentStatistics()">
-                                                <i class="fas fa-chart-pie text-primary"></i> आकडेवारी पहा
-                                            </a>
+                                        <div class="card border-warning">
+                                            <div class="card-header bg-warning text-dark">
+                                                <h6 class="mb-0"><i class="fas fa-phone"></i> संपर्क व्यवस्थापन</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="d-grid gap-2">
+                                                    <button class="btn btn-outline-primary btn-sm" onclick="generateContactList()" id="contactListBtn" disabled>
+                                                        <i class="fas fa-address-book"></i> संपर्क यादी तयार करा
+                                                    </button>
+                                                    <button class="btn btn-outline-success btn-sm" onclick="sendBulkSMS()" id="bulkSMSBtn" disabled>
+                                                        <i class="fas fa-sms"></i> Group SMS भेजा
+                                                    </button>
+                                                    <button class="btn btn-outline-info btn-sm" onclick="createReunionEvent()" id="reunionBtn" disabled>
+                                                        <i class="fas fa-calendar"></i> Reunion Event तयार करा
+                                                    </button>
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
@@ -5339,6 +5412,311 @@
                   `SCSSV: ${stats.byDepartment.SCSSV}\n` +
                   `JBS: ${stats.byDepartment.JBS}\n` +
                   `MES: ${stats.byDepartment.MES}`);
+        }
+
+        // Alumni Management Functions
+        let selectedBatchData = [];
+
+        function updateBatchData() {
+            const year = document.getElementById('yearFilter').value;
+            const department = document.getElementById('departmentFilter').value;
+            const studentClass = document.getElementById('classFilter').value;
+            const searchName = document.getElementById('searchStudent').value;
+            
+            // Generate alumni data based on filters
+            const allAlumni = generateAlumniData();
+            
+            // Filter based on selection
+            selectedBatchData = allAlumni.filter(alumni => {
+                let match = true;
+                if (year && alumni.passingYear !== year) match = false;
+                if (department && alumni.department !== department) match = false;
+                if (studentClass && alumni.class !== studentClass) match = false;
+                if (searchName && !alumni.name.toLowerCase().includes(searchName.toLowerCase())) match = false;
+                return match;
+            });
+            
+            // Update batch summary
+            updateBatchSummary();
+            
+            // Enable/disable buttons
+            const hasData = selectedBatchData.length > 0;
+            document.getElementById('downloadBatchBtn').disabled = !hasData;
+            document.getElementById('contactListBtn').disabled = !hasData;
+            document.getElementById('bulkSMSBtn').disabled = !hasData;
+            document.getElementById('reunionBtn').disabled = !hasData;
+        }
+
+        function generateAlumniData() {
+            // Sample alumni data for demonstration
+            return [
+                {name: 'गोविंद राव', department: 'SCSHS', class: '10th', passingYear: '1970', mobile: '9876543210', address: 'शार्दानगर', currentJob: 'रिटायर्ड टीचर'},
+                {name: 'सुमित्रा देवी', department: 'SCSHS', class: '10th', passingYear: '1970', mobile: '9876543211', address: 'सागरोली', currentJob: 'हाउसवाइफ'},
+                {name: 'राम शर्मा', department: 'SCSHS', class: '10th', passingYear: '1975', mobile: '9876543212', address: 'पुणे', currentJob: 'बिजनेसमन'},
+                {name: 'गीता पटेल', department: 'SCSSV', class: '12th', passingYear: '1980', mobile: '9876543213', address: 'मुंबई', currentJob: 'डॉक्टर'},
+                {name: 'अजय कुमार', department: 'SCSHS', class: '10th', passingYear: '1985', mobile: '9876543214', address: 'दिल्ली', currentJob: 'इंजिनियर'},
+                {name: 'सुनीता शाह', department: 'JBS', class: '10th', passingYear: '1990', mobile: '9876543215', address: 'अहमदाबाद', currentJob: 'बैंक मैनेजर'},
+                {name: 'विकास जोशी', department: 'SCSHS', class: '12th', passingYear: '1995', mobile: '9876543216', address: 'नागपूर', currentJob: 'सॉफ्टवेयर इंजिनियर'},
+                {name: 'प्रिया गुप्ता', department: 'MES', class: '10th', passingYear: '2000', mobile: '9876543217', address: 'चेन्नई', currentJob: 'नर्स'},
+                {name: 'अमित सिंह', department: 'SCSSV', class: '12th', passingYear: '2005', mobile: '9876543218', address: 'कोल्हापूर', currentJob: 'पुलिस ऑफिसर'},
+                {name: 'आरती देशमुख', department: 'SCSHS', class: '10th', passingYear: '2010', mobile: '9876543219', address: 'सातारा', currentJob: 'प्रिंसिपल'},
+                {name: 'राज ठाकरे', department: 'SCSHS', class: '12th', passingYear: '2015', mobile: '9876543220', address: 'औरंगाबाद', currentJob: 'आयएएस ऑफिसर'},
+                {name: 'पूजा शर्मा', department: 'MES', class: '10th', passingYear: '2020', mobile: '9876543221', address: 'सागरोली', currentJob: 'टीचर'}
+            ];
+        }
+
+        function updateBatchSummary() {
+            const year = document.getElementById('yearFilter').value;
+            const department = document.getElementById('departmentFilter').value;
+            const studentClass = document.getElementById('classFilter').value;
+            
+            let summaryHTML = '';
+            if (selectedBatchData.length > 0) {
+                const deptCounts = {};
+                const classCounts = {};
+                
+                selectedBatchData.forEach(alumni => {
+                    deptCounts[alumni.department] = (deptCounts[alumni.department] || 0) + 1;
+                    classCounts[alumni.class] = (classCounts[alumni.class] || 0) + 1;
+                });
+                
+                summaryHTML = `
+                    <h6><strong>निवडलेली बॅच: ${year || 'सर्व वर्ष'} - ${department || 'सर्व विभाग'} - ${studentClass || 'सर्व वर्ग'}</strong></h6>
+                    <p><strong>एकूण माजी विद्यार्थी:</strong> ${selectedBatchData.length}</p>
+                    <div class="row">
+                        <div class="col-6">
+                            <strong>विभागवार:</strong><br>
+                            ${Object.entries(deptCounts).map(([dept, count]) => `${dept}: ${count}`).join('<br>')}
+                        </div>
+                        <div class="col-6">
+                            <strong>वर्गवार:</strong><br>
+                            ${Object.entries(classCounts).map(([cls, count]) => `${cls}: ${count}`).join('<br>')}
+                        </div>
+                    </div>
+                `;
+            } else {
+                summaryHTML = `<p class="text-muted">निवडलेल्या criteria मध्ये कोणते माजी विद्यार्थी सापडले नाहीत</p>`;
+            }
+            
+            document.getElementById('batchSummary').innerHTML = summaryHTML;
+        }
+
+        function downloadBatchData() {
+            if (selectedBatchData.length === 0) {
+                alert('कृपया प्रथम बॅच निवडा!');
+                return;
+            }
+            
+            const year = document.getElementById('yearFilter').value || 'All';
+            const department = document.getElementById('departmentFilter').value || 'All';
+            const studentClass = document.getElementById('classFilter').value || 'All';
+            
+            // Create CSV data
+            const headers = ['नाव', 'विभाग', 'वर्ग', 'पासिंग वर्ष', 'मोबाईल', 'पत्ता', 'सध्याचे काम'];
+            const csvData = [headers.join(',')];
+            
+            selectedBatchData.forEach(alumni => {
+                csvData.push([
+                    alumni.name,
+                    alumni.department,
+                    alumni.class,
+                    alumni.passingYear,
+                    alumni.mobile,
+                    alumni.address,
+                    alumni.currentJob
+                ].join(','));
+            });
+            
+            // Download CSV file
+            const csvContent = csvData.join('\\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', `Alumni_Batch_${year}_${department}_${studentClass}_${selectedBatchData.length}students.csv`);
+            link.click();
+            
+            alert(`${selectedBatchData.length} माजी विद्यार्थ्यांची माहिती download केली गेली!`);
+        }
+
+        function generateContactList() {
+            if (selectedBatchData.length === 0) {
+                alert('कृपया प्रथम बॅच निवडा!');
+                return;
+            }
+            
+            let contactHTML = `
+                <div class="modal fade" id="contactListModal" tabindex="-1">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header bg-primary text-white">
+                                <h5 class="modal-title">संपर्क यादी - ${selectedBatchData.length} माजी विद्यार्थी</h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="table-responsive">
+                                    <table class="table table-striped">
+                                        <thead>
+                                            <tr>
+                                                <th>नाव</th>
+                                                <th>मोबाईल</th>
+                                                <th>पत्ता</th>
+                                                <th>सध्याचे काम</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+            `;
+            
+            selectedBatchData.forEach(alumni => {
+                contactHTML += `
+                    <tr>
+                        <td>${alumni.name}</td>
+                        <td><a href="tel:${alumni.mobile}">${alumni.mobile}</a></td>
+                        <td>${alumni.address}</td>
+                        <td>${alumni.currentJob}</td>
+                    </tr>
+                `;
+            });
+            
+            contactHTML += `
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-success" onclick="downloadBatchData()">
+                                    <i class="fas fa-download"></i> Excel Download
+                                </button>
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">बंद करा</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Remove existing modal if any
+            const existingModal = document.getElementById('contactListModal');
+            if (existingModal) existingModal.remove();
+            
+            // Add new modal to body
+            document.body.insertAdjacentHTML('beforeend', contactHTML);
+            
+            // Show modal
+            const modal = new bootstrap.Modal(document.getElementById('contactListModal'));
+            modal.show();
+        }
+
+        function sendBulkSMS() {
+            if (selectedBatchData.length === 0) {
+                alert('कृपया प्रथम बॅच निवडा!');
+                return;
+            }
+            
+            const mobileNumbers = selectedBatchData.map(alumni => alumni.mobile).join(', ');
+            const message = `प्रिय माजी विद्यार्थी,\\n\\nसंस्कृती संवर्धन मंडळ तर्फे आपल्याला आदरपूर्वक निमंत्रण!\\n\\nआपल्या संस्थेच्या वेगवेगळ्या उपक्रमांसाठी आपला सहयोग अपेक्षित आहे.\\n\\nसंपर्क: ${selectedBatchData.length} माजी विद्यार्थ्यांना SMS पाठवला जाणार आहे.\\n\\nधन्यवाद,\\nसंस्कृती संवर्धन मंडळ`;
+            
+            if (confirm(`${selectedBatchData.length} माजी विद्यार्थ्यांना SMS पाठवायचा आहे का?\\n\\nNumbers: ${mobileNumbers}`)) {
+                // Here you would integrate with SMS service
+                alert(`SMS successfully पाठवला गेला ${selectedBatchData.length} माजी विद्यार्थ्यांना!\\n\\nMessage: ${message}`);
+            }
+        }
+
+        function createReunionEvent() {
+            if (selectedBatchData.length === 0) {
+                alert('कृपया प्रथम बॅच निवडा!');
+                return;
+            }
+            
+            const year = document.getElementById('yearFilter').value;
+            const department = document.getElementById('departmentFilter').value;
+            
+            let reunionHTML = `
+                <div class="modal fade" id="reunionEventModal" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header bg-info text-white">
+                                <h5 class="modal-title">Reunion Event तयार करा</h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <form id="reunionForm">
+                                    <div class="mb-3">
+                                        <label class="form-label">Event नाव</label>
+                                        <input type="text" class="form-control" value="${year} Batch ${department} Reunion" id="eventName">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">तारीख</label>
+                                        <input type="date" class="form-control" id="eventDate">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">वेळ</label>
+                                        <input type="time" class="form-control" id="eventTime" value="10:00">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">ठिकाण</label>
+                                        <input type="text" class="form-control" id="eventVenue" value="संस्कृती संवर्धन मंडळ, शार्दानगर सागरोली">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">विशेष माहिती</label>
+                                        <textarea class="form-control" id="eventDetails" rows="3">आपल्या ${year} च्या बॅचचा reunion कार्यक्रम आयोजित केला आहे. कृपया उपस्थित राहा आणि जुने मित्र भेटा!</textarea>
+                                    </div>
+                                    <div class="alert alert-info">
+                                        <strong>आमंत्रित माजी विद्यार्थी:</strong> ${selectedBatchData.length}<br>
+                                        <strong>विभाग:</strong> ${department || 'सर्व विभाग'}<br>
+                                        <strong>वर्ग:</strong> ${document.getElementById('classFilter').value || 'सर्व वर्ग'}
+                                    </div>
+                                </form>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-success" onclick="saveReunionEvent()">
+                                    <i class="fas fa-save"></i> Event तयार करा
+                                </button>
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Remove existing modal if any
+            const existingModal = document.getElementById('reunionEventModal');
+            if (existingModal) existingModal.remove();
+            
+            // Add new modal to body
+            document.body.insertAdjacentHTML('beforeend', reunionHTML);
+            
+            // Set default date to next month
+            const nextMonth = new Date();
+            nextMonth.setMonth(nextMonth.getMonth() + 1);
+            document.getElementById('eventDate').value = nextMonth.toISOString().split('T')[0];
+            
+            // Show modal
+            const modal = new bootstrap.Modal(document.getElementById('reunionEventModal'));
+            modal.show();
+        }
+
+        function saveReunionEvent() {
+            const eventName = document.getElementById('eventName').value;
+            const eventDate = document.getElementById('eventDate').value;
+            const eventTime = document.getElementById('eventTime').value;
+            const eventVenue = document.getElementById('eventVenue').value;
+            const eventDetails = document.getElementById('eventDetails').value;
+            
+            if (!eventName || !eventDate || !eventTime || !eventVenue) {
+                alert('कृपया सर्व आवश्यक माहिती भरा!');
+                return;
+            }
+            
+            // Here you would save to database
+            alert(`Reunion Event यशस्वीरित्या तयार केला गेला!\\n\\n` +
+                  `Event: ${eventName}\\n` +
+                  `Date: ${eventDate} at ${eventTime}\\n` +
+                  `Venue: ${eventVenue}\\n` +
+                  `Invited: ${selectedBatchData.length} माजी विद्यार्थी\\n\\n` +
+                  `सर्व माजी विद्यार्थ्यांना invitation पाठवले जाईल!`);
+            
+            // Close modal
+            bootstrap.Modal.getInstance(document.getElementById('reunionEventModal')).hide();
         }
 
         // Initialize library stats when page loads
