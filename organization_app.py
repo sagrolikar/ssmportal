@@ -2338,7 +2338,7 @@ def get_grocery_orders_status():
         # Get all demands that contain "किराणा मागणी" in description
         grocery_demands = DemandRequest.query.filter(
             DemandRequest.description.contains('किराणा मागणी')
-        ).order_by(DemandRequest.request_date.desc()).all()
+        ).order_by(DemandRequest.created_at.desc()).all()
         
         orders = []
         for demand in grocery_demands:
@@ -2356,7 +2356,7 @@ def get_grocery_orders_status():
             orders.append({
                 'id': demand.id,
                 'mes_type': mes_type,
-                'date': demand.request_date.strftime('%d/%m/%Y') if demand.request_date else 'N/A',
+                'date': demand.created_at.strftime('%d/%m/%Y') if demand.created_at else 'N/A',
                 'item_name': demand.item_name,
                 'amount': float(demand.estimated_amount) if demand.estimated_amount else 0,
                 'status': demand.status,
