@@ -143,6 +143,27 @@ class Event(db.Model):
     organizer = db.Column(db.String(100))
     is_active = db.Column(db.Boolean, default=True)
     created_by = db.Column(db.Integer, db.ForeignKey('organization_users.id'))
+
+class DemandRequest(db.Model):
+    """Model for department demand requests"""
+    __tablename__ = 'demand_requests'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    item_name = db.Column(db.String(200), nullable=False)
+    description = db.Column(db.Text)
+    department = db.Column(db.String(50), nullable=False) 
+    estimated_amount = db.Column(db.Float, nullable=False, default=0.0)
+    priority = db.Column(db.String(20), default='medium')
+    status = db.Column(db.String(20), default='pending')
+    requested_by = db.Column(db.String(100), nullable=False)
+    required_date = db.Column(db.Date)
+    contractor_name = db.Column(db.String(100))
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+# Create database tables
+with app.app_context():
+    db.create_all()
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
 # Routes
@@ -2287,8 +2308,6 @@ def submit_grocery_requisition():
         # Create individual demand requests for each grocery item
         created_demands = []
         
-        from models import DemandRequest
-        
         for item in items:
             # Create demand request for each item
             demand = DemandRequest(
@@ -2333,14 +2352,10 @@ def submit_grocery_requisition():
 def get_grocery_orders_status():
     """Get grocery order status for mess"""
     try:
-        from app import db
-        from models import DemandRequest
-        
         # Get all demands that contain "किराणा मागणी" in description
-        with app.app_context():
-            grocery_demands = db.session.query(DemandRequest).filter(
-                DemandRequest.description.contains('किराणा मागणी')
-            ).order_by(DemandRequest.created_at.desc()).all()
+        grocery_demands = DemandRequest.query.filter(
+            DemandRequest.description.contains('किराणा मागणी')
+        ).order_by(DemandRequest.created_at.desc()).all()
         
         orders = []
         for demand in grocery_demands:
@@ -2856,7 +2871,6 @@ def download_demands_excel():
 def submit_department_demand():
     """Submit demand from department to SANTHA purchase committee"""
     try:
-        from models import DemandRequest
         from datetime import datetime, date
         
         # Get JSON data from request
@@ -2885,7 +2899,7 @@ def submit_department_demand():
             estimated_amount=float(data.get('estimated_cost', 0)),
             description=data.get('usage_info', ''),
             priority=data.get('priority', 'medium').lower(),
-            contractor_details=data.get('contractor', ''),
+            contractor_name=data.get('contractor', ''),
             required_date=required_date,
             requested_by=data.get('requester'),
             status='pending'
