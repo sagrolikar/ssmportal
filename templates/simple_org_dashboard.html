@@ -421,8 +421,11 @@
                                         <button class="btn btn-primary btn-lg me-2" onclick="viewAllDepartmentStock()">
                                             <i class="fas fa-eye me-2"></i>सर्व विभागांची स्टॉक पहा
                                         </button>
-                                        <button class="btn btn-success btn-lg" onclick="exportAllStockToExcel()">
+                                        <button class="btn btn-success btn-lg me-2" onclick="exportAllStockToExcel()">
                                             <i class="fas fa-file-excel me-2"></i>संपूर्ण स्टॉक Excel मध्ये Export करा
+                                        </button>
+                                        <button class="btn btn-warning btn-lg" onclick="showDepartmentStatusDetails()">
+                                            <i class="fas fa-info-circle me-2"></i>विभागीय स्थिती तपशील
                                         </button>
                                     </div>
                                 </div>
@@ -815,9 +818,33 @@
                         document.getElementById('scssvStockCount').textContent = data.counts.SCSSV || 0;
                         document.getElementById('jbsStockCount').textContent = data.counts.JBS || 0;
                         document.getElementById('mesStockCount').textContent = data.counts.MES || 0;
+                        
+                        // Update status information for departments without stock
+                        updateDepartmentStatusInfo(data.status);
                     }
                 })
                 .catch(error => console.error('Stock counts load करताना error:', error));
+        }
+
+        function updateDepartmentStatusInfo(statusData) {
+            // Add visual indicators for departments that haven't uploaded stock
+            const departments = ['SCSHS', 'SCSSV', 'JBS', 'MES'];
+            
+            departments.forEach(dept => {
+                const countElement = document.getElementById(dept.toLowerCase() + 'StockCount');
+                const status = statusData[dept];
+                
+                if (countElement && status) {
+                    if (!status.has_uploaded || status.upload_count === 0) {
+                        countElement.style.color = '#dc3545';
+                        countElement.title = status.reason || 'साहित्य यादी upload केली नाही';
+                        countElement.innerHTML = `0 <i class="fas fa-exclamation-triangle text-warning ms-1" title="${status.reason || 'साहित्य यादी अद्याप upload केली नाही'}"></i>`;
+                    } else {
+                        countElement.style.color = '#198754';
+                        countElement.title = `Last upload: ${status.last_upload || 'N/A'}`;
+                    }
+                }
+            });
         }
 
         function viewAllDepartmentStock() {
@@ -826,6 +853,106 @@
 
         function exportAllStockToExcel() {
             window.location.href = '/api/export-all-stock-excel';
+        }
+
+        function showDepartmentStatusDetails() {
+            fetch('/api/get-stock-counts')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showStatusModal(data.status);
+                    }
+                })
+                .catch(error => console.error('Status load करताना error:', error));
+        }
+
+        function showStatusModal(statusData) {
+            const modal = document.createElement('div');
+            modal.innerHTML = `
+                <div class="modal fade" id="statusModal" tabindex="-1">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header" style="background: linear-gradient(135deg, #FF9933, #138808); color: white;">
+                                <h5 class="modal-title">
+                                    <i class="fas fa-info-circle me-2"></i>विभागीय स्टॉक अपलोड स्थिती
+                                </h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                ${generateStatusTable(statusData)}
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">बंद करा</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(modal);
+            const statusModal = new bootstrap.Modal(document.getElementById('statusModal'));
+            statusModal.show();
+            
+            // Remove modal after closing
+            document.getElementById('statusModal').addEventListener('hidden.bs.modal', function() {
+                document.body.removeChild(modal);
+            });
+        }
+
+        function generateStatusTable(statusData) {
+            const departments = {
+                'SCSHS': 'श्री छत्रपति शिवाजी हायस्कूल',
+                'SCSSV': 'श्री छत्रपति शाहू सैनिक विद्यालय', 
+                'JBS': 'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल',
+                'MES': 'मिलिनियम स्कूल'
+            };
+            
+            let table = `
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>विभाग</th>
+                                <th>स्टॉक अपलोड केले</th>
+                                <th>शेवटची अपलोड</th>
+                                <th>एकूण साहित्य</th>
+                                <th>कारण/टिप्पणी</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+            
+            Object.keys(departments).forEach(dept => {
+                const status = statusData[dept];
+                const statusBadge = status.has_uploaded ? 
+                    '<span class="badge bg-success">होय</span>' : 
+                    '<span class="badge bg-danger">नाही</span>';
+                
+                const reason = status.reason || 'कारण दिले नाही';
+                const lastUpload = status.last_upload || 'अद्याप नाही';
+                
+                table += `
+                    <tr>
+                        <td><strong>${departments[dept]}</strong></td>
+                        <td>${statusBadge}</td>
+                        <td>${lastUpload}</td>
+                        <td>${status.upload_count || 0}</td>
+                        <td class="text-muted">${reason}</td>
+                    </tr>
+                `;
+            });
+            
+            table += `
+                        </tbody>
+                    </table>
+                </div>
+                <div class="alert alert-info mt-3">
+                    <i class="fas fa-info-circle"></i>
+                    <strong>सूचना:</strong> ज्या विभागांनी स्टॉक अपलोड केले नाही त्यांची कारणे वर दर्शवली आहेत.
+                </div>
+            `;
+            
+            return table;
         }
 
         function uploadStockFile() {
@@ -908,13 +1035,9 @@
             // Open standalone fee management system
             alert('स्वतंत्र Fee Management System deploy करा:\n\n1. नवीन Replit app बनवा\n2. standalone_fee_app.py upload करा\n3. URL इथे update करा');
             // Placeholder - replace with actual deployed URL
-            // window.open('https://your-fee-system.replit.dev', 'FeeManagement', 'width=1200,height=800,scrollbars=yes,resizable=yes');esizable=yes');
+            // window.open('https://your-fee-system.replit.dev', 'FeeManagement', 'width=1200,height=800,scrollbars=yes,resizable=yes');
             
-            if (feeWindow) {
-                showNotification('Fee Management System उघडले!', 'success');
-            } else {
-                alert('❌ Fee System उघडू शकत नाही!\n\nBrowser मध्ये popup allow करा.\nManual URL: ' + feeUrl);
-            }
+            alert('❌ Fee System स्वतंत्रपणे deploy करावे लागेल!');
         }
         
         function openReportSystem() {

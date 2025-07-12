@@ -3995,6 +3995,19 @@ def upload_stock_excel():
                 print(f"Error processing row {index}: {str(e)}")
                 continue
         
+        # Update department stock status
+        dept_status = DepartmentStockStatus.query.filter_by(department=department).first()
+        if not dept_status:
+            dept_status = DepartmentStockStatus(department=department)
+        
+        dept_status.has_uploaded_stock = True
+        dept_status.last_upload_date = datetime.now()
+        dept_status.upload_count += uploaded_count
+        dept_status.status_updated_by = department
+        dept_status.status_updated_at = datetime.now()
+        
+        db.session.add(dept_status)
+        
         # Commit to database
         try:
             db.session.commit()
@@ -4051,16 +4064,34 @@ def download_stock_template():
 
 @app.route('/api/get-stock-counts')
 def get_stock_counts():
-    """Get stock item counts for all departments"""
+    """Get stock item counts and status for all departments"""
     try:
         counts = {}
+        status_info = {}
         departments = ['SCSHS', 'SCSSV', 'JBS', 'MES']
         
         for dept in departments:
             count = StockItem.query.filter_by(department=dept).count()
             counts[dept] = count
+            
+            # Get department status
+            dept_status = DepartmentStockStatus.query.filter_by(department=dept).first()
+            if dept_status:
+                status_info[dept] = {
+                    'has_uploaded': dept_status.has_uploaded_stock,
+                    'last_upload': dept_status.last_upload_date.strftime('%d-%m-%Y') if dept_status.last_upload_date else None,
+                    'upload_count': dept_status.upload_count,
+                    'reason': dept_status.not_uploaded_reason
+                }
+            else:
+                status_info[dept] = {
+                    'has_uploaded': False,
+                    'last_upload': None,
+                    'upload_count': 0,
+                    'reason': 'साहित्य यादी अद्याप upload केली नाही'
+                }
         
-        return jsonify({'success': True, 'counts': counts})
+        return jsonify({'success': True, 'counts': counts, 'status': status_info})
         
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
@@ -4128,6 +4159,34 @@ def export_all_stock_excel():
         
     except Exception as e:
         return jsonify({'error': f'Excel export error: {str(e)}'})
+
+@app.route('/api/update-department-stock-reason', methods=['POST'])
+def update_department_stock_reason():
+    """Update reason why department hasn't uploaded stock"""
+    try:
+        data = request.get_json()
+        department = data.get('department')
+        reason = data.get('reason')
+        
+        if not department or not reason:
+            return jsonify({'success': False, 'error': 'Department and reason required'})
+        
+        dept_status = DepartmentStockStatus.query.filter_by(department=department).first()
+        if not dept_status:
+            dept_status = DepartmentStockStatus(department=department)
+        
+        dept_status.not_uploaded_reason = reason
+        dept_status.status_updated_by = 'SANTHA'
+        dept_status.status_updated_at = datetime.now()
+        
+        db.session.add(dept_status)
+        db.session.commit()
+        
+        return jsonify({'success': True, 'message': 'कारण अपडेट केले'})
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)})
 
 # Create tables and default data
 with app.app_context():

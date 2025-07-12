@@ -344,3 +344,20 @@ class StockItem(db.Model):
     
     def __repr__(self):
         return f"<StockItem {self.item_name} - {self.department}>"
+
+class DepartmentStockStatus(db.Model):
+    """Track department stock upload status and reasons for not uploading"""
+    __tablename__ = 'department_stock_status'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    department = db.Column(db.String(100), nullable=False, unique=True)
+    has_uploaded_stock = db.Column(db.Boolean, default=False)
+    last_upload_date = db.Column(db.DateTime)
+    upload_count = db.Column(db.Integer, default=0)
+    not_uploaded_reason = db.Column(db.Text)  # कारण जर upload केले नसेल
+    status_updated_by = db.Column(db.String(100))
+    status_updated_at = db.Column(db.DateTime, default=datetime.now)
+    notes = db.Column(db.Text)  # Additional notes
+    
+    def __repr__(self):
+        return f"<DepartmentStockStatus {self.department} - Uploaded: {self.has_uploaded_stock}>"
