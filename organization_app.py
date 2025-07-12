@@ -383,6 +383,104 @@ def admin_panel():
                          departments=departments,
                          default_colors=default_colors)
 
+@app.route('/admin/access-department/<department_code>')
+@login_required
+def admin_access_department(department_code):
+    """Admin can access any department without login - centralized access"""
+    if current_user.department != 'ADMIN' and current_user.role != 'admin':
+        flash('केवळ Admin users हा functionality use करू शकतात!', 'danger')
+        return redirect(url_for('dashboard'))
+    
+    # Simulate logging into that department
+    valid_departments = ['SCSHS', 'SCSSV', 'JBS', 'SANTHA', 'MES']
+    
+    if department_code not in valid_departments:
+        flash('अवैध विभाग कोड!', 'danger')
+        return redirect(url_for('dashboard'))
+    
+    # Create temporary department access
+    session['admin_accessing_dept'] = department_code
+    session['original_admin_user'] = current_user.username
+    
+    # Get department information
+    department = Department.query.filter_by(code=department_code, is_active=True).first()
+    
+    if not department:
+        # Fallback to hardcoded department names
+        department_names = {
+            'SCSHS': {'name': 'Sanskruti Cultural Social High School', 'marathi_name': 'श्री छत्रपति शिवाजी हायस्कूल'},
+            'SCSSV': {'name': 'Sanskruti Cultural Sainik Vidyalaya', 'marathi_name': 'श्री छत्रपति शाहू सैनिक विद्यालय'},
+            'JBS': {'name': 'Junior Basic School', 'marathi_name': 'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल'},
+            'SANTHA': {'name': 'Santha Cultural Department', 'marathi_name': 'संस्कृती संवर्धन मंडळ - संथा'},
+            'MES': {'name': 'Millennium School', 'marathi_name': 'मिलिनियम स्कूल'}
+        }
+        
+        dept_info = department_names.get(department_code, {'name': department_code, 'marathi_name': department_code})
+        
+        # Create a fake department object for template compatibility
+        class FakeDepartment:
+            def __init__(self, code, name, marathi_name):
+                self.code = code
+                self.name = name
+                self.marathi_name = marathi_name
+                self.description = None
+                self.head_name = None
+                self.contact_number = None
+                self.email = None
+                self.established_year = None
+        
+        department = FakeDepartment(department_code, dept_info['name'], dept_info['marathi_name'])
+    
+    # Sample data to avoid database SSL issues
+    announcements = [
+        {'title': f'{department.marathi_name} - नवीन घोषणा', 'content': 'Admin मार्फत department access केले आहे.'},
+        {'title': 'Admin Access Mode', 'content': 'तुम्ही admin म्हणून या विभागात access केले आहे.'}
+    ]
+    
+    events = [
+        {'title': f'{department.marathi_name} - वार्षिक कार्यक्रम', 'event_date': '2024-12-15', 'venue': 'मुख्य सभागृह'}
+    ]
+    
+    # Simple stats
+    stats = {
+        'total_announcements': 5,
+        'total_events': 8,
+        'active_users': 12
+    }
+    
+    # Add today's date for demand form
+    from datetime import date
+    today = date.today().strftime('%Y-%m-%d')
+    
+    # Create temporary user object for department access
+    class AdminDeptUser:
+        def __init__(self, dept_code):
+            self.id = f'admin_accessing_{dept_code}'
+            self.username = f'admin_accessing_{dept_code}'
+            self.department = dept_code
+            self.full_name = f'Admin (accessing {dept_code})'
+            self.role = 'admin'
+        
+        @property
+        def is_active(self):
+            return True
+        
+        def is_authenticated(self):
+            return True
+    
+    temp_user = AdminDeptUser(department_code)
+    
+    flash(f'Admin म्हणून {department.marathi_name} मध्ये प्रवेश केला आहे!', 'success')
+    
+    return render_template('simple_org_dashboard.html',
+                         user=temp_user,
+                         department=department,
+                         announcements=announcements,
+                         events=events,
+                         stats=stats,
+                         today=today,
+                         admin_access=True)
+
 # Department Management API Routes
 @app.route('/api/add_department', methods=['POST'])
 @login_required

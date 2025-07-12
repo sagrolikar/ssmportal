@@ -11,7 +11,7 @@
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
     <!-- Force browser refresh -->
-    <meta name="cache-buster" content="20250712-1310" />
+    <meta name="cache-buster" content="20250712-1320" />
     <style>
         body {
             font-family: 'Noto Sans Devanagari', sans-serif;
@@ -140,6 +140,48 @@
                 </div>
             </div>
         </div>
+
+        <!-- Admin Central Access Panel (Only for Admin users) -->
+        {% if user.department == 'ADMIN' and user.role == 'admin' %}
+        <div class="content-card p-4 mb-4">
+            <div class="alert alert-info mb-0">
+                <h5><i class="fas fa-user-shield"></i> केंद्रीय प्रशासन Access Panel</h5>
+                <p class="mb-3">Admin म्हणून तुम्ही कोणत्याही विभागात direct access करू शकता:</p>
+                <div class="row">
+                    <div class="col-md-2 mb-2">
+                        <a href="/admin/access-department/SCSHS" class="btn btn-outline-primary btn-sm w-100">
+                            <i class="fas fa-graduation-cap"></i><br>SCSHS
+                        </a>
+                    </div>
+                    <div class="col-md-2 mb-2">
+                        <a href="/admin/access-department/SCSSV" class="btn btn-outline-success btn-sm w-100">
+                            <i class="fas fa-shield-alt"></i><br>SCSSV
+                        </a>
+                    </div>
+                    <div class="col-md-2 mb-2">
+                        <a href="/admin/access-department/JBS" class="btn btn-outline-warning btn-sm w-100">
+                            <i class="fas fa-child"></i><br>JBS
+                        </a>
+                    </div>
+                    <div class="col-md-2 mb-2">
+                        <a href="/admin/access-department/SANTHA" class="btn btn-outline-info btn-sm w-100">
+                            <i class="fas fa-theater-masks"></i><br>SANTHA
+                        </a>
+                    </div>
+                    <div class="col-md-2 mb-2">
+                        <a href="/admin/access-department/MES" class="btn btn-outline-danger btn-sm w-100">
+                            <i class="fas fa-star"></i><br>MES
+                        </a>
+                    </div>
+                    <div class="col-md-2 mb-2">
+                        <a href="/admin" class="btn btn-primary btn-sm w-100">
+                            <i class="fas fa-cogs"></i><br>Admin Panel
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
 
         <!-- Department Tabs -->
         <div class="content-card p-2 mb-4">
