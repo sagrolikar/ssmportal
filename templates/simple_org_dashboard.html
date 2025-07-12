@@ -185,7 +185,11 @@
                 </div>
             </div>
         </div>
-        {% endif %}
+        {% elif user.department == 'ADMIN' and user.role == 'admin' %}
+        <div class="content-card p-4 mb-4">
+            <div class="alert alert-info mb-0">
+                <h5><i class="fas fa-user-shield"></i> केंद्रीय प्रशासन Access Panel</h5>
+                <p class="mb-3">Admin म्हणून तुम्ही कोणत्याही विभागात direct access करू शकता:</p>
                 <div class="row">
                     <div class="col-md-2 mb-2">
                         <a href="/admin/access-department/SCSHS" class="btn btn-outline-primary btn-sm w-100">
