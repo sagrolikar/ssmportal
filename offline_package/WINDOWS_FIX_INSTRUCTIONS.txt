@@ -1,0 +1,68 @@
+🛡️ Windows Security Fix - Step by Step
+
+PROBLEM: Windows is blocking .bat files
+SOLUTION: Use Python directly
+
+STEP 1 - Extract Files
+======================
+- Extract all files to a folder
+- Don't worry about security warnings
+
+STEP 2 - Install Python (if needed)
+====================================
+- Go to: python.org/downloads
+- Download Python 3.8+
+- During installation: CHECK "Add to PATH"
+
+STEP 3 - Run System (Method 1)
+===============================
+- Open Command Prompt in the folder
+- Type: python RUN_DIRECT.py
+- Press Enter
+- System will start automatically
+
+STEP 4 - Run System (Method 2)
+===============================
+- Right-click in folder
+- Select "Open PowerShell window here"
+- Type: python RUN_DIRECT.py
+- Press Enter
+
+STEP 5 - Access System
+======================
+- Browser opens automatically at localhost:5000
+- If not, manually go to: http://localhost:5000
+
+LOGIN CREDENTIALS:
+==================
+KVK:       kvk_user / krishi@123
+उद्यमिता:    udyamita_user / business@123
+Admin:     admin / admin@123
+
+FEATURES WORKING:
+=================
+✅ All 8 Departments
+✅ KVK Agricultural Center
+✅ उद्यमिता Development Center
+✅ Student Management
+✅ Stock Management
+✅ Complete Offline System
+
+TROUBLESHOOTING:
+================
+1. Python not found?
+   - Install Python from python.org
+   - Make sure "Add to PATH" was checked
+
+2. Permission denied?
+   - Run Command Prompt as Administrator
+
+3. Port 5000 busy?
+   - Close other applications
+   - Or change port in code
+
+4. Still not working?
+   - Try: py RUN_DIRECT.py
+   - Or: python3 RUN_DIRECT.py
+
+That's it! RUN_DIRECT.py is the magic file!
