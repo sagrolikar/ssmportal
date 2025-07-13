@@ -372,6 +372,16 @@ def kvk_direct():
 
 # Additional routes can be added here as needed...
 
+def create_tables():
+    """Create database tables"""
+    try:
+        init_database()
+        print("Database tables created successfully!")
+        return True
+    except Exception as e:
+        print(f"Error creating database: {e}")
+        return False
+
 def open_browser():
     """Open web browser after a short delay"""
     time.sleep(1.5)
