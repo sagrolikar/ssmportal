@@ -270,7 +270,8 @@ def login():
             'mes_user': {'password': 'millenium@123', 'department': 'MES', 'full_name': 'मिलेनियम स्कूल संयोजक', 'role': 'user'},
             'mes_admin': {'password': 'mes@123', 'department': 'MES', 'full_name': 'मिलेनियम स्कूल संयोजक', 'role': 'user'},
             'kvk_user': {'password': 'krishi@123', 'department': 'KVK', 'full_name': 'कृषी विज्ञान केंद्र संयोजक', 'role': 'user'},
-            'kvk_admin': {'password': 'agriculture@123', 'department': 'KVK', 'full_name': 'कृषी विज्ञान केंद्र व्यवस्थापक', 'role': 'admin'}
+            'kvk_admin': {'password': 'agriculture@123', 'department': 'KVK', 'full_name': 'कृषी विज्ञान केंद्र व्यवस्थापक', 'role': 'admin'},
+            'udyamita_user': {'password': 'business@123', 'department': 'UDYAMITA', 'full_name': 'उद्यमिता विकास संयोजक', 'role': 'user'}
         }
         
         if username in demo_users and demo_users[username]['password'] == password:
@@ -321,7 +322,8 @@ def dashboard():
             'SANTHA': {'name': 'Santha Cultural Department', 'marathi_name': 'संस्कृती संवर्धन मंडळ - संथा'},
             'ADMIN': {'name': 'Administration Department', 'marathi_name': 'प्रशासन विभाग'},
             'MES': {'name': 'Millennium School', 'marathi_name': 'मिलिनियम स्कूल'},
-            'KVK': {'name': 'Krishi Vigyan Kendra', 'marathi_name': 'कृषी विज्ञान केंद्र'}
+            'KVK': {'name': 'Krishi Vigyan Kendra', 'marathi_name': 'कृषी विज्ञान केंद्र'},
+            'UDYAMITA': {'name': 'Entrepreneurship Development Center', 'marathi_name': 'उद्यमिता विकास केंद्र'}
         }
         
         dept_info = department_names.get(current_user.department, {'name': current_user.department, 'marathi_name': current_user.department})
