@@ -11,14 +11,14 @@ logging.basicConfig(level=logging.DEBUG)
 
 # Import the Flask application
 try:
-    # Try importing from app.py first (main fee management system)
-    from app import app, db
-    print("✅ Loaded main fee management system (app.py)")
+    # Try importing from organization_app.py first (organizational website - default)
+    from organization_app import app, db
+    print("✅ Loaded organizational management system (organization_app.py)")
 except ImportError:
     try:
-        # Fallback to organization_app.py
-        from organization_app import app, db
-        print("✅ Loaded organizational management system (organization_app.py)")
+        # Fallback to app.py (fee management system)
+        from app import app, db
+        print("✅ Loaded main fee management system (app.py)")
     except ImportError:
         # Create a minimal Flask app if nothing else works
         from flask import Flask
