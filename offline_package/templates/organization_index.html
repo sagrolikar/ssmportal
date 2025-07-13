@@ -253,6 +253,10 @@
                     <a href="/kvk-direct" class="login-btn">
                         <i class="fas fa-leaf"></i> कृषी डॅशबोर्ड
                     </a>
+                    {% elif dept.code == 'UDYAMITA' %}
+                    <a href="/udyamita-direct" class="login-btn">
+                        <i class="fas fa-rocket"></i> उद्यमिता डॅशबोर्ड
+                    </a>
                     {% else %}
                     <a href="/login" class="login-btn">
                         <i class="fas fa-sign-in-alt"></i> प्रवेश करा
@@ -304,7 +308,7 @@
                         </a>
 
                         <span class="text-muted">
-                            Version: SMS_Fixed_20250712 | Status: Offline System Ready
+                            Version: SMS_Fixed_20250712 | Status: Online System Ready
                         </span>
                         <br><small class="text-muted mt-2 d-block">
                             <i class="fas fa-code"></i> Developed by Shitalkumar Joshi SSM CVR Lab
