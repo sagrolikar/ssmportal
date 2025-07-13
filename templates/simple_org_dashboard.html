@@ -262,7 +262,7 @@
                     </li>
                     <li class="nav-item" role="presentation">
                         <button class="nav-link compact-tab" id="housing-dept-tab" data-bs-toggle="tab" data-bs-target="#housing-dept" type="button" role="tab">
-                            <i class="fas fa-home me-1"></i> वस्तिगृह
+                            <i class="fas fa-home me-1"></i> वसतीगृह
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
@@ -955,14 +955,14 @@
                     <div class="row">
                         <div class="col-12">
                             <div class="system-card p-4">
-                                <h4><i class="fas fa-home text-primary me-2"></i>वस्तिगृह विभाग व्यवस्थापन</h4>
-                                <p class="text-muted mb-4">संस्थेच्या सर्व वस्तिगृह सुविधा आणि निवासी व्यवस्थापन</p>
+                                <h4><i class="fas fa-home text-primary me-2"></i>वसतीगृह विभाग व्यवस्थापन</h4>
+                                <p class="text-muted mb-4">संस्थेच्या सर्व वसतीगृह सुविधा आणि निवासी व्यवस्थापन</p>
                                 
                                 <div class="row">
                                     <div class="col-md-6">
                                         <div class="list-group">
                                             <a href="#" class="list-group-item list-group-item-action" data-bs-toggle="modal" data-bs-target="#newHostelModal">
-                                                <i class="fas fa-building text-primary"></i> नवीन वस्तिगृह नोंदणी
+                                                <i class="fas fa-building text-primary"></i> नवीन वसतीगृह नोंदणी
                                             </a>
                                             <a href="#" class="list-group-item list-group-item-action">
                                                 <i class="fas fa-bed text-success"></i> खोली आणि बेड व्यवस्थापन
@@ -981,7 +981,7 @@
                                                 <i class="fas fa-tools text-danger"></i> देखभाल आणि दुरुस्ती
                                             </a>
                                             <a href="#" class="list-group-item list-group-item-action">
-                                                <i class="fas fa-chart-bar text-secondary"></i> वस्तिगृह अहवाल
+                                                <i class="fas fa-chart-bar text-secondary"></i> वसतीगृह अहवाल
                                             </a>
                                         </div>
                                     </div>
@@ -991,7 +991,7 @@
                                     <div class="col-md-3">
                                         <div class="text-center p-3" style="background: #e3f2fd; border-radius: 10px;">
                                             <h3 class="text-primary mb-1">4</h3>
-                                            <small>एकूण वस्तिगृह</small>
+                                            <small>एकूण वसतीगृह</small>
                                         </div>
                                     </div>
                                     <div class="col-md-3">
@@ -1016,20 +1016,20 @@
                                 
                                 <div class="text-center mt-4">
                                     <button class="btn btn-primary btn-lg me-3" data-bs-toggle="modal" data-bs-target="#newHostelModal">
-                                        <i class="fas fa-plus me-2"></i>नवीन वस्तिगृह जोडा
+                                        <i class="fas fa-plus me-2"></i>नवीन वसतीगृह जोडा
                                     </button>
                                     <button class="btn btn-success btn-lg me-3">
                                         <i class="fas fa-user-plus me-2"></i>विद्यार्थी प्रवेश
                                     </button>
                                     <button class="btn btn-info btn-lg">
-                                        <i class="fas fa-file-excel me-2"></i>वस्तिगृह अहवाल Export करा
+                                        <i class="fas fa-file-excel me-2"></i>वसतीगृह अहवाल Export करा
                                     </button>
                                 </div>
                                 
                                 <div class="mt-4">
                                     <h6><i class="fas fa-info-circle text-info me-2"></i>वैशिष्ट्ये:</h6>
                                     <ul class="list-unstyled ms-3">
-                                        <li><i class="fas fa-check text-success me-2"></i>सर्व शाळांचे वस्तिगृह एकत्र</li>
+                                        <li><i class="fas fa-check text-success me-2"></i>सर्व शाळांचे वसतीगृह एकत्र</li>
                                         <li><i class="fas fa-check text-success me-2"></i>विद्यार्थी प्रवेश आणि बाहेर पडण्याची व्यवस्था</li>
                                         <li><i class="fas fa-check text-success me-2"></i>फी संकलन आणि रसीद व्यवस्थापन</li>
                                         <li><i class="fas fa-check text-success me-2"></i>खोली आणि बेड allocation</li>
@@ -2253,6 +2253,33 @@
                                     </button>
                                 </div>
                             </div>
+                            
+                            <!-- Store Department Sub-tabs -->
+                            <ul class="nav nav-pills nav-fill mb-4" id="storeSubTabs" role="tablist">
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link active" id="construction-materials-tab" data-bs-toggle="pill" data-bs-target="#construction-materials" type="button" role="tab">
+                                        <i class="fas fa-tools me-1"></i> बांधकाम विभाग साहित्य वाटप
+                                    </button>
+                                </li>
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link" id="hostel-materials-tab" data-bs-toggle="pill" data-bs-target="#hostel-materials" type="button" role="tab">
+                                        <i class="fas fa-bed me-1"></i> वसतीगृह साहित्य वाटप
+                                    </button>
+                                </li>
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link" id="mess-materials-tab" data-bs-toggle="pill" data-bs-target="#mess-materials" type="button" role="tab">
+                                        <i class="fas fa-utensils me-1"></i> मेस किराणा साहित्य वाटप
+                                    </button>
+                                </li>
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link" id="printer-materials-tab" data-bs-toggle="pill" data-bs-target="#printer-materials" type="button" role="tab">
+                                        <i class="fas fa-print me-1"></i> शारदा प्रिंटर साहित्य वाटप
+                                    </button>
+                                </li>
+                            </ul>
+                            
+                            <!-- Store Sub-tab Content -->
+                            <div class="tab-content" id="storeSubTabContent">
                             
                             <!-- Store Distribution Statistics -->
                             <div class="row mb-4">
@@ -4270,7 +4297,7 @@
             <div class="modal-content">
                 <div class="modal-header" style="background: linear-gradient(135deg, #FF9933, #138808); color: white;">
                     <h5 class="modal-title" id="newHostelModalLabel">
-                        <i class="fas fa-home me-2"></i>नवीन वस्तिगृह नोंदणी
+                        <i class="fas fa-home me-2"></i>नवीन वसतीगृह नोंदणी
                     </h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
@@ -4279,14 +4306,14 @@
                         <div class="row">
                             <div class="col-md-6">
                                 <div class="mb-3">
-                                    <label for="hostelName" class="form-label">वस्तिगृहाचे नाव *</label>
+                                    <label for="hostelName" class="form-label">वसतीगृहाचे नाव *</label>
                                     <input type="text" class="form-control" id="hostelName" 
-                                           placeholder="उदा. श्री छत्रपति शिवाजी वस्तिगृह" required>
+                                           placeholder="उदा. श्री छत्रपति शिवाजी वसतीगृह" required>
                                 </div>
                                 <div class="mb-3">
                                     <label for="hostelLocation" class="form-label">स्थान *</label>
                                     <input type="text" class="form-control" id="hostelLocation" 
-                                           placeholder="वस्तिगृहाचा पूर्ण पत्ता" required>
+                                           placeholder="वसतीगृहाचा पूर्ण पत्ता" required>
                                 </div>
                                 <div class="mb-3">
                                     <label for="hostelCapacity" class="form-label">एकूण गुंजाइश *</label>
@@ -4299,12 +4326,12 @@
                                            placeholder="एकूण खोल्यांची संख्या" required>
                                 </div>
                                 <div class="mb-3">
-                                    <label for="hostelType" class="form-label">वस्तिगृह प्रकार *</label>
+                                    <label for="hostelType" class="form-label">वसतीगृह प्रकार *</label>
                                     <select class="form-control" id="hostelType" required>
                                         <option value="">निवडा</option>
-                                        <option value="मुलांचे वस्तिगृह">मुलांचे वस्तिगृह</option>
-                                        <option value="मुलींचे वस्तिगृह">मुलींचे वस्तिगृह</option>
-                                        <option value="मिश्र वस्तिगृह">मिश्र वस्तिगृह</option>
+                                        <option value="मुलांचे वसतीगृह">मुलांचे वसतीगृह</option>
+                                        <option value="मुलींचे वसतीगृह">मुलींचे वसतीगृह</option>
+                                        <option value="मिश्र वसतीगृह">मिश्र वसतीगृह</option>
                                         <option value="शिक्षक निवास">शिक्षक निवास</option>
                                     </select>
                                 </div>
@@ -4344,7 +4371,7 @@
                         </div>
                         <div class="alert alert-info">
                             <i class="fas fa-info-circle"></i>
-                            <strong>सूचना:</strong> वस्तिगृह नोंदणी केल्यानंतर विद्यार्थी प्रवेश प्रक्रिया सुरू करता येईल.
+                            <strong>सूचना:</strong> वसतीगृह नोंदणी केल्यानंतर विद्यार्थी प्रवेश प्रक्रिया सुरू करता येईल.
                         </div>
                     </form>
                 </div>
@@ -4353,7 +4380,7 @@
                         <i class="fas fa-times"></i> रद्द करा
                     </button>
                     <button type="button" class="btn btn-primary" onclick="submitHostelRegistration()">
-                        <i class="fas fa-save"></i> वस्तिगृह नोंदवा
+                        <i class="fas fa-save"></i> वसतीगृह नोंदवा
                     </button>
                 </div>
             </div>
@@ -4392,7 +4419,7 @@
             hostels.push(hostelData);
             localStorage.setItem('hostels', JSON.stringify(hostels));
             
-            alert('वस्तिगृह यशस्वीरित्या नोंदवले गेले!\n\nनाव: ' + hostelData.name + 
+            alert('वसतीगृह यशस्वीरित्या नोंदवले गेले!\n\nनाव: ' + hostelData.name + 
                   '\nप्रकार: ' + hostelData.type + 
                   '\nगुंजाइश: ' + hostelData.capacity + ' विद्यार्थी' +
                   '\nमासिक फी: ₹' + hostelData.fee);
