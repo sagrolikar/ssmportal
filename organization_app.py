@@ -57,7 +57,9 @@ def load_user(user_id):
         'jbs_user': {'department': 'JBS', 'full_name': 'ज्युनियर स्कूल संयोजक', 'role': 'user'},
         'santha_user': {'department': 'SANTHA', 'full_name': 'सांस्कृतिक संयोजक', 'role': 'user'},
         'mes_user': {'department': 'MES', 'full_name': 'मिलेनियम स्कूल संयोजक', 'role': 'user'},
-        'mes_admin': {'department': 'MES', 'full_name': 'मिलेनियम स्कूल संयोजक', 'role': 'user'}
+        'mes_admin': {'department': 'MES', 'full_name': 'मिलेनियम स्कूल संयोजक', 'role': 'user'},
+        'kvk_user': {'department': 'KVK', 'full_name': 'कृषी विज्ञान केंद्र', 'role': 'user'},
+        'udyamita_user': {'department': 'UDYAMITA', 'full_name': 'उद्यमिता विकास केंद्र', 'role': 'user'}
     }
     
     if user_id in demo_users:
@@ -810,13 +812,52 @@ def kvk_direct_access():
         user = TempUser('kvk_user', kvk_data)
         login_user(user)
         
-        # Direct to dashboard
+        flash('कृषी विज्ञान केंद्र डॅशबोर्डमध्ये स्वागत!', 'success')
         return redirect('/dashboard')
-        
+    
     except Exception as e:
-        print(f"KVK direct access error: {e}")
-        flash('KVK ॲक्सेसमध्ये समस्या आली. कृपया पुन्हा प्रयत्न करा.', 'error')
-        return redirect('/')
+        flash('Login error occurred', 'error')
+        return redirect('/login')
+
+@app.route('/udyamita-direct')
+def udyamita_direct_access():
+    """Direct access to उद्यमिता Development Center Dashboard"""
+    try:
+        # Auto-login as उद्यमिता user
+        from flask_login import UserMixin, login_user
+        
+        class TempUser(UserMixin):
+            def __init__(self, username, data):
+                self.id = username
+                self.username = username
+                self.department = data['department']
+                self.full_name = data['full_name']
+                self.role = data['role']
+            
+            @property
+            def is_active(self):
+                return True
+            
+            @property
+            def is_authenticated(self):
+                return True
+        
+        # Create उद्यमिता user data
+        udyamita_data = {
+            'department': 'UDYAMITA', 
+            'full_name': 'उद्यमिता विकास केंद्र संयोजक', 
+            'role': 'user'
+        }
+        
+        user = TempUser('udyamita_user', udyamita_data)
+        login_user(user)
+        
+        flash('उद्यमिता विकास केंद्र डॅशबोर्डमध्ये स्वागत!', 'success')
+        return redirect('/dashboard')
+    
+    except Exception as e:
+        flash('Login error occurred', 'error')
+        return redirect('/login')
 
 # Fee Management Integration - Integrated Routes
 @app.route('/fee-portal')
