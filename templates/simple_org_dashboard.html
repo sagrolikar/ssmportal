@@ -1827,6 +1827,232 @@
         </div>
         {% endif %}
 
+        <!-- Special Dashboard for UDYAMITA Department -->
+        {% if user.department == 'UDYAMITA' %}
+        <div class="content-card p-4 mb-4">
+            <h4><i class="fas fa-rocket text-primary me-2" style="color: #9C27B0 !important;"></i>उद्यमिता विकास केंद्र</h4>
+            <p class="text-muted mb-4">शासकीय व निमशासकीय प्रशिक्षण कार्यक्रम, व्यवसायिक मार्गदर्शन आणि उद्योग विकास सहायता</p>
+            
+            <!-- Entrepreneurship Statistics -->
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="text-center p-3" style="background: #e8f5e8; border-radius: 10px;">
+                        <h3 class="text-success mb-1">45</h3>
+                        <small>सक्रिय प्रशिक्षणार्थी</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-center p-3" style="background: #e3f2fd; border-radius: 10px;">
+                        <h3 class="text-primary mb-1">12</h3>
+                        <small>चालू प्रशिक्षण कार्यक्रम</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-center p-3" style="background: #fff3cd; border-radius: 10px;">
+                        <h3 class="text-warning mb-1">8</h3>
+                        <small>यशस्वी स्टार्टअप</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-center p-3" style="background: #f3e5f5; border-radius: 10px;">
+                        <h3 style="color: #9C27B0; margin-bottom: 4px;">3</h3>
+                        <small>आगामी कार्यशाळा</small>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Training Programs -->
+            <div class="row">
+                <div class="col-md-6">
+                    <h6><i class="fas fa-graduation-cap text-success me-2"></i>शासकीय प्रशिक्षण कार्यक्रम</h6>
+                    <div class="list-group mb-3">
+                        <div class="list-group-item">
+                            <strong>PMKVY - प्रधानमंत्री कौशल विकास योजना</strong>
+                            <br><small class="text-muted">अवधी: 3 महिने | फी: विनामूल्य</small>
+                        </div>
+                        <div class="list-group-item">
+                            <strong>MUDRA लोन मार्गदर्शन</strong>
+                            <br><small class="text-muted">अवधी: 1 महिना | व्यवसाय निधी सहायता</small>
+                        </div>
+                        <div class="list-group-item">
+                            <strong>कृषी व्यवसाय प्रशिक्षण</strong>
+                            <br><small class="text-muted">अवधी: 2 महिने | शेतकरी उद्यमी विकास</small>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-6">
+                    <h6><i class="fas fa-industry text-primary me-2"></i>निमशासकीय प्रशिक्षण कार्यक्रम</h6>
+                    <div class="list-group mb-3">
+                        <div class="list-group-item">
+                            <strong>डिजिटल मार्केटिंग कोर्स</strong>
+                            <br><small class="text-muted">अवधी: 45 दिवस | फी: ₹5,000</small>
+                        </div>
+                        <div class="list-group-item">
+                            <strong>टेलरिंग व बुटिक व्यवसाय</strong>
+                            <br><small class="text-muted">अवधी: 6 महिने | प्रमाणपत्र सह</small>
+                        </div>
+                        <div class="list-group-item">
+                            <strong>मोबाईल रिपेअरिंग कोर्स</strong>
+                            <br><small class="text-muted">अवधी: 3 महिने | तांत्रिक प्रशिक्षण</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Action Buttons -->
+            <div class="text-center mt-4">
+                <button class="btn btn-lg me-3" style="background: #9C27B0; color: white;">
+                    <i class="fas fa-plus me-2"></i>नवा प्रशिक्षण कार्यक्रम जोडा
+                </button>
+                <button class="btn btn-success btn-lg me-3">
+                    <i class="fas fa-user-plus me-2"></i>विद्यार्थी नोंदणी
+                </button>
+                <button class="btn btn-warning btn-lg me-3">
+                    <i class="fas fa-handshake me-2"></i>व्यवसायिक सल्लामसलत
+                </button>
+                <button class="btn btn-info btn-lg">
+                    <i class="fas fa-file-excel me-2"></i>प्रगती अहवाल
+                </button>
+            </div>
+            
+            <!-- Features List -->
+            <div class="mt-4">
+                <h6><i class="fas fa-star text-warning me-2"></i>उद्यमिता केंद्राची वैशिष्ट्ये:</h6>
+                <div class="row">
+                    <div class="col-md-6">
+                        <ul class="list-unstyled ms-3">
+                            <li><i class="fas fa-check text-success me-2"></i>शासकीय प्रमाणपत्र सह प्रशिक्षण</li>
+                            <li><i class="fas fa-check text-success me-2"></i>कौशल विकास आणि रोजगार सहायता</li>
+                            <li><i class="fas fa-check text-success me-2"></i>व्यवसाय योजना तयार करण्याचे मार्गदर्शन</li>
+                            <li><i class="fas fa-check text-success me-2"></i>MUDRA, PMMY लोन प्रक्रिया सहायता</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <ul class="list-unstyled ms-3">
+                            <li><i class="fas fa-check text-success me-2"></i>मार्केटिंग आणि ब्रँडिंग सल्ला</li>
+                            <li><i class="fas fa-check text-success me-2"></i>तांत्रिक कौशल प्रशिक्षण</li>
+                            <li><i class="fas fa-check text-success me-2"></i>उद्योग जगताशी नेटवर्किंग</li>
+                            <li><i class="fas fa-check text-success me-2"></i>स्टार्टअप सापोर्ट आणि मेंटॉरशिप</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% elif user.department == 'KVK' %}
+        <!-- Special Dashboard for KVK Department -->
+        <div class="content-card p-4 mb-4">
+            <h4><i class="fas fa-seedling text-success me-2"></i>कृषी विज्ञान केंद्र (KVK)</h4>
+            <p class="text-muted mb-4">शेतकरी प्रशिक्षण, बी-बियाणे संशोधन आणि कृषी तंत्रज्ञान विकास</p>
+            
+            <!-- Agricultural Statistics -->
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="text-center p-3" style="background: #e8f5e8; border-radius: 10px;">
+                        <h3 class="text-success mb-1">1250</h3>
+                        <small>एकूण शेतकरी</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-center p-3" style="background: #e3f2fd; border-radius: 10px;">
+                        <h3 class="text-primary mb-1">15</h3>
+                        <small>सक्रिय कार्यक्रम</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-center p-3" style="background: #fff3cd; border-radius: 10px;">
+                        <h3 class="text-warning mb-1">25</h3>
+                        <small>बियाणे जाती</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-center p-3" style="background: #f0f8ff; border-radius: 10px;">
+                        <h3 class="text-info mb-1">8</h3>
+                        <small>प्रशिक्षण सत्रे</small>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- KVK Services -->
+            <div class="row">
+                <div class="col-md-6">
+                    <h6><i class="fas fa-leaf text-success me-2"></i>बी-बियाणे संशोधन कार्यक्रम</h6>
+                    <div class="list-group mb-3">
+                        <div class="list-group-item">
+                            <strong>उच्च उत्पादन धान्य जाती</strong>
+                            <br><small class="text-muted">नवीन जाती विकास आणि चाचणी</small>
+                        </div>
+                        <div class="list-group-item">
+                            <strong>कमी पाणी वापर तंत्रज्ञान</strong>
+                            <br><small class="text-muted">ड्रिप सिंचन प्रणाली</small>
+                        </div>
+                        <div class="list-group-item">
+                            <strong>जैविक खत उत्पादन</strong>
+                            <br><small class="text-muted">कंपोस्ट आणि वर्मीकंपोस्ट</small>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-6">
+                    <h6><i class="fas fa-tractor text-primary me-2"></i>शेतकरी प्रशिक्षण कार्यक्रम</h6>
+                    <div class="list-group mb-3">
+                        <div class="list-group-item">
+                            <strong>आधुनिक शेती तंत्रज्ञान</strong>
+                            <br><small class="text-muted">स्मार्ट फार्मिंग प्रशिक्षण</small>
+                        </div>
+                        <div class="list-group-item">
+                            <strong>कृषी यंत्रसामग्री वापर</strong>
+                            <br><small class="text-muted">ट्रॅक्टर आणि इतर उपकरणे</small>
+                        </div>
+                        <div class="list-group-item">
+                            <strong>कृषी व्यवसाय विकास</strong>
+                            <br><small class="text-muted">बाजारपेठ जोडणी कार्यक्रम</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Action Buttons -->
+            <div class="text-center mt-4">
+                <button class="btn btn-success btn-lg me-3">
+                    <i class="fas fa-plus me-2"></i>नवीन संशोधन प्रकल्प
+                </button>
+                <button class="btn btn-primary btn-lg me-3">
+                    <i class="fas fa-users me-2"></i>शेतकरी नोंदणी
+                </button>
+                <button class="btn btn-warning btn-lg me-3">
+                    <i class="fas fa-calendar me-2"></i>प्रशिक्षण वेळापत्रक
+                </button>
+                <button class="btn btn-info btn-lg">
+                    <i class="fas fa-chart-bar me-2"></i>कृषी अहवाल
+                </button>
+            </div>
+            
+            <!-- Features List -->
+            <div class="mt-4">
+                <h6><i class="fas fa-star text-warning me-2"></i>KVK ची वैशिष्ट्ये:</h6>
+                <div class="row">
+                    <div class="col-md-6">
+                        <ul class="list-unstyled ms-3">
+                            <li><i class="fas fa-check text-success me-2"></i>नवीन कृषी तंत्रज्ञान विकास</li>
+                            <li><i class="fas fa-check text-success me-2"></i>शेतकऱ्यांसाठी मोफत प्रशिक्षण</li>
+                            <li><i class="fas fa-check text-success me-2"></i>उच्च उत्पादन बियाणे वितरण</li>
+                            <li><i class="fas fa-check text-success me-2"></i>मृदा चाचणी सेवा</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <ul class="list-unstyled ms-3">
+                            <li><i class="fas fa-check text-success me-2"></i>कृषी यंत्रसामग्री भाड्याने</li>
+                            <li><i class="fas fa-check text-success me-2"></i>जैविक खत उत्पादन मार्गदर्शन</li>
+                            <li><i class="fas fa-check text-success me-2"></i>बाजारपेठ संपर्क सुविधा</li>
+                            <li><i class="fas fa-check text-success me-2"></i>कृषी महोत्सव आयोजन</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
         <!-- Department Specific Information (Not shown for Admin monitoring) -->
         {% if not (user.department == 'ADMIN' and user.role == 'admin' and not admin_access) %}
         <div class="content-card p-4 mb-4">
