@@ -174,16 +174,24 @@
                     <h5><i class="fas fa-university text-primary"></i> संस्थेची माहिती (Organization Details)</h5>
                     <div class="mt-3">
                         <div class="card border-0 shadow-sm">
-                            <div class="card-body">
+                            <div class="card-body" id="organizationInfoCard">
                                 <h6 class="card-title text-primary">
-                                    <i class="fas fa-building"></i> संस्कृती संवर्धन मंडळ (SSM)
+                                    <i class="fas fa-building"></i> <span id="orgName">संस्कृती संवर्धन मंडळ</span> (<span id="orgEnglishName">SSM</span>)
                                 </h6>
                                 <p class="card-text">
-                                    <strong>स्थापना:</strong> 1995<br>
-                                    <strong>उद्देश:</strong> शिक्षण, संस्कृती आणि सामाजिक विकास<br>
-                                    <strong>मुख्यालय:</strong> महाराष्ट्र, भारत<br>
-                                    <strong>विभाग:</strong> 6 शैक्षणिक संस्था
+                                    <strong>स्थापना:</strong> <span id="orgEstablished">1995</span><br>
+                                    <strong>उद्देश:</strong> <span id="orgPurpose">शिक्षण, संस्कृती आणि सामाजिक विकास</span><br>
+                                    <strong>मुख्यालय:</strong> <span id="orgHeadquarters">महाराष्ट्र, भारत</span><br>
+                                    <strong>पत्ता:</strong> <span id="orgAddress">शार्दानगर सागरोली, महाराष्ट्र</span><br>
+                                    <strong>विभाग:</strong> <span id="orgDepartments">8</span> संस्था
                                 </p>
+                                <div class="mt-2" id="orgContactInfo" style="display: none;">
+                                    <small class="text-muted">
+                                        <span id="orgPhoneDisplay"></span>
+                                        <span id="orgEmailDisplay"></span>
+                                        <span id="orgWebsiteDisplay"></span>
+                                    </small>
+                                </div>
                                 <div class="mt-2">
                                     <span class="badge bg-success me-1">शैक्षणिक संस्था</span>
                                     <span class="badge bg-info me-1">सांस्कृतिक केंद्र</span>
@@ -336,5 +344,62 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Load organization information from API
+        function loadOrganizationInfo() {
+            fetch('/api/organization-info')
+                .then(response => response.json())
+                .then(data => {
+                    // Update organization info card
+                    if (document.getElementById('orgName')) {
+                        document.getElementById('orgName').textContent = data.name;
+                    }
+                    if (document.getElementById('orgEnglishName')) {
+                        document.getElementById('orgEnglishName').textContent = data.english_name;
+                    }
+                    if (document.getElementById('orgEstablished')) {
+                        document.getElementById('orgEstablished').textContent = data.established_year;
+                    }
+                    if (document.getElementById('orgPurpose')) {
+                        document.getElementById('orgPurpose').textContent = data.purpose;
+                    }
+                    if (document.getElementById('orgHeadquarters')) {
+                        document.getElementById('orgHeadquarters').textContent = data.headquarters;
+                    }
+                    if (document.getElementById('orgAddress')) {
+                        document.getElementById('orgAddress').textContent = data.address;
+                    }
+                    if (document.getElementById('orgDepartments')) {
+                        document.getElementById('orgDepartments').textContent = data.total_departments;
+                    }
+                    
+                    // Show contact info if available
+                    if (data.phone || data.email || data.website) {
+                        const contactInfo = document.getElementById('orgContactInfo');
+                        if (contactInfo) {
+                            contactInfo.style.display = 'block';
+                            
+                            if (document.getElementById('orgPhoneDisplay') && data.phone) {
+                                document.getElementById('orgPhoneDisplay').textContent = `📞 ${data.phone}`;
+                            }
+                            if (document.getElementById('orgEmailDisplay') && data.email) {
+                                document.getElementById('orgEmailDisplay').textContent = ` 📧 ${data.email}`;
+                            }
+                            if (document.getElementById('orgWebsiteDisplay') && data.website) {
+                                document.getElementById('orgWebsiteDisplay').textContent = ` 🌐 ${data.website}`;
+                            }
+                        }
+                    }
+                })
+                .catch(error => {
+                    console.log('Organization info API not available, using default values');
+                });
+        }
+        
+        // Load organization info on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadOrganizationInfo();
+        });
+    </script>
 </body>
 </html>

@@ -119,6 +119,26 @@ class Department(db.Model):
     is_active = db.Column(db.Boolean, default=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
+class OrganizationInfo(db.Model):
+    """Organization information that can be edited by admin"""
+    __tablename__ = 'organization_info'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(200), nullable=False, default='संस्कृती संवर्धन मंडळ')
+    english_name = db.Column(db.String(200), default='Sanskruti Samvardhan Mandal')
+    established_year = db.Column(db.Integer, default=1995)
+    purpose = db.Column(db.Text, default='शिक्षण, संस्कृती आणि सामाजिक विकास')
+    address = db.Column(db.Text, default='शार्दानगर सागरोली, महाराष्ट्र')
+    headquarters = db.Column(db.String(200), default='महाराष्ट्र, भारत')
+    phone = db.Column(db.String(20), default='')
+    email = db.Column(db.String(120), default='')
+    website = db.Column(db.String(200), default='')
+    total_departments = db.Column(db.Integer, default=8)
+    chairman_name = db.Column(db.String(100), default='')
+    secretary_name = db.Column(db.String(100), default='')
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    updated_by = db.Column(db.String(100), default='admin')
+
 class Announcement(db.Model):
     """Announcements for different departments"""
     __tablename__ = 'announcements'
@@ -3466,6 +3486,98 @@ def get_stock_counts():
 def inject_cache_buster():
     """Add timestamp for cache busting"""
     return dict(timestamp=int(time.time()))
+
+# Organization Information Management Routes
+@app.route('/admin/organization-info')
+@login_required
+def view_organization_info():
+    """View current organization information"""
+    if current_user.department != 'ADMIN' and current_user.role != 'admin':
+        flash('केवळ Admin users हा page access करू शकतात!', 'danger')
+        return redirect(url_for('dashboard'))
+    
+    # Get current organization info
+    org_info = OrganizationInfo.query.first()
+    if not org_info:
+        # Create default organization info
+        org_info = OrganizationInfo()
+        db.session.add(org_info)
+        db.session.commit()
+    
+    return render_template('admin_organization_info.html', org_info=org_info)
+
+@app.route('/admin/edit-organization-info', methods=['GET', 'POST'])
+@login_required
+def edit_organization_info():
+    """Edit organization information"""
+    if current_user.department != 'ADMIN' and current_user.role != 'admin':
+        flash('केवळ Admin users हा page access करू शकतात!', 'danger')
+        return redirect(url_for('dashboard'))
+    
+    org_info = OrganizationInfo.query.first()
+    if not org_info:
+        org_info = OrganizationInfo()
+        db.session.add(org_info)
+        db.session.commit()
+    
+    if request.method == 'POST':
+        try:
+            # Update organization information
+            org_info.name = request.form.get('name', org_info.name)
+            org_info.english_name = request.form.get('english_name', org_info.english_name)
+            org_info.established_year = int(request.form.get('established_year', org_info.established_year))
+            org_info.purpose = request.form.get('purpose', org_info.purpose)
+            org_info.address = request.form.get('address', org_info.address)
+            org_info.headquarters = request.form.get('headquarters', org_info.headquarters)
+            org_info.phone = request.form.get('phone', org_info.phone)
+            org_info.email = request.form.get('email', org_info.email)
+            org_info.website = request.form.get('website', org_info.website)
+            org_info.total_departments = int(request.form.get('total_departments', org_info.total_departments))
+            org_info.chairman_name = request.form.get('chairman_name', org_info.chairman_name)
+            org_info.secretary_name = request.form.get('secretary_name', org_info.secretary_name)
+            org_info.updated_by = current_user.username
+            org_info.updated_at = datetime.utcnow()
+            
+            db.session.commit()
+            flash('संस्थेची माहिती यशस्वीरित्या अपडेट केली!', 'success')
+            return redirect(url_for('view_organization_info'))
+            
+        except Exception as e:
+            db.session.rollback()
+            flash(f'Error updating organization info: {str(e)}', 'danger')
+    
+    return render_template('edit_organization_info.html', org_info=org_info)
+
+@app.route('/api/organization-info')
+def get_organization_info():
+    """API endpoint to get organization information for homepage"""
+    org_info = OrganizationInfo.query.first()
+    if not org_info:
+        # Return default values
+        return jsonify({
+            'name': 'संस्कृती संवर्धन मंडळ',
+            'english_name': 'Sanskruti Samvardhan Mandal',
+            'established_year': 1995,
+            'purpose': 'शिक्षण, संस्कृती आणि सामाजिक विकास',
+            'address': 'शार्दानगर सागरोली, महाराष्ट्र',
+            'headquarters': 'महाराष्ट्र, भारत',
+            'total_departments': 8
+        })
+    
+    return jsonify({
+        'name': org_info.name,
+        'english_name': org_info.english_name,
+        'established_year': org_info.established_year,
+        'purpose': org_info.purpose,
+        'address': org_info.address,
+        'headquarters': org_info.headquarters,
+        'phone': org_info.phone,
+        'email': org_info.email,
+        'website': org_info.website,
+        'total_departments': org_info.total_departments,
+        'chairman_name': org_info.chairman_name,
+        'secretary_name': org_info.secretary_name
+    })
 
 if __name__ == '__main__':
     with app.app_context():
