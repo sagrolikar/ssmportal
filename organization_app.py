@@ -778,33 +778,43 @@ def create_default_data():
 @app.route('/kvk-direct')
 def kvk_direct_access():
     """Direct access to KVK Agricultural Dashboard"""
-    # Auto-login as KVK user
-    from flask_login import UserMixin
-    
-    class TempUser(UserMixin):
-        def __init__(self, username, data):
-            self.id = username
-            self.username = username
-            self.department = data['department']
-            self.full_name = data['full_name']
-            self.role = data['role']
+    try:
+        # Auto-login as KVK user
+        from flask_login import UserMixin, login_user
         
-        @property
-        def is_active(self):
-            return True
-    
-    # Create KVK user data
-    kvk_data = {
-        'department': 'KVK', 
-        'full_name': 'कृषी विज्ञान केंद्र संयोजक', 
-        'role': 'user'
-    }
-    
-    user = TempUser('kvk_user', kvk_data)
-    login_user(user)
-    
-    # Redirect to dashboard with KVK user
-    return redirect(url_for('dashboard'))
+        class TempUser(UserMixin):
+            def __init__(self, username, data):
+                self.id = username
+                self.username = username
+                self.department = data['department']
+                self.full_name = data['full_name']
+                self.role = data['role']
+            
+            @property
+            def is_active(self):
+                return True
+            
+            @property
+            def is_authenticated(self):
+                return True
+        
+        # Create KVK user data
+        kvk_data = {
+            'department': 'KVK', 
+            'full_name': 'कृषी विज्ञान केंद्र संयोजक', 
+            'role': 'user'
+        }
+        
+        user = TempUser('kvk_user', kvk_data)
+        login_user(user)
+        
+        # Direct to dashboard
+        return redirect('/dashboard')
+        
+    except Exception as e:
+        print(f"KVK direct access error: {e}")
+        flash('KVK ॲक्सेसमध्ये समस्या आली. कृपया पुन्हा प्रयत्न करा.', 'error')
+        return redirect('/')
 
 # Fee Management Integration - Integrated Routes
 @app.route('/fee-portal')
