@@ -2256,35 +2256,51 @@
                             
                             <!-- Store Distribution Statistics -->
                             <div class="row mb-4">
-                                <div class="col-md-3">
+                                <div class="col-md-2">
                                     <div class="card border-success text-center">
                                         <div class="card-body">
-                                            <h4 class="text-success" id="totalApprovedItems">125</h4>
+                                            <h4 class="text-success">125</h4>
                                             <small>मंजूर वस्तू</small>
                                         </div>
                                     </div>
                                 </div>
-                                <div class="col-md-3">
-                                    <div class="card border-warning text-center">
-                                        <div class="card-body">
-                                            <h4 class="text-warning" id="pendingDistribution">25</h4>
-                                            <small>वितरण प्रलंबित</small>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="col-md-3">
+                                <div class="col-md-2">
                                     <div class="card border-primary text-center">
                                         <div class="card-body">
-                                            <h4 class="text-primary" id="distributedItems">100</h4>
+                                            <h4 class="text-primary">75</h4>
                                             <small>वितरित वस्तू</small>
                                         </div>
                                     </div>
                                 </div>
-                                <div class="col-md-3">
+                                <div class="col-md-2">
+                                    <div class="card border-warning text-center">
+                                        <div class="card-body">
+                                            <h4 class="text-warning">50</h4>
+                                            <small>शिल्लक साहित्य</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-2">
                                     <div class="card border-info text-center">
                                         <div class="card-body">
-                                            <h4 class="text-info" id="totalDepartments">8</h4>
+                                            <h4 class="text-info">8</h4>
                                             <small>सक्रिय विभाग</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-2">
+                                    <div class="card border-danger text-center">
+                                        <div class="card-body">
+                                            <h4 class="text-danger">60%</h4>
+                                            <small>वापर टक्केवारी</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-2">
+                                    <div class="card border-dark text-center">
+                                        <div class="card-body">
+                                            <h4 class="text-dark">15</h4>
+                                            <small>एकूण वस्तू प्रकार</small>
                                         </div>
                                     </div>
                                 </div>
@@ -2328,66 +2344,159 @@
                                 </div>
                             </div>
                             
-                            <!-- Store Distribution Records Table -->
+                            <!-- Material Stock Overview -->
+                            <div class="card mb-4">
+                                <div class="card-header bg-success text-white">
+                                    <h5 class="mb-0"><i class="fas fa-boxes"></i> मंजूर साहित्य स्टॉक ओव्हरव्यू</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="table-responsive">
+                                        <table class="table table-striped">
+                                            <thead class="table-dark">
+                                                <tr>
+                                                    <th>वस्तूचे नाव</th>
+                                                    <th>मंजूर संख्या</th>
+                                                    <th>वितरित</th>
+                                                    <th>शिल्लक</th>
+                                                    <th>वापर %</th>
+                                                    <th>स्थिती</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr>
+                                                    <td><strong>सिमेंट बॅग</strong> (बांधकाम विभाग)</td>
+                                                    <td>100</td>
+                                                    <td>75 (20+25+30)</td>
+                                                    <td>25</td>
+                                                    <td><span class="badge bg-warning">75%</span></td>
+                                                    <td><span class="badge bg-info">उपलब्ध</span></td>
+                                                </tr>
+                                                <tr>
+                                                    <td><strong>स्टेशनरी सेट</strong> (SCSHS)</td>
+                                                    <td>200</td>
+                                                    <td>150</td>
+                                                    <td>50</td>
+                                                    <td><span class="badge bg-warning">75%</span></td>
+                                                    <td><span class="badge bg-info">उपलब्ध</span></td>
+                                                </tr>
+                                                <tr>
+                                                    <td><strong>शिक्षण साहित्य</strong> (SCSSV)</td>
+                                                    <td>80</td>
+                                                    <td>80</td>
+                                                    <td>0</td>
+                                                    <td><span class="badge bg-danger">100%</span></td>
+                                                    <td><span class="badge bg-danger">संपले</span></td>
+                                                </tr>
+                                                <tr>
+                                                    <td><strong>कॅटीन साहित्य</strong> (JBS)</td>
+                                                    <td>60</td>
+                                                    <td>35</td>
+                                                    <td>25</td>
+                                                    <td><span class="badge bg-success">58%</span></td>
+                                                    <td><span class="badge bg-info">उपलब्ध</span></td>
+                                                </tr>
+                                                <tr>
+                                                    <td><strong>कृषी उपकरणे</strong> (KVK)</td>
+                                                    <td>40</td>
+                                                    <td>15</td>
+                                                    <td>25</td>
+                                                    <td><span class="badge bg-success">38%</span></td>
+                                                    <td><span class="badge bg-info">उपलब्ध</span></td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Batch-wise Distribution Records -->
                             <div class="card">
                                 <div class="card-header bg-primary text-white">
-                                    <h5 class="mb-0"><i class="fas fa-list"></i> साठा वितरण नोंदी</h5>
+                                    <h5 class="mb-0"><i class="fas fa-history"></i> बॅच-वार वितरण इतिहास</h5>
                                 </div>
                                 <div class="card-body p-0">
                                     <div class="table-responsive">
                                         <table class="table table-striped table-hover mb-0">
                                             <thead class="table-dark">
                                                 <tr>
-                                                    <th>क्र.</th>
                                                     <th>दिनांक</th>
                                                     <th>विभाग</th>
                                                     <th>वस्तूचे नाव</th>
-                                                    <th>संख्या</th>
-                                                    <th>वितरण स्थिती</th>
-                                                    <th>मिळालेल्याची स्वाक्षरी</th>
+                                                    <th>बॅच संख्या</th>
+                                                    <th>एकूण उपलब्ध</th>
+                                                    <th>वितरित</th>
+                                                    <th>शिल्लक</th>
                                                     <th>कृती</th>
                                                 </tr>
                                             </thead>
-                                            <tbody id="storeRecordsTable">
-                                                <!-- Demo Records -->
-                                                <tr>
-                                                    <td>001</td>
-                                                    <td>13/07/2025</td>
-                                                    <td><span class="badge bg-primary">SCSHS</span></td>
-                                                    <td>स्टेशनरी सेट</td>
-                                                    <td>50</td>
-                                                    <td><span class="badge bg-success">वितरित</span></td>
-                                                    <td>✓ मिळाले</td>
+                                            <tbody id="batchDistributionTable">
+                                                <!-- Demo Records with batch tracking -->
+                                                <tr class="table-warning">
+                                                    <td>01/07/2025</td>
+                                                    <td><span class="badge bg-warning">बांधकाम विभाग</span></td>
+                                                    <td><strong>सिमेंट बॅग</strong></td>
+                                                    <td>बॅच-1: 20</td>
+                                                    <td>100</td>
+                                                    <td>20</td>
+                                                    <td>80</td>
                                                     <td>
-                                                        <button class="btn btn-sm btn-outline-info" onclick="viewDistribution(1)">
+                                                        <button class="btn btn-sm btn-outline-info" onclick="viewBatchDetails('cement', 1)">
                                                             <i class="fas fa-eye"></i>
                                                         </button>
                                                     </td>
                                                 </tr>
-                                                <tr>
-                                                    <td>002</td>
-                                                    <td>12/07/2025</td>
-                                                    <td><span class="badge bg-success">SCSSV</span></td>
-                                                    <td>शिक्षण साहित्य</td>
-                                                    <td>30</td>
-                                                    <td><span class="badge bg-warning">प्रलंबित</span></td>
-                                                    <td>प्रतीक्षारत</td>
+                                                <tr class="table-warning">
+                                                    <td>05/07/2025</td>
+                                                    <td><span class="badge bg-warning">बांधकाम विभाग</span></td>
+                                                    <td><strong>सिमेंट बॅग</strong></td>
+                                                    <td>बॅच-2: 25</td>
+                                                    <td>80</td>
+                                                    <td>25</td>
+                                                    <td>55</td>
                                                     <td>
-                                                        <button class="btn btn-sm btn-outline-primary" onclick="markDistributed(2)">
-                                                            <i class="fas fa-check"></i>
+                                                        <button class="btn btn-sm btn-outline-info" onclick="viewBatchDetails('cement', 2)">
+                                                            <i class="fas fa-eye"></i>
                                                         </button>
                                                     </td>
                                                 </tr>
-                                                <tr>
-                                                    <td>003</td>
-                                                    <td>11/07/2025</td>
-                                                    <td><span class="badge bg-warning">JBS</span></td>
-                                                    <td>कॅटीन साहित्य</td>
+                                                <tr class="table-warning">
+                                                    <td>10/07/2025</td>
+                                                    <td><span class="badge bg-warning">बांधकाम विभाग</span></td>
+                                                    <td><strong>सिमेंट बॅग</strong></td>
+                                                    <td>बॅच-3: 30</td>
+                                                    <td>55</td>
+                                                    <td>30</td>
                                                     <td>25</td>
-                                                    <td><span class="badge bg-success">वितरित</span></td>
-                                                    <td>✓ मिळाले</td>
                                                     <td>
-                                                        <button class="btn btn-sm btn-outline-info" onclick="viewDistribution(3)">
+                                                        <button class="btn btn-sm btn-outline-info" onclick="viewBatchDetails('cement', 3)">
+                                                            <i class="fas fa-eye"></i>
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                                <tr class="table-info">
+                                                    <td>08/07/2025</td>
+                                                    <td><span class="badge bg-primary">SCSHS</span></td>
+                                                    <td><strong>स्टेशनरी सेट</strong></td>
+                                                    <td>बॅच-1: 50</td>
+                                                    <td>200</td>
+                                                    <td>50</td>
+                                                    <td>150</td>
+                                                    <td>
+                                                        <button class="btn btn-sm btn-outline-info" onclick="viewBatchDetails('stationery', 1)">
+                                                            <i class="fas fa-eye"></i>
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                                <tr class="table-success">
+                                                    <td>12/07/2025</td>
+                                                    <td><span class="badge bg-warning">JBS</span></td>
+                                                    <td><strong>कॅटीन साहित्य</strong></td>
+                                                    <td>बॅच-1: 25</td>
+                                                    <td>60</td>
+                                                    <td>25</td>
+                                                    <td>35</td>
+                                                    <td>
+                                                        <button class="btn btn-sm btn-outline-info" onclick="viewBatchDetails('canteen', 1)">
                                                             <i class="fas fa-eye"></i>
                                                         </button>
                                                     </td>
@@ -6883,6 +6992,140 @@
             // Demo download functionality
             setTimeout(() => {
                 showAlert('साठा अहवाल डाउनलोड सुरू झाला!', 'success');
+            }, 1500);
+        }
+        
+        function viewBatchDetails(itemType, batchNumber) {
+            let batchData = {};
+            
+            // Sample batch data based on item type
+            if (itemType === 'cement') {
+                batchData = {
+                    1: { department: 'बांधकाम विभाग', item: 'सिमेंट बॅग', approved: 100, distributed: 20, remaining: 80, date: '01/07/2025', purpose: 'शाळा मुख्य गेट बांधकाम', signature: 'इंजिनियर साहेब' },
+                    2: { department: 'बांधकाम विभाग', item: 'सिमेंट बॅग', approved: 80, distributed: 25, remaining: 55, date: '05/07/2025', purpose: 'शिक्षक वसतिगृह दुरुस्ती', signature: 'ठेकेदार महोदय' },
+                    3: { department: 'बांधकाम विभाग', item: 'सिमेंट बॅग', approved: 55, distributed: 30, remaining: 25, date: '10/07/2025', purpose: 'विद्यार्थी मैदान सुधारणा', signature: 'फील्ड सुपरवायझर' }
+                };
+            } else if (itemType === 'stationery') {
+                batchData = {
+                    1: { department: 'SCSHS', item: 'स्टेशनरी सेट', approved: 200, distributed: 50, remaining: 150, date: '08/07/2025', purpose: 'वर्षारंभ शैक्षणिक साहित्य', signature: 'प्राचार्य महोदय' }
+                };
+            } else if (itemType === 'canteen') {
+                batchData = {
+                    1: { department: 'JBS', item: 'कॅटीन साहित्य', approved: 60, distributed: 25, remaining: 35, date: '12/07/2025', purpose: 'मध्यान्ह भोजन व्यवस्था', signature: 'कॅटीन इंचार्ज' }
+                };
+            }
+            
+            const batch = batchData[batchNumber];
+            if (!batch) return;
+            
+            const modalHTML = `
+                <div class="modal fade" id="batchDetailsModal" tabindex="-1">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header bg-info text-white">
+                                <h5 class="modal-title">
+                                    <i class="fas fa-info-circle me-2"></i>बॅच तपशील - बॅच ${batchNumber}
+                                </h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="card border-primary">
+                                            <div class="card-header bg-primary text-white">
+                                                <h6 class="mb-0">मूलभूत माहिती</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <p><strong>विभाग:</strong> ${batch.department}</p>
+                                                <p><strong>वस्तू:</strong> ${batch.item}</p>
+                                                <p><strong>वितरण दिनांक:</strong> ${batch.date}</p>
+                                                <p><strong>वापराचे कारण:</strong> ${batch.purpose}</p>
+                                                <p><strong>मिळालेल्याची स्वाक्षरी:</strong> ${batch.signature}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="card border-success">
+                                            <div class="card-header bg-success text-white">
+                                                <h6 class="mb-0">साहित्य गणना</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="row text-center">
+                                                    <div class="col-4">
+                                                        <div class="border rounded p-2 bg-light">
+                                                            <h4 class="text-success">${batch.approved}</h4>
+                                                            <small>मंजूर</small>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-4">
+                                                        <div class="border rounded p-2 bg-light">
+                                                            <h4 class="text-primary">${batch.distributed}</h4>
+                                                            <small>वितरित</small>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-4">
+                                                        <div class="border rounded p-2 bg-light">
+                                                            <h4 class="text-warning">${batch.remaining}</h4>
+                                                            <small>शिल्लक</small>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="mt-3">
+                                                    <div class="progress">
+                                                        <div class="progress-bar bg-success" style="width: ${(batch.distributed/batch.approved)*100}%">
+                                                            ${Math.round((batch.distributed/batch.approved)*100)}% वापरले
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Distribution History Chart (Visual representation) -->
+                                <div class="card mt-3">
+                                    <div class="card-header bg-secondary text-white">
+                                        <h6 class="mb-0">वितरण इतिहास</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="alert alert-info">
+                                            <strong>बॅच संदर्भ:</strong> ${batch.item} - बॅच ${batchNumber}<br>
+                                            <strong>विभाग:</strong> ${batch.department}<br>
+                                            <strong>एकूण मंजूर:</strong> ${batch.approved} युनिट<br>
+                                            <strong>या बॅचमध्ये वितरित:</strong> ${batch.distributed} युनिट<br>
+                                            <strong>उर्वरित स्टॉक:</strong> ${batch.remaining} युनिट<br>
+                                            <strong>वापर टक्केवारी:</strong> ${Math.round((batch.distributed/batch.approved)*100)}%
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-info" onclick="printBatchReport('${itemType}', ${batchNumber})">
+                                    <i class="fas fa-print"></i> बॅच रिपोर्ट प्रिंट करा
+                                </button>
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">बंद करा</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            
+            // Remove existing modal if present
+            const existingModal = document.getElementById('batchDetailsModal');
+            if (existingModal) {
+                existingModal.remove();
+            }
+            
+            // Add modal to page
+            document.body.insertAdjacentHTML('beforeend', modalHTML);
+            
+            // Show modal
+            new bootstrap.Modal(document.getElementById('batchDetailsModal')).show();
+        }
+        
+        function printBatchReport(itemType, batchNumber) {
+            showAlert(`${itemType} बॅच ${batchNumber} रिपोर्ट प्रिंट करत आहे...`, 'info');
+            setTimeout(() => {
+                showAlert('बॅच रिपोर्ट प्रिंट सुरू झाला!', 'success');
             }, 1500);
         }
         
