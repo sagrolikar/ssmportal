@@ -1,0 +1,32 @@
+🏛️ संस्कृती संवर्धन मंडळ - Quick Start
+
+SIMPLE METHOD:
+==============
+
+1. Double-click: START_SYSTEM.bat
+   (यह file extract केले folder में है)
+
+2. Browser automatic खुलेगा
+
+3. Login करें:
+   KVK: kvk_user / krishi@123
+   उद्यमिता: udyamita_user / business@123
+   Admin: admin / admin@123
+
+ALTERNATIVE:
+============
+If .bat file doesn't work:
+
+1. Open Command Prompt here
+2. Type: python start_simple.py
+3. Press Enter
+
+FEATURES:
+=========
+✅ All 8 Departments
+✅ KVK Agricultural Center  
+✅ उद्यमिता Development Center
+✅ Complete Management System
+✅ Works 100% Offline
+
+That's it! Just double-click START_SYSTEM.bat
