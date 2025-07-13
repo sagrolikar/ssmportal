@@ -125,6 +125,10 @@
                                 <i class="fas fa-child"></i>
                             {% elif department.code == 'SANTHA' %}
                                 <i class="fas fa-users"></i>
+                            {% elif department.code == 'KVK' %}
+                                <i class="fas fa-seedling"></i>
+                            {% elif department.code == 'MES' %}
+                                <i class="fas fa-school"></i>
                             {% elif department.code == 'ADMIN' %}
                                 <i class="fas fa-cogs"></i>
                             {% endif %}
@@ -263,6 +267,263 @@
                 </div>
             </div>
         </div>
+
+        <!-- KVK Specific Agricultural Science Sections -->
+        {% if department.code == 'KVK' %}
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="content-section p-4">
+                    <h3 style="color: #28A745;" class="mb-4">
+                        <i class="fas fa-seedling"></i> कृषी विज्ञान केंद्र - मुख्य कार्यक्रम
+                    </h3>
+                    
+                    <!-- Agricultural Services Tabs -->
+                    <ul class="nav nav-tabs" id="kvkTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="seeds-tab" data-bs-toggle="tab" data-bs-target="#seeds" type="button" role="tab">
+                                <i class="fas fa-seedling"></i> बी-बियाणे संशोधन
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="training-tab" data-bs-toggle="tab" data-bs-target="#training" type="button" role="tab">
+                                <i class="fas fa-chalkboard-teacher"></i> शेतकरी प्रशिक्षण
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="technology-tab" data-bs-toggle="tab" data-bs-target="#technology" type="button" role="tab">
+                                <i class="fas fa-cogs"></i> नवीन तंत्रज्ञान
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="qc-tab" data-bs-toggle="tab" data-bs-target="#qc" type="button" role="tab">
+                                <i class="fas fa-users"></i> QC मीटिंग
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="festival-tab" data-bs-toggle="tab" data-bs-target="#festival" type="button" role="tab">
+                                <i class="fas fa-star"></i> कृषी महोत्सव
+                            </button>
+                        </li>
+                    </ul>
+                    
+                    <div class="tab-content mt-3" id="kvkTabContent">
+                        <!-- Seeds Research Tab -->
+                        <div class="tab-pane fade show active" id="seeds" role="tabpanel">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <h5 style="color: #28A745;">नवीन बी-बियाणे संशोधन कार्यक्रम</h5>
+                                    <div class="card mb-3">
+                                        <div class="card-body">
+                                            <h6 class="card-title">उच्च उत्पादन धान्य बियाणे</h6>
+                                            <p class="card-text">नवीन प्रकारची धान्य बियाणे विकसित केली जात आहे जी कमी पाण्यात अधिक उत्पादन देते.</p>
+                                            <span class="badge bg-success">सक्रिय संशोधन</span>
+                                        </div>
+                                    </div>
+                                    <div class="card mb-3">
+                                        <div class="card-body">
+                                            <h6 class="card-title">रोग प्रतिरोधी भाजीपाला बियाणे</h6>
+                                            <p class="card-text">टमाटर, वांग्या आणि मिरची यांच्या रोग प्रतिरोधी जातींचा विकास.</p>
+                                            <span class="badge bg-warning">चाचणी टप्पा</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <h5 style="color: #28A745;">बी-बियाणे वितरण</h5>
+                                    <div class="card">
+                                        <div class="card-body">
+                                            <div class="row text-center">
+                                                <div class="col-4">
+                                                    <h4 style="color: #28A745;">1,250</h4>
+                                                    <small>धान्य बियाणे (किग्रा)</small>
+                                                </div>
+                                                <div class="col-4">
+                                                    <h4 style="color: #28A745;">850</h4>
+                                                    <small>भाजीपाला बियाणे (पॅकेट)</small>
+                                                </div>
+                                                <div class="col-4">
+                                                    <h4 style="color: #28A745;">420</h4>
+                                                    <small>फळे बियाणे (किग्रा)</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Training Programs Tab -->
+                        <div class="tab-pane fade" id="training" role="tabpanel">
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <h5 style="color: #28A745;">आगामी प्रशिक्षण कार्यक्रम</h5>
+                                    <div class="card mb-3">
+                                        <div class="card-body">
+                                            <h6 class="card-title">आधुनिक शेती तंत्र प्रशिक्षण</h6>
+                                            <p class="card-text">
+                                                <i class="fas fa-calendar"></i> दिनांक: 20-22 जुलै 2025<br>
+                                                <i class="fas fa-users"></i> सहभागी: 50 शेतकरी<br>
+                                                <i class="fas fa-map-marker-alt"></i> ठिकाण: KVK प्रशिक्षण केंद्र
+                                            </p>
+                                            <button class="btn btn-success btn-sm">नोंदणी करा</button>
+                                        </div>
+                                    </div>
+                                    <div class="card mb-3">
+                                        <div class="card-body">
+                                            <h6 class="card-title">जैविक शेती प्रशिक्षण</h6>
+                                            <p class="card-text">
+                                                <i class="fas fa-calendar"></i> दिनांक: 25-27 जुलै 2025<br>
+                                                <i class="fas fa-users"></i> सहभागी: 40 शेतकरी<br>
+                                                <i class="fas fa-map-marker-alt"></i> ठिकाण: जैविक शेत प्रदर्शन केंद्र
+                                            </p>
+                                            <button class="btn btn-success btn-sm">नोंदणी करा</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <h5 style="color: #28A745;">प्रशिक्षण आकडेवारी</h5>
+                                    <div class="card">
+                                        <div class="card-body text-center">
+                                            <h3 style="color: #28A745;">2,850</h3>
+                                            <small>या वर्षी प्रशिक्षित शेतकरी</small>
+                                            <hr>
+                                            <h4 style="color: #FFA500;">45</h4>
+                                            <small>संपूर्ण प्रशिक्षण कार्यक्रम</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Technology Tab -->
+                        <div class="tab-pane fade" id="technology" role="tabpanel">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <h5 style="color: #28A745;">नवीन शेती तंत्रज्ञान</h5>
+                                    <div class="card mb-3">
+                                        <div class="card-body">
+                                            <h6 class="card-title"><i class="fas fa-mobile-alt"></i> स्मार्ट फार्मिंग</h6>
+                                            <p class="card-text">मोबाईल अॅप आधारित शेती मार्गदर्शन सिस्टम</p>
+                                            <span class="badge bg-primary">उपलब्ध</span>
+                                        </div>
+                                    </div>
+                                    <div class="card mb-3">
+                                        <div class="card-body">
+                                            <h6 class="card-title"><i class="fas fa-tint"></i> ड्रिप सिंचन प्रणाली</h6>
+                                            <p class="card-text">पाणी बचतीसाठी आधुनिक सिंचन तंत्र</p>
+                                            <span class="badge bg-info">प्रदर्शन केंद्र</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <h5 style="color: #28A745;">यंत्रसामग्री केंद्र</h5>
+                                    <div class="card">
+                                        <div class="card-body">
+                                            <div class="row text-center">
+                                                <div class="col-6">
+                                                    <h4 style="color: #28A745;">25</h4>
+                                                    <small>ट्रॅक्टर</small>
+                                                </div>
+                                                <div class="col-6">
+                                                    <h4 style="color: #28A745;">40</h4>
+                                                    <small>शेती यंत्रे</small>
+                                                </div>
+                                            </div>
+                                            <hr>
+                                            <p class="text-muted text-center">भाड्याने उपलब्ध</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- QC Meeting Tab -->
+                        <div class="tab-pane fade" id="qc" role="tabpanel">
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <h5 style="color: #28A745;">Quality Control मीटिंग कार्यक्रम</h5>
+                                    <div class="card mb-3">
+                                        <div class="card-body">
+                                            <h6 class="card-title">मासिक गुणवत्ता पुनरावलोकन</h6>
+                                            <p class="card-text">
+                                                <i class="fas fa-calendar"></i> दिनांक: 15 जुलै 2025<br>
+                                                <i class="fas fa-clock"></i> वेळ: सकाळी 10:00<br>
+                                                <i class="fas fa-users"></i> सहभागी: वरिष्ठ कर्मचारी आणि तज्ज्ञ
+                                            </p>
+                                            <span class="badge bg-warning">आगामी</span>
+                                        </div>
+                                    </div>
+                                    <div class="card mb-3">
+                                        <div class="card-body">
+                                            <h6 class="card-title">बी-बियाणे गुणवत्ता तपासणी</h6>
+                                            <p class="card-text">नवीन विकसित बियाण्यांची गुणवत्ता तपासणी मीटिंग</p>
+                                            <span class="badge bg-success">पूर्ण</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <h5 style="color: #28A745;">QC आकडेवारी</h5>
+                                    <div class="card">
+                                        <div class="card-body text-center">
+                                            <h3 style="color: #28A745;">12</h3>
+                                            <small>या वर्षी मीटिंग</small>
+                                            <hr>
+                                            <h4 style="color: #FFA500;">95%</h4>
+                                            <small>गुणवत्ता मान्यता दर</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Agricultural Festival Tab -->
+                        <div class="tab-pane fade" id="festival" role="tabpanel">
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <h5 style="color: #28A745;">कृषी महोत्सव कार्यक्रम</h5>
+                                    <div class="card mb-3">
+                                        <div class="card-body">
+                                            <h6 class="card-title">वार्षिक कृषी मेळावा 2025</h6>
+                                            <p class="card-text">
+                                                <i class="fas fa-calendar"></i> दिनांक: 15-17 डिसेंबर 2025<br>
+                                                <i class="fas fa-map-marker-alt"></i> ठिकाण: KVK मुख्य केंद्र<br>
+                                                <i class="fas fa-star"></i> विशेष: सर्वोत्तम शेतकरी पुरस्कार
+                                            </p>
+                                            <span class="badge bg-primary">नियोजित</span>
+                                        </div>
+                                    </div>
+                                    <div class="card mb-3">
+                                        <div class="card-body">
+                                            <h6 class="card-title">शेती तंत्रज्ञान प्रदर्शनी</h6>
+                                            <p class="card-text">आधुनिक शेती यंत्रे आणि तंत्रज्ञानाचे प्रदर्शन</p>
+                                            <span class="badge bg-success">वार्षिक</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <h5 style="color: #28A745;">महोत्सव हायलाइट</h5>
+                                    <div class="card">
+                                        <div class="card-body">
+                                            <div class="text-center">
+                                                <h4 style="color: #28A745;">5,000+</h4>
+                                                <small>गेल्या वर्षी सहभागी</small>
+                                            </div>
+                                            <hr>
+                                            <ul class="list-unstyled">
+                                                <li><i class="fas fa-trophy"></i> शेतकरी स्पर्धा</li>
+                                                <li><i class="fas fa-seedling"></i> बियाणे वितरण</li>
+                                                <li><i class="fas fa-graduation-cap"></i> तंत्रज्ञान प्रशिक्षण</li>
+                                                <li><i class="fas fa-handshake"></i> उत्पादक भेट</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
     </div>
 
     <!-- Modals for Adding Content -->

@@ -213,6 +213,8 @@ def index():
             FakeDept('SCSSV', 'श्री छत्रपति शाहू सैनिक विद्यालय', '#004E89'),
             FakeDept('JBS', 'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल', '#009639'),
             FakeDept('SANTHA', 'संस्कृती संवर्धन मंडळ - संथा', '#7209B7'),
+            FakeDept('MES', 'मिलिनियम स्कूल', '#17A2B8'),
+            FakeDept('KVK', 'कृषी विज्ञान केंद्र', '#28A745'),
             FakeDept('ADMIN', 'प्रशासन विभाग', '#A0153E')
         ]
     
@@ -266,7 +268,9 @@ def login():
             'jbs_user': {'password': 'junior@123', 'department': 'JBS', 'full_name': 'ज्युनियर स्कूल संयोजक', 'role': 'user'},
             'santha_user': {'password': 'cultural@123', 'department': 'SANTHA', 'full_name': 'सांस्कृतिक संयोजक', 'role': 'user'},
             'mes_user': {'password': 'millenium@123', 'department': 'MES', 'full_name': 'मिलेनियम स्कूल संयोजक', 'role': 'user'},
-            'mes_admin': {'password': 'mes@123', 'department': 'MES', 'full_name': 'मिलेनियम स्कूल संयोजक', 'role': 'user'}
+            'mes_admin': {'password': 'mes@123', 'department': 'MES', 'full_name': 'मिलेनियम स्कूल संयोजक', 'role': 'user'},
+            'kvk_user': {'password': 'krishi@123', 'department': 'KVK', 'full_name': 'कृषी विज्ञान केंद्र संयोजक', 'role': 'user'},
+            'kvk_admin': {'password': 'agriculture@123', 'department': 'KVK', 'full_name': 'कृषी विज्ञान केंद्र व्यवस्थापक', 'role': 'admin'}
         }
         
         if username in demo_users and demo_users[username]['password'] == password:
@@ -311,12 +315,13 @@ def dashboard():
     if not department:
         # Fallback to hardcoded department names
         department_names = {
-            'SCSHS': {'name': 'Sanskruti Cultural Social High School', 'marathi_name': 'संस्कृती कल्चरल सोशल हायस्कूल'},
-            'SCSSV': {'name': 'Sanskruti Cultural Sainik Vidyalaya', 'marathi_name': 'संस्कृती कल्चरल सैनिक विद्यालय'},
-            'JBS': {'name': 'Junior Basic School', 'marathi_name': 'ज्युनियर बेसिक स्कूल'},
-            'SANTHA': {'name': 'Santha Cultural Department', 'marathi_name': 'सांता सांस्कृतिक विभाग'},
+            'SCSHS': {'name': 'Sanskruti Cultural Social High School', 'marathi_name': 'श्री छत्रपति शिवाजी हायस्कूल'},
+            'SCSSV': {'name': 'Sanskruti Cultural Sainik Vidyalaya', 'marathi_name': 'श्री छत्रपति शाहू सैनिक विद्यालय'},
+            'JBS': {'name': 'Junior Basic School', 'marathi_name': 'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल'},
+            'SANTHA': {'name': 'Santha Cultural Department', 'marathi_name': 'संस्कृती संवर्धन मंडळ - संथा'},
             'ADMIN': {'name': 'Administration Department', 'marathi_name': 'प्रशासन विभाग'},
-            'MES': {'name': 'Millennium School', 'marathi_name': 'मिलेनियम स्कूल'}
+            'MES': {'name': 'Millennium School', 'marathi_name': 'मिलिनियम स्कूल'},
+            'KVK': {'name': 'Krishi Vigyan Kendra', 'marathi_name': 'कृषी विज्ञान केंद्र'}
         }
         
         dept_info = department_names.get(current_user.department, {'name': current_user.department, 'marathi_name': current_user.department})
@@ -709,6 +714,20 @@ def create_default_data():
             'established_year': 1975
         },
         {
+            'code': 'MES',
+            'name': 'Millennium School',
+            'marathi_name': 'मिलिनियम स्कूल',
+            'description': 'Modern Education with Technology Integration',
+            'established_year': 2000
+        },
+        {
+            'code': 'KVK',
+            'name': 'Krishi Vigyan Kendra',
+            'marathi_name': 'कृषी विज्ञान केंद्र',
+            'description': 'Agricultural Science and Farmer Development Center',
+            'established_year': 1995
+        },
+        {
             'code': 'ADMIN',
             'name': 'Administration Department',
             'marathi_name': 'प्रशासन विभाग',
@@ -741,7 +760,9 @@ def create_default_data():
         {'username': 'scshs_admin', 'department': 'SCSHS', 'full_name': 'SCSHS Administrator', 'role': 'coordinator'},
         {'username': 'scssv_admin', 'department': 'SCSSV', 'full_name': 'SCSSV Administrator', 'role': 'coordinator'},
         {'username': 'jbs_admin', 'department': 'JBS', 'full_name': 'JBS Administrator', 'role': 'coordinator'},
-        {'username': 'santha_admin', 'department': 'SANTHA', 'full_name': 'Santha Administrator', 'role': 'coordinator'}
+        {'username': 'santha_admin', 'department': 'SANTHA', 'full_name': 'Santha Administrator', 'role': 'coordinator'},
+        {'username': 'mes_admin', 'department': 'MES', 'full_name': 'MES Administrator', 'role': 'coordinator'},
+        {'username': 'kvk_admin', 'department': 'KVK', 'full_name': 'KVK Administrator', 'role': 'coordinator'}
     ]
     
     for user_data in sample_users:
