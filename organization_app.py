@@ -775,6 +775,37 @@ def create_default_data():
     db.session.commit()
     print("Default organization data created successfully!")
 
+@app.route('/kvk-direct')
+def kvk_direct_access():
+    """Direct access to KVK Agricultural Dashboard"""
+    # Auto-login as KVK user
+    from flask_login import UserMixin
+    
+    class TempUser(UserMixin):
+        def __init__(self, username, data):
+            self.id = username
+            self.username = username
+            self.department = data['department']
+            self.full_name = data['full_name']
+            self.role = data['role']
+        
+        @property
+        def is_active(self):
+            return True
+    
+    # Create KVK user data
+    kvk_data = {
+        'department': 'KVK', 
+        'full_name': 'कृषी विज्ञान केंद्र संयोजक', 
+        'role': 'user'
+    }
+    
+    user = TempUser('kvk_user', kvk_data)
+    login_user(user)
+    
+    # Redirect to dashboard with KVK user
+    return redirect(url_for('dashboard'))
+
 # Fee Management Integration - Integrated Routes
 @app.route('/fee-portal')
 def fee_portal():
