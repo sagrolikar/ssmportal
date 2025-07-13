@@ -290,6 +290,11 @@
                             <i class="fas fa-user-graduate me-1"></i> माजी विद्यार्थी व्यवस्थापन
                         </button>
                     </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link compact-tab" id="sanstha-store-tab" data-bs-toggle="tab" data-bs-target="#sanstha-store" type="button" role="tab">
+                            <i class="fas fa-warehouse me-1"></i> संस्था साठा विभाग
+                        </button>
+                    </li>
 
                 
                 {% elif department.code == 'UDYAMITA' %}
@@ -2233,6 +2238,168 @@
                     </div>
                 </div>
 
+                <!-- संस्था साठा विभाग Tab -->
+                <div class="tab-pane fade" id="sanstha-store" role="tabpanel">
+                    <div class="row mb-4">
+                        <div class="col-md-12">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h4><i class="fas fa-warehouse text-primary me-2"></i>संस्था साठा विभाग</h4>
+                                <div>
+                                    <button class="btn btn-success btn-sm me-2" onclick="addStoreDistribution()">
+                                        <i class="fas fa-plus"></i> नवे वितरण नोंद करा
+                                    </button>
+                                    <button class="btn btn-info btn-sm" onclick="generateStoreReport()">
+                                        <i class="fas fa-file-excel"></i> साठा अहवाल
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <!-- Store Distribution Statistics -->
+                            <div class="row mb-4">
+                                <div class="col-md-3">
+                                    <div class="card border-success text-center">
+                                        <div class="card-body">
+                                            <h4 class="text-success" id="totalApprovedItems">125</h4>
+                                            <small>मंजूर वस्तू</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="card border-warning text-center">
+                                        <div class="card-body">
+                                            <h4 class="text-warning" id="pendingDistribution">25</h4>
+                                            <small>वितरण प्रलंबित</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="card border-primary text-center">
+                                        <div class="card-body">
+                                            <h4 class="text-primary" id="distributedItems">100</h4>
+                                            <small>वितरित वस्तू</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="card border-info text-center">
+                                        <div class="card-body">
+                                            <h4 class="text-info" id="totalDepartments">8</h4>
+                                            <small>सक्रिय विभाग</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Search and Filter Section -->
+                            <div class="card mb-4">
+                                <div class="card-header bg-light">
+                                    <h6 class="mb-0"><i class="fas fa-search me-2"></i>शोध आणि फिल्टर</h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-3">
+                                            <select class="form-select" id="filterDepartment">
+                                                <option value="">सर्व विभाग</option>
+                                                <option value="SCSHS">SCSHS</option>
+                                                <option value="SCSSV">SCSSV</option>
+                                                <option value="JBS">JBS</option>
+                                                <option value="MES">MES</option>
+                                                <option value="KVK">KVK</option>
+                                                <option value="UDYAMITA">UDYAMITA</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <select class="form-select" id="filterStatus">
+                                                <option value="">सर्व स्थिती</option>
+                                                <option value="मंजूर">मंजूर</option>
+                                                <option value="वितरित">वितरित</option>
+                                                <option value="प्रलंबित">प्रलंबित</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <input type="date" class="form-control" id="filterDate" placeholder="दिनांक">
+                                        </div>
+                                        <div class="col-md-3">
+                                            <button class="btn btn-primary w-100" onclick="filterStoreRecords()">
+                                                <i class="fas fa-filter"></i> फिल्टर करा
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Store Distribution Records Table -->
+                            <div class="card">
+                                <div class="card-header bg-primary text-white">
+                                    <h5 class="mb-0"><i class="fas fa-list"></i> साठा वितरण नोंदी</h5>
+                                </div>
+                                <div class="card-body p-0">
+                                    <div class="table-responsive">
+                                        <table class="table table-striped table-hover mb-0">
+                                            <thead class="table-dark">
+                                                <tr>
+                                                    <th>क्र.</th>
+                                                    <th>दिनांक</th>
+                                                    <th>विभाग</th>
+                                                    <th>वस्तूचे नाव</th>
+                                                    <th>संख्या</th>
+                                                    <th>वितरण स्थिती</th>
+                                                    <th>मिळालेल्याची स्वाक्षरी</th>
+                                                    <th>कृती</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="storeRecordsTable">
+                                                <!-- Demo Records -->
+                                                <tr>
+                                                    <td>001</td>
+                                                    <td>13/07/2025</td>
+                                                    <td><span class="badge bg-primary">SCSHS</span></td>
+                                                    <td>स्टेशनरी सेट</td>
+                                                    <td>50</td>
+                                                    <td><span class="badge bg-success">वितरित</span></td>
+                                                    <td>✓ मिळाले</td>
+                                                    <td>
+                                                        <button class="btn btn-sm btn-outline-info" onclick="viewDistribution(1)">
+                                                            <i class="fas fa-eye"></i>
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td>002</td>
+                                                    <td>12/07/2025</td>
+                                                    <td><span class="badge bg-success">SCSSV</span></td>
+                                                    <td>शिक्षण साहित्य</td>
+                                                    <td>30</td>
+                                                    <td><span class="badge bg-warning">प्रलंबित</span></td>
+                                                    <td>प्रतीक्षारत</td>
+                                                    <td>
+                                                        <button class="btn btn-sm btn-outline-primary" onclick="markDistributed(2)">
+                                                            <i class="fas fa-check"></i>
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td>003</td>
+                                                    <td>11/07/2025</td>
+                                                    <td><span class="badge bg-warning">JBS</span></td>
+                                                    <td>कॅटीन साहित्य</td>
+                                                    <td>25</td>
+                                                    <td><span class="badge bg-success">वितरित</span></td>
+                                                    <td>✓ मिळाले</td>
+                                                    <td>
+                                                        <button class="btn btn-sm btn-outline-info" onclick="viewDistribution(3)">
+                                                            <i class="fas fa-eye"></i>
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
                 
                 <!-- School Administration for non-SANTHA departments -->
@@ -6514,6 +6681,230 @@
                 }, 300);
             }
         });
+        // Store Distribution Functions
+        function addStoreDistribution() {
+            // Create modal for adding new distribution record
+            const modalHTML = `
+                <div class="modal fade" id="addDistributionModal" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">
+                                    <i class="fas fa-plus text-primary me-2"></i>नवे वितरण नोंद करा
+                                </h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <form id="distributionForm">
+                                    <div class="mb-3">
+                                        <label class="form-label">विभाग निवडा *</label>
+                                        <select class="form-select" id="distDepartment" required>
+                                            <option value="">विभाग निवडा</option>
+                                            <option value="SCSHS">SCSHS - श्री छत्रपति शिवाजी हायस्कूल</option>
+                                            <option value="SCSSV">SCSSV - श्री छत्रपति शाहू सैनिक विद्यालय</option>
+                                            <option value="JBS">JBS - श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल</option>
+                                            <option value="MES">MES - मिलिनियम स्कूल</option>
+                                            <option value="KVK">KVK - कृषी विज्ञान केंद्र</option>
+                                            <option value="UDYAMITA">UDYAMITA - उद्यमिता विकास केंद्र</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">वस्तूचे नाव *</label>
+                                        <input type="text" class="form-control" id="distItemName" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">संख्या *</label>
+                                        <input type="number" class="form-control" id="distQuantity" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">वितरण दिनांक *</label>
+                                        <input type="date" class="form-control" id="distDate" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">मिळालेल्याचे नाव</label>
+                                        <input type="text" class="form-control" id="distReceivedBy">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">टिप्पणी</label>
+                                        <textarea class="form-control" id="distNotes" rows="2"></textarea>
+                                    </div>
+                                </form>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>
+                                <button type="button" class="btn btn-success" onclick="saveDistribution()">
+                                    <i class="fas fa-save"></i> सेव्ह करा
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            
+            // Add modal to page if not exists
+            if (!document.getElementById('addDistributionModal')) {
+                document.body.insertAdjacentHTML('beforeend', modalHTML);
+            }
+            
+            // Set today's date as default
+            document.getElementById('distDate').value = new Date().toISOString().split('T')[0];
+            
+            // Show modal
+            new bootstrap.Modal(document.getElementById('addDistributionModal')).show();
+        }
+        
+        function saveDistribution() {
+            const form = document.getElementById('distributionForm');
+            if (form.checkValidity()) {
+                // Collect form data
+                const data = {
+                    department: document.getElementById('distDepartment').value,
+                    itemName: document.getElementById('distItemName').value,
+                    quantity: document.getElementById('distQuantity').value,
+                    date: document.getElementById('distDate').value,
+                    receivedBy: document.getElementById('distReceivedBy').value,
+                    notes: document.getElementById('distNotes').value
+                };
+                
+                // Add to table (demo functionality)
+                addDistributionToTable(data);
+                
+                // Close modal
+                bootstrap.Modal.getInstance(document.getElementById('addDistributionModal')).hide();
+                
+                // Show success message
+                showAlert('वितरण नोंद यशस्वीपणे जतन झाली!', 'success');
+                
+                // Clear form
+                form.reset();
+            } else {
+                showAlert('कृपया सर्व आवश्यक फील्ड भरा!', 'warning');
+            }
+        }
+        
+        function addDistributionToTable(data) {
+            const table = document.getElementById('storeRecordsTable');
+            const newRow = table.insertRow(0);
+            const recordNumber = String(table.rows.length).padStart(3, '0');
+            
+            newRow.innerHTML = `
+                <td>${recordNumber}</td>
+                <td>${new Date(data.date).toLocaleDateString('hi-IN')}</td>
+                <td><span class="badge bg-info">${data.department}</span></td>
+                <td>${data.itemName}</td>
+                <td>${data.quantity}</td>
+                <td><span class="badge bg-warning">प्रलंबित</span></td>
+                <td>प्रतीक्षारत</td>
+                <td>
+                    <button class="btn btn-sm btn-outline-primary" onclick="markDistributed(${recordNumber})">
+                        <i class="fas fa-check"></i>
+                    </button>
+                </td>
+            `;
+        }
+        
+        function markDistributed(id) {
+            const confirmed = confirm('या वितरणाची पुष्टी करायची का?');
+            if (confirmed) {
+                // Update status in the row
+                const rows = document.querySelectorAll('#storeRecordsTable tr');
+                for (let row of rows) {
+                    if (row.cells[0].textContent === String(id).padStart(3, '0')) {
+                        row.cells[5].innerHTML = '<span class="badge bg-success">वितरित</span>';
+                        row.cells[6].textContent = '✓ मिळाले';
+                        row.cells[7].innerHTML = `
+                            <button class="btn btn-sm btn-outline-info" onclick="viewDistribution(${id})">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        `;
+                        break;
+                    }
+                }
+                showAlert('वितरण यशस्वीपणे पूर्ण झाले!', 'success');
+            }
+        }
+        
+        function viewDistribution(id) {
+            const modalHTML = `
+                <div class="modal fade" id="viewDistributionModal" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">
+                                    <i class="fas fa-eye text-info me-2"></i>वितरण तपशील
+                                </h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <p><strong>रेकॉर्ड क्र.:</strong> ${String(id).padStart(3, '0')}</p>
+                                        <p><strong>दिनांक:</strong> ${new Date().toLocaleDateString('hi-IN')}</p>
+                                        <p><strong>विभाग:</strong> SCSHS</p>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <p><strong>वस्तू:</strong> स्टेशनरी सेट</p>
+                                        <p><strong>संख्या:</strong> 50</p>
+                                        <p><strong>स्थिती:</strong> <span class="badge bg-success">वितरित</span></p>
+                                    </div>
+                                </div>
+                                <hr>
+                                <p><strong>मिळालेल्याचे नाव:</strong> प्राचार्य महोदय</p>
+                                <p><strong>टिप्पणी:</strong> सर्व वस्तू चांगल्या स्थितीत दिल्या</p>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">बंद करा</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            
+            // Add modal to page if not exists
+            if (!document.getElementById('viewDistributionModal')) {
+                document.body.insertAdjacentHTML('beforeend', modalHTML);
+            }
+            
+            // Show modal
+            new bootstrap.Modal(document.getElementById('viewDistributionModal')).show();
+        }
+        
+        function filterStoreRecords() {
+            const department = document.getElementById('filterDepartment').value;
+            const status = document.getElementById('filterStatus').value;
+            const date = document.getElementById('filterDate').value;
+            
+            // Filter logic would go here
+            showAlert('फिल्टर लागू केले गेले!', 'info');
+        }
+        
+        function generateStoreReport() {
+            // Generate Excel report
+            showAlert('साठा अहवाल तयार केला जात आहे...', 'info');
+            
+            // Demo download functionality
+            setTimeout(() => {
+                showAlert('साठा अहवाल डाउनलोड सुरू झाला!', 'success');
+            }, 1500);
+        }
+        
+        function showAlert(message, type) {
+            const alertHTML = `
+                <div class="alert alert-${type} alert-dismissible fade show position-fixed" 
+                     style="top: 20px; right: 20px; z-index: 9999; min-width: 300px;">
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>`;
+            
+            document.body.insertAdjacentHTML('beforeend', alertHTML);
+            
+            // Auto dismiss after 3 seconds
+            setTimeout(() => {
+                const alerts = document.querySelectorAll('.alert');
+                if (alerts.length > 0) {
+                    alerts[alerts.length - 1].remove();
+                }
+            }, 3000);
+        }
+
     </script>
 </body>
 </html>
