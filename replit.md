@@ -121,6 +121,7 @@ This is a comprehensive fee management system for educational institutions, spec
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
+User feedback: Avoid creating multiple download packages repeatedly. User prefers working online system over frequent offline package downloads.
 
 ## System Architecture Decisions (July 8, 2025)
 
