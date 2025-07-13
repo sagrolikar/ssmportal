@@ -1,0 +1,44 @@
+संस्कृती संवर्धन मंडळ - Offline System
+============================================
+
+QUICK START GUIDE:
+
+1. Extract सभी files एक folder में
+
+2. Run setup_offline.bat (पहली बार only)
+   - Python install होगा
+   - Virtual environment बनेगा  
+   - सभी packages install होंगे
+
+3. Run run_offline.bat (system start करने के लिए)
+   - Server start होगा
+   - Browser automatic खुलेगा
+   - http://localhost:5000 पर system मिलेगा
+
+LOGIN CREDENTIALS:
+==================
+Admin:     admin / admin@123
+SCSHS:     scshs_user / school@123
+SCSSV:     scssv_user / sainik@123
+JBS:       jbs_user / junior@123
+MES:       mes_user / millenium@123
+SANTHA:    santha_user / cultural@123
+KVK:       kvk_user / krishi@123
+उद्यमिता:    udyamita_user / business@123
+
+SPECIAL FEATURES:
+=================
+- Complete KVK Agricultural Dashboard
+- उद्यमिता Development Center Dashboard  
+- All departments working offline
+- Student management with Excel
+- Stock and purchase management
+- Bilingual interface (Marathi/English)
+
+TROUBLESHOOTING:
+================
+- Python error: Install Python 3.8+ first
+- Port error: Close other applications using port 5000
+- Browser not opening: Manually go to http://localhost:5000
+
+For technical support: Check README.md file
