@@ -276,8 +276,69 @@
                         </button>
                     </li>
                 
+                {% elif department.code == 'UDYAMITA' %}
+                <!-- UDYAMITA: Complete Business Development Tabs -->
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active compact-tab" id="business-dev-tab" data-bs-toggle="tab" data-bs-target="#business-development" type="button" role="tab">
+                        <i class="fas fa-rocket me-1"></i> व्यवसाय विकास
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link compact-tab" id="trainer-dept-tab" data-bs-toggle="tab" data-bs-target="#trainer-dept" type="button" role="tab">
+                        <i class="fas fa-chalkboard-teacher me-1"></i> प्रशिक्षक विभाग
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link compact-tab" id="batch-plan-tab" data-bs-toggle="tab" data-bs-target="#batch-plan" type="button" role="tab">
+                        <i class="fas fa-calendar-check me-1"></i> बॅच नियोजन
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link compact-tab" id="trainee-hostel-tab" data-bs-toggle="tab" data-bs-target="#trainee-hostel" type="button" role="tab">
+                        <i class="fas fa-bed me-1"></i> प्रशिक्षणार्थी निवास
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link compact-tab" id="food-system-tab" data-bs-toggle="tab" data-bs-target="#food-system" type="button" role="tab">
+                        <i class="fas fa-utensils me-1"></i> भोजन व्यवस्था
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link compact-tab" id="stock-tab" data-bs-toggle="tab" data-bs-target="#stock" type="button" role="tab">
+                        <i class="fas fa-boxes me-1"></i> स्टॉक रेकॉर्ड
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link compact-tab" id="super-admin-tab" data-bs-toggle="tab" data-bs-target="#super-admin" type="button" role="tab">
+                        <i class="fas fa-cogs me-1"></i> एडमिन
+                    </button>
+                </li>
+                
+                {% elif department.code == 'KVK' %}
+                <!-- KVK: Agricultural Science Tabs Only -->
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="agriculture-tab" data-bs-toggle="tab" data-bs-target="#agriculture-programs" type="button" role="tab">
+                        <i class="fas fa-seedling"></i> कृषी कार्यक्रम
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="research-tab" data-bs-toggle="tab" data-bs-target="#research-development" type="button" role="tab">
+                        <i class="fas fa-flask"></i> संशोधन विकास
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="stock-tab" data-bs-toggle="tab" data-bs-target="#stock" type="button" role="tab">
+                        <i class="fas fa-boxes"></i> स्टॉक रेकॉर्ड
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="super-admin-tab" data-bs-toggle="tab" data-bs-target="#super-admin" type="button" role="tab">
+                        <i class="fas fa-cogs"></i> एडमिन
+                    </button>
+                </li>
+                
                 {% else %}
-                <!-- Other Departments: Full Education System -->
+                <!-- School Departments: Full Education System -->
                 <li class="nav-item" role="presentation">
                     <button class="nav-link active" id="accounts-tab" data-bs-toggle="tab" data-bs-target="#accounts" type="button" role="tab">
                         <i class="fas fa-calculator"></i> लेखा विभाग
@@ -309,7 +370,402 @@
         
         <!-- Tab Content -->
         <div class="tab-content mt-4">
-                {% if department.code == 'SANTHA' %}
+                {% if department.code == 'UDYAMITA' %}
+                <!-- Business Development Tab for UDYAMITA -->
+                <div class="tab-pane fade show active" id="business-development" role="tabpanel">
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="system-card p-4">
+                                <h4><i class="fas fa-rocket text-primary me-2"></i>व्यवसाय विकास केंद्र</h4>
+                                <p class="text-muted mb-4">उद्यमिता प्रशिक्षण, व्यवसाय मार्गदर्शन आणि स्टार्टअप सहायता</p>
+                                
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="list-group">
+                                            <a href="#" class="list-group-item list-group-item-action">
+                                                <i class="fas fa-lightbulb text-warning"></i> नवीन व्यवसाय योजना
+                                            </a>
+                                            <a href="#" class="list-group-item list-group-item-action">
+                                                <i class="fas fa-chart-line text-success"></i> बाजार संशोधन
+                                            </a>
+                                            <a href="#" class="list-group-item list-group-item-action">
+                                                <i class="fas fa-handshake text-info"></i> निवेशक संपर्क
+                                            </a>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="list-group">
+                                            <a href="#" class="list-group-item list-group-item-action">
+                                                <i class="fas fa-coins text-primary"></i> फंडिंग सहाय्यता
+                                            </a>
+                                            <a href="#" class="list-group-item list-group-item-action">
+                                                <i class="fas fa-certificate text-danger"></i> लायसेंस मार्गदर्शन
+                                            </a>
+                                            <a href="#" class="list-group-item list-group-item-action">
+                                                <i class="fas fa-network-wired text-secondary"></i> नेटवर्किंग इव्हेंट्स
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Trainer Department Tab for UDYAMITA -->
+                <div class="tab-pane fade" id="trainer-dept" role="tabpanel">
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="system-card p-4">
+                                <h4><i class="fas fa-chalkboard-teacher text-primary me-2"></i>प्रशिक्षक विभाग व्यवस्थापन</h4>
+                                <p class="text-muted mb-4">प्रशिक्षक नियुक्ती, वेळापत्रक आणि कामगिरी मूल्यांकन</p>
+                                
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="list-group">
+                                            <a href="#" class="list-group-item list-group-item-action">
+                                                <i class="fas fa-user-plus text-success"></i> नवीन प्रशिक्षक नियुक्ती
+                                            </a>
+                                            <a href="#" class="list-group-item list-group-item-action">
+                                                <i class="fas fa-calendar-alt text-info"></i> वेळापत्रक व्यवस्थापन
+                                            </a>
+                                            <a href="#" class="list-group-item list-group-item-action">
+                                                <i class="fas fa-star text-warning"></i> कामगिरी मूल्यांकन
+                                            </a>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="list-group">
+                                            <a href="#" class="list-group-item list-group-item-action">
+                                                <i class="fas fa-money-bill text-primary"></i> पगार व्यवस्थापन
+                                            </a>
+                                            <a href="#" class="list-group-item list-group-item-action">
+                                                <i class="fas fa-book text-danger"></i> प्रशिक्षण सामग्री
+                                            </a>
+                                            <a href="#" class="list-group-item list-group-item-action">
+                                                <i class="fas fa-chart-line text-secondary"></i> प्रशिक्षक अहवाल
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="row mt-4">
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #e8f5e8; border-radius: 10px;">
+                                            <h3 class="text-success mb-1">15</h3>
+                                            <small>एकूण प्रशिक्षक</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #e3f2fd; border-radius: 10px;">
+                                            <h3 class="text-primary mb-1">8</h3>
+                                            <small>तंत्रज्ञान विशेषज्ञ</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #fff3cd; border-radius: 10px;">
+                                            <h3 class="text-warning mb-1">5</h3>
+                                            <small>व्यवसाय सल्लागार</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #f8d7da; border-radius: 10px;">
+                                            <h3 class="text-danger mb-1">2</h3>
+                                            <small>अतिथी प्रशिक्षक</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- बॅच नियोजन Tab for UDYAMITA -->
+                <div class="tab-pane fade" id="batch-plan" role="tabpanel">
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="system-card p-4">
+                                <h4><i class="fas fa-calendar-check text-primary me-2"></i>बॅच नियोजन व्यवस्थापन</h4>
+                                <p class="text-muted mb-4">नवीन प्रशिक्षण बॅचेस, विद्यार्थी नोंदणी आणि शेड्यूल व्यवस्थापन</p>
+                                
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="list-group">
+                                            <a href="#" class="list-group-item list-group-item-action">
+                                                <i class="fas fa-plus-circle text-success"></i> नवीन बॅच सुरू करा
+                                            </a>
+                                            <a href="#" class="list-group-item list-group-item-action">
+                                                <i class="fas fa-user-plus text-info"></i> विद्यार्थी नोंदणी
+                                            </a>
+                                            <a href="#" class="list-group-item list-group-item-action">
+                                                <i class="fas fa-calendar-alt text-warning"></i> बॅच शेड्यूल
+                                            </a>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="list-group">
+                                            <a href="#" class="list-group-item list-group-item-action">
+                                                <i class="fas fa-clock text-primary"></i> प्रवेश तारीख
+                                            </a>
+                                            <a href="#" class="list-group-item list-group-item-action">
+                                                <i class="fas fa-chart-line text-danger"></i> बॅच प्रगती ट्रॅकिंग
+                                            </a>
+                                            <a href="#" class="list-group-item list-group-item-action">
+                                                <i class="fas fa-graduation-cap text-secondary"></i> बॅच पूर्णता अहवाल
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="row mt-4">
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #e8f5e8; border-radius: 10px;">
+                                            <h3 class="text-success mb-1">12</h3>
+                                            <small>सक्रिय बॅचेस</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #e3f2fd; border-radius: 10px;">
+                                            <h3 class="text-primary mb-1">285</h3>
+                                            <small>एकूण विद्यार्थी</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #fff3cd; border-radius: 10px;">
+                                            <h3 class="text-warning mb-1">5</h3>
+                                            <small>नवीन प्रवेश</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #f3e5f5; border-radius: 10px;">
+                                            <h3 style="color: #9C27B0; margin-bottom: 4px;">92%</h3>
+                                            <small>पूर्णता दर</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Trainee Hostel Tab for UDYAMITA -->
+                <div class="tab-pane fade" id="trainee-hostel" role="tabpanel">
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="system-card p-4">
+                                <h4><i class="fas fa-bed text-primary me-2"></i>प्रशिक्षणार्थी निवास व्यवस्थापन</h4>
+                                <p class="text-muted mb-4">वसतिगृह सुविधा, रूम अलॉटमेंट आणि निवास व्यवस्थापन</p>
+                                
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="list-group">
+                                            <a href="#" class="list-group-item list-group-item-action">
+                                                <i class="fas fa-key text-success"></i> रूम अलॉटमेंट
+                                            </a>
+                                            <a href="#" class="list-group-item list-group-item-action">
+                                                <i class="fas fa-clipboard-check text-info"></i> हजेरी व्यवस्थापन
+                                            </a>
+                                            <a href="#" class="list-group-item list-group-item-action">
+                                                <i class="fas fa-tools text-warning"></i> सुविधा देखभाल
+                                            </a>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="list-group">
+                                            <a href="#" class="list-group-item list-group-item-action">
+                                                <i class="fas fa-shield-alt text-primary"></i> सुरक्षा व्यवस्था
+                                            </a>
+                                            <a href="#" class="list-group-item list-group-item-action">
+                                                <i class="fas fa-exclamation-triangle text-danger"></i> तक्रार व्यवस्थापन
+                                            </a>
+                                            <a href="#" class="list-group-item list-group-item-action">
+                                                <i class="fas fa-chart-bar text-secondary"></i> वसतिगृह अहवाल
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="row mt-4">
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #e8f5e8; border-radius: 10px;">
+                                            <h3 class="text-success mb-1">120</h3>
+                                            <small>एकूण रूम</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #e3f2fd; border-radius: 10px;">
+                                            <h3 class="text-primary mb-1">95</h3>
+                                            <small>भरलेले रूम</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #fff3cd; border-radius: 10px;">
+                                            <h3 class="text-warning mb-1">25</h3>
+                                            <small>रिकामे रूम</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #f8d7da; border-radius: 10px;">
+                                            <h3 class="text-danger mb-1">3</h3>
+                                            <small>दुरुस्तीत</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Food System Tab for UDYAMITA -->
+                <div class="tab-pane fade" id="food-system" role="tabpanel">
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="system-card p-4">
+                                <h4><i class="fas fa-utensils text-primary me-2"></i>भोजन व्यवस्था व्यवस्थापन</h4>
+                                <p class="text-muted mb-4">मेस व्यवस्थापन, मेनू नियोजन आणि आहार गुणवत्ता</p>
+                                
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="list-group">
+                                            <a href="#" class="list-group-item list-group-item-action">
+                                                <i class="fas fa-list text-success"></i> दैनिक मेनू नियोजन
+                                            </a>
+                                            <a href="#" class="list-group-item list-group-item-action">
+                                                <i class="fas fa-shopping-cart text-info"></i> किराणा खरेदी
+                                            </a>
+                                            <a href="#" class="list-group-item list-group-item-action">
+                                                <i class="fas fa-users-cog text-warning"></i> कुक स्टाफ व्यवस्थापन
+                                            </a>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="list-group">
+                                            <a href="#" class="list-group-item list-group-item-action">
+                                                <i class="fas fa-heart text-primary"></i> आरोग्य आहार योजना
+                                            </a>
+                                            <a href="#" class="list-group-item list-group-item-action">
+                                                <i class="fas fa-certificate text-danger"></i> गुणवत्ता तपासणी
+                                            </a>
+                                            <a href="#" class="list-group-item list-group-item-action">
+                                                <i class="fas fa-file-invoice-dollar text-secondary"></i> मेस फी व्यवस्थापन
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="row mt-4">
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #e8f5e8; border-radius: 10px;">
+                                            <h3 class="text-success mb-1">180</h3>
+                                            <small>दैनिक भोजन सदस्य</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #e3f2fd; border-radius: 10px;">
+                                            <h3 class="text-primary mb-1">₹120</h3>
+                                            <small>दैनिक भोजन खर्च</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #fff3cd; border-radius: 10px;">
+                                            <h3 class="text-warning mb-1">8</h3>
+                                            <small>कुक स्टाफ</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #f3e5f5; border-radius: 10px;">
+                                            <h3 style="color: #9C27B0; margin-bottom: 4px;">4.5</h3>
+                                            <small>भोजन गुणवत्ता रेटिंग</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                {% elif department.code == 'KVK' %}
+                <!-- Agriculture Programs Tab for KVK -->
+                <div class="tab-pane fade show active" id="agriculture-programs" role="tabpanel">
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="system-card p-4">
+                                <h4><i class="fas fa-seedling text-success me-2"></i>कृषी कार्यक्रम व्यवस्थापन</h4>
+                                <p class="text-muted mb-4">शेतकरी प्रशिक्षण, नवीन तंत्रज्ञान आणि बी-बियाणे वितरण</p>
+                                
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="list-group">
+                                            <a href="#" class="list-group-item list-group-item-action">
+                                                <i class="fas fa-tractor text-success"></i> शेती तंत्रज्ञान प्रशिक्षण
+                                            </a>
+                                            <a href="#" class="list-group-item list-group-item-action">
+                                                <i class="fas fa-leaf text-info"></i> जैविक शेती मार्गदर्शन
+                                            </a>
+                                            <a href="#" class="list-group-item list-group-item-action">
+                                                <i class="fas fa-droplet text-primary"></i> ड्रिप सिस्टीम सेटअप
+                                            </a>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="list-group">
+                                            <a href="#" class="list-group-item list-group-item-action">
+                                                <i class="fas fa-seedling text-warning"></i> नवीन वाण वितरण
+                                            </a>
+                                            <a href="#" class="list-group-item list-group-item-action">
+                                                <i class="fas fa-chart-bar text-danger"></i> मार्केट प्राईस अपडेट
+                                            </a>
+                                            <a href="#" class="list-group-item list-group-item-action">
+                                                <i class="fas fa-phone text-secondary"></i> कृषी हेल्पलाइन
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Research Development Tab for KVK -->
+                <div class="tab-pane fade" id="research-development" role="tabpanel">
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="system-card p-4">
+                                <h4><i class="fas fa-flask text-primary me-2"></i>संशोधन विकास विभाग</h4>
+                                <p class="text-muted mb-4">कृषी संशोधन, फसल चाचणी आणि नवीन तंत्रज्ञान विकास</p>
+                                
+                                <div class="row">
+                                    <div class="col-md-4">
+                                        <h6>चालू संशोधन प्रकल्प</h6>
+                                        <div class="list-group mb-3">
+                                            <div class="list-group-item">उन्नत भात वाण</div>
+                                            <div class="list-group-item">जैविक खत उत्पादन</div>
+                                            <div class="list-group-item">पाणी बचत तंत्रज्ञान</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <h6>फसल चाचणी</h6>
+                                        <div class="list-group mb-3">
+                                            <div class="list-group-item">हायब्रीड भाजीपाला</div>
+                                            <div class="list-group-item">औषधी वनस्पती</div>
+                                            <div class="list-group-item">फळ वृक्षारोपण</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <h6>तंत्रज्ञान हस्तांतरण</h6>
+                                        <div class="list-group mb-3">
+                                            <div class="list-group-item">डेमो प्लॉट स्थापना</div>
+                                            <div class="list-group-item">शेतकरी ट्रेनिंग</div>
+                                            <div class="list-group-item">फील्ड व्हिजिट</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                {% elif department.code == 'SANTHA' %}
                 <!-- Purchase Committee Tab for SANTHA -->
                 <div class="tab-pane fade show active" id="purchase-committee" role="tabpanel">
                     <div class="row">
