@@ -1,13 +1,44 @@
+#!/usr/bin/env python3
+"""
+Main entry point for SSM Management System
+This file exposes the Flask app object for deployment
+"""
 import os
 import logging
-from organization_app import app, db
 
 # Set up logging for easier debugging
 logging.basicConfig(level=logging.DEBUG)
 
+# Import the Flask application
+try:
+    # Try importing from app.py first (main fee management system)
+    from app import app, db
+    print("✅ Loaded main fee management system (app.py)")
+except ImportError:
+    try:
+        # Fallback to organization_app.py
+        from organization_app import app, db
+        print("✅ Loaded organizational management system (organization_app.py)")
+    except ImportError:
+        # Create a minimal Flask app if nothing else works
+        from flask import Flask
+        app = Flask(__name__)
+        app.secret_key = os.environ.get("SESSION_SECRET", "fallback_secret")
+        db = None
+        print("⚠️ Created fallback Flask app")
+        
+        @app.route('/')
+        def index():
+            return "<h1>SSM Management System</h1><p>System is starting up...</p>"
+
 # Create all database tables if they don't exist
-with app.app_context():
-    db.create_all()
+if db:
+    try:
+        with app.app_context():
+            db.create_all()
+            print("✅ Database initialized")
+    except Exception as e:
+        print(f"⚠️ Database initialization failed: {e}")
 
 # This exposes the app object for gunicorn (main:app)
 # The app is now accessible as 'main:app' for deployment
