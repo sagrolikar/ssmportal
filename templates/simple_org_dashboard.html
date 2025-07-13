@@ -81,6 +81,32 @@
             margin-right: 6px;
         }
         
+        /* Ultra-compact tabs for SANTHA department */
+        .ultra-compact-tab {
+            padding: 6px 8px !important;
+            font-size: 10px !important;
+            min-width: 60px !important;
+            max-width: 70px !important;
+            text-align: center !important;
+            line-height: 1.2 !important;
+            margin-right: 1px !important;
+        }
+        
+        .ultra-compact-tab i {
+            font-size: 14px !important;
+            display: block !important;
+            margin: 0 auto 2px auto !important;
+        }
+        
+        .ultra-compact-tab small {
+            font-size: 9px !important;
+            font-weight: 600 !important;
+            display: block !important;
+            white-space: nowrap !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+        }
+        
         @media (max-width: 768px) {
             .nav-tabs .nav-link {
                 padding: 6px 8px;
@@ -90,6 +116,21 @@
             .nav-tabs .nav-link i {
                 font-size: 10px;
                 margin-right: 4px;
+            }
+            
+            .ultra-compact-tab {
+                padding: 4px 6px !important;
+                font-size: 9px !important;
+                min-width: 50px !important;
+                max-width: 55px !important;
+            }
+            
+            .ultra-compact-tab i {
+                font-size: 12px !important;
+            }
+            
+            .ultra-compact-tab small {
+                font-size: 8px !important;
             }
         }
     </style>
@@ -249,50 +290,50 @@
             <div class="tab-scroll-container" style="overflow-x: auto;">
                 <ul class="nav nav-tabs flex-nowrap" role="tablist" style="min-width: max-content;">
                     {% if department.code == 'SANTHA' %}
-                    <!-- SANTHA: Compact department tabs with scrolling -->
+                    <!-- SANTHA: Ultra-compact department tabs with horizontal scrolling -->
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link active compact-tab" id="purchase-committee-tab" data-bs-toggle="tab" data-bs-target="#purchase-committee" type="button" role="tab">
-                            <i class="fas fa-shopping-cart me-1"></i> खरेदी
+                        <button class="nav-link active ultra-compact-tab" id="purchase-committee-tab" data-bs-toggle="tab" data-bs-target="#purchase-committee" type="button" role="tab">
+                            <i class="fas fa-shopping-cart"></i><br><small>खरेदी</small>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link compact-tab" id="construction-dept-tab" data-bs-toggle="tab" data-bs-target="#construction-dept" type="button" role="tab">
-                            <i class="fas fa-hard-hat me-1"></i> बांधकाम
+                        <button class="nav-link ultra-compact-tab" id="construction-dept-tab" data-bs-toggle="tab" data-bs-target="#construction-dept" type="button" role="tab">
+                            <i class="fas fa-hard-hat"></i><br><small>बांधकाम</small>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link compact-tab" id="housing-dept-tab" data-bs-toggle="tab" data-bs-target="#housing-dept" type="button" role="tab">
-                            <i class="fas fa-home me-1"></i> वसतीगृह
+                        <button class="nav-link ultra-compact-tab" id="housing-dept-tab" data-bs-toggle="tab" data-bs-target="#housing-dept" type="button" role="tab">
+                            <i class="fas fa-home"></i><br><small>वसतीगृह</small>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link compact-tab" id="kitchen-dept-tab" data-bs-toggle="tab" data-bs-target="#kitchen-dept" type="button" role="tab">
-                            <i class="fas fa-utensils me-1"></i> भोजन
+                        <button class="nav-link ultra-compact-tab" id="kitchen-dept-tab" data-bs-toggle="tab" data-bs-target="#kitchen-dept" type="button" role="tab">
+                            <i class="fas fa-utensils"></i><br><small>भोजन</small>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link compact-tab" id="hr-dept-tab" data-bs-toggle="tab" data-bs-target="#hr-dept" type="button" role="tab">
-                            <i class="fas fa-users me-1"></i> मानव संसाधन
+                        <button class="nav-link ultra-compact-tab" id="hr-dept-tab" data-bs-toggle="tab" data-bs-target="#hr-dept" type="button" role="tab">
+                            <i class="fas fa-users"></i><br><small>मानव संसाधन</small>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link compact-tab" id="vehicle-dept-tab" data-bs-toggle="tab" data-bs-target="#vehicle-dept" type="button" role="tab">
-                            <i class="fas fa-car me-1"></i> वाहन
+                        <button class="nav-link ultra-compact-tab" id="vehicle-dept-tab" data-bs-toggle="tab" data-bs-target="#vehicle-dept" type="button" role="tab">
+                            <i class="fas fa-car"></i><br><small>वाहन</small>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link compact-tab" id="kumar-store-tab" data-bs-toggle="tab" data-bs-target="#kumar-store" type="button" role="tab">
-                            <i class="fas fa-store me-1"></i> कुमार वस्तू
+                        <button class="nav-link ultra-compact-tab" id="kumar-store-tab" data-bs-toggle="tab" data-bs-target="#kumar-store" type="button" role="tab">
+                            <i class="fas fa-store"></i><br><small>कुमार वस्तू</small>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link compact-tab" id="student-management-tab" data-bs-toggle="tab" data-bs-target="#student-management" type="button" role="tab">
-                            <i class="fas fa-user-graduate me-1"></i> माजी विद्यार्थी व्यवस्थापन
+                        <button class="nav-link ultra-compact-tab" id="student-management-tab" data-bs-toggle="tab" data-bs-target="#student-management" type="button" role="tab">
+                            <i class="fas fa-user-graduate"></i><br><small>माजी विद्यार्थी</small>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link compact-tab" id="sanstha-store-tab" data-bs-toggle="tab" data-bs-target="#sanstha-store" type="button" role="tab">
-                            <i class="fas fa-warehouse me-1"></i> संस्था साठा विभाग
+                        <button class="nav-link ultra-compact-tab" id="sanstha-store-tab" data-bs-toggle="tab" data-bs-target="#sanstha-store" type="button" role="tab" style="background-color: #e3f2fd; border: 2px solid #2196f3;">
+                            <i class="fas fa-warehouse text-primary"></i><br><small class="text-primary"><strong>संस्था साठा</strong></small>
                         </button>
                     </li>
 
