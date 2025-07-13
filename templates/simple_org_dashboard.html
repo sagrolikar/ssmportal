@@ -220,10 +220,30 @@
         <!-- Department Tabs -->
         <div class="content-card p-2 mb-4">
             {% if user.department == 'ADMIN' and user.role == 'admin' and not admin_access %}
-            <!-- Admin Monitoring Dashboard - No departmental tabs needed -->
-            <div class="alert alert-success text-center">
-                <h5><i class="fas fa-eye"></i> केंद्रीय निरीक्षण डॅशबोर्ड</h5>
-                <p class="mb-0">Admin म्हणून तुम्ही सर्व विभागांचे monitoring करू शकता. विशिष्ट कार्यासाठी वरील buttons वापरा.</p>
+            <!-- Admin Department Tabs -->
+            <div class="tab-scroll-container" style="overflow-x: auto;">
+                <ul class="nav nav-tabs flex-nowrap" role="tablist" style="min-width: max-content;">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active compact-tab" id="admin-overview-tab" data-bs-toggle="tab" data-bs-target="#admin-overview" type="button" role="tab">
+                            <i class="fas fa-tachometer-alt me-1"></i> डॅशबोर्ड
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link compact-tab" id="department-access-tab" data-bs-toggle="tab" data-bs-target="#department-access" type="button" role="tab">
+                            <i class="fas fa-building me-1"></i> विभाग Access
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link compact-tab" id="super-admin-tab" data-bs-toggle="tab" data-bs-target="#super-admin" type="button" role="tab" style="background-color: #fff3cd; border: 2px solid #ffc107; font-weight: bold;">
+                            <i class="fas fa-cogs me-1"></i> Super Admin संपादन
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link compact-tab" id="system-settings-tab" data-bs-toggle="tab" data-bs-target="#system-settings" type="button" role="tab">
+                            <i class="fas fa-wrench me-1"></i> System Settings
+                        </button>
+                    </li>
+                </ul>
             </div>
             {% else %}
             <div class="tab-scroll-container" style="overflow-x: auto;">
@@ -270,11 +290,7 @@
                             <i class="fas fa-user-graduate me-1"></i> माजी विद्यार्थी व्यवस्थापन
                         </button>
                     </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link compact-tab" id="super-admin-tab" data-bs-toggle="tab" data-bs-target="#super-admin" type="button" role="tab" style="background-color: #fff3cd; border: 2px solid #ffc107; font-weight: bold;">
-                            <i class="fas fa-cogs me-1"></i> Super Admin संपादन
-                        </button>
-                    </li>
+
                 
                 {% elif department.code == 'UDYAMITA' %}
                 <!-- UDYAMITA: Complete Business Development Tabs -->
@@ -2217,38 +2233,7 @@
                     </div>
                 </div>
 
-                <!-- Super Admin -->
-                <div class="tab-pane fade" id="super-admin" role="tabpanel">
-                    <div class="row">
-                        <div class="col-md-6">
-                            <div class="list-group">
-                                <a href="{{ url_for('view_organization_info') }}" class="list-group-item list-group-item-action" style="background-color: #fff3cd; border: 2px solid #ffc107;">
-                                    <i class="fas fa-university text-danger"></i> <strong>संस्थेची माहिती संपादित करा</strong>
-                                    <small class="d-block text-muted">Organization Information Edit</small>
-                                </a>
-                                <a href="#" class="list-group-item list-group-item-action">
-                                    <i class="fas fa-database text-primary"></i> डेटाबेस व्यवस्थापन
-                                </a>
-                                <a href="#" class="list-group-item list-group-item-action">
-                                    <i class="fas fa-shield-alt text-success"></i> सुरक्षा सेटिंग्ज
-                                </a>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="list-group">
-                                <a href="#" class="list-group-item list-group-item-action">
-                                    <i class="fas fa-users text-warning"></i> User व्यवस्थापन
-                                </a>
-                                <button class="list-group-item list-group-item-action" data-bs-toggle="modal" data-bs-target="#meetingAnnouncementModal">
-                                    <i class="fas fa-calendar-plus text-success"></i> मीटिंग घोषणा व्यवस्थापन
-                                </button>
-                                <a href="#" class="list-group-item list-group-item-action">
-                                    <i class="fas fa-cog text-info"></i> System Settings
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+
                 
                 <!-- School Administration for non-SANTHA departments -->
                 {% if department.code != 'SANTHA' %}
@@ -2283,6 +2268,93 @@
                 </div>
                 {% endif %}
                 {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Tab Content for ADMIN Department -->
+        {% if user.department == 'ADMIN' and user.role == 'admin' and not admin_access %}
+        <div class="content-card">
+            <div class="tab-content">
+                <!-- Admin Overview Tab -->
+                <div class="tab-pane fade show active" id="admin-overview" role="tabpanel">
+                    <div class="alert alert-success text-center">
+                        <h5><i class="fas fa-eye"></i> केंद्रीय निरीक्षण डॅशबोर्ड</h5>
+                        <p class="mb-0">Admin म्हणून तुम्ही सर्व विभागांचे monitoring करू शकता.</p>
+                    </div>
+                </div>
+                
+                <!-- Department Access Tab -->
+                <div class="tab-pane fade" id="department-access" role="tabpanel">
+                    <div class="row">
+                        <div class="col-md-2 mb-2">
+                            <a href="/admin/access-department/SCSHS" class="btn btn-outline-primary w-100">
+                                <i class="fas fa-graduation-cap"></i><br>SCSHS
+                            </a>
+                        </div>
+                        <div class="col-md-2 mb-2">
+                            <a href="/admin/access-department/SCSSV" class="btn btn-outline-success w-100">
+                                <i class="fas fa-shield-alt"></i><br>SCSSV
+                            </a>
+                        </div>
+                        <div class="col-md-2 mb-2">
+                            <a href="/admin/access-department/JBS" class="btn btn-outline-warning w-100">
+                                <i class="fas fa-child"></i><br>JBS
+                            </a>
+                        </div>
+                        <div class="col-md-2 mb-2">
+                            <a href="/admin/access-department/SANTHA" class="btn btn-outline-info w-100">
+                                <i class="fas fa-theater-masks"></i><br>SANTHA
+                            </a>
+                        </div>
+                        <div class="col-md-2 mb-2">
+                            <a href="/admin/access-department/MES" class="btn btn-outline-danger w-100">
+                                <i class="fas fa-star"></i><br>MES
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Super Admin Tab with Organization Info Edit -->
+                <div class="tab-pane fade" id="super-admin" role="tabpanel">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="list-group">
+                                <a href="{{ url_for('view_organization_info') }}" class="list-group-item list-group-item-action" style="background-color: #fff3cd; border: 2px solid #ffc107;">
+                                    <i class="fas fa-university text-danger"></i> <strong>संस्थेची माहिती संपादित करा</strong>
+                                    <small class="d-block text-muted">Organization Information Edit</small>
+                                </a>
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-database text-primary"></i> डेटाबेस व्यवस्थापन
+                                </a>
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-shield-alt text-success"></i> सुरक्षा सेटिंग्ज
+                                </a>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="list-group">
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-users text-warning"></i> User व्यवस्थापन
+                                </a>
+                                <button class="list-group-item list-group-item-action" data-bs-toggle="modal" data-bs-target="#meetingAnnouncementModal">
+                                    <i class="fas fa-calendar-plus text-success"></i> मीटिंग घोषणा व्यवस्थापन
+                                </button>
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-cog text-info"></i> System Settings
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- System Settings Tab -->
+                <div class="tab-pane fade" id="system-settings" role="tabpanel">
+                    <div class="alert alert-info">
+                        <h5><i class="fas fa-wrench"></i> System Configuration</h5>
+                        <p>System maintenance आणि configuration options येथे available होतील.</p>
+                    </div>
+                </div>
             </div>
         </div>
         {% endif %}
