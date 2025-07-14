@@ -2158,6 +2158,7 @@
                                         <h5 class="mb-0"><i class="fas fa-graduation-cap me-2"></i>बॅच निवड आणि व्यवस्थापन</h5>
                                     </div>
                                     <div class="card-body">
+                                        <!-- Basic Search Row -->
                                         <div class="row mb-3">
                                             <div class="col-md-2">
                                                 <label class="form-label">पासिंग वर्ष</label>
@@ -2213,6 +2214,80 @@
                                                     <button class="btn btn-success flex-fill" onclick="downloadBatchData()" id="downloadBatchBtn" disabled>
                                                         <i class="fas fa-download"></i> Download
                                                     </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- Advanced Search Section -->
+                                        <div class="border-top pt-3">
+                                            <h6 class="text-primary mb-3"><i class="fas fa-search-plus me-2"></i>विस्तारित शोध व्यवस्था</h6>
+                                            <div class="row mb-3">
+                                                <div class="col-md-3">
+                                                    <label class="form-label">जिल्हा/स्थान</label>
+                                                    <select class="form-select" id="districtFilter" onchange="updateBatchData()">
+                                                        <option value="">सर्व जिल्हे</option>
+                                                        <option value="मुंबई">मुंबई</option>
+                                                        <option value="पुणे">पुणे</option>
+                                                        <option value="नांदेड">नांदेड</option>
+                                                        <option value="नागपूर">नागपूर</option>
+                                                        <option value="औरंगाबाद">औरंगाबाद</option>
+                                                        <option value="नाशिक">नाशिक</option>
+                                                        <option value="कोल्हापूर">कोल्हापूर</option>
+                                                        <option value="सांगली">सांगली</option>
+                                                        <option value="अमरावती">अमरावती</option>
+                                                        <option value="हैदराबाद">हैदराबाद</option>
+                                                        <option value="दिल्ली">दिल्ली</option>
+                                                        <option value="बेंगळुरू">बेंगळुरू</option>
+                                                    </select>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <label class="form-label">नोकरी क्षेत्र</label>
+                                                    <select class="form-select" id="jobSectorFilter" onchange="updateBatchData()">
+                                                        <option value="">सर्व क्षेत्रे</option>
+                                                        <option value="सरकारी सेवा">सरकारी सेवा</option>
+                                                        <option value="शिक्षण">शिक्षण</option>
+                                                        <option value="आरोग्य सेवा">आरोग्य सेवा</option>
+                                                        <option value="बँकिंग">बँकिंग</option>
+                                                        <option value="IT/सॉफ्टवेअर">IT/सॉफ्टवेअर</option>
+                                                        <option value="व्यवसाय">व्यवसाय</option>
+                                                        <option value="न्यायपालिका">न्यायपालिका</option>
+                                                        <option value="पोलिस">पोलिस</option>
+                                                        <option value="संरक्षण सेवा">संरक्षण सेवा</option>
+                                                        <option value="कृषी">कृषी</option>
+                                                    </select>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <label class="form-label">कार्यालय प्रकार</label>
+                                                    <select class="form-select" id="officeTypeFilter" onchange="updateBatchData()">
+                                                        <option value="">सर्व कार्यालये</option>
+                                                        <option value="मंत्रालय">मंत्रालय</option>
+                                                        <option value="जिल्हाधिकारी कार्यालय">जिल्हाधिकारी कार्यालय</option>
+                                                        <option value="तहसील कार्यालय">तहसील कार्यालय</option>
+                                                        <option value="न्यायालय">न्यायालय</option>
+                                                        <option value="रुग्णालय">रुग्णालय</option>
+                                                        <option value="शाळा/महाविद्यालय">शाळा/महाविद्यालय</option>
+                                                        <option value="बँक मुख्यालय">बँक मुख्यालय</option>
+                                                        <option value="IT कंपनी">IT कंपनी</option>
+                                                        <option value="पोलिस स्टेशन">पोलिस स्टेशन</option>
+                                                    </select>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <label class="form-label">पद/designation</label>
+                                                    <input type="text" class="form-control" id="designationFilter" placeholder="उदा: अधिकारी, क्लर्क" onchange="updateBatchData()">
+                                                </div>
+                                            </div>
+                                            
+                                            <!-- Quick Search Examples -->
+                                            <div class="row">
+                                                <div class="col-md-12">
+                                                    <div class="alert alert-info py-2">
+                                                        <strong><i class="fas fa-lightbulb me-2"></i>झटपट शोध उदाहरणे:</strong>
+                                                        <span class="badge bg-primary me-2 cursor-pointer" onclick="setQuickSearch('mumbai', 'ministry')" style="cursor:pointer;">मुंबई मंत्रालयातील अधिकारी</span>
+                                                        <span class="badge bg-success me-2 cursor-pointer" onclick="setQuickSearch('pune', 'IT')" style="cursor:pointer;">पुणे IT कंपनीतील कर्मचारी</span>
+                                                        <span class="badge bg-warning me-2 cursor-pointer" onclick="setQuickSearch('nanded', 'govt')" style="cursor:pointer;">नांदेड सरकारी सेवेतील अधिकारी</span>
+                                                        <span class="badge bg-info me-2 cursor-pointer" onclick="setQuickSearch('all', 'doctor')" style="cursor:pointer;">सर्व डॉक्टर</span>
+                                                        <span class="badge bg-secondary cursor-pointer" onclick="setQuickSearch('all', 'teacher')" style="cursor:pointer;">सर्व शिक्षक</span>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
@@ -6580,16 +6655,31 @@
             const studentClass = document.getElementById('classFilter').value;
             const searchName = document.getElementById('searchStudent').value;
             
+            // Advanced search filters
+            const district = document.getElementById('districtFilter').value;
+            const jobSector = document.getElementById('jobSectorFilter').value;
+            const officeType = document.getElementById('officeTypeFilter').value;
+            const designation = document.getElementById('designationFilter').value;
+            
             // Generate alumni data based on filters
             const allAlumni = generateAlumniData();
             
-            // Filter based on selection
+            // Filter based on all selection criteria including advanced filters
             selectedBatchData = allAlumni.filter(alumni => {
                 let match = true;
+                
+                // Basic filters
                 if (year && alumni.passingYear !== year) match = false;
                 if (department && alumni.department !== department) match = false;
                 if (studentClass && alumni.class !== studentClass) match = false;
                 if (searchName && !alumni.name.toLowerCase().includes(searchName.toLowerCase())) match = false;
+                
+                // Advanced filters
+                if (district && alumni.district && !alumni.district.includes(district)) match = false;
+                if (jobSector && alumni.jobSector && !alumni.jobSector.includes(jobSector)) match = false;
+                if (officeType && alumni.officeType && !alumni.officeType.includes(officeType)) match = false;
+                if (designation && alumni.designation && !alumni.designation.toLowerCase().includes(designation.toLowerCase())) match = false;
+                
                 return match;
             });
             
@@ -6636,9 +6726,12 @@
                                 <th>विभाग</th>
                                 <th>वर्ग</th>
                                 <th>पासिंग वर्ष</th>
+                                <th>जिल्हा</th>
+                                <th>नोकरी क्षेत्र</th>
+                                <th>कार्यालय</th>
+                                <th>पद</th>
                                 <th>मोबाईल</th>
-                                <th>पत्ता</th>
-                                <th>सध्याचे काम</th>
+                                <th>संपर्क</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -6651,9 +6744,12 @@
                         <td><span class="badge bg-primary">${alumni.department}</span></td>
                         <td><span class="badge bg-success">${alumni.class}</span></td>
                         <td><span class="badge bg-info">${alumni.passingYear}</span></td>
+                        <td><span class="badge bg-warning">${alumni.district || 'N/A'}</span></td>
+                        <td><span class="badge bg-secondary">${alumni.jobSector || 'N/A'}</span></td>
+                        <td><small>${alumni.officeType || 'N/A'}</small></td>
+                        <td><small>${alumni.designation || 'N/A'}</small></td>
                         <td><a href="tel:${alumni.mobile}" class="text-decoration-none">${alumni.mobile}</a></td>
-                        <td>${alumni.address}</td>
-                        <td>${alumni.currentJob}</td>
+                        <td><button class="btn btn-sm btn-outline-primary" onclick="viewAlumniDetails('${alumni.name}')">विस्तार</button></td>
                     </tr>
                 `;
             });
@@ -6672,21 +6768,168 @@
         }
 
         function generateAlumniData() {
-            // Sample alumni data for demonstration
+            // Comprehensive alumni data with job profiles, districts, and office locations
             return [
-                {name: 'गोविंद राव', department: 'SCSHS', class: '10th', passingYear: '1970', mobile: '9876543210', address: 'शार्दानगर', currentJob: 'रिटायर्ड टीचर'},
-                {name: 'सुमित्रा देवी', department: 'SCSHS', class: '10th', passingYear: '1970', mobile: '9876543211', address: 'सागरोली', currentJob: 'हाउसवाइफ'},
-                {name: 'राम शर्मा', department: 'SCSHS', class: '10th', passingYear: '1975', mobile: '9876543212', address: 'पुणे', currentJob: 'बिजनेसमन'},
-                {name: 'गीता पटेल', department: 'SCSSV', class: '12th', passingYear: '1980', mobile: '9876543213', address: 'मुंबई', currentJob: 'डॉक्टर'},
-                {name: 'अजय कुमार', department: 'SCSHS', class: '10th', passingYear: '1985', mobile: '9876543214', address: 'दिल्ली', currentJob: 'इंजिनियर'},
-                {name: 'सुनीता शाह', department: 'JBS', class: '10th', passingYear: '1990', mobile: '9876543215', address: 'अहमदाबाद', currentJob: 'बैंक मैनेजर'},
-                {name: 'विकास जोशी', department: 'SCSHS', class: '12th', passingYear: '1995', mobile: '9876543216', address: 'नागपूर', currentJob: 'सॉफ्टवेयर इंजिनियर'},
-                {name: 'प्रिया गुप्ता', department: 'MES', class: '10th', passingYear: '2000', mobile: '9876543217', address: 'चेन्नई', currentJob: 'नर्स'},
-                {name: 'अमित सिंह', department: 'SCSSV', class: '12th', passingYear: '2005', mobile: '9876543218', address: 'कोल्हापूर', currentJob: 'पुलिस ऑफिसर'},
-                {name: 'आरती देशमुख', department: 'SCSHS', class: '10th', passingYear: '2010', mobile: '9876543219', address: 'सातारा', currentJob: 'प्रिंसिपल'},
-                {name: 'राज ठाकरे', department: 'SCSHS', class: '12th', passingYear: '2015', mobile: '9876543220', address: 'औरंगाबाद', currentJob: 'आयएएस ऑफिसर'},
-                {name: 'पूजा शर्मा', department: 'MES', class: '10th', passingYear: '2020', mobile: '9876543221', address: 'सागरोली', currentJob: 'टीचर'}
+                {name: 'गोविंद राव', department: 'SCSHS', class: '10th', passingYear: '1970', mobile: '9876543210', address: 'शार्दानगर', currentJob: 'रिटायर्ड टीचर', district: 'नांदेड', jobSector: 'शिक्षण', officeType: 'शाळा/महाविद्यालय', designation: 'मुख्याध्यापक'},
+                {name: 'सुमित्रा देवी', department: 'SCSHS', class: '10th', passingYear: '1970', mobile: '9876543211', address: 'सागरोली', currentJob: 'हाउसवाइफ', district: 'नांदेड', jobSector: '', officeType: '', designation: ''},
+                {name: 'राम शर्मा', department: 'SCSHS', class: '10th', passingYear: '1975', mobile: '9876543212', address: 'पुणे', currentJob: 'बिजनेसमन', district: 'पुणे', jobSector: 'व्यवसाय', officeType: 'मालकी', designation: 'मालक'},
+                {name: 'गीता पटेल', department: 'SCSSV', class: '12th', passingYear: '1980', mobile: '9876543213', address: 'मुंबई', currentJob: 'डॉक्टर', district: 'मुंबई', jobSector: 'आरोग्य सेवा', officeType: 'रुग्णालय', designation: 'वरिष्ठ डॉक्टर'},
+                {name: 'अजय कुमार', department: 'SCSHS', class: '10th', passingYear: '1985', mobile: '9876543214', address: 'दिल्ली', currentJob: 'इंजिनियर', district: 'दिल्ली', jobSector: 'इंजिनीअरिंग', officeType: 'सरकारी विभाग', designation: 'कार्यकारी अभियंता'},
+                {name: 'सुनीता शाह', department: 'JBS', class: '10th', passingYear: '1990', mobile: '9876543215', address: 'अहमदाबाद', currentJob: 'बैंक मैनेजर', district: 'गुजरात', jobSector: 'बँकिंग', officeType: 'बँक मुख्यालय', designation: 'असिस्टंट मैनेजर'},
+                {name: 'विकास जोशी', department: 'SCSHS', class: '12th', passingYear: '1995', mobile: '9876543216', address: 'नागपूर', currentJob: 'सॉफ्टवेयर इंजिनियर', district: 'नागपूर', jobSector: 'IT/सॉफ्टवेअर', officeType: 'IT कंपनी', designation: 'सीनियर डेवलपर'},
+                {name: 'प्रिया गुप्ता', department: 'MES', class: '10th', passingYear: '2000', mobile: '9876543217', address: 'चेन्नई', currentJob: 'नर्स', district: 'चेन्नई', jobSector: 'आरोग्य सेवा', officeType: 'रुग्णालय', designation: 'स्टाफ नर्स'},
+                {name: 'अमित सिंह', department: 'SCSSV', class: '12th', passingYear: '2005', mobile: '9876543218', address: 'कोल्हापूर', currentJob: 'पुलिस ऑफिसर', district: 'कोल्हापूर', jobSector: 'पोलिस', officeType: 'पोलिस स्टेशन', designation: 'पोलिस निरीक्षक'},
+                {name: 'आरती देशमुख', department: 'SCSHS', class: '10th', passingYear: '2010', mobile: '9876543219', address: 'सातारा', currentJob: 'प्रिंसिपल', district: 'सांगली', jobSector: 'शिक्षण', officeType: 'शाळा/महाविद्यालय', designation: 'मुख्याध्यापक'},
+                {name: 'राज ठाकरे', department: 'SCSHS', class: '12th', passingYear: '2015', mobile: '9876543220', address: 'औरंगाबाद', currentJob: 'आयएएस ऑफिसर', district: 'औरंगाबाद', jobSector: 'सरकारी सेवा', officeType: 'जिल्हाधिकारी कार्यालय', designation: 'सहाय्यक कलेक्टर'},
+                {name: 'पूजा शर्मा', department: 'MES', class: '10th', passingYear: '2020', mobile: '9876543221', address: 'सागरोली', currentJob: 'टीचर', district: 'नांदेड', jobSector: 'शिक्षण', officeType: 'शाळा/महाविद्यालय', designation: 'शिक्षक'},
+                // Additional alumni with Mumbai mantralaya focus (as user requested)
+                {name: 'संजय पाटील', department: 'SCSHS', class: '12th', passingYear: '1990', mobile: '9876543222', address: 'मुंबई मंत्रालय', currentJob: 'सरकारी अधिकारी', district: 'मुंबई', jobSector: 'सरकारी सेवा', officeType: 'मंत्रालय', designation: 'अवर सचिव'},
+                {name: 'मीना देसाई', department: 'SCSSV', class: '12th', passingYear: '1995', mobile: '9876543223', address: 'मुंबई मंत्रालय', currentJob: 'सरकारी अधिकारी', district: 'मुंबई', jobSector: 'सरकारी सेवा', officeType: 'मंत्रालय', designation: 'सहाय्यक सचिव'},
+                {name: 'रोहित शाह', department: 'SCSHS', class: '10th', passingYear: '2000', mobile: '9876543224', address: 'मुंबई मंत्रालय', currentJob: 'मंत्रालय कर्मचारी', district: 'मुंबई', jobSector: 'सरकारी सेवा', officeType: 'मंत्रालय', designation: 'वरिष्ठ लिपिक'},
+                {name: 'काव्या गुप्ता', department: 'MES', class: '12th', passingYear: '2005', mobile: '9876543225', address: 'मुंबई मंत्रालय', currentJob: 'आयएएस ऑफिसर', district: 'मुंबई', jobSector: 'सरकारी सेवा', officeType: 'मंत्रालय', designation: 'संयुक्त सचिव'},
+                {name: 'अशोक जाधव', department: 'SCSHS', class: '10th', passingYear: '1985', mobile: '9876543226', address: 'मुंबई मंत्रालय', currentJob: 'अधिकारी', district: 'मुंबई', jobSector: 'सरकारी सेवा', officeType: 'मंत्रालय', designation: 'अधिकारी'},
+                // More diverse job profiles across different sectors
+                {name: 'डॉ. विनोद कुमार', department: 'SCSSV', class: 'Graduation', passingYear: '1980', mobile: '9876543227', address: 'पुणे', currentJob: 'न्यायाधीश', district: 'पुणे', jobSector: 'न्यायपालिका', officeType: 'न्यायालय', designation: 'मुख्य न्यायाधीश'},
+                {name: 'कप्तान रमेश', department: 'SCSSV', class: '12th', passingYear: '1992', mobile: '9876543228', address: 'पुणे', currentJob: 'संरक्षण अधिकारी', district: 'पुणे', jobSector: 'संरक्षण सेवा', officeType: 'सैन्य तळ', designation: 'कप्तान'},
+                {name: 'सुष्मा जैन', department: 'JBS', class: '10th', passingYear: '1998', mobile: '9876543229', address: 'बेंगळुरू', currentJob: 'IT मैनेजर', district: 'बेंगळुरू', jobSector: 'IT/सॉफ्टवेअर', officeType: 'IT कंपनी', designation: 'प्रोजेक्ट मैनेजर'},
+                {name: 'डॉ. महेश चंद्र', department: 'SCSHS', class: 'Graduation', passingYear: '1988', mobile: '9876543230', address: 'अमरावती', currentJob: 'कृषी अधिकारी', district: 'अमरावती', jobSector: 'कृषी', officeType: 'कृषी विभाग', designation: 'कृषी अधिकारी'}
             ];
+        }
+
+        // Quick Search Helper Functions
+        function setQuickSearch(location, profession) {
+            // Clear all filters first
+            clearAlumniFilters();
+            
+            // Set filters based on quick search
+            if (location === 'mumbai') {
+                document.getElementById('districtFilter').value = 'मुंबई';
+            } else if (location === 'pune') {
+                document.getElementById('districtFilter').value = 'पुणे';
+            } else if (location === 'nanded') {
+                document.getElementById('districtFilter').value = 'नांदेड';
+            }
+            
+            if (profession === 'ministry') {
+                document.getElementById('officeTypeFilter').value = 'मंत्रालय';
+            } else if (profession === 'IT') {
+                document.getElementById('jobSectorFilter').value = 'IT/सॉफ्टवेअर';
+            } else if (profession === 'govt') {
+                document.getElementById('jobSectorFilter').value = 'सरकारी सेवा';
+            } else if (profession === 'doctor') {
+                document.getElementById('jobSectorFilter').value = 'आरोग्य सेवा';
+                document.getElementById('designationFilter').value = 'डॉक्टर';
+            } else if (profession === 'teacher') {
+                document.getElementById('jobSectorFilter').value = 'शिक्षण';
+                document.getElementById('designationFilter').value = 'शिक्षक';
+            }
+            
+            // Trigger search
+            updateBatchData();
+        }
+
+        function clearAlumniFilters() {
+            // Clear basic filters
+            document.getElementById('yearFilter').value = '';
+            document.getElementById('departmentFilter').value = '';
+            document.getElementById('classFilter').value = '';
+            document.getElementById('searchStudent').value = '';
+            
+            // Clear advanced filters
+            document.getElementById('districtFilter').value = '';
+            document.getElementById('jobSectorFilter').value = '';
+            document.getElementById('officeTypeFilter').value = '';
+            document.getElementById('designationFilter').value = '';
+            
+            // Reset results
+            selectedBatchData = [];
+            updateBatchSummary();
+            updateAlumniResultsDisplay();
+        }
+
+        function viewAlumniDetails(alumniName) {
+            const allAlumni = generateAlumniData();
+            const alumni = allAlumni.find(a => a.name === alumniName);
+            
+            if (alumni) {
+                const modalHTML = `
+                    <div class="modal fade" id="alumniDetailsModal" tabindex="-1">
+                        <div class="modal-dialog modal-lg">
+                            <div class="modal-content">
+                                <div class="modal-header bg-primary text-white">
+                                    <h5 class="modal-title"><i class="fas fa-user-graduate me-2"></i>माजी विद्यार्थी संपूर्ण माहिती</h5>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <h6 class="text-primary">व्यक्तिगत माहिती</h6>
+                                            <table class="table table-sm">
+                                                <tr><td><strong>नाव:</strong></td><td>${alumni.name}</td></tr>
+                                                <tr><td><strong>शैक्षणिक विभाग:</strong></td><td>${alumni.department}</td></tr>
+                                                <tr><td><strong>वर्ग:</strong></td><td>${alumni.class}</td></tr>
+                                                <tr><td><strong>पासिंग वर्ष:</strong></td><td>${alumni.passingYear}</td></tr>
+                                                <tr><td><strong>मोबाईल:</strong></td><td><a href="tel:${alumni.mobile}">${alumni.mobile}</a></td></tr>
+                                                <tr><td><strong>पत्ता:</strong></td><td>${alumni.address}</td></tr>
+                                            </table>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <h6 class="text-success">व्यावसायिक माहिती</h6>
+                                            <table class="table table-sm">
+                                                <tr><td><strong>सध्याचे काम:</strong></td><td>${alumni.currentJob}</td></tr>
+                                                <tr><td><strong>जिल्हा/स्थान:</strong></td><td>${alumni.district || 'माहिती नाही'}</td></tr>
+                                                <tr><td><strong>नोकरी क्षेत्र:</strong></td><td>${alumni.jobSector || 'माहिती नाही'}</td></tr>
+                                                <tr><td><strong>कार्यालय प्रकार:</strong></td><td>${alumni.officeType || 'माहिती नाही'}</td></tr>
+                                                <tr><td><strong>पद/designation:</strong></td><td>${alumni.designation || 'माहिती नाही'}</td></tr>
+                                            </table>
+                                        </div>
+                                    </div>
+                                    <div class="row mt-3">
+                                        <div class="col-md-12">
+                                            <div class="alert alert-info">
+                                                <h6><i class="fas fa-network-wired me-2"></i>नेटवर्किंग संधी</h6>
+                                                <p class="mb-1"><strong>स्थान:</strong> ${alumni.district} - ${alumni.officeType || 'N/A'}</p>
+                                                <p class="mb-1"><strong>क्षेत्र:</strong> ${alumni.jobSector || 'N/A'} (${alumni.designation || 'N/A'})</p>
+                                                <p class="mb-0"><strong>संपर्क:</strong> WhatsApp - ${alumni.mobile} | LinkedIn connection संभाव्य</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-success" onclick="contactAlumni('${alumni.mobile}')">
+                                        <i class="fas fa-phone"></i> संपर्क करा
+                                    </button>
+                                    <button type="button" class="btn btn-info" onclick="addToNetworkList('${alumni.name}')">
+                                        <i class="fas fa-users"></i> Network मध्ये जोडा
+                                    </button>
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">बंद करा</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                // Remove existing modal if any
+                const existingModal = document.getElementById('alumniDetailsModal');
+                if (existingModal) {
+                    existingModal.remove();
+                }
+                
+                // Add modal to body
+                document.body.insertAdjacentHTML('beforeend', modalHTML);
+                
+                // Show modal
+                const modal = new bootstrap.Modal(document.getElementById('alumniDetailsModal'));
+                modal.show();
+            }
+        }
+
+        function contactAlumni(mobile) {
+            window.open(`tel:${mobile}`, '_self');
+        }
+
+        function addToNetworkList(alumniName) {
+            alert(`${alumniName} ला Network List मध्ये जोडले गेले!\n\nFuture networking events आणि professional opportunities साठी ते contacted होतील.`);
         }
 
         function updateBatchSummary() {
