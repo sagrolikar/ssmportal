@@ -494,7 +494,7 @@
                     {% if department.code == 'SANTHA' %}
                     <!-- SANTHA: Ultra-compact department tabs with horizontal scrolling -->
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="purchase-committee-tab" data-bs-toggle="tab" data-bs-target="#purchase-committee" type="button" role="tab">
+                        <button class="nav-link ultra-compact-tab active" id="purchase-committee-tab" data-bs-toggle="tab" data-bs-target="#purchase-committee" type="button" role="tab">
                             <i class="fas fa-shopping-cart"></i><br><small>खरेदी</small>
                         </button>
                     </li>
@@ -1029,7 +1029,7 @@
                 {% elif department.code == 'SANTHA' %}
                 <div class="santha-content">
                 <!-- Purchase Committee Tab for SANTHA -->
-                <div class="tab-pane fade" id="purchase-committee" role="tabpanel">
+                <div class="tab-pane fade show active" id="purchase-committee" role="tabpanel">
                     <div class="row">
                         <div class="col-12">
                             <div class="system-card p-4">
@@ -3476,6 +3476,51 @@
         function exportAllStockToExcel() {
             window.open('/api/export-all-stock-excel', '_blank');
         }
+        
+        // Fix SANTHA tab functionality - Enable all tabs to work properly
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize Bootstrap tabs for SANTHA department
+            const santhaTabButtons = document.querySelectorAll('.ultra-compact-tab');
+            
+            santhaTabButtons.forEach(function(tabButton) {
+                tabButton.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const targetId = this.getAttribute('data-bs-target');
+                    
+                    if (!targetId) return;
+                    
+                    // Remove active class from all tabs
+                    santhaTabButtons.forEach(btn => btn.classList.remove('active'));
+                    
+                    // Remove active class from all tab content
+                    document.querySelectorAll('.santha-content .tab-pane').forEach(pane => {
+                        pane.classList.remove('show', 'active');
+                    });
+                    
+                    // Add active class to clicked tab
+                    this.classList.add('active');
+                    
+                    // Show corresponding content
+                    const targetPane = document.querySelector(targetId);
+                    if (targetPane) {
+                        targetPane.classList.add('show', 'active');
+                        console.log('SANTHA Tab switched to:', targetId);
+                    } else {
+                        console.error('Target pane not found:', targetId);
+                    }
+                });
+            });
+            
+            // Ensure first tab is active by default
+            const firstTab = document.querySelector('.ultra-compact-tab.active');
+            if (firstTab) {
+                const targetId = firstTab.getAttribute('data-bs-target');
+                const targetPane = document.querySelector(targetId);
+                if (targetPane) {
+                    targetPane.classList.add('show', 'active');
+                }
+            }
+        });
         
         // Simplified stock loading - no event listeners
         function loadStockOnClick() {
