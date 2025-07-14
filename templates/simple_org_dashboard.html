@@ -11,7 +11,7 @@
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
     <!-- Force browser refresh -->
-    <meta name="cache-buster" content="20250714-0459-NEW-ALUMNI-TAB-CREATED" />
+    <meta name="cache-buster" content="20250714-0505-ALUMNI-TABLE-COMPLETE" />
     <style>
         body {
             font-family: 'Noto Sans Devanagari', sans-serif;
@@ -2117,10 +2117,10 @@
                         <div class="col-12">
                             <div class="system-card p-4">
                                 <div class="alert alert-success text-center mb-3">
-                                    <h4><i class="fas fa-fire text-danger me-2"></i>🔥 ALUMNI ADVANCED SEARCH LIVE!</h4>
-                                    <p class="mb-0"><strong>नवीन फीचर्स:</strong> जिल्हावार + नोकरी क्षेत्र + Mumbai मंत्रालय employees शोध!</p>
+                                    <h4><i class="fas fa-fire text-danger me-2"></i>🔥 ALUMNI MANAGEMENT SYSTEM</h4>
+                                    <p class="mb-0"><strong>Features:</strong> Name, Year, Contact, Job Profile, District Search, Mumbai Mantralaya Search</p>
                                 </div>
-                                <h4><i class="fas fa-user-graduate text-primary me-2"></i>केंद्रीय माजी विद्यार्थी व्यवस्थापन</h4>
+                                <h4><i class="fas fa-user-graduate text-primary me-2"></i>माजी विद्यार्थी व्यवस्थापन सिस्टम</h4>
                                 <p class="text-muted mb-4">सर्व विभागातील माजी विद्यार्थ्यांची एकत्रित माहिती</p>
                                 
                                 <!-- Department-wise Student Count -->
@@ -2293,16 +2293,73 @@
                                     </div>
                                 </div>
                                 
+                                <!-- Alumni Database Display -->
+                                <div class="card border-primary mb-4">
+                                    <div class="card-header bg-primary text-white">
+                                        <h5 class="mb-0"><i class="fas fa-database me-2"></i>Alumni Database - Search Results</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="table-responsive">
+                                            <table class="table table-striped" id="alumniTable">
+                                                <thead class="table-dark">
+                                                    <tr>
+                                                        <th>अनुक्रमांक</th>
+                                                        <th>नाव</th>
+                                                        <th>पासिंग वर्ष</th>
+                                                        <th>विभाग</th>
+                                                        <th>संपर्क क्रमांक</th>
+                                                        <th>सध्याचे काम</th>
+                                                        <th>कार्यालय/कंपनी</th>
+                                                        <th>जिल्हा</th>
+                                                        <th>Actions</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody id="alumniTableBody">
+                                                    <!-- Demo data will be populated by JavaScript -->
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        
+                                        <!-- Alumni Statistics -->
+                                        <div class="row mt-3">
+                                            <div class="col-md-3">
+                                                <div class="text-center p-2 bg-light rounded">
+                                                    <h5 class="text-primary mb-1" id="totalAlumni">0</h5>
+                                                    <small>एकूण Alumni</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <div class="text-center p-2 bg-light rounded">
+                                                    <h5 class="text-success mb-1" id="mumbaiCount">0</h5>
+                                                    <small>Mumbai मधील</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <div class="text-center p-2 bg-light rounded">
+                                                    <h5 class="text-warning mb-1" id="govJobCount">0</h5>
+                                                    <small>सरकारी नोकरी</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <div class="text-center p-2 bg-light rounded">
+                                                    <h5 class="text-info mb-1" id="mantralayaCount">0</h5>
+                                                    <small>मंत्रालयात</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
                                 <!-- Alumni Contact Management -->
                                 <div class="row mb-4">
                                     <div class="col-md-6">
                                         <div class="card border-success">
                                             <div class="card-header bg-success text-white">
-                                                <h6 class="mb-0"><i class="fas fa-users"></i> निवडलेली बॅच माहिती</h6>
+                                                <h6 class="mb-0"><i class="fas fa-users"></i> Selected Alumni Summary</h6>
                                             </div>
                                             <div class="card-body">
                                                 <div id="batchSummary">
-                                                    <p class="text-muted">कृपया वर्ष, विभाग आणि वर्ग निवडा</p>
+                                                    <p class="text-muted">Search results will appear here</p>
                                                 </div>
                                             </div>
                                         </div>
@@ -7599,6 +7656,197 @@
                 }
             }, 3000);
         }
+        
+        // Alumni Management Functions
+        function loadAlumniData() {
+            // Demo Alumni Database with realistic data
+            const alumniData = [
+                {
+                    id: 1, name: "राज कुमार शर्मा", year: "2018", dept: "SCSHS", 
+                    contact: "9876543210", job: "सहायक आयुक्त", 
+                    office: "मुंबई मंत्रालय", district: "मुंबई"
+                },
+                {
+                    id: 2, name: "प्रिया पाटील", year: "2015", dept: "SCSSV", 
+                    contact: "8765432109", job: "Software Engineer", 
+                    office: "TCS मुंबई", district: "मुंबई"
+                },
+                {
+                    id: 3, name: "अमित देसाई", year: "2020", dept: "JBS", 
+                    contact: "7654321098", job: "डॉक्टर", 
+                    office: "नांदेड जिल्हा रुग्णालय", district: "नांदेड"
+                },
+                {
+                    id: 4, name: "सुनिता जाधव", year: "2017", dept: "MES", 
+                    contact: "9123456789", job: "न्यायाधीश", 
+                    office: "पुणे न्यायालय", district: "पुणे"
+                },
+                {
+                    id: 5, name: "विकास गुप्ता", year: "2019", dept: "SCSHS", 
+                    contact: "8234567890", job: "अधिकारी", 
+                    office: "गृह मंत्रालय मुंबई", district: "मुंबई"
+                },
+                {
+                    id: 6, name: "अनिता खान", year: "2016", dept: "SCSSV", 
+                    contact: "7345678901", job: "शिक्षक", 
+                    office: "नागपूर विद्यालय", district: "नागपूर"
+                },
+                {
+                    id: 7, name: "राहुल मोरे", year: "2021", dept: "JBS", 
+                    contact: "9456789012", job: "बँक मॅनेजर", 
+                    office: "SBI मुख्य शाखा", district: "औरंगाबाद"
+                },
+                {
+                    id: 8, name: "मीना तांबे", year: "2014", dept: "MES", 
+                    contact: "8567890123", job: "वरिष्ठ क्लर्क", 
+                    office: "वित्त मंत्रालय मुंबई", district: "मुंबई"
+                },
+                {
+                    id: 9, name: "संदीप जोशी", year: "2022", dept: "SCSHS", 
+                    contact: "7678901234", job: "पोलिस निरीक्षक", 
+                    office: "नांदेड पोलिस स्टेशन", district: "नांदेड"
+                },
+                {
+                    id: 10, name: "गीता वर्मा", year: "2013", dept: "SCSSV", 
+                    contact: "9789012345", job: "इंजिनियर", 
+                    office: "L&T मुंबई", district: "मुंबई"
+                }
+            ];
+            
+            return alumniData;
+        }
+        
+        function populateAlumniTable(data = null) {
+            const alumni = data || loadAlumniData();
+            const tableBody = document.getElementById('alumniTableBody');
+            
+            if (!tableBody) return;
+            
+            tableBody.innerHTML = '';
+            
+            alumni.forEach((alum, index) => {
+                const row = `
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td><strong>${alum.name}</strong></td>
+                        <td><span class="badge bg-info">${alum.year}</span></td>
+                        <td><span class="badge bg-success">${alum.dept}</span></td>
+                        <td><a href="tel:${alum.contact}" class="text-primary">${alum.contact}</a></td>
+                        <td>${alum.job}</td>
+                        <td>${alum.office}</td>
+                        <td><span class="badge bg-warning">${alum.district}</span></td>
+                        <td>
+                            <button class="btn btn-sm btn-primary" onclick="contactAlumni('${alum.contact}', '${alum.name}')">
+                                <i class="fas fa-phone"></i>
+                            </button>
+                            <button class="btn btn-sm btn-info" onclick="showAlumniDetails(${alum.id})">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+                tableBody.innerHTML += row;
+            });
+            
+            updateAlumniStats(alumni);
+        }
+        
+        function updateAlumniStats(alumni) {
+            const totalAlumni = alumni.length;
+            const mumbaiCount = alumni.filter(a => a.district === 'मुंबई').length;
+            const govJobCount = alumni.filter(a => 
+                a.job.includes('अधिकारी') || 
+                a.job.includes('आयुक्त') || 
+                a.job.includes('क्लर्क') ||
+                a.office.includes('मंत्रालय')
+            ).length;
+            const mantralayaCount = alumni.filter(a => a.office.includes('मंत्रालय')).length;
+            
+            document.getElementById('totalAlumni').textContent = totalAlumni;
+            document.getElementById('mumbaiCount').textContent = mumbaiCount;
+            document.getElementById('govJobCount').textContent = govJobCount;
+            document.getElementById('mantralayaCount').textContent = mantralayaCount;
+        }
+        
+        function updateBatchData() {
+            const yearFilter = document.getElementById('yearFilter')?.value || '';
+            const deptFilter = document.getElementById('departmentFilter')?.value || '';
+            const districtFilter = document.getElementById('districtFilter')?.value || '';
+            const jobSectorFilter = document.getElementById('jobSectorFilter')?.value || '';
+            const searchFilter = document.getElementById('searchStudent')?.value || '';
+            
+            let alumni = loadAlumniData();
+            
+            // Apply filters
+            if (yearFilter) {
+                alumni = alumni.filter(a => a.year === yearFilter);
+            }
+            if (deptFilter) {
+                alumni = alumni.filter(a => a.dept === deptFilter);
+            }
+            if (districtFilter) {
+                alumni = alumni.filter(a => a.district === districtFilter);
+            }
+            if (jobSectorFilter) {
+                alumni = alumni.filter(a => a.job.includes(jobSectorFilter) || a.office.includes(jobSectorFilter));
+            }
+            if (searchFilter) {
+                alumni = alumni.filter(a => a.name.toLowerCase().includes(searchFilter.toLowerCase()));
+            }
+            
+            populateAlumniTable(alumni);
+            
+            // Update summary
+            const summary = document.getElementById('batchSummary');
+            if (summary) {
+                summary.innerHTML = `
+                    <p><strong>शोध परिणाम:</strong> ${alumni.length} alumni found</p>
+                    <p><strong>फिल्टर:</strong> ${yearFilter || 'All Years'} | ${deptFilter || 'All Depts'} | ${districtFilter || 'All Districts'}</p>
+                `;
+            }
+        }
+        
+        function setQuickSearch(location, type) {
+            if (location === 'mumbai' && type === 'ministry') {
+                document.getElementById('districtFilter').value = 'मुंबई';
+                document.getElementById('jobSectorFilter').value = 'सरकारी सेवा';
+            } else if (location === 'pune' && type === 'IT') {
+                document.getElementById('districtFilter').value = 'पुणे';
+                document.getElementById('jobSectorFilter').value = 'IT/सॉफ्टवेअर';
+            } else if (location === 'nanded' && type === 'govt') {
+                document.getElementById('districtFilter').value = 'नांदेड';
+                document.getElementById('jobSectorFilter').value = 'सरकारी सेवा';
+            }
+            
+            updateBatchData();
+        }
+        
+        function contactAlumni(phone, name) {
+            alert(`${name} ला कॉल करत आहे: ${phone}`);
+            // In real implementation, this would open phone dialer
+        }
+        
+        function showAlumniDetails(id) {
+            const alumni = loadAlumniData();
+            const alum = alumni.find(a => a.id === id);
+            if (alum) {
+                alert(`Alumni Details:
+Name: ${alum.name}
+Year: ${alum.year}
+Department: ${alum.dept}
+Contact: ${alum.contact}
+Job: ${alum.job}
+Office: ${alum.office}
+District: ${alum.district}`);
+            }
+        }
+        
+        // Load alumni data when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(() => {
+                populateAlumniTable();
+            }, 1000);
+        });
 
     </script>
 </body>
