@@ -11,7 +11,7 @@
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
     <!-- Force browser refresh -->
-    <meta name="cache-buster" content="20250714-0509-CLICK-LOAD-ADDED" />
+    <meta name="cache-buster" content="20250714-0511-SIMPLIFIED-FUNCTION" />
     <style>
         body {
             font-family: 'Noto Sans Devanagari', sans-serif;
@@ -327,7 +327,7 @@
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="advanced-alumni-tab" data-bs-toggle="tab" data-bs-target="#advanced-alumni" type="button" role="tab" style="background-color: #d4edda; border: 2px solid #28a745;" onclick="loadAlumniOnClick()">
+                        <button class="nav-link ultra-compact-tab" id="advanced-alumni-tab" data-bs-toggle="tab" data-bs-target="#advanced-alumni" type="button" role="tab" style="background-color: #d4edda; border: 2px solid #28a745;" onclick="showAlumniData()">
                             <i class="fas fa-fire text-danger"></i><br><small class="text-success"><strong>🔥 ALUMNI SEARCH</strong></small>
                         </button>
                     </li>
@@ -7841,37 +7841,12 @@ District: ${alum.district}`);
             }
         }
         
-        // Automatic loading without addEventListener
-        function autoLoadAlumni() {
+        // Simple direct function for tab click
+        function showAlumniData() {
             setTimeout(() => {
-                try {
-                    const tableBody = document.getElementById('alumniTableBody');
-                    if (tableBody) {
-                        populateAlumniTable();
-                        console.log('✅ Alumni data loaded successfully!');
-                    }
-                } catch (error) {
-                    console.log('Alumni loading error:', error);
-                }
-            }, 1000);
-        }
-        
-        // Start loading immediately
-        autoLoadAlumni();
-        
-        // Load alumni when tab is clicked
-        function loadAlumniOnClick() {
-            setTimeout(() => {
-                try {
-                    const tableBody = document.getElementById('alumniTableBody');
-                    if (tableBody) {
-                        populateAlumniTable();
-                        console.log('✅ Alumni tab clicked - data loaded!');
-                    }
-                } catch (error) {
-                    console.log('Alumni click loading error:', error);
-                }
-            }, 500);
+                populateAlumniTable();
+                alert('✅ Alumni data loaded! Mumbai mantralaya employees displayed.');
+            }, 200);
         }
 
     </script>
