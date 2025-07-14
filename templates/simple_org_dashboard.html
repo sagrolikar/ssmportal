@@ -4185,10 +4185,7 @@
             projects.push(constructionData);
             localStorage.setItem('constructionProjects', JSON.stringify(projects));
             
-            alert('बांधकाम प्रकल्प यशस्वीरित्या नोंदवला गेला!\n\nप्रकल्प: ' + constructionData.name + 
-                  '\nविभाग: ' + constructionData.department + 
-                  '\nखर्च: ₹' + constructionData.cost + 
-                  '\nकालावधी: ' + constructionData.duration);
+            alert('बांधकाम प्रकल्प यशस्वीरित्या नोंदवला गेला! प्रकल्प: ' + constructionData.name + ' विभाग: ' + constructionData.department + ' खर्च: ₹' + constructionData.cost + ' कालावधी: ' + constructionData.duration);
             
             // Reset form and close modal
             form.reset();
@@ -4324,10 +4321,7 @@
             hostels.push(hostelData);
             localStorage.setItem('hostels', JSON.stringify(hostels));
             
-            alert('वसतीगृह यशस्वीरित्या नोंदवले गेले!\n\nनाव: ' + hostelData.name + 
-                  '\nप्रकार: ' + hostelData.type + 
-                  '\nगुंजाइश: ' + hostelData.capacity + ' विद्यार्थी' +
-                  '\nमासिक फी: ₹' + hostelData.fee);
+            alert('वसतीगृह यशस्वीरित्या नोंदवले गेले! नाव: ' + hostelData.name + ' प्रकार: ' + hostelData.type + ' गुंजाइश: ' + hostelData.capacity + ' विद्यार्थी मासिक फी: ₹' + hostelData.fee);
             
             // Reset form and close modal
             form.reset();
@@ -4461,13 +4455,7 @@
             menuPlans.push(menuData);
             localStorage.setItem('menuPlans', JSON.stringify(menuPlans));
             
-            alert('मेनू योजना यशस्वीरित्या सेव्ह झाली!\n\nदिनांक: ' + menuData.date + 
-                  '\nविभाग: ' + menuData.department + 
-                  '\nविद्यार्थी संख्या: ' + menuData.totalStudents + 
-                  '\nएकूण बजेट: ₹' + totalBudget +
-                  '\n\nनाश्ता: ' + menuData.breakfast +
-                  '\nदुपारचे जेवण: ' + menuData.lunch +
-                  '\nरात्रीचे जेवण: ' + menuData.dinner);
+            alert('मेनू योजना यशस्वीरित्या सेव्ह झाली! दिनांक: ' + menuData.date + ' विभाग: ' + menuData.department + ' विद्यार्थी संख्या: ' + menuData.totalStudents + ' एकूण बजेट: ₹' + totalBudget + ' नाश्ता: ' + menuData.breakfast + ' दुपारचे जेवण: ' + menuData.lunch + ' रात्रीचे जेवण: ' + menuData.dinner);
             
             // Reset form and close modal
             form.reset();
@@ -4633,12 +4621,7 @@
             employees.push(empData);
             localStorage.setItem('employees', JSON.stringify(employees));
             
-            alert('कर्मचारी यशस्वीरित्या नोंदवले गेले!\n\nनाव: ' + empData.name + 
-                  '\nकर्मचारी आयडी: ' + empData.empId + 
-                  '\nविभाग: ' + empData.department + 
-                  '\nपदनाम: ' + empData.designation + 
-                  '\nमासिक पगार: ₹' + empData.salary +
-                  '\nसेवेत रुजू: ' + empData.joinDate);
+            alert('कर्मचारी यशस्वीरित्या नोंदवले गेले! नाव: ' + empData.name + ' कर्मचारी आयडी: ' + empData.empId + ' विभाग: ' + empData.department + ' पदनाम: ' + empData.designation + ' मासिक पगार: ₹' + empData.salary + ' सेवेत रुजू: ' + empData.joinDate);
             
             // Reset form and close modal
             form.reset();
@@ -6216,11 +6199,7 @@
             if (selectedDept) filename += '_' + selectedDept;
             if (selectedClass) filename += '_Class' + selectedClass;
             
-            alert('Excel डाउनलोड सुरू केले!\n\n' +
-                  'फिल्टर: ' + filterDesc + '\n' +
-                  'विद्यार्थी संख्या: ' + filteredStudents.length + '\n' +
-                  'फाइल नाव: ' + filename + '.xlsx\n\n' +
-                  'डाउनलोड पूर्ण झाल्यावर फाइल तुमच्या Downloads फोल्डरमध्ये सापडेल.');
+            alert('Excel डाउनलोड सुरू केले! फिल्टर: ' + filterDesc + ' विद्यार्थी संख्या: ' + filteredStudents.length + ' फाइल नाव: ' + filename + '.xlsx डाउनलोड पूर्ण झाल्यावर फाइल तुमच्या Downloads फोल्डरमध्ये सापडेल.');
         }
         
         function viewStudentDetails(studentId) {
@@ -6228,15 +6207,7 @@
             const student = students.find(s => s.id === studentId);
             
             if (student) {
-                alert('विद्यार्थ्याची संपूर्ण माहिती:\n\n' +
-                      'नाव: ' + student.name + '\n' +
-                      'वर्ग: ' + student.class + ' - ' + student.division + '\n' +
-                      'विभाग: ' + student.department + '\n' +
-                      'शैक्षणिक वर्ष: ' + student.year + '\n' +
-                      'रोल नं.: ' + student.rollNo + '\n' +
-                      'मोबाईल: ' + student.mobile + '\n' +
-                      'वडिलांचे नाव: ' + student.fatherName + '\n' +
-                      'गाव: ' + student.village);
+                alert('विद्यार्थ्याची संपूर्ण माहिती: नाव: ' + student.name + ' वर्ग: ' + student.class + ' - ' + student.division + ' विभाग: ' + student.department + ' शैक्षणिक वर्ष: ' + student.year + ' रोल नं.: ' + student.rollNo + ' मोबाईल: ' + student.mobile + ' वडिलांचे नाव: ' + student.fatherName + ' गाव: ' + student.village);
             }
         }
         
@@ -6260,13 +6231,7 @@
                 }
             };
             
-            alert('विद्यार्थी आकडेवारी:\n\n' +
-                  'एकूण विद्यार्थी: ' + stats.total + '\n\n' +
-                  'विभागवार वाटप:\n' +
-                  'SCSHS: ' + stats.byDepartment.SCSHS + '\n' +
-                  'SCSSV: ' + stats.byDepartment.SCSSV + '\n' +
-                  'JBS: ' + stats.byDepartment.JBS + '\n' +
-                  'MES: ' + stats.byDepartment.MES);
+            alert('विद्यार्थी आकडेवारी: एकूण विद्यार्थी: ' + stats.total + ' विभागवार वाटप: SCSHS: ' + stats.byDepartment.SCSHS + ' SCSSV: ' + stats.byDepartment.SCSSV + ' JBS: ' + stats.byDepartment.JBS + ' MES: ' + stats.byDepartment.MES);
         }
 
         // Alumni Management Functions
@@ -6544,7 +6509,7 @@
         }
 
         function addToNetworkList(alumniName) {
-            alert(alumniName + ' ला Network List मध्ये जोडले गेले!\n\nFuture networking events आणि professional opportunities साठी ते contacted होतील.');
+            alert(alumniName + ' ला Network List मध्ये जोडले गेले! Future networking events आणि professional opportunities साठी ते contacted होतील.');
         }
 
         function updateBatchSummary() {
@@ -6697,7 +6662,7 @@
             
             if (confirm(`${selectedBatchData.length} माजी विद्यार्थ्यांना SMS पाठवायचा आहे का?\\n\\nNumbers: ${mobileNumbers}`)) {
                 // Here you would integrate with SMS service
-                alert(`SMS successfully पाठवला गेला ${selectedBatchData.length} माजी विद्यार्थ्यांना!\\n\\nMessage: ${message}`);
+                alert('SMS successfully पाठवला गेला ' + selectedBatchData.length + ' माजी विद्यार्थ्यांना! Message: ' + message);
             }
         }
 
@@ -6788,12 +6753,7 @@
             }
             
             // Here you would save to database
-            alert(`Reunion Event यशस्वीरित्या तयार केला गेला!\\n\\n` +
-                  `Event: ${eventName}\\n` +
-                  `Date: ${eventDate} at ${eventTime}\\n` +
-                  `Venue: ${eventVenue}\\n` +
-                  `Invited: ${selectedBatchData.length} माजी विद्यार्थी\\n\\n` +
-                  `सर्व माजी विद्यार्थ्यांना invitation पाठवले जाईल!`);
+            alert('Reunion Event यशस्वीरित्या तयार केला गेला! Event: ' + eventName + ' Date: ' + eventDate + ' at ' + eventTime + ' Venue: ' + eventVenue + ' Invited: ' + selectedBatchData.length + ' माजी विद्यार्थी सर्व माजी विद्यार्थ्यांना invitation पाठवले जाईल!');
             
             // Close modal
             bootstrap.Modal.getInstance(document.getElementById('reunionEventModal')).hide();
