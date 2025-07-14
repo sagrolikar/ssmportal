@@ -11,7 +11,7 @@
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
     <!-- Force browser refresh -->
-    <meta name="cache-buster" content="20250714-0511-SIMPLIFIED-FUNCTION" />
+    <meta name="cache-buster" content="20250714-0518-ALL-LISTENERS-REMOVED" />
     <style>
         body {
             font-family: 'Noto Sans Devanagari', sans-serif;
@@ -3887,16 +3887,12 @@
             window.open('/api/export-all-stock-excel', '_blank');
         }
         
-        // Load stock counts on page load and tab switch
-        document.addEventListener('DOMContentLoaded', function() {
+        // Simplified stock loading - no event listeners
+        function loadStockOnClick() {
             if ('{{ department.code }}' === 'SANTHA') {
                 loadStockCounts();
-                // Also load when stock tab is clicked
-                document.getElementById('stock-tab').addEventListener('click', function() {
-                    setTimeout(loadStockCounts, 100);
-                });
             }
-        });
+        }
         
         function openFeeSystem() {
             // Open standalone fee management system
@@ -4276,16 +4272,10 @@
             loadMeetingAnnouncements('hod');
         }
         
-        // Load announcements when modal opens
-        document.addEventListener('DOMContentLoaded', function() {
-            // Set up event listener for modal
-            const meetingModal = document.getElementById('meetingAnnouncementModal');
-            if (meetingModal) {
-                meetingModal.addEventListener('shown.bs.modal', function () {
-                    loadAllMeetingAnnouncements();
-                });
-            }
-        });
+        // Simplified modal handler - no event listeners
+        function loadMeetingAnnouncementsOnOpen() {
+            loadAllMeetingAnnouncements();
+        }
     </script>
     
     <!-- New Construction Project Modal -->
@@ -7841,12 +7831,18 @@ District: ${alum.district}`);
             }
         }
         
-        // Simple direct function for tab click
+        // Alumni data loading function
         function showAlumniData() {
-            setTimeout(() => {
+            // Show immediate confirmation
+            alert('Loading alumni data...');
+            
+            // Load the alumni table data
+            try {
                 populateAlumniTable();
-                alert('✅ Alumni data loaded! Mumbai mantralaya employees displayed.');
-            }, 200);
+                alert('✅ Alumni data loaded successfully!');
+            } catch (error) {
+                alert('Error loading alumni data: ' + error.message);
+            }
         }
 
     </script>
