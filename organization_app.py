@@ -263,11 +263,6 @@ def index():
                          departments=departments,
                          announcements=recent_announcements)
 
-@app.route('/alumni')
-def alumni_page():
-    """Simple Alumni Management Page - Working Solution"""
-    return send_file('ALUMNI_SIMPLE_PAGE.html')
-
 @app.route('/department/<department_code>')
 def department_detail(department_code):
     """Department specific page"""
