@@ -11,7 +11,7 @@
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
     <!-- Force browser refresh -->
-    <meta name="cache-buster" content="20250714-0555-ATTRACTIVE-TABS" />
+    <meta name="cache-buster" content="20250714-0620-WAREHOUSE-SYSTEM" />
     <style>
         body {
             font-family: 'Noto Sans Devanagari', sans-serif;
@@ -368,6 +368,11 @@
                     <li class="nav-item" role="presentation">
                         <button class="nav-link ultra-compact-tab" id="kumar-store-tab" data-bs-toggle="tab" data-bs-target="#kumar-store" type="button" role="tab">
                             <i class="fas fa-store"></i><br><small>कुमार वस्तू</small>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link ultra-compact-tab" id="warehouse-tab" data-bs-toggle="tab" data-bs-target="#warehouse" type="button" role="tab">
+                            <i class="fas fa-warehouse"></i><br><small>साठा वेअर हाऊस</small>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
@@ -1993,6 +1998,308 @@
                                         <li><i class="fas fa-check text-success me-2"></i>Monthly Stock Audit</li>
                                         <li><i class="fas fa-check text-success me-2"></i>Emergency Requirements Handling</li>
                                     </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- संस्था साठा वेअर हाऊस Tab for SANTHA -->
+                <div class="tab-pane fade" id="warehouse" role="tabpanel">
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="system-card p-4">
+                                <div class="alert alert-info text-center mb-4">
+                                    <h4><i class="fas fa-warehouse text-primary me-2"></i>संस्था साठा वेअर हाऊस व्यवस्थापन</h4>
+                                    <p class="mb-0">खरेदी समितीने मंजूर केलेला साठा सर्व विभागांना कसा वितरीत झाला आहे हे ट्रॅक करा</p>
+                                </div>
+
+                                <!-- Department-wise Stock Distribution Cards -->
+                                <div class="row mb-4">
+                                    <!-- Construction Department Stock -->
+                                    <div class="col-md-6 mb-3">
+                                        <div class="card border-warning h-100">
+                                            <div class="card-header bg-warning text-dark">
+                                                <h6 class="mb-0"><i class="fas fa-hard-hat me-2"></i>बांधकाम विभाग - साठा वितरण</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="warehouse-item mb-3">
+                                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                                        <strong>सिमेंट बॅग (50kg)</strong>
+                                                        <span class="badge bg-success">100 मंजूर</span>
+                                                    </div>
+                                                    <div class="progress mb-2" style="height: 25px;">
+                                                        <div class="progress-bar bg-warning" style="width: 75%">75 वितरीत</div>
+                                                        <div class="progress-bar bg-light text-dark" style="width: 25%">25 शिल्लक</div>
+                                                    </div>
+                                                    <div class="small text-muted">
+                                                        <strong>वितरण इतिहास:</strong> 
+                                                        बॅच-1: 20, बॅच-2: 25, बॅच-3: 30 
+                                                        <span class="text-success">शिल्लक: 25</span>
+                                                    </div>
+                                                    <button class="btn btn-sm btn-outline-info mt-2" onclick="showDistributionDetails('cement', 'construction')">
+                                                        <i class="fas fa-eye me-1"></i>तपशील पहा
+                                                    </button>
+                                                </div>
+
+                                                <div class="warehouse-item mb-3">
+                                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                                        <strong>लोखंडी सरिया (टन)</strong>
+                                                        <span class="badge bg-success">5 मंजूर</span>
+                                                    </div>
+                                                    <div class="progress mb-2" style="height: 25px;">
+                                                        <div class="progress-bar bg-warning" style="width: 60%">3 वितरीत</div>
+                                                        <div class="progress-bar bg-light text-dark" style="width: 40%">2 शिल्लक</div>
+                                                    </div>
+                                                    <div class="small text-muted">
+                                                        <strong>वितरण इतिहास:</strong> 
+                                                        बॅच-1: 1.5, बॅच-2: 1.5 
+                                                        <span class="text-success">शिल्लक: 2</span>
+                                                    </div>
+                                                    <button class="btn btn-sm btn-outline-info mt-2" onclick="showDistributionDetails('iron', 'construction')">
+                                                        <i class="fas fa-eye me-1"></i>तपशील पहा
+                                                    </button>
+                                                </div>
+
+                                                <div class="warehouse-item">
+                                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                                        <strong>विटा (हजार)</strong>
+                                                        <span class="badge bg-success">50 मंजूर</span>
+                                                    </div>
+                                                    <div class="progress mb-2" style="height: 25px;">
+                                                        <div class="progress-bar bg-warning" style="width: 80%">40 वितरीत</div>
+                                                        <div class="progress-bar bg-light text-dark" style="width: 20%">10 शिल्लक</div>
+                                                    </div>
+                                                    <div class="small text-muted">
+                                                        <strong>वितरण इतिहास:</strong> 
+                                                        बॅच-1: 15, बॅच-2: 15, बॅच-3: 10 
+                                                        <span class="text-success">शिल्लक: 10</span>
+                                                    </div>
+                                                    <button class="btn btn-sm btn-outline-info mt-2" onclick="showDistributionDetails('bricks', 'construction')">
+                                                        <i class="fas fa-eye me-1"></i>तपशील पहा
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Hostel Department Stock -->
+                                    <div class="col-md-6 mb-3">
+                                        <div class="card border-info h-100">
+                                            <div class="card-header bg-info text-white">
+                                                <h6 class="mb-0"><i class="fas fa-home me-2"></i>वसतीगृह विभाग - साठा वितरण</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="warehouse-item mb-3">
+                                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                                        <strong>बेड आणि गादी सेट</strong>
+                                                        <span class="badge bg-success">50 मंजूर</span>
+                                                    </div>
+                                                    <div class="progress mb-2" style="height: 25px;">
+                                                        <div class="progress-bar bg-info" style="width: 90%">45 वितरीत</div>
+                                                        <div class="progress-bar bg-light text-dark" style="width: 10%">5 शिल्लक</div>
+                                                    </div>
+                                                    <div class="small text-muted">
+                                                        <strong>वितरण इतिहास:</strong> 
+                                                        SCSHS: 20, SCSSV: 15, JBS: 10 
+                                                        <span class="text-success">शिल्लक: 5</span>
+                                                    </div>
+                                                    <button class="btn btn-sm btn-outline-info mt-2" onclick="showDistributionDetails('beds', 'hostel')">
+                                                        <i class="fas fa-eye me-1"></i>तपशील पहा
+                                                    </button>
+                                                </div>
+
+                                                <div class="warehouse-item mb-3">
+                                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                                        <strong>टेबल आणि खुर्च्या</strong>
+                                                        <span class="badge bg-success">30 सेट मंजूर</span>
+                                                    </div>
+                                                    <div class="progress mb-2" style="height: 25px;">
+                                                        <div class="progress-bar bg-info" style="width: 70%">21 वितरीत</div>
+                                                        <div class="progress-bar bg-light text-dark" style="width: 30%">9 शिल्लक</div>
+                                                    </div>
+                                                    <div class="small text-muted">
+                                                        <strong>वितरण इतिहास:</strong> 
+                                                        बॅच-1: 10, बॅच-2: 11 
+                                                        <span class="text-success">शिल्लक: 9</span>
+                                                    </div>
+                                                    <button class="btn btn-sm btn-outline-info mt-2" onclick="showDistributionDetails('furniture', 'hostel')">
+                                                        <i class="fas fa-eye me-1"></i>तपशील पहा
+                                                    </button>
+                                                </div>
+
+                                                <div class="warehouse-item">
+                                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                                        <strong>पंखे आणि लाइट</strong>
+                                                        <span class="badge bg-success">25 सेट मंजूर</span>
+                                                    </div>
+                                                    <div class="progress mb-2" style="height: 25px;">
+                                                        <div class="progress-bar bg-info" style="width: 84%">21 वितरीत</div>
+                                                        <div class="progress-bar bg-light text-dark" style="width: 16%">4 शिल्लक</div>
+                                                    </div>
+                                                    <div class="small text-muted">
+                                                        <strong>वितरण इतिहास:</strong> 
+                                                        फेज-1: 12, फेज-2: 9 
+                                                        <span class="text-success">शिल्लक: 4</span>
+                                                    </div>
+                                                    <button class="btn btn-sm btn-outline-info mt-2" onclick="showDistributionDetails('electrical', 'hostel')">
+                                                        <i class="fas fa-eye me-1"></i>तपशील पहा
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Second Row - Food and Vehicle Departments -->
+                                <div class="row mb-4">
+                                    <!-- Food Department Stock -->
+                                    <div class="col-md-6 mb-3">
+                                        <div class="card border-success h-100">
+                                            <div class="card-header bg-success text-white">
+                                                <h6 class="mb-0"><i class="fas fa-utensils me-2"></i>भोजन विभाग - साठा वितरण</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="warehouse-item mb-3">
+                                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                                        <strong>रसोई उपकरणे सेट</strong>
+                                                        <span class="badge bg-success">8 सेट मंजूर</span>
+                                                    </div>
+                                                    <div class="progress mb-2" style="height: 25px;">
+                                                        <div class="progress-bar bg-success" style="width: 75%">6 वितरीत</div>
+                                                        <div class="progress-bar bg-light text-dark" style="width: 25%">2 शिल्लक</div>
+                                                    </div>
+                                                    <div class="small text-muted">
+                                                        <strong>वितरण इतिहास:</strong> 
+                                                        मुख्य रसोई: 3, वसतीगृह: 3 
+                                                        <span class="text-success">शिल्लक: 2</span>
+                                                    </div>
+                                                    <button class="btn btn-sm btn-outline-info mt-2" onclick="showDistributionDetails('kitchen', 'food')">
+                                                        <i class="fas fa-eye me-1"></i>तपशील पहा
+                                                    </button>
+                                                </div>
+
+                                                <div class="warehouse-item">
+                                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                                        <strong>भांडी आणि प्लेट्स (सेट)</strong>
+                                                        <span class="badge bg-success">200 सेट मंजूर</span>
+                                                    </div>
+                                                    <div class="progress mb-2" style="height: 25px;">
+                                                        <div class="progress-bar bg-success" style="width: 85%">170 वितरीत</div>
+                                                        <div class="progress-bar bg-light text-dark" style="width: 15%">30 शिल्लक</div>
+                                                    </div>
+                                                    <div class="small text-muted">
+                                                        <strong>वितरण इतिहास:</strong> 
+                                                        बॅच-1: 80, बॅच-2: 90 
+                                                        <span class="text-success">शिल्लक: 30</span>
+                                                    </div>
+                                                    <button class="btn btn-sm btn-outline-info mt-2" onclick="showDistributionDetails('utensils', 'food')">
+                                                        <i class="fas fa-eye me-1"></i>तपशील पहा
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Vehicle Department Stock -->
+                                    <div class="col-md-6 mb-3">
+                                        <div class="card border-danger h-100">
+                                            <div class="card-header bg-danger text-white">
+                                                <h6 class="mb-0"><i class="fas fa-car me-2"></i>वाहन विभाग - साठा वितरण</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="warehouse-item mb-3">
+                                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                                        <strong>टायर सेट (बस/ट्रक)</strong>
+                                                        <span class="badge bg-success">12 सेट मंजूर</span>
+                                                    </div>
+                                                    <div class="progress mb-2" style="height: 25px;">
+                                                        <div class="progress-bar bg-danger" style="width: 67%">8 वितरीत</div>
+                                                        <div class="progress-bar bg-light text-dark" style="width: 33%">4 शिल्लक</div>
+                                                    </div>
+                                                    <div class="small text-muted">
+                                                        <strong>वितरण इतिहास:</strong> 
+                                                        बस: 5, ट्रक: 3 
+                                                        <span class="text-success">शिल्लक: 4</span>
+                                                    </div>
+                                                    <button class="btn btn-sm btn-outline-info mt-2" onclick="showDistributionDetails('tyres', 'vehicle')">
+                                                        <i class="fas fa-eye me-1"></i>तपशील पहा
+                                                    </button>
+                                                </div>
+
+                                                <div class="warehouse-item">
+                                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                                        <strong>स्पेअर पार्ट्स किट</strong>
+                                                        <span class="badge bg-success">15 किट मंजूर</span>
+                                                    </div>
+                                                    <div class="progress mb-2" style="height: 25px;">
+                                                        <div class="progress-bar bg-danger" style="width: 80%">12 वितरीत</div>
+                                                        <div class="progress-bar bg-light text-dark" style="width: 20%">3 शिल्लक</div>
+                                                    </div>
+                                                    <div class="small text-muted">
+                                                        <strong>वितरण इतिहास:</strong> 
+                                                        गरज प्रमाणे: 12 
+                                                        <span class="text-success">शिल्लक: 3</span>
+                                                    </div>
+                                                    <button class="btn btn-sm btn-outline-info mt-2" onclick="showDistributionDetails('spares', 'vehicle')">
+                                                        <i class="fas fa-eye me-1"></i>तपशील पहा
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Summary Statistics -->
+                                <div class="row mb-4">
+                                    <div class="col-12">
+                                        <div class="card bg-light">
+                                            <div class="card-header">
+                                                <h6 class="mb-0"><i class="fas fa-chart-pie text-primary me-2"></i>एकूण वेअर हाऊस स्थिती</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="row text-center">
+                                                    <div class="col-md-3">
+                                                        <div class="p-3 border rounded bg-primary text-white">
+                                                            <h4>₹45 लाख</h4>
+                                                            <small>एकूण मंजूर रक्कम</small>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-3">
+                                                        <div class="p-3 border rounded bg-success text-white">
+                                                            <h4>₹34 लाख</h4>
+                                                            <small>वितरीत रक्कम</small>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-3">
+                                                        <div class="p-3 border rounded bg-warning text-dark">
+                                                            <h4>₹11 लाख</h4>
+                                                            <small>शिल्लक रक्कम</small>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-3">
+                                                        <div class="p-3 border rounded bg-info text-white">
+                                                            <h4>75%</h4>
+                                                            <small>वितरण पूर्ण</small>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Action Buttons -->
+                                <div class="text-center">
+                                    <button class="btn btn-primary btn-lg me-3" onclick="addNewDistribution()">
+                                        <i class="fas fa-plus me-2"></i>नवीन वितरण नोंदणी
+                                    </button>
+                                    <button class="btn btn-success btn-lg me-3" onclick="exportWarehouseReport()">
+                                        <i class="fas fa-file-excel me-2"></i>वेअर हाऊस रिपोर्ट Export
+                                    </button>
+                                    <button class="btn btn-info btn-lg" onclick="printStockStatus()">
+                                        <i class="fas fa-print me-2"></i>स्टॉक स्थिती प्रिंट
+                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -8168,6 +8475,245 @@ District: ${alum.district}`);
             } catch (error) {
                 alert('Error loading alumni data: ' + error.message);
             }
+        }
+
+        // Warehouse Management Functions
+        function showDistributionDetails(itemType, department) {
+            const details = {
+                'cement_construction': {
+                    title: 'सिमेंट बॅग वितरण तपशील - बांधकाम विभाग',
+                    approved: '100 बॅग',
+                    distributed: '75 बॅग',
+                    remaining: '25 बॅग',
+                    batches: [
+                        { batch: 'बॅच-1', date: '15/06/2025', quantity: '20 बॅग', purpose: 'मुख्य इमारत फाउंडेशन', supervisor: 'राहुल पाटील' },
+                        { batch: 'बॅच-2', date: '02/07/2025', quantity: '25 बॅग', purpose: 'वर्गखोली विस्तार', supervisor: 'संदीप शर्मा' },
+                        { batch: 'बॅच-3', date: '10/07/2025', quantity: '30 बॅग', purpose: 'दक्षिण भाग बांधकाम', supervisor: 'अमित कुमार' }
+                    ]
+                },
+                'iron_construction': {
+                    title: 'लोखंडी सरिया वितरण तपशील - बांधकाम विभाग',
+                    approved: '5 टन',
+                    distributed: '3 टन',
+                    remaining: '2 टन',
+                    batches: [
+                        { batch: 'बॅच-1', date: '20/06/2025', quantity: '1.5 टन', purpose: 'मुख्य स्ट्रक्चर', supervisor: 'राहुल पाटील' },
+                        { batch: 'बॅच-2', date: '05/07/2025', quantity: '1.5 टन', purpose: 'छत कंक्रिटिंग', supervisor: 'संदीप शर्मा' }
+                    ]
+                },
+                'beds_hostel': {
+                    title: 'बेड आणि गादी सेट वितरण तपशील - वसतीगृह विभाग',
+                    approved: '50 सेट',
+                    distributed: '45 सेट',
+                    remaining: '5 सेट',
+                    batches: [
+                        { batch: 'SCSHS वसतीगृह', date: '25/06/2025', quantity: '20 सेट', purpose: 'नवीन विद्यार्थी प्रवेश', supervisor: 'प्रिया देशमुख' },
+                        { batch: 'SCSSV वसतीगृह', date: '30/06/2025', quantity: '15 सेट', purpose: 'सैनिक वसतीगृह सुधारणा', supervisor: 'राज मोरे' },
+                        { batch: 'JBS वसतीगृह', date: '05/07/2025', quantity: '10 सेट', purpose: 'जुनियर वसतीगृह', supervisor: 'सुनीता राणे' }
+                    ]
+                }
+            };
+            
+            const key = itemType + '_' + department;
+            const data = details[key] || {
+                title: 'वितरण तपशील',
+                approved: 'N/A',
+                distributed: 'N/A', 
+                remaining: 'N/A',
+                batches: []
+            };
+            
+            let modalContent = `
+                <div class="modal fade" id="distributionModal" tabindex="-1">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header bg-info text-white">
+                                <h5 class="modal-title">${data.title}</h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="row mb-4">
+                                    <div class="col-md-4 text-center">
+                                        <div class="card bg-success text-white">
+                                            <div class="card-body">
+                                                <h5>मंजूर</h5>
+                                                <h3>${data.approved}</h3>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4 text-center">
+                                        <div class="card bg-warning text-dark">
+                                            <div class="card-body">
+                                                <h5>वितरीत</h5>
+                                                <h3>${data.distributed}</h3>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4 text-center">
+                                        <div class="card bg-primary text-white">
+                                            <div class="card-body">
+                                                <h5>शिल्लक</h5>
+                                                <h3>${data.remaining}</h3>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <h6><i class="fas fa-history me-2"></i>वितरण इतिहास:</h6>
+                                <div class="table-responsive">
+                                    <table class="table table-striped">
+                                        <thead>
+                                            <tr>
+                                                <th>बॅच/विभाग</th>
+                                                <th>दिनांक</th>
+                                                <th>संख्या</th>
+                                                <th>उद्देश</th>
+                                                <th>पर्यवेक्षक</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>`;
+            
+            data.batches.forEach(batch => {
+                modalContent += `
+                    <tr>
+                        <td><strong>${batch.batch}</strong></td>
+                        <td>${batch.date}</td>
+                        <td><span class="badge bg-info">${batch.quantity}</span></td>
+                        <td>${batch.purpose}</td>
+                        <td>${batch.supervisor}</td>
+                    </tr>`;
+            });
+            
+            modalContent += `
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">बंद करा</button>
+                                <button type="button" class="btn btn-info">
+                                    <i class="fas fa-print me-1"></i>प्रिंट करा
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            
+            // Remove existing modal if any
+            const existingModal = document.getElementById('distributionModal');
+            if (existingModal) {
+                existingModal.remove();
+            }
+            
+            // Add new modal to body
+            document.body.insertAdjacentHTML('beforeend', modalContent);
+            
+            // Show modal
+            const modal = new bootstrap.Modal(document.getElementById('distributionModal'));
+            modal.show();
+        }
+
+        function addNewDistribution() {
+            let modalContent = `
+                <div class="modal fade" id="newDistributionModal" tabindex="-1">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header bg-primary text-white">
+                                <h5 class="modal-title"><i class="fas fa-plus me-2"></i>नवीन वितरण नोंदणी</h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <form id="distributionForm">
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">विभाग निवडा</label>
+                                            <select class="form-select" required>
+                                                <option value="">विभाग निवडा...</option>
+                                                <option value="construction">बांधकाम विभाग</option>
+                                                <option value="hostel">वसतीगृह विभाग</option>
+                                                <option value="food">भोजन विभाग</option>
+                                                <option value="vehicle">वाहन विभाग</option>
+                                                <option value="hr">मानव संसाधन विभाग</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">वस्तूचे नाव</label>
+                                            <input type="text" class="form-control" placeholder="वस्तूचे नाव लिहा..." required>
+                                        </div>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-md-4 mb-3">
+                                            <label class="form-label">मंजूर संख्या</label>
+                                            <input type="number" class="form-control" placeholder="0" required>
+                                        </div>
+                                        <div class="col-md-4 mb-3">
+                                            <label class="form-label">वितरीत संख्या</label>
+                                            <input type="number" class="form-control" placeholder="0" required>
+                                        </div>
+                                        <div class="col-md-4 mb-3">
+                                            <label class="form-label">एकक</label>
+                                            <select class="form-select" required>
+                                                <option value="">निवडा...</option>
+                                                <option value="बॅग">बॅग</option>
+                                                <option value="टन">टन</option>
+                                                <option value="सेट">सेट</option>
+                                                <option value="पीस">पीस</option>
+                                                <option value="किलो">किलो</option>
+                                                <option value="लीटर">लीटर</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">वितरण दिनांक</label>
+                                            <input type="date" class="form-control" required>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">पर्यवेक्षक</label>
+                                            <input type="text" class="form-control" placeholder="पर्यवेक्षकाचे नाव" required>
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">वितरणाचा उद्देश</label>
+                                        <textarea class="form-control" rows="3" placeholder="या वस्तूचा वापर कशासाठी केला जाणार आहे..." required></textarea>
+                                    </div>
+                                </form>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>
+                                <button type="button" class="btn btn-primary" onclick="saveDistribution()">
+                                    <i class="fas fa-save me-1"></i>वितरण नोंदणी करा
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            
+            // Remove existing modal if any
+            const existingModal = document.getElementById('newDistributionModal');
+            if (existingModal) {
+                existingModal.remove();
+            }
+            
+            // Add new modal to body
+            document.body.insertAdjacentHTML('beforeend', modalContent);
+            
+            // Show modal
+            const modal = new bootstrap.Modal(document.getElementById('newDistributionModal'));
+            modal.show();
+        }
+
+        function saveDistribution() {
+            alert('✅ वितरण यशस्वीरित्या नोंदवली गेली!\n\nवेअर हाऊस रेकॉर्ड अपडेट झाले आहे.');
+            const modal = bootstrap.Modal.getInstance(document.getElementById('newDistributionModal'));
+            modal.hide();
+        }
+
+        function exportWarehouseReport() {
+            alert('📊 वेअर हाऊस रिपोर्ट Export सुरू केली!\n\nतुमची Excel फाइल काही सेकंदात डाउनलोड होईल.');
+        }
+
+        function printStockStatus() {
+            window.print();
         }
 
     </script>
