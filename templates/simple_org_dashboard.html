@@ -434,6 +434,24 @@
                         </a>
                     </div>
                 </div>
+                
+                <!-- System Backup & Recovery Section for ADMIN -->
+                <div class="alert alert-warning mt-3" style="border-left: 5px solid #ffc107;">
+                    <h6><i class="fas fa-shield-alt text-warning me-2"></i>System Backup & Recovery Management</h6>
+                    <p class="mb-3">संपूर्ण सिस्टमचा बॅकअप घ्या आणि crash recovery करा</p>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <a href="/system-backup" class="btn btn-warning btn-lg w-100 mb-2">
+                                <i class="fas fa-download me-2"></i>Complete System Backup
+                            </a>
+                        </div>
+                        <div class="col-md-6">
+                            <a href="/restore-backup" class="btn btn-danger btn-lg w-100 mb-2">
+                                <i class="fas fa-upload me-2"></i>System Restore
+                            </a>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
         {% endif %}
@@ -510,16 +528,6 @@
                     <li class="nav-item" role="presentation">
                         <a href="/my-alumni-search" class="nav-link ultra-compact-tab" style="background-color: #d4edda; border: 2px solid #28a745; text-decoration: none;">
                             <i class="fas fa-search text-primary"></i><br><small class="text-success"><strong>माझी विद्यार्थी</strong></small>
-                        </a>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <a href="/system-backup" class="nav-link ultra-compact-tab" style="background-color: #fff3cd; border: 2px solid #ffc107; text-decoration: none;">
-                            <i class="fas fa-shield-alt text-warning"></i><br><small class="text-warning"><strong>Backup</strong></small>
-                        </a>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <a href="/restore-backup" class="nav-link ultra-compact-tab" style="background-color: #f8d7da; border: 2px solid #dc3545; text-decoration: none;">
-                            <i class="fas fa-history text-danger"></i><br><small class="text-danger"><strong>Restore</strong></small>
                         </a>
                     </li>
                     {% endif %}
