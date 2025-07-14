@@ -11,7 +11,7 @@
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
     <!-- Force browser refresh -->
-    <meta name="cache-buster" content="20250714-0505-ALUMNI-TABLE-COMPLETE" />
+    <meta name="cache-buster" content="20250714-0507-JS-ERROR-FIXED" />
     <style>
         body {
             font-family: 'Noto Sans Devanagari', sans-serif;
@@ -7841,12 +7841,21 @@ District: ${alum.district}`);
             }
         }
         
-        // Load alumni data when page loads
+        // Load alumni data when page loads - Fixed event listener
         document.addEventListener('DOMContentLoaded', function() {
             setTimeout(() => {
-                populateAlumniTable();
-            }, 1000);
+                if (document.getElementById('alumniTableBody')) {
+                    populateAlumniTable();
+                }
+            }, 2000);
         });
+        
+        // Backup load function
+        setTimeout(() => {
+            if (document.getElementById('alumniTableBody')) {
+                populateAlumniTable();
+            }
+        }, 3000);
 
     </script>
 </body>
