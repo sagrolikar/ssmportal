@@ -2127,104 +2127,111 @@
                         </div>
                     </div>
                 </div>
+                
+                {% if department.code == 'SANTHA' %}
+                <!-- Store Department Inventory Tracking - Only for SANTHA -->
+                <div class="tab-pane fade" id="store-inventory" role="tabpanel">
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="system-card p-4">
+                                <h4><i class="fas fa-warehouse text-primary me-2"></i>संस्था साठा विभाग</h4>
+                                <p class="text-muted mb-4">मंजूर केलेल्या सामग्रीचे वितरण ट्रॅकिंग</p>
+                                
+                                <!-- Statistics Cards -->
+                                <div class="row mb-4">
+                                    <div class="col-md-3">
+                                        <div class="card border-primary text-center">
+                                            <div class="card-body">
+                                                <h4 class="text-primary">50</h4>
+                                                <small>A4 कागद (रीम)</small>
+                                            </div>
                                         </div>
                                     </div>
                                     <div class="col-md-3">
-                                                <div class="col-md-3">
-                                                    <div class="card border-primary text-center">
-                                                        <div class="card-body">
-                                                            <h4 class="text-primary">50</h4>
-                                                            <small>A4 कागद (रीम)</small>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <div class="col-md-3">
-                                                    <div class="card border-success text-center">
-                                                        <div class="card-body">
-                                                            <h4 class="text-success">20</h4>
-                                                            <small>टोनर कार्ट्रिज</small>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <div class="col-md-3">
-                                                    <div class="card border-warning text-center">
-                                                        <div class="card-body">
-                                                            <h4 class="text-warning">100</h4>
-                                                            <small>फाइल कव्हर</small>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <div class="col-md-3">
-                                                    <div class="card border-info text-center">
-                                                        <div class="card-body">
-                                                            <h4 class="text-info">200</h4>
-                                                            <small>स्टेशनरी आयटम</small>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            
-                                            <!-- Printer Materials Table -->
-                                            <div class="table-responsive">
-                                                <table class="table table-striped">
-                                                    <thead class="table-dark">
-                                                        <tr>
-                                                            <th>दिनांक</th>
-                                                            <th>विभाग</th>
-                                                            <th>साहित्य</th>
-                                                            <th>प्रमाण</th>
-                                                            <th>वितरित</th>
-                                                            <th>वापर</th>
-                                                            <th>स्थिती</th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody>
-                                                        <tr>
-                                                            <td>02/07/2025</td>
-                                                            <td>SCSHS</td>
-                                                            <td>A4 कागद</td>
-                                                            <td>10 रीम</td>
-                                                            <td>10</td>
-                                                            <td>अहवाल छपाई</td>
-                                                            <td><span class="badge bg-success">वितरित</span></td>
-                                                        </tr>
-                                                        <tr>
-                                                            <td>06/07/2025</td>
-                                                            <td>ADMIN</td>
-                                                            <td>टोनर कार्ट्रिज</td>
-                                                            <td>5</td>
-                                                            <td>5</td>
-                                                            <td>ऑफिस प्रिंटिंग</td>
-                                                            <td><span class="badge bg-success">वितरित</span></td>
-                                                        </tr>
-                                                        <tr>
-                                                            <td>09/07/2025</td>
-                                                            <td>SCSSV</td>
-                                                            <td>फाइल कव्हर</td>
-                                                            <td>30</td>
-                                                            <td>30</td>
-                                                            <td>विद्यार्थी रेकॉर्ड</td>
-                                                            <td><span class="badge bg-success">वितरित</span></td>
-                                                        </tr>
-                                                        <tr>
-                                                            <td>11/07/2025</td>
-                                                            <td>JBS</td>
-                                                            <td>स्टेशनरी</td>
-                                                            <td>50 सेट</td>
-                                                            <td>50</td>
-                                                            <td>शैक्षणिक कार्य</td>
-                                                            <td><span class="badge bg-warning">प्रलंबित</span></td>
-                                                        </tr>
-                                                    </tbody>
-                                                </table>
+                                        <div class="card border-success text-center">
+                                            <div class="card-body">
+                                                <h4 class="text-success">20</h4>
+                                                <small>टोनर कार्ट्रिज</small>
                                             </div>
                                         </div>
                                     </div>
+                                    <div class="col-md-3">
+                                        <div class="card border-warning text-center">
+                                            <div class="card-body">
+                                                <h4 class="text-warning">100</h4>
+                                                <small>फाइल कव्हर</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="card border-info text-center">
+                                            <div class="card-body">
+                                                <h4 class="text-info">200</h4>
+                                                <small>स्टेशनरी आयटम</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Distribution Tracking Table -->
+                                <div class="table-responsive">
+                                    <table class="table table-striped">
+                                        <thead class="table-dark">
+                                            <tr>
+                                                <th>दिनांक</th>
+                                                <th>विभाग</th>
+                                                <th>साहित्य</th>
+                                                <th>प्रमाण</th>
+                                                <th>वितरित</th>
+                                                <th>वापर</th>
+                                                <th>स्थिती</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td>02/07/2025</td>
+                                                <td>SCSHS</td>
+                                                <td>A4 कागद</td>
+                                                <td>10 रीम</td>
+                                                <td>10</td>
+                                                <td>अहवाल छपाई</td>
+                                                <td><span class="badge bg-success">वितरित</span></td>
+                                            </tr>
+                                            <tr>
+                                                <td>06/07/2025</td>
+                                                <td>ADMIN</td>
+                                                <td>टोनर कार्ट्रिज</td>
+                                                <td>5</td>
+                                                <td>5</td>
+                                                <td>ऑफिस प्रिंटिंग</td>
+                                                <td><span class="badge bg-success">वितरित</span></td>
+                                            </tr>
+                                            <tr>
+                                                <td>09/07/2025</td>
+                                                <td>SCSSV</td>
+                                                <td>फाइल कव्हर</td>
+                                                <td>30</td>
+                                                <td>30</td>
+                                                <td>विद्यार्थी रेकॉर्ड</td>
+                                                <td><span class="badge bg-success">वितरित</span></td>
+                                            </tr>
+                                            <tr>
+                                                <td>11/07/2025</td>
+                                                <td>JBS</td>
+                                                <td>स्टेशनरी</td>
+                                                <td>50 सेट</td>
+                                                <td>50</td>
+                                                <td>शैक्षणिक कार्य</td>
+                                                <td><span class="badge bg-warning">प्रलंबित</span></td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
+                {% endif %}
 
                 
                 <!-- School Administration for non-SANTHA departments -->
