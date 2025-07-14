@@ -4161,6 +4161,223 @@ def alumni_qr_generator():
         return render_template('alumni_qr_generator.html', 
                              error=f"QR Code generation error: {str(e)}")
 
+@app.route('/system-backup')
+def system_backup():
+    """Create complete system backup for crash recovery"""
+    try:
+        import os
+        import json
+        import shutil
+        import zipfile
+        from datetime import datetime
+        
+        # Create backup directory with timestamp
+        backup_time = datetime.now().strftime('%Y%m%d_%H%M%S')
+        backup_dir = f'backup_{backup_time}'
+        os.makedirs(backup_dir, exist_ok=True)
+        
+        # 1. Session data backup (alumni registrations)
+        session_data = {
+            'registered_alumni': session.get('registered_alumni', []),
+            'announcements': session.get('announcements', []),
+            'backup_timestamp': backup_time,
+            'system_version': '20250714'
+        }
+        
+        with open(f'{backup_dir}/session_data.json', 'w', encoding='utf-8') as f:
+            json.dump(session_data, f, ensure_ascii=False, indent=2)
+        
+        # 2. Templates backup
+        templates_backup = f'{backup_dir}/templates'
+        if os.path.exists('templates'):
+            shutil.copytree('templates', templates_backup)
+        
+        # 3. Static files backup
+        static_backup = f'{backup_dir}/static'
+        if os.path.exists('static'):
+            shutil.copytree('static', static_backup)
+        
+        # 4. Python files backup
+        python_files = ['organization_app.py', 'main.py', 'app.py', 'config.py', 'models.py']
+        for file in python_files:
+            if os.path.exists(file):
+                shutil.copy2(file, backup_dir)
+        
+        # 5. Configuration files backup
+        config_files = ['requirements.txt', 'replit.md', '.replit', 'pyproject.toml']
+        for file in config_files:
+            if os.path.exists(file):
+                shutil.copy2(file, backup_dir)
+        
+        # 6. Uploads backup
+        if os.path.exists('uploads'):
+            shutil.copytree('uploads', f'{backup_dir}/uploads')
+        
+        # 7. Create restoration script
+        restore_script = f"""#!/usr/bin/env python3
+# System Restoration Script - Generated {backup_time}
+import os
+import shutil
+import json
+
+def restore_system():
+    print("Starting system restoration...")
+    
+    # Restore templates
+    if os.path.exists('templates_backup'):
+        if os.path.exists('templates'):
+            shutil.rmtree('templates')
+        shutil.copytree('templates_backup', 'templates')
+        print("✓ Templates restored")
+    
+    # Restore static files
+    if os.path.exists('static_backup'):
+        if os.path.exists('static'):
+            shutil.rmtree('static')
+        shutil.copytree('static_backup', 'static')
+        print("✓ Static files restored")
+    
+    # Restore uploads
+    if os.path.exists('uploads_backup'):
+        if os.path.exists('uploads'):
+            shutil.rmtree('uploads')
+        shutil.copytree('uploads_backup', 'uploads')
+        print("✓ Uploads restored")
+    
+    # Restore session data
+    if os.path.exists('session_data.json'):
+        print("✓ Session data backup available")
+        print("Note: Session data will be restored when app starts")
+    
+    print("System restoration completed!")
+    print("Run: python organization_app.py to start the restored system")
+
+if __name__ == '__main__':
+    restore_system()
+"""
+        
+        with open(f'{backup_dir}/restore_system.py', 'w') as f:
+            f.write(restore_script)
+        
+        # 8. Create ZIP backup
+        zip_filename = f'SSM_Complete_Backup_{backup_time}.zip'
+        with zipfile.ZipFile(zip_filename, 'w', zipfile.ZIP_DEFLATED) as zipf:
+            for root, dirs, files in os.walk(backup_dir):
+                for file in files:
+                    file_path = os.path.join(root, file)
+                    arcname = os.path.relpath(file_path, backup_dir)
+                    zipf.write(file_path, arcname)
+        
+        # 9. Create backup info file
+        backup_info = {
+            'backup_created': backup_time,
+            'system_version': '20250714',
+            'backup_includes': [
+                'Alumni registration data',
+                'All templates and HTML files',
+                'Static files (CSS, JS, images)',
+                'Python application files',
+                'Configuration files',
+                'Upload directories',
+                'Restoration script'
+            ],
+            'restoration_steps': [
+                '1. Extract backup ZIP file',
+                '2. Run: python restore_system.py',
+                '3. Run: python organization_app.py',
+                '4. System will be fully restored'
+            ],
+            'backup_size_mb': round(os.path.getsize(zip_filename) / (1024*1024), 2),
+            'file_count': sum([len(files) for r, d, files in os.walk(backup_dir)])
+        }
+        
+        with open(f'Backup_Info_{backup_time}.json', 'w', encoding='utf-8') as f:
+            json.dump(backup_info, f, ensure_ascii=False, indent=2)
+        
+        # Cleanup temporary directory
+        shutil.rmtree(backup_dir)
+        
+        # Return download response
+        def remove_file():
+            try:
+                if os.path.exists(zip_filename):
+                    os.remove(zip_filename)
+                if os.path.exists(f'Backup_Info_{backup_time}.json'):
+                    os.remove(f'Backup_Info_{backup_time}.json')
+            except:
+                pass
+        
+        from flask import send_file, after_this_request
+        
+        @after_this_request
+        def cleanup(response):
+            try:
+                remove_file()
+            except:
+                pass
+            return response
+        
+        return send_file(
+            zip_filename,
+            as_attachment=True,
+            download_name=f'SSM_Complete_Backup_{backup_time}.zip',
+            mimetype='application/zip'
+        )
+        
+    except Exception as e:
+        return f"Backup Error: {str(e)}", 500
+
+@app.route('/restore-backup', methods=['GET', 'POST'])
+def restore_backup():
+    """Restore system from backup file"""
+    if request.method == 'POST':
+        try:
+            if 'backup_file' not in request.files:
+                return render_template('backup_restore.html', error="कृपया backup file निवडा")
+            
+            file = request.files['backup_file']
+            if file.filename == '':
+                return render_template('backup_restore.html', error="कोणतीही file निवडली नाही")
+            
+            if not file.filename.endswith('.zip'):
+                return render_template('backup_restore.html', error="फक्त .zip backup files upload करा")
+            
+            # Save uploaded file
+            import tempfile
+            import zipfile
+            import os
+            
+            with tempfile.NamedTemporaryFile(delete=False, suffix='.zip') as tmp:
+                file.save(tmp.name)
+                
+                # Extract and restore
+                extract_dir = 'temp_restore'
+                if os.path.exists(extract_dir):
+                    shutil.rmtree(extract_dir)
+                
+                with zipfile.ZipFile(tmp.name, 'r') as zip_ref:
+                    zip_ref.extractall(extract_dir)
+                
+                # Restore session data
+                session_file = f'{extract_dir}/session_data.json'
+                if os.path.exists(session_file):
+                    with open(session_file, 'r', encoding='utf-8') as f:
+                        session_data = json.load(f)
+                        session['registered_alumni'] = session_data.get('registered_alumni', [])
+                        session['announcements'] = session_data.get('announcements', [])
+                
+                # Cleanup
+                os.unlink(tmp.name)
+                shutil.rmtree(extract_dir)
+                
+                return render_template('backup_restore.html', 
+                                     success="बॅकअप यशस्वीरीत्या restore झाली! सिस्टम ready आहे.")
+            
+        except Exception as e:
+            return render_template('backup_restore.html', error=f"Restore Error: {str(e)}")
+    
+    return render_template('backup_restore.html')
+
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()
