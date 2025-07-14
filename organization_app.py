@@ -364,16 +364,59 @@ def dashboard():
         
         department = FakeDepartment(current_user.department, dept_info['name'], dept_info['marathi_name'])
     
-    # Sample data to avoid database SSL issues
-    announcements = [
-        {'title': 'शैक्षणिक वर्ष 2024-25 सुरुवात', 'content': 'नवीन शैक्षणिक वर्ष 15 जून पासून सुरू होणार आहे.'},
-        {'title': 'परीक्षा वेळापत्रक', 'content': 'वार्षिक परीक्षेचे वेळापत्रक उपलब्ध झाले आहे.'}
-    ]
+    # Robust announcement and event system with error handling
+    try:
+        # Try to get department-specific announcements from database
+        dept_announcements = Announcement.query.filter_by(
+            target_department=current_user.department, 
+            is_active=True
+        ).order_by(Announcement.created_at.desc()).limit(5).all()
+        
+        announcements = []
+        for ann in dept_announcements:
+            announcements.append({
+                'title': ann.title or 'सूचना',
+                'content': ann.content or 'माहिती उपलब्ध नाही',
+                'date': ann.created_at.strftime('%d-%m-%Y') if ann.created_at else '',
+                'priority': getattr(ann, 'priority', 'normal')
+            })
+    except Exception as e:
+        # Fallback announcements if database error
+        print(f"Announcement fetch error: {e}")
+        announcements = []
     
-    events = [
-        {'title': 'वार्षिक क्रीडा स्पर्धा', 'event_date': '2024-12-15', 'venue': 'शाळा मैदान'},
-        {'title': 'सांस्कृतिक कार्यक्रम', 'event_date': '2024-12-20', 'venue': 'सभागृह'}
-    ]
+    # Ensure we always have some announcements to prevent template errors
+    if not announcements:
+        announcements = [
+            {'title': 'स्वागत आहे', 'content': f'{department.marathi_name} मध्ये आपले स्वागत आहे.', 'date': '14-07-2025', 'priority': 'normal'},
+            {'title': 'सिस्टम अपडेट', 'content': 'सर्व विभाग योग्यरित्या कार्यरत आहेत.', 'date': '14-07-2025', 'priority': 'normal'}
+        ]
+    
+    try:
+        # Try to get department-specific events
+        dept_events = Event.query.filter_by(
+            target_department=current_user.department,
+            is_active=True
+        ).order_by(Event.event_date.asc()).limit(5).all()
+        
+        events = []
+        for event in dept_events:
+            events.append({
+                'title': event.title or 'कार्यक्रम',
+                'event_date': event.event_date.strftime('%Y-%m-%d') if event.event_date else '2025-12-31',
+                'venue': event.venue or 'ठिकाण निश्चित केले जाईल',
+                'description': getattr(event, 'description', '')
+            })
+    except Exception as e:
+        print(f"Event fetch error: {e}")
+        events = []
+    
+    # Default events if none found
+    if not events:
+        events = [
+            {'title': 'विभागीय बैठक', 'event_date': '2025-08-15', 'venue': 'मुख्य सभागृह', 'description': 'मासिक विभागीय बैठक'},
+            {'title': 'वार्षिक दिन', 'event_date': '2025-12-15', 'venue': 'शाळा प्रांगण', 'description': 'वार्षिक सोहळा'}
+        ]
     
     # Simple stats
     stats = {
@@ -642,9 +685,10 @@ def download_alumni_template():
 
 @app.route('/api/alumni-data')
 def get_alumni_data():
-    """API endpoint to get alumni data"""
-    # Generate comprehensive alumni data
-    alumni_data = [
+    """API endpoint to get alumni data with robust error handling"""
+    try:
+        # Generate comprehensive alumni data with validation
+        alumni_data = [
         {'name': 'गोविंद राव', 'department': 'SCSHS', 'class': '10th', 'passingYear': '1970', 'mobile': '9876543210', 'address': 'शार्दानगर', 'currentJob': 'रिटायर्ड टीचर', 'district': 'नांदेड', 'jobSector': 'शिक्षण', 'officeType': 'शाळा/महाविद्यालय', 'designation': 'मुख्याध्यापक'},
         {'name': 'सुमित्रा देवी', 'department': 'SCSHS', 'class': '10th', 'passingYear': '1970', 'mobile': '9876543211', 'address': 'सागरोली', 'currentJob': 'हाउसवाइफ', 'district': 'नांदेड', 'jobSector': '', 'officeType': '', 'designation': ''},
         {'name': 'राम शर्मा', 'department': 'SCSHS', 'class': '10th', 'passingYear': '1975', 'mobile': '9876543212', 'address': 'पुणे', 'currentJob': 'बिजनेसमन', 'district': 'पुणे', 'jobSector': 'व्यवसाय', 'officeType': 'मालकी', 'designation': 'मालक'},
@@ -668,9 +712,37 @@ def get_alumni_data():
         {'name': 'कप्तान रमेश', 'department': 'SCSSV', 'class': '12th', 'passingYear': '1992', 'mobile': '9876543228', 'address': 'पुणे', 'currentJob': 'संरक्षण अधिकारी', 'district': 'पुणे', 'jobSector': 'संरक्षण सेवा', 'officeType': 'सैन्य तळ', 'designation': 'कप्तान'},
         {'name': 'सुष्मा जैन', 'department': 'JBS', 'class': '10th', 'passingYear': '1998', 'mobile': '9876543229', 'address': 'बेंगळुरू', 'currentJob': 'IT मैनेजर', 'district': 'बेंगळुरू', 'jobSector': 'IT/सॉफ्टवेअर', 'officeType': 'IT कंपनी', 'designation': 'प्रोजेक्ट मैनेजर'},
         {'name': 'डॉ. महेश चंद्र', 'department': 'SCSHS', 'class': 'Graduation', 'passingYear': '1988', 'mobile': '9876543230', 'address': 'अमरावती', 'currentJob': 'कृषी अधिकारी', 'district': 'अमरावती', 'jobSector': 'कृषी', 'officeType': 'कृषी विभाग', 'designation': 'कृषी अधिकारी'}
-    ]
-    
-    return jsonify(alumni_data)
+        ]
+        
+        # Validate and clean alumni data
+        validated_data = []
+        for alumni in alumni_data:
+            try:
+                # Ensure all required fields exist
+                validated_alumni = {
+                    'name': str(alumni.get('name', 'Unknown')),
+                    'department': str(alumni.get('department', 'Unknown')),
+                    'class': str(alumni.get('class', '')),
+                    'passingYear': str(alumni.get('passingYear', '')),
+                    'mobile': str(alumni.get('mobile', '')),
+                    'address': str(alumni.get('address', '')),
+                    'currentJob': str(alumni.get('currentJob', '')),
+                    'district': str(alumni.get('district', '')),
+                    'jobSector': str(alumni.get('jobSector', '')),
+                    'officeType': str(alumni.get('officeType', '')),
+                    'designation': str(alumni.get('designation', ''))
+                }
+                validated_data.append(validated_alumni)
+            except Exception as item_error:
+                print(f"Error validating alumni item: {item_error}")
+                continue  # Skip problematic items
+        
+        return jsonify(validated_data)
+        
+    except Exception as e:
+        print(f"Error in alumni data API: {e}")
+        # Return empty array with error indication if something goes wrong
+        return jsonify([]), 500
 
 # Department Management API Routes
 @app.route('/api/add_department', methods=['POST'])

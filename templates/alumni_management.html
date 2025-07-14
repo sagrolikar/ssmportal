@@ -578,62 +578,219 @@
             loadAlumniData();
         });
 
-        // Load alumni data from API
+        // Load alumni data from API with robust error handling
         async function loadAlumniData() {
             try {
-                const response = await fetch('/api/alumni-data');
-                alumniData = await response.json();
-                filteredData = alumniData;
-                updateStatistics();
-                displayResults();
-            } catch (error) {
-                console.error('Error loading alumni data:', error);
+                // Add loading indicator
                 document.getElementById('resultsContainer').innerHTML = `
-                    <div class="no-results">
-                        <i class="fas fa-exclamation-triangle text-warning"></i>
-                        <h5>डेटा लोड करण्यात त्रुटी आली</h5>
-                        <p>कृपया पुन्हा प्रयत्न करा</p>
+                    <div class="text-center p-4">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p class="mt-2">माजी विद्यार्थी माहिती लोड करत आहे...</p>
                     </div>
                 `;
+                
+                const response = await fetch('/api/alumni-data');
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                
+                // Validate data structure
+                if (!Array.isArray(data)) {
+                    throw new Error('Invalid data format received');
+                }
+                
+                // Clean and validate each alumni record
+                alumniData = data.filter(alumni => {
+                    return alumni && 
+                           typeof alumni === 'object' && 
+                           alumni.name && 
+                           alumni.department;
+                }).map(alumni => ({
+                    name: alumni.name || 'नाम अनुपलब्ध',
+                    department: alumni.department || 'विभाग अनुपलब्ध',
+                    class: alumni.class || '',
+                    passingYear: alumni.passingYear || '',
+                    mobile: alumni.mobile || '',
+                    address: alumni.address || '',
+                    currentJob: alumni.currentJob || '',
+                    district: alumni.district || '',
+                    jobSector: alumni.jobSector || '',
+                    officeType: alumni.officeType || '',
+                    designation: alumni.designation || ''
+                }));
+                
+                filteredData = [...alumniData]; // Create copy to avoid reference issues
+                updateStatistics();
+                displayResults();
+                
+            } catch (error) {
+                console.error('Error loading alumni data:', error);
+                
+                // Show user-friendly error message
+                document.getElementById('resultsContainer').innerHTML = `
+                    <div class="alert alert-warning text-center">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <h5 class="mt-2">माहिती लोड करण्यात समस्या</h5>
+                        <p>कारण: ${error.message || 'अज्ञात त्रुटी'}</p>
+                        <button class="btn btn-primary btn-sm" onclick="loadAlumniData()">
+                            <i class="fas fa-refresh"></i> पुन्हा प्रयत्न करा
+                        </button>
+                    </div>
+                `;
+                
+                // Initialize empty data to prevent further errors
+                alumniData = [];
+                filteredData = [];
+                
+                // Reset statistics to zero
+                try {
+                    document.getElementById('scshsCount').textContent = '0';
+                    document.getElementById('scssvCount').textContent = '0';
+                    document.getElementById('jbsCount').textContent = '0';
+                    document.getElementById('mesCount').textContent = '0';
+                } catch (statError) {
+                    console.error('Error updating statistics:', statError);
+                }
             }
         }
 
-        // Update statistics
+        // Update statistics with error handling
         function updateStatistics() {
-            const counts = {
-                SCSHS: alumniData.filter(a => a.department === 'SCSHS').length,
-                SCSSV: alumniData.filter(a => a.department === 'SCSSV').length,
-                JBS: alumniData.filter(a => a.department === 'JBS').length,
-                MES: alumniData.filter(a => a.department === 'MES').length
-            };
+            try {
+                // Ensure alumniData exists and is array
+                if (!Array.isArray(alumniData)) {
+                    console.warn('Alumni data is not an array, resetting statistics');
+                    alumniData = [];
+                }
+                
+                const counts = {
+                    SCSHS: alumniData.filter(a => a && a.department === 'SCSHS').length,
+                    SCSSV: alumniData.filter(a => a && a.department === 'SCSSV').length,
+                    JBS: alumniData.filter(a => a && a.department === 'JBS').length,
+                    MES: alumniData.filter(a => a && a.department === 'MES').length
+                };
 
-            document.getElementById('scshsCount').textContent = counts.SCSHS;
-            document.getElementById('scssvCount').textContent = counts.SCSSV;
-            document.getElementById('jbsCount').textContent = counts.JBS;
-            document.getElementById('mesCount').textContent = counts.MES;
+                // Safely update DOM elements
+                const elements = {
+                    'scshsCount': counts.SCSHS,
+                    'scssvCount': counts.SCSSV,
+                    'jbsCount': counts.JBS,
+                    'mesCount': counts.MES
+                };
+                
+                Object.entries(elements).forEach(([id, count]) => {
+                    const element = document.getElementById(id);
+                    if (element) {
+                        element.textContent = count || '0';
+                    }
+                });
+                
+            } catch (error) {
+                console.error('Error updating statistics:', error);
+                
+                // Set all counts to 0 as fallback
+                ['scshsCount', 'scssvCount', 'jbsCount', 'mesCount'].forEach(id => {
+                    const element = document.getElementById(id);
+                    if (element) {
+                        element.textContent = '0';
+                    }
+                });
+            }
         }
 
-        // Search alumni with filters
+        // Search alumni with filters and robust error handling
         function searchAlumni() {
-            const filters = {
-                year: document.getElementById('yearFilter').value,
-                department: document.getElementById('departmentFilter').value,
-                class: document.getElementById('classFilter').value,
-                district: document.getElementById('districtFilter').value,
-                jobSector: document.getElementById('jobSectorFilter').value,
-                name: document.getElementById('nameSearch').value.toLowerCase()
-            };
+            try {
+                // Validate that alumniData exists and is array
+                if (!Array.isArray(alumniData)) {
+                    console.error('Alumni data not available for search');
+                    filteredData = [];
+                    displayResults();
+                    return;
+                }
+                
+                // Safely get filter values
+                const filters = {};
+                
+                try {
+                    filters.year = document.getElementById('yearFilter')?.value || '';
+                    filters.department = document.getElementById('departmentFilter')?.value || '';
+                    filters.class = document.getElementById('classFilter')?.value || '';
+                    filters.district = document.getElementById('districtFilter')?.value || '';
+                    filters.jobSector = document.getElementById('jobSectorFilter')?.value || '';
+                    filters.name = (document.getElementById('nameSearch')?.value || '').toLowerCase().trim();
+                } catch (filterError) {
+                    console.error('Error reading filter values:', filterError);
+                    // Continue with empty filters if there's an error
+                }
 
-            filteredData = alumniData.filter(alumni => {
-                return (!filters.year || alumni.passingYear === filters.year) &&
-                       (!filters.department || alumni.department === filters.department) &&
-                       (!filters.class || alumni.class === filters.class) &&
-                       (!filters.district || alumni.district === filters.district) &&
-                       (!filters.jobSector || alumni.jobSector === filters.jobSector) &&
-                       (!filters.name || alumni.name.toLowerCase().includes(filters.name));
-            });
+                // Filter data with safety checks
+                filteredData = alumniData.filter(alumni => {
+                    try {
+                        // Ensure alumni object exists
+                        if (!alumni || typeof alumni !== 'object') {
+                            return false;
+                        }
+                        
+                        return (!filters.year || (alumni.passingYear && alumni.passingYear === filters.year)) &&
+                               (!filters.department || (alumni.department && alumni.department === filters.department)) &&
+                               (!filters.class || (alumni.class && alumni.class === filters.class)) &&
+                               (!filters.district || (alumni.district && alumni.district === filters.district)) &&
+                               (!filters.jobSector || (alumni.jobSector && alumni.jobSector === filters.jobSector)) &&
+                               (!filters.name || (alumni.name && alumni.name.toLowerCase().includes(filters.name)));
+                    } catch (itemError) {
+                        console.error('Error filtering alumni item:', itemError);
+                        return false; // Exclude problematic items
+                    }
+                });
 
-            displayResults();
+                displayResults();
+                
+            } catch (error) {
+                console.error('Error in searchAlumni function:', error);
+                
+                // Show error message to user
+                document.getElementById('resultsContainer').innerHTML = `
+                    <div class="alert alert-danger text-center">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <h5 class="mt-2">शोध करताना त्रुटी</h5>
+                        <p>कृपया पुन्हा प्रयत्न करा किंवा फिल्टर रीसेट करा</p>
+                        <button class="btn btn-primary btn-sm" onclick="resetFilters()">
+                            <i class="fas fa-refresh"></i> फिल्टर रीसेट करा
+                        </button>
+                    </div>
+                `;
+                
+                // Reset filtered data to prevent further errors
+                filteredData = [];
+            }
+        }
+        
+        // Reset all filters
+        function resetFilters() {
+            try {
+                const filterIds = ['yearFilter', 'departmentFilter', 'classFilter', 'districtFilter', 'jobSectorFilter', 'nameSearch'];
+                filterIds.forEach(id => {
+                    const element = document.getElementById(id);
+                    if (element) {
+                        element.value = '';
+                    }
+                });
+                
+                // Reset to show all data
+                filteredData = [...alumniData];
+                displayResults();
+                
+            } catch (error) {
+                console.error('Error resetting filters:', error);
+                // Reload data if reset fails
+                loadAlumniData();
+            }
         }
 
         // Display search results
@@ -814,6 +971,9 @@
             })
             .then(response => {
                 progressBar.style.width = '70%';
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
                 return response.json();
             })
             .then(data => {
@@ -839,13 +999,18 @@
                 progressDiv.style.display = 'none';
                 progressBar.style.width = '0%';
                 console.error('Upload error:', error);
-                alert('अपलोड करताना error आली. कृपया पुन्हा प्रयत्न करा.');
+                alert(`अपलोड करताना error आली: ${error.message || 'अज्ञात त्रुटी'}. कृपया पुन्हा प्रयत्न करा.`);
             });
         }
 
-        // Download Alumni Template
+        // Download Alumni Template with Error Handling
         function downloadAlumniTemplate() {
-            window.open('/api/download-alumni-template', '_blank');
+            try {
+                window.open('/api/download-alumni-template', '_blank');
+            } catch (error) {
+                console.error('Template download error:', error);
+                alert('Template download करताना error आली. कृपया पुन्हा प्रयत्न करा.');
+            }
         }
 
         // Load Alumni Data Function (to refresh after upload)
