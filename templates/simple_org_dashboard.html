@@ -11,7 +11,7 @@
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
     <!-- Force browser refresh -->
-    <meta name="cache-buster" content="20250714-0527-TAB-MADE-ACTIVE" />
+    <meta name="cache-buster" content="20250714-0532-ALUMNI-DEFAULT-ACTIVE" />
     <style>
         body {
             font-family: 'Noto Sans Devanagari', sans-serif;
@@ -292,7 +292,7 @@
                     {% if department.code == 'SANTHA' %}
                     <!-- SANTHA: Ultra-compact department tabs with horizontal scrolling -->
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link active ultra-compact-tab" id="purchase-committee-tab" data-bs-toggle="tab" data-bs-target="#purchase-committee" type="button" role="tab">
+                        <button class="nav-link ultra-compact-tab" id="purchase-committee-tab" data-bs-toggle="tab" data-bs-target="#purchase-committee" type="button" role="tab">
                             <i class="fas fa-shopping-cart"></i><br><small>खरेदी</small>
                         </button>
                     </li>
@@ -824,7 +824,7 @@
                 
                 {% elif department.code == 'SANTHA' %}
                 <!-- Purchase Committee Tab for SANTHA -->
-                <div class="tab-pane fade show active" id="purchase-committee" role="tabpanel">
+                <div class="tab-pane fade" id="purchase-committee" role="tabpanel">
                     <div class="row">
                         <div class="col-12">
                             <div class="system-card p-4">
