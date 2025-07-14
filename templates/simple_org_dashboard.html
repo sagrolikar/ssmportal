@@ -508,9 +508,9 @@
                     </li>
                     {% if department.code == 'SANTHA' %}
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="my-alumni-tab" data-bs-toggle="tab" data-bs-target="#my-alumni-system" type="button" role="tab" style="background-color: #d4edda; border: 2px solid #28a745;">
+                        <a href="/my-alumni-search" class="nav-link ultra-compact-tab" style="background-color: #d4edda; border: 2px solid #28a745; text-decoration: none;">
                             <i class="fas fa-search text-primary"></i><br><small class="text-success"><strong>माझी विद्यार्थी</strong></small>
-                        </button>
+                        </a>
                     </li>
                     {% endif %}
 
@@ -2294,64 +2294,7 @@
                 </div>
 
                 {% if department.code == 'SANTHA' %}
-                <!-- My Alumni Search Tab - Only for SANTHA -->
-                <div class="tab-pane fade" id="my-alumni-system" role="tabpanel" aria-labelledby="my-alumni-tab">
-                    <div class="row">
-                        <div class="col-12">
-                            <div class="system-card p-4">
-                                <div class="alert alert-success text-center">
-                                    <h4><i class="fas fa-search text-primary me-2"></i>माझी विद्यार्थी व्यवस्थापन सिस्टम</h4>
-                                    <p class="mb-3">आपल्या संस्थेचे माजी विद्यार्थी कुठे कोणत्या पदावर काम करतात हे शोधा</p>
-                                </div>
-                                
-                                <!-- Simple Search Form -->
-                                <div class="row mb-4">
-                                    <div class="col-md-4">
-                                        <label class="form-label">जिल्हा/शहर</label>
-                                        <select class="form-select" id="simpleDistrictSearch">
-                                            <option value="">सर्व जिल्हे</option>
-                                            <option value="मुंबई">मुंबई</option>
-                                            <option value="नांदेड">नांदेड</option>
-                                            <option value="बीड">बीड</option>
-                                            <option value="पुणे">पुणे</option>
-                                            <option value="नागपूर">नागपूर</option>
-                                            <option value="औरंगाबाद">औरंगाबाद</option>
-                                        </select>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <label class="form-label">कार्यालय प्रकार</label>
-                                        <select class="form-select" id="simpleOfficeSearch">
-                                            <option value="">सर्व कार्यालय</option>
-                                            <option value="मंत्रालय">मंत्रालय</option>
-                                            <option value="जिल्हाधिकारी कार्यालय">जिल्हाधिकारी कार्यालय</option>
-                                            <option value="रुग्णालय">रुग्णालय</option>
-                                            <option value="शाळा">शाळा/महाविद्यालय</option>
-                                            <option value="बँक">बँक</option>
-                                        </select>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <label class="form-label">नाव शोधा</label>
-                                        <input type="text" class="form-control" id="simpleNameSearch" placeholder="नाव टाइप करा...">
-                                    </div>
-                                </div>
-                                
-                                <div class="text-center mb-4">
-                                    <button class="btn btn-primary" onclick="performSimpleSearch()">
-                                        <i class="fas fa-search"></i> शोधा
-                                    </button>
-                                </div>
-                                
-                                <!-- Results Display -->
-                                <div id="simpleSearchResults">
-                                    <div class="alert alert-info text-center">
-                                        <i class="fas fa-info-circle"></i>
-                                        फिल्टर वापरून आपल्या संस्थेचे माजी विद्यार्थी शोधा
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+
                 {% endif %}
                 
                 {% if department.code == 'SANTHA' %}

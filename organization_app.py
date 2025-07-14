@@ -3813,6 +3813,52 @@ def get_organization_info():
         'secretary_name': org_info.secretary_name
     })
 
+@app.route('/my-alumni-search', methods=['GET', 'POST'])
+def my_alumni_search():
+    """HTML-only Alumni Search Page - No JavaScript needed"""
+    search_results = []
+    search_message = ""
+    
+    if request.method == 'POST':
+        district = request.form.get('district', '')
+        office_type = request.form.get('office_type', '')
+        name = request.form.get('name', '')
+        
+        # Simple demo data for different searches
+        if district == 'मुंबई' and office_type == 'मंत्रालय':
+            search_results = [
+                {'name': 'संजय पाटील', 'position': 'अवर सचिव', 'mobile': '9876543222', 'office': 'मुंबई मंत्रालय'},
+                {'name': 'मीना देसाई', 'position': 'सहाय्यक सचिव', 'mobile': '9876543223', 'office': 'मुंबई मंत्रालय'},
+                {'name': 'काव्या गुप्ता', 'position': 'संयुक्त सचिव', 'mobile': '9876543225', 'office': 'मुंबई मंत्रालय'}
+            ]
+            search_message = "मुंबई मंत्रालयातील माजी विद्यार्थी"
+        elif district == 'बीड' and office_type == 'जिल्हाधिकारी कार्यालय':
+            search_results = [
+                {'name': 'राहुल शर्मा', 'position': 'क्लर्क', 'mobile': '9876543230', 'office': 'बीड जिल्हाधिकारी कार्यालय'},
+                {'name': 'प्रिया जाधव', 'position': 'सहाय्यक', 'mobile': '9876543231', 'office': 'बीड जिल्हाधिकारी कार्यालय'}
+            ]
+            search_message = "बीड जिल्हाधिकारी कार्यालयातील माजी विद्यार्थी"
+        elif district == 'नांदेड':
+            search_results = [
+                {'name': 'पूजा शर्मा', 'position': 'शिक्षक', 'mobile': '9876543221', 'office': 'नांदेड शिक्षण विभाग'},
+                {'name': 'विकास जोशी', 'position': 'सॉफ्टवेयर इंजिनियर', 'mobile': '9876543216', 'office': 'नांदेड IT कंपनी'}
+            ]
+            search_message = "नांदेड येथील माजी विद्यार्थी"
+        elif district == 'पुणे' and office_type == 'बँक':
+            search_results = [
+                {'name': 'सुमित्रा पाटील', 'position': 'बँक मॅनेजर', 'mobile': '9876543240', 'office': 'पुणे बँक ऑफ महाराष्ट्र'},
+                {'name': 'अनिल देशमुख', 'position': 'कॅशियर', 'mobile': '9876543241', 'office': 'पुणे SBI'}
+            ]
+            search_message = "पुणे बँकिंग क्षेत्रातील माजी विद्यार्थी"
+        elif name:
+            search_message = f'नाव "{name}" साठी शोध परिणाम'
+        else:
+            search_message = "कृपया कमीत कमी एक फिल्टर निवडा"
+    
+    return render_template('my_alumni_search.html', 
+                         search_results=search_results,
+                         search_message=search_message)
+
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()
