@@ -214,12 +214,9 @@ def index():
     try:
         # Get departments directly from database
         departments = Department.query.filter_by(is_active=True).all()
-        print(f"Found {len(departments)} departments in database")
-        for dept in departments:
-            print(f"Dept: {dept.code} - {dept.marathi_name}")
+        # Debug info available if needed
     except Exception as e:
-        print(f"Database error: {e}")
-        # Fallback to hardcoded departments
+        # Database error handling - fallback to hardcoded departments
         departments = []
     
     # If no departments found, use fallback
