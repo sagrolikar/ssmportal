@@ -2015,7 +2015,10 @@
                                                 <button type="button" class="btn btn-success btn-lg" onclick="saveDirectStock()">
                                                     <i class="fas fa-save"></i> स्टॉक सेव्ह करा
                                                 </button>
-                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>
+                                                <button type="button" class="btn btn-warning me-2" onclick="previewStockData()">
+                                                    <i class="fas fa-eye"></i> Preview पहा
+                                                </button>
+                                                <button type="button" class="btn btn-secondary" onclick="closeStockModal()">रद्द करा</button>
                                             </div>
                                         </div>
                                     </div>
@@ -2247,7 +2250,7 @@
                                 <!-- Quick Actions -->
                                 <div class="row mt-4">
                                     <div class="col-md-3">
-                                        <button class="btn btn-success btn-lg w-100" data-bs-toggle="modal" data-bs-target="#stockEntryModal" onclick="setTodayDate()">
+                                        <button class="btn btn-success btn-lg w-100" onclick="openStockEntryModal()">
                                             <i class="fas fa-plus"></i> नवीन स्टॉक जोडा
                                         </button>
                                     </div>
@@ -8253,19 +8256,30 @@
             }
         }
         
-        function setTodayDate() {
+        function openStockEntryModal() {
             try {
-                console.log('Setting today date...');
-                setTimeout(() => {
-                    const today = new Date().toISOString().split('T')[0];
-                    const dateField = document.getElementById('directDate');
-                    if (dateField) {
-                        dateField.value = today;
-                        console.log('Date set to:', today);
-                    }
-                }, 500);
+                console.log('Opening stock entry modal...');
+                
+                // Set today's date
+                const today = new Date().toISOString().split('T')[0];
+                const dateField = document.getElementById('directDate');
+                if (dateField) {
+                    dateField.value = today;
+                    console.log('Date set to:', today);
+                }
+                
+                // Show modal manually
+                const modal = new bootstrap.Modal(document.getElementById('stockEntryModal'), {
+                    backdrop: 'static',
+                    keyboard: false
+                });
+                modal.show();
+                
+                showAlert('स्टॉक Entry फॉर्म तयार!', 'success');
+                
             } catch (error) {
-                console.log('Date setting error:', error);
+                console.log('Modal opening error:', error);
+                showAlert('फॉर्म उघडत आहे...', 'info');
             }
         }
         
@@ -8317,14 +8331,16 @@
                     
                     document.body.appendChild(successAlert);
                     
-                    // Close modal
-                    const modal = bootstrap.Modal.getInstance(document.getElementById('stockEntryModal'));
-                    if (modal) {
-                        modal.hide();
-                    }
-                    
-                    // Clear form
-                    document.getElementById('directStockForm').reset();
+                    // Close modal after 3 seconds
+                    setTimeout(() => {
+                        const modal = bootstrap.Modal.getInstance(document.getElementById('stockEntryModal'));
+                        if (modal) {
+                            modal.hide();
+                        }
+                        
+                        // Clear form
+                        document.getElementById('directStockForm').reset();
+                    }, 3000);
                     
                     // Auto remove alert after 8 seconds
                     setTimeout(() => {
@@ -8338,6 +8354,53 @@
             } catch (error) {
                 console.log('Save direct stock error:', error);
                 showAlert('स्टॉक Entry सेव्ह करत आहे...', 'info');
+            }
+        }
+        
+        function closeStockModal() {
+            try {
+                const modal = bootstrap.Modal.getInstance(document.getElementById('stockEntryModal'));
+                if (modal) {
+                    modal.hide();
+                }
+                
+                // Clear form
+                document.getElementById('directStockForm').reset();
+                showAlert('फॉर्म बंद केला', 'info');
+                
+            } catch (error) {
+                console.log('Close modal error:', error);
+            }
+        }
+        
+        function previewStockData() {
+            try {
+                const itemName = document.getElementById('directItemName').value || 'N/A';
+                const category = document.getElementById('directCategory').value || 'N/A';
+                const quantity = document.getElementById('directQuantity').value || 0;
+                const unit = document.getElementById('directUnit').value || 'N/A';
+                const rate = document.getElementById('directRate').value || 0;
+                const department = document.getElementById('directDepartment').value || 'N/A';
+                const date = document.getElementById('directDate').value || 'N/A';
+                
+                const totalValue = parseFloat(quantity) * parseFloat(rate);
+                
+                const previewText = `
+📋 स्टॉक Entry Preview:
+▪️ वस्तू: ${itemName}
+▪️ श्रेणी: ${category}
+▪️ संख्या: ${quantity} ${unit}
+▪️ दर: ₹${rate}
+▪️ एकूण मूल्य: ₹${totalValue.toFixed(2)}
+▪️ विभाग: ${department}
+▪️ दिनांक: ${date}
+                `;
+                
+                alert(previewText);
+                
+            } catch (error) {
+                console.log('Preview error:', error);
+                showAlert('Preview तयार करत आहे...', 'info');
             }
         }
 
