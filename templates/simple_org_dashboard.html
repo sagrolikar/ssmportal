@@ -11,7 +11,7 @@
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
     <!-- Force browser refresh -->
-    <meta name="cache-buster" content="20250714-0536-ALUMNI-NEW-PAGE-LINK" />
+    <meta name="cache-buster" content="20250714-0540-NO-DEFAULT-TABS" />
     <style>
         body {
             font-family: 'Noto Sans Devanagari', sans-serif;
@@ -293,7 +293,7 @@
                     <!-- SANTHA: Ultra-compact department tabs with horizontal scrolling -->
                     <li class="nav-item" role="presentation">
                         <button class="nav-link ultra-compact-tab" id="purchase-committee-tab" data-bs-toggle="tab" data-bs-target="#purchase-committee" type="button" role="tab">
-                            <i class="fas fa-shopping-cart"></i><br><small>खरेदी</small>
+                            <i class="fas fa-shopping-cart"></i><br><small>खरेदी समिती</small>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
@@ -327,8 +327,8 @@
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab active" id="advanced-alumni-tab" style="background-color: #d4edda; border: 2px solid #28a745;" onclick="window.open('/alumni', '_blank');">
-                            <i class="fas fa-fire text-danger"></i><br><small class="text-success"><strong>🔥 ALUMNI SEARCH</strong></small>
+                        <button class="nav-link ultra-compact-tab" id="advanced-alumni-tab" style="background-color: #d4edda; border: 2px solid #28a745;" onclick="window.open('/alumni', '_blank');">
+                            <i class="fas fa-fire text-danger"></i><br><small class="text-success"><strong>🔥 माजी विद्यार्थी</strong></small>
                         </button>
                     </li>
 
@@ -1082,8 +1082,10 @@
                     <div class="row">
                         <div class="col-12">
                             <div class="system-card p-4">
-                                <h4><i class="fas fa-hard-hat text-primary me-2"></i>बांधकाम विभाग व्यवस्थापन</h4>
-                                <p class="text-muted mb-4">संस्थेच्या सर्व बांधकाम प्रकल्प आणि देखभाल कामांचे व्यवस्थापन</p>
+                                <div class="alert alert-warning text-center mb-3">
+                                    <h4><i class="fas fa-hard-hat text-warning me-2"></i>बांधकाम विभाग</h4>
+                                    <p class="mb-0">संस्थेतील सर्व बांधकाम प्रकल्प आणि साहित्य व्यवस्थापन</p>
+                                </div>
                                 
                                 <div class="row">
                                     <div class="col-md-6">
@@ -2112,16 +2114,14 @@
                 </div>
 
                 <!-- Advanced Alumni Search Tab for SANTHA -->
-                <div class="tab-pane fade show active" id="advanced-alumni" role="tabpanel">
+                <div class="tab-pane fade" id="advanced-alumni" role="tabpanel">
                     <div class="row">
                         <div class="col-12">
                             <div class="system-card p-4">
-                                <div class="alert alert-success text-center mb-3">
-                                    <h4><i class="fas fa-fire text-danger me-2"></i>🔥 ALUMNI MANAGEMENT SYSTEM</h4>
-                                    <p class="mb-0"><strong>Features:</strong> Name, Year, Contact, Job Profile, District Search, Mumbai Mantralaya Search</p>
+                                <div class="alert alert-info text-center mb-3">
+                                    <h4><i class="fas fa-fire text-danger me-2"></i>माजी विद्यार्थी व्यवस्थापन</h4>
+                                    <p class="mb-0">Alumni tab click केल्यावर नवी window उघडेल</p>
                                 </div>
-                                <h4><i class="fas fa-user-graduate text-primary me-2"></i>माजी विद्यार्थी व्यवस्थापन सिस्टम</h4>
-                                <p class="text-muted mb-4">सर्व विभागातील माजी विद्यार्थ्यांची एकत्रित माहिती</p>
                                 
                                 <!-- Department-wise Student Count -->
                                 <div class="row mb-4">
