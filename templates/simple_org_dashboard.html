@@ -3276,10 +3276,10 @@
                     if (!status.has_uploaded || status.upload_count === 0) {
                         countElement.style.color = '#dc3545';
                         countElement.title = status.reason || 'साहित्य यादी upload केली नाही';
-                        countElement.innerHTML = `0 <i class="fas fa-exclamation-triangle text-warning ms-1" title="${status.reason || 'साहित्य यादी अद्याप upload केली नाही'}"></i>`;
+                        countElement.innerHTML = '0 <i class="fas fa-exclamation-triangle text-warning ms-1" title="' + (status.reason || 'साहित्य यादी अद्याप upload केली नाही') + '"></i>';
                     } else {
                         countElement.style.color = '#198754';
-                        countElement.title = `Last upload: ${status.last_upload || 'N/A'}`;
+                        countElement.title = 'Last upload: ' + (status.last_upload || 'N/A');
                     }
                 }
             });
@@ -3424,7 +3424,7 @@
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
-                    alert(`यशस्वी! ${data.uploaded_count} items upload झाले आहेत.`);
+                    alert('यशस्वी! ' + data.uploaded_count + ' items upload झाले आहेत.');
                     fileInput.value = ''; // Clear file input
                     viewCurrentStock(); // Refresh stock view
                 } else {
@@ -5278,23 +5278,23 @@
                 if (data.success) {
                     // Generate summary for alert
                     let itemSummary = requisitionData.items.map(item => 
-                        `${item.name} - ${item.quantity} ${item.unit} (₹${item.amount})`
+                        item.name + ' - ' + item.quantity + ' ' + item.unit + ' (₹' + item.amount + ')'
                     ).join('\n');
                     
-                    alert(`किराणा मागणी यशस्वीरित्या पाठवली गेली!\n\n` +
-                          `मेस: ${requisitionData.mesName}\n` +
-                          `आवश्यक दिनांक: ${requisitionData.requiredDate}\n` +
-                          `एकूण वस्तू: ${data.demands_created}\n` +
-                          `एकूण रक्कम: ₹${requisitionData.totalAmount}\n\n` +
-                          `वस्तू यादी:\n${itemSummary}\n\n` +
-                          `स्थिती: खरेदी समितीकडे database मध्ये save झाली!`);
+                    alert('किराणा मागणी यशस्वीरित्या पाठवली गेली!\n\n' +
+                          'मेस: ' + requisitionData.mesName + '\n' +
+                          'आवश्यक दिनांक: ' + requisitionData.requiredDate + '\n' +
+                          'एकूण वस्तू: ' + data.demands_created + '\n' +
+                          'एकूण रक्कम: ₹' + requisitionData.totalAmount + '\n\n' +
+                          'वस्तू यादी:\n' + itemSummary + '\n\n' +
+                          'स्थिती: खरेदी समितीकडे database मध्ये save झाली!');
                     
                     // Reset form and close modal
                     form.reset();
                     calculateTotal(mesType);
                     bootstrap.Modal.getInstance(document.getElementById(mesType + 'MesGroceryModal')).hide();
                 } else {
-                    alert(`त्रुटी: ${data.error || 'किराणा मागणी पाठवताना समस्या आली'}`);
+                    alert('त्रुटी: ' + (data.error || 'किराणा मागणी पाठवताना समस्या आली'));
                 }
             })
             .catch(error => {
@@ -5334,10 +5334,10 @@
             const mesName = mesNames[mesType] || mesType;
             
             // Show loading message first
-            alert(`${mesName} - मागणी स्थिती लोड करत आहे...`);
+            alert(mesName + ' - मागणी स्थिती लोड करत आहे...');
             
             // Get grocery orders for this specific mess from backend
-            fetch(`/api/grocery-orders-status?mes_type=${mesType}`)
+            fetch('/api/grocery-orders-status?mes_type=' + mesType)
                 .then(response => {
                     console.log('Response status:', response.status);
                     return response.json();
@@ -6058,7 +6058,7 @@
             container.innerHTML = tableHTML;
             
             // Update count badge
-            document.getElementById('studentCountBadge').textContent = `${students.length} विद्यार्थी`;
+            document.getElementById('studentCountBadge').textContent = students.length + ' विद्यार्थी';
         }
         
         function getDepartmentBadge(department) {
@@ -7215,7 +7215,7 @@
         }
         
         function printBatchReport(itemType, batchNumber) {
-            showAlert(`${itemType} बॅच ${batchNumber} रिपोर्ट प्रिंट करत आहे...`, 'info');
+            showAlert(itemType + ' बॅच ' + batchNumber + ' रिपोर्ट प्रिंट करत आहे...', 'info');
             setTimeout(() => {
                 showAlert('बॅच रिपोर्ट प्रिंट सुरू झाला!', 'success');
             }, 1500);
@@ -7405,7 +7405,7 @@
         }
         
         function contactAlumni(phone, name) {
-            alert(`${name} ला कॉल करत आहे: ${phone}`);
+            alert(name + ' ला कॉल करत आहे: ' + phone);
             // In real implementation, this would open phone dialer
         }
         
@@ -7413,14 +7413,14 @@
             const alumni = loadAlumniData();
             const alum = alumni.find(a => a.id === id);
             if (alum) {
-                alert(`Alumni Details:
-Name: ${alum.name}
-Year: ${alum.year}
-Department: ${alum.dept}
-Contact: ${alum.contact}
-Job: ${alum.job}
-Office: ${alum.office}
-District: ${alum.district}`);
+                alert('Alumni Details:\\n' +
+                      'Name: ' + alum.name + '\\n' +
+                      'Year: ' + alum.year + '\\n' +
+                      'Department: ' + alum.dept + '\\n' +
+                      'Contact: ' + alum.contact + '\\n' +
+                      'Job: ' + alum.job + '\\n' +
+                      'Office: ' + alum.office + '\\n' +
+                      'District: ' + alum.district);
             }
         }
         
