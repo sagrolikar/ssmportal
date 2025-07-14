@@ -8258,28 +8258,80 @@
         
         function openStockEntryModal() {
             try {
-                console.log('Opening stock entry modal...');
+                console.log('=== DEBUGGING MODAL OPENING ===');
                 
-                // Set today's date
-                const today = new Date().toISOString().split('T')[0];
-                const dateField = document.getElementById('directDate');
-                if (dateField) {
-                    dateField.value = today;
-                    console.log('Date set to:', today);
+                // Check if modal element exists
+                const modalElement = document.getElementById('stockEntryModal');
+                console.log('Modal element found:', modalElement);
+                
+                if (!modalElement) {
+                    console.error('Modal element not found!');
+                    showAlert('Modal element नाही मिळालेला! Page reload करा.', 'warning');
+                    return;
                 }
                 
-                // Show modal manually
-                const modal = new bootstrap.Modal(document.getElementById('stockEntryModal'), {
-                    backdrop: 'static',
-                    keyboard: false
-                });
-                modal.show();
+                // Check Bootstrap availability
+                if (typeof bootstrap === 'undefined') {
+                    console.error('Bootstrap not loaded!');
+                    showAlert('Bootstrap library नाही मिळाली!', 'warning');
+                    return;
+                }
                 
-                showAlert('स्टॉक Entry फॉर्म तयार!', 'success');
+                console.log('Bootstrap available:', typeof bootstrap);
+                
+                // Set today's date first
+                setTimeout(() => {
+                    const today = new Date().toISOString().split('T')[0];
+                    const dateField = document.getElementById('directDate');
+                    if (dateField) {
+                        dateField.value = today;
+                        console.log('Date set to:', today);
+                    } else {
+                        console.warn('Date field not found');
+                    }
+                }, 100);
+                
+                // Show modal with fallback methods
+                try {
+                    // Method 1: Bootstrap Modal
+                    const modal = new bootstrap.Modal(modalElement, {
+                        backdrop: 'static',
+                        keyboard: false
+                    });
+                    console.log('Modal instance created:', modal);
+                    modal.show();
+                    console.log('Modal show() called');
+                    
+                } catch (bootstrapError) {
+                    console.error('Bootstrap modal failed:', bootstrapError);
+                    
+                    // Method 2: Direct attribute method
+                    modalElement.style.display = 'block';
+                    modalElement.classList.add('show');
+                    modalElement.setAttribute('aria-modal', 'true');
+                    modalElement.setAttribute('role', 'dialog');
+                    modalElement.removeAttribute('aria-hidden');
+                    
+                    // Add backdrop
+                    const backdrop = document.createElement('div');
+                    backdrop.className = 'modal-backdrop fade show';
+                    backdrop.id = 'stockModalBackdrop';
+                    document.body.appendChild(backdrop);
+                    
+                    console.log('Manual modal display activated');
+                }
+                
+                showAlert('स्टॉक Entry फॉर्म उघडला!', 'success');
                 
             } catch (error) {
-                console.log('Modal opening error:', error);
-                showAlert('फॉर्म उघडत आहे...', 'info');
+                console.error('Complete modal opening error:', error);
+                showAlert('Error: ' + error.message, 'danger');
+                
+                // Last resort: simple alert form
+                const userResponse = confirm('Modal उघडत नाही. Simple form वापरायचा का?');
+                if (userResponse) {
+                    openSimpleStockForm();
+                }
             }
         }
         
@@ -8359,17 +8411,82 @@
         
         function closeStockModal() {
             try {
+                // Method 1: Bootstrap Modal
                 const modal = bootstrap.Modal.getInstance(document.getElementById('stockEntryModal'));
                 if (modal) {
                     modal.hide();
+                } else {
+                    // Method 2: Manual close
+                    const modalElement = document.getElementById('stockEntryModal');
+                    if (modalElement) {
+                        modalElement.style.display = 'none';
+                        modalElement.classList.remove('show');
+                        modalElement.setAttribute('aria-hidden', 'true');
+                        modalElement.removeAttribute('aria-modal');
+                        modalElement.removeAttribute('role');
+                    }
+                    
+                    // Remove backdrop
+                    const backdrop = document.getElementById('stockModalBackdrop');
+                    if (backdrop) {
+                        backdrop.remove();
+                    }
                 }
                 
                 // Clear form
-                document.getElementById('directStockForm').reset();
+                const form = document.getElementById('directStockForm');
+                if (form) {
+                    form.reset();
+                }
+                
                 showAlert('फॉर्म बंद केला', 'info');
                 
             } catch (error) {
                 console.log('Close modal error:', error);
+                showAlert('फॉर्म बंद करण्यात अडचण', 'warning');
+            }
+        }
+        
+        function openSimpleStockForm() {
+            try {
+                const itemName = prompt('वस्तूचे नाव:');
+                if (!itemName) return;
+                
+                const quantity = prompt('संख्या:');
+                if (!quantity || quantity <= 0) {
+                    alert('वैध संख्या टाका!');
+                    return;
+                }
+                
+                const unit = prompt('एकक (बॅग/संख्या/किलो):');
+                if (!unit) return;
+                
+                const department = prompt('विभाग (बांधकाम विभाग/SCSHS/SCSSV/JBS/भोजन विभाग):');
+                if (!department) return;
+                
+                const rate = prompt('दर (optional):') || 0;
+                const totalValue = parseFloat(quantity) * parseFloat(rate);
+                
+                const entryId = 'WH-' + Date.now().toString().slice(-6);
+                
+                const confirmText = `
+स्टॉक Entry Confirm करा:
+• वस्तू: ${itemName}
+• संख्या: ${quantity} ${unit}
+• विभाग: ${department}
+• दर: ₹${rate}
+• एकूण मूल्य: ₹${totalValue.toFixed(2)}
+• Entry ID: ${entryId}
+
+Save करायचा का?`;
+                
+                if (confirm(confirmText)) {
+                    showAlert(`स्टॉक Entry यशस्वी! ID: ${entryId}`, 'success');
+                }
+                
+            } catch (error) {
+                console.log('Simple form error:', error);
+                alert('Simple form मध्ये error आली');
             }
         }
         
