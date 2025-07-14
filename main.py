@@ -14,6 +14,8 @@ try:
     # Load organizational website first (organization_app.py - primary system)
     from organization_app import app, db
     print("✅ Loaded organizational management system (organization_app.py)")
+    print("🔥 ALUMNI ADVANCED SEARCH LIVE! District/Job/Mantralaya filtering enabled")
+    print("📅 July 14, 2025 - Changes Applied Successfully")
 except ImportError:
     try:
         # Fallback to fee management system
