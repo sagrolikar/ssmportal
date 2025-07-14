@@ -3404,14 +3404,14 @@
 
         function showNotification(message, type) {
             const toast = document.createElement('div');
-            toast.innerHTML = `
-                <div class="alert alert-${type} alert-dismissible fade show position-fixed" 
-                     style="top: 20px; right: 20px; z-index: 9999; min-width: 300px;">
-                    <i class="fas fa-${type === 'success' ? 'check-circle' : 'info-circle'}"></i> 
-                    <strong>${message}</strong>
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                </div>
-            `;
+            const iconClass = type === 'success' ? 'check-circle' : 'info-circle';
+            toast.innerHTML = 
+                '<div class="alert alert-' + type + ' alert-dismissible fade show position-fixed" ' +
+                'style="top: 20px; right: 20px; z-index: 9999; min-width: 300px;">' +
+                '<i class="fas fa-' + iconClass + '"></i> ' +
+                '<strong>' + message + '</strong>' +
+                '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>' +
+                '</div>';
             document.body.appendChild(toast);
             
             // Auto-remove after 3 seconds
