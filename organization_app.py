@@ -556,6 +556,8 @@ def alumni_management():
     """Dedicated Alumni Management System - Opens in new window"""
     return render_template('alumni_management.html')
 
+
+
 @app.route('/api/upload-alumni-excel', methods=['POST'])
 def upload_alumni_excel():
     """Upload alumni data from Excel file"""
