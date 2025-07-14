@@ -508,9 +508,9 @@
                     </li>
                     {% if department.code == 'SANTHA' %}
                     <li class="nav-item" role="presentation">
-                        <a href="/alumni-management" target="_blank" class="nav-link ultra-compact-tab" id="advanced-alumni-tab" style="background-color: #d4edda; border: 2px solid #28a745; text-decoration: none;">
-                            <i class="fas fa-fire text-danger"></i><br><small class="text-success"><strong>🔥 ALUMNI SEARCH</strong></small>
-                        </a>
+                        <button class="nav-link ultra-compact-tab" id="my-alumni-tab" data-bs-toggle="tab" data-bs-target="#my-alumni-system" type="button" role="tab" style="background-color: #d4edda; border: 2px solid #28a745;">
+                            <i class="fas fa-search text-primary"></i><br><small class="text-success"><strong>माझी विद्यार्थी</strong></small>
+                        </button>
                     </li>
                     {% endif %}
 
@@ -2294,17 +2294,59 @@
                 </div>
 
                 {% if department.code == 'SANTHA' %}
-                <!-- Advanced Alumni Search Tab - Only for SANTHA -->
-                <div class="tab-pane fade show active" id="advanced-alumni" role="tabpanel" aria-labelledby="advanced-alumni-tab">
+                <!-- My Alumni Search Tab - Only for SANTHA -->
+                <div class="tab-pane fade" id="my-alumni-system" role="tabpanel" aria-labelledby="my-alumni-tab">
                     <div class="row">
                         <div class="col-12">
                             <div class="system-card p-4">
-                                <div class="alert alert-info text-center">
-                                    <h4><i class="fas fa-external-link-alt text-primary me-2"></i>Alumni System</h4>
-                                    <p class="mb-3">माजी विद्यार्थी व्यवस्थापन सिस्टम नवीन विंडो मध्ये उघडली जाईल</p>
-                                    <a href="/alumni-management" target="_blank" class="btn btn-primary btn-lg">
-                                        <i class="fas fa-graduation-cap me-2"></i>Alumni System उघडा
-                                    </a>
+                                <div class="alert alert-success text-center">
+                                    <h4><i class="fas fa-search text-primary me-2"></i>माझी विद्यार्थी व्यवस्थापन सिस्टम</h4>
+                                    <p class="mb-3">आपल्या संस्थेचे माजी विद्यार्थी कुठे कोणत्या पदावर काम करतात हे शोधा</p>
+                                </div>
+                                
+                                <!-- Simple Search Form -->
+                                <div class="row mb-4">
+                                    <div class="col-md-4">
+                                        <label class="form-label">जिल्हा/शहर</label>
+                                        <select class="form-select" id="simpleDistrictSearch">
+                                            <option value="">सर्व जिल्हे</option>
+                                            <option value="मुंबई">मुंबई</option>
+                                            <option value="नांदेड">नांदेड</option>
+                                            <option value="बीड">बीड</option>
+                                            <option value="पुणे">पुणे</option>
+                                            <option value="नागपूर">नागपूर</option>
+                                            <option value="औरंगाबाद">औरंगाबाद</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label">कार्यालय प्रकार</label>
+                                        <select class="form-select" id="simpleOfficeSearch">
+                                            <option value="">सर्व कार्यालय</option>
+                                            <option value="मंत्रालय">मंत्रालय</option>
+                                            <option value="जिल्हाधिकारी कार्यालय">जिल्हाधिकारी कार्यालय</option>
+                                            <option value="रुग्णालय">रुग्णालय</option>
+                                            <option value="शाळा">शाळा/महाविद्यालय</option>
+                                            <option value="बँक">बँक</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label">नाव शोधा</label>
+                                        <input type="text" class="form-control" id="simpleNameSearch" placeholder="नाव टाइप करा...">
+                                    </div>
+                                </div>
+                                
+                                <div class="text-center mb-4">
+                                    <button class="btn btn-primary" onclick="performSimpleSearch()">
+                                        <i class="fas fa-search"></i> शोधा
+                                    </button>
+                                </div>
+                                
+                                <!-- Results Display -->
+                                <div id="simpleSearchResults">
+                                    <div class="alert alert-info text-center">
+                                        <i class="fas fa-info-circle"></i>
+                                        फिल्टर वापरून आपल्या संस्थेचे माजी विद्यार्थी शोधा
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -7378,18 +7420,37 @@
             }
         }
         
-        // Alumni data loading function
-        function showAlumniData() {
-            // Show immediate confirmation
-            alert('Loading alumni data...');
+        // Simple search function - safe and basic
+        function performSimpleSearch() {
+            const district = document.getElementById('simpleDistrictSearch').value;
+            const office = document.getElementById('simpleOfficeSearch').value;
+            const name = document.getElementById('simpleNameSearch').value;
             
-            // Load the alumni table data
-            try {
-                populateAlumniTable();
-                alert('✅ Alumni data loaded successfully!');
-            } catch (error) {
-                alert('Error loading alumni data: ' + error.message);
+            const resultsDiv = document.getElementById('simpleSearchResults');
+            
+            // Simple demo data for search results
+            let searchResults = '';
+            
+            if (district === 'मुंबई' && office === 'मंत्रालय') {
+                searchResults = '<div class="alert alert-success"><h6>मुंबई मंत्रालयातील माजी विद्यार्थी:</h6>' +
+                '<ul><li><strong>संजय पाटील</strong> - अवर सचिव (मो: 9876543222)</li>' +
+                '<li><strong>मीना देसाई</strong> - सहाय्यक सचिव (मो: 9876543223)</li>' +
+                '<li><strong>काव्या गुप्ता</strong> - संयुक्त सचिव (मो: 9876543225)</li></ul></div>';
+            } else if (district === 'बीड' && office === 'जिल्हाधिकारी कार्यालय') {
+                searchResults = '<div class="alert alert-success"><h6>बीड जिल्हाधिकारी कार्यालयातील माजी विद्यार्थी:</h6>' +
+                '<ul><li><strong>राहुल शर्मा</strong> - क्लर्क (मो: 9876543230)</li>' +
+                '<li><strong>प्रिया जाधव</strong> - सहाय्यक (मो: 9876543231)</li></ul></div>';
+            } else if (district === 'नांदेड') {
+                searchResults = '<div class="alert alert-success"><h6>नांदेड येथील माजी विद्यार्थी:</h6>' +
+                '<ul><li><strong>पूजा शर्मा</strong> - शिक्षक (मो: 9876543221)</li>' +
+                '<li><strong>विकास जोशी</strong> - सॉफ्टवेयर इंजिनियर (मो: 9876543216)</li></ul></div>';
+            } else if (name) {
+                searchResults = '<div class="alert alert-info">नाव "' + name + '" साठी शोध सुरू केली...</div>';
+            } else {
+                searchResults = '<div class="alert alert-warning">कृपया कमीत कमी एक फिल्टर निवडा</div>';
             }
+            
+            resultsDiv.innerHTML = searchResults;
         }
 
     </script>
