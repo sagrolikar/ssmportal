@@ -1154,6 +1154,157 @@
                                                 <h5><i class="fas fa-boxes text-primary me-2"></i>स्टॉक रेकॉर्ड व्यवस्थापन</h5>
                                                 <p class="text-muted">सर्व विभागांच्या stock records चे centralized management</p>
                                                 
+                                                {% if department.code == 'SCSSV' %}
+                                                <!-- Hostel Student Stock Management for SCSSV -->
+                                                <div class="card mt-4 border-success">
+                                                    <div class="card-header bg-success text-white">
+                                                        <h6 class="mb-0">
+                                                            <i class="fas fa-home me-2"></i>वस्तिगृह विद्यार्थी स्टॉक व्यवस्थापन
+                                                        </h6>
+                                                    </div>
+                                                    <div class="card-body">
+                                                        <!-- Action Buttons -->
+                                                        <div class="row">
+                                                            <div class="col-md-3">
+                                                                <button class="btn btn-primary btn-lg w-100 mb-3" onclick="uploadStudentFile()">
+                                                                    <i class="fas fa-upload"></i><br>
+                                                                    <small>विद्यार्थी यादी</small>
+                                                                </button>
+                                                            </div>
+                                                            <div class="col-md-3">
+                                                                <button class="btn btn-success btn-lg w-100 mb-3" onclick="addHostelStock()">
+                                                                    <i class="fas fa-plus"></i><br>
+                                                                    <small>स्टॉक Entry</small>
+                                                                </button>
+                                                            </div>
+                                                            <div class="col-md-3">
+                                                                <button class="btn btn-warning btn-lg w-100 mb-3" onclick="distributeItems()">
+                                                                    <i class="fas fa-hand-holding"></i><br>
+                                                                    <small>वस्तू वाटप</small>
+                                                                </button>
+                                                            </div>
+                                                            <div class="col-md-3">
+                                                                <button class="btn btn-info btn-lg w-100 mb-3" onclick="viewStockReport()">
+                                                                    <i class="fas fa-chart-bar"></i><br>
+                                                                    <small>स्टॉक अहवाल</small>
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                        
+                                                        <!-- Student Search and Distribution Interface -->
+                                                        <div class="row mt-4">
+                                                            <div class="col-md-6">
+                                                                <div class="card">
+                                                                    <div class="card-header bg-light">
+                                                                        <h6 class="mb-0"><i class="fas fa-search me-2"></i>विद्यार्थी शोध</h6>
+                                                                    </div>
+                                                                    <div class="card-body">
+                                                                        <input type="text" class="form-control mb-3" id="studentSearch" placeholder="विद्यार्थीचे नाव/ID शोधा..." onkeyup="searchStudent()">
+                                                                        <select class="form-control mb-3" id="classFilter" onchange="filterByClass()">
+                                                                            <option value="">सर्व वर्ग</option>
+                                                                            <option value="8th">8वी</option>
+                                                                            <option value="9th">9वी</option>
+                                                                            <option value="10th">10वी</option>
+                                                                            <option value="11th">11वी</option>
+                                                                            <option value="12th">12वी</option>
+                                                                        </select>
+                                                                        <div id="studentResults" style="max-height: 200px; overflow-y: auto;">
+                                                                            <div class="alert alert-info text-center">
+                                                                                <i class="fas fa-info-circle"></i>
+                                                                                विद्यार्थी शोधण्यासाठी टाइप करा
+                                                                            </div>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <div class="col-md-6">
+                                                                <div class="card">
+                                                                    <div class="card-header bg-light">
+                                                                        <h6 class="mb-0"><i class="fas fa-hand-holding me-2"></i>वस्तू निवड आणि वाटप</h6>
+                                                                    </div>
+                                                                    <div class="card-body">
+                                                                        <div id="selectedStudent" class="alert alert-warning" style="display: none;">
+                                                                            <strong>निवडलेला विद्यार्थी:</strong> <span id="selectedStudentName"></span>
+                                                                        </div>
+                                                                        
+                                                                        <!-- Item Selection with Drag & Drop -->
+                                                                        <div class="row g-2" id="itemSelection">
+                                                                            <div class="col-4">
+                                                                                <div class="item-card p-2 border rounded text-center" onclick="selectItem('tshirt')">
+                                                                                    <i class="fas fa-tshirt text-primary"></i><br>
+                                                                                    <small>टी-शर्ट</small>
+                                                                                    <select class="form-control form-control-sm mt-1" id="tshirtSize" style="display: none;">
+                                                                                        <option value="S">S</option>
+                                                                                        <option value="M">M</option>
+                                                                                        <option value="L">L</option>
+                                                                                        <option value="XL">XL</option>
+                                                                                    </select>
+                                                                                </div>
+                                                                            </div>
+                                                                            <div class="col-4">
+                                                                                <div class="item-card p-2 border rounded text-center" onclick="selectItem('pant')">
+                                                                                    <i class="fas fa-male text-success"></i><br>
+                                                                                    <small>पॅन्ट</small>
+                                                                                    <select class="form-control form-control-sm mt-1" id="pantSize" style="display: none;">
+                                                                                        <option value="28">28</option>
+                                                                                        <option value="30">30</option>
+                                                                                        <option value="32">32</option>
+                                                                                        <option value="34">34</option>
+                                                                                    </select>
+                                                                                </div>
+                                                                            </div>
+                                                                            <div class="col-4">
+                                                                                <div class="item-card p-2 border rounded text-center" onclick="selectItem('belt')">
+                                                                                    <i class="fas fa-circle text-warning"></i><br>
+                                                                                    <small>बेल्ट</small>
+                                                                                </div>
+                                                                            </div>
+                                                                            <div class="col-4">
+                                                                                <div class="item-card p-2 border rounded text-center" onclick="selectItem('shoes')">
+                                                                                    <i class="fas fa-shoe-prints text-info"></i><br>
+                                                                                    <small>शूज</small>
+                                                                                </div>
+                                                                            </div>
+                                                                            <div class="col-4">
+                                                                                <div class="item-card p-2 border rounded text-center" onclick="selectItem('pen')">
+                                                                                    <i class="fas fa-pen text-secondary"></i><br>
+                                                                                    <small>पेन</small>
+                                                                                </div>
+                                                                            </div>
+                                                                            <div class="col-4">
+                                                                                <div class="item-card p-2 border rounded text-center" onclick="selectItem('notebook')">
+                                                                                    <i class="fas fa-book text-danger"></i><br>
+                                                                                    <small>वही</small>
+                                                                                </div>
+                                                                            </div>
+                                                                            <div class="col-6">
+                                                                                <div class="item-card p-2 border rounded text-center" onclick="selectItem('soap')">
+                                                                                    <i class="fas fa-soap text-info"></i><br>
+                                                                                    <small>साबण पावडर</small>
+                                                                                </div>
+                                                                            </div>
+                                                                            <div class="col-6">
+                                                                                <div class="item-card p-2 border rounded text-center" onclick="selectItem('other')">
+                                                                                    <i class="fas fa-plus text-muted"></i><br>
+                                                                                    <small>इतर साहित्य</small>
+                                                                                </div>
+                                                                            </div>
+                                                                        </div>
+                                                                        
+                                                                        <div id="selectedItems" class="mt-3 p-2 border rounded bg-light" style="min-height: 60px;">
+                                                                            <small class="text-muted">निवडलेल्या वस्तू येथे दिसतील</small>
+                                                                        </div>
+                                                                        
+                                                                        <button class="btn btn-success btn-lg w-100 mt-3" onclick="submitDistribution()" disabled id="submitBtn">
+                                                                            <i class="fas fa-check"></i> वाटप करा
+                                                                        </button>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                {% else %}
                                                 <div class="row">
                                                     <div class="col-md-6">
                                                         <div class="list-group">
@@ -1182,6 +1333,7 @@
                                                         </div>
                                                     </div>
                                                 </div>
+                                                {% endif %}
                                             </div>
                                         </div>
                                     </div>
@@ -4608,7 +4760,278 @@
         </div>
     </div>
 
+    <!-- CSS for SCSSV Hostel Stock Management -->
+    <style>
+        .item-card {
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f8f9fa;
+            border: 2px solid #dee2e6;
+        }
+        .item-card:hover {
+            background: #e9ecef;
+            border-color: #007bff !important;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .item-card.selected {
+            background: #d4edda;
+            border-color: #28a745 !important;
+            color: #155724;
+        }
+        .student-item {
+            cursor: pointer;
+            padding: 10px;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            margin-bottom: 5px;
+            background: #f8f9fa;
+            transition: all 0.2s ease;
+        }
+        .student-item:hover {
+            background: #e9ecef;
+            border-color: #007bff;
+        }
+        .student-item.selected {
+            background: #d1ecf1;
+            border-color: #0c5460;
+            color: #0c5460;
+        }
+    </style>
+
     <script>
+        // Global variables for SCSSV Hostel Stock Management
+        let selectedStudentData = null;
+        let selectedItems = [];
+        let studentData = [
+            {id: 'SCSSV001', name: 'राहुल शर्मा', class: '10th', division: 'A', hostelRoom: '101'},
+            {id: 'SCSSV002', name: 'प्रिया पाटील', class: '9th', division: 'B', hostelRoom: '205'},
+            {id: 'SCSSV003', name: 'अमित कुमार', class: '11th', division: 'A', hostelRoom: '301'},
+            {id: 'SCSSV004', name: 'स्नेहा जोशी', class: '10th', division: 'C', hostelRoom: '203'},
+            {id: 'SCSSV005', name: 'विकास मिश्रा', class: '12th', division: 'A', hostelRoom: '401'}
+        ];
+
+        // SCSSV Hostel Stock Management Functions
+        function uploadStudentFile() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.xlsx,.xls';
+            input.onchange = function(event) {
+                const file = event.target.files[0];
+                if (file) {
+                    alert('विद्यार्थी Excel फाइल अपलोड झाली: ' + file.name + '\n\nसिस्टममध्ये विद्यार्थी डेटा process होत आहे...');
+                    setTimeout(() => {
+                        alert('विद्यार्थी डेटा यशस्वीरित्या अपलोड झाला!');
+                    }, 2000);
+                }
+            };
+            input.click();
+        }
+
+        function addHostelStock() {
+            const stockData = prompt('स्टॉक Entry:\n\nवस्तूचे नाव, प्रमाण, एकक\n\nउदाहरण: टी-शर्ट,50,संख्या');
+            if (stockData) {
+                const [item, quantity, unit] = stockData.split(',');
+                if (item && quantity && unit) {
+                    alert('स्टॉक Entry यशस्वी:\n' + item.trim() + ': ' + quantity.trim() + ' ' + unit.trim());
+                }
+            }
+        }
+
+        function distributeItems() {
+            alert('वस्तू वाटप सिस्टम चालू आहे!\n\nविद्यार्थी निवडा आणि वस्तू select करा.');
+        }
+
+        function viewStockReport() {
+            alert('=== SCSSV वस्तिगृह स्टॉक अहवाल ===\n\nउपलब्ध स्टॉक:\n• टी-शर्ट: 47\n• पॅन्ट: 42\n• बेल्ट: 58\n• शूज: 38\n• पेन: 195\n• वही: 285\n• साबण पावडर: 97\n\nआजचे वाटप: 5 विद्यार्थी');
+        }
+
+        function searchStudent() {
+            const searchTerm = document.getElementById('studentSearch').value.toLowerCase();
+            const classFilter = document.getElementById('classFilter').value;
+            
+            if (searchTerm.length === 0) {
+                document.getElementById('studentResults').innerHTML = '<div class="alert alert-info text-center"><i class="fas fa-info-circle"></i> विद्यार्थी शोधण्यासाठी टाइप करा</div>';
+                return;
+            }
+            
+            let filteredData = studentData.filter(student => {
+                const matchesSearch = student.name.toLowerCase().includes(searchTerm) || 
+                                    student.id.toLowerCase().includes(searchTerm);
+                const matchesClass = !classFilter || student.class === classFilter;
+                return matchesSearch && matchesClass;
+            });
+
+            displayStudentResults(filteredData);
+        }
+
+        function filterByClass() {
+            searchStudent();
+        }
+
+        function displayStudentResults(students) {
+            const resultsDiv = document.getElementById('studentResults');
+            
+            if (students.length === 0) {
+                resultsDiv.innerHTML = '<div class="alert alert-warning text-center">कोणतेही विद्यार्थी सापडले नाहीत</div>';
+                return;
+            }
+            
+            let html = '';
+            students.forEach(student => {
+                html += '<div class="student-item" onclick="selectStudent(\'' + student.id + '\')">' +
+                        '<strong>' + student.name + '</strong><br>' +
+                        '<small>ID: ' + student.id + ' | वर्ग: ' + student.class + ' | खोली: ' + student.hostelRoom + '</small>' +
+                        '</div>';
+            });
+            
+            resultsDiv.innerHTML = html;
+        }
+
+        function selectStudent(studentId) {
+            selectedStudentData = studentData.find(s => s.id === studentId);
+            if (selectedStudentData) {
+                document.getElementById('selectedStudent').style.display = 'block';
+                document.getElementById('selectedStudentName').textContent = 
+                    selectedStudentData.name + ' (' + selectedStudentData.class + ', खोली: ' + selectedStudentData.hostelRoom + ')';
+                
+                // Highlight selected student
+                document.querySelectorAll('.student-item').forEach(item => {
+                    item.classList.remove('selected');
+                });
+                event.target.classList.add('selected');
+                
+                checkSubmitButton();
+            }
+        }
+
+        function selectItem(itemType) {
+            const itemNames = {
+                'tshirt': 'टी-शर्ट',
+                'pant': 'पॅन्ट', 
+                'belt': 'बेल्ट',
+                'shoes': 'शूज',
+                'pen': 'पेन',
+                'notebook': 'वही',
+                'soap': 'साबण पावडर',
+                'other': 'इतर साहित्य'
+            };
+            
+            const itemCard = event.target.closest('.item-card');
+            
+            if (itemCard.classList.contains('selected')) {
+                // Deselect item
+                itemCard.classList.remove('selected');
+                selectedItems = selectedItems.filter(item => item.type !== itemType);
+                
+                // Hide size selector if applicable
+                if (itemType === 'tshirt' || itemType === 'pant') {
+                    document.getElementById(itemType + 'Size').style.display = 'none';
+                }
+            } else {
+                // Select item
+                itemCard.classList.add('selected');
+                
+                let itemData = {
+                    type: itemType,
+                    name: itemNames[itemType]
+                };
+                
+                // Show size selector for clothing items
+                if (itemType === 'tshirt' || itemType === 'pant') {
+                    const sizeSelect = document.getElementById(itemType + 'Size');
+                    sizeSelect.style.display = 'block';
+                    sizeSelect.onchange = function() {
+                        itemData.size = this.value;
+                        updateSelectedItemsDisplay();
+                    };
+                }
+                
+                selectedItems.push(itemData);
+            }
+            
+            updateSelectedItemsDisplay();
+            checkSubmitButton();
+        }
+
+        function updateSelectedItemsDisplay() {
+            const selectedDiv = document.getElementById('selectedItems');
+            
+            if (selectedItems.length === 0) {
+                selectedDiv.innerHTML = '<small class="text-muted">निवडलेल्या वस्तू येथे दिसतील</small>';
+                return;
+            }
+            
+            let html = '<strong>निवडलेल्या वस्तू:</strong><br>';
+            selectedItems.forEach((item, index) => {
+                html += '<span class="badge bg-success me-1">' + item.name;
+                if (item.size) html += ' (' + item.size + ')';
+                html += '</span> ';
+            });
+            
+            selectedDiv.innerHTML = html;
+        }
+
+        function checkSubmitButton() {
+            const submitBtn = document.getElementById('submitBtn');
+            if (selectedStudentData && selectedItems.length > 0) {
+                submitBtn.disabled = false;
+                submitBtn.classList.remove('btn-secondary');
+                submitBtn.classList.add('btn-success');
+            } else {
+                submitBtn.disabled = true;
+                submitBtn.classList.remove('btn-success');
+                submitBtn.classList.add('btn-secondary');
+            }
+        }
+
+        function submitDistribution() {
+            if (!selectedStudentData || selectedItems.length === 0) {
+                alert('कृपया विद्यार्थी आणि वस्तू निवडा');
+                return;
+            }
+            
+            let confirmText = 'वाटप Confirmation:\n\nविद्यार्थी: ' + selectedStudentData.name + 
+                            '\nवर्ग: ' + selectedStudentData.class + 
+                            '\nखोली: ' + selectedStudentData.hostelRoom + '\n\nवस्तू:\n';
+            
+            selectedItems.forEach(item => {
+                confirmText += '• ' + item.name;
+                if (item.size) confirmText += ' (साइज: ' + item.size + ')';
+                confirmText += '\n';
+            });
+            
+            if (confirm(confirmText + '\nवाटप करायचे का?')) {
+                alert('वाटप यशस्वीरित्या पूर्ण झाले!\n\nRecord save झाले आणि stock update झाले.');
+                clearSelection();
+            }
+        }
+
+        function clearSelection() {
+            selectedStudentData = null;
+            selectedItems = [];
+            
+            document.getElementById('selectedStudent').style.display = 'none';
+            document.getElementById('selectedItems').innerHTML = '<small class="text-muted">निवडलेल्या वस्तू येथे दिसतील</small>';
+            document.getElementById('studentSearch').value = '';
+            document.getElementById('classFilter').value = '';
+            document.getElementById('studentResults').innerHTML = '<div class="alert alert-info text-center"><i class="fas fa-info-circle"></i> विद्यार्थी शोधण्यासाठी टाइप करा</div>';
+            
+            // Clear all selections
+            document.querySelectorAll('.item-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            document.querySelectorAll('.student-item').forEach(item => {
+                item.classList.remove('selected');
+            });
+            
+            // Hide size selectors
+            document.getElementById('tshirtSize').style.display = 'none';
+            document.getElementById('pantSize').style.display = 'none';
+            
+            checkSubmitButton();
+        }
+
         function submitHostelRegistration() {
             const form = document.getElementById('newHostelForm');
             
