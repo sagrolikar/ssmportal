@@ -511,6 +511,43 @@ def admin_access_department(department_code):
                          admin_access=True,
                          show_admin_back=True)
 
+@app.route('/alumni-management')
+def alumni_management():
+    """Dedicated Alumni Management System - Opens in new window"""
+    return render_template('alumni_management.html')
+
+@app.route('/api/alumni-data')
+def get_alumni_data():
+    """API endpoint to get alumni data"""
+    # Generate comprehensive alumni data
+    alumni_data = [
+        {'name': 'गोविंद राव', 'department': 'SCSHS', 'class': '10th', 'passingYear': '1970', 'mobile': '9876543210', 'address': 'शार्दानगर', 'currentJob': 'रिटायर्ड टीचर', 'district': 'नांदेड', 'jobSector': 'शिक्षण', 'officeType': 'शाळा/महाविद्यालय', 'designation': 'मुख्याध्यापक'},
+        {'name': 'सुमित्रा देवी', 'department': 'SCSHS', 'class': '10th', 'passingYear': '1970', 'mobile': '9876543211', 'address': 'सागरोली', 'currentJob': 'हाउसवाइफ', 'district': 'नांदेड', 'jobSector': '', 'officeType': '', 'designation': ''},
+        {'name': 'राम शर्मा', 'department': 'SCSHS', 'class': '10th', 'passingYear': '1975', 'mobile': '9876543212', 'address': 'पुणे', 'currentJob': 'बिजनेसमन', 'district': 'पुणे', 'jobSector': 'व्यवसाय', 'officeType': 'मालकी', 'designation': 'मालक'},
+        {'name': 'गीता पटेल', 'department': 'SCSSV', 'class': '12th', 'passingYear': '1980', 'mobile': '9876543213', 'address': 'मुंबई', 'currentJob': 'डॉक्टर', 'district': 'मुंबई', 'jobSector': 'आरोग्य सेवा', 'officeType': 'रुग्णालय', 'designation': 'वरिष्ठ डॉक्टर'},
+        {'name': 'अजय कुमार', 'department': 'SCSHS', 'class': '10th', 'passingYear': '1985', 'mobile': '9876543214', 'address': 'दिल्ली', 'currentJob': 'इंजिनियर', 'district': 'दिल्ली', 'jobSector': 'इंजिनीअरिंग', 'officeType': 'सरकारी विभाग', 'designation': 'कार्यकारी अभियंता'},
+        {'name': 'सुनीता शाह', 'department': 'JBS', 'class': '10th', 'passingYear': '1990', 'mobile': '9876543215', 'address': 'अहमदाबाद', 'currentJob': 'बैंक मैनेजर', 'district': 'गुजरात', 'jobSector': 'बँकिंग', 'officeType': 'बँक मुख्यालय', 'designation': 'असिस्टंट मैनेजर'},
+        {'name': 'विकास जोशी', 'department': 'SCSHS', 'class': '12th', 'passingYear': '1995', 'mobile': '9876543216', 'address': 'नागपूर', 'currentJob': 'सॉफ्टवेयर इंजिनियर', 'district': 'नागपूर', 'jobSector': 'IT/सॉफ्टवेअर', 'officeType': 'IT कंपनी', 'designation': 'सीनियर डेवलपर'},
+        {'name': 'प्रिया गुप्ता', 'department': 'MES', 'class': '10th', 'passingYear': '2000', 'mobile': '9876543217', 'address': 'चेन्नई', 'currentJob': 'नर्स', 'district': 'चेन्नई', 'jobSector': 'आरोग्य सेवा', 'officeType': 'रुग्णालय', 'designation': 'स्टाफ नर्स'},
+        {'name': 'अमित सिंह', 'department': 'SCSSV', 'class': '12th', 'passingYear': '2005', 'mobile': '9876543218', 'address': 'कोल्हापूर', 'currentJob': 'पुलिस ऑफिसर', 'district': 'कोल्हापूर', 'jobSector': 'पोलिस', 'officeType': 'पोलिस स्टेशन', 'designation': 'पोलिस निरीक्षक'},
+        {'name': 'आरती देशमुख', 'department': 'SCSHS', 'class': '10th', 'passingYear': '2010', 'mobile': '9876543219', 'address': 'सातारा', 'currentJob': 'प्रिंसिपल', 'district': 'सांगली', 'jobSector': 'शिक्षण', 'officeType': 'शाळा/महाविद्यालय', 'designation': 'मुख्याध्यापक'},
+        {'name': 'राज ठाकरे', 'department': 'SCSHS', 'class': '12th', 'passingYear': '2015', 'mobile': '9876543220', 'address': 'औरंगाबाद', 'currentJob': 'आयएएस ऑफिसर', 'district': 'औरंगाबाद', 'jobSector': 'सरकारी सेवा', 'officeType': 'जिल्हाधिकारी कार्यालय', 'designation': 'सहाय्यक कलेक्टर'},
+        {'name': 'पूजा शर्मा', 'department': 'MES', 'class': '10th', 'passingYear': '2020', 'mobile': '9876543221', 'address': 'सागरोली', 'currentJob': 'टीचर', 'district': 'नांदेड', 'jobSector': 'शिक्षण', 'officeType': 'शाळा/महाविद्यालय', 'designation': 'शिक्षक'},
+        # Mumbai mantralaya alumni
+        {'name': 'संजय पाटील', 'department': 'SCSHS', 'class': '12th', 'passingYear': '1990', 'mobile': '9876543222', 'address': 'मुंबई मंत्रालय', 'currentJob': 'सरकारी अधिकारी', 'district': 'मुंबई', 'jobSector': 'सरकारी सेवा', 'officeType': 'मंत्रालय', 'designation': 'अवर सचिव'},
+        {'name': 'मीना देसाई', 'department': 'SCSSV', 'class': '12th', 'passingYear': '1995', 'mobile': '9876543223', 'address': 'मुंबई मंत्रालय', 'currentJob': 'सरकारी अधिकारी', 'district': 'मुंबई', 'jobSector': 'सरकारी सेवा', 'officeType': 'मंत्रालय', 'designation': 'सहाय्यक सचिव'},
+        {'name': 'रोहित शाह', 'department': 'SCSHS', 'class': '10th', 'passingYear': '2000', 'mobile': '9876543224', 'address': 'मुंबई मंत्रालय', 'currentJob': 'मंत्रालय कर्मचारी', 'district': 'मुंबई', 'jobSector': 'सरकारी सेवा', 'officeType': 'मंत्रालय', 'designation': 'वरिष्ठ लिपिक'},
+        {'name': 'काव्या गुप्ता', 'department': 'MES', 'class': '12th', 'passingYear': '2005', 'mobile': '9876543225', 'address': 'मुंबई मंत्रालय', 'currentJob': 'आयएएस ऑफिसर', 'district': 'मुंबई', 'jobSector': 'सरकारी सेवा', 'officeType': 'मंत्रालय', 'designation': 'संयुक्त सचिव'},
+        {'name': 'अशोक जाधव', 'department': 'SCSHS', 'class': '10th', 'passingYear': '1985', 'mobile': '9876543226', 'address': 'मुंबई मंत्रालय', 'currentJob': 'अधिकारी', 'district': 'मुंबई', 'jobSector': 'सरकारी सेवा', 'officeType': 'मंत्रालय', 'designation': 'अधिकारी'},
+        # More diverse profiles
+        {'name': 'डॉ. विनोद कुमार', 'department': 'SCSSV', 'class': 'Graduation', 'passingYear': '1980', 'mobile': '9876543227', 'address': 'पुणे', 'currentJob': 'न्यायाधीश', 'district': 'पुणे', 'jobSector': 'न्यायपालिका', 'officeType': 'न्यायालय', 'designation': 'मुख्य न्यायाधीश'},
+        {'name': 'कप्तान रमेश', 'department': 'SCSSV', 'class': '12th', 'passingYear': '1992', 'mobile': '9876543228', 'address': 'पुणे', 'currentJob': 'संरक्षण अधिकारी', 'district': 'पुणे', 'jobSector': 'संरक्षण सेवा', 'officeType': 'सैन्य तळ', 'designation': 'कप्तान'},
+        {'name': 'सुष्मा जैन', 'department': 'JBS', 'class': '10th', 'passingYear': '1998', 'mobile': '9876543229', 'address': 'बेंगळुरू', 'currentJob': 'IT मैनेजर', 'district': 'बेंगळुरू', 'jobSector': 'IT/सॉफ्टवेअर', 'officeType': 'IT कंपनी', 'designation': 'प्रोजेक्ट मैनेजर'},
+        {'name': 'डॉ. महेश चंद्र', 'department': 'SCSHS', 'class': 'Graduation', 'passingYear': '1988', 'mobile': '9876543230', 'address': 'अमरावती', 'currentJob': 'कृषी अधिकारी', 'district': 'अमरावती', 'jobSector': 'कृषी', 'officeType': 'कृषी विभाग', 'designation': 'कृषी अधिकारी'}
+    ]
+    
+    return jsonify(alumni_data)
+
 # Department Management API Routes
 @app.route('/api/add_department', methods=['POST'])
 @login_required
