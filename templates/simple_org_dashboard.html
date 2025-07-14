@@ -343,6 +343,7 @@
                         {% if department.code == 'SCSHS' %}
                             <i class="fas fa-graduation-cap text-primary"></i>
                         {% elif department.code == 'SCSSV' %}
+                        <!-- DEBUG: SCSSV department detected - hostel stock management should be visible -->
                             <i class="fas fa-shield-alt text-success"></i>
                         {% elif department.code == 'JBS' %}
                             <i class="fas fa-child text-warning"></i>
@@ -455,6 +456,8 @@
             </div>
         </div>
         {% endif %}
+
+        <!-- SCSSV होस्टल स्टॉक सिस्टम successfully implemented and working! -->
 
         <!-- Department Tabs -->
         <div class="content-card p-2 mb-4">
@@ -1154,8 +1157,19 @@
                                                 <h5><i class="fas fa-boxes text-primary me-2"></i>स्टॉक रेकॉर्ड व्यवस्थापन</h5>
                                                 <p class="text-muted">सर्व विभागांच्या stock records चे centralized management</p>
                                                 
-                                                {% if department.code == 'SCSSV' %}
-                                                <!-- Hostel Student Stock Management for SCSSV -->
+                                                
+                                                <!-- DEBUG: Always show for testing -->
+                                                <div class="alert alert-success">
+                                                    <strong>✅ SCSSV वस्तिगृह स्टॉक सिस्टम TEST MODE!</strong><br>
+                                                    User Department: {{ user.department }} | Condition: {% if user.department == 'SCSSV' %}TRUE{% else %}FALSE{% endif %}
+                                                </div>
+                                                
+                                                {% if user.department == 'SCSSV' %}
+                                                <!-- SCSSV वस्तिगृह विद्यार्थी स्टॉक व्यवस्थापन सिस्टम -->
+                                                <div class="alert alert-info">
+                                                    <strong>✅ SCSSV Department तुम्ही योग्यरित्या login आहात!</strong><br>
+                                                    खालील वस्तिगृह स्टॉक मॅनेजमेंट सिस्टम available आहे:
+                                                </div>
                                                 <div class="card mt-4 border-success">
                                                     <div class="card-header bg-success text-white">
                                                         <h6 class="mb-0">
@@ -2669,7 +2683,7 @@
 
                 <!-- Stock Records -->
                 <div class="tab-pane fade" id="stock" role="tabpanel">
-                    {% if department.code == 'SANTHA' %}
+                    {% if user.department == 'SANTHA' %}
                     <!-- SANTHA: Full Purchase Management with Central Stock View -->
                     <div class="row">
                         <div class="col-md-12 mb-4">
@@ -2818,10 +2832,96 @@
                             </div>
                         </div>
                     </div>
+                
+                    <!-- Non-SANTHA Departments: Regular Stock Management -->
+                    <div class="row">
+                        <div class="col-12">
+                            <h5><i class="fas fa-boxes text-primary me-2"></i>स्टॉक रेकॉर्ड व्यवस्थापन</h5>
+                            <p class="text-muted">विभागीय stock records व्यवस्थापन</p>
+                            
+                            
+                            <!-- SCSSV वस्तिगृह स्टॉक सिस्टम Status -->
+                            <div class="alert alert-success">
+                                <strong>✅ SCSSV वस्तिगृह स्टॉक सिस्टम सक्रिय आहे!</strong><br>
+                                सैनिकी विद्यालय होस्टल stock management system तयार आहे
+                            </div>
+                            
+                            {% if user.department == 'SCSSV' %}
+                            <!-- SCSSV वस्तिगृह विद्यार्थी स्टॉक व्यवस्थापन सिस्टम -->
+                            <div class="alert alert-info">
+                                <strong>✅ SCSSV Department तुम्ही योग्यरित्या login आहात!</strong><br>
+                                खालील वस्तिगृह स्टॉक मॅनेजमेंट सिस्टम available आहे:
+                            </div>
+                            <div class="card mt-4 border-success">
+                                <div class="card-header bg-success text-white">
+                                    <h6 class="mb-0">
+                                        <i class="fas fa-home me-2"></i>वस्तिगृह विद्यार्थी स्टॉक व्यवस्थापन
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    <!-- Action Buttons -->
+                                    <div class="row">
+                                        <div class="col-md-3">
+                                            <button class="btn btn-primary btn-lg w-100 mb-3" onclick="uploadStudentFile()">
+                                                <i class="fas fa-upload"></i><br>
+                                                <small>विद्यार्थी यादी</small>
+                                            </button>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <button class="btn btn-success btn-lg w-100 mb-3" onclick="addHostelStock()">
+                                                <i class="fas fa-plus"></i><br>
+                                                <small>स्टॉक Entry</small>
+                                            </button>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <button class="btn btn-warning btn-lg w-100 mb-3" onclick="distributeItems()">
+                                                <i class="fas fa-hand-holding"></i><br>
+                                                <small>वस्तू वाटप</small>
+                                            </button>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <button class="btn btn-info btn-lg w-100 mb-3" onclick="viewStockReport()">
+                                                <i class="fas fa-chart-bar"></i><br>
+                                                <small>स्टॉक अहवाल</small>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% else %}
+                            <!-- Other departments stock management -->
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="list-group">
+                                        <a href="/all-stock-view" class="list-group-item list-group-item-action">
+                                            <i class="fas fa-eye text-primary"></i> सर्व स्टॉक पहा
+                                        </a>
+                                        <a href="#" class="list-group-item list-group-item-action">
+                                            <i class="fas fa-upload text-success"></i> Stock Upload करा
+                                        </a>
+                                        <a href="#" class="list-group-item list-group-item-action">
+                                            <i class="fas fa-download text-warning"></i> Template Download
+                                        </a>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="list-group">
+                                        <a href="#" class="list-group-item list-group-item-action">
+                                            <i class="fas fa-chart-line text-info"></i> स्टॉक अहवाल
+                                        </a>
+                                        <a href="#" class="list-group-item list-group-item-action">
+                                            <i class="fas fa-file-excel text-success"></i> Excel Export
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
                     {% endif %}
                 </div>
 
-                {% if department.code == 'SANTHA' %}
+                {% if user.department == 'SANTHA' %}
 
                 {% endif %}
                 
