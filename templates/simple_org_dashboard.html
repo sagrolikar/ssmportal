@@ -3511,6 +3511,33 @@
                 });
             });
             
+            // Initialize sub-tabs within SANTHA tabs
+            document.querySelectorAll('.santha-content .nav-tabs button[data-bs-toggle="tab"]').forEach(subTab => {
+                subTab.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const targetId = this.getAttribute('data-bs-target');
+                    const parentTabContent = this.closest('.tab-pane');
+                    
+                    if (!targetId || !parentTabContent) return;
+                    
+                    // Remove active from sibling sub-tabs
+                    parentTabContent.querySelectorAll('.nav-tabs button').forEach(btn => btn.classList.remove('active'));
+                    parentTabContent.querySelectorAll('.tab-content .tab-pane').forEach(pane => {
+                        pane.classList.remove('show', 'active');
+                    });
+                    
+                    // Add active to clicked sub-tab
+                    this.classList.add('active');
+                    
+                    // Show corresponding sub-content
+                    const targetPane = document.querySelector(targetId);
+                    if (targetPane) {
+                        targetPane.classList.add('show', 'active');
+                        console.log('SANTHA Sub-tab switched to:', targetId);
+                    }
+                });
+            });
+            
             // Ensure first tab is active by default
             const firstTab = document.querySelector('.ultra-compact-tab.active');
             if (firstTab) {
