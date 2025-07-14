@@ -213,7 +213,36 @@
 
         <form method="POST" class="search-form">
             <div class="row mb-3">
-                <div class="col-md-3">
+                <div class="col-md-2">
+                    <label class="form-label">बॅच वर्ष</label>
+                    <select class="form-select" name="batch_year">
+                        <option value="">सर्व बॅच</option>
+                        <option value="1960">1960</option>
+                        <option value="1965">1965</option>
+                        <option value="1970">1970</option>
+                        <option value="1975">1975</option>
+                        <option value="1980">1980</option>
+                        <option value="1985">1985</option>
+                        <option value="1990">1990</option>
+                        <option value="1995">1995</option>
+                        <option value="2000">2000</option>
+                        <option value="2005">2005</option>
+                        <option value="2010">2010</option>
+                        <option value="2015">2015</option>
+                        <option value="2020">2020</option>
+                        <option value="2025">2025</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">वर्ग</label>
+                    <select class="form-select" name="class_type">
+                        <option value="">सर्व वर्ग</option>
+                        <option value="10th">10th</option>
+                        <option value="12th">12th</option>
+                        <option value="Graduation">Graduation</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
                     <label class="form-label">व्यवसाय निवडा</label>
                     <select class="form-select" name="profession">
                         <option value="">सर्व व्यवसाय</option>
@@ -225,10 +254,11 @@
                         <option value="बँकर">बँकर</option>
                         <option value="पोलिस">पोलिस</option>
                         <option value="व्यवसायी">व्यवसायी</option>
+                        <option value="गृहिणी">गृहिणी</option>
                     </select>
                 </div>
-                <div class="col-md-3">
-                    <label class="form-label">जिल्हा/शहर निवडा</label>
+                <div class="col-md-2">
+                    <label class="form-label">जिल्हा/शहर</label>
                     <select class="form-select" name="district">
                         <option value="">सर्व जिल्हे</option>
                         <option value="मुंबई">मुंबई</option>
@@ -242,7 +272,7 @@
                         <option value="बेंगळुरू">बेंगळुरू</option>
                     </select>
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-2">
                     <label class="form-label">कार्यालय प्रकार</label>
                     <select class="form-select" name="office_type">
                         <option value="">सर्व कार्यालय</option>
@@ -256,7 +286,7 @@
                         <option value="सरकारी विभाग">सरकारी विभाग</option>
                     </select>
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-2">
                     <label class="form-label">नाव शोधा</label>
                     <input type="text" class="form-control" name="name" placeholder="नाव टाइप करा...">
                 </div>
@@ -297,6 +327,12 @@
                                 <div class="alumni-details">
                                     <div class="detail-item">
                                         <span class="detail-label">विभाग:</span> {{ alumni.department }}
+                                    </div>
+                                    <div class="detail-item">
+                                        <span class="detail-label">बॅच वर्ष:</span> {{ alumni.passing_year }}
+                                    </div>
+                                    <div class="detail-item">
+                                        <span class="detail-label">वर्ग:</span> {{ alumni.class }}
                                     </div>
                                     <div class="detail-item">
                                         <span class="detail-label">व्यवसाय:</span> {{ alumni.profession }}

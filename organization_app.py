@@ -3819,31 +3819,41 @@ def my_alumni_search():
     search_results = []
     search_message = ""
     
-    # Demo alumni data with professional categories
+    # Demo alumni data with professional categories and batch years
     demo_alumni = [
-        {'name': 'डॉ. राज पाटील', 'position': 'कार्डिओलॉजिस्ट', 'mobile': '9876543301', 'office': 'मुंबई हार्ट हॉस्पिटल', 'department': 'SCSHS', 'profession': 'डॉक्टर', 'district': 'मुंबई', 'address': 'मुंबई', 'current_dept': 'कार्डिओलॉजी विभाग'},
-        {'name': 'डॉ. सुनीता शर्मा', 'position': 'बाळरोग तज्ज्ञ', 'mobile': '9876543302', 'office': 'पुणे चिल्ड्रन हॉस्पिटल', 'department': 'SCSSV', 'profession': 'डॉक्टर', 'district': 'पुणे', 'address': 'पुणे', 'current_dept': 'बाळरोग विभाग'},
-        {'name': 'डॉ. विकास जोशी', 'position': 'फिजिशियन', 'mobile': '9876543303', 'office': 'नांदेड सरकारी रुग्णालय', 'department': 'SCSHS', 'profession': 'डॉक्टर', 'district': 'नांदेड', 'address': 'नांदेड', 'current_dept': 'अंतर्गत औषध विभाग'},
+        # 1960s batch
+        {'name': 'डॉ. सुरेश पाटील', 'position': 'रिटायर्ड डॉक्टर', 'mobile': '9876543101', 'office': 'नांदेड सरकारी रुग्णालय', 'department': 'SCSHS', 'profession': 'डॉक्टर', 'district': 'नांदेड', 'address': 'नांदेड', 'current_dept': 'रिटायर्ड', 'passing_year': '1965', 'class': '10th'},
+        {'name': 'गोविंद राव', 'position': 'रिटायर्ड शिक्षक', 'mobile': '9876543102', 'office': 'शार्दानगर हायस्कूल', 'department': 'SCSHS', 'profession': 'शिक्षक', 'district': 'नांदेड', 'address': 'शार्दानगर', 'current_dept': 'रिटायर्ड', 'passing_year': '1965', 'class': '10th'},
+        {'name': 'सुमित्रा देवी', 'position': 'गृहिणी', 'mobile': '9876543103', 'office': 'घर', 'department': 'SCSHS', 'profession': 'गृहिणी', 'district': 'नांदेड', 'address': 'सागरोली', 'current_dept': '', 'passing_year': '1965', 'class': '10th'},
         
-        {'name': 'प्रा. मीना देसाई', 'position': 'मुख्याध्यापक', 'mobile': '9876543401', 'office': 'मुंबई हायस्कूल', 'department': 'JBS', 'profession': 'शिक्षक', 'district': 'मुंबई', 'address': 'मुंबई', 'current_dept': 'शिक्षण विभाग'},
-        {'name': 'प्रा. संजय कुमार', 'position': 'गणित शिक्षक', 'mobile': '9876543402', 'office': 'पुणे महाविद्यालय', 'department': 'SCSHS', 'profession': 'शिक्षक', 'district': 'पुणे', 'address': 'पुणे', 'current_dept': 'गणित विभाग'},
-        {'name': 'प्रा. अनिता पाटील', 'position': 'प्राध्यापक', 'mobile': '9876543403', 'office': 'औरंगाबाद विद्यापीठ', 'department': 'SCSSV', 'profession': 'शिक्षक', 'district': 'औरंगाबाद', 'address': 'औरंगाबाद', 'current_dept': 'भौतिकशास्त्र विभाग'},
+        # 1970s batch
+        {'name': 'डॉ. राज पाटील', 'position': 'कार्डिओलॉजिस्ट', 'mobile': '9876543301', 'office': 'मुंबई हार्ट हॉस्पिटल', 'department': 'SCSHS', 'profession': 'डॉक्टर', 'district': 'मुंबई', 'address': 'मुंबई', 'current_dept': 'कार्डिओलॉजी विभाग', 'passing_year': '1975', 'class': '10th'},
+        {'name': 'प्रा. मीना देसाई', 'position': 'मुख्याध्यापक', 'mobile': '9876543401', 'office': 'मुंबई हायस्कूल', 'department': 'JBS', 'profession': 'शिक्षक', 'district': 'मुंबई', 'address': 'मुंबई', 'current_dept': 'शिक्षण विभाग', 'passing_year': '1975', 'class': '10th'},
+        {'name': 'अॅड. राहुल शाह', 'position': 'सुप्रीम कोर्ट वकील', 'mobile': '9876543501', 'office': 'दिल्ली सुप्रीम कोर्ट', 'department': 'SCSHS', 'profession': 'वकील', 'district': 'दिल्ली', 'address': 'दिल्ली', 'current_dept': 'कायदा विभाग', 'passing_year': '1975', 'class': '12th'},
         
-        {'name': 'अॅड. राहुल शाह', 'position': 'सुप्रीम कोर्ट वकील', 'mobile': '9876543501', 'office': 'दिल्ली सुप्रीम कोर्ट', 'department': 'SCSHS', 'profession': 'वकील', 'district': 'दिल्ली', 'address': 'दिल्ली', 'current_dept': 'कायदा विभाग'},
-        {'name': 'अॅड. प्रिया जाधव', 'position': 'सिनियर वकील', 'mobile': '9876543502', 'office': 'मुंबई हायकोर्ट', 'department': 'JBS', 'profession': 'वकील', 'district': 'मुंबई', 'address': 'मुंबई', 'current_dept': 'न्यायालय'},
+        # 1980s batch
+        {'name': 'डॉ. सुनीता शर्मा', 'position': 'बाळरोग तज्ज्ञ', 'mobile': '9876543302', 'office': 'पुणे चिल्ड्रन हॉस्पिटल', 'department': 'SCSSV', 'profession': 'डॉक्टर', 'district': 'पुणे', 'address': 'पुणे', 'current_dept': 'बाळरोग विभाग', 'passing_year': '1980', 'class': '12th'},
+        {'name': 'इंजि. अमित गुप्ता', 'position': 'सिनियर इंजिनियर', 'mobile': '9876543601', 'office': 'टाटा कंसल्टन्सी', 'department': 'SCSHS', 'profession': 'इंजिनियर', 'district': 'मुंबई', 'address': 'मुंबई', 'current_dept': 'तांत्रिक विभाग', 'passing_year': '1985', 'class': '12th'},
+        {'name': 'संजय पाटील', 'position': 'अवर सचिव', 'mobile': '9876543222', 'office': 'मुंबई मंत्रालय', 'department': 'SCSHS', 'profession': 'सरकारी अधिकारी', 'district': 'मुंबई', 'address': 'मुंबई', 'current_dept': 'मंत्रालय', 'passing_year': '1985', 'class': '10th'},
         
-        {'name': 'इंजि. अमित गुप्ता', 'position': 'सिनियर इंजिनियर', 'mobile': '9876543601', 'office': 'टाटा कंसल्टन्सी', 'department': 'SCSHS', 'profession': 'इंजिनियर', 'district': 'मुंबई', 'address': 'मुंबई', 'current_dept': 'तांत्रिक विभाग'},
-        {'name': 'इंजि. सुधीर देशमुख', 'position': 'प्रोजेक्ट मॅनेजर', 'mobile': '9876543602', 'office': 'इन्फोसिस', 'department': 'SCSSV', 'profession': 'इंजिनियर', 'district': 'बेंगळुरू', 'address': 'बेंगळुरू', 'current_dept': 'सॉफ्टवेअर विभाग'},
+        # 1990s batch
+        {'name': 'प्रा. संजय कुमार', 'position': 'गणित शिक्षक', 'mobile': '9876543402', 'office': 'पुणे महाविद्यालय', 'department': 'SCSHS', 'profession': 'शिक्षक', 'district': 'पुणे', 'address': 'पुणे', 'current_dept': 'गणित विभाग', 'passing_year': '1990', 'class': '12th'},
+        {'name': 'मीना देसाई', 'position': 'सहाय्यक सचिव', 'mobile': '9876543223', 'office': 'मुंबई मंत्रालय', 'department': 'SCSSV', 'profession': 'सरकारी अधिकारी', 'district': 'मुंबई', 'address': 'मुंबई', 'current_dept': 'मंत्रालय', 'passing_year': '1995', 'class': '12th'},
+        {'name': 'सुमित्रा पाटील', 'position': 'बँक मॅनेजर', 'mobile': '9876543240', 'office': 'पुणे बँक ऑफ महाराष्ट्र', 'department': 'SCSHS', 'profession': 'बँकर', 'district': 'पुणे', 'address': 'पुणे', 'current_dept': 'बँकिंग विभाग', 'passing_year': '1995', 'class': '10th'},
         
-        {'name': 'संजय पाटील', 'position': 'अवर सचिव', 'mobile': '9876543222', 'office': 'मुंबई मंत्रालय', 'department': 'SCSHS', 'profession': 'सरकारी अधिकारी', 'district': 'मुंबई', 'address': 'मुंबई', 'current_dept': 'मंत्रालय'},
-        {'name': 'मीना देसाई', 'position': 'सहाय्यक सचिव', 'mobile': '9876543223', 'office': 'मुंबई मंत्रालय', 'department': 'SCSSV', 'profession': 'सरकारी अधिकारी', 'district': 'मुंबई', 'address': 'मुंबई', 'current_dept': 'मंत्रालय'},
-        {'name': 'काव्या गुप्ता', 'position': 'संयुक्त सचिव', 'mobile': '9876543225', 'office': 'मुंबई मंत्रालय', 'department': 'MES', 'profession': 'सरकारी अधिकारी', 'district': 'मुंबई', 'address': 'मुंबई', 'current_dept': 'मंत्रालय'},
+        # 2000s batch
+        {'name': 'डॉ. विकास जोशी', 'position': 'फिजिशियन', 'mobile': '9876543303', 'office': 'नांदेड सरकारी रुग्णालय', 'department': 'SCSHS', 'profession': 'डॉक्टर', 'district': 'नांदेड', 'address': 'नांदेड', 'current_dept': 'अंतर्गत औषध विभाग', 'passing_year': '2000', 'class': '12th'},
+        {'name': 'अॅड. प्रिया जाधव', 'position': 'सिनियर वकील', 'mobile': '9876543502', 'office': 'मुंबई हायकोर्ट', 'department': 'JBS', 'profession': 'वकील', 'district': 'मुंबई', 'address': 'मुंबई', 'current_dept': 'न्यायालय', 'passing_year': '2005', 'class': 'Graduation'},
+        {'name': 'इंजि. सुधीर देशमुख', 'position': 'प्रोजेक्ट मॅनेजर', 'mobile': '9876543602', 'office': 'इन्फोसिस', 'department': 'SCSSV', 'profession': 'इंजिनियर', 'district': 'बेंगळुरू', 'address': 'बेंगळुरू', 'current_dept': 'सॉफ्टवेअर विभाग', 'passing_year': '2005', 'class': 'Graduation'},
         
-        {'name': 'सुमित्रा पाटील', 'position': 'बँक मॅनेजर', 'mobile': '9876543240', 'office': 'पुणे बँक ऑफ महाराष्ट्र', 'department': 'SCSHS', 'profession': 'बँकर', 'district': 'पुणे', 'address': 'पुणे', 'current_dept': 'बँकिंग विभाग'},
-        {'name': 'अनिल देशमुख', 'position': 'कॅशियर', 'mobile': '9876543241', 'office': 'पुणे SBI', 'department': 'JBS', 'profession': 'बँकर', 'district': 'पुणे', 'address': 'पुणे', 'current_dept': 'बँकिंग विभाग'},
+        # 2010s batch
+        {'name': 'प्रा. अनिता पाटील', 'position': 'प्राध्यापक', 'mobile': '9876543403', 'office': 'औरंगाबाद विद्यापीठ', 'department': 'SCSSV', 'profession': 'शिक्षक', 'district': 'औरंगाबाद', 'address': 'औरंगाबाद', 'current_dept': 'भौतिकशास्त्र विभाग', 'passing_year': '2010', 'class': 'Graduation'},
+        {'name': 'काव्या गुप्ता', 'position': 'संयुक्त सचिव', 'mobile': '9876543225', 'office': 'मुंबई मंत्रालय', 'department': 'MES', 'profession': 'सरकारी अधिकारी', 'district': 'मुंबई', 'address': 'मुंबई', 'current_dept': 'मंत्रालय', 'passing_year': '2010', 'class': '12th'},
+        {'name': 'अनिल देशमुख', 'position': 'कॅशियर', 'mobile': '9876543241', 'office': 'पुणे SBI', 'department': 'JBS', 'profession': 'बँकर', 'district': 'पुणे', 'address': 'पुणे', 'current_dept': 'बँकिंग विभाग', 'passing_year': '2015', 'class': '12th'},
         
-        {'name': 'इन्स्पेक्टर विजय मोरे', 'position': 'पोलिस इन्स्पेक्टर', 'mobile': '9876543701', 'office': 'मुंबई पोलिस', 'department': 'SCSSV', 'profession': 'पोलिस', 'district': 'मुंबई', 'address': 'मुंबई', 'current_dept': 'पोलिस विभाग'},
-        {'name': 'सब इन्स्पेक्टर रवी कुमार', 'position': 'सब इन्स्पेक्टर', 'mobile': '9876543702', 'office': 'पुणे पोलिस', 'department': 'SCSHS', 'profession': 'पोलिस', 'district': 'पुणे', 'address': 'पुणे', 'current_dept': 'पोलिस विभाग'}
+        # 2020s batch
+        {'name': 'इन्स्पेक्टर विजय मोरे', 'position': 'पोलिस इन्स्पेक्टर', 'mobile': '9876543701', 'office': 'मुंबई पोलिस', 'department': 'SCSSV', 'profession': 'पोलिस', 'district': 'मुंबई', 'address': 'मुंबई', 'current_dept': 'पोलिस विभाग', 'passing_year': '2020', 'class': '12th'},
+        {'name': 'सब इन्स्पेक्टर रवी कुमार', 'position': 'सब इन्स्पेक्टर', 'mobile': '9876543702', 'office': 'पुणे पोलिस', 'department': 'SCSHS', 'profession': 'पोलिस', 'district': 'पुणे', 'address': 'पुणे', 'current_dept': 'पोलिस विभाग', 'passing_year': '2020', 'class': '10th'}
     ]
     
     if request.method == 'POST':
@@ -3851,6 +3861,8 @@ def my_alumni_search():
         office_type = request.form.get('office_type', '')
         profession = request.form.get('profession', '')
         name = request.form.get('name', '')
+        batch_year = request.form.get('batch_year', '')
+        class_type = request.form.get('class_type', '')
         
         # Filter based on search criteria
         filtered_results = demo_alumni
@@ -3859,9 +3871,29 @@ def my_alumni_search():
             filtered_results = [a for a in filtered_results if a['profession'] == profession]
             search_message = f"{profession} व्यवसायातील माजी विद्यार्थी"
         
+        if batch_year:
+            filtered_results = [a for a in filtered_results if a['passing_year'] == batch_year]
+            if profession:
+                search_message = f"{batch_year} बॅचमधील {profession} व्यवसायातील माजी विद्यार्थी"
+            else:
+                search_message = f"{batch_year} बॅचमधील माजी विद्यार्थी"
+        
+        if class_type:
+            filtered_results = [a for a in filtered_results if a['class'] == class_type]
+            if batch_year and profession:
+                search_message = f"{batch_year} बॅचमधील {class_type} वर्गातील {profession} व्यवसायातील माजी विद्यार्थी"
+            elif batch_year:
+                search_message = f"{batch_year} बॅचमधील {class_type} वर्गातील माजी विद्यार्थी"
+            elif profession:
+                search_message = f"{class_type} वर्गातील {profession} व्यवसायातील माजी विद्यार्थी"
+            else:
+                search_message = f"{class_type} वर्गातील माजी विद्यार्थी"
+        
         if district:
             filtered_results = [a for a in filtered_results if a['district'] == district]
-            if profession:
+            if batch_year and class_type and profession:
+                search_message = f"{district} मधील {batch_year} बॅचमधील {class_type} वर्गातील {profession} व्यवसायातील माजी विद्यार्थी"
+            elif profession:
                 search_message = f"{district} मधील {profession} व्यवसायातील माजी विद्यार्थी"
             else:
                 search_message = f"{district} मधील माजी विद्यार्थी"
@@ -3879,9 +3911,9 @@ def my_alumni_search():
         
         search_results = filtered_results
         
-        if not search_results and (district or office_type or profession or name):
+        if not search_results and (district or office_type or profession or name or batch_year or class_type):
             search_message = "या फिल्टर साठी कोणतेही परिणाम सापडले नाहीत"
-        elif not (district or office_type or profession or name):
+        elif not (district or office_type or profession or name or batch_year or class_type):
             search_message = "कृपया कमीत कमी एक फिल्टर निवडा"
     
     return render_template('my_alumni_search.html', 
