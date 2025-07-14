@@ -327,7 +327,7 @@
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab active" id="advanced-alumni-tab" data-bs-toggle="tab" data-bs-target="#advanced-alumni" type="button" role="tab" style="background-color: #d4edda; border: 2px solid #28a745;" onclick="alert('WORKING! Tab clicked successfully!');">
+                        <button class="nav-link ultra-compact-tab active" id="advanced-alumni-tab" data-bs-toggle="tab" data-bs-target="#advanced-alumni" type="button" role="tab" style="background-color: #d4edda; border: 2px solid #28a745;" aria-selected="true">
                             <i class="fas fa-fire text-danger"></i><br><small class="text-success"><strong>🔥 ALUMNI SEARCH</strong></small>
                         </button>
                     </li>
@@ -2112,7 +2112,7 @@
                 </div>
 
                 <!-- Advanced Alumni Search Tab for SANTHA -->
-                <div class="tab-pane fade show active" id="advanced-alumni" role="tabpanel">
+                <div class="tab-pane fade show active" id="advanced-alumni" role="tabpanel" aria-labelledby="advanced-alumni-tab">
                     <div class="row">
                         <div class="col-12">
                             <div class="system-card p-4">
@@ -7298,31 +7298,29 @@
             updateLibraryStats();
             
             // Initialize Alumni Management for SANTHA department
-            const currentDept = sessionStorage.getItem('currentDepartment');
-            if (currentDept === 'SANTHA') {
-                console.log('SANTHA Alumni Management System Loading...');
+            console.log('Initializing Alumni Management System...');
+            
+            // Wait for DOM to be fully loaded
+            setTimeout(() => {
+                // Show initial message in alumni results
+                const alumniDisplay = document.getElementById('alumniResultsDisplay');
+                if (alumniDisplay) {
+                    alumniDisplay.innerHTML = `
+                        <div class="alert alert-success text-center">
+                            <i class="fas fa-graduation-cap me-2"></i>
+                            <strong>माजी विद्यार्थी व्यवस्थापन सिस्टम तयार आहे!</strong><br>
+                            कृपया वरील "बॅच निवड आणि व्यवस्थापन" मध्ये filters निवडा:<br>
+                            <small class="text-muted">उदाहरण: वर्ष = 1970, विभाग = SCSHS, वर्ग = 10th</small>
+                        </div>
+                    `;
+                }
                 
-                // Initialize alumni system
-                setTimeout(() => {
-                    // Show initial message in alumni results
-                    const alumniDisplay = document.getElementById('alumniResultsDisplay');
-                    if (alumniDisplay) {
-                        alumniDisplay.innerHTML = `
-                            <div class="alert alert-success text-center">
-                                <i class="fas fa-graduation-cap me-2"></i>
-                                <strong>माजी विद्यार्थी व्यवस्थापन सिस्टम तयार आहे!</strong><br>
-                                कृपया वरील "बॅच निवड आणि व्यवस्थापन" मध्ये filters निवडा:<br>
-                                <small class="text-muted">उदाहरण: वर्ष = 1970, विभाग = SCSHS, वर्ग = 10th</small>
-                            </div>
-                        `;
-                    }
-                    
-                    // Initialize sample alumni data
-                    generateAlumniData();
-                    
-                    // Set up filter event listeners
-                    const filters = ['yearFilter', 'departmentFilter', 'classFilter', 'searchStudent'];
-                    filters.forEach(filterId => {
+                // Initialize sample alumni data
+                generateAlumniData();
+                
+                // Set up filter event listeners with null checks
+                const filters = ['yearFilter', 'departmentFilter', 'classFilter', 'searchStudent'];
+                filters.forEach(filterId => {
                         const element = document.getElementById(filterId);
                         if (element) {
                             element.addEventListener('change', updateBatchData);
@@ -7332,6 +7330,27 @@
                     
                     console.log('Alumni management system initialized successfully!');
                 }, 300);
+            }
+            
+            // Initialize Bootstrap tabs and ensure alumni tab is active for SANTHA
+            const santhaTabs = document.querySelectorAll('#advanced-alumni-tab');
+            if (santhaTabs.length > 0) {
+                setTimeout(() => {
+                    // Make sure alumni tab is active
+                    const alumniTab = document.getElementById('advanced-alumni-tab');
+                    const alumniContent = document.getElementById('advanced-alumni');
+                    
+                    if (alumniTab && alumniContent) {
+                        // Force activate alumni tab
+                        alumniTab.classList.add('active');
+                        alumniTab.setAttribute('aria-selected', 'true');
+                        
+                        // Show alumni content
+                        alumniContent.classList.add('show', 'active');
+                        
+                        console.log('Alumni tab successfully activated for SANTHA');
+                    }
+                }, 100);
             }
         });
         // Store Distribution Functions
