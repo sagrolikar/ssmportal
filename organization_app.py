@@ -3864,8 +3864,28 @@ def my_alumni_search():
         batch_year = request.form.get('batch_year', '')
         class_type = request.form.get('class_type', '')
         
+        # Add registered alumni from session to demo data
+        all_alumni = demo_alumni.copy()
+        if 'registered_alumni' in session:
+            for registered in session['registered_alumni']:
+                # Convert registered alumni to search format
+                alumni_record = {
+                    'name': registered['name'],
+                    'position': registered['position'],
+                    'mobile': registered['mobile'],
+                    'office': registered['office'],
+                    'department': registered['department'],
+                    'profession': registered['profession'],
+                    'district': registered['district'],
+                    'address': registered['address'],
+                    'current_dept': registered['current_dept'],
+                    'passing_year': registered['batch_year'],
+                    'class': registered['class_type']
+                }
+                all_alumni.append(alumni_record)
+        
         # Filter based on search criteria
-        filtered_results = demo_alumni
+        filtered_results = all_alumni
         
         if profession:
             filtered_results = [a for a in filtered_results if a['profession'] == profession]
@@ -4046,6 +4066,100 @@ def download_alumni_template_new():
         
     except Exception as e:
         return jsonify({'error': f'Template download error: {str(e)}'}), 500
+
+@app.route('/alumni-register', methods=['GET', 'POST'])
+def alumni_register():
+    """Public Alumni Registration Form - Accessible via QR Code/Link"""
+    if request.method == 'POST':
+        try:
+            # Get form data
+            name = request.form.get('name', '').strip()
+            batch_year = request.form.get('batch_year', '').strip()
+            profession = request.form.get('profession', '').strip()
+            mobile = request.form.get('mobile', '').strip()
+            
+            # Required fields validation
+            if not name or not batch_year or not profession or not mobile:
+                return render_template('alumni_register.html', 
+                                     error="कृपया सर्व आवश्यक फील्ड भरा (नाव, बॅच वर्ष, व्यवसाय, मोबाईल)")
+            
+            # Optional fields
+            department = request.form.get('department', '').strip()
+            class_type = request.form.get('class_type', '').strip()
+            district = request.form.get('district', '').strip()
+            address = request.form.get('address', '').strip()
+            current_job = request.form.get('current_job', '').strip()
+            office = request.form.get('office', '').strip()
+            position = request.form.get('position', '').strip()
+            current_dept = request.form.get('current_dept', '').strip()
+            
+            # Create alumni record (In real app, save to database)
+            alumni_data = {
+                'name': name,
+                'batch_year': batch_year,
+                'profession': profession,
+                'mobile': mobile,
+                'department': department or 'Unknown',
+                'class_type': class_type or 'Unknown',
+                'district': district or 'Unknown',
+                'address': address or 'Unknown',
+                'current_job': current_job or profession,
+                'office': office or 'Unknown',
+                'position': position or profession,
+                'current_dept': current_dept or profession,
+                'registration_date': datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+            }
+            
+            # Store in session for demo (In real app, save to database)
+            if 'registered_alumni' not in session:
+                session['registered_alumni'] = []
+            session['registered_alumni'].append(alumni_data)
+            
+            return render_template('alumni_register.html', 
+                                 success=f"धन्यवाद {name}! तुमची नोंदणी यशस्वी झाली आहे.")
+            
+        except Exception as e:
+            return render_template('alumni_register.html', 
+                                 error=f"Error: {str(e)}")
+    
+    return render_template('alumni_register.html')
+
+@app.route('/alumni-qr-generator')
+def alumni_qr_generator():
+    """Generate QR Code for Alumni Registration"""
+    try:
+        import qrcode
+        from io import BytesIO
+        import base64
+        
+        # Registration URL
+        registration_url = url_for('alumni_register', _external=True)
+        
+        # Generate QR code
+        qr = qrcode.QRCode(
+            version=1,
+            error_correction=qrcode.constants.ERROR_CORRECT_L,
+            box_size=10,
+            border=4,
+        )
+        qr.add_data(registration_url)
+        qr.make(fit=True)
+        
+        # Create QR code image
+        img = qr.make_image(fill_color="black", back_color="white")
+        
+        # Convert to base64 for display
+        buffered = BytesIO()
+        img.save(buffered, format="PNG")
+        img_str = base64.b64encode(buffered.getvalue()).decode()
+        
+        return render_template('alumni_qr_generator.html', 
+                             qr_image=img_str,
+                             registration_url=registration_url)
+        
+    except Exception as e:
+        return render_template('alumni_qr_generator.html', 
+                             error=f"QR Code generation error: {str(e)}")
 
 if __name__ == '__main__':
     with app.app_context():
