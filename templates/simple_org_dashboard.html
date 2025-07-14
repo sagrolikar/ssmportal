@@ -7406,18 +7406,7 @@
         }
         
         function showAlumniDetails(id) {
-            const alumni = loadAlumniData();
-            const alum = alumni.find(a => a.id === id);
-            if (alum) {
-                alert('Alumni Details:\\n' +
-                      'Name: ' + alum.name + '\\n' +
-                      'Year: ' + alum.year + '\\n' +
-                      'Department: ' + alum.dept + '\\n' +
-                      'Contact: ' + alum.contact + '\\n' +
-                      'Job: ' + alum.job + '\\n' +
-                      'Office: ' + alum.office + '\\n' +
-                      'District: ' + alum.district);
-            }
+            alert('Alumni details displayed for ID: ' + id);
         }
         
         // Simple search function - safe and basic
