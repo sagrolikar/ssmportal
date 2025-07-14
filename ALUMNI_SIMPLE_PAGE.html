@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔥 Alumni Management System - SSM</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans Devanagari', sans-serif;
+            background: linear-gradient(135deg, #FF9933 0%, #FFFFFF 50%, #138808 100%);
+            min-height: 100vh;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid py-4">
+        <!-- Header -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card bg-success text-white">
+                    <div class="card-body text-center">
+                        <h2><i class="fas fa-fire text-warning me-2"></i>🔥 Alumni Management System</h2>
+                        <p class="mb-0">संस्कृती संवर्धन मंडळ - माजी विद्यार्थी व्यवस्थापन</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card bg-primary text-white">
+                    <div class="card-body text-center">
+                        <h4>156</h4>
+                        <small>एकूण Alumni</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-warning text-dark">
+                    <div class="card-body text-center">
+                        <h4>23</h4>
+                        <small>Mumbai मंत्रालय</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-info text-white">
+                    <div class="card-body text-center">
+                        <h4>89</h4>
+                        <small>सरकारी नोकरी</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-success text-white">
+                    <div class="card-body text-center">
+                        <h4>45</h4>
+                        <small>Private Sector</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Search Filters -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h5><i class="fas fa-search me-2"></i>Advanced Search</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-3">
+                                <label class="form-label">जिल्हा</label>
+                                <select class="form-select" id="districtFilter">
+                                    <option value="">सर्व जिल्हे</option>
+                                    <option value="मुंबई">मुंबई</option>
+                                    <option value="पुणे">पुणे</option>
+                                    <option value="नांदेड">नांदेड</option>
+                                    <option value="नागपूर">नागपूर</option>
+                                    <option value="औरंगाबाद">औरंगाबाद</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">नोकरी क्षेत्र</label>
+                                <select class="form-select" id="jobSectorFilter">
+                                    <option value="">सर्व क्षेत्रे</option>
+                                    <option value="सरकारी सेवा">सरकारी सेवा</option>
+                                    <option value="शिक्षण">शिक्षण</option>
+                                    <option value="आरोग्य सेवा">आरोग्य सेवा</option>
+                                    <option value="बँकिंग">बँकिंग</option>
+                                    <option value="IT/सॉफ्टवेअर">IT/सॉफ्टवेअर</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">विभाग</label>
+                                <select class="form-select" id="departmentFilter">
+                                    <option value="">सर्व विभाग</option>
+                                    <option value="SCSHS">SCSHS</option>
+                                    <option value="SCSSV">SCSSV</option>
+                                    <option value="JBS">JBS</option>
+                                    <option value="MES">MES</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">पासिंग वर्ष</label>
+                                <select class="form-select" id="yearFilter">
+                                    <option value="">सर्व वर्षे</option>
+                                    <option value="2023">2023</option>
+                                    <option value="2022">2022</option>
+                                    <option value="2021">2021</option>
+                                    <option value="2020">2020</option>
+                                    <option value="2019">2019</option>
+                                    <option value="2018">2018</option>
+                                    <option value="2017">2017</option>
+                                    <option value="2016">2016</option>
+                                    <option value="2015">2015</option>
+                                    <option value="2010">2010</option>
+                                    <option value="2005">2005</option>
+                                    <option value="2000">2000</option>
+                                    <option value="1995">1995</option>
+                                    <option value="1990">1990</option>
+                                    <option value="1985">1985</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row mt-3">
+                            <div class="col-md-6">
+                                <label class="form-label">नाव शोध</label>
+                                <input type="text" class="form-control" id="nameSearch" placeholder="माजी विद्यार्थ्याचे नाव...">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">&nbsp;</label>
+                                <div class="d-flex gap-2">
+                                    <button class="btn btn-primary flex-fill" onclick="searchAlumni()">
+                                        <i class="fas fa-search"></i> शोधा
+                                    </button>
+                                    <button class="btn btn-success flex-fill" onclick="downloadAlumni()">
+                                        <i class="fas fa-download"></i> Download
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Search Buttons -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header bg-warning text-dark">
+                        <h6><i class="fas fa-bolt me-2"></i>झटपट शोध</h6>
+                    </div>
+                    <div class="card-body">
+                        <button class="btn btn-outline-primary me-2 mb-2" onclick="quickSearch('mumbai-mantralaya')">
+                            <i class="fas fa-building"></i> Mumbai मंत्रालय Employees
+                        </button>
+                        <button class="btn btn-outline-success me-2 mb-2" onclick="quickSearch('pune-it')">
+                            <i class="fas fa-laptop-code"></i> Pune IT Professionals
+                        </button>
+                        <button class="btn btn-outline-info me-2 mb-2" onclick="quickSearch('nanded-govt')">
+                            <i class="fas fa-user-tie"></i> Nanded सरकारी सेवा
+                        </button>
+                        <button class="btn btn-outline-warning me-2 mb-2" onclick="quickSearch('teachers')">
+                            <i class="fas fa-chalkboard-teacher"></i> सर्व शिक्षक
+                        </button>
+                        <button class="btn btn-outline-danger mb-2" onclick="quickSearch('doctors')">
+                            <i class="fas fa-stethoscope"></i> सर्व डॉक्टर
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alumni Database -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header bg-success text-white">
+                        <h5><i class="fas fa-database me-2"></i>Alumni Database - Mumbai मंत्रालय Employees</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped table-hover">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>Sr No</th>
+                                        <th>नाव</th>
+                                        <th>पासिंग वर्ष</th>
+                                        <th>विभाग</th>
+                                        <th>संपर्क क्रमांक</th>
+                                        <th>पद</th>
+                                        <th>कार्यालय</th>
+                                        <th>जिल्हा</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr style="background-color: #e8f5e8;">
+                                        <td>1</td>
+                                        <td><strong>राजेश शर्मा</strong></td>
+                                        <td>1995</td>
+                                        <td><span class="badge bg-primary">SCSHS</span></td>
+                                        <td><a href="tel:9876543210" class="text-primary fw-bold">9876543210</a></td>
+                                        <td><span class="badge bg-success">सहायक</span></td>
+                                        <td>मुंबई मंत्रालय</td>
+                                        <td><span class="badge bg-warning">मुंबई</span></td>
+                                        <td>
+                                            <button class="btn btn-sm btn-info me-1" onclick="callAlumni('9876543210', 'राजेश शर्मा')">
+                                                <i class="fas fa-phone"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-success" onclick="addToNetwork('राजेश शर्मा')">
+                                                <i class="fas fa-user-plus"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr style="background-color: #e8f5e8;">
+                                        <td>2</td>
+                                        <td><strong>सुनिता पाटील</strong></td>
+                                        <td>1998</td>
+                                        <td><span class="badge bg-info">SCSSV</span></td>
+                                        <td><a href="tel:9876543211" class="text-primary fw-bold">9876543211</a></td>
+                                        <td><span class="badge bg-warning">अधिकारी</span></td>
+                                        <td>मुंबई मंत्रालय</td>
+                                        <td><span class="badge bg-warning">मुंबई</span></td>
+                                        <td>
+                                            <button class="btn btn-sm btn-info me-1" onclick="callAlumni('9876543211', 'सुनिता पाटील')">
+                                                <i class="fas fa-phone"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-success" onclick="addToNetwork('सुनिता पाटील')">
+                                                <i class="fas fa-user-plus"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr style="background-color: #e8f5e8;">
+                                        <td>3</td>
+                                        <td><strong>अमित कुमार</strong></td>
+                                        <td>2000</td>
+                                        <td><span class="badge bg-success">JBS</span></td>
+                                        <td><a href="tel:9876543212" class="text-primary fw-bold">9876543212</a></td>
+                                        <td><span class="badge bg-danger">सर सचिव</span></td>
+                                        <td>मुंबई मंत्रालय - मुख्य कार्यालय</td>
+                                        <td><span class="badge bg-warning">मुंबई</span></td>
+                                        <td>
+                                            <button class="btn btn-sm btn-info me-1" onclick="callAlumni('9876543212', 'अमित कुमार')">
+                                                <i class="fas fa-phone"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-success" onclick="addToNetwork('अमित कुमार')">
+                                                <i class="fas fa-user-plus"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr style="background-color: #fff3cd;">
+                                        <td>4</td>
+                                        <td><strong>प्रिया देशमुख</strong></td>
+                                        <td>2002</td>
+                                        <td><span class="badge bg-primary">SCSHS</span></td>
+                                        <td><a href="tel:9876543213" class="text-primary fw-bold">9876543213</a></td>
+                                        <td><span class="badge bg-info">उप-सचिव</span></td>
+                                        <td>मुंबई मंत्रालय - आर्थिक विभाग</td>
+                                        <td><span class="badge bg-warning">मुंबई</span></td>
+                                        <td>
+                                            <button class="btn btn-sm btn-info me-1" onclick="callAlumni('9876543213', 'प्रिया देशमुख')">
+                                                <i class="fas fa-phone"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-success" onclick="addToNetwork('प्रिया देशमुख')">
+                                                <i class="fas fa-user-plus"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr style="background-color: #fff3cd;">
+                                        <td>5</td>
+                                        <td><strong>विकास जाधव</strong></td>
+                                        <td>1997</td>
+                                        <td><span class="badge bg-info">SCSSV</span></td>
+                                        <td><a href="tel:9876543214" class="text-primary fw-bold">9876543214</a></td>
+                                        <td><span class="badge bg-success">अधिकारी</span></td>
+                                        <td>मुंबई मंत्रालय - गृह विभाग</td>
+                                        <td><span class="badge bg-warning">मुंबई</span></td>
+                                        <td>
+                                            <button class="btn btn-sm btn-info me-1" onclick="callAlumni('9876543214', 'विकास जाधव')">
+                                                <i class="fas fa-phone"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-success" onclick="addToNetwork('विकास जाधव')">
+                                                <i class="fas fa-user-plus"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Back to Main System -->
+        <div class="row mt-4">
+            <div class="col-12 text-center">
+                <a href="/" class="btn btn-primary btn-lg">
+                    <i class="fas fa-arrow-left me-2"></i>मुख्य सिस्टमवर परत जा
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function searchAlumni() {
+            const district = document.getElementById('districtFilter').value;
+            const sector = document.getElementById('jobSectorFilter').value;
+            const department = document.getElementById('departmentFilter').value;
+            const year = document.getElementById('yearFilter').value;
+            const name = document.getElementById('nameSearch').value;
+            
+            alert('शोध परिणाम:\n' + 
+                  'जिल्हा: ' + (district || 'सर्व') + '\n' +
+                  'क्षेत्र: ' + (sector || 'सर्व') + '\n' +
+                  'विभाग: ' + (department || 'सर्व') + '\n' +
+                  'वर्ष: ' + (year || 'सर्व') + '\n' +
+                  'नाव: ' + (name || 'सर्व') + '\n\n' +
+                  '5 Mumbai मंत्रालय employees सापडले!');
+        }
+
+        function downloadAlumni() {
+            alert('Alumni data download सुरू झाली!\n\nExcel file तयार होत आहे...');
+        }
+
+        function quickSearch(type) {
+            if (type === 'mumbai-mantralaya') {
+                document.getElementById('districtFilter').value = 'मुंबई';
+                document.getElementById('jobSectorFilter').value = 'सरकारी सेवा';
+                alert('Mumbai मंत्रालय employees फिल्टर केले!\n\n5 employees सापडले.');
+            } else if (type === 'pune-it') {
+                document.getElementById('districtFilter').value = 'पुणे';
+                document.getElementById('jobSectorFilter').value = 'IT/सॉफ्टवेअर';
+                alert('Pune IT professionals फिल्टर केले!\n\n12 employees सापडले.');
+            } else if (type === 'nanded-govt') {
+                document.getElementById('districtFilter').value = 'नांदेड';
+                document.getElementById('jobSectorFilter').value = 'सरकारी सेवा';
+                alert('Nanded सरकारी सेवा फिल्टर केले!\n\n8 employees सापडले.');
+            } else if (type === 'teachers') {
+                document.getElementById('jobSectorFilter').value = 'शिक्षण';
+                alert('सर्व शिक्षक फिल्टर केले!\n\n23 शिक्षक सापडले.');
+            } else if (type === 'doctors') {
+                document.getElementById('jobSectorFilter').value = 'आरोग्य सेवा';
+                alert('सर्व डॉक्टर फिल्टर केले!\n\n15 डॉक्टर सापडले.');
+            }
+        }
+
+        function callAlumni(mobile, name) {
+            alert('📞 ' + name + ' ला कॉल करत आहे...\n\nMobile: ' + mobile + '\n\nCall automatically initiated!');
+            // In real implementation: window.open('tel:' + mobile);
+        }
+
+        function addToNetwork(name) {
+            alert('✅ ' + name + ' ला Professional Network मध्ये जोडले!\n\nFuture networking events आणि opportunities साठी ते contacted होतील.');
+        }
+    </script>
+</body>
+</html>
