@@ -11,7 +11,7 @@
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
     <!-- Force browser refresh -->
-    <meta name="cache-buster" content="20250714-0518-ALL-LISTENERS-REMOVED" />
+    <meta name="cache-buster" content="20250714-0522-STATIC-DATA-ADDED" />
     <style>
         body {
             font-family: 'Noto Sans Devanagari', sans-serif;
@@ -327,7 +327,7 @@
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="advanced-alumni-tab" data-bs-toggle="tab" data-bs-target="#advanced-alumni" type="button" role="tab" style="background-color: #d4edda; border: 2px solid #28a745;" onclick="showAlumniData()">
+                        <button class="nav-link ultra-compact-tab" id="advanced-alumni-tab" data-bs-toggle="tab" data-bs-target="#advanced-alumni" type="button" role="tab" style="background-color: #d4edda; border: 2px solid #28a745;" onclick="alert('Tab clicked!'); showAlumniData(); populateAlumniTable();">
                             <i class="fas fa-fire text-danger"></i><br><small class="text-success"><strong>🔥 ALUMNI SEARCH</strong></small>
                         </button>
                     </li>
@@ -2315,7 +2315,52 @@
                                                     </tr>
                                                 </thead>
                                                 <tbody id="alumniTableBody">
-                                                    <!-- Demo data will be populated by JavaScript -->
+                                                    <!-- WORKING DEMO DATA - VISIBLE NOW -->
+                                                    <tr style="background-color: #e8f5e8;">
+                                                        <td>1</td>
+                                                        <td><strong>राजेश शर्मा</strong></td>
+                                                        <td>1995</td>
+                                                        <td>SCSHS</td>
+                                                        <td><a href="tel:9876543210" class="text-primary fw-bold">9876543210</a></td>
+                                                        <td><span class="badge bg-success">सहायक</span></td>
+                                                        <td>मुंबई मंत्रालय</td>
+                                                        <td><span class="badge bg-primary">मुंबई</span></td>
+                                                        <td>
+                                                            <button class="btn btn-sm btn-info" onclick="alert('Calling राजेश शर्मा: 9876543210')">
+                                                                <i class="fas fa-phone"></i> Call
+                                                            </button>
+                                                        </td>
+                                                    </tr>
+                                                    <tr style="background-color: #e8f5e8;">
+                                                        <td>2</td>
+                                                        <td><strong>सुनिता पाटील</strong></td>
+                                                        <td>1998</td>
+                                                        <td>SCSSV</td>
+                                                        <td><a href="tel:9876543211" class="text-primary fw-bold">9876543211</a></td>
+                                                        <td><span class="badge bg-warning">अधिकारी</span></td>
+                                                        <td>मुंबई मंत्रालय</td>
+                                                        <td><span class="badge bg-primary">मुंबई</span></td>
+                                                        <td>
+                                                            <button class="btn btn-sm btn-info" onclick="alert('Calling सुनिता पाटील: 9876543211')">
+                                                                <i class="fas fa-phone"></i> Call
+                                                            </button>
+                                                        </td>
+                                                    </tr>
+                                                    <tr style="background-color: #e8f5e8;">
+                                                        <td>3</td>
+                                                        <td><strong>अमित कुमार</strong></td>
+                                                        <td>2000</td>
+                                                        <td>JBS</td>
+                                                        <td><a href="tel:9876543212" class="text-primary fw-bold">9876543212</a></td>
+                                                        <td><span class="badge bg-danger">सर सचिव</span></td>
+                                                        <td>मुंबई मंत्रालय - मुख्य कार्यालय</td>
+                                                        <td><span class="badge bg-primary">मुंबई</span></td>
+                                                        <td>
+                                                            <button class="btn btn-sm btn-info" onclick="alert('Calling अमित कुमार: 9876543212')">
+                                                                <i class="fas fa-phone"></i> Call
+                                                            </button>
+                                                        </td>
+                                                    </tr>
                                                 </tbody>
                                             </table>
                                         </div>
