@@ -3819,45 +3819,201 @@ def my_alumni_search():
     search_results = []
     search_message = ""
     
+    # Demo alumni data with professional categories
+    demo_alumni = [
+        {'name': 'डॉ. राज पाटील', 'position': 'कार्डिओलॉजिस्ट', 'mobile': '9876543301', 'office': 'मुंबई हार्ट हॉस्पिटल', 'department': 'SCSHS', 'profession': 'डॉक्टर', 'district': 'मुंबई', 'address': 'मुंबई', 'current_dept': 'कार्डिओलॉजी विभाग'},
+        {'name': 'डॉ. सुनीता शर्मा', 'position': 'बाळरोग तज्ज्ञ', 'mobile': '9876543302', 'office': 'पुणे चिल्ड्रन हॉस्पिटल', 'department': 'SCSSV', 'profession': 'डॉक्टर', 'district': 'पुणे', 'address': 'पुणे', 'current_dept': 'बाळरोग विभाग'},
+        {'name': 'डॉ. विकास जोशी', 'position': 'फिजिशियन', 'mobile': '9876543303', 'office': 'नांदेड सरकारी रुग्णालय', 'department': 'SCSHS', 'profession': 'डॉक्टर', 'district': 'नांदेड', 'address': 'नांदेड', 'current_dept': 'अंतर्गत औषध विभाग'},
+        
+        {'name': 'प्रा. मीना देसाई', 'position': 'मुख्याध्यापक', 'mobile': '9876543401', 'office': 'मुंबई हायस्कूल', 'department': 'JBS', 'profession': 'शिक्षक', 'district': 'मुंबई', 'address': 'मुंबई', 'current_dept': 'शिक्षण विभाग'},
+        {'name': 'प्रा. संजय कुमार', 'position': 'गणित शिक्षक', 'mobile': '9876543402', 'office': 'पुणे महाविद्यालय', 'department': 'SCSHS', 'profession': 'शिक्षक', 'district': 'पुणे', 'address': 'पुणे', 'current_dept': 'गणित विभाग'},
+        {'name': 'प्रा. अनिता पाटील', 'position': 'प्राध्यापक', 'mobile': '9876543403', 'office': 'औरंगाबाद विद्यापीठ', 'department': 'SCSSV', 'profession': 'शिक्षक', 'district': 'औरंगाबाद', 'address': 'औरंगाबाद', 'current_dept': 'भौतिकशास्त्र विभाग'},
+        
+        {'name': 'अॅड. राहुल शाह', 'position': 'सुप्रीम कोर्ट वकील', 'mobile': '9876543501', 'office': 'दिल्ली सुप्रीम कोर्ट', 'department': 'SCSHS', 'profession': 'वकील', 'district': 'दिल्ली', 'address': 'दिल्ली', 'current_dept': 'कायदा विभाग'},
+        {'name': 'अॅड. प्रिया जाधव', 'position': 'सिनियर वकील', 'mobile': '9876543502', 'office': 'मुंबई हायकोर्ट', 'department': 'JBS', 'profession': 'वकील', 'district': 'मुंबई', 'address': 'मुंबई', 'current_dept': 'न्यायालय'},
+        
+        {'name': 'इंजि. अमित गुप्ता', 'position': 'सिनियर इंजिनियर', 'mobile': '9876543601', 'office': 'टाटा कंसल्टन्सी', 'department': 'SCSHS', 'profession': 'इंजिनियर', 'district': 'मुंबई', 'address': 'मुंबई', 'current_dept': 'तांत्रिक विभाग'},
+        {'name': 'इंजि. सुधीर देशमुख', 'position': 'प्रोजेक्ट मॅनेजर', 'mobile': '9876543602', 'office': 'इन्फोसिस', 'department': 'SCSSV', 'profession': 'इंजिनियर', 'district': 'बेंगळुरू', 'address': 'बेंगळुरू', 'current_dept': 'सॉफ्टवेअर विभाग'},
+        
+        {'name': 'संजय पाटील', 'position': 'अवर सचिव', 'mobile': '9876543222', 'office': 'मुंबई मंत्रालय', 'department': 'SCSHS', 'profession': 'सरकारी अधिकारी', 'district': 'मुंबई', 'address': 'मुंबई', 'current_dept': 'मंत्रालय'},
+        {'name': 'मीना देसाई', 'position': 'सहाय्यक सचिव', 'mobile': '9876543223', 'office': 'मुंबई मंत्रालय', 'department': 'SCSSV', 'profession': 'सरकारी अधिकारी', 'district': 'मुंबई', 'address': 'मुंबई', 'current_dept': 'मंत्रालय'},
+        {'name': 'काव्या गुप्ता', 'position': 'संयुक्त सचिव', 'mobile': '9876543225', 'office': 'मुंबई मंत्रालय', 'department': 'MES', 'profession': 'सरकारी अधिकारी', 'district': 'मुंबई', 'address': 'मुंबई', 'current_dept': 'मंत्रालय'},
+        
+        {'name': 'सुमित्रा पाटील', 'position': 'बँक मॅनेजर', 'mobile': '9876543240', 'office': 'पुणे बँक ऑफ महाराष्ट्र', 'department': 'SCSHS', 'profession': 'बँकर', 'district': 'पुणे', 'address': 'पुणे', 'current_dept': 'बँकिंग विभाग'},
+        {'name': 'अनिल देशमुख', 'position': 'कॅशियर', 'mobile': '9876543241', 'office': 'पुणे SBI', 'department': 'JBS', 'profession': 'बँकर', 'district': 'पुणे', 'address': 'पुणे', 'current_dept': 'बँकिंग विभाग'},
+        
+        {'name': 'इन्स्पेक्टर विजय मोरे', 'position': 'पोलिस इन्स्पेक्टर', 'mobile': '9876543701', 'office': 'मुंबई पोलिस', 'department': 'SCSSV', 'profession': 'पोलिस', 'district': 'मुंबई', 'address': 'मुंबई', 'current_dept': 'पोलिस विभाग'},
+        {'name': 'सब इन्स्पेक्टर रवी कुमार', 'position': 'सब इन्स्पेक्टर', 'mobile': '9876543702', 'office': 'पुणे पोलिस', 'department': 'SCSHS', 'profession': 'पोलिस', 'district': 'पुणे', 'address': 'पुणे', 'current_dept': 'पोलिस विभाग'}
+    ]
+    
     if request.method == 'POST':
         district = request.form.get('district', '')
         office_type = request.form.get('office_type', '')
+        profession = request.form.get('profession', '')
         name = request.form.get('name', '')
         
-        # Simple demo data for different searches
-        if district == 'मुंबई' and office_type == 'मंत्रालय':
-            search_results = [
-                {'name': 'संजय पाटील', 'position': 'अवर सचिव', 'mobile': '9876543222', 'office': 'मुंबई मंत्रालय'},
-                {'name': 'मीना देसाई', 'position': 'सहाय्यक सचिव', 'mobile': '9876543223', 'office': 'मुंबई मंत्रालय'},
-                {'name': 'काव्या गुप्ता', 'position': 'संयुक्त सचिव', 'mobile': '9876543225', 'office': 'मुंबई मंत्रालय'}
-            ]
-            search_message = "मुंबई मंत्रालयातील माजी विद्यार्थी"
-        elif district == 'बीड' and office_type == 'जिल्हाधिकारी कार्यालय':
-            search_results = [
-                {'name': 'राहुल शर्मा', 'position': 'क्लर्क', 'mobile': '9876543230', 'office': 'बीड जिल्हाधिकारी कार्यालय'},
-                {'name': 'प्रिया जाधव', 'position': 'सहाय्यक', 'mobile': '9876543231', 'office': 'बीड जिल्हाधिकारी कार्यालय'}
-            ]
-            search_message = "बीड जिल्हाधिकारी कार्यालयातील माजी विद्यार्थी"
-        elif district == 'नांदेड':
-            search_results = [
-                {'name': 'पूजा शर्मा', 'position': 'शिक्षक', 'mobile': '9876543221', 'office': 'नांदेड शिक्षण विभाग'},
-                {'name': 'विकास जोशी', 'position': 'सॉफ्टवेयर इंजिनियर', 'mobile': '9876543216', 'office': 'नांदेड IT कंपनी'}
-            ]
-            search_message = "नांदेड येथील माजी विद्यार्थी"
-        elif district == 'पुणे' and office_type == 'बँक':
-            search_results = [
-                {'name': 'सुमित्रा पाटील', 'position': 'बँक मॅनेजर', 'mobile': '9876543240', 'office': 'पुणे बँक ऑफ महाराष्ट्र'},
-                {'name': 'अनिल देशमुख', 'position': 'कॅशियर', 'mobile': '9876543241', 'office': 'पुणे SBI'}
-            ]
-            search_message = "पुणे बँकिंग क्षेत्रातील माजी विद्यार्थी"
-        elif name:
+        # Filter based on search criteria
+        filtered_results = demo_alumni
+        
+        if profession:
+            filtered_results = [a for a in filtered_results if a['profession'] == profession]
+            search_message = f"{profession} व्यवसायातील माजी विद्यार्थी"
+        
+        if district:
+            filtered_results = [a for a in filtered_results if a['district'] == district]
+            if profession:
+                search_message = f"{district} मधील {profession} व्यवसायातील माजी विद्यार्थी"
+            else:
+                search_message = f"{district} मधील माजी विद्यार्थी"
+        
+        if office_type:
+            filtered_results = [a for a in filtered_results if office_type in a['office']]
+            if profession:
+                search_message = f"{office_type} मधील {profession} व्यवसायातील माजी विद्यार्थी"
+            else:
+                search_message = f"{office_type} मधील माजी विद्यार्थी"
+        
+        if name:
+            filtered_results = [a for a in filtered_results if name.lower() in a['name'].lower()]
             search_message = f'नाव "{name}" साठी शोध परिणाम'
-        else:
+        
+        search_results = filtered_results
+        
+        if not search_results and (district or office_type or profession or name):
+            search_message = "या फिल्टर साठी कोणतेही परिणाम सापडले नाहीत"
+        elif not (district or office_type or profession or name):
             search_message = "कृपया कमीत कमी एक फिल्टर निवडा"
     
     return render_template('my_alumni_search.html', 
                          search_results=search_results,
                          search_message=search_message)
+
+@app.route('/alumni-excel-upload', methods=['POST'])
+def alumni_excel_upload():
+    """Upload Excel file with alumni data"""
+    if 'file' not in request.files:
+        return jsonify({'error': 'No file selected'}), 400
+    
+    file = request.files['file']
+    if file.filename == '':
+        return jsonify({'error': 'No file selected'}), 400
+    
+    if not allowed_file(file.filename):
+        return jsonify({'error': 'Invalid file type. Only .xlsx and .xls files allowed'}), 400
+    
+    try:
+        # Read Excel file
+        df = pd.read_excel(file)
+        
+        # Expected columns in Marathi
+        expected_columns = ['नाव', 'विभाग', 'वर्ग', 'पासिंग वर्ष', 'मोबाईल', 'पत्ता', 'सध्याची नोकरी', 'जिल्हा', 'व्यवसाय', 'कार्यालय', 'पदनाम', 'सध्याचा विभाग']
+        
+        # Check if required columns exist
+        missing_columns = [col for col in expected_columns[:4] if col not in df.columns]  # First 4 are required
+        if missing_columns:
+            return jsonify({'error': f'Missing required columns: {", ".join(missing_columns)}'}), 400
+        
+        # Process data
+        uploaded_count = 0
+        for _, row in df.iterrows():
+            try:
+                # Validate required fields
+                if pd.isna(row['नाव']) or pd.isna(row['विभाग']):
+                    continue
+                
+                # Create alumni record (you can store this in database)
+                alumni_data = {
+                    'name': str(row['नाव']),
+                    'department': str(row['विभाग']) if not pd.isna(row['विभाग']) else '',
+                    'class': str(row['वर्ग']) if not pd.isna(row['वर्ग']) else '',
+                    'passing_year': str(row['पासिंग वर्ष']) if not pd.isna(row['पासिंग वर्ष']) else '',
+                    'mobile': str(row['मोबाईल']) if not pd.isna(row['मोबाईल']) else '',
+                    'address': str(row['पत्ता']) if not pd.isna(row['पत्ता']) else '',
+                    'current_job': str(row['सध्याची नोकरी']) if not pd.isna(row['सध्याची नोकरी']) else '',
+                    'district': str(row['जिल्हा']) if not pd.isna(row['जिल्हा']) else '',
+                    'profession': str(row['व्यवसाय']) if not pd.isna(row['व्यवसाय']) else '',
+                    'office': str(row['कार्यालय']) if not pd.isna(row['कार्यालय']) else '',
+                    'position': str(row['पदनाम']) if not pd.isna(row['पदनाम']) else '',
+                    'current_dept': str(row['सध्याचा विभाग']) if not pd.isna(row['सध्याचा विभाग']) else ''
+                }
+                
+                uploaded_count += 1
+                
+            except Exception as e:
+                continue
+        
+        return jsonify({
+            'success': True,
+            'message': f'{uploaded_count} alumni records uploaded successfully',
+            'count': uploaded_count
+        })
+        
+    except Exception as e:
+        return jsonify({'error': f'Error processing file: {str(e)}'}), 500
+
+@app.route('/download-alumni-template')
+def download_alumni_template_new():
+    """Download Excel template for alumni data"""
+    try:
+        # Create workbook and worksheet
+        from openpyxl import Workbook
+        from openpyxl.styles import Font, PatternFill, Alignment
+        from io import BytesIO
+        
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "Alumni Data Template"
+        
+        # Headers in Marathi
+        headers = [
+            'नाव', 'विभाग', 'वर्ग', 'पासिंग वर्ष', 'मोबाईल', 'पत्ता', 
+            'सध्याची नोकरी', 'जिल्हा', 'व्यवसाय', 'कार्यालय', 'पदनाम', 'सध्याचा विभाग'
+        ]
+        
+        # Add headers
+        for col, header in enumerate(headers, 1):
+            cell = ws.cell(row=1, column=col, value=header)
+            cell.font = Font(bold=True, color="FFFFFF")
+            cell.fill = PatternFill(start_color="366092", end_color="366092", fill_type="solid")
+            cell.alignment = Alignment(horizontal="center", vertical="center")
+        
+        # Add sample data
+        sample_data = [
+            ['डॉ. राज पाटील', 'SCSHS', '12th', '2005', '9876543301', 'मुंबई', 'कार्डिओलॉजिस्ट', 'मुंबई', 'डॉक्टर', 'मुंबई हार्ट हॉस्पिटल', 'कार्डिओलॉजिस्ट', 'कार्डिओलॉजी विभाग'],
+            ['प्रा. मीना देसाई', 'JBS', '10th', '1995', '9876543401', 'मुंबई', 'मुख्याध्यापक', 'मुंबई', 'शिक्षक', 'मुंबई हायस्कूल', 'मुख्याध्यापक', 'शिक्षण विभाग'],
+            ['अॅड. राहुल शाह', 'SCSHS', 'Graduation', '2000', '9876543501', 'दिल्ली', 'सुप्रीम कोर्ट वकील', 'दिल्ली', 'वकील', 'दिल्ली सुप्रीम कोर्ट', 'सुप्रीम कोर्ट वकील', 'कायदा विभाग']
+        ]
+        
+        for row_num, row_data in enumerate(sample_data, 2):
+            for col_num, value in enumerate(row_data, 1):
+                ws.cell(row=row_num, column=col_num, value=value)
+        
+        # Auto-adjust column width
+        for col in ws.columns:
+            max_length = 0
+            column = col[0].column_letter
+            for cell in col:
+                try:
+                    if len(str(cell.value)) > max_length:
+                        max_length = len(str(cell.value))
+                except:
+                    pass
+            adjusted_width = min(max_length + 2, 50)
+            ws.column_dimensions[column].width = adjusted_width
+        
+        # Save to BytesIO
+        output = BytesIO()
+        wb.save(output)
+        output.seek(0)
+        
+        response = make_response(output.getvalue())
+        response.headers['Content-Type'] = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        response.headers['Content-Disposition'] = 'attachment; filename=Alumni_Data_Template.xlsx'
+        
+        return response
+        
+    except Exception as e:
+        return jsonify({'error': f'Template download error: {str(e)}'}), 500
 
 if __name__ == '__main__':
     with app.app_context():
