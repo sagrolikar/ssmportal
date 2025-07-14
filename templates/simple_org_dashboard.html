@@ -11,7 +11,7 @@
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
     <!-- Force browser refresh -->
-    <meta name="cache-buster" content="20250714-0507-JS-ERROR-FIXED" />
+    <meta name="cache-buster" content="20250714-0509-CLICK-LOAD-ADDED" />
     <style>
         body {
             font-family: 'Noto Sans Devanagari', sans-serif;
@@ -327,7 +327,7 @@
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="advanced-alumni-tab" data-bs-toggle="tab" data-bs-target="#advanced-alumni" type="button" role="tab" style="background-color: #d4edda; border: 2px solid #28a745;">
+                        <button class="nav-link ultra-compact-tab" id="advanced-alumni-tab" data-bs-toggle="tab" data-bs-target="#advanced-alumni" type="button" role="tab" style="background-color: #d4edda; border: 2px solid #28a745;" onclick="loadAlumniOnClick()">
                             <i class="fas fa-fire text-danger"></i><br><small class="text-success"><strong>🔥 ALUMNI SEARCH</strong></small>
                         </button>
                     </li>
@@ -7841,21 +7841,38 @@ District: ${alum.district}`);
             }
         }
         
-        // Load alumni data when page loads - Fixed event listener
-        document.addEventListener('DOMContentLoaded', function() {
+        // Automatic loading without addEventListener
+        function autoLoadAlumni() {
             setTimeout(() => {
-                if (document.getElementById('alumniTableBody')) {
-                    populateAlumniTable();
+                try {
+                    const tableBody = document.getElementById('alumniTableBody');
+                    if (tableBody) {
+                        populateAlumniTable();
+                        console.log('✅ Alumni data loaded successfully!');
+                    }
+                } catch (error) {
+                    console.log('Alumni loading error:', error);
                 }
-            }, 2000);
-        });
+            }, 1000);
+        }
         
-        // Backup load function
-        setTimeout(() => {
-            if (document.getElementById('alumniTableBody')) {
-                populateAlumniTable();
-            }
-        }, 3000);
+        // Start loading immediately
+        autoLoadAlumni();
+        
+        // Load alumni when tab is clicked
+        function loadAlumniOnClick() {
+            setTimeout(() => {
+                try {
+                    const tableBody = document.getElementById('alumniTableBody');
+                    if (tableBody) {
+                        populateAlumniTable();
+                        console.log('✅ Alumni tab clicked - data loaded!');
+                    }
+                } catch (error) {
+                    console.log('Alumni click loading error:', error);
+                }
+            }, 500);
+        }
 
     </script>
 </body>
