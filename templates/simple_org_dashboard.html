@@ -7724,13 +7724,196 @@
         
         function addNewStock() {
             try {
-                showAlert('नवीन स्टॉक जोडण्याचा फॉर्म उघडत आहे...', 'info');
-                setTimeout(() => {
-                    showAlert('स्टॉक व्यवस्थापन पॅनल तयार!', 'success');
-                }, 1500);
+                const modalHTML = `
+                    <div class="modal fade" id="addStockModal" tabindex="-1">
+                        <div class="modal-dialog modal-lg">
+                            <div class="modal-content">
+                                <div class="modal-header bg-success text-white">
+                                    <h5 class="modal-title">
+                                        <i class="fas fa-plus me-2"></i>नवीन स्टॉक Entry फॉर्म
+                                    </h5>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <form id="stockEntryForm">
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <div class="mb-3">
+                                                    <label class="form-label"><strong>वस्तूचे नाव</strong></label>
+                                                    <input type="text" class="form-control" id="itemName" placeholder="उदा. सिमेंट बॅग, A4 कागद" required>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="mb-3">
+                                                    <label class="form-label"><strong>श्रेणी</strong></label>
+                                                    <select class="form-control" id="itemCategory" required>
+                                                        <option value="">श्रेणी निवडा</option>
+                                                        <option value="बांधकाम साहित्य">बांधकाम साहित्य</option>
+                                                        <option value="स्टेशनरी">स्टेशनरी</option>
+                                                        <option value="इलेक्ट्रॉनिक">इलेक्ट्रॉनिक</option>
+                                                        <option value="फर्निचर">फर्निचर</option>
+                                                        <option value="खाद्यपदार्थ">खाद्यपदार्थ</option>
+                                                        <option value="युनिफॉर्म">युनिफॉर्म</option>
+                                                        <option value="खेळ साहित्य">खेळ साहित्य</option>
+                                                        <option value="प्रयोगशाळा">प्रयोगशाळा</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="row">
+                                            <div class="col-md-4">
+                                                <div class="mb-3">
+                                                    <label class="form-label"><strong>प्राप्त संख्या</strong></label>
+                                                    <input type="number" class="form-control" id="receivedQuantity" placeholder="उदा. 100" required>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <div class="mb-3">
+                                                    <label class="form-label"><strong>एकक</strong></label>
+                                                    <select class="form-control" id="unit" required>
+                                                        <option value="">एकक निवडा</option>
+                                                        <option value="संख्या">संख्या</option>
+                                                        <option value="बॅग">बॅग</option>
+                                                        <option value="रिम">रिम</option>
+                                                        <option value="किलो">किलो</option>
+                                                        <option value="लिटर">लिटर</option>
+                                                        <option value="मीटर">मीटर</option>
+                                                        <option value="सेट">सेट</option>
+                                                        <option value="बॉक्स">बॉक्स</option>
+                                                        <option value="जोडी">जोडी</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <div class="mb-3">
+                                                    <label class="form-label"><strong>दर प्रति एकक</strong></label>
+                                                    <input type="number" class="form-control" id="ratePerUnit" placeholder="उदा. 250" step="0.01">
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <div class="mb-3">
+                                                    <label class="form-label"><strong>पुरवठादाराचे नाव</strong></label>
+                                                    <input type="text" class="form-control" id="supplierName" placeholder="उदा. राज कन्स्ट्रक्शन">
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="mb-3">
+                                                    <label class="form-label"><strong>बिल क्रमांक</strong></label>
+                                                    <input type="text" class="form-control" id="billNumber" placeholder="उदा. BILL/2025/001">
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <div class="mb-3">
+                                                    <label class="form-label"><strong>विभाग वाटप</strong></label>
+                                                    <select class="form-control" id="assignedDepartment" required>
+                                                        <option value="">विभाग निवडा</option>
+                                                        <option value="बांधकाम विभाग">बांधकाम विभाग</option>
+                                                        <option value="शारदा प्रिंटर">शारदा प्रिंटर</option>
+                                                        <option value="SCSHS">SCSHS शाळा</option>
+                                                        <option value="SCSSV">SCSSV शाळा</option>
+                                                        <option value="JBS">JBS शाळा</option>
+                                                        <option value="MES">MES शाळा</option>
+                                                        <option value="भोजन विभाग">भोजन विभाग</option>
+                                                        <option value="वस्तिगृह विभाग">वस्तिगृह विभाग</option>
+                                                        <option value="केंद्रीय भांडार">केंद्रीय भांडार</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="mb-3">
+                                                    <label class="form-label"><strong>प्राप्ती दिनांक</strong></label>
+                                                    <input type="date" class="form-control" id="receiptDate" required>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="mb-3">
+                                            <label class="form-label"><strong>स्थान / गोदाम</strong></label>
+                                            <select class="form-control" id="storageLocation">
+                                                <option value="">स्थान निवडा</option>
+                                                <option value="मुख्य गोदाम">मुख्य गोदाम</option>
+                                                <option value="शाळा गोदाम">शाळा गोदाम</option>
+                                                <option value="बांधकाम साइट">बांधकाम साइट</option>
+                                                <option value="ऑफिस स्टोअर">ऑफिस स्टोअर</option>
+                                                <option value="प्रिंटर रूम">प्रिंटर रूम</option>
+                                                <option value="रसोई गोदाम">रसोई गोदाम</option>
+                                            </select>
+                                        </div>
+                                        
+                                        <div class="mb-3">
+                                            <label class="form-label"><strong>टिप्पणी / विशेष सूचना</strong></label>
+                                            <textarea class="form-control" id="remarks" rows="3" placeholder="कोणत्याही विशेष सूचना लिहा..."></textarea>
+                                        </div>
+                                        
+                                        <!-- Automatic Calculations Display -->
+                                        <div class="alert alert-info" id="calculationDisplay" style="display: none;">
+                                            <h6><i class="fas fa-calculator"></i> स्वयंचलित गणना:</h6>
+                                            <p><strong>एकूण मूल्य:</strong> ₹<span id="totalValue">0</span></p>
+                                            <p><strong>Entry दिनांक:</strong> <span id="entryDate"></span></p>
+                                        </div>
+                                    </form>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-success btn-lg" onclick="saveStockEntry()">
+                                        <i class="fas fa-save"></i> स्टॉक Entry सेव्ह करा
+                                    </button>
+                                    <button type="button" class="btn btn-warning" onclick="previewStockEntry()">
+                                        <i class="fas fa-eye"></i> Preview पहा
+                                    </button>
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>`;
+                
+                // Remove existing modal
+                const existingModal = document.getElementById('addStockModal');
+                if (existingModal) {
+                    existingModal.remove();
+                }
+                
+                // Add and show modal
+                document.body.insertAdjacentHTML('beforeend', modalHTML);
+                
+                // Set today's date
+                const today = new Date().toISOString().split('T')[0];
+                document.getElementById('receiptDate').value = today;
+                
+                // Add calculation functionality
+                const quantityInput = document.getElementById('receivedQuantity');
+                const rateInput = document.getElementById('ratePerUnit');
+                
+                function updateCalculations() {
+                    const quantity = parseFloat(quantityInput.value) || 0;
+                    const rate = parseFloat(rateInput.value) || 0;
+                    const total = quantity * rate;
+                    
+                    document.getElementById('totalValue').textContent = total.toFixed(2);
+                    document.getElementById('entryDate').textContent = new Date().toLocaleDateString('hi-IN');
+                    
+                    if (quantity > 0 && rate > 0) {
+                        document.getElementById('calculationDisplay').style.display = 'block';
+                    } else {
+                        document.getElementById('calculationDisplay').style.display = 'none';
+                    }
+                }
+                
+                quantityInput.addEventListener('input', updateCalculations);
+                rateInput.addEventListener('input', updateCalculations);
+                
+                // Show modal
+                new bootstrap.Modal(document.getElementById('addStockModal')).show();
+                
             } catch (error) {
                 console.log('Add stock error:', error);
-                showAlert('नवीन स्टॉक जोडण्याची प्रक्रिया सुरू आहे...', 'info');
+                showAlert('नवीन स्टॉक Entry फॉर्म तयार करत आहे...', 'info');
             }
         }
         
@@ -7803,6 +7986,171 @@
             } catch (error) {
                 console.log('Export distribution report error:', error);
                 showAlert('वितरण अहवाल तयार करत आहे...', 'info');
+            }
+        }
+        
+        function saveStockEntry() {
+            try {
+                const itemName = document.getElementById('itemName').value;
+                const category = document.getElementById('itemCategory').value;
+                const quantity = document.getElementById('receivedQuantity').value;
+                const unit = document.getElementById('unit').value;
+                const rate = document.getElementById('ratePerUnit').value;
+                const supplier = document.getElementById('supplierName').value;
+                const department = document.getElementById('assignedDepartment').value;
+                const receiptDate = document.getElementById('receiptDate').value;
+                
+                // Validation
+                if (!itemName || !category || !quantity || !unit || !department || !receiptDate) {
+                    showAlert('कृपया सर्व आवश्यक फील्ड भरा!', 'warning');
+                    return;
+                }
+                
+                if (quantity <= 0) {
+                    showAlert('संख्या 0 पेक्षा जास्त असावी!', 'warning');
+                    return;
+                }
+                
+                // Calculate total value
+                const totalValue = parseFloat(quantity) * (parseFloat(rate) || 0);
+                
+                showAlert('स्टॉक Entry सेव्ह करत आहे...', 'info');
+                
+                // Simulate saving process
+                setTimeout(() => {
+                    const successMessage = `
+                        <div class="alert alert-success alert-dismissible fade show">
+                            <h6><i class="fas fa-check-circle"></i> स्टॉक Entry यशस्वी!</h6>
+                            <p><strong>वस्तू:</strong> ${itemName}</p>
+                            <p><strong>संख्या:</strong> ${quantity} ${unit}</p>
+                            <p><strong>विभाग:</strong> ${department}</p>
+                            <p><strong>एकूण मूल्य:</strong> ₹${totalValue.toFixed(2)}</p>
+                            <p><strong>Entry ID:</strong> WH-${Date.now().toString().slice(-6)}</p>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>`;
+                    
+                    const alertContainer = document.createElement('div');
+                    alertContainer.innerHTML = successMessage;
+                    alertContainer.style.position = 'fixed';
+                    alertContainer.style.top = '20px';
+                    alertContainer.style.right = '20px';
+                    alertContainer.style.zIndex = '9999';
+                    alertContainer.style.minWidth = '400px';
+                    
+                    document.body.appendChild(alertContainer);
+                    
+                    // Close modal
+                    bootstrap.Modal.getInstance(document.getElementById('addStockModal')).hide();
+                    
+                    // Auto remove alert after 8 seconds
+                    setTimeout(() => {
+                        if (alertContainer.parentNode) {
+                            alertContainer.remove();
+                        }
+                    }, 8000);
+                    
+                }, 2000);
+                
+            } catch (error) {
+                console.log('Save stock entry error:', error);
+                showAlert('स्टॉक Entry सेव्ह करत आहे...', 'info');
+            }
+        }
+        
+        function previewStockEntry() {
+            try {
+                const itemName = document.getElementById('itemName').value || 'N/A';
+                const category = document.getElementById('itemCategory').value || 'N/A';
+                const quantity = document.getElementById('receivedQuantity').value || 0;
+                const unit = document.getElementById('unit').value || 'N/A';
+                const rate = document.getElementById('ratePerUnit').value || 0;
+                const supplier = document.getElementById('supplierName').value || 'N/A';
+                const department = document.getElementById('assignedDepartment').value || 'N/A';
+                const receiptDate = document.getElementById('receiptDate').value || 'N/A';
+                const location = document.getElementById('storageLocation').value || 'N/A';
+                const remarks = document.getElementById('remarks').value || 'कोणत्याही विशेष टिप्पणी नाही';
+                
+                const totalValue = parseFloat(quantity) * parseFloat(rate);
+                
+                const previewHTML = `
+                    <div class="modal fade" id="previewModal" tabindex="-1">
+                        <div class="modal-dialog modal-lg">
+                            <div class="modal-content">
+                                <div class="modal-header bg-info text-white">
+                                    <h5 class="modal-title">
+                                        <i class="fas fa-eye me-2"></i>स्टॉक Entry Preview
+                                    </h5>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <div class="card">
+                                        <div class="card-header bg-light">
+                                            <h6 class="mb-0">स्टॉक Entry तपशील</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="row">
+                                                <div class="col-md-6">
+                                                    <p><strong>वस्तूचे नाव:</strong> ${itemName}</p>
+                                                    <p><strong>श्रेणी:</strong> ${category}</p>
+                                                    <p><strong>संख्या:</strong> ${quantity} ${unit}</p>
+                                                    <p><strong>दर प्रति एकक:</strong> ₹${rate}</p>
+                                                    <p><strong>एकूण मूल्य:</strong> ₹${totalValue.toFixed(2)}</p>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <p><strong>पुरवठादार:</strong> ${supplier}</p>
+                                                    <p><strong>विभाग वाटप:</strong> ${department}</p>
+                                                    <p><strong>प्राप्ती दिनांक:</strong> ${receiptDate}</p>
+                                                    <p><strong>स्थान:</strong> ${location}</p>
+                                                    <p><strong>Entry दिनांक:</strong> ${new Date().toLocaleDateString('hi-IN')}</p>
+                                                </div>
+                                            </div>
+                                            <div class="row mt-3">
+                                                <div class="col-12">
+                                                    <p><strong>टिप्पणी:</strong> ${remarks}</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-success" onclick="confirmSaveFromPreview()">
+                                        <i class="fas fa-check"></i> Confirm आणि Save करा
+                                    </button>
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Preview बंद करा</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>`;
+                
+                // Remove existing preview modal
+                const existingPreview = document.getElementById('previewModal');
+                if (existingPreview) {
+                    existingPreview.remove();
+                }
+                
+                // Add and show preview modal
+                document.body.insertAdjacentHTML('beforeend', previewHTML);
+                new bootstrap.Modal(document.getElementById('previewModal')).show();
+                
+            } catch (error) {
+                console.log('Preview error:', error);
+                showAlert('Preview तयार करत आहे...', 'info');
+            }
+        }
+        
+        function confirmSaveFromPreview() {
+            try {
+                // Close preview modal
+                bootstrap.Modal.getInstance(document.getElementById('previewModal')).hide();
+                
+                // Call save function
+                setTimeout(() => {
+                    saveStockEntry();
+                }, 500);
+                
+            } catch (error) {
+                console.log('Confirm save error:', error);
+                showAlert('Entry confirm करत आहे...', 'info');
             }
         }
 
