@@ -40,6 +40,28 @@
             position: relative;
         }
 
+        .back-button {
+            position: absolute;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            z-index: 10;
+        }
+
+        .back-button:hover {
+            background: rgba(255, 255, 255, 0.3);
+            color: white;
+            transform: translateY(-50%) scale(1.05);
+        }
+
         .header::before {
             content: '';
             position: absolute;
@@ -336,6 +358,9 @@
     <div class="main-container">
         <!-- Header Section -->
         <div class="header">
+            <a href="javascript:history.back()" class="back-button">
+                <i class="fas fa-arrow-left me-2"></i>परत जा
+            </a>
             <h1><i class="fas fa-graduation-cap me-3"></i>माजी विद्यार्थी व्यवस्थापन सिस्टम</h1>
             <p>संस्कृती संवर्धन मंडळ - सर्व विभागातील माजी विद्यार्थ्यांची एकत्रित माहिती</p>
         </div>
@@ -358,6 +383,56 @@
                 <div class="stat-card mes">
                     <div class="stat-number" id="mesCount">0</div>
                     <div class="stat-label">MES विद्यार्थी</div>
+                </div>
+            </div>
+
+            <!-- Excel Upload Section -->
+            <div class="upload-section mb-4">
+                <div class="card border-success">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-file-excel me-2"></i>Excel फाईल अपलोड करा
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-8">
+                                <div class="mb-3">
+                                    <label class="form-label">माजी विद्यार्थ्यांची Excel फाईल निवडा:</label>
+                                    <input type="file" class="form-control" id="alumniExcelFile" accept=".xlsx,.xls">
+                                    <div class="form-text text-muted">
+                                        <i class="fas fa-info-circle me-1"></i>
+                                        फक्त .xlsx किंवा .xls फाईल upload करा. Template format: नाव, विभाग, वर्ग, पासिंग वर्ष, मोबाईल, पत्ता, नोकरी
+                                    </div>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <button class="btn btn-success" onclick="uploadAlumniExcel()">
+                                        <i class="fas fa-upload me-2"></i>अपलोड करा
+                                    </button>
+                                    <button class="btn btn-outline-info" onclick="downloadAlumniTemplate()">
+                                        <i class="fas fa-download me-2"></i>Template Download
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="alert alert-info">
+                                    <h6><i class="fas fa-lightbulb me-2"></i>वापरण्याचे निर्देश:</h6>
+                                    <ul class="mb-0 small">
+                                        <li>पहिले Template download करा</li>
+                                        <li>Excel मध्ये माहिती भरा</li>
+                                        <li>फाईल अपलोड करा</li>
+                                        <li>Data automatically शोध मध्ये येईल</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="uploadProgress" style="display: none;" class="mt-3">
+                            <div class="progress">
+                                <div class="progress-bar bg-success" role="progressbar" style="width: 0%"></div>
+                            </div>
+                            <small class="text-muted">अपलोड होत आहे...</small>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -707,6 +782,76 @@
             a.download = 'alumni_data.csv';
             a.click();
             window.URL.revokeObjectURL(url);
+        }
+
+        // Excel Upload Functionality
+        function uploadAlumniExcel() {
+            const fileInput = document.getElementById('alumniExcelFile');
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                alert('कृपया पहिले Excel फाईल निवडा!');
+                return;
+            }
+            
+            if (!file.name.toLowerCase().endsWith('.xlsx') && !file.name.toLowerCase().endsWith('.xls')) {
+                alert('कृपया फक्त .xlsx किंवा .xls फाईल अपलोड करा!');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('alumni_file', file);
+            
+            const progressDiv = document.getElementById('uploadProgress');
+            const progressBar = progressDiv.querySelector('.progress-bar');
+            
+            progressDiv.style.display = 'block';
+            progressBar.style.width = '10%';
+            
+            fetch('/api/upload-alumni-excel', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                progressBar.style.width = '70%';
+                return response.json();
+            })
+            .then(data => {
+                progressBar.style.width = '100%';
+                setTimeout(() => {
+                    progressDiv.style.display = 'none';
+                    progressBar.style.width = '0%';
+                    
+                    if (data.success) {
+                        alert(`उत्कृष्ट! ${data.count} माजी विद्यार्थ्यांची माहिती successfully अपलोड झाली आहे!`);
+                        
+                        // Clear file input
+                        fileInput.value = '';
+                        
+                        // Refresh the search data
+                        loadAlumniData();
+                    } else {
+                        alert('Error: ' + (data.message || 'अपलोड करताना समस्या आली'));
+                    }
+                }, 1000);
+            })
+            .catch(error => {
+                progressDiv.style.display = 'none';
+                progressBar.style.width = '0%';
+                console.error('Upload error:', error);
+                alert('अपलोड करताना error आली. कृपया पुन्हा प्रयत्न करा.');
+            });
+        }
+
+        // Download Alumni Template
+        function downloadAlumniTemplate() {
+            window.open('/api/download-alumni-template', '_blank');
+        }
+
+        // Load Alumni Data Function (to refresh after upload)
+        function loadAlumniData() {
+            // Reload the alumni data and update the display
+            location.reload();
         }
     </script>
 </body>

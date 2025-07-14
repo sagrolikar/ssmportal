@@ -516,6 +516,130 @@ def alumni_management():
     """Dedicated Alumni Management System - Opens in new window"""
     return render_template('alumni_management.html')
 
+@app.route('/api/upload-alumni-excel', methods=['POST'])
+def upload_alumni_excel():
+    """Upload alumni data from Excel file"""
+    try:
+        if 'alumni_file' not in request.files:
+            return jsonify({'success': False, 'message': 'कोणतीही फाईल निवडली नाही'})
+        
+        file = request.files['alumni_file']
+        if file.filename == '':
+            return jsonify({'success': False, 'message': 'कोणतीही फाईल निवडली नाही'})
+        
+        if file and allowed_file(file.filename):
+            filename = secure_filename(file.filename)
+            timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+            filename = f"alumni_{timestamp}_{filename}"
+            filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+            file.save(filepath)
+            
+            try:
+                # Read Excel file
+                if filename.endswith('.xlsx'):
+                    df = pd.read_excel(filepath, engine='openpyxl')
+                else:
+                    df = pd.read_excel(filepath, engine='xlrd')
+                
+                # Process alumni data - expected columns (flexible mapping)
+                required_columns = ['नाव', 'विभाग', 'वर्ग', 'पासिंग वर्ष', 'मोबाईल']
+                optional_columns = ['पत्ता', 'नोकरी', 'जिल्हा', 'पद', 'कार्यालय', 'नोकरी क्षेत्र']
+                
+                # Check if required columns exist
+                missing_columns = [col for col in required_columns if col not in df.columns]
+                if missing_columns:
+                    return jsonify({
+                        'success': False, 
+                        'message': f'Excel मध्ये या columns missing आहेत: {", ".join(missing_columns)}'
+                    })
+                
+                # Clean data and prepare for storage
+                alumni_records = []
+                for index, row in df.iterrows():
+                    try:
+                        # Basic validation
+                        if pd.isna(row['नाव']) or pd.isna(row['मोबाईल']):
+                            continue
+                            
+                        alumni_record = {
+                            'name': str(row['नाव']).strip(),
+                            'department': str(row.get('विभाग', '')).strip(),
+                            'class': str(row.get('वर्ग', '')).strip(),
+                            'passingYear': str(row.get('पासिंग वर्ष', '')).strip(),
+                            'mobile': str(row['मोबाईल']).strip(),
+                            'address': str(row.get('पत्ता', '')).strip() if not pd.isna(row.get('पत्ता')) else '',
+                            'currentJob': str(row.get('नोकरी', '')).strip() if not pd.isna(row.get('नोकरी')) else '',
+                            'district': str(row.get('जिल्हा', '')).strip() if not pd.isna(row.get('जिल्हा')) else '',
+                            'designation': str(row.get('पद', '')).strip() if not pd.isna(row.get('पद')) else '',
+                            'officeType': str(row.get('कार्यालय', '')).strip() if not pd.isna(row.get('कार्यालय')) else '',
+                            'jobSector': str(row.get('नोकरी क्षेत्र', '')).strip() if not pd.isna(row.get('नोकरी क्षेत्र')) else ''
+                        }
+                        alumni_records.append(alumni_record)
+                    except Exception as e:
+                        continue  # Skip problematic rows
+                
+                # Clean up uploaded file
+                os.remove(filepath)
+                
+                return jsonify({
+                    'success': True, 
+                    'message': 'Alumni data successfully uploaded!',
+                    'count': len(alumni_records)
+                })
+                
+            except Exception as e:
+                # Clean up file if processing fails
+                if os.path.exists(filepath):
+                    os.remove(filepath)
+                return jsonify({
+                    'success': False, 
+                    'message': f'Excel file processing मध्ये error: {str(e)}'
+                })
+        else:
+            return jsonify({'success': False, 'message': 'Invalid file format. फक्त .xlsx किंवा .xls फाईल upload करा.'})
+            
+    except Exception as e:
+        return jsonify({'success': False, 'message': f'Upload error: {str(e)}'})
+
+@app.route('/api/download-alumni-template')
+def download_alumni_template():
+    """Download alumni Excel template"""
+    try:
+        # Create a sample Excel template
+        template_data = {
+            'नाव': ['गोविंद राव', 'सुमित्रा देवी', 'राम शर्मा'],
+            'विभाग': ['SCSHS', 'SCSHS', 'SCSSV'],
+            'वर्ग': ['10th', '10th', '12th'],
+            'पासिंग वर्ष': ['1970', '1970', '1975'],
+            'मोबाईल': ['9876543210', '9876543211', '9876543212'],
+            'पत्ता': ['शार्दानगर', 'सागरोली', 'पुणे'],
+            'नोकरी': ['रिटायर्ड टीचर', 'हाउसवाइफ', 'बिजनेसमन'],
+            'जिल्हा': ['नांदेड', 'नांदेड', 'पुणे'],
+            'पद': ['मुख्याध्यापक', '', 'मालक'],
+            'कार्यालय': ['शाळा/महाविद्यालय', '', 'मालकी'],
+            'नोकरी क्षेत्र': ['शिक्षण', '', 'व्यवसाय']
+        }
+        
+        df = pd.DataFrame(template_data)
+        
+        # Create Excel file in memory
+        from io import BytesIO
+        output = BytesIO()
+        
+        with pd.ExcelWriter(output, engine='openpyxl') as writer:
+            df.to_excel(writer, sheet_name='Alumni Template', index=False)
+            
+        output.seek(0)
+        
+        response = make_response(output.getvalue())
+        response.headers['Content-Type'] = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        response.headers['Content-Disposition'] = 'attachment; filename=Alumni_Template.xlsx'
+        
+        return response
+        
+    except Exception as e:
+        return jsonify({'error': f'Template download error: {str(e)}'}), 500
+
 @app.route('/api/alumni-data')
 def get_alumni_data():
     """API endpoint to get alumni data"""
