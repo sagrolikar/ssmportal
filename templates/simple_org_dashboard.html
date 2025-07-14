@@ -326,11 +326,13 @@
                             <i class="fas fa-store"></i><br><small>कुमार वस्तू</small>
                         </button>
                     </li>
+                    {% if department.code == 'SANTHA' %}
                     <li class="nav-item" role="presentation">
                         <a href="/alumni-management" target="_blank" class="nav-link ultra-compact-tab" id="advanced-alumni-tab" style="background-color: #d4edda; border: 2px solid #28a745; text-decoration: none;">
                             <i class="fas fa-fire text-danger"></i><br><small class="text-success"><strong>🔥 ALUMNI SEARCH</strong></small>
                         </a>
                     </li>
+                    {% endif %}
 
                 
                 {% elif department.code == 'UDYAMITA' %}
@@ -2111,7 +2113,8 @@
                     {% endif %}
                 </div>
 
-                <!-- Advanced Alumni Search Tab for SANTHA -->
+                {% if department.code == 'SANTHA' %}
+                <!-- Advanced Alumni Search Tab - Only for SANTHA -->
                 <div class="tab-pane fade show active" id="advanced-alumni" role="tabpanel" aria-labelledby="advanced-alumni-tab">
                     <div class="row">
                         <div class="col-12">
@@ -2127,6 +2130,7 @@
                         </div>
                     </div>
                 </div>
+                {% endif %}
                 
                 {% if department.code == 'SANTHA' %}
                 <!-- Store Department Inventory Tracking - Only for SANTHA -->
