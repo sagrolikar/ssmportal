@@ -2959,11 +2959,11 @@
                                                                     <div class="col-12 mb-2">
                                                                         <select class="form-select" id="itemCategory" onchange="loadItemsByCategory()">
                                                                             <option value="">वस्तूचा प्रकार निवडा</option>
-                                                                            <option value="clothing">कपडे (T-shirt, Pant, Belt)</option>
-                                                                            <option value="footwear">पादत्राणे (Shoes, Chappal)</option>
-                                                                            <option value="stationery">लेखन साहित्य (Pen, Notebook)</option>
-                                                                            <option value="toiletries">स्वच्छता (Soap, Toothpaste)</option>
-                                                                            <option value="bedding">बिछाना (Bedsheet, Pillow)</option>
+                                                                            <option value="clothing">कपडे (टी-शर्ट, पॅन्ट, बेल्ट, शर्ट)</option>
+                                                                            <option value="footwear">पादत्राणे (शूज, चप्पल, मोजे)</option>
+                                                                            <option value="stationery">लेखन साहित्य (पेन, वही, पेन्सिल)</option>
+                                                                            <option value="toiletries">स्वच्छता (साबण पावडर, टूथपेस्ट, शॅम्पू)</option>
+                                                                            <option value="bedding">बिछाना (बेडशीट, उशी, ब्लँकेट)</option>
                                                                         </select>
                                                                     </div>
                                                                     <div class="col-12 mb-2">
@@ -9202,30 +9202,50 @@ Save करायचा का?`;
             {id: 'S005', name: 'विकास राणे', class: '12th', room: 'Room-4'},
             {id: 'S006', name: 'आदित्य शिंदे', class: '8th', room: 'Room-2'},
             {id: 'S007', name: 'पूजा कुलकर्णी', class: '9th', room: 'Room-3'},
-            {id: 'S008', name: 'संकेत जाधव', class: '10th', room: 'Room-4'}
+            {id: 'S008', name: 'संकेत जाधव', class: '10th', room: 'Room-4'},
+            {id: 'S009', name: 'अर्जुन महाजन', class: '8th', room: 'Room-3'},
+            {id: 'S010', name: 'सुनीता गायकवाड', class: '9th', room: 'Room-1'},
+            {id: 'S011', name: 'मयूर सोनवणे', class: '10th', room: 'Room-2'},
+            {id: 'S012', name: 'रूपाली खोसे', class: '11th', room: 'Room-4'},
+            {id: 'S013', name: 'दीपक कुलकर्णी', class: '12th', room: 'Room-1'},
+            {id: 'S014', name: 'कविता राऊत', class: '8th', room: 'Room-4'},
+            {id: 'S015', name: 'साई पाटील', class: '9th', room: 'Room-1'},
+            {id: 'S016', name: 'प्रणव जोशी', class: '10th', room: 'Room-3'},
+            {id: 'S017', name: 'शिल्पा मोरे', class: '11th', room: 'Room-2'},
+            {id: 'S018', name: 'गणेश देशपांडे', class: '12th', room: 'Room-3'}
         ];
         
         let hostelStock = {
             clothing: {
-                'T-shirt': ['S', 'M', 'L', 'XL', '28', '30', '32', '34'],
-                'Pant': ['28', '30', '32', '34', '36'],
-                'Belt': ['S', 'M', 'L']
+                'टी-शर्ट': ['S', 'M', 'L', 'XL', '28', '30', '32', '34'],
+                'पॅन्ट': ['28', '30', '32', '34', '36'],
+                'बेल्ट': ['S', 'M', 'L'],
+                'शर्ट': ['S', 'M', 'L', 'XL'],
+                'अंडरवेअर': ['S', 'M', 'L', 'XL']
             },
             footwear: {
-                'Shoes': ['6', '7', '8', '9', '10', '11'],
-                'Chappal': ['6', '7', '8', '9', '10', '11']
+                'शूज': ['6', '7', '8', '9', '10', '11'],
+                'चप्पल': ['6', '7', '8', '9', '10', '11'],
+                'मोजे': ['S', 'M', 'L']
             },
             stationery: {
-                'Pen': ['Blue', 'Black', 'Red'],
-                'Notebook': ['Single Line', 'Four Line', 'Square']
+                'पेन': ['निळा', 'काळा', 'लाल'],
+                'वही': ['एक रेषा', 'चार रेषा', 'चौकोन'],
+                'पेन्सिल': ['HB', '2B'],
+                'रबर': ['छोटा', 'मोठा'],
+                'स्केल': ['15cm', '30cm']
             },
             toiletries: {
-                'Soap': ['Bath', 'Face'],
-                'Toothpaste': ['100gm', '200gm']
+                'साबण पावडर': ['500gm', '1kg'],
+                'टूथपेस्ट': ['100gm', '200gm'],
+                'शॅम्पू': ['छोटी', 'मोठी'],
+                'तेल': ['100ml', '200ml']
             },
             bedding: {
-                'Bedsheet': ['Single', 'Double'],
-                'Pillow': ['Soft', 'Medium', 'Hard']
+                'बेडशीट': ['सिंगल', 'डबल'],
+                'उशी': ['मऊ', 'मध्यम', 'कडक'],
+                'ब्लँकेट': ['पातळ', 'जाड'],
+                'तोवाळी': ['छोटी', 'मोठी']
             }
         };
         
@@ -9343,10 +9363,10 @@ Save करायचा का?`;
             
             const itemDescription = size ? `${item} (${size})` : item;
             
-            // Simulate stock check - T-shirt size 30 case
+            // Simulate stock check - टी-शर्ट size 30 case
             let hasStock = true;
-            if (item === 'T-shirt' && size === '30') {
-                hasStock = false; // Simulate T-shirt size 30 not in stock
+            if (item === 'टी-शर्ट' && size === '30') {
+                hasStock = false; // Simulate टी-शर्ट size 30 not in stock
             } else {
                 hasStock = Math.random() > 0.2; // 80% chance of having stock for other items
             }
