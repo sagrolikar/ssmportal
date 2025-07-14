@@ -3243,19 +3243,13 @@
     <script>
         // Force page refresh mechanism
         document.addEventListener('DOMContentLoaded', function() {
-            // Check for cache-buster meta tag
-            const cacheBuster = document.querySelector('meta[name="cache-buster"]');
-            if (cacheBuster) {
-                const currentVersion = cacheBuster.getAttribute('content');
-                const storedVersion = localStorage.getItem('cacheVersion');
-                
-                if (storedVersion && storedVersion !== currentVersion) {
-                    // Force reload if version changed
-                    localStorage.setItem('cacheVersion', currentVersion);
-                    location.reload(true);
-                } else {
-                    localStorage.setItem('cacheVersion', currentVersion);
-                }
+            console.log('Page loaded with cache buster');
+            // Simple force refresh for immediate updates
+            const lastUpdate = '20250714-1200';
+            const stored = localStorage.getItem('lastUpdate');
+            if (stored !== lastUpdate) {
+                localStorage.setItem('lastUpdate', lastUpdate);
+                setTimeout(() => location.reload(true), 100);
             }
         });
     </script>

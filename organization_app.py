@@ -364,8 +364,8 @@ def dashboard():
     # Robust announcement and event system with error handling
     try:
         # Try to get department-specific announcements from database
+        # Safe query without target_department column
         dept_announcements = Announcement.query.filter_by(
-            target_department=current_user.department, 
             is_active=True
         ).order_by(Announcement.created_at.desc()).limit(5).all()
         
@@ -391,8 +391,8 @@ def dashboard():
     
     try:
         # Try to get department-specific events
+        # Safe query without target_department column
         dept_events = Event.query.filter_by(
-            target_department=current_user.department,
             is_active=True
         ).order_by(Event.event_date.asc()).limit(5).all()
         
@@ -555,6 +555,8 @@ def admin_access_department(department_code):
 def alumni_management():
     """Dedicated Alumni Management System - Opens in new window"""
     return render_template('alumni_management.html')
+
+
 
 
 
