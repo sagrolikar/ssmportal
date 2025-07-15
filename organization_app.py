@@ -3945,8 +3945,33 @@ def my_alumni_search():
         batch_year = request.form.get('batch_year', '')
         class_type = request.form.get('class_type', '')
         
-        # Add registered alumni from session to demo data
+        # Add registered alumni from database to demo data
         all_alumni = demo_alumni.copy()
+        
+        # Fetch database alumni
+        try:
+            db_alumni = Alumni.query.all()
+            for alumni in db_alumni:
+                # Convert database alumni to search format
+                alumni_record = {
+                    'name': alumni.name,
+                    'position': alumni.position or 'Unknown',
+                    'mobile': alumni.mobile,
+                    'office': alumni.office or 'Unknown',
+                    'department': alumni.department or 'Unknown',
+                    'profession': alumni.profession,
+                    'district': alumni.district or 'Unknown',
+                    'address': alumni.address or 'Unknown',
+                    'current_dept': alumni.current_dept or 'Unknown',
+                    'passing_year': alumni.batch_year,
+                    'class': alumni.class_type or 'Unknown'
+                }
+                all_alumni.append(alumni_record)
+                print(f"🔍 Found alumni: {alumni.name} - {alumni.profession}")
+        except Exception as e:
+            print(f"❌ Database alumni fetch error: {e}")
+            
+        # Also add session alumni for backward compatibility
         if 'registered_alumni' in session:
             for registered in session['registered_alumni']:
                 # Convert registered alumni to search format
