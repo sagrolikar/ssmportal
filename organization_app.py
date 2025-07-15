@@ -794,7 +794,7 @@ def search_alumni():
         
         # Validate and clean alumni data
         validated_data = []
-        for alumni in alumni_data:
+        for alumni in all_alumni:
             try:
                 # Ensure all required fields exist
                 validated_alumni = {
