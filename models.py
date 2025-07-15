@@ -381,3 +381,24 @@ class DepartmentStockStatus(db.Model):
     
     def __repr__(self):
         return f"<DepartmentStockStatus {self.department} - Uploaded: {self.has_uploaded_stock}>"
+
+class Alumni(db.Model):
+    """Model for Alumni Management System - QR Registration Data"""
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+    batch_year = db.Column(db.String(10), nullable=False)
+    profession = db.Column(db.String(100), nullable=False)
+    mobile = db.Column(db.String(15), nullable=False)
+    department = db.Column(db.String(50), default='Unknown')
+    class_type = db.Column(db.String(20), default='Unknown')
+    district = db.Column(db.String(50), default='Unknown')
+    address = db.Column(db.Text, default='Unknown')
+    current_job = db.Column(db.String(100), default='Unknown')
+    office = db.Column(db.String(100), default='Unknown')
+    position = db.Column(db.String(100), default='Unknown')
+    current_dept = db.Column(db.String(100), default='Unknown')
+    registration_date = db.Column(db.DateTime, default=datetime.now)
+    created_at = db.Column(db.DateTime, default=datetime.now)
+    
+    def __repr__(self):
+        return f"<Alumni {self.name} - {self.batch_year} - {self.profession}>"

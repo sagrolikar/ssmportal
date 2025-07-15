@@ -684,12 +684,66 @@ def download_alumni_template():
     except Exception as e:
         return jsonify({'error': f'Template download error: {str(e)}'}), 500
 
-@app.route('/api/alumni-data')
-def get_alumni_data():
-    """API endpoint to get alumni data with robust error handling"""
+@app.route('/api/search-alumni')
+def search_alumni():
+    """Search alumni data - including QR registered alumni"""
     try:
-        # Generate comprehensive alumni data with validation
-        alumni_data = [
+        # Import Alumni model
+        from models import Alumni
+        
+        # Get database alumni
+        db_alumni = []
+        try:
+            alumni_records = Alumni.query.all()
+            for alumni in alumni_records:
+                db_alumni.append({
+                    'name': alumni.name,
+                    'department': alumni.department,
+                    'class': alumni.class_type,
+                    'passingYear': alumni.batch_year,
+                    'mobile': alumni.mobile,
+                    'address': alumni.address,
+                    'currentJob': alumni.current_job,
+                    'district': alumni.district,
+                    'jobSector': alumni.profession,
+                    'officeType': alumni.office,
+                    'designation': alumni.position,
+                    'source': 'QR Registered'
+                })
+            print(f"✅ Found {len(db_alumni)} QR registered alumni")
+        except Exception as db_error:
+            print(f"⚠️ Database alumni fetch error: {db_error}")
+        
+        # Get session alumni (fallback data)
+        session_alumni = []
+        try:
+            if 'registered_alumni' in session:
+                for alumni in session['registered_alumni']:
+                    session_alumni.append({
+                        'name': alumni.get('name', ''),
+                        'department': alumni.get('department', ''),
+                        'class': alumni.get('class_type', ''),
+                        'passingYear': alumni.get('batch_year', ''),
+                        'mobile': alumni.get('mobile', ''),
+                        'address': alumni.get('address', ''),
+                        'currentJob': alumni.get('current_job', ''),
+                        'district': alumni.get('district', ''),
+                        'jobSector': alumni.get('profession', ''),
+                        'officeType': alumni.get('office', ''),
+                        'designation': alumni.get('position', ''),
+                        'source': 'Session Data'
+                    })
+            print(f"✅ Found {len(session_alumni)} session alumni")
+        except Exception as session_error:
+            print(f"⚠️ Session alumni fetch error: {session_error}")
+        
+        # Combine both sources
+        all_alumni = db_alumni + session_alumni
+        
+        # Add demo data if no registered alumni found
+        if len(all_alumni) == 0:
+            print("ℹ️ No registered alumni found, adding demo data...")
+            all_alumni = [
         {'name': 'गोविंद राव', 'department': 'SCSHS', 'class': '10th', 'passingYear': '1970', 'mobile': '9876543210', 'address': 'शार्दानगर', 'currentJob': 'रिटायर्ड टीचर', 'district': 'नांदेड', 'jobSector': 'शिक्षण', 'officeType': 'शाळा/महाविद्यालय', 'designation': 'मुख्याध्यापक'},
         {'name': 'सुमित्रा देवी', 'department': 'SCSHS', 'class': '10th', 'passingYear': '1970', 'mobile': '9876543211', 'address': 'सागरोली', 'currentJob': 'हाउसवाइफ', 'district': 'नांदेड', 'jobSector': '', 'officeType': '', 'designation': ''},
         {'name': 'राम शर्मा', 'department': 'SCSHS', 'class': '10th', 'passingYear': '1975', 'mobile': '9876543212', 'address': 'पुणे', 'currentJob': 'बिजनेसमन', 'district': 'पुणे', 'jobSector': 'व्यवसाय', 'officeType': 'मालकी', 'designation': 'मालक'},
@@ -738,12 +792,16 @@ def get_alumni_data():
                 print(f"Error validating alumni item: {item_error}")
                 continue  # Skip problematic items
         
-        return jsonify(validated_data)
+        return jsonify(all_alumni)
         
     except Exception as e:
-        print(f"Error in alumni data API: {e}")
-        # Return empty array with error indication if something goes wrong
+        print(f"❌ Error in alumni search API: {e}")
         return jsonify([]), 500
+
+@app.route('/api/alumni-data')  
+def get_alumni_data():
+    """Legacy API endpoint - redirect to search-alumni"""
+    return search_alumni()
 
 # Department Management API Routes
 @app.route('/api/add_department', methods=['POST'])
@@ -4093,27 +4151,59 @@ def alumni_register():
             position = request.form.get('position', '').strip()
             current_dept = request.form.get('current_dept', '').strip()
             
-            # Create alumni record (In real app, save to database)
-            alumni_data = {
-                'name': name,
-                'batch_year': batch_year,
-                'profession': profession,
-                'mobile': mobile,
-                'department': department or 'Unknown',
-                'class_type': class_type or 'Unknown',
-                'district': district or 'Unknown',
-                'address': address or 'Unknown',
-                'current_job': current_job or profession,
-                'office': office or 'Unknown',
-                'position': position or profession,
-                'current_dept': current_dept or profession,
-                'registration_date': datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-            }
-            
-            # Store in session for demo (In real app, save to database)
-            if 'registered_alumni' not in session:
-                session['registered_alumni'] = []
-            session['registered_alumni'].append(alumni_data)
+            # Create alumni record and save to database
+            try:
+                # Import Alumni model from models.py
+                from models import Alumni
+                
+                # Create new alumni entry
+                new_alumni = Alumni(
+                    name=name,
+                    batch_year=batch_year,
+                    profession=profession,
+                    mobile=mobile,
+                    department=department or 'Unknown',
+                    class_type=class_type or 'Unknown',
+                    district=district or 'Unknown',
+                    address=address or 'Unknown',
+                    current_job=current_job or profession,
+                    office=office or 'Unknown',
+                    position=position or profession,
+                    current_dept=current_dept or profession,
+                    registration_date=datetime.now()
+                )
+                
+                # Save to database
+                db.session.add(new_alumni)
+                db.session.commit()
+                
+                print(f"✅ Alumni registered: {name} - {batch_year} - {profession}")
+                
+            except Exception as db_error:
+                print(f"❌ Database save error: {db_error}")
+                db.session.rollback()
+                
+                # Fallback: Store in session for demo
+                alumni_data = {
+                    'name': name,
+                    'batch_year': batch_year,
+                    'profession': profession,
+                    'mobile': mobile,
+                    'department': department or 'Unknown',
+                    'class_type': class_type or 'Unknown',
+                    'district': district or 'Unknown',
+                    'address': address or 'Unknown',
+                    'current_job': current_job or profession,
+                    'office': office or 'Unknown',
+                    'position': position or profession,
+                    'current_dept': current_dept or profession,
+                    'registration_date': datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+                }
+                
+                if 'registered_alumni' not in session:
+                    session['registered_alumni'] = []
+                session['registered_alumni'].append(alumni_data)
+                print(f"⚠️ Fallback: Saved to session due to DB error")
             
             return render_template('alumni_register.html', 
                                  success=f"धन्यवाद {name}! तुमची नोंदणी यशस्वी झाली आहे.")
