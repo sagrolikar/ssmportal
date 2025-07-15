@@ -1253,8 +1253,100 @@
                                                                             <strong>निवडलेला विद्यार्थी:</strong> <span id="selectedStudentName"></span>
                                                                         </div>
                                                                         
-                                                                        <!-- Item Selection with Drag & Drop -->
-                                                                        <div class="row g-2" id="itemSelection">
+                                                                        <!-- Item Search and Selection -->
+                                                                        <div class="mb-3">
+                                                                            <label class="form-label"><i class="fas fa-search me-2"></i>वस्तू शोधा:</label>
+                                                                            <div class="input-group">
+                                                                                <input type="text" class="form-control" id="itemSearchInput" placeholder="वस्तूचे नाव टाइप करा..." onkeyup="searchItems()" onfocus="showItemDropdown()">
+                                                                                <button class="btn btn-outline-primary" type="button" onclick="showAddNewItemModal()">
+                                                                                    <i class="fas fa-plus"></i> नवीन
+                                                                                </button>
+                                                                            </div>
+                                                                            
+                                                                            <!-- Item Dropdown with All Items -->
+                                                                            <div class="dropdown-menu w-100" id="itemDropdown" style="max-height: 200px; overflow-y: auto; display: none;">
+                                                                                <!-- कपडे Category -->
+                                                                                <h6 class="dropdown-header bg-primary text-white"><i class="fas fa-tshirt me-2"></i>कपडे</h6>
+                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('टी-शर्ट', 'tshirt', true)">
+                                                                                    <i class="fas fa-tshirt text-primary me-2"></i>टी-शर्ट
+                                                                                </a>
+                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('पॅन्ट', 'pant', true)">
+                                                                                    <i class="fas fa-male text-success me-2"></i>पॅन्ट
+                                                                                </a>
+                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('शर्ट', 'shirt', true)">
+                                                                                    <i class="fas fa-user-tie text-info me-2"></i>शर्ट
+                                                                                </a>
+                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('बेल्ट', 'belt', false)">
+                                                                                    <i class="fas fa-circle text-warning me-2"></i>बेल्ट
+                                                                                </a>
+                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('अंडरवेअर', 'underwear', true)">
+                                                                                    <i class="fas fa-male text-secondary me-2"></i>अंडरवेअर
+                                                                                </a>
+                                                                                
+                                                                                <!-- पादत्राणे Category -->
+                                                                                <h6 class="dropdown-header bg-success text-white"><i class="fas fa-shoe-prints me-2"></i>पादत्राणे</h6>
+                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('शूज', 'shoes', true)">
+                                                                                    <i class="fas fa-shoe-prints text-info me-2"></i>शूज
+                                                                                </a>
+                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('चप्पल', 'slippers', true)">
+                                                                                    <i class="fas fa-shoe-prints text-warning me-2"></i>चप्पल
+                                                                                </a>
+                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('मोजे', 'socks', true)">
+                                                                                    <i class="fas fa-socks text-primary me-2"></i>मोजे
+                                                                                </a>
+                                                                                
+                                                                                <!-- लेखन साहित्य Category -->
+                                                                                <h6 class="dropdown-header bg-warning text-dark"><i class="fas fa-pen me-2"></i>लेखन साहित्य</h6>
+                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('पेन', 'pen', false)">
+                                                                                    <i class="fas fa-pen text-secondary me-2"></i>पेन
+                                                                                </a>
+                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('वही', 'notebook', false)">
+                                                                                    <i class="fas fa-book text-danger me-2"></i>वही
+                                                                                </a>
+                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('पेन्सिल', 'pencil', false)">
+                                                                                    <i class="fas fa-pencil-alt text-success me-2"></i>पेन्सिल
+                                                                                </a>
+                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('रबर', 'eraser', false)">
+                                                                                    <i class="fas fa-square text-info me-2"></i>रबर
+                                                                                </a>
+                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('स्केल', 'scale', false)">
+                                                                                    <i class="fas fa-ruler text-warning me-2"></i>स्केल
+                                                                                </a>
+                                                                                
+                                                                                <!-- स्वच्छता Category -->
+                                                                                <h6 class="dropdown-header bg-info text-white"><i class="fas fa-soap me-2"></i>स्वच्छता</h6>
+                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('साबण पावडर', 'soap', false)">
+                                                                                    <i class="fas fa-soap text-info me-2"></i>साबण पावडर
+                                                                                </a>
+                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('टूथपेस्ट', 'toothpaste', false)">
+                                                                                    <i class="fas fa-tooth text-success me-2"></i>टूथपेस्ट
+                                                                                </a>
+                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('शॅम्पू', 'shampoo', false)">
+                                                                                    <i class="fas fa-pump-soap text-primary me-2"></i>शॅम्पू
+                                                                                </a>
+                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('तेल', 'oil', false)">
+                                                                                    <i class="fas fa-oil-can text-warning me-2"></i>तेल
+                                                                                </a>
+                                                                                
+                                                                                <!-- बिछाना Category -->
+                                                                                <h6 class="dropdown-header bg-secondary text-white"><i class="fas fa-bed me-2"></i>बिछाना</h6>
+                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('बेडशीट', 'bedsheet', true)">
+                                                                                    <i class="fas fa-bed text-primary me-2"></i>बेडशीट
+                                                                                </a>
+                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('उशी', 'pillow', false)">
+                                                                                    <i class="fas fa-bed text-success me-2"></i>उशी
+                                                                                </a>
+                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('ब्लँकेट', 'blanket', true)">
+                                                                                    <i class="fas fa-bed text-info me-2"></i>ब्लँकेट
+                                                                                </a>
+                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('तोवाळी', 'towel', true)">
+                                                                                    <i class="fas fa-bath text-warning me-2"></i>तोवाळी
+                                                                                </a>
+                                                                            </div>
+                                                                        </div>
+                                                                        
+                                                                        <!-- Quick Item Selection Cards (Backup) -->
+                                                                        <div class="row g-2" id="itemSelection" style="display: none;">
                                                                             <div class="col-4">
                                                                                 <div class="item-card p-2 border rounded text-center" onclick="selectItem('tshirt')">
                                                                                     <i class="fas fa-tshirt text-primary"></i><br>
@@ -9819,6 +9911,329 @@ Save करायचा का?`;
             console.log('Loading social media drafts...');
             showAlert('Draft Posts reload केले जात आहेत...', 'info');
         }
+
+        // SCSSV Hostel Item Search and Management Functions
+        function showItemDropdown() {
+            document.getElementById('itemDropdown').style.display = 'block';
+        }
+        
+        function hideItemDropdown() {
+            setTimeout(() => {
+                document.getElementById('itemDropdown').style.display = 'none';
+            }, 200);
+        }
+        
+        function searchItems() {
+            const input = document.getElementById('itemSearchInput').value.toLowerCase();
+            const dropdown = document.getElementById('itemDropdown');
+            const items = dropdown.querySelectorAll('.dropdown-item');
+            
+            dropdown.style.display = 'block';
+            
+            if (input === '') {
+                items.forEach(item => item.style.display = 'block');
+                return;
+            }
+            
+            let hasResults = false;
+            items.forEach(item => {
+                const text = item.textContent.toLowerCase();
+                if (text.includes(input)) {
+                    item.style.display = 'block';
+                    hasResults = true;
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+            
+            if (!hasResults) {
+                showAlert(`"${document.getElementById('itemSearchInput').value}" हा item आमच्याकडे नाही. नवीन item add करण्यासाठी "नवीन" button दाबा!`, 'warning');
+            }
+        }
+        
+        function selectDropdownItem(itemName, itemId, hasSize) {
+            document.getElementById('itemSearchInput').value = itemName;
+            document.getElementById('itemDropdown').style.display = 'none';
+            
+            // Check stock availability
+            const stockAvailable = checkItemStock(itemId);
+            
+            if (stockAvailable) {
+                if (hasSize) {
+                    showSizeSelectionModal(itemName, itemId);
+                } else {
+                    addSelectedItem(itemName, itemId, null);
+                }
+            } else {
+                showNoStockAlert(itemName, itemId);
+            }
+        }
+        
+        function checkItemStock(itemId) {
+            // Demo stock checking - some items out of stock
+            const outOfStock = ['tshirt', 'shoes', 'bedsheet'];
+            return !outOfStock.includes(itemId);
+        }
+        
+        function showSizeSelectionModal(itemName, itemId) {
+            let sizeOptions = '';
+            
+            if (itemId === 'tshirt' || itemId === 'shirt') {
+                sizeOptions = `
+                    <option value="S">S (छोटा)</option>
+                    <option value="M">M (मध्यम)</option>
+                    <option value="L">L (मोठा)</option>
+                    <option value="XL">XL (अतिमोठा)</option>
+                `;
+            } else if (itemId === 'pant') {
+                sizeOptions = `
+                    <option value="28">28</option>
+                    <option value="30">30</option>
+                    <option value="32">32</option>
+                    <option value="34">34</option>
+                `;
+            } else if (itemId === 'shoes' || itemId === 'slippers') {
+                sizeOptions = `
+                    <option value="6">6</option>
+                    <option value="7">7</option>
+                    <option value="8">8</option>
+                    <option value="9">9</option>
+                    <option value="10">10</option>
+                `;
+            } else {
+                // For bedsheet, blanket, towel - color options
+                sizeOptions = `
+                    <option value="निळा">निळा</option>
+                    <option value="लाल">लाल</option>
+                    <option value="हिरवा">हिरवा</option>
+                    <option value="पांढरा">पांढरा</option>
+                `;
+            }
+            
+            const modalHTML = `
+                <div class="modal fade" id="sizeSelectionModal" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header bg-primary text-white">
+                                <h5 class="modal-title">
+                                    <i class="fas fa-ruler me-2"></i>${itemName} - साइज निवडा
+                                </h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body text-center">
+                                <div class="mb-3">
+                                    <i class="fas fa-tshirt fa-3x text-primary mb-3"></i>
+                                    <h6>${itemName}</h6>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">साइज/रंग निवडा:</label>
+                                    <select class="form-control" id="selectedSize">
+                                        <option value="">निवडा...</option>
+                                        ${sizeOptions}
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>
+                                <button type="button" class="btn btn-primary" onclick="confirmSizeSelection('${itemName}', '${itemId}')">
+                                    <i class="fas fa-check"></i> निवडा
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Remove existing modal
+            const existingModal = document.getElementById('sizeSelectionModal');
+            if (existingModal) existingModal.remove();
+            
+            document.body.insertAdjacentHTML('beforeend', modalHTML);
+            const modal = new bootstrap.Modal(document.getElementById('sizeSelectionModal'));
+            modal.show();
+        }
+        
+        function confirmSizeSelection(itemName, itemId) {
+            const size = document.getElementById('selectedSize').value;
+            if (!size) {
+                showAlert('साइज निवडा!', 'warning');
+                return;
+            }
+            
+            addSelectedItem(itemName, itemId, size);
+            bootstrap.Modal.getInstance(document.getElementById('sizeSelectionModal')).hide();
+        }
+        
+        function addSelectedItem(itemName, itemId, size) {
+            const selectedItems = document.getElementById('selectedItems');
+            const sizeText = size ? ` (${size})` : '';
+            
+            const itemHTML = `
+                <div class="badge bg-success m-1 p-2" id="selected_${itemId}_${Date.now()}">
+                    <i class="fas fa-check me-1"></i>${itemName}${sizeText}
+                    <button class="btn btn-sm ms-1" onclick="this.parentElement.remove(); updateSubmitButton();" style="background: none; border: none; color: white;">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            `;
+            
+            if (selectedItems.innerHTML.includes('निवडलेल्या वस्तू')) {
+                selectedItems.innerHTML = itemHTML;
+            } else {
+                selectedItems.insertAdjacentHTML('beforeend', itemHTML);
+            }
+            
+            updateSubmitButton();
+            showAlert(`${itemName}${sizeText} निवडली गेली!`, 'success');
+        }
+        
+        function showNoStockAlert(itemName, itemId) {
+            const alertHTML = `
+                <div class="alert alert-warning alert-dismissible fade show" id="noStockAlert">
+                    <strong>स्टॉक नाही!</strong> ${itemName} सध्या स्टॉकमध्ये नाही.
+                    <button type="button" class="btn btn-sm btn-primary ms-2" onclick="addNewItemToStock('${itemName}', '${itemId}')">
+                        <i class="fas fa-plus"></i> स्टॉकमध्ये जोडा
+                    </button>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+            
+            const existingAlert = document.getElementById('noStockAlert');
+            if (existingAlert) existingAlert.remove();
+            
+            document.querySelector('.card-body').insertAdjacentHTML('afterbegin', alertHTML);
+        }
+        
+        function addNewItemToStock(itemName, itemId) {
+            showAlert(`${itemName} स्टॉकमध्ये जोडली जात आहे...`, 'info');
+            
+            setTimeout(() => {
+                showAlert(`${itemName} स्टॉकमध्ये जोडली गेली! आता तुम्ही ती निवडू शकता.`, 'success');
+                
+                // Hide no stock alert and try distribution again
+                document.getElementById('noStockAlert').style.display = 'none';
+                setTimeout(() => {
+                    selectDropdownItem(itemName, itemId, true);
+                }, 500);
+            }, 2000);
+        }
+        
+        function showAddNewItemModal() {
+            const modalHTML = `
+                <div class="modal fade" id="addNewItemModal" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header bg-success text-white">
+                                <h5 class="modal-title">
+                                    <i class="fas fa-plus me-2"></i>नवीन वस्तू जोडा
+                                </h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <form id="newItemForm">
+                                    <div class="mb-3">
+                                        <label class="form-label">वस्तूचे नाव:</label>
+                                        <input type="text" class="form-control" id="newItemName" placeholder="उदा. स्वेटर, जाकेट" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">श्रेणी:</label>
+                                        <select class="form-control" id="newItemCategory" required>
+                                            <option value="">श्रेणी निवडा</option>
+                                            <option value="कपडे">कपडे</option>
+                                            <option value="पादत्राणे">पादत्राणे</option>
+                                            <option value="लेखन साहित्य">लेखन साहित्य</option>
+                                            <option value="स्वच्छता">स्वच्छता</option>
+                                            <option value="बिछाना">बिछाना</option>
+                                            <option value="इतर">इतर</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">संख्या:</label>
+                                        <input type="number" class="form-control" id="newItemQuantity" placeholder="उदा. 50" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="newItemHasSize">
+                                            <label class="form-check-label" for="newItemHasSize">
+                                                या वस्तूला साइज/रंग आहे
+                                            </label>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>
+                                <button type="button" class="btn btn-success" onclick="saveNewItem()">
+                                    <i class="fas fa-save"></i> जतन करा
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Remove existing modal
+            const existingModal = document.getElementById('addNewItemModal');
+            if (existingModal) existingModal.remove();
+            
+            document.body.insertAdjacentHTML('beforeend', modalHTML);
+            const modal = new bootstrap.Modal(document.getElementById('addNewItemModal'));
+            modal.show();
+        }
+        
+        function saveNewItem() {
+            const name = document.getElementById('newItemName').value;
+            const category = document.getElementById('newItemCategory').value;
+            const quantity = document.getElementById('newItemQuantity').value;
+            const hasSize = document.getElementById('newItemHasSize').checked;
+            
+            if (!name || !category || !quantity) {
+                showAlert('सर्व फील्ड भरा!', 'warning');
+                return;
+            }
+            
+            showAlert('नवीन वस्तू जोडली जात आहे...', 'info');
+            
+            setTimeout(() => {
+                // Add to dropdown dynamically
+                const dropdown = document.getElementById('itemDropdown');
+                const newItemHTML = `
+                    <a class="dropdown-item" href="#" onclick="selectDropdownItem('${name}', '${name.toLowerCase().replace(/\s+/g, '_')}', ${hasSize})">
+                        <i class="fas fa-star text-success me-2"></i>${name} <span class="badge bg-success">नवीन</span>
+                    </a>
+                `;
+                dropdown.insertAdjacentHTML('beforeend', newItemHTML);
+                
+                showAlert(`${name} सफलतापूर्वक जोडली गेली!`, 'success');
+                bootstrap.Modal.getInstance(document.getElementById('addNewItemModal')).hide();
+                
+                // Auto-select the new item
+                setTimeout(() => {
+                    selectDropdownItem(name, name.toLowerCase().replace(/\s+/g, '_'), hasSize);
+                }, 1000);
+            }, 2000);
+        }
+        
+        function updateSubmitButton() {
+            const selectedItems = document.getElementById('selectedItems');
+            const submitBtn = document.getElementById('submitBtn');
+            const selectedStudent = document.getElementById('selectedStudent');
+            
+            const hasItems = selectedItems.children.length > 0 && !selectedItems.innerHTML.includes('निवडलेल्या वस्तू');
+            const hasStudent = selectedStudent.style.display !== 'none';
+            
+            submitBtn.disabled = !(hasItems && hasStudent);
+        }
+
+        // Hide dropdown when clicking outside
+        document.addEventListener('click', function(event) {
+            const dropdown = document.getElementById('itemDropdown');
+            const input = document.getElementById('itemSearchInput');
+            
+            if (dropdown && input && !dropdown.contains(event.target) && event.target !== input) {
+                dropdown.style.display = 'none';
+            }
+        });
 
     </script>
 </body>
