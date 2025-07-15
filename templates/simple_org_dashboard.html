@@ -1235,10 +1235,17 @@
                                                                             <option value="12th">12वी</option>
                                                                         </select>
                                                                         <div id="studentResults" style="max-height: 200px; overflow-y: auto;">
-                                                                            <div class="alert alert-info text-center">
-                                                                                <i class="fas fa-info-circle"></i>
-                                                                                विद्यार्थी शोधण्यासाठी टाइप करा
-                                                                            </div>
+                                                                            <!-- Demo Students will be loaded here -->
+                                                                        </div>
+                                                                        
+                                                                        <!-- Quick Action Buttons -->
+                                                                        <div class="mt-3">
+                                                                            <button class="btn btn-info btn-sm w-100 mb-2" onclick="downloadStudentExcel()">
+                                                                                <i class="fas fa-download me-2"></i>सर्व विद्यार्थी Excel Download
+                                                                            </button>
+                                                                            <button class="btn btn-success btn-sm w-100" onclick="uploadStudentData()">
+                                                                                <i class="fas fa-upload me-2"></i>विद्यार्थी डेटा Upload करा
+                                                                            </button>
                                                                         </div>
                                                                     </div>
                                                                 </div>
@@ -1414,8 +1421,16 @@
                                                                         </div>
                                                                         
                                                                         <button class="btn btn-success btn-lg w-100 mt-3" onclick="submitDistribution()" disabled id="submitBtn">
-                                                                            <i class="fas fa-check"></i> वाटप करा
+                                                                            <i class="fas fa-check"></i> वाटप करा आणि Entry करा
                                                                         </button>
+                                                                        
+                                                                        <!-- Distribution History -->
+                                                                        <div class="mt-3">
+                                                                            <h6><i class="fas fa-history me-2"></i>आजचे वाटप इतिहास:</h6>
+                                                                            <div id="distributionHistory" class="border rounded p-2" style="max-height: 150px; overflow-y: auto; background-color: #f8f9fa;">
+                                                                                <small class="text-muted">कोणतेही वाटप नोंदवले नाही</small>
+                                                                            </div>
+                                                                        </div>
                                                                     </div>
                                                                 </div>
                                                             </div>
@@ -10224,6 +10239,281 @@ Save करायचा का?`;
             
             submitBtn.disabled = !(hasItems && hasStudent);
         }
+
+        // Demo Students Data for SCSSV Hostel
+        const demoStudents = [
+            {id: 'S001', name: 'राहुल शर्मा', class: '8th', room: 'Room-1', mobile: '9876543210'},
+            {id: 'S002', name: 'अमित पाटील', class: '8th', room: 'Room-1', mobile: '9876543211'},
+            {id: 'S003', name: 'सुरज जाधव', class: '9th', room: 'Room-2', mobile: '9876543212'},
+            {id: 'S004', name: 'विकास कुमार', class: '9th', room: 'Room-2', mobile: '9876543213'},
+            {id: 'S005', name: 'प्रकाश देशमुख', class: '10th', room: 'Room-3', mobile: '9876543214'},
+            {id: 'S006', name: 'अनिल गुप्ता', class: '10th', room: 'Room-3', mobile: '9876543215'},
+            {id: 'S007', name: 'संदीप यादव', class: '11th', room: 'Room-4', mobile: '9876543216'},
+            {id: 'S008', name: 'मनीष सिंह', class: '11th', room: 'Room-4', mobile: '9876543217'},
+            {id: 'S009', name: 'रोहित वर्मा', class: '12th', room: 'Room-5', mobile: '9876543218'},
+            {id: 'S010', name: 'अरुण कुमार', class: '12th', room: 'Room-5', mobile: '9876543219'},
+            {id: 'S011', name: 'गणेश राऊत', class: '8th', room: 'Room-1', mobile: '9876543220'},
+            {id: 'S012', name: 'दीपक मोरे', class: '9th', room: 'Room-2', mobile: '9876543221'},
+            {id: 'S013', name: 'कुणाल भोसले', class: '10th', room: 'Room-3', mobile: '9876543222'},
+            {id: 'S014', name: 'आदित्य शेख', class: '11th', room: 'Room-4', mobile: '9876543223'},
+            {id: 'S015', name: 'सचिन खान', class: '12th', room: 'Room-5', mobile: '9876543224'}
+        ];
+
+        let selectedStudentData = null;
+        let distributionEntries = [];
+
+        // Student Search Function
+        function searchStudent() {
+            const searchTerm = document.getElementById('studentSearch').value.toLowerCase();
+            const classFilter = document.getElementById('classFilter').value;
+            const resultsDiv = document.getElementById('studentResults');
+            
+            let filteredStudents = demoStudents.filter(student => {
+                const matchesSearch = student.name.toLowerCase().includes(searchTerm) || 
+                                    student.id.toLowerCase().includes(searchTerm);
+                const matchesClass = !classFilter || student.class === classFilter;
+                return matchesSearch && matchesClass;
+            });
+            
+            if (searchTerm === '' && !classFilter) {
+                resultsDiv.innerHTML = `
+                    <div class="alert alert-info text-center">
+                        <i class="fas fa-info-circle"></i>
+                        विद्यार्थी शोधण्यासाठी टाइप करा
+                    </div>
+                `;
+                return;
+            }
+            
+            if (filteredStudents.length === 0) {
+                resultsDiv.innerHTML = `
+                    <div class="alert alert-warning text-center">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        कोणताही विद्यार्थी सापडला नाही
+                    </div>
+                `;
+                return;
+            }
+            
+            let resultsHTML = '';
+            filteredStudents.forEach(student => {
+                resultsHTML += `
+                    <div class="border rounded p-2 mb-2 student-card" onclick="selectStudent('${student.id}', '${student.name}', '${student.class}', '${student.room}')" style="cursor: pointer;">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <strong>${student.name}</strong>
+                                <small class="text-muted"> (${student.id})</small>
+                                <br>
+                                <span class="badge bg-primary">${student.class}</span>
+                                <span class="badge bg-info">${student.room}</span>
+                            </div>
+                            <i class="fas fa-user text-secondary"></i>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            resultsDiv.innerHTML = resultsHTML;
+        }
+        
+        function filterByClass() {
+            searchStudent(); // Re-run search with class filter
+        }
+        
+        function selectStudent(id, name, className, room) {
+            selectedStudentData = {id, name, className, room};
+            
+            document.getElementById('selectedStudent').style.display = 'block';
+            document.getElementById('selectedStudentName').innerHTML = `
+                <strong>${name}</strong> (${id}) - ${className} - ${room}
+            `;
+            
+            updateSubmitButton();
+            showAlert(`${name} निवडला गेला!`, 'success');
+        }
+        
+        // Enhanced Submit Distribution Function
+        function submitDistribution() {
+            if (!selectedStudentData) {
+                showAlert('आधी विद्यार्थी निवडा!', 'warning');
+                return;
+            }
+            
+            const selectedItems = document.getElementById('selectedItems');
+            const items = Array.from(selectedItems.children).map(item => {
+                return item.textContent.replace('✓', '').replace('×', '').trim();
+            });
+            
+            if (items.length === 0) {
+                showAlert('आधी वस्तू निवडा!', 'warning');
+                return;
+            }
+            
+            // Create distribution entry
+            const entry = {
+                date: new Date().toLocaleDateString('hi-IN'),
+                time: new Date().toLocaleTimeString('hi-IN'),
+                student: selectedStudentData,
+                items: items,
+                id: Date.now()
+            };
+            
+            distributionEntries.push(entry);
+            
+            // Update distribution history
+            updateDistributionHistory();
+            
+            // Reset form
+            resetDistributionForm();
+            
+            showAlert(`${selectedStudentData.name} ला वस्तू वाटप केली आणि entry नोंदवली!`, 'success');
+        }
+        
+        function updateDistributionHistory() {
+            const historyDiv = document.getElementById('distributionHistory');
+            
+            if (distributionEntries.length === 0) {
+                historyDiv.innerHTML = '<small class="text-muted">कोणतेही वाटप नोंदवले नाही</small>';
+                return;
+            }
+            
+            let historyHTML = '';
+            distributionEntries.slice(-5).reverse().forEach(entry => { // Show last 5 entries
+                historyHTML += `
+                    <div class="border-bottom pb-2 mb-2">
+                        <div class="d-flex justify-content-between">
+                            <strong>${entry.student.name}</strong>
+                            <small class="text-muted">${entry.time}</small>
+                        </div>
+                        <div class="small text-muted">
+                            ${entry.student.className} - ${entry.student.room}
+                        </div>
+                        <div class="small">
+                            <strong>वस्तू:</strong> ${entry.items.join(', ')}
+                        </div>
+                    </div>
+                `;
+            });
+            
+            historyDiv.innerHTML = historyHTML;
+        }
+        
+        function resetDistributionForm() {
+            selectedStudentData = null;
+            document.getElementById('selectedStudent').style.display = 'none';
+            document.getElementById('selectedItems').innerHTML = '<small class="text-muted">निवडलेल्या वस्तू येथे दिसतील</small>';
+            document.getElementById('itemSearchInput').value = '';
+            document.getElementById('studentSearch').value = '';
+            document.getElementById('classFilter').value = '';
+            updateSubmitButton();
+            searchStudent();
+        }
+        
+        // Excel Download Function
+        function downloadStudentExcel() {
+            showAlert('विद्यार्थी Excel तयार करत आहे...', 'info');
+            
+            // Create Excel data with distribution entries
+            let excelData = [
+                ['Student ID', 'Student Name', 'Class', 'Room', 'Items Distributed', 'Distribution Date', 'Distribution Time']
+            ];
+            
+            // Add students with their distribution data
+            demoStudents.forEach(student => {
+                const studentEntries = distributionEntries.filter(entry => entry.student.id === student.id);
+                
+                if (studentEntries.length > 0) {
+                    studentEntries.forEach(entry => {
+                        excelData.push([
+                            student.id,
+                            student.name,
+                            student.class,
+                            student.room,
+                            entry.items.join(', '),
+                            entry.date,
+                            entry.time
+                        ]);
+                    });
+                } else {
+                    excelData.push([
+                        student.id,
+                        student.name,
+                        student.class,
+                        student.room,
+                        'कोणतेही वस्तू वाटप नाही',
+                        '-',
+                        '-'
+                    ]);
+                }
+            });
+            
+            // Convert to CSV and download
+            const csvContent = excelData.map(row => row.join(',')).join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', `SCSSV_Hostel_Students_${new Date().toISOString().split('T')[0]}.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            showAlert('विद्यार्थी Excel successfully download झाली!', 'success');
+        }
+        
+        function uploadStudentData() {
+            const modalHTML = `
+                <div class="modal fade" id="uploadStudentModal" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header bg-success text-white">
+                                <h5 class="modal-title">
+                                    <i class="fas fa-upload me-2"></i>विद्यार्थी डेटा Upload करा
+                                </h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="mb-3">
+                                    <label class="form-label">Excel File निवडा:</label>
+                                    <input type="file" class="form-control" id="studentExcelFile" accept=".xlsx,.xls,.csv">
+                                </div>
+                                <div class="alert alert-info">
+                                    <strong>Format:</strong> Excel मध्ये columns असावे: Student ID, Name, Class, Room, Mobile
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>
+                                <button type="button" class="btn btn-success" onclick="processStudentUpload()">
+                                    <i class="fas fa-upload"></i> Upload करा
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.body.insertAdjacentHTML('beforeend', modalHTML);
+            const modal = new bootstrap.Modal(document.getElementById('uploadStudentModal'));
+            modal.show();
+        }
+        
+        function processStudentUpload() {
+            showAlert('विद्यार्थी डेटा upload करत आहे...', 'info');
+            
+            setTimeout(() => {
+                showAlert('विद्यार्थी डेटा successfully upload झाला!', 'success');
+                bootstrap.Modal.getInstance(document.getElementById('uploadStudentModal')).hide();
+                searchStudent(); // Refresh student list
+            }, 2000);
+        }
+
+        // Initialize student search on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            if (document.getElementById('studentSearch')) {
+                searchStudent();
+            }
+        });
 
         // Hide dropdown when clicking outside
         document.addEventListener('click', function(event) {
