@@ -10243,20 +10243,10 @@ Save करायचा का?`;
         // Demo Students Data for SCSSV Hostel
         const demoStudents = [
             {id: 'S001', name: 'राहुल शर्मा', class: '8th', room: 'Room-1', mobile: '9876543210'},
-            {id: 'S002', name: 'अमित पाटील', class: '8th', room: 'Room-1', mobile: '9876543211'},
-            {id: 'S003', name: 'सुरज जाधव', class: '9th', room: 'Room-2', mobile: '9876543212'},
-            {id: 'S004', name: 'विकास कुमार', class: '9th', room: 'Room-2', mobile: '9876543213'},
-            {id: 'S005', name: 'प्रकाश देशमुख', class: '10th', room: 'Room-3', mobile: '9876543214'},
-            {id: 'S006', name: 'अनिल गुप्ता', class: '10th', room: 'Room-3', mobile: '9876543215'},
-            {id: 'S007', name: 'संदीप यादव', class: '11th', room: 'Room-4', mobile: '9876543216'},
-            {id: 'S008', name: 'मनीष सिंह', class: '11th', room: 'Room-4', mobile: '9876543217'},
-            {id: 'S009', name: 'रोहित वर्मा', class: '12th', room: 'Room-5', mobile: '9876543218'},
-            {id: 'S010', name: 'अरुण कुमार', class: '12th', room: 'Room-5', mobile: '9876543219'},
-            {id: 'S011', name: 'गणेश राऊत', class: '8th', room: 'Room-1', mobile: '9876543220'},
-            {id: 'S012', name: 'दीपक मोरे', class: '9th', room: 'Room-2', mobile: '9876543221'},
-            {id: 'S013', name: 'कुणाल भोसले', class: '10th', room: 'Room-3', mobile: '9876543222'},
-            {id: 'S014', name: 'आदित्य शेख', class: '11th', room: 'Room-4', mobile: '9876543223'},
-            {id: 'S015', name: 'सचिन खान', class: '12th', room: 'Room-5', mobile: '9876543224'}
+            {id: 'S002', name: 'अमित पाटील', class: '9th', room: 'Room-2', mobile: '9876543211'},
+            {id: 'S003', name: 'सुरज जाधव', class: '10th', room: 'Room-3', mobile: '9876543212'},
+            {id: 'S004', name: 'विकास कुमार', class: '11th', room: 'Room-4', mobile: '9876543213'},
+            {id: 'S005', name: 'प्रकाश देशमुख', class: '12th', room: 'Room-5', mobile: '9876543214'}
         ];
 
         let selectedStudentData = null;
@@ -10276,13 +10266,8 @@ Save करायचा का?`;
             });
             
             if (searchTerm === '' && !classFilter) {
-                resultsDiv.innerHTML = `
-                    <div class="alert alert-info text-center">
-                        <i class="fas fa-info-circle"></i>
-                        विद्यार्थी शोधण्यासाठी टाइप करा
-                    </div>
-                `;
-                return;
+                // Show all students by default
+                filteredStudents = demoStudents;
             }
             
             if (filteredStudents.length === 0) {
@@ -10511,7 +10496,10 @@ Save करायचा का?`;
         // Initialize student search on page load
         document.addEventListener('DOMContentLoaded', function() {
             if (document.getElementById('studentSearch')) {
-                searchStudent();
+                // Load all students initially
+                setTimeout(() => {
+                    searchStudent();
+                }, 500);
             }
         });
 
