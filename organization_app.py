@@ -3592,13 +3592,20 @@ def export_demands_excel():
         from flask import Response
         from datetime import datetime
         
-        filename = f"संथा_मागणी_अहवाल_{datetime.now().strftime('%d_%m_%Y')}.xlsx"
+        # Fix filename encoding to prevent HTTP header error
+        from urllib.parse import quote
+        
+        marathi_filename = f"संथा_मागणी_अहवाल_{datetime.now().strftime('%d_%m_%Y')}.xlsx"
+        english_filename = f"Santha_Demands_Report_{datetime.now().strftime('%d_%m_%Y')}.xlsx"
+        
+        # Use ASCII-safe filename in header, but provide UTF-8 filename in star parameter
+        encoded_filename = quote(marathi_filename.encode('utf-8'))
         
         return Response(
             excel_buffer.getvalue(),
             mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             headers={
-                'Content-Disposition': f'attachment; filename="{filename}"',
+                'Content-Disposition': f'attachment; filename="{english_filename}"; filename*=UTF-8\'\'{encoded_filename}',
                 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
             }
         )
