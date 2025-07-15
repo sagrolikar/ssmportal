@@ -141,6 +141,11 @@
                     {% endif %}
                 </div>
                 <div class="col-md-4 text-end">
+                    {% if user_department == 'SANTHA' %}
+                    <a href="/api/export-demands-excel" class="btn btn-success me-2" title="सर्व मागण्या Excel मध्ये download करा">
+                        <i class="fas fa-download"></i> सर्व मागण्या Excel
+                    </a>
+                    {% endif %}
                     <a href="/dashboard" class="btn btn-secondary">
                         <i class="fas fa-arrow-left"></i> मुख्य डॅशबोर्ड
                     </a>

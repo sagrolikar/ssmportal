@@ -1064,8 +1064,15 @@
                                     <div class="tab-pane fade show active" id="purchase-overview" role="tabpanel">
                                         <div class="row">
                                             <div class="col-md-6 mb-3">
-                                                <h5><i class="fas fa-list-ul text-primary"></i> विभागवार मागणी</h5>
-                                                <p class="text-muted">सर्व विभागांकडून आलेली वस्तूंची मागणी</p>
+                                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                                    <div>
+                                                        <h5><i class="fas fa-list-ul text-primary"></i> विभागवार मागणी</h5>
+                                                        <p class="text-muted mb-0">सर्व विभागांकडून आलेली वस्तूंची मागणी</p>
+                                                    </div>
+                                                    <a href="/api/export-demands-excel" class="btn btn-success btn-sm" title="सर्व मागण्या Excel मध्ये download करा">
+                                                        <i class="fas fa-download"></i> Excel Download
+                                                    </a>
+                                                </div>
                                                 <div class="list-group">
                                                     <div class="list-group-item d-flex justify-content-between align-items-center">
                                                         <span><i class="fas fa-graduation-cap text-primary"></i> SCSHS मागणी</span>
@@ -1140,8 +1147,8 @@
                                                             <a href="#" class="list-group-item list-group-item-action">
                                                                 <i class="fas fa-calendar text-danger"></i> Timeline View
                                                             </a>
-                                                            <a href="#" class="list-group-item list-group-item-action">
-                                                                <i class="fas fa-file-excel text-secondary"></i> Export Report
+                                                            <a href="/api/export-demands-excel" class="list-group-item list-group-item-action">
+                                                                <i class="fas fa-file-excel text-success"></i> Excel Export मागण्या
                                                             </a>
                                                         </div>
                                                     </div>
