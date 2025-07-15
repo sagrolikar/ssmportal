@@ -42,6 +42,30 @@ def allowed_file(filename):
 
 db = SQLAlchemy(app)
 
+# Define Alumni model directly in organization_app.py to avoid circular imports
+class Alumni(db.Model):
+    """Model for Alumni Management System - QR Registration Data"""
+    __tablename__ = 'alumni'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+    batch_year = db.Column(db.String(10), nullable=False)
+    profession = db.Column(db.String(100), nullable=False)
+    mobile = db.Column(db.String(15), nullable=False)
+    department = db.Column(db.String(50), default='Unknown')
+    class_type = db.Column(db.String(20), default='Unknown')
+    district = db.Column(db.String(50), default='Unknown')
+    address = db.Column(db.Text, default='Unknown')
+    current_job = db.Column(db.String(100), default='Unknown')
+    office = db.Column(db.String(100), default='Unknown')
+    position = db.Column(db.String(100), default='Unknown')
+    current_dept = db.Column(db.String(100), default='Unknown')
+    registration_date = db.Column(db.DateTime, default=datetime.now)
+    created_at = db.Column(db.DateTime, default=datetime.now)
+    
+    def __repr__(self):
+        return f"<Alumni {self.name} - {self.batch_year} - {self.profession}>"
+
 # Login Manager Setup
 login_manager = LoginManager()
 login_manager.init_app(app)
@@ -688,8 +712,7 @@ def download_alumni_template():
 def search_alumni():
     """Search alumni data - including QR registered alumni"""
     try:
-        # Import Alumni model
-        from models import Alumni
+        # Use local Alumni model (defined in this file)
         
         # Get database alumni
         db_alumni = []
@@ -4153,9 +4176,7 @@ def alumni_register():
             
             # Create alumni record and save to database
             try:
-                # Import Alumni model from models.py
-                from models import Alumni
-                
+                # Create new alumni entry directly using local Alumni model
                 # Create new alumni entry
                 new_alumni = Alumni(
                     name=name,
