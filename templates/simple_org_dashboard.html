@@ -607,6 +607,39 @@
                     </button>
                 </li>
                 
+                {% elif department.code == 'TCS' %}
+                <!-- TCS: The Concept School Tabs -->
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="accounts-tab" data-bs-toggle="tab" data-bs-target="#accounts" type="button" role="tab">
+                        <i class="fas fa-calculator"></i> लेखा विभाग
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="education-tab" data-bs-toggle="tab" data-bs-target="#education" type="button" role="tab">
+                        <i class="fas fa-graduation-cap"></i> शिक्षण विभाग
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="concept-innovation-tab" data-bs-toggle="tab" data-bs-target="#concept-innovation" type="button" role="tab">
+                        <i class="fas fa-lightbulb"></i> नवाचार विभाग
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="admin-tab" data-bs-toggle="tab" data-bs-target="#admin" type="button" role="tab">
+                        <i class="fas fa-users"></i> शाळा प्रशासन
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="stock-tab" data-bs-toggle="tab" data-bs-target="#stock" type="button" role="tab">
+                        <i class="fas fa-boxes"></i> स्टॉक रेकॉर्ड
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="super-admin-tab" data-bs-toggle="tab" data-bs-target="#super-admin" type="button" role="tab">
+                        <i class="fas fa-cogs"></i> एडमिन
+                    </button>
+                </li>
+                
                 {% else %}
                 <!-- School Departments: Full Education System -->
                 <li class="nav-item" role="presentation">
@@ -3283,6 +3316,77 @@
                             {% endif %}
                             
                             <!-- Clean section end -->
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    <!-- TCS Innovation Tab Content -->
+                    {% if department.code == 'TCS' %}
+                    <!-- Concept Innovation Tab -->
+                    <div class="tab-pane fade" id="concept-innovation" role="tabpanel">
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="system-card p-4">
+                                    <h4><i class="fas fa-lightbulb text-warning me-2"></i>नवाचार विभाग - कन्सेप्ट स्कूल</h4>
+                                    <p class="text-muted mb-4">स्मार्ट शिक्षण पद्धती आणि नवीन तंत्रज्ञान आधारित शिक्षण</p>
+                                    
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="list-group">
+                                                <a href="#" class="list-group-item list-group-item-action">
+                                                    <i class="fas fa-tablet-alt text-primary"></i> डिजिटल क्लासरूम सेटअप
+                                                </a>
+                                                <a href="#" class="list-group-item list-group-item-action">
+                                                    <i class="fas fa-brain text-success"></i> स्मार्ट लर्निंग मेथड्स
+                                                </a>
+                                                <a href="#" class="list-group-item list-group-item-action">
+                                                    <i class="fas fa-robot text-info"></i> AI आधारित शिक्षण साधने
+                                                </a>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="list-group">
+                                                <a href="#" class="list-group-item list-group-item-action">
+                                                    <i class="fas fa-microscope text-warning"></i> सायन्स लॅब इनोव्हेशन
+                                                </a>
+                                                <a href="#" class="list-group-item list-group-item-action">
+                                                    <i class="fas fa-code text-danger"></i> प्रोग्रामिंग आणि कोडिंग क्लासेस
+                                                </a>
+                                                <a href="#" class="list-group-item list-group-item-action">
+                                                    <i class="fas fa-chart-line text-secondary"></i> इनोव्हेशन परफॉर्मन्स रिपोर्ट
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="row mt-4">
+                                        <div class="col-md-3">
+                                            <div class="text-center p-3" style="background: #fff3cd; border-radius: 10px;">
+                                                <h3 class="text-warning mb-1">12</h3>
+                                                <small>स्मार्ट क्लासरूम</small>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="text-center p-3" style="background: #d4edda; border-radius: 10px;">
+                                                <h3 class="text-success mb-1">450</h3>
+                                                <small>विद्यार्थी</small>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="text-center p-3" style="background: #e3f2fd; border-radius: 10px;">
+                                                <h3 class="text-primary mb-1">25</h3>
+                                                <small>टेक शिक्षक</small>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="text-center p-3" style="background: #f8d7da; border-radius: 10px;">
+                                                <h3 class="text-danger mb-1">5</h3>
+                                                <small>इनोव्हेशन प्रोजेक्ट्स</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                     {% endif %}

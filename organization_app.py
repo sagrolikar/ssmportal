@@ -83,7 +83,9 @@ def load_user(user_id):
         'mes_user': {'department': 'MES', 'full_name': 'मिलेनियम स्कूल संयोजक', 'role': 'user'},
         'mes_admin': {'department': 'MES', 'full_name': 'मिलेनियम स्कूल संयोजक', 'role': 'user'},
         'kvk_user': {'department': 'KVK', 'full_name': 'कृषी विज्ञान केंद्र', 'role': 'user'},
-        'udyamita_user': {'department': 'UDYAMITA', 'full_name': 'उद्यमिता विकास केंद्र', 'role': 'user'}
+        'udyamita_user': {'department': 'UDYAMITA', 'full_name': 'उद्यमिता विकास केंद्र', 'role': 'user'},
+        'tcs_user': {'department': 'TCS', 'full_name': 'कन्सेप्ट स्कूल संयोजक', 'role': 'user'},
+        'tcs_admin': {'department': 'TCS', 'full_name': 'कन्सेप्ट स्कूल व्यवस्थापक', 'role': 'admin'}
     }
     
     if user_id in demo_users:
@@ -258,6 +260,8 @@ def index():
             FakeDept('SANTHA', 'संस्कृती संवर्धन मंडळ - संथा', '#7209B7'),
             FakeDept('MES', 'मिलिनियम स्कूल', '#17A2B8'),
             FakeDept('KVK', 'कृषी विज्ञान केंद्र', '#28A745'),
+            FakeDept('UDYAMITA', 'उद्यमिता विकास केंद्र', '#6C757D'),
+            FakeDept('TCS', 'कन्सेप्ट स्कूल', '#FD7E14'),
             FakeDept('ADMIN', 'प्रशासन विभाग', '#A0153E')
         ]
     
@@ -314,7 +318,9 @@ def login():
             'mes_admin': {'password': 'mes@123', 'department': 'MES', 'full_name': 'मिलेनियम स्कूल संयोजक', 'role': 'user'},
             'kvk_user': {'password': 'krishi@123', 'department': 'KVK', 'full_name': 'कृषी विज्ञान केंद्र संयोजक', 'role': 'user'},
             'kvk_admin': {'password': 'agriculture@123', 'department': 'KVK', 'full_name': 'कृषी विज्ञान केंद्र व्यवस्थापक', 'role': 'admin'},
-            'udyamita_user': {'password': 'business@123', 'department': 'UDYAMITA', 'full_name': 'उद्यमिता विकास संयोजक', 'role': 'user'}
+            'udyamita_user': {'password': 'business@123', 'department': 'UDYAMITA', 'full_name': 'उद्यमिता विकास संयोजक', 'role': 'user'},
+            'tcs_user': {'password': 'concept@123', 'department': 'TCS', 'full_name': 'कन्सेप्ट स्कूल संयोजक', 'role': 'user'},
+            'tcs_admin': {'password': 'tcs@123', 'department': 'TCS', 'full_name': 'कन्सेप्ट स्कूल व्यवस्थापक', 'role': 'admin'}
         }
         
         if username in demo_users and demo_users[username]['password'] == password:
@@ -366,7 +372,8 @@ def dashboard():
             'ADMIN': {'name': 'Administration Department', 'marathi_name': 'प्रशासन विभाग'},
             'MES': {'name': 'Millennium School', 'marathi_name': 'मिलिनियम स्कूल'},
             'KVK': {'name': 'Krishi Vigyan Kendra', 'marathi_name': 'कृषी विज्ञान केंद्र'},
-            'UDYAMITA': {'name': 'Entrepreneurship Development Center', 'marathi_name': 'उद्यमिता विकास केंद्र'}
+            'UDYAMITA': {'name': 'Entrepreneurship Development Center', 'marathi_name': 'उद्यमिता विकास केंद्र'},
+            'TCS': {'name': 'The Concept School', 'marathi_name': 'कन्सेप्ट स्कूल'}
         }
         
         dept_info = department_names.get(current_user.department, {'name': current_user.department, 'marathi_name': current_user.department})
