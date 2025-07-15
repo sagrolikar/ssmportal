@@ -3948,26 +3948,27 @@ def my_alumni_search():
         # Add registered alumni from database to demo data
         all_alumni = demo_alumni.copy()
         
-        # Fetch database alumni
+        # Fetch database alumni and display immediately
         try:
             db_alumni = Alumni.query.all()
+            print(f"📊 Database has {len(db_alumni)} registered alumni")
             for alumni in db_alumni:
                 # Convert database alumni to search format
                 alumni_record = {
                     'name': alumni.name,
-                    'position': alumni.position or 'Unknown',
+                    'position': alumni.position or 'QR Registered',
                     'mobile': alumni.mobile,
-                    'office': alumni.office or 'Unknown',
+                    'office': alumni.office or 'Not specified',
                     'department': alumni.department or 'Unknown',
                     'profession': alumni.profession,
-                    'district': alumni.district or 'Unknown',
-                    'address': alumni.address or 'Unknown',
-                    'current_dept': alumni.current_dept or 'Unknown',
+                    'district': alumni.district or 'Not specified',
+                    'address': alumni.address or 'Not specified',
+                    'current_dept': alumni.current_dept or 'Not specified',
                     'passing_year': alumni.batch_year,
-                    'class': alumni.class_type or 'Unknown'
+                    'class': alumni.class_type or 'Not specified'
                 }
                 all_alumni.append(alumni_record)
-                print(f"🔍 Found alumni: {alumni.name} - {alumni.profession}")
+                print(f"✅ Added to search: {alumni.name} ({alumni.batch_year}) - {alumni.profession}")
         except Exception as e:
             print(f"❌ Database alumni fetch error: {e}")
             
