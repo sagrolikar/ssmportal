@@ -3739,53 +3739,134 @@
                                 <div class="tab-content" id="hostelSubTabContent">
                                     <!-- Main Hostel Management Tab -->
                                     <div class="tab-pane fade show active" id="hostel-overview" role="tabpanel" aria-labelledby="hostel-overview-tab">
-                                
-                                <!-- Student Upload Section -->
-                                <div class="row mb-4">
-                                    <div class="col-md-6">
-                                        <div class="card border-primary">
-                                            <div class="card-header bg-primary text-white">
-                                                <h6><i class="fas fa-upload me-2"></i>विद्यार्थी डेटा अपलोड</h6>
-                                            </div>
-                                            <div class="card-body">
-                                                <div class="mb-3">
-                                                    <label class="form-label">Excel File निवडा:</label>
-                                                    <input type="file" class="form-control" id="hostelStudentFile" accept=".xlsx,.xls" onchange="handleHostelExcelUpload(event)">
+                                        
+                                        <!-- Hostel Management Header -->
+                                        <div class="text-center mb-4">
+                                            <h3><i class="fas fa-home text-primary me-2"></i>वस्तिगृह विभाग व्यवस्थापन</h3>
+                                            <p class="text-muted">सैनिकी विद्यालय वस्तिगृह विभाग आणि विद्यार्थी व्यवस्थापन</p>
+                                        </div>
+
+                                        <!-- Quick Actions -->
+                                        <div class="row mb-4">
+                                            <div class="col-md-3 mb-3">
+                                                <div class="card bg-light border-primary h-100">
+                                                    <div class="card-body text-center">
+                                                        <i class="fas fa-users text-primary mb-2" style="font-size: 24px;"></i>
+                                                        <h6>विद्यार्थी नोंदणी</h6>
+                                                        <small class="text-muted">नवीन विद्यार्थी नोंदणी आणि व्यवस्थापन</small>
+                                                    </div>
                                                 </div>
-                                                <button class="btn btn-success w-100" onclick="uploadHostelStudentData()">
-                                                    <i class="fas fa-check me-2"></i>विद्यार्थी डेटा अपलोड करा
+                                            </div>
+                                            <div class="col-md-3 mb-3">
+                                                <div class="card bg-light border-success h-100">
+                                                    <div class="card-body text-center">
+                                                        <i class="fas fa-boxes text-success mb-2" style="font-size: 24px;"></i>
+                                                        <h6>Stock व्यवस्थापन</h6>
+                                                        <small class="text-muted">वस्तू साठा आणि वितरण व्यवस्थापन</small>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-3 mb-3">
+                                                <div class="card bg-light border-warning h-100">
+                                                    <div class="card-body text-center">
+                                                        <i class="fas fa-clipboard-list text-warning mb-2" style="font-size: 24px;"></i>
+                                                        <h6>उपस्थिती व्यवस्थापन</h6>
+                                                        <small class="text-muted">दैनिक उपस्थिती आणि अहवाल</small>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-3 mb-3">
+                                                <div class="card bg-light border-info h-100">
+                                                    <div class="card-body text-center">
+                                                        <i class="fas fa-chart-bar text-info mb-2" style="font-size: 24px;"></i>
+                                                        <h6>वस्तिगृह अहवाल</h6>
+                                                        <small class="text-muted">साप्ताहिक आणि मासिक अहवाल</small>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Statistics Cards Row -->
+                                        <div class="row mb-4">
+                                            <div class="col-md-3 mb-3">
+                                                <div class="card text-center border-0" style="background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);">
+                                                    <div class="card-body">
+                                                        <h2 class="text-primary">4</h2>
+                                                        <small class="text-muted">एकूण वस्तिगृह</small>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-3 mb-3">
+                                                <div class="card text-center border-0" style="background: linear-gradient(135deg, #e8f5e8 0%, #c8e6c9 100%);">
+                                                    <div class="card-body">
+                                                        <h2 class="text-success">120</h2>
+                                                        <small class="text-muted">एकूण विद्यार्थी</small>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-3 mb-3">
+                                                <div class="card text-center border-0" style="background: linear-gradient(135deg, #fff8e1 0%, #ffecb3 100%);">
+                                                    <div class="card-body">
+                                                        <h2 class="text-warning">95</h2>
+                                                        <small class="text-muted">उपस्थित आज</small>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-3 mb-3">
+                                                <div class="card text-center border-0" style="background: linear-gradient(135deg, #fce4ec 0%, #f8bbd9 100%);">
+                                                    <div class="card-body">
+                                                        <h2 class="text-danger">35</h2>
+                                                        <small class="text-muted">कमी Stock</small>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Action Buttons -->
+                                        <div class="row mb-4">
+                                            <div class="col-md-4 mb-3">
+                                                <button class="btn btn-primary w-100 p-3" onclick="uploadStudentFile()">
+                                                    <i class="fas fa-plus me-2"></i>नवीन विद्यार्थी जोडा
                                                 </button>
-                                                <div class="mt-2">
-                                                    <small class="text-muted">Template: नाव, वर्ग, रूम नंबर, Roll No, Mobile</small>
-                                                </div>
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <button class="btn btn-success w-100 p-3" onclick="addHostelStock()">
+                                                    <i class="fas fa-boxes me-2"></i>विद्यार्थी स्टॉक
+                                                </button>
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <button class="btn btn-info w-100 p-3" onclick="generateHostelReport()">
+                                                    <i class="fas fa-download me-2"></i>वस्तिगृह अहवाल Export करा
+                                                </button>
                                             </div>
                                         </div>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <div class="card border-info">
-                                            <div class="card-header bg-info text-white">
-                                                <h6><i class="fas fa-search me-2"></i>विद्यार्थी शोधा</h6>
+
+                                        <!-- Features List -->
+                                        <div class="card">
+                                            <div class="card-header bg-primary text-white">
+                                                <h6><i class="fas fa-star me-2"></i>सुविधाः</h6>
                                             </div>
                                             <div class="card-body">
-                                                <div class="mb-3">
-                                                    <label class="form-label">विद्यार्थीचे नाव:</label>
-                                                    <input type="text" class="form-control" id="hostelStudentSearch" placeholder="विद्यार्थीचे नाव टाइप करा..." onkeyup="searchHostelStudent()">
-                                                </div>
-                                                <div class="mb-3">
-                                                    <label class="form-label">वर्ग निवडा:</label>
-                                                    <select class="form-control" id="hostelClassFilter" onchange="filterHostelByClass()">
-                                                        <option value="">सर्व वर्ग</option>
-                                                        <option value="8th">8वी</option>
-                                                        <option value="9th">9वी</option>
-                                                        <option value="10th">10वी</option>
-                                                        <option value="11th">11वी</option>
-                                                        <option value="12th">12वी</option>
-                                                    </select>
+                                                <div class="row">
+                                                    <div class="col-md-6">
+                                                        <ul class="list-unstyled">
+                                                            <li><i class="fas fa-check text-success me-2"></i>सर्व विद्यार्थी सूची पाहा</li>
+                                                            <li><i class="fas fa-check text-success me-2"></i>विद्यार्थी डेटा आणि संपादन व्यवस्थापन</li>
+                                                            <li><i class="fas fa-check text-success me-2"></i>वस्तुगत आणि साहित्य व्यवस्थापन</li>
+                                                            <li><i class="fas fa-check text-success me-2"></i>ऑटोमेटिक आधि आणि साहित्य allocation</li>
+                                                        </ul>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <ul class="list-unstyled">
+                                                            <li><i class="fas fa-check text-success me-2"></i>दैनिक आणि स्टॉक सुविधा</li>
+                                                            <li><i class="fas fa-check text-success me-2"></i>विद्यार्थी रीपोर्ट व्यवस्थापन</li>
+                                                            <li><i class="fas fa-check text-success me-2"></i>वस्तिगृह रुम व्यवस्थापन</li>
+                                                            <li><i class="fas fa-check text-success me-2"></i>व्यापक साहित्य व्यवस्थापन</li>
+                                                        </ul>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
-                                    </div>
-                                </div>
                                 
                                 <!-- Student List Section -->
                                 <div class="row mb-4">
@@ -5983,6 +6064,10 @@
 
         function distributeItems() {
             alert('वस्तू वाटप सिस्टम चालू आहे!\n\nविद्यार्थी निवडा आणि वस्तू select करा.');
+        }
+
+        function generateHostelReport() {
+            alert('=== SCSSV वस्तिगृह अहवाल Export ===\n\n📊 अहवाल तयार करत आहे...\n\n• विद्यार्थी डेटा: 120 विद्यार्थी\n• स्टॉक स्थिती: 35 आयटम कमी\n• आजची उपस्थिती: 95 विद्यार्थी\n• वितरण रेकॉर्ड: आज 15 entries\n\nExcel अहवाल download होत आहे...');
         }
 
         function viewStockReport() {
