@@ -4134,17 +4134,26 @@
                                                                     
                                                                     <div class="mb-3">
                                                                         <label class="form-label">साहित्य निवडा:</label>
-                                                                        <select class="form-control" id="materialType" onchange="showSizeOptions()">
-                                                                            <option value="">साहित्य निवडा</option>
-                                                                            <option value="tshirt">टी-शर्ट</option>
-                                                                            <option value="pant">पॅन्ट</option>
-                                                                            <option value="belt">बेल्ट</option>
-                                                                            <option value="shoes">शूज</option>
-                                                                            <option value="socks">मोजे</option>
-                                                                            <option value="cap">टोपी</option>
-                                                                            <option value="pen">पेन</option>
-                                                                            <option value="notebook">वही</option>
-                                                                        </select>
+                                                                        <div class="input-group">
+                                                                            <select class="form-control" id="materialType" onchange="showSizeOptions()">
+                                                                                <option value="">साहित्य निवडा</option>
+                                                                                <option value="tshirt">टी-शर्ट</option>
+                                                                                <option value="pant">पॅन्ट</option>
+                                                                                <option value="belt">बेल्ट</option>
+                                                                                <option value="shoes">शूज</option>
+                                                                                <option value="socks">मोजे</option>
+                                                                                <option value="cap">टोपी</option>
+                                                                                <option value="pen">पेन</option>
+                                                                                <option value="notebook">वही</option>
+                                                                                <option value="soap">साबण</option>
+                                                                                <option value="toothpaste">टूथपेस्ट</option>
+                                                                                <option value="shampoo">शॅम्पू</option>
+                                                                                <option value="towel">तोवाळी</option>
+                                                                            </select>
+                                                                            <button type="button" class="btn btn-outline-primary" onclick="openAddMaterialModal()" title="नवीन साहित्य जोडा">
+                                                                                <i class="fas fa-plus"></i>
+                                                                            </button>
+                                                                        </div>
                                                                     </div>
                                                                     
                                                                     <div class="mb-3" id="sizeSection" style="display: none;">
@@ -4215,6 +4224,62 @@
                                     <!-- End of Material Distribution Sub-tab -->
                                 </div>
                                 <!-- End of Sub-tab Content -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Add New Material Modal -->
+                <div class="modal fade" id="addMaterialModal" tabindex="-1" aria-labelledby="addMaterialModalLabel" aria-hidden="true">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header bg-primary text-white">
+                                <h5 class="modal-title" id="addMaterialModalLabel"><i class="fas fa-plus me-2"></i>नवीन साहित्य जोडा</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">
+                                <form id="addMaterialForm">
+                                    <div class="mb-3">
+                                        <label for="newMaterialName" class="form-label">साहित्याचे नाव (मराठी):</label>
+                                        <input type="text" class="form-control" id="newMaterialName" placeholder="उदा: शर्ट, चड्डी, स्वेटर" required>
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label for="newMaterialValue" class="form-label">English Value (System):</label>
+                                        <input type="text" class="form-control" id="newMaterialValue" placeholder="e.g: shirt, underwear, sweater" required>
+                                        <small class="text-muted">This is used internally for the system</small>
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label for="materialCategory" class="form-label">श्रेणी:</label>
+                                        <select class="form-control" id="materialCategory" required>
+                                            <option value="">श्रेणी निवडा</option>
+                                            <option value="कपडे">कपडे (Clothes)</option>
+                                            <option value="पादत्राणे">पादत्राणे (Footwear)</option>
+                                            <option value="लेखन साहित्य">लेखन साहित्य (Writing Material)</option>
+                                            <option value="स्वच्छता">स्वच्छता (Hygiene)</option>
+                                            <option value="बिछाना">बिछाना (Bedding)</option>
+                                            <option value="इतर">इतर (Others)</option>
+                                        </select>
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="requiresSize">
+                                            <label class="form-check-label" for="requiresSize">
+                                                साइझची गरज आहे का? (Size Required?)
+                                            </label>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                                    <i class="fas fa-times me-2"></i>रद्द करा
+                                </button>
+                                <button type="button" class="btn btn-success" onclick="addNewMaterial()">
+                                    <i class="fas fa-plus me-2"></i>साहित्य जोडा
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -9311,11 +9376,43 @@
                 // Load distribution history if available
                 updateHostelDistributionHistory();
                 updateMaterialDistributionHistory();
+                
+                // Load custom materials from localStorage
+                loadCustomMaterials();
+                
                 console.log('✅ SCSSV Hostel Management System Initialized Successfully');
             } catch (error) {
                 console.error('Error initializing hostel management:', error);
             }
         });
+
+        // Function to load custom materials on page load
+        function loadCustomMaterials() {
+            try {
+                const customMaterials = JSON.parse(localStorage.getItem('customMaterials') || '{}');
+                const materialSelect = document.getElementById('materialType');
+                
+                if (materialSelect && Object.keys(customMaterials).length > 0) {
+                    // Add custom materials to dropdown
+                    Object.keys(customMaterials).forEach(value => {
+                        const marathiName = customMaterials[value];
+                        
+                        // Check if option already exists
+                        const existingOption = Array.from(materialSelect.options).find(option => option.value === value);
+                        if (!existingOption) {
+                            const newOption = document.createElement('option');
+                            newOption.value = value;
+                            newOption.textContent = marathiName;
+                            materialSelect.appendChild(newOption);
+                        }
+                    });
+                    
+                    console.log('Custom materials loaded:', Object.keys(customMaterials).length);
+                }
+            } catch (error) {
+                console.error('Error loading custom materials:', error);
+            }
+        }
         
         // Material Distribution Functions - Separate Sub-tab System
         let selectedMaterialStudent = null;
@@ -9471,9 +9568,129 @@
                 'socks': 'मोजे',
                 'cap': 'टोपी',
                 'pen': 'पेन',
-                'notebook': 'वही'
+                'notebook': 'वही',
+                'soap': 'साबण',
+                'toothpaste': 'टूथपेस्ट',
+                'shampoo': 'शॅम्पू',
+                'towel': 'तोवाळी'
             };
+            
+            // Check for custom materials in localStorage
+            const customMaterials = JSON.parse(localStorage.getItem('customMaterials') || '{}');
+            if (customMaterials[materialType]) {
+                return customMaterials[materialType];
+            }
+            
             return materialNames[materialType] || materialType;
+        }
+
+        // Function to open Add Material Modal
+        function openAddMaterialModal() {
+            try {
+                const modal = new bootstrap.Modal(document.getElementById('addMaterialModal'));
+                modal.show();
+                
+                // Clear form
+                document.getElementById('addMaterialForm').reset();
+                
+                console.log('Add Material Modal opened');
+            } catch (error) {
+                console.error('Error opening add material modal:', error);
+                alert('Modal उघडताना त्रुटी आली. कृपया पुन्हा प्रयत्न करा.');
+            }
+        }
+
+        // Function to add new material
+        function addNewMaterial() {
+            try {
+                const marathiName = document.getElementById('newMaterialName').value.trim();
+                const englishValue = document.getElementById('newMaterialValue').value.trim();
+                const category = document.getElementById('materialCategory').value;
+                const requiresSize = document.getElementById('requiresSize').checked;
+                
+                // Validation
+                if (!marathiName || !englishValue || !category) {
+                    alert('कृपया सर्व आवश्यक माहिती भरा!');
+                    return;
+                }
+                
+                // Check if material already exists
+                const materialSelect = document.getElementById('materialType');
+                const existingOptions = Array.from(materialSelect.options);
+                if (existingOptions.some(option => option.value === englishValue)) {
+                    alert('हे साहित्य आधीपासूनच उपलब्ध आहे!');
+                    return;
+                }
+                
+                // Save custom material to localStorage
+                const customMaterials = JSON.parse(localStorage.getItem('customMaterials') || '{}');
+                customMaterials[englishValue] = marathiName;
+                localStorage.setItem('customMaterials', JSON.stringify(customMaterials));
+                
+                // Save size requirement
+                const sizeRequiredMaterials = JSON.parse(localStorage.getItem('sizeRequiredMaterials') || '[]');
+                if (requiresSize && !sizeRequiredMaterials.includes(englishValue)) {
+                    sizeRequiredMaterials.push(englishValue);
+                    localStorage.setItem('sizeRequiredMaterials', JSON.stringify(sizeRequiredMaterials));
+                }
+                
+                // Add new option to dropdown
+                const newOption = document.createElement('option');
+                newOption.value = englishValue;
+                newOption.textContent = marathiName;
+                materialSelect.appendChild(newOption);
+                
+                // Close modal
+                const modal = bootstrap.Modal.getInstance(document.getElementById('addMaterialModal'));
+                modal.hide();
+                
+                // Show success message
+                alert(`✅ नवीन साहित्य "${marathiName}" यशस्वीरित्या जोडले गेले!\n\nश्रेणी: ${category}\nसाइज गरज: ${requiresSize ? 'होय' : 'नाही'}`);
+                
+                // Select the newly added material
+                materialSelect.value = englishValue;
+                showSizeOptions();
+                
+                console.log('New material added successfully:', {
+                    marathiName,
+                    englishValue,
+                    category,
+                    requiresSize
+                });
+                
+            } catch (error) {
+                console.error('Error adding new material:', error);
+                alert('नवीन साहित्य जोडताना त्रुटी आली. कृपया पुन्हा प्रयत्न करा.');
+            }
+        }
+
+        // Update showSizeOptions function to handle custom materials
+        function showSizeOptions() {
+            try {
+                const materialType = document.getElementById('materialType').value;
+                const sizeSection = document.getElementById('sizeSection');
+                
+                // Default size-required materials
+                const defaultSizeRequired = ['tshirt', 'pant', 'shoes', 'cap'];
+                
+                // Custom size-required materials from localStorage
+                const customSizeRequired = JSON.parse(localStorage.getItem('sizeRequiredMaterials') || '[]');
+                
+                // Combine both lists
+                const allSizeRequired = [...defaultSizeRequired, ...customSizeRequired];
+                
+                // Show size section if material requires size
+                if (allSizeRequired.includes(materialType)) {
+                    sizeSection.style.display = 'block';
+                } else {
+                    sizeSection.style.display = 'none';
+                    document.getElementById('materialSize').value = '';
+                }
+                
+                console.log('Material Distribution: Size options updated for:', materialType);
+            } catch (error) {
+                console.error('Error showing size options:', error);
+            }
         }
         
         function updateMaterialDistributionHistory() {
