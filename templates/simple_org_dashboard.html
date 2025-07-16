@@ -17,11 +17,11 @@
     <!-- Force browser refresh -->
     <meta name="cache-buster" content="20250716-SCSSV-STOCK-TAB-VISIBILITY-FIXED-{{ range(1000, 9999) | random }}" />
     <script>
-        // Force reload cache buster - SCSSV STOCK TAB FIXED
-        if (localStorage.getItem('lastCacheBuster') !== '20250716-0943-SCSSV-STOCK-TAB-FIXED') {
-            localStorage.setItem('lastCacheBuster', '20250716-0943-SCSSV-STOCK-TAB-FIXED');
-            console.log('🔥 SCSSV स्टॉक TAB अब Working है! Visibility issues fixed!');
-            console.log('✅ Stock record content enhanced with proper visibility!');
+        // Force reload cache buster - BOOTSTRAP OVERRIDE SIMPLE TABS
+        if (localStorage.getItem('lastCacheBuster') !== '20250716-1005-BOOTSTRAP-OVERRIDE-SIMPLE-TABS') {
+            localStorage.setItem('lastCacheBuster', '20250716-1005-BOOTSTRAP-OVERRIDE-SIMPLE-TABS');
+            console.log('🔥 Bootstrap tabs completely overridden! Simple onclick working!');
+            console.log('✅ SCSSV tabs now work पुन्हा एकदम properly!');
         }
         
         // Verify SCSSV hostel tabs on page load
@@ -68,60 +68,40 @@
             }, 1000);
         });
         
-        // Force tab switch for debugging
-        function forceTabSwitch(tabId) {
-            console.log('🔄 Force switching to tab:', tabId);
+        // Simplified tab switching - Override Bootstrap
+        function showTab(tabId) {
+            console.log('🔄 Simple tab switch to:', tabId);
             
-            // Hide all tab panes
-            const allTabs = document.querySelectorAll('.tab-pane');
-            allTabs.forEach(tab => {
-                tab.classList.remove('show', 'active');
-                tab.style.display = 'none';
-                tab.style.visibility = 'hidden';
+            // Hide all content
+            const allContent = document.querySelectorAll('.tab-pane');
+            allContent.forEach(content => {
+                content.style.display = 'none';
+                content.classList.remove('show', 'active');
             });
             
-            // Show selected tab
-            const targetTab = document.getElementById(tabId);
-            if (targetTab) {
-                targetTab.classList.add('show', 'active');
-                targetTab.style.display = 'block';
-                targetTab.style.visibility = 'visible';
-                targetTab.style.opacity = '1';
-                console.log('✅ Tab switched to:', tabId);
-                
-                // Special handling for stock tab
-                if (tabId === 'stock') {
-                    setTimeout(() => {
-                        const stockContent = targetTab.querySelectorAll('.alert-info, .card, .btn');
-                        stockContent.forEach(element => {
-                            element.style.display = 'block';
-                            element.style.visibility = 'visible';
-                        });
-                        console.log('🔧 Stock tab content force-displayed');
-                    }, 100);
-                }
-            } else {
-                console.log('❌ Tab not found:', tabId);
+            // Remove active from all nav
+            const allNavs = document.querySelectorAll('.nav-link');
+            allNavs.forEach(nav => nav.classList.remove('active'));
+            
+            // Show target content
+            const targetContent = document.getElementById(tabId);
+            if (targetContent) {
+                targetContent.style.display = 'block';
+                targetContent.classList.add('show', 'active');
+                console.log('✅ Content shown for:', tabId);
             }
             
-            // Update nav links
-            const allNavLinks = document.querySelectorAll('.nav-link');
-            allNavLinks.forEach(link => {
-                link.classList.remove('active');
-            });
-            
-            const targetNavLink = document.querySelector(`button[data-bs-target="#${tabId}"]`);
-            if (targetNavLink) {
-                targetNavLink.classList.add('active');
-                console.log('✅ Nav link activated for:', tabId);
+            // Activate nav
+            const targetNav = document.querySelector(`[data-bs-target="#${tabId}"]`);
+            if (targetNav) {
+                targetNav.classList.add('active');
+                console.log('✅ Nav activated for:', tabId);
             }
         }
         
-        // Special function for स्टॉक रेकॉर्ड tab
-        function forceStockTabVisible() {
-            console.log('🔧 Forcing स्टॉक रेकॉर्ड tab visibility...');
-            forceTabSwitch('stock');
-        }
+        // Override all tab functions
+        function forceTabSwitch(tabId) { showTab(tabId); }
+        function forceStockTabVisible() { showTab('stock'); }
     </script>
     <style>
         body {
@@ -754,29 +734,29 @@
                 {% else %}
                 <!-- School Departments: Full Education System -->
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link active" id="accounts-tab" data-bs-toggle="tab" data-bs-target="#accounts" type="button" role="tab">
+                    <button class="nav-link active" id="accounts-tab" onclick="showTab('accounts')" type="button" role="tab">
                         <i class="fas fa-calculator"></i> लेखा विभाग
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="education-tab" data-bs-toggle="tab" data-bs-target="#education" type="button" role="tab">
+                    <button class="nav-link" id="education-tab" onclick="showTab('education')" type="button" role="tab">
                         <i class="fas fa-graduation-cap"></i> शिक्षण विभाग
                     </button>
                 </li>
                 {% if department.code == 'SCSSV' %}
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="hostel-management-tab" data-bs-toggle="tab" data-bs-target="#hostel-management" type="button" role="tab">
+                    <button class="nav-link" id="hostel-management-tab" onclick="showTab('hostel-management')" type="button" role="tab">
                         <i class="fas fa-bed"></i> वस्तिगृह व्यवस्थापन
                     </button>
                 </li>
                 {% endif %}
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="admin-tab" data-bs-toggle="tab" data-bs-target="#admin" type="button" role="tab" onclick="forceTabSwitch('admin')">
+                    <button class="nav-link" id="admin-tab" onclick="showTab('admin')" type="button" role="tab">
                         <i class="fas fa-users"></i> शाळा प्रशासन
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="stock-tab" data-bs-toggle="tab" data-bs-target="#stock" type="button" role="tab" onclick="forceStockTabVisible()">
+                    <button class="nav-link" id="stock-tab" onclick="showTab('stock')" type="button" role="tab">
                         <i class="fas fa-boxes"></i> स्टॉक रेकॉर्ड
                     </button>
                 </li>
