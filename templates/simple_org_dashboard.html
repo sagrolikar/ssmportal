@@ -6,7 +6,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <meta name="cache-buster" content="20250716-0620-PLUS-BUTTON-FIXED-GLOBAL-SCOPE">
+    <meta name="cache-buster" content="20250716-0700-INLINE-ONCLICK-PLUS-BUTTON-FIX">
     <title>{{ department.marathi_name }} - Dashboard</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css?v=1726312" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css?v=1726312" rel="stylesheet">
@@ -4160,7 +4160,17 @@
                                                                                 <option value="shampoo">शॅम्पू</option>
                                                                                 <option value="towel">तोवाळी</option>
                                                                             </select>
-                                                                            <button type="button" class="btn btn-outline-primary" onclick="openAddMaterialModal()" title="नवीन साहित्य जोडा" style="z-index: 10;">
+                                                                            <button type="button" class="btn btn-outline-primary" onclick="
+                                                                                try {
+                                                                                    console.log('Plus button clicked');
+                                                                                    const modal = new bootstrap.Modal(document.getElementById('addMaterialModal'));
+                                                                                    modal.show();
+                                                                                    document.getElementById('addMaterialForm').reset();
+                                                                                } catch(e) {
+                                                                                    console.error('Error:', e);
+                                                                                    alert('Modal उघडताना त्रुटी: ' + e.message);
+                                                                                }
+                                                                            " title="नवीन साहित्य जोडा" style="z-index: 10;">
                                                                                 <i class="fas fa-plus"></i> जोडा
                                                                             </button>
                                                                         </div>
@@ -4287,7 +4297,50 @@
                                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
                                     <i class="fas fa-times me-2"></i>रद्द करा
                                 </button>
-                                <button type="button" class="btn btn-success" onclick="addNewMaterial()">
+                                <button type="button" class="btn btn-success" onclick="
+                                    try {
+                                        const marathiName = document.getElementById('newMaterialName').value.trim();
+                                        const englishValue = document.getElementById('newMaterialValue').value.trim();
+                                        const category = document.getElementById('materialCategory').value;
+                                        const requiresSize = document.getElementById('requiresSize').checked;
+                                        
+                                        if (!marathiName || !englishValue || !category) {
+                                            alert('कृपया सर्व आवश्यक माहिती भरा!');
+                                            return;
+                                        }
+                                        
+                                        // Check if material already exists
+                                        const materialSelect = document.getElementById('materialType');
+                                        const existingOptions = Array.from(materialSelect.options);
+                                        if (existingOptions.some(option => option.value === englishValue)) {
+                                            alert('हे साहित्य आधीपासूनच उपलब्ध आहे!');
+                                            return;
+                                        }
+                                        
+                                        // Save to localStorage
+                                        const customMaterials = JSON.parse(localStorage.getItem('customMaterials') || '{}');
+                                        customMaterials[englishValue] = marathiName;
+                                        localStorage.setItem('customMaterials', JSON.stringify(customMaterials));
+                                        
+                                        // Add new option to dropdown
+                                        const newOption = document.createElement('option');
+                                        newOption.value = englishValue;
+                                        newOption.textContent = marathiName;
+                                        materialSelect.appendChild(newOption);
+                                        
+                                        alert(marathiName + ' यशस्वीरित्या जोडले गेले!');
+                                        
+                                        // Close modal and clear form
+                                        const modal = bootstrap.Modal.getInstance(document.getElementById('addMaterialModal'));
+                                        modal.hide();
+                                        document.getElementById('addMaterialForm').reset();
+                                        
+                                        console.log('New material added:', marathiName);
+                                    } catch(e) {
+                                        console.error('Error adding material:', e);
+                                        alert('साहित्य जोडताना त्रुटी: ' + e.message);
+                                    }
+                                ">
                                     <i class="fas fa-plus me-2"></i>साहित्य जोडा
                                 </button>
                             </div>
