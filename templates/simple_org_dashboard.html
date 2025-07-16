@@ -2803,8 +2803,68 @@
                 </div>
 
                 
+                {% elif department.code == 'TCS' %}
+                <!-- TCS Specific Accounts Department -->
+                <div class="tab-pane fade show active" id="accounts" role="tabpanel">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="list-group mb-3">
+                                <div class="list-group-item list-group-item-action text-center" style="background: linear-gradient(135deg, #fff3cd, #ffeaa7);">
+                                    <i class="fas fa-lightbulb fa-2x text-warning mb-2"></i>
+                                    <h6>कन्सेप्ट स्कूल फी सिस्टम</h6>
+                                    <p class="text-muted small mb-2">स्मार्ट एजुकेशन फी व्यवस्थापन</p>
+                                    <button class="btn btn-warning btn-sm" onclick="openFeeSystem()">
+                                        <i class="fas fa-calculator"></i> TCS Fee Portal
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="list-group">
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-credit-card text-warning"></i> डिजिटल पेमेंट सिस्टम
+                                </a>
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-chart-pie text-info"></i> टेक फी रिपोर्ट्स
+                                </a>
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-mobile-alt text-success"></i> ऑनलाइन कलेक्शन
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- TCS Specific Stats -->
+                    <div class="row mt-4">
+                        <div class="col-md-3">
+                            <div class="text-center p-3" style="background: #e3f2fd; border-radius: 10px;">
+                                <h4 class="text-primary mb-1">₹8,50,000</h4>
+                                <small>टेक फी कलेक्शन</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-center p-3" style="background: #f3e5f5; border-radius: 10px;">
+                                <h4 class="text-purple mb-1">₹2,25,000</h4>
+                                <small>लॅब फी</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-center p-3" style="background: #fff3e0; border-radius: 10px;">
+                                <h4 class="text-warning mb-1">₹1,50,000</h4>
+                                <small>कोडिंग क्लास फी</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-center p-3" style="background: #e8f5e8; border-radius: 10px;">
+                                <h4 class="text-success mb-1">450</h4>
+                                <small>एक्टिव स्टुडंट्स</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
                 {% else %}
-                <!-- Accounts Department -->
+                <!-- Generic School Accounts Department -->
                 <div class="tab-pane fade show active" id="accounts" role="tabpanel">
                     <div class="row">
                         <div class="col-md-6">
@@ -2840,10 +2900,41 @@
                     <div class="row">
                         <div class="col-12">
                             <div class="system-card p-4">
+                                {% if department.code == 'TCS' %}
+                                <h4><i class="fas fa-lightbulb text-warning me-2"></i>कन्सेप्ट स्कूल - स्मार्ट शिक्षण विभाग</h4>
+                                <p class="text-muted mb-4">AI आधारित शिक्षण पद्धती आणि डिजिटल कलासरूम व्यवस्थापन</p>
+                                {% else %}
                                 <h4><i class="fas fa-graduation-cap text-primary me-2"></i>शिक्षण विभाग व्यवस्थापन</h4>
                                 <p class="text-muted mb-4">संपूर्ण शैक्षणिक गतिविधी आणि साहित्य व्यवस्थापन</p>
+                                {% endif %}
                                 
                                 <!-- Sub-tabs for Education Department -->
+                                {% if department.code == 'TCS' %}
+                                <!-- TCS Specific Education Sub-tabs -->
+                                <ul class="nav nav-pills mb-4 flex-wrap" role="tablist" style="font-size: 14px;">
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link active" id="student-reports-tab" data-bs-toggle="pill" data-bs-target="#student-reports-content" type="button" role="tab" style="padding: 8px 12px;">
+                                            <i class="fas fa-robot"></i> AI परफॉर्मन्स
+                                        </button>
+                                    </li>
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link" id="library-tab" data-bs-toggle="pill" data-bs-target="#library-content" type="button" role="tab" style="padding: 8px 12px;">
+                                            <i class="fas fa-laptop"></i> डिजिटल लायब्ररी
+                                        </button>
+                                    </li>
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link" id="academic-tab" data-bs-toggle="pill" data-bs-target="#academic-content" type="button" role="tab" style="padding: 8px 12px;">
+                                            <i class="fas fa-code"></i> कोडिंग कोर्सेस
+                                        </button>
+                                    </li>
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link" id="attendance-tab" data-bs-toggle="pill" data-bs-target="#attendance-content" type="button" role="tab" style="padding: 8px 12px;">
+                                            <i class="fas fa-fingerprint"></i> स्मार्ट अटेंडन्स
+                                        </button>
+                                    </li>
+                                </ul>
+                                {% else %}
+                                <!-- Generic School Education Sub-tabs -->
                                 <ul class="nav nav-pills mb-4 flex-wrap" role="tablist" style="font-size: 14px;">
                                     <li class="nav-item" role="presentation">
                                         <button class="nav-link active" id="student-reports-tab" data-bs-toggle="pill" data-bs-target="#student-reports-content" type="button" role="tab" style="padding: 8px 12px;">
@@ -2866,6 +2957,7 @@
                                         </button>
                                     </li>
                                 </ul>
+                                {% endif %}
                                 
                                 <!-- Sub-tab content -->
                                 <div class="tab-content">
@@ -10536,6 +10628,479 @@ Save करायचा का?`;
             }
         });
 
+    </script>
+
+    <!-- SCSSV Hostel Student Stock Management System JavaScript -->
+    <script>
+        // SCSSV Demo Student Data (18 students)
+        const scssv_studentData = [
+            {id: 'S001', name: 'राहुल पाटील', class: '8th', hostelRoom: 'Room-1'},
+            {id: 'S002', name: 'अनिकेत शर्मा', class: '8th', hostelRoom: 'Room-1'},
+            {id: 'S003', name: 'प्रिया गावकर', class: '9th', hostelRoom: 'Room-1'},
+            {id: 'S004', name: 'अमित चौधरी', class: '9th', hostelRoom: 'Room-1'},
+            {id: 'S005', name: 'सुनीता जाधव', class: '10th', hostelRoom: 'Room-2'},
+            {id: 'S006', name: 'विकास कदम', class: '10th', hostelRoom: 'Room-2'},
+            {id: 'S007', name: 'मीना पवार', class: '10th', hostelRoom: 'Room-2'},
+            {id: 'S008', name: 'संजय तिवारी', class: '11th', hostelRoom: 'Room-2'},
+            {id: 'S009', name: 'रुपाली दास', class: '11th', hostelRoom: 'Room-3'},
+            {id: 'S010', name: 'रोहित बंसोडे', class: '11th', hostelRoom: 'Room-3'},
+            {id: 'S011', name: 'अस्मिता कुलकर्णी', class: '12th', hostelRoom: 'Room-3'},
+            {id: 'S012', name: 'दीपक गुप्ता', class: '12th', hostelRoom: 'Room-3'},
+            {id: 'S013', name: 'कविता शिंदे', class: '8th', hostelRoom: 'Room-4'},
+            {id: 'S014', name: 'अजय मोरे', class: '9th', hostelRoom: 'Room-4'},
+            {id: 'S015', name: 'स्वाती देशमुख', class: '10th', hostelRoom: 'Room-4'},
+            {id: 'S016', name: 'मनोज वाघ', class: '11th', hostelRoom: 'Room-4'},
+            {id: 'S017', name: 'पूजा नागपुरे', class: '12th', hostelRoom: 'Room-1'},
+            {id: 'S018', name: 'सचिन भोसले', class: '12th', hostelRoom: 'Room-2'}
+        ];
+
+        // SCSSV Hostel Stock Items with current count
+        const scssv_stockItems = {
+            // कपडे
+            'टी-शर्ट': { count: 47, category: 'कपडे', hasSize: true, colors: ['निळा', 'काळा', 'लाल'] },
+            'पॅन्ट': { count: 42, category: 'कपडे', hasSize: true, colors: ['निळा', 'काळा'] },
+            'शर्ट': { count: 35, category: 'कपडे', hasSize: true, colors: ['पांढरा', 'निळा'] },
+            'बेल्ट': { count: 58, category: 'कपडे', hasSize: false, colors: ['काळा', 'तपकिरी'] },
+            'अंडरवेअर': { count: 72, category: 'कपडे', hasSize: true, colors: ['पांढरा'] },
+            
+            // पादत्राणे
+            'शूज': { count: 38, category: 'पादत्राणे', hasSize: true, colors: ['काळा', 'तपकिरी'] },
+            'चप्पल': { count: 65, category: 'पादत्राणे', hasSize: true, colors: ['काळा', 'निळा'] },
+            'मोजे': { count: 89, category: 'पादत्राणे', hasSize: true, colors: ['पांढरा', 'काळा'] },
+            
+            // लेखन साहित्य
+            'पेन': { count: 195, category: 'लेखन साहित्य', hasSize: false, colors: ['निळा', 'काळा', 'लाल'] },
+            'वही': { count: 285, category: 'लेखन साहित्य', hasSize: false, colors: [] },
+            'पेन्सिल': { count: 150, category: 'लेखन साहित्य', hasSize: false, colors: [] },
+            'रबर': { count: 120, category: 'लेखन साहित्य', hasSize: false, colors: [] },
+            'स्केल': { count: 78, category: 'लेखन साहित्य', hasSize: false, colors: [] },
+            
+            // स्वच्छता
+            'साबण पावडर': { count: 97, category: 'स्वच्छता', hasSize: false, colors: [] },
+            'टूथपेस्ट': { count: 45, category: 'स्वच्छता', hasSize: false, colors: [] },
+            'शॅम्पू': { count: 32, category: 'स्वच्छता', hasSize: false, colors: [] },
+            'तेल': { count: 28, category: 'स्वच्छता', hasSize: false, colors: [] },
+            
+            // बिछाना
+            'बेडशीट': { count: 55, category: 'बिछाना', hasSize: true, colors: ['पांढरा', 'निळा', 'हिरवा'] },
+            'उशी': { count: 40, category: 'बिछाना', hasSize: false, colors: ['पांढरा'] },
+            'ब्लँकेट': { count: 48, category: 'बिछाना', hasSize: true, colors: ['तपकिरी', 'निळा'] },
+            'तोवाळी': { count: 62, category: 'बिछाना', hasSize: true, colors: ['पांढरा', 'निळा'] }
+        };
+
+        let selectedStudentData = null;
+        let selectedItemData = null;
+
+        // SCSSV Student Search Functions
+        function searchStudent() {
+            const searchTerm = document.getElementById('studentSearch').value.toLowerCase();
+            const classFilter = document.getElementById('classFilter').value;
+            
+            if (searchTerm.length === 0) {
+                document.getElementById('studentResults').innerHTML = '<div class="alert alert-info text-center"><i class="fas fa-info-circle"></i> विद्यार्थी शोधण्यासाठी टाइप करा</div>';
+                return;
+            }
+            
+            let filteredData = scssv_studentData.filter(student => {
+                const matchesSearch = student.name.toLowerCase().includes(searchTerm) || 
+                                    student.id.toLowerCase().includes(searchTerm);
+                const matchesClass = !classFilter || student.class === classFilter;
+                return matchesSearch && matchesClass;
+            });
+
+            displayStudentResults(filteredData);
+        }
+
+        function filterByClass() {
+            searchStudent();
+        }
+
+        function displayStudentResults(students) {
+            const resultsDiv = document.getElementById('studentResults');
+            
+            if (students.length === 0) {
+                resultsDiv.innerHTML = '<div class="alert alert-warning text-center">कोणतेही विद्यार्थी सापडले नाहीत</div>';
+                return;
+            }
+            
+            let html = '';
+            students.forEach(student => {
+                html += `<div class="student-item border rounded p-2 mb-2" onclick="selectStudent('${student.id}')" style="cursor: pointer; transition: all 0.3s;">
+                        <strong>${student.name}</strong><br>
+                        <small><i class="fas fa-id-card text-primary"></i> ID: ${student.id} | <i class="fas fa-graduation-cap text-success"></i> वर्ग: ${student.class} | <i class="fas fa-home text-info"></i> खोली: ${student.hostelRoom}</small>
+                        </div>`;
+            });
+            
+            resultsDiv.innerHTML = html;
+        }
+
+        function selectStudent(studentId) {
+            const student = scssv_studentData.find(s => s.id === studentId);
+            if (student) {
+                selectedStudentData = student;
+                document.getElementById('selectedStudent').style.display = 'block';
+                document.getElementById('selectedStudentName').innerHTML = `${student.name} (${student.id}) - ${student.class} - ${student.hostelRoom}`;
+                
+                // Highlight selected student
+                document.querySelectorAll('.student-item').forEach(item => {
+                    item.style.backgroundColor = '';
+                    item.style.border = '1px solid #dee2e6';
+                });
+                event.target.closest('.student-item').style.backgroundColor = '#e8f5e8';
+                event.target.closest('.student-item').style.border = '2px solid #28a745';
+                
+                alert(`विद्यार्थी निवडला गेला: ${student.name}\\nआता वस्तू निवडा आणि वाटप करा!`);
+            }
+        }
+
+        // Item Search and Selection Functions
+        function searchItems() {
+            const searchTerm = document.getElementById('itemSearchInput').value.toLowerCase();
+            const dropdown = document.getElementById('itemDropdown');
+            
+            if (searchTerm.length === 0) {
+                dropdown.style.display = 'none';
+                return;
+            }
+            
+            const items = dropdown.querySelectorAll('.dropdown-item');
+            let hasResults = false;
+            
+            items.forEach(item => {
+                const itemText = item.textContent.toLowerCase();
+                if (itemText.includes(searchTerm)) {
+                    item.style.display = 'block';
+                    hasResults = true;
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+            
+            dropdown.style.display = hasResults ? 'block' : 'none';
+        }
+
+        function showItemDropdown() {
+            document.getElementById('itemDropdown').style.display = 'block';
+        }
+
+        function selectDropdownItem(itemName, itemId, hasSize) {
+            selectedItemData = { name: itemName, id: itemId, hasSize: hasSize };
+            document.getElementById('itemSearchInput').value = itemName;
+            document.getElementById('itemDropdown').style.display = 'none';
+            
+            // Show size/color selection if needed
+            if (hasSize) {
+                showSizeColorSelection(itemName);
+            } else {
+                showDistributionConfirmation(itemName);
+            }
+        }
+
+        function showSizeColorSelection(itemName) {
+            const item = scssv_stockItems[itemName];
+            if (!item) return;
+            
+            let sizeOptions = '';
+            if (item.hasSize) {
+                sizeOptions = `
+                    <div class="mb-3">
+                        <label class="form-label">साइज निवडा:</label>
+                        <select class="form-control" id="selectedSize">
+                            <option value="S">S (Small)</option>
+                            <option value="M">M (Medium)</option>
+                            <option value="L">L (Large)</option>
+                            <option value="XL">XL (Extra Large)</option>
+                        </select>
+                    </div>
+                `;
+            }
+            
+            let colorOptions = '';
+            if (item.colors && item.colors.length > 0) {
+                colorOptions = `
+                    <div class="mb-3">
+                        <label class="form-label">रंग निवडा:</label>
+                        <select class="form-control" id="selectedColor">
+                            ${item.colors.map(color => `<option value="${color}">${color}</option>`).join('')}
+                        </select>
+                    </div>
+                `;
+            }
+            
+            const modal = `
+                <div class="modal fade" id="itemSelectionModal" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header bg-warning text-dark">
+                                <h5 class="modal-title"><i class="fas fa-hand-holding"></i> ${itemName} - वस्तू तपशील</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="alert alert-info">
+                                    <strong>निवडलेली वस्तू:</strong> ${itemName}<br>
+                                    <strong>उपलब्ध संख्या:</strong> ${item.count}<br>
+                                    <strong>श्रेणी:</strong> ${item.category}
+                                </div>
+                                ${sizeOptions}
+                                ${colorOptions}
+                                <div class="mb-3">
+                                    <label class="form-label">संख्या:</label>
+                                    <input type="number" class="form-control" id="selectedQuantity" value="1" min="1" max="${item.count}">
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>
+                                <button type="button" class="btn btn-success" onclick="confirmDistribution()">
+                                    <i class="fas fa-check"></i> वाटप करा
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Remove existing modal
+            const existingModal = document.getElementById('itemSelectionModal');
+            if (existingModal) existingModal.remove();
+            
+            document.body.insertAdjacentHTML('beforeend', modal);
+            const modalElement = new bootstrap.Modal(document.getElementById('itemSelectionModal'));
+            modalElement.show();
+        }
+
+        function showDistributionConfirmation(itemName) {
+            if (!selectedStudentData) {
+                alert('कृपया प्रथम विद्यार्थी निवडा!');
+                return;
+            }
+            
+            const item = scssv_stockItems[itemName];
+            if (item.count === 0) {
+                alert(`${itemName} stock नाही! उपलब्ध संख्या: ${item.count}`);
+                return;
+            }
+            
+            if (confirm(`${selectedStudentData.name} ला ${itemName} देणार आहात का?\\n\\nविद्यार्थी: ${selectedStudentData.name} (${selectedStudentData.id})\\nवस्तू: ${itemName}\\nउपलब्ध: ${item.count}`)) {
+                // Process distribution
+                scssv_stockItems[itemName].count--;
+                
+                // Record distribution
+                const distribution = {
+                    studentId: selectedStudentData.id,
+                    studentName: selectedStudentData.name,
+                    itemName: itemName,
+                    quantity: 1,
+                    date: new Date().toISOString().split('T')[0],
+                    time: new Date().toLocaleTimeString('hi-IN'),
+                    room: selectedStudentData.hostelRoom
+                };
+                
+                // Save to localStorage
+                let distributions = JSON.parse(localStorage.getItem('scssv_distributions')) || [];
+                distributions.push(distribution);
+                localStorage.setItem('scssv_distributions', JSON.stringify(distributions));
+                
+                alert(`✅ यशस्वी वाटप!\\n\\n${selectedStudentData.name} ला ${itemName} दिली गेली.\\nशिल्लक stock: ${scssv_stockItems[itemName].count}`);
+                
+                // Reset selections
+                document.getElementById('itemSearchInput').value = '';
+                selectedItemData = null;
+            }
+        }
+
+        function confirmDistribution() {
+            if (!selectedStudentData || !selectedItemData) {
+                alert('कृपया विद्यार्थी आणि वस्तू निवडा!');
+                return;
+            }
+            
+            const itemName = selectedItemData.name;
+            const quantity = parseInt(document.getElementById('selectedQuantity').value) || 1;
+            const size = document.getElementById('selectedSize') ? document.getElementById('selectedSize').value : '';
+            const color = document.getElementById('selectedColor') ? document.getElementById('selectedColor').value : '';
+            
+            const item = scssv_stockItems[itemName];
+            if (item.count < quantity) {
+                alert(`पुरेसा stock नाही! उपलब्ध: ${item.count}, मागणी: ${quantity}`);
+                return;
+            }
+            
+            // Process distribution
+            scssv_stockItems[itemName].count -= quantity;
+            
+            // Record distribution
+            const distribution = {
+                studentId: selectedStudentData.id,
+                studentName: selectedStudentData.name,
+                itemName: itemName,
+                quantity: quantity,
+                size: size,
+                color: color,
+                date: new Date().toISOString().split('T')[0],
+                time: new Date().toLocaleTimeString('hi-IN'),
+                room: selectedStudentData.hostelRoom
+            };
+            
+            // Save to localStorage
+            let distributions = JSON.parse(localStorage.getItem('scssv_distributions')) || [];
+            distributions.push(distribution);
+            localStorage.setItem('scssv_distributions', JSON.stringify(distributions));
+            
+            alert(`✅ यशस्वी वाटप!\\n\\n${selectedStudentData.name} ला ${quantity} ${itemName} ${size ? '(Size: ' + size + ')' : ''} ${color ? '(रंग: ' + color + ')' : ''} दिली गेली.\\n\\nशिल्लक stock: ${scssv_stockItems[itemName].count}`);
+            
+            // Close modal and reset
+            bootstrap.Modal.getInstance(document.getElementById('itemSelectionModal')).hide();
+            document.getElementById('itemSearchInput').value = '';
+            selectedItemData = null;
+        }
+
+        // File Upload Functions
+        function uploadStudentFile() {
+            alert('✅ विद्यार्थी Excel Upload System!\\n\\nFeatures:\\n• Excel file drag & drop\\n• Student data validation\\n• Bulk upload प्रक्रिया\\n• Hostel room assignment\\n\\nDemo: 18 students already loaded!');
+        }
+
+        function addHostelStock() {
+            const modal = `
+                <div class="modal fade" id="addStockModal" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header bg-success text-white">
+                                <h5 class="modal-title"><i class="fas fa-plus"></i> नवीन स्टॉक Entry</h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <form id="addStockForm">
+                                    <div class="mb-3">
+                                        <label class="form-label">वस्तूचे नाव *</label>
+                                        <input type="text" class="form-control" id="newItemName" placeholder="उदा. टी-शर्ट, पेन, साबण">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">श्रेणी *</label>
+                                        <select class="form-control" id="newItemCategory">
+                                            <option value="कपडे">कपडे</option>
+                                            <option value="पादत्राणे">पादत्राणे</option>
+                                            <option value="लेखन साहित्य">लेखन साहित्य</option>
+                                            <option value="स्वच्छता">स्वच्छता</option>
+                                            <option value="बिछाना">बिछाना</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">संख्या *</label>
+                                        <input type="number" class="form-control" id="newItemCount" min="1">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">साइज आवश्यक आहे का?</label>
+                                        <select class="form-control" id="newItemHasSize">
+                                            <option value="false">नाही</option>
+                                            <option value="true">होय</option>
+                                        </select>
+                                    </div>
+                                </form>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>
+                                <button type="button" class="btn btn-success" onclick="saveNewStock()">
+                                    <i class="fas fa-save"></i> स्टॉक जोडा
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.body.insertAdjacentHTML('beforeend', modal);
+            const modalElement = new bootstrap.Modal(document.getElementById('addStockModal'));
+            modalElement.show();
+        }
+
+        function saveNewStock() {
+            const name = document.getElementById('newItemName').value;
+            const category = document.getElementById('newItemCategory').value;
+            const count = parseInt(document.getElementById('newItemCount').value);
+            const hasSize = document.getElementById('newItemHasSize').value === 'true';
+            
+            if (!name || !count) {
+                alert('कृपया सर्व आवश्यक फील्ड भरा!');
+                return;
+            }
+            
+            // Add to stock
+            scssv_stockItems[name] = {
+                count: count,
+                category: category,
+                hasSize: hasSize,
+                colors: []
+            };
+            
+            alert(`✅ ${name} स्टॉक मध्ये जोडली गेली!\\n\\nसंख्या: ${count}\\nश्रेणी: ${category}`);
+            bootstrap.Modal.getInstance(document.getElementById('addStockModal')).hide();
+        }
+
+        function distributeItems() {
+            if (!selectedStudentData) {
+                alert('कृपया प्रथम विद्यार्थी निवडा!\\n\\n1. विद्यार्थी शोधा\\n2. विद्यार्थी निवडा\\n3. वस्तू निवडा\\n4. वाटप करा');
+                return;
+            }
+            
+            alert('वस्तू वाटप सिस्टम तयार आहे!\\n\\nनिवडलेला विद्यार्थी: ' + selectedStudentData.name + '\\n\\nआता वस्तू शोधा आणि निवडा.');
+        }
+
+        function viewStockReport() {
+            let reportHTML = '=== SCSSV वस्तिगृह स्टॉक अहवाल ===\\n\\n';
+            
+            Object.keys(scssv_stockItems).forEach(itemName => {
+                const item = scssv_stockItems[itemName];
+                const status = item.count > 20 ? 'पुरेसा' : item.count > 5 ? 'कमी' : 'तातडीने भरावा';
+                reportHTML += `• ${itemName}: ${item.count} (${status})\\n`;
+            });
+            
+            const distributions = JSON.parse(localStorage.getItem('scssv_distributions')) || [];
+            reportHTML += `\\nआजचे वाटप: ${distributions.filter(d => d.date === new Date().toISOString().split('T')[0]).length} विद्यार्थी`;
+            
+            alert(reportHTML);
+        }
+
+        function downloadStudentExcel() {
+            const csvContent = [
+                ['ID', 'नाव', 'वर्ग', 'वस्तिगृह खोली'],
+                ...scssv_studentData.map(s => [s.id, s.name, s.class, s.hostelRoom])
+            ].map(row => row.join(',')).join('\\n');
+            
+            const blob = new Blob([csvContent], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'SCSSV_Students_' + new Date().toISOString().split('T')[0] + '.csv';
+            a.click();
+            
+            alert('18 SCSSV विद्यार्थ्यांची यादी download झाली!');
+        }
+
+        function uploadStudentData() {
+            alert('✅ विद्यार्थी डेटा Upload सिस्टम!\\n\\nSupported formats:\\n• Excel (.xlsx)\\n• CSV (.csv)\\n\\nRequired columns:\\n• ID, नाव, वर्ग, वस्तिगृह खोली\\n\\nDemo: 18 students pre-loaded!');
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            // Hide item dropdown initially
+            if (document.getElementById('itemDropdown')) {
+                document.getElementById('itemDropdown').style.display = 'none';
+            }
+            
+            // Load initial student search message
+            if (document.getElementById('studentResults')) {
+                document.getElementById('studentResults').innerHTML = '<div class="alert alert-info text-center"><i class="fas fa-info-circle"></i> विद्यार्थी शोधण्यासाठी टाइप करा</div>';
+            }
+        });
+
+        // Hide dropdown when clicking outside
+        document.addEventListener('click', function(event) {
+            const dropdown = document.getElementById('itemDropdown');
+            const input = document.getElementById('itemSearchInput');
+            if (dropdown && input && !dropdown.contains(event.target) && event.target !== input) {
+                dropdown.style.display = 'none';
+            }
+        });
     </script>
 </body>
 </html>
