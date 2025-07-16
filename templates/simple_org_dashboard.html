@@ -11,7 +11,14 @@
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
     <!-- Force browser refresh -->
-    <meta name="cache-buster" content="20250714-1200-FORCE-REFRESH-FIXED" />
+    <meta name="cache-buster" content="20250716-SCSSV-HOSTEL-FIXED-{{ range(1000, 9999) | random }}" />
+    <script>
+        // Force reload cache buster
+        if (localStorage.getItem('lastCacheBuster') !== '20250716-SCSSV-HOSTEL-FIXED') {
+            localStorage.setItem('lastCacheBuster', '20250716-SCSSV-HOSTEL-FIXED');
+            console.log('🔄 SCSSV Hostel Stock System Updated - Cache Cleared');
+        }
+    </script>
     <style>
         body {
             font-family: 'Noto Sans Devanagari', sans-serif;
