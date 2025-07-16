@@ -4064,9 +4064,10 @@
                                         </div>
                                     </div>
                                 </div>
-                                <!-- End of Main Hostel Management -->
-                                
-                                <!-- Material Distribution Sub-tab -->
+                                    </div>
+                                    <!-- End of Main Hostel Management -->
+                                    
+                                    <!-- Material Distribution Sub-tab -->
                                     <div class="tab-pane fade" id="material-distribution" role="tabpanel" aria-labelledby="material-distribution-tab">
                                         <div class="row">
                                             <div class="col-12">
@@ -13435,6 +13436,206 @@ Save करायचा का?`;
                 dropdown.style.display = 'none';
             }
         });
+
+        // Material Distribution Functions
+        let selectedMaterialStudentData = null;
+        let materialDistributionHistory = [];
+
+        function searchMaterialStudent() {
+            const searchTerm = document.getElementById('materialStudentSearch').value.toLowerCase();
+            // Student search is already implemented in the template with onclick handlers
+        }
+
+        function selectMaterialStudent(studentId, studentName, studentClass, roomNumber) {
+            selectedMaterialStudentData = {
+                id: studentId,
+                name: studentName,
+                class: studentClass,
+                room: roomNumber
+            };
+            
+            document.getElementById('selectedMaterialStudent').innerHTML = `
+                <strong>${studentName}</strong><br>
+                <small>ID: ${studentId} | वर्ग: ${studentClass} | खोली: ${roomNumber}</small>
+            `;
+            
+            document.getElementById('studentClass').value = studentClass;
+            document.getElementById('roomNumber').value = roomNumber;
+            
+            // Highlight selected student
+            document.querySelectorAll('.student-item').forEach(item => {
+                item.style.backgroundColor = '';
+                item.style.border = '1px solid #ddd';
+            });
+            event.target.closest('.student-item').style.backgroundColor = '#e8f5e8';
+            event.target.closest('.student-item').style.border = '2px solid #28a745';
+        }
+
+        function showSizeOptions() {
+            const materialType = document.getElementById('materialType').value;
+            const sizeSection = document.getElementById('sizeSection');
+            
+            // Show size options for clothing items
+            const sizeRequiredItems = ['tshirt', 'pant', 'belt', 'shoes', 'socks'];
+            if (sizeRequiredItems.includes(materialType)) {
+                sizeSection.style.display = 'block';
+            } else {
+                sizeSection.style.display = 'none';
+            }
+        }
+
+        function submitMaterialDistribution() {
+            if (!selectedMaterialStudentData) {
+                alert('कृपया प्रथम विद्यार्थी निवडा!');
+                return;
+            }
+            
+            const materialType = document.getElementById('materialType').value;
+            const materialSize = document.getElementById('materialSize').value;
+            const quantity = document.getElementById('materialQuantity').value;
+            
+            if (!materialType) {
+                alert('कृपया साहित्य निवडा!');
+                return;
+            }
+            
+            if (!quantity || quantity <= 0) {
+                alert('कृपया योग्य संख्या टाका!');
+                return;
+            }
+            
+            // Add to distribution history
+            const distribution = {
+                date: new Date().toLocaleDateString('mr-IN'),
+                time: new Date().toLocaleTimeString('mr-IN'),
+                studentId: selectedMaterialStudentData.id,
+                studentName: selectedMaterialStudentData.name,
+                studentClass: selectedMaterialStudentData.class,
+                room: selectedMaterialStudentData.room,
+                material: materialType,
+                size: materialSize,
+                quantity: quantity
+            };
+            
+            materialDistributionHistory.push(distribution);
+            updateMaterialDistributionHistory();
+            
+            // Clear form
+            document.getElementById('materialDistributionForm').reset();
+            document.getElementById('selectedMaterialStudent').innerHTML = 'कृपया विद्यार्थी निवडा';
+            document.getElementById('sizeSection').style.display = 'none';
+            selectedMaterialStudentData = null;
+            
+            // Clear student highlighting
+            document.querySelectorAll('.student-item').forEach(item => {
+                item.style.backgroundColor = '';
+                item.style.border = '1px solid #ddd';
+            });
+            
+            alert('✅ साहित्य वितरण यशस्वीरित्या नोंदवले गेले!\\n\\nविद्यार्थी: ' + distribution.studentName + '\\nसाहित्य: ' + materialType + '\\nसंख्या: ' + quantity);
+        }
+
+        function updateMaterialDistributionHistory() {
+            const historyDiv = document.getElementById('materialDistributionHistory');
+            
+            if (materialDistributionHistory.length === 0) {
+                historyDiv.innerHTML = '<p class="text-muted">आज कोणतेही साहित्य वितरण नोंदवले नाही</p>';
+                return;
+            }
+            
+            let html = '<div class="table-responsive"><table class="table table-sm table-striped">';
+            html += '<thead><tr><th>वेळ</th><th>विद्यार्थी</th><th>वर्ग</th><th>साहित्य</th><th>संख्या</th></tr></thead><tbody>';
+            
+            materialDistributionHistory.forEach(item => {
+                html += `<tr>
+                    <td>${item.time}</td>
+                    <td>${item.studentName} (${item.studentId})</td>
+                    <td>${item.studentClass}</td>
+                    <td>${item.material}${item.size ? ' - ' + item.size : ''}</td>
+                    <td>${item.quantity}</td>
+                </tr>`;
+            });
+            
+            html += '</tbody></table></div>';
+            historyDiv.innerHTML = html;
+        }
+
+        function downloadMaterialReport() {
+            if (materialDistributionHistory.length === 0) {
+                alert('आज कोणतेही साहित्य वितरण नोंदी नाहीत!');
+                return;
+            }
+            
+            let csvContent = 'दिनांक,वेळ,विद्यार्थी ID,विद्यार्थी नाव,वर्ग,खोली,साहित्य,साइझ,संख्या\\n';
+            
+            materialDistributionHistory.forEach(item => {
+                csvContent += `${item.date},${item.time},${item.studentId},${item.studentName},${item.studentClass},${item.room},${item.material},${item.size || ''},${item.quantity}\\n`;
+            });
+            
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'SCSSV_Material_Distribution_' + new Date().toISOString().split('T')[0] + '.csv';
+            a.click();
+            
+            alert('साहित्य वितरण अहवाल download झाला!');
+        }
+
+        function printMaterialReport() {
+            if (materialDistributionHistory.length === 0) {
+                alert('आज कोणतेही साहित्य वितरण नोंदी नाहीत!');
+                return;
+            }
+            
+            const printWindow = window.open('', '_blank');
+            let printContent = `
+                <html>
+                <head>
+                    <title>SCSSV साहित्य वितरण अहवाल</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; margin: 20px; }
+                        h2 { color: #333; text-align: center; }
+                        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+                        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+                        th { background-color: #f2f2f2; }
+                    </style>
+                </head>
+                <body>
+                    <h2>सैनिकी विद्यालय साहित्य वितरण अहवाल</h2>
+                    <p>दिनांक: ${new Date().toLocaleDateString('mr-IN')}</p>
+                    <table>
+                        <thead>
+                            <tr><th>वेळ</th><th>विद्यार्थी</th><th>वर्ग</th><th>खोली</th><th>साहित्य</th><th>संख्या</th></tr>
+                        </thead>
+                        <tbody>
+            `;
+            
+            materialDistributionHistory.forEach(item => {
+                printContent += `
+                    <tr>
+                        <td>${item.time}</td>
+                        <td>${item.studentName} (${item.studentId})</td>
+                        <td>${item.studentClass}</td>
+                        <td>${item.room}</td>
+                        <td>${item.material}${item.size ? ' - ' + item.size : ''}</td>
+                        <td>${item.quantity}</td>
+                    </tr>
+                `;
+            });
+            
+            printContent += `
+                        </tbody>
+                    </table>
+                    <p style="text-align: center; margin-top: 30px;">एकूण वितरण: ${materialDistributionHistory.length}</p>
+                </body>
+                </html>
+            `;
+            
+            printWindow.document.write(printContent);
+            printWindow.document.close();
+            printWindow.print();
+        }
     </script>
 </body>
 </html>
