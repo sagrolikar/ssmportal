@@ -3840,25 +3840,30 @@
                                                 </button>
                                             </div>
                                             <div class="col-md-3 mb-3">
-                                                <button class="btn btn-info w-100 p-3" onclick="generateHostelReport()" title="Excel Report Export">
-                                                    <i class="fas fa-chart-line me-2"></i>विद्यार्थी अहवाल
+                                                <button class="btn btn-info w-100 p-3" onclick="downloadStudentData()" title="Excel Report Export">
+                                                    <i class="fas fa-download me-2"></i>Student Data Download
                                                 </button>
                                             </div>
                                         </div>
                                         
                                         <!-- Secondary Actions -->
                                         <div class="row mb-4">
-                                            <div class="col-md-4 mb-3">
+                                            <div class="col-md-3 mb-3">
                                                 <button class="btn btn-secondary w-100 p-2" onclick="downloadHostelTemplate()" title="Template Download">
                                                     <i class="fas fa-download me-2"></i>Template Download
                                                 </button>
                                             </div>
-                                            <div class="col-md-4 mb-3">
+                                            <div class="col-md-3 mb-3">
+                                                <button class="btn btn-success w-100 p-2" onclick="downloadCompleteStudentExcel()" title="Complete Student Excel Export">
+                                                    <i class="fas fa-file-excel me-2"></i>Complete Excel Export
+                                                </button>
+                                            </div>
+                                            <div class="col-md-3 mb-3">
                                                 <button class="btn btn-dark w-100 p-2" onclick="manageHostelCosts()" title="खर्च व्यवस्थापन">
                                                     <i class="fas fa-rupee-sign me-2"></i>खर्च व्यवस्थापन
                                                 </button>
                                             </div>
-                                            <div class="col-md-4 mb-3">
+                                            <div class="col-md-3 mb-3">
                                                 <button class="btn btn-outline-primary w-100 p-2" onclick="viewHostelStatistics()" title="वस्तिगृह आकडेवारी">
                                                     <i class="fas fa-chart-pie me-2"></i>आकडेवारी
                                                 </button>
@@ -6484,6 +6489,116 @@
         </div>
     </div>
 
+    <!-- Download Options Modal -->
+    <div class="modal fade" id="downloadOptionsModal" tabindex="-1" aria-labelledby="downloadOptionsModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title" id="downloadOptionsModalLabel">
+                        <i class="fas fa-download me-2"></i>Student Data Download Options
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <!-- Complete Download -->
+                        <div class="col-md-6 mb-4">
+                            <div class="card border-success h-100">
+                                <div class="card-header bg-success text-white text-center">
+                                    <h6><i class="fas fa-database me-2"></i>Complete Data Download</h6>
+                                </div>
+                                <div class="card-body text-center">
+                                    <p class="mb-3">सर्व विद्यार्थींची संपूर्ण माहिती download करा</p>
+                                    <ul class="list-unstyled text-start mb-3">
+                                        <li><i class="fas fa-check text-success me-2"></i>All Students Data</li>
+                                        <li><i class="fas fa-check text-success me-2"></i>Complete Profile Info</li>
+                                        <li><i class="fas fa-check text-success me-2"></i>Contact Details</li>
+                                        <li><i class="fas fa-check text-success me-2"></i>Fee Information</li>
+                                        <li><i class="fas fa-check text-success me-2"></i>17 Columns</li>
+                                    </ul>
+                                    <button class="btn btn-success w-100" onclick="downloadCompleteStudentExcel()">
+                                        <i class="fas fa-download me-2"></i>Complete Download
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Contact List -->
+                        <div class="col-md-6 mb-4">
+                            <div class="card border-info h-100">
+                                <div class="card-header bg-info text-white text-center">
+                                    <h6><i class="fas fa-phone me-2"></i>Contact List Download</h6>
+                                </div>
+                                <div class="card-body text-center">
+                                    <p class="mb-3">फक्त संपर्क माहिती download करा</p>
+                                    <ul class="list-unstyled text-start mb-3">
+                                        <li><i class="fas fa-check text-info me-2"></i>Student Mobile Numbers</li>
+                                        <li><i class="fas fa-check text-info me-2"></i>Parent Contact Details</li>
+                                        <li><i class="fas fa-check text-info me-2"></i>Emergency Contact List</li>
+                                        <li><i class="fas fa-check text-info me-2"></i>Class Information</li>
+                                        <li><i class="fas fa-check text-info me-2"></i>5 Columns</li>
+                                    </ul>
+                                    <button class="btn btn-info w-100" onclick="downloadContactList()">
+                                        <i class="fas fa-phone me-2"></i>Contact List Download
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Filtered Download -->
+                    <div class="card border-warning">
+                        <div class="card-header bg-warning text-dark text-center">
+                            <h6><i class="fas fa-filter me-2"></i>Filtered Data Download</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">वर्ग निवडा:</label>
+                                    <select class="form-control" id="downloadClassFilter">
+                                        <option value="">All Classes</option>
+                                        <option value="8th">8th</option>
+                                        <option value="9th">9th</option>
+                                        <option value="10th">10th</option>
+                                        <option value="11th">11th</option>
+                                        <option value="12th">12th</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">तुकडी निवडा:</label>
+                                    <select class="form-control" id="downloadDivisionFilter">
+                                        <option value="">All Divisions</option>
+                                        <option value="A">A</option>
+                                        <option value="B">B</option>
+                                        <option value="C">C</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">Fee Status:</label>
+                                    <select class="form-control" id="downloadFeeStatusFilter">
+                                        <option value="">All Students</option>
+                                        <option value="pending">Fee Pending</option>
+                                        <option value="paid">Fee Paid</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="text-center">
+                                <button class="btn btn-warning" onclick="downloadFilteredStudentData()">
+                                    <i class="fas fa-filter me-2"></i>Download Filtered Data
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-2"></i>बंद करा
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- CSS for SCSSV Hostel Stock Management -->
     <style>
         .item-card {
@@ -6914,6 +7029,268 @@
             });
             
             alert(statsMessage);
+        }
+
+        // Comprehensive Student Data Download Functions
+        function downloadStudentData() {
+            // Show download options modal
+            const modal = new bootstrap.Modal(document.getElementById('downloadOptionsModal'));
+            modal.show();
+        }
+
+        function downloadCompleteStudentExcel() {
+            const students = JSON.parse(localStorage.getItem('scssv_students') || '[]');
+            
+            // Demo students data
+            const demoStudents = [
+                {
+                    id: 'S001',
+                    name: 'राहुल पाटील',
+                    class: '10th',
+                    division: 'A',
+                    rollNumber: '101',
+                    mobile: '9876543210',
+                    aadhar: '123456789012',
+                    parentName: 'रमेश पाटील',
+                    hostelRoom: 'Room-101',
+                    annualFee: '15000',
+                    paidFee: '10000',
+                    pendingFee: '5000'
+                },
+                {
+                    id: 'S002',
+                    name: 'अमित शर्मा',
+                    class: '9th',
+                    division: 'B',
+                    rollNumber: '102',
+                    mobile: '9876543211',
+                    aadhar: '123456789013',
+                    parentName: 'विजय शर्मा',
+                    hostelRoom: 'Room-102',
+                    annualFee: '14000',
+                    paidFee: '14000',
+                    pendingFee: '0'
+                },
+                {
+                    id: 'S003',
+                    name: 'विकास जाधव',
+                    class: '11th',
+                    division: 'A',
+                    rollNumber: '103',
+                    mobile: '9876543212',
+                    aadhar: '123456789014',
+                    parentName: 'संतोष जाधव',
+                    hostelRoom: 'Room-201',
+                    annualFee: '16000',
+                    paidFee: '8000',
+                    pendingFee: '8000'
+                },
+                {
+                    id: 'S004',
+                    name: 'संजय कुमार',
+                    class: '12th',
+                    division: 'B',
+                    rollNumber: '104',
+                    mobile: '9876543213',
+                    aadhar: '123456789015',
+                    parentName: 'राजेश कुमार',
+                    hostelRoom: 'Room-202',
+                    annualFee: '17000',
+                    paidFee: '17000',
+                    pendingFee: '0'
+                }
+            ];
+            
+            const allStudents = [...demoStudents, ...students];
+            
+            if (allStudents.length === 0) {
+                alert('❌ Download करण्यासाठी कोणतेही विद्यार्थी उपलब्ध नाहीत!');
+                return;
+            }
+            
+            // Create comprehensive Excel data
+            const headers = [
+                'Student ID',
+                'विद्यार्थीचे नाव',
+                'वर्ग',
+                'तुकडी',
+                'रोल नंबर',
+                'मोबाइल नंबर',
+                'आधार नंबर',
+                'पालकांचे नाव',
+                'पालकांचा मोबाइल',
+                'पत्ता',
+                'वस्तिगृह रूम',
+                'वार्षिक फी',
+                'जमा फी',
+                'बाकी फी',
+                'नोंदणी दिनांक',
+                'जन्म तारीख',
+                'स्थिती'
+            ];
+            
+            let csvContent = '\uFEFF' + headers.join(',') + '\n'; // UTF-8 BOM for proper Marathi display
+            
+            allStudents.forEach(student => {
+                const row = [
+                    student.id || '',
+                    student.name || '',
+                    student.class || '',
+                    student.division || '',
+                    student.rollNumber || '',
+                    student.mobile || '',
+                    student.aadhar || '',
+                    student.parentName || '',
+                    student.parentMobile || '',
+                    student.address || '',
+                    student.hostelRoom || '',
+                    student.annualFee || '0',
+                    student.paidFee || '0',
+                    student.pendingFee || '0',
+                    student.createdDate || new Date().toLocaleDateString('hi-IN'),
+                    student.birthDate || '',
+                    student.pendingFee > 0 ? 'फी बाकी' : 'फी भरली'
+                ];
+                csvContent += row.map(field => `"${field}"`).join(',') + '\n';
+            });
+            
+            // Download Excel file
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            
+            const today = new Date().toISOString().split('T')[0];
+            const filename = `SCSSV_Complete_Student_Data_${today}.csv`;
+            link.setAttribute('download', filename);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            alert(`✅ Complete Student Data Export झाली!\n\n📁 File: ${filename}\n👥 Total Students: ${allStudents.length}\n📊 Columns: ${headers.length}\n\n💾 Downloads folder मध्ये check करा.`);
+        }
+
+        function downloadFilteredStudentData() {
+            const classFilter = document.getElementById('downloadClassFilter').value;
+            const divisionFilter = document.getElementById('downloadDivisionFilter').value;
+            const feeStatusFilter = document.getElementById('downloadFeeStatusFilter').value;
+            
+            const students = JSON.parse(localStorage.getItem('scssv_students') || '[]');
+            
+            // Demo students data
+            const demoStudents = [
+                {
+                    id: 'S001', name: 'राहुल पाटील', class: '10th', division: 'A', rollNumber: '101', 
+                    mobile: '9876543210', aadhar: '123456789012', parentName: 'रमेश पाटील',
+                    hostelRoom: 'Room-101', annualFee: '15000', paidFee: '10000', pendingFee: '5000'
+                },
+                {
+                    id: 'S002', name: 'अमित शर्मा', class: '9th', division: 'B', rollNumber: '102',
+                    mobile: '9876543211', aadhar: '123456789013', parentName: 'विजय शर्मा',
+                    hostelRoom: 'Room-102', annualFee: '14000', paidFee: '14000', pendingFee: '0'
+                }
+            ];
+            
+            let allStudents = [...demoStudents, ...students];
+            
+            // Apply filters
+            if (classFilter) {
+                allStudents = allStudents.filter(s => s.class === classFilter);
+            }
+            if (divisionFilter) {
+                allStudents = allStudents.filter(s => s.division === divisionFilter);
+            }
+            if (feeStatusFilter) {
+                if (feeStatusFilter === 'pending') {
+                    allStudents = allStudents.filter(s => parseInt(s.pendingFee || 0) > 0);
+                } else if (feeStatusFilter === 'paid') {
+                    allStudents = allStudents.filter(s => parseInt(s.pendingFee || 0) === 0);
+                }
+            }
+            
+            if (allStudents.length === 0) {
+                alert('❌ निवडलेल्या filter नुसार कोणतेही विद्यार्थी सापडले नाहीत!');
+                return;
+            }
+            
+            // Create filtered Excel data
+            const headers = ['Student ID', 'नाव', 'वर्ग', 'तुकडी', 'रोल', 'मोबाइल', 'आधार', 'पालक', 'रूम', 'वार्षिक फी', 'जमा फी', 'बाकी फी'];
+            let csvContent = '\uFEFF' + headers.join(',') + '\n';
+            
+            allStudents.forEach(student => {
+                const row = [
+                    student.id, student.name, student.class, student.division, student.rollNumber,
+                    student.mobile, student.aadhar, student.parentName, student.hostelRoom,
+                    student.annualFee || '0', student.paidFee || '0', student.pendingFee || '0'
+                ];
+                csvContent += row.map(field => `"${field}"`).join(',') + '\n';
+            });
+            
+            // Download
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            
+            const today = new Date().toISOString().split('T')[0];
+            const filterText = `${classFilter || 'All'}_${divisionFilter || 'All'}_${feeStatusFilter || 'All'}`;
+            const filename = `SCSSV_Filtered_Students_${filterText}_${today}.csv`;
+            link.setAttribute('download', filename);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            // Close modal and show success
+            bootstrap.Modal.getInstance(document.getElementById('downloadOptionsModal')).hide();
+            alert(`✅ Filtered Student Data Export झाली!\n\n📁 File: ${filename}\n👥 Students: ${allStudents.length}\n🔍 Filters Applied: ${classFilter || 'All Classes'}, ${divisionFilter || 'All Divisions'}, ${feeStatusFilter || 'All Fee Status'}`);
+        }
+
+        function downloadContactList() {
+            const students = JSON.parse(localStorage.getItem('scssv_students') || '[]');
+            
+            // Demo contact data
+            const demoContacts = [
+                { name: 'राहुल पाटील', mobile: '9876543210', parentName: 'रमेश पाटील', parentMobile: '9876543220', class: '10th' },
+                { name: 'अमित शर्मा', mobile: '9876543211', parentName: 'विजय शर्मा', parentMobile: '9876543221', class: '9th' },
+                { name: 'विकास जाधव', mobile: '9876543212', parentName: 'संतोष जाधव', parentMobile: '9876543222', class: '11th' },
+                { name: 'संजय कुमार', mobile: '9876543213', parentName: 'राजेश कुमार', parentMobile: '9876543223', class: '12th' }
+            ];
+            
+            const allContacts = [...demoContacts, ...students.map(s => ({
+                name: s.name,
+                mobile: s.mobile,
+                parentName: s.parentName,
+                parentMobile: s.parentMobile,
+                class: s.class
+            }))];
+            
+            // Create contact list
+            const headers = ['नाव', 'विद्यार्थी मोबाइल', 'पालकांचे नाव', 'पालकांचा मोबाइल', 'वर्ग'];
+            let csvContent = '\uFEFF' + headers.join(',') + '\n';
+            
+            allContacts.forEach(contact => {
+                const row = [contact.name, contact.mobile, contact.parentName, contact.parentMobile || '', contact.class];
+                csvContent += row.map(field => `"${field}"`).join(',') + '\n';
+            });
+            
+            // Download
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            
+            const today = new Date().toISOString().split('T')[0];
+            const filename = `SCSSV_Contact_List_${today}.csv`;
+            link.setAttribute('download', filename);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            bootstrap.Modal.getInstance(document.getElementById('downloadOptionsModal')).hide();
+            alert(`✅ Contact List Export झाली!\n\n📁 File: ${filename}\n📞 Contacts: ${allContacts.length}\n📱 Emergency contact list ready!`);
         }
 
         function addHostelStock() {
