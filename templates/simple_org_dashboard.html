@@ -645,6 +645,11 @@
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
+                        <button class="nav-link ultra-compact-tab" id="health-dept-tab" data-bs-toggle="tab" data-bs-target="#health-dept" type="button" role="tab">
+                            <i class="fas fa-heartbeat"></i><br><small>आरोग्य</small>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
                         <button class="nav-link ultra-compact-tab" id="kumar-store-tab" data-bs-toggle="tab" data-bs-target="#kumar-store" type="button" role="tab">
                             <i class="fas fa-store"></i><br><small>कुमार वस्तू</small>
                         </button>
@@ -2267,6 +2272,388 @@
                                         <li><i class="fas fa-check text-success me-2"></i>इंधन खर्च आणि मायलेज मॉनिटरिंग</li>
                                         <li><i class="fas fa-check text-success me-2"></i>देखभाल शेड्यूल आणि दुरुस्ती इतिहास</li>
                                         <li><i class="fas fa-check text-success me-2"></i>चालक आणि परवाना व्यवस्थापन</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Health Department Tab for SANTHA -->
+                <div class="tab-pane fade" id="health-dept" role="tabpanel">
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="system-card p-4">
+                                <h4><i class="fas fa-heartbeat text-primary me-2"></i>आरोग्य विभाग व्यवस्थापन</h4>
+                                <p class="text-muted mb-4">संस्थेतील सर्व विभागांच्या विद्यार्थ्यांची आरोग्य तपासणी, आजार आणि मेडिसिन रेकॉर्ड व्यवस्थापन</p>
+                                
+                                <!-- Health Department Sub-tabs -->
+                                <ul class="nav nav-tabs mt-3" id="healthSubTabs" role="tablist">
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link active" id="health-checkup-tab" data-bs-toggle="tab" data-bs-target="#health-checkup" type="button" role="tab" style="font-size: 14px; padding: 8px 12px;">
+                                            <i class="fas fa-stethoscope"></i> आरोग्य तपासणी
+                                        </button>
+                                    </li>
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link" id="disease-records-tab" data-bs-toggle="tab" data-bs-target="#disease-records" type="button" role="tab" style="font-size: 14px; padding: 8px 12px;">
+                                            <i class="fas fa-virus"></i> आजार रेकॉर्ड
+                                        </button>
+                                    </li>
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link" id="medicine-records-tab" data-bs-toggle="tab" data-bs-target="#medicine-records" type="button" role="tab" style="font-size: 14px; padding: 8px 12px;">
+                                            <i class="fas fa-pills"></i> मेडिसिन रेकॉर्ड
+                                        </button>
+                                    </li>
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link" id="health-students-tab" data-bs-toggle="tab" data-bs-target="#health-students" type="button" role="tab" style="font-size: 14px; padding: 8px 12px;">
+                                            <i class="fas fa-users"></i> विद्यार्थी व्यवस्थापन
+                                        </button>
+                                    </li>
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link" id="health-reports-tab" data-bs-toggle="tab" data-bs-target="#health-reports" type="button" role="tab" style="font-size: 14px; padding: 8px 12px;">
+                                            <i class="fas fa-chart-line"></i> आरोग्य अहवाल
+                                        </button>
+                                    </li>
+                                </ul>
+                                
+                                <div class="tab-content mt-3" id="healthSubTabContent">
+                                    <!-- Health Checkup Tab -->
+                                    <div class="tab-pane fade show active" id="health-checkup" role="tabpanel">
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <div class="list-group">
+                                                    <a href="#" class="list-group-item list-group-item-action" data-bs-toggle="modal" data-bs-target="#newCheckupModal">
+                                                        <i class="fas fa-plus-circle text-primary"></i> नवीन तपासणी नोंदवा
+                                                    </a>
+                                                    <a href="#" class="list-group-item list-group-item-action">
+                                                        <i class="fas fa-calendar-check text-success"></i> दैनिक तपासणी यादी
+                                                    </a>
+                                                    <a href="#" class="list-group-item list-group-item-action">
+                                                        <i class="fas fa-search text-info"></i> तपासणी शोधा
+                                                    </a>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="list-group">
+                                                    <a href="#" class="list-group-item list-group-item-action">
+                                                        <i class="fas fa-eye text-warning"></i> दृष्टी तपासणी
+                                                    </a>
+                                                    <a href="#" class="list-group-item list-group-item-action">
+                                                        <i class="fas fa-tooth text-danger"></i> दंत तपासणी
+                                                    </a>
+                                                    <a href="#" class="list-group-item list-group-item-action">
+                                                        <i class="fas fa-file-medical-alt text-secondary"></i> तपासणी अहवाल
+                                                    </a>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="row mt-4">
+                                            <div class="col-md-3">
+                                                <div class="text-center p-3" style="background: #e3f2fd; border-radius: 10px;">
+                                                    <h3 class="text-primary mb-1">245</h3>
+                                                    <small>एकूण तपासणी</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <div class="text-center p-3" style="background: #d4edda; border-radius: 10px;">
+                                                    <h3 class="text-success mb-1">185</h3>
+                                                    <small>निरोगी</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <div class="text-center p-3" style="background: #fff3cd; border-radius: 10px;">
+                                                    <h3 class="text-warning mb-1">35</h3>
+                                                    <small>लक्ष लावा</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <div class="text-center p-3" style="background: #f8d7da; border-radius: 10px;">
+                                                    <h3 class="text-danger mb-1">25</h3>
+                                                    <small>उपचार आवश्यक</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Disease Records Tab -->
+                                    <div class="tab-pane fade" id="disease-records" role="tabpanel">
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <div class="list-group">
+                                                    <a href="#" class="list-group-item list-group-item-action" data-bs-toggle="modal" data-bs-target="#newDiseaseModal">
+                                                        <i class="fas fa-plus-circle text-primary"></i> नवीन आजार नोंदवा
+                                                    </a>
+                                                    <a href="#" class="list-group-item list-group-item-action">
+                                                        <i class="fas fa-virus text-danger"></i> जुनाट आजार
+                                                    </a>
+                                                    <a href="#" class="list-group-item list-group-item-action">
+                                                        <i class="fas fa-exclamation-triangle text-warning"></i> तीव्र आजार
+                                                    </a>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="list-group">
+                                                    <a href="#" class="list-group-item list-group-item-action">
+                                                        <i class="fas fa-leaf text-success"></i> ऍलर्जी
+                                                    </a>
+                                                    <a href="#" class="list-group-item list-group-item-action">
+                                                        <i class="fas fa-search text-info"></i> आजार शोधा
+                                                    </a>
+                                                    <a href="#" class="list-group-item list-group-item-action">
+                                                        <i class="fas fa-chart-bar text-secondary"></i> आजार आकडेवारी
+                                                    </a>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="row mt-4">
+                                            <div class="col-md-3">
+                                                <div class="text-center p-3" style="background: #f8d7da; border-radius: 10px;">
+                                                    <h3 class="text-danger mb-1">45</h3>
+                                                    <small>जुनाट आजार</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <div class="text-center p-3" style="background: #fff3cd; border-radius: 10px;">
+                                                    <h3 class="text-warning mb-1">25</h3>
+                                                    <small>तीव्र आजार</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <div class="text-center p-3" style="background: #e3f2fd; border-radius: 10px;">
+                                                    <h3 class="text-primary mb-1">15</h3>
+                                                    <small>ऍलर्जी</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <div class="text-center p-3" style="background: #d4edda; border-radius: 10px;">
+                                                    <h3 class="text-success mb-1">160</h3>
+                                                    <small>बरे झाले</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Medicine Records Tab -->
+                                    <div class="tab-pane fade" id="medicine-records" role="tabpanel">
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <div class="list-group">
+                                                    <a href="#" class="list-group-item list-group-item-action" data-bs-toggle="modal" data-bs-target="#newMedicineModal">
+                                                        <i class="fas fa-plus-circle text-primary"></i> नवीन मेडिसिन नोंदवा
+                                                    </a>
+                                                    <a href="#" class="list-group-item list-group-item-action">
+                                                        <i class="fas fa-pills text-info"></i> सक्रिय मेडिसिन
+                                                    </a>
+                                                    <a href="#" class="list-group-item list-group-item-action">
+                                                        <i class="fas fa-clock text-warning"></i> मेडिसिन शेड्यूल
+                                                    </a>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="list-group">
+                                                    <a href="#" class="list-group-item list-group-item-action">
+                                                        <i class="fas fa-exclamation-triangle text-danger"></i> साइड इफेक्ट्स
+                                                    </a>
+                                                    <a href="#" class="list-group-item list-group-item-action">
+                                                        <i class="fas fa-search text-success"></i> मेडिसिन शोधा
+                                                    </a>
+                                                    <a href="#" class="list-group-item list-group-item-action">
+                                                        <i class="fas fa-chart-pie text-secondary"></i> मेडिसिन अहवाल
+                                                    </a>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="row mt-4">
+                                            <div class="col-md-3">
+                                                <div class="text-center p-3" style="background: #d4edda; border-radius: 10px;">
+                                                    <h3 class="text-success mb-1">85</h3>
+                                                    <small>सक्रिय मेडिसिन</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <div class="text-center p-3" style="background: #e3f2fd; border-radius: 10px;">
+                                                    <h3 class="text-primary mb-1">125</h3>
+                                                    <small>पूर्ण झाले</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <div class="text-center p-3" style="background: #fff3cd; border-radius: 10px;">
+                                                    <h3 class="text-warning mb-1">15</h3>
+                                                    <small>बंद केले</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <div class="text-center p-3" style="background: #f8d7da; border-radius: 10px;">
+                                                    <h3 class="text-danger mb-1">8</h3>
+                                                    <small>साइड इफेक्ट्स</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Health Students Tab -->
+                                    <div class="tab-pane fade" id="health-students" role="tabpanel">
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <div class="list-group">
+                                                    <a href="#" class="list-group-item list-group-item-action" data-bs-toggle="modal" data-bs-target="#newHealthStudentModal">
+                                                        <i class="fas fa-plus-circle text-primary"></i> नवीन विद्यार्थी नोंदवा
+                                                    </a>
+                                                    <a href="#" class="list-group-item list-group-item-action">
+                                                        <i class="fas fa-search text-info"></i> विद्यार्थी शोधा
+                                                    </a>
+                                                    <a href="#" class="list-group-item list-group-item-action">
+                                                        <i class="fas fa-file-excel text-success"></i> Excel Upload
+                                                    </a>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="list-group">
+                                                    <a href="#" class="list-group-item list-group-item-action">
+                                                        <i class="fas fa-users text-warning"></i> विभागवार यादी
+                                                    </a>
+                                                    <a href="#" class="list-group-item list-group-item-action">
+                                                        <i class="fas fa-graduation-cap text-danger"></i> वर्गवार यादी
+                                                    </a>
+                                                    <a href="#" class="list-group-item list-group-item-action">
+                                                        <i class="fas fa-download text-secondary"></i> Download करा
+                                                    </a>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="row mt-4">
+                                            <div class="col-md-2">
+                                                <div class="text-center p-3" style="background: #e3f2fd; border-radius: 10px;">
+                                                    <h3 class="text-primary mb-1">125</h3>
+                                                    <small>SCSHS</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-2">
+                                                <div class="text-center p-3" style="background: #d4edda; border-radius: 10px;">
+                                                    <h3 class="text-success mb-1">85</h3>
+                                                    <small>SCSSV</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-2">
+                                                <div class="text-center p-3" style="background: #fff3cd; border-radius: 10px;">
+                                                    <h3 class="text-warning mb-1">95</h3>
+                                                    <small>JBS</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-2">
+                                                <div class="text-center p-3" style="background: #f8d7da; border-radius: 10px;">
+                                                    <h3 class="text-danger mb-1">75</h3>
+                                                    <small>MES</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-2">
+                                                <div class="text-center p-3" style="background: #e9ecef; border-radius: 10px;">
+                                                    <h3 class="text-secondary mb-1">65</h3>
+                                                    <small>TCS</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-2">
+                                                <div class="text-center p-3" style="background: #fce4ec; border-radius: 10px;">
+                                                    <h3 class="text-info mb-1">445</h3>
+                                                    <small>एकूण</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Health Reports Tab -->
+                                    <div class="tab-pane fade" id="health-reports" role="tabpanel">
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <div class="list-group">
+                                                    <a href="#" class="list-group-item list-group-item-action">
+                                                        <i class="fas fa-chart-line text-primary"></i> दैनिक तपासणी अहवाल
+                                                    </a>
+                                                    <a href="#" class="list-group-item list-group-item-action">
+                                                        <i class="fas fa-chart-bar text-success"></i> आजार आकडेवारी
+                                                    </a>
+                                                    <a href="#" class="list-group-item list-group-item-action">
+                                                        <i class="fas fa-chart-pie text-info"></i> मेडिसिन वापर अहवाल
+                                                    </a>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="list-group">
+                                                    <a href="#" class="list-group-item list-group-item-action">
+                                                        <i class="fas fa-file-pdf text-danger"></i> PDF अहवाल
+                                                    </a>
+                                                    <a href="#" class="list-group-item list-group-item-action">
+                                                        <i class="fas fa-file-excel text-warning"></i> Excel अहवाल
+                                                    </a>
+                                                    <a href="#" class="list-group-item list-group-item-action">
+                                                        <i class="fas fa-print text-secondary"></i> प्रिंट अहवाल
+                                                    </a>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="row mt-4">
+                                            <div class="col-md-4">
+                                                <div class="text-center p-3 border rounded">
+                                                    <h5 class="text-primary mb-2">आजच्या अहवाल</h5>
+                                                    <p class="mb-1">तपासणी: 25</p>
+                                                    <p class="mb-1">नवीन आजार: 8</p>
+                                                    <p class="mb-1">मेडिसिन: 15</p>
+                                                    <button class="btn btn-primary btn-sm">
+                                                        <i class="fas fa-download"></i> Download
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <div class="text-center p-3 border rounded">
+                                                    <h5 class="text-success mb-2">मासिक अहवाल</h5>
+                                                    <p class="mb-1">तपासणी: 385</p>
+                                                    <p class="mb-1">नवीन आजार: 125</p>
+                                                    <p class="mb-1">मेडिसिन: 245</p>
+                                                    <button class="btn btn-success btn-sm">
+                                                        <i class="fas fa-download"></i> Download
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <div class="text-center p-3 border rounded">
+                                                    <h5 class="text-warning mb-2">वार्षिक अहवाल</h5>
+                                                    <p class="mb-1">तपासणी: 2,850</p>
+                                                    <p class="mb-1">नवीन आजार: 985</p>
+                                                    <p class="mb-1">मेडिसिन: 1,785</p>
+                                                    <button class="btn btn-warning btn-sm">
+                                                        <i class="fas fa-download"></i> Download
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="text-center mt-4">
+                                    <button class="btn btn-primary btn-lg me-3" data-bs-toggle="modal" data-bs-target="#newHealthStudentModal">
+                                        <i class="fas fa-plus me-2"></i>नवीन विद्यार्थी नोंदवा
+                                    </button>
+                                    <button class="btn btn-success btn-lg me-3" data-bs-toggle="modal" data-bs-target="#newCheckupModal">
+                                        <i class="fas fa-stethoscope me-2"></i>तपासणी नोंदवा
+                                    </button>
+                                    <button class="btn btn-info btn-lg">
+                                        <i class="fas fa-file-medical me-2"></i>आरोग्य अहवाल
+                                    </button>
+                                </div>
+                                
+                                <div class="mt-4">
+                                    <h6><i class="fas fa-info-circle text-info me-2"></i>आरोग्य विभाग वैशिष्ट्ये:</h6>
+                                    <ul class="list-unstyled ms-3">
+                                        <li><i class="fas fa-check text-success me-2"></i>सर्व विभागांच्या विद्यार्थ्यांची एकत्रित आरोग्य नोंदवही</li>
+                                        <li><i class="fas fa-check text-success me-2"></i>दैनिक आरोग्य तपासणी आणि ट्रॅकिंग</li>
+                                        <li><i class="fas fa-check text-success me-2"></i>जुनाट आणि तीव्र आजारांची संपूर्ण माहिती</li>
+                                        <li><i class="fas fa-check text-success me-2"></i>विद्यार्थ्यांच्या औषधांची संपूर्ण यादी</li>
+                                        <li><i class="fas fa-check text-success me-2"></i>आरोग्य अहवाल आणि आकडेवारी</li>
                                     </ul>
                                 </div>
                             </div>
@@ -14093,18 +14480,9 @@ Save करायचा का?`;
                 `;
             });
             
-            printContent += `
-                        </tbody>
-                    </table>
-                    <p style="text-align: center; margin-top: 30px;">एकूण वितरण: ${materialDistributionHistory.length}</p>
-                </body>
-                </html>
-            `;
-            
-            printWindow.document.write(printContent);
-            printWindow.document.close();
-            printWindow.print();
-        }
-    </script>
-</body>
-</html>
+
+
+
+
+
+
