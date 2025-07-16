@@ -6512,7 +6512,7 @@
                                     <ul class="list-unstyled text-start mb-3">
                                         <li><i class="fas fa-check text-success me-2"></i>All Students Data</li>
                                         <li><i class="fas fa-check text-success me-2"></i>Complete Profile Info</li>
-                                        <li><i class="fas fa-check text-success me-2"></i>Contact Details</li>
+                                        <li><i class="fas fa-check text-success me-2"></i>Contact Details + Address</li>
                                         <li><i class="fas fa-check text-success me-2"></i>Fee Information</li>
                                         <li><i class="fas fa-check text-success me-2"></i>17 Columns</li>
                                     </ul>
@@ -6536,7 +6536,8 @@
                                         <li><i class="fas fa-check text-info me-2"></i>Parent Contact Details</li>
                                         <li><i class="fas fa-check text-info me-2"></i>Emergency Contact List</li>
                                         <li><i class="fas fa-check text-info me-2"></i>Class Information</li>
-                                        <li><i class="fas fa-check text-info me-2"></i>5 Columns</li>
+                                        <li><i class="fas fa-check text-info me-2"></i>Address Information</li>
+                                        <li><i class="fas fa-check text-info me-2"></i>6 Columns</li>
                                     </ul>
                                     <button class="btn btn-info w-100" onclick="downloadContactList()">
                                         <i class="fas fa-phone me-2"></i>Contact List Download
@@ -7052,6 +7053,8 @@
                     mobile: '9876543210',
                     aadhar: '123456789012',
                     parentName: 'रमेश पाटील',
+                    parentMobile: '9876543220',
+                    address: 'गांव: पाटील नगर, तालुका: बिलोली, जिल्हा: नांदेड',
                     hostelRoom: 'Room-101',
                     annualFee: '15000',
                     paidFee: '10000',
@@ -7066,6 +7069,8 @@
                     mobile: '9876543211',
                     aadhar: '123456789013',
                     parentName: 'विजय शर्मा',
+                    parentMobile: '9876543221',
+                    address: 'गांव: शर्मा नगर, तालुका: हदगांव, जिल्हा: नांदेड',
                     hostelRoom: 'Room-102',
                     annualFee: '14000',
                     paidFee: '14000',
@@ -7080,6 +7085,8 @@
                     mobile: '9876543212',
                     aadhar: '123456789014',
                     parentName: 'संतोष जाधव',
+                    parentMobile: '9876543222',
+                    address: 'गांव: जाधव वाडी, तालुका: मुख्य, जिल्हा: नांदेड',
                     hostelRoom: 'Room-201',
                     annualFee: '16000',
                     paidFee: '8000',
@@ -7094,6 +7101,8 @@
                     mobile: '9876543213',
                     aadhar: '123456789015',
                     parentName: 'राजेश कुमार',
+                    parentMobile: '9876543223',
+                    address: 'गांव: कुमार नगर, तालुका: कंधार, जिल्हा: नांदेड',
                     hostelRoom: 'Room-202',
                     annualFee: '17000',
                     paidFee: '17000',
@@ -7183,11 +7192,13 @@
                 {
                     id: 'S001', name: 'राहुल पाटील', class: '10th', division: 'A', rollNumber: '101', 
                     mobile: '9876543210', aadhar: '123456789012', parentName: 'रमेश पाटील',
+                    parentMobile: '9876543220', address: 'गांव: पाटील नगर, तालुका: बिलोली, जिल्हा: नांदेड',
                     hostelRoom: 'Room-101', annualFee: '15000', paidFee: '10000', pendingFee: '5000'
                 },
                 {
                     id: 'S002', name: 'अमित शर्मा', class: '9th', division: 'B', rollNumber: '102',
                     mobile: '9876543211', aadhar: '123456789013', parentName: 'विजय शर्मा',
+                    parentMobile: '9876543221', address: 'गांव: शर्मा नगर, तालुका: हदगांव, जिल्हा: नांदेड',
                     hostelRoom: 'Room-102', annualFee: '14000', paidFee: '14000', pendingFee: '0'
                 }
             ];
@@ -7215,13 +7226,14 @@
             }
             
             // Create filtered Excel data
-            const headers = ['Student ID', 'नाव', 'वर्ग', 'तुकडी', 'रोल', 'मोबाइल', 'आधार', 'पालक', 'रूम', 'वार्षिक फी', 'जमा फी', 'बाकी फी'];
+            const headers = ['Student ID', 'नाव', 'वर्ग', 'तुकडी', 'रोल', 'मोबाइल', 'आधार', 'पालक', 'पालक मोबाइल', 'पत्ता', 'रूम', 'वार्षिक फी', 'जमा फी', 'बाकी फी'];
             let csvContent = '\uFEFF' + headers.join(',') + '\n';
             
             allStudents.forEach(student => {
                 const row = [
                     student.id, student.name, student.class, student.division, student.rollNumber,
-                    student.mobile, student.aadhar, student.parentName, student.hostelRoom,
+                    student.mobile, student.aadhar, student.parentName, student.parentMobile || '',
+                    student.address || '', student.hostelRoom,
                     student.annualFee || '0', student.paidFee || '0', student.pendingFee || '0'
                 ];
                 csvContent += row.map(field => `"${field}"`).join(',') + '\n';
@@ -7252,10 +7264,26 @@
             
             // Demo contact data
             const demoContacts = [
-                { name: 'राहुल पाटील', mobile: '9876543210', parentName: 'रमेश पाटील', parentMobile: '9876543220', class: '10th' },
-                { name: 'अमित शर्मा', mobile: '9876543211', parentName: 'विजय शर्मा', parentMobile: '9876543221', class: '9th' },
-                { name: 'विकास जाधव', mobile: '9876543212', parentName: 'संतोष जाधव', parentMobile: '9876543222', class: '11th' },
-                { name: 'संजय कुमार', mobile: '9876543213', parentName: 'राजेश कुमार', parentMobile: '9876543223', class: '12th' }
+                { 
+                    name: 'राहुल पाटील', mobile: '9876543210', parentName: 'रमेश पाटील', 
+                    parentMobile: '9876543220', class: '10th', 
+                    address: 'गांव: पाटील नगर, तालुका: बिलोली, जिल्हा: नांदेड' 
+                },
+                { 
+                    name: 'अमित शर्मा', mobile: '9876543211', parentName: 'विजय शर्मा', 
+                    parentMobile: '9876543221', class: '9th',
+                    address: 'गांव: शर्मा नगर, तालुका: हदगांव, जिल्हा: नांदेड'
+                },
+                { 
+                    name: 'विकास जाधव', mobile: '9876543212', parentName: 'संतोष जाधव', 
+                    parentMobile: '9876543222', class: '11th',
+                    address: 'गांव: जाधव वाडी, तालुका: मुख्य, जिल्हा: नांदेड'
+                },
+                { 
+                    name: 'संजय कुमार', mobile: '9876543213', parentName: 'राजेश कुमार', 
+                    parentMobile: '9876543223', class: '12th',
+                    address: 'गांव: कुमार नगर, तालुका: कंधार, जिल्हा: नांदेड'
+                }
             ];
             
             const allContacts = [...demoContacts, ...students.map(s => ({
@@ -7263,15 +7291,16 @@
                 mobile: s.mobile,
                 parentName: s.parentName,
                 parentMobile: s.parentMobile,
-                class: s.class
+                class: s.class,
+                address: s.address
             }))];
             
             // Create contact list
-            const headers = ['नाव', 'विद्यार्थी मोबाइल', 'पालकांचे नाव', 'पालकांचा मोबाइल', 'वर्ग'];
+            const headers = ['नाव', 'विद्यार्थी मोबाइल', 'पालकांचे नाव', 'पालकांचा मोबाइल', 'वर्ग', 'पत्ता'];
             let csvContent = '\uFEFF' + headers.join(',') + '\n';
             
             allContacts.forEach(contact => {
-                const row = [contact.name, contact.mobile, contact.parentName, contact.parentMobile || '', contact.class];
+                const row = [contact.name, contact.mobile, contact.parentName, contact.parentMobile || '', contact.class, contact.address || ''];
                 csvContent += row.map(field => `"${field}"`).join(',') + '\n';
             });
             
