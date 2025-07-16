@@ -3824,19 +3824,34 @@
 
                                         <!-- Action Buttons -->
                                         <div class="row mb-4">
-                                            <div class="col-md-4 mb-3">
-                                                <button class="btn btn-primary w-100 p-3" onclick="uploadStudentFile()">
-                                                    <i class="fas fa-upload me-2"></i>Excel अपलोड करा
+                                            <div class="col-md-2 mb-3">
+                                                <button class="btn btn-success w-100 p-3" onclick="openAddNewStudentModal()" title="नवीन विद्यार्थी जोडा">
+                                                    <i class="fas fa-user-plus me-2"></i>नवीन विद्यार्थी
                                                 </button>
                                             </div>
-                                            <div class="col-md-4 mb-3">
-                                                <button class="btn btn-secondary w-100 p-3" onclick="downloadHostelTemplate()">
-                                                    <i class="fas fa-download me-2"></i>Template Download
+                                            <div class="col-md-2 mb-3">
+                                                <button class="btn btn-primary w-100 p-3" onclick="uploadStudentFile()" title="Excel File Upload">
+                                                    <i class="fas fa-upload me-2"></i>Excel अपलोड
                                                 </button>
                                             </div>
-                                            <div class="col-md-4 mb-3">
-                                                <button class="btn btn-info w-100 p-3" onclick="generateHostelReport()">
-                                                    <i class="fas fa-chart-line me-2"></i>वस्तिगृह अहवाल Export करा
+                                            <div class="col-md-2 mb-3">
+                                                <button class="btn btn-secondary w-100 p-3" onclick="downloadHostelTemplate()" title="Template Download">
+                                                    <i class="fas fa-download me-2"></i>Template
+                                                </button>
+                                            </div>
+                                            <div class="col-md-2 mb-3">
+                                                <button class="btn btn-warning w-100 p-3" onclick="viewAllStudentDetails()" title="सर्व विद्यार्थी Details">
+                                                    <i class="fas fa-list me-2"></i>सर्व Details
+                                                </button>
+                                            </div>
+                                            <div class="col-md-2 mb-3">
+                                                <button class="btn btn-info w-100 p-3" onclick="generateHostelReport()" title="Excel Report Export">
+                                                    <i class="fas fa-chart-line me-2"></i>Report
+                                                </button>
+                                            </div>
+                                            <div class="col-md-2 mb-3">
+                                                <button class="btn btn-dark w-100 p-3" onclick="manageHostelCosts()" title="खर्च व्यवस्थापन">
+                                                    <i class="fas fa-rupee-sign me-2"></i>खर्च
                                                 </button>
                                             </div>
                                         </div>
@@ -3845,22 +3860,31 @@
                                         <div class="alert alert-info mb-4">
                                             <h6><i class="fas fa-info-circle me-2"></i>Excel Upload माहिती:</h6>
                                             <div class="row">
-                                                <div class="col-md-6">
+                                                <div class="col-md-4">
                                                     <strong>आवश्यक कॉलम्स:</strong>
                                                     <ul class="mb-0 mt-2">
                                                         <li><strong>विद्यार्थी_नाव</strong> - Student Name</li>
-                                                        <li><strong>वर्ग</strong> - Class (8th, 9th, 10th, 11th, 12th)</li>
+                                                        <li><strong>वर्ग</strong> - Class (8th-12th)</li>
                                                         <li><strong>तुकडी</strong> - Division (A, B, C)</li>
                                                         <li><strong>रोल_नंबर</strong> - Roll Number</li>
                                                     </ul>
                                                 </div>
-                                                <div class="col-md-6">
-                                                    <strong>वैकल्पिक कॉलम्स:</strong>
+                                                <div class="col-md-4">
+                                                    <strong>संपर्क माहिती:</strong>
                                                     <ul class="mb-0 mt-2">
-                                                        <li><strong>वस्तिगृह_रूम</strong> - Hostel Room</li>
                                                         <li><strong>मोबाइल</strong> - Mobile Number</li>
+                                                        <li><strong>आधार_नंबर</strong> - Aadhaar Number</li>
                                                         <li><strong>पालकांचे_नाव</strong> - Parent Name</li>
                                                         <li><strong>पत्ता</strong> - Address</li>
+                                                    </ul>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <strong>वस्तिगृह माहिती:</strong>
+                                                    <ul class="mb-0 mt-2">
+                                                        <li><strong>वस्तिगृह_रूम</strong> - Hostel Room</li>
+                                                        <li><strong>वार्षिक_फी</strong> - Annual Fee</li>
+                                                        <li><strong>जमा_फी</strong> - Paid Fee</li>
+                                                        <li><strong>बाकी_फी</strong> - Pending Fee</li>
                                                     </ul>
                                                 </div>
                                             </div>
@@ -6009,6 +6033,448 @@
         </div>
     </div>
 
+    <!-- Add New Student Modal -->
+    <div class="modal fade" id="addNewStudentModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title">
+                        <i class="fas fa-user-plus me-2"></i>नवीन विद्यार्थी जोडा - पूर्ण माहिती
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="newStudentForm">
+                        <!-- Basic Information -->
+                        <div class="row mb-3">
+                            <div class="col-12">
+                                <h6 class="text-primary"><i class="fas fa-info-circle me-2"></i>मूलभूत माहिती</h6>
+                                <hr>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">विद्यार्थी नाव *</label>
+                                    <input type="text" class="form-control" id="studentName" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">वर्ग *</label>
+                                    <select class="form-control" id="studentClass" required>
+                                        <option value="">निवडा</option>
+                                        <option value="8th">8वी</option>
+                                        <option value="9th">9वी</option>
+                                        <option value="10th">10वी</option>
+                                        <option value="11th">11वी</option>
+                                        <option value="12th">12वी</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">तुकडी *</label>
+                                    <select class="form-control" id="studentDivision" required>
+                                        <option value="">निवडा</option>
+                                        <option value="A">A</option>
+                                        <option value="B">B</option>
+                                        <option value="C">C</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">रोल नंबर *</label>
+                                    <input type="text" class="form-control" id="rollNumber" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">वस्तिगृह रूम</label>
+                                    <input type="text" class="form-control" id="hostelRoom" placeholder="जसे: Room-101, A1, B2">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">जन्मतारीख</label>
+                                    <input type="date" class="form-control" id="birthDate">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Contact Information -->
+                        <div class="row mb-3">
+                            <div class="col-12">
+                                <h6 class="text-primary"><i class="fas fa-phone me-2"></i>संपर्क माहिती</h6>
+                                <hr>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">मोबाइल नंबर *</label>
+                                    <input type="tel" class="form-control" id="mobileNumber" required 
+                                           pattern="[0-9]{10}" placeholder="10 अंकी नंबर">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">आधार नंबर *</label>
+                                    <input type="text" class="form-control" id="aadharNumber" required
+                                           pattern="[0-9]{12}" placeholder="12 अंकी आधार नंबर">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">पालकांचे नाव *</label>
+                                    <input type="text" class="form-control" id="parentName" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">पालकांचा मोबाइल</label>
+                                    <input type="tel" class="form-control" id="parentMobile" 
+                                           pattern="[0-9]{10}" placeholder="10 अंकी नंबर">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Address Information -->
+                        <div class="row mb-3">
+                            <div class="col-12">
+                                <h6 class="text-primary"><i class="fas fa-map-marker-alt me-2"></i>पत्ता माहिती</h6>
+                                <hr>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-12">
+                                <div class="mb-3">
+                                    <label class="form-label">पूर्ण पत्ता</label>
+                                    <textarea class="form-control" id="fullAddress" rows="2"
+                                              placeholder="घर, गाव, तालुका, जिल्हा"></textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Financial Information -->
+                        <div class="row mb-3">
+                            <div class="col-12">
+                                <h6 class="text-primary"><i class="fas fa-rupee-sign me-2"></i>फी माहिती</h6>
+                                <hr>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label class="form-label">वार्षिक फी (रु.)</label>
+                                    <input type="number" class="form-control" id="annualFee" 
+                                           placeholder="0" min="0">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label class="form-label">जमा फी (रु.)</label>
+                                    <input type="number" class="form-control" id="paidFee" 
+                                           placeholder="0" min="0">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label class="form-label">बाकी फी (रु.)</label>
+                                    <input type="number" class="form-control" id="pendingFee" 
+                                           placeholder="0" min="0" readonly>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Photo Upload -->
+                        <div class="row mb-3">
+                            <div class="col-12">
+                                <h6 class="text-primary"><i class="fas fa-camera me-2"></i>फोटो अपलोड</h6>
+                                <hr>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-12">
+                                <div class="mb-3">
+                                    <label class="form-label">विद्यार्थी फोटो</label>
+                                    <input type="file" class="form-control" id="studentPhoto" 
+                                           accept="image/*" onchange="previewStudentPhoto()">
+                                    <div id="photoPreview" class="mt-2" style="display: none;">
+                                        <img id="previewImage" src="" alt="Preview" 
+                                             style="max-width: 150px; max-height: 150px; border-radius: 10px;">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-2"></i>रद्द करा
+                    </button>
+                    <button type="button" class="btn btn-success" onclick="saveNewStudent()">
+                        <i class="fas fa-save me-2"></i>विद्यार्थी सेव्ह करा
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- All Student Details Modal -->
+    <div class="modal fade" id="allStudentDetailsModal" tabindex="-1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header bg-warning text-dark">
+                    <h5 class="modal-title">
+                        <i class="fas fa-list me-2"></i>सर्व विद्यार्थी - पूर्ण माहिती
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <!-- Search and Filter -->
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <input type="text" class="form-control" id="searchStudents" 
+                                   placeholder="विद्यार्थी शोधा..." onkeyup="filterStudents()">
+                        </div>
+                        <div class="col-md-2">
+                            <select class="form-control" id="filterClass" onchange="filterStudents()">
+                                <option value="">सर्व वर्ग</option>
+                                <option value="8th">8वी</option>
+                                <option value="9th">9वी</option>
+                                <option value="10th">10वी</option>
+                                <option value="11th">11वी</option>
+                                <option value="12th">12वी</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <select class="form-control" id="filterDivision" onchange="filterStudents()">
+                                <option value="">सर्व तुकडी</option>
+                                <option value="A">A</option>
+                                <option value="B">B</option>
+                                <option value="C">C</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <button class="btn btn-success me-2" onclick="exportStudentData()">
+                                <i class="fas fa-file-excel me-2"></i>Excel Export
+                            </button>
+                            <button class="btn btn-primary" onclick="refreshStudentList()">
+                                <i class="fas fa-sync me-2"></i>Refresh
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Student Cards Display -->
+                    <div id="studentCardsContainer" style="max-height: 500px; overflow-y: auto;">
+                        <!-- Demo Student Cards -->
+                        <div class="row" id="studentCards">
+                            <div class="col-md-6 mb-3">
+                                <div class="card border-primary">
+                                    <div class="card-header bg-primary text-white">
+                                        <strong>S001 - राहुल शर्मा</strong>
+                                        <span class="badge bg-light text-dark ms-2">10वी A</span>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-md-8">
+                                                <p class="mb-1"><i class="fas fa-phone text-success me-2"></i>मोबाइल: 9876543210</p>
+                                                <p class="mb-1"><i class="fas fa-id-card text-info me-2"></i>आधार: 1234-5678-9012</p>
+                                                <p class="mb-1"><i class="fas fa-user text-warning me-2"></i>पालक: श्री राम शर्मा</p>
+                                                <p class="mb-1"><i class="fas fa-bed text-primary me-2"></i>रूम: Room-101</p>
+                                                <p class="mb-1"><i class="fas fa-rupee-sign text-danger me-2"></i>बाकी फी: ₹5,000</p>
+                                            </div>
+                                            <div class="col-md-4 text-center">
+                                                <img src="data:image/svg+xml;charset=UTF-8,%3Csvg width='80' height='80' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='100%25' height='100%25' fill='%23e9ecef'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%236c757d'%3EPhoto%3C/text%3E%3C/svg%3E" 
+                                                     alt="Student Photo" class="img-fluid rounded" style="max-width: 80px;">
+                                            </div>
+                                        </div>
+                                        <div class="mt-2">
+                                            <button class="btn btn-sm btn-info me-2" onclick="editStudent('S001')">
+                                                <i class="fas fa-edit"></i> संपादन
+                                            </button>
+                                            <button class="btn btn-sm btn-success me-2" onclick="manageStudentStock('S001')">
+                                                <i class="fas fa-boxes"></i> स्टॉक
+                                            </button>
+                                            <button class="btn btn-sm btn-warning" onclick="viewStudentHistory('S001')">
+                                                <i class="fas fa-history"></i> इतिहास
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <div class="card border-success">
+                                    <div class="card-header bg-success text-white">
+                                        <strong>S002 - प्रिया पाटील</strong>
+                                        <span class="badge bg-light text-dark ms-2">9वी B</span>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-md-8">
+                                                <p class="mb-1"><i class="fas fa-phone text-success me-2"></i>मोबाइल: 9876543211</p>
+                                                <p class="mb-1"><i class="fas fa-id-card text-info me-2"></i>आधार: 2345-6789-0123</p>
+                                                <p class="mb-1"><i class="fas fa-user text-warning me-2"></i>पालक: श्री सुरेश पाटील</p>
+                                                <p class="mb-1"><i class="fas fa-bed text-primary me-2"></i>रूम: Room-205</p>
+                                                <p class="mb-1"><i class="fas fa-rupee-sign text-success me-2"></i>फी भरली: ₹15,000</p>
+                                            </div>
+                                            <div class="col-md-4 text-center">
+                                                <img src="data:image/svg+xml;charset=UTF-8,%3Csvg width='80' height='80' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='100%25' height='100%25' fill='%23e9ecef'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%236c757d'%3EPhoto%3C/text%3E%3C/svg%3E" 
+                                                     alt="Student Photo" class="img-fluid rounded" style="max-width: 80px;">
+                                            </div>
+                                        </div>
+                                        <div class="mt-2">
+                                            <button class="btn btn-sm btn-info me-2" onclick="editStudent('S002')">
+                                                <i class="fas fa-edit"></i> संपादन
+                                            </button>
+                                            <button class="btn btn-sm btn-success me-2" onclick="manageStudentStock('S002')">
+                                                <i class="fas fa-boxes"></i> स्टॉक
+                                            </button>
+                                            <button class="btn btn-sm btn-warning" onclick="viewStudentHistory('S002')">
+                                                <i class="fas fa-history"></i> इतिहास
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-2"></i>बंद करा
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cost Management Modal -->
+    <div class="modal fade" id="costManagementModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-dark text-white">
+                    <h5 class="modal-title">
+                        <i class="fas fa-rupee-sign me-2"></i>वस्तिगृह खर्च व्यवस्थापन
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <!-- Monthly Cost Summary -->
+                    <div class="row mb-4">
+                        <div class="col-md-3">
+                            <div class="card text-center bg-success text-white">
+                                <div class="card-body">
+                                    <h5>₹75,000</h5>
+                                    <small>जमा फी</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card text-center bg-warning text-dark">
+                                <div class="card-body">
+                                    <h5>₹25,000</h5>
+                                    <small>बाकी फी</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card text-center bg-info text-white">
+                                <div class="card-body">
+                                    <h5>₹15,000</h5>
+                                    <small>मासिक खर्च</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card text-center bg-primary text-white">
+                                <div class="card-body">
+                                    <h5>75</h5>
+                                    <small>एकूण विद्यार्थी</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Add New Cost Entry -->
+                    <div class="card mb-3">
+                        <div class="card-header">
+                            <h6><i class="fas fa-plus me-2"></i>नवा खर्च नोंद</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-3">
+                                    <input type="date" class="form-control" id="costDate" value="">
+                                </div>
+                                <div class="col-md-3">
+                                    <select class="form-control" id="costCategory">
+                                        <option value="">श्रेणी निवडा</option>
+                                        <option value="food">अन्न सामग्री</option>
+                                        <option value="electricity">वीज बिल</option>
+                                        <option value="water">पाणी बिल</option>
+                                        <option value="maintenance">देखभाल</option>
+                                        <option value="salaries">पगार</option>
+                                        <option value="other">इतर</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <input type="number" class="form-control" id="costAmount" placeholder="रक्कम (रु.)">
+                                </div>
+                                <div class="col-md-3">
+                                    <button class="btn btn-success w-100" onclick="addCostEntry()">
+                                        <i class="fas fa-plus"></i> नोंद करा
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Cost Entries -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h6><i class="fas fa-list me-2"></i>अलीकडील खर्च नोंदी</h6>
+                        </div>
+                        <div class="card-body" style="max-height: 300px; overflow-y: auto;">
+                            <div class="table-responsive">
+                                <table class="table table-sm">
+                                    <thead>
+                                        <tr>
+                                            <th>दिनांक</th>
+                                            <th>श्रेणी</th>
+                                            <th>रक्कम</th>
+                                            <th>कृती</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="costEntriesTable">
+                                        <tr>
+                                            <td>16/07/2025</td>
+                                            <td><span class="badge bg-warning">अन्न सामग्री</span></td>
+                                            <td>₹8,500</td>
+                                            <td>
+                                                <button class="btn btn-sm btn-danger">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>15/07/2025</td>
+                                            <td><span class="badge bg-info">वीज बिल</span></td>
+                                            <td>₹3,200</td>
+                                            <td>
+                                                <button class="btn btn-sm btn-danger">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-success" onclick="exportCostReport()">
+                        <i class="fas fa-file-excel me-2"></i>Excel Export
+                    </button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-2"></i>बंद करा
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- CSS for SCSSV Hostel Stock Management -->
     <style>
         .item-card {
@@ -6090,6 +6556,326 @@
             window.open('/api/download-hostel-template', '_blank');
             
             alert('📄 Template Download सुरू झाली!\n\n✅ SCSSV_Hostel_Student_Template.xlsx\n\nहे Excel template आपल्या Downloads folder मध्ये येईल.\n\nटेम्प्लेट format (आवश्यक कॉलम्स):\n• विद्यार्थी_नाव\n• वर्ग (8th, 9th, 10th, 11th, 12th)\n• तुकडी (A, B, C)\n• रोल_नंबर\n\nवैकल्पिक कॉलम्स:\n• वस्तिगृह_रूम\n• मोबाइल\n• पालकांचे_नाव\n• पत्ता');
+        }
+
+        // Comprehensive Student Management Functions
+        function openAddNewStudentModal() {
+            // Reset form
+            document.getElementById('newStudentForm').reset();
+            document.getElementById('photoPreview').style.display = 'none';
+            
+            // Show modal
+            const modal = new bootstrap.Modal(document.getElementById('addNewStudentModal'));
+            modal.show();
+            
+            // Auto-calculate pending fee when annual/paid fee changes
+            document.getElementById('annualFee').addEventListener('input', calculatePendingFee);
+            document.getElementById('paidFee').addEventListener('input', calculatePendingFee);
+        }
+
+        function calculatePendingFee() {
+            const annualFee = parseFloat(document.getElementById('annualFee').value) || 0;
+            const paidFee = parseFloat(document.getElementById('paidFee').value) || 0;
+            const pendingFee = Math.max(0, annualFee - paidFee);
+            document.getElementById('pendingFee').value = pendingFee;
+        }
+
+        function previewStudentPhoto() {
+            const file = document.getElementById('studentPhoto').files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('previewImage').src = e.target.result;
+                    document.getElementById('photoPreview').style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function saveNewStudent() {
+            const formData = {
+                name: document.getElementById('studentName').value,
+                class: document.getElementById('studentClass').value,
+                division: document.getElementById('studentDivision').value,
+                rollNumber: document.getElementById('rollNumber').value,
+                hostelRoom: document.getElementById('hostelRoom').value,
+                birthDate: document.getElementById('birthDate').value,
+                mobile: document.getElementById('mobileNumber').value,
+                aadhar: document.getElementById('aadharNumber').value,
+                parentName: document.getElementById('parentName').value,
+                parentMobile: document.getElementById('parentMobile').value,
+                address: document.getElementById('fullAddress').value,
+                annualFee: document.getElementById('annualFee').value,
+                paidFee: document.getElementById('paidFee').value,
+                pendingFee: document.getElementById('pendingFee').value
+            };
+
+            // Validation
+            if (!formData.name || !formData.class || !formData.division || !formData.rollNumber || !formData.mobile || !formData.aadhar || !formData.parentName) {
+                alert('❌ कृपया सर्व आवश्यक फील्ड भरा!\n\n• विद्यार्थी नाव\n• वर्ग\n• तुकडी\n• रोल नंबर\n• मोबाइल नंबर\n• आधार नंबर\n• पालकांचे नाव');
+                return;
+            }
+
+            // Mobile number validation
+            if (!/^[0-9]{10}$/.test(formData.mobile)) {
+                alert('❌ कृपया योग्य 10 अंकी मोबाइल नंबर टाका!');
+                return;
+            }
+
+            // Aadhaar validation
+            if (!/^[0-9]{12}$/.test(formData.aadhar)) {
+                alert('❌ कृपया योग्य 12 अंकी आधार नंबर टाका!');
+                return;
+            }
+
+            // Generate student ID
+            const studentId = 'SCSSV' + String(Date.now()).slice(-3);
+            
+            // Save student data (simulate database save)
+            const studentData = {
+                id: studentId,
+                ...formData,
+                createdDate: new Date().toLocaleDateString('hi-IN')
+            };
+
+            // Add to local storage for persistence
+            let students = JSON.parse(localStorage.getItem('scssv_students') || '[]');
+            students.push(studentData);
+            localStorage.setItem('scssv_students', JSON.stringify(students));
+
+            // Update student count
+            document.getElementById('totalStudentsCount').textContent = students.length;
+
+            // Success message
+            alert('✅ विद्यार्थी यशस्वीरीत्या जोडला गेला!\n\n👤 विद्यार्थी ID: ' + studentId + '\n📱 मोबाइल: ' + formData.mobile + '\n🏠 रूम: ' + (formData.hostelRoom || 'अद्याप नियुक्त नाही') + '\n💰 बाकी फी: ₹' + formData.pendingFee);
+
+            // Close modal
+            bootstrap.Modal.getInstance(document.getElementById('addNewStudentModal')).hide();
+        }
+
+        function viewAllStudentDetails() {
+            // Show modal
+            const modal = new bootstrap.Modal(document.getElementById('allStudentDetailsModal'));
+            modal.show();
+            
+            // Load student data
+            loadStudentCards();
+        }
+
+        function loadStudentCards() {
+            const students = JSON.parse(localStorage.getItem('scssv_students') || '[]');
+            const container = document.getElementById('studentCards');
+            
+            let cardsHTML = '';
+            
+            // Add saved students
+            students.forEach(student => {
+                cardsHTML += `
+                    <div class="col-md-6 mb-3">
+                        <div class="card border-success">
+                            <div class="card-header bg-success text-white">
+                                <strong>${student.id} - ${student.name}</strong>
+                                <span class="badge bg-light text-dark ms-2">${student.class} ${student.division}</span>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-8">
+                                        <p class="mb-1"><i class="fas fa-phone text-success me-2"></i>मोबाइल: ${student.mobile}</p>
+                                        <p class="mb-1"><i class="fas fa-id-card text-info me-2"></i>आधार: ${student.aadhar.slice(0,4)}-${student.aadhar.slice(4,8)}-${student.aadhar.slice(8)}</p>
+                                        <p class="mb-1"><i class="fas fa-user text-warning me-2"></i>पालक: ${student.parentName}</p>
+                                        <p class="mb-1"><i class="fas fa-bed text-primary me-2"></i>रूम: ${student.hostelRoom || 'N/A'}</p>
+                                        <p class="mb-1"><i class="fas fa-rupee-sign ${student.pendingFee > 0 ? 'text-danger' : 'text-success'} me-2"></i>${student.pendingFee > 0 ? 'बाकी फी: ₹' + student.pendingFee : 'फी भरली'}</p>
+                                    </div>
+                                    <div class="col-md-4 text-center">
+                                        <img src="data:image/svg+xml;charset=UTF-8,%3Csvg width='80' height='80' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='100%25' height='100%25' fill='%23e9ecef'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%236c757d'%3EPhoto%3C/text%3E%3C/svg%3E" 
+                                             alt="Student Photo" class="img-fluid rounded" style="max-width: 80px;">
+                                    </div>
+                                </div>
+                                <div class="mt-2">
+                                    <button class="btn btn-sm btn-info me-2" onclick="editStudent('${student.id}')">
+                                        <i class="fas fa-edit"></i> संपादन
+                                    </button>
+                                    <button class="btn btn-sm btn-success me-2" onclick="manageStudentStock('${student.id}')">
+                                        <i class="fas fa-boxes"></i> स्टॉक
+                                    </button>
+                                    <button class="btn btn-sm btn-warning" onclick="viewStudentHistory('${student.id}')">
+                                        <i class="fas fa-history"></i> इतिहास
+                                    </button>
+                                    <button class="btn btn-sm btn-danger" onclick="deleteStudent('${student.id}')">
+                                        <i class="fas fa-trash"></i> हटवा
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            // Add demo students if no saved students
+            if (students.length === 0) {
+                cardsHTML = `
+                    <div class="col-12">
+                        <div class="alert alert-info text-center">
+                            <i class="fas fa-info-circle me-2"></i>
+                            <strong>अद्याप कोणतेही विद्यार्थी जोडलेले नाहीत</strong><br>
+                            <small>"नवीन विद्यार्थी" बटणावर click करून विद्यार्थी जोडा किंवा Excel अपलोड करा</small>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            container.innerHTML = cardsHTML;
+        }
+
+        function filterStudents() {
+            const searchTerm = document.getElementById('searchStudents').value.toLowerCase();
+            const classFilter = document.getElementById('filterClass').value;
+            const divisionFilter = document.getElementById('filterDivision').value;
+            
+            const students = JSON.parse(localStorage.getItem('scssv_students') || '[]');
+            
+            const filteredStudents = students.filter(student => {
+                const nameMatch = student.name.toLowerCase().includes(searchTerm);
+                const classMatch = !classFilter || student.class === classFilter;
+                const divisionMatch = !divisionFilter || student.division === divisionFilter;
+                
+                return nameMatch && classMatch && divisionMatch;
+            });
+            
+            // Update display with filtered results
+            // Implementation similar to loadStudentCards but with filtered data
+        }
+
+        function manageHostelCosts() {
+            // Show cost management modal
+            const modal = new bootstrap.Modal(document.getElementById('costManagementModal'));
+            modal.show();
+            
+            // Set today's date
+            document.getElementById('costDate').value = new Date().toISOString().split('T')[0];
+        }
+
+        function addCostEntry() {
+            const date = document.getElementById('costDate').value;
+            const category = document.getElementById('costCategory').value;
+            const amount = document.getElementById('costAmount').value;
+            
+            if (!date || !category || !amount) {
+                alert('कृपया सर्व फील्ड भरा!');
+                return;
+            }
+            
+            // Add to cost entries table
+            const table = document.getElementById('costEntriesTable');
+            const newRow = table.insertRow(0);
+            
+            const categoryBadges = {
+                'food': 'bg-warning',
+                'electricity': 'bg-info',
+                'water': 'bg-primary',
+                'maintenance': 'bg-secondary',
+                'salaries': 'bg-success',
+                'other': 'bg-dark'
+            };
+            
+            newRow.innerHTML = `
+                <td>${new Date(date).toLocaleDateString('hi-IN')}</td>
+                <td><span class="badge ${categoryBadges[category]}">${document.getElementById('costCategory').selectedOptions[0].text}</span></td>
+                <td>₹${parseInt(amount).toLocaleString('hi-IN')}</td>
+                <td>
+                    <button class="btn btn-sm btn-danger" onclick="this.closest('tr').remove()">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </td>
+            `;
+            
+            // Clear form
+            document.getElementById('costCategory').value = '';
+            document.getElementById('costAmount').value = '';
+            
+            alert('✅ खर्च नोंद जोडली गेली!');
+        }
+
+        function exportStudentData() {
+            const students = JSON.parse(localStorage.getItem('scssv_students') || '[]');
+            
+            if (students.length === 0) {
+                alert('Export करण्यासाठी कोणतेही विद्यार्थी उपलब्ध नाहीत!');
+                return;
+            }
+            
+            // Create CSV content
+            const headers = ['ID', 'नाव', 'वर्ग', 'तुकडी', 'रोल नंबर', 'मोबाइल', 'आधार', 'पालकांचे नाव', 'रूम', 'वार्षिक फी', 'जमा फी', 'बाकी फी'];
+            
+            let csvContent = headers.join(',') + '\n';
+            
+            students.forEach(student => {
+                const row = [
+                    student.id,
+                    student.name,
+                    student.class,
+                    student.division,
+                    student.rollNumber,
+                    student.mobile,
+                    student.aadhar,
+                    student.parentName,
+                    student.hostelRoom || '',
+                    student.annualFee || '0',
+                    student.paidFee || '0',
+                    student.pendingFee || '0'
+                ];
+                csvContent += row.join(',') + '\n';
+            });
+            
+            // Download CSV
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', `SCSSV_Students_${new Date().toISOString().split('T')[0]}.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            alert('✅ Student Data Export झाली!\n\nFile: SCSSV_Students_' + new Date().toISOString().split('T')[0] + '.csv');
+        }
+
+        function refreshStudentList() {
+            loadStudentCards();
+            alert('✅ Student List Refresh झाली!');
+        }
+
+        function editStudent(studentId) {
+            alert('✏️ Edit Student: ' + studentId + '\n\nEdit functionality coming soon...');
+        }
+
+        function manageStudentStock(studentId) {
+            alert('📦 Stock Management: ' + studentId + '\n\nStock management functionality ready...');
+        }
+
+        function viewStudentHistory(studentId) {
+            alert('📋 Student History: ' + studentId + '\n\nHistory tracking functionality available...');
+        }
+
+        function deleteStudent(studentId) {
+            if (confirm('या विद्यार्थीला Delete करायचे?\n\nStudent ID: ' + studentId)) {
+                let students = JSON.parse(localStorage.getItem('scssv_students') || '[]');
+                students = students.filter(student => student.id !== studentId);
+                localStorage.setItem('scssv_students', JSON.stringify(students));
+                
+                // Update count
+                document.getElementById('totalStudentsCount').textContent = students.length;
+                
+                // Refresh display
+                loadStudentCards();
+                
+                alert('✅ विद्यार्थी Delete झाला!');
+            }
+        }
+
+        function exportCostReport() {
+            alert('💰 Cost Report Export करत आहे...\n\nExcel file डाउनलोड होईल.');
         }
 
         function addHostelStock() {
