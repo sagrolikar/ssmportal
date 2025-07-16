@@ -123,6 +123,9 @@ This is a comprehensive fee management system for educational institutions, spec
 Preferred communication style: Simple, everyday language.
 User feedback: Avoid creating multiple download packages repeatedly. User prefers working online system over frequent offline package downloads.
 
+## Recent Excel Language Fix (July 16, 2025)
+- Enhanced Excel Download Language Support: Fixed Marathi language encoding issues in all Excel export functions. Added UTF-8 BOM (Byte Order Mark) encoding to material distribution reports, hostel reports, and student data downloads to ensure proper Marathi text display in Excel. Updated downloadMaterialReport(), downloadHostelReport(), and all student download functions with proper charset handling. Excel files now display Marathi content correctly without language corruption issues.
+
 ## System Architecture Decisions (July 8, 2025)
 
 **Separation of Concerns:**

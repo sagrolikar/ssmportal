@@ -9228,8 +9228,9 @@
                     return;
                 }
                 
-                // Create CSV content
-                let csvContent = "तारीख,वेळ,विद्यार्थी_ID,विद्यार्थी_नाव,वर्ग,रूम,वस्तू,संख्या,टिप्पणी\n";
+                // Create CSV content with UTF-8 BOM for proper Marathi display
+                const BOM = '\uFEFF';
+                let csvContent = BOM + "तारीख,वेळ,विद्यार्थी_ID,विद्यार्थी_नाव,वर्ग,रूम,वस्तू,संख्या,टिप्पणी\n";
                 
                 hostelDistributionHistory.forEach(d => {
                     csvContent += `${d.date},${d.time},${d.studentId},${d.studentName},${d.class},${d.room},${getItemNameInMarathi(d.item)},${d.quantity},"${d.note}"\n`;
@@ -9246,7 +9247,7 @@
                 link.click();
                 document.body.removeChild(link);
                 
-                alert('SCSSV वस्तिगृह रिपोर्ट डाउनलोड सुरू झाले!');
+                alert('SCSSV वस्तिगृह रिपोर्ट डाउनलोड सुरू झाले!\n\n📊 Excel मध्ये मराठी भाषा व्यवस्थित दिसेल.');
                 console.log('SCSSV Hostel: Report downloaded successfully');
             } catch (error) {
                 console.error('Error downloading hostel report:', error);
@@ -13566,10 +13567,12 @@ Save करायचा का?`;
                 return;
             }
             
-            let csvContent = 'दिनांक,वेळ,विद्यार्थी ID,विद्यार्थी नाव,वर्ग,खोली,साहित्य,साइझ,संख्या\\n';
+            // UTF-8 BOM for proper Marathi display in Excel
+            const BOM = '\uFEFF';
+            let csvContent = BOM + 'दिनांक,वेळ,विद्यार्थी ID,विद्यार्थी नाव,वर्ग,खोली,साहित्य,साइझ,संख्या\n';
             
             materialDistributionHistory.forEach(item => {
-                csvContent += `${item.date},${item.time},${item.studentId},${item.studentName},${item.studentClass},${item.room},${item.material},${item.size || ''},${item.quantity}\\n`;
+                csvContent += `${item.date},${item.time},${item.studentId},${item.studentName},${item.studentClass},${item.room},${item.material},${item.size || ''},${item.quantity}\n`;
             });
             
             const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
@@ -13579,7 +13582,7 @@ Save करायचा का?`;
             a.download = 'SCSSV_Material_Distribution_' + new Date().toISOString().split('T')[0] + '.csv';
             a.click();
             
-            alert('साहित्य वितरण अहवाल download झाला!');
+            alert('साहित्य वितरण अहवाल download झाला! Excel मध्ये उघडताना UTF-8 encoding निवडा.');
         }
 
         function printMaterialReport() {
