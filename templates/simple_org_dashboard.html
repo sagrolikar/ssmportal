@@ -5508,64 +5508,7 @@
             alert('=== SCSSV वस्तिगृह स्टॉक अहवाल ===\n\nउपलब्ध स्टॉक:\n• टी-शर्ट: 47\n• पॅन्ट: 42\n• बेल्ट: 58\n• शूज: 38\n• पेन: 195\n• वही: 285\n• साबण पावडर: 97\n\nआजचे वाटप: 5 विद्यार्थी');
         }
 
-        function searchStudent() {
-            const searchTerm = document.getElementById('studentSearch').value.toLowerCase();
-            const classFilter = document.getElementById('classFilter').value;
-            
-            if (searchTerm.length === 0) {
-                document.getElementById('studentResults').innerHTML = '<div class="alert alert-info text-center"><i class="fas fa-info-circle"></i> विद्यार्थी शोधण्यासाठी टाइप करा</div>';
-                return;
-            }
-            
-            let filteredData = studentData.filter(student => {
-                const matchesSearch = student.name.toLowerCase().includes(searchTerm) || 
-                                    student.id.toLowerCase().includes(searchTerm);
-                const matchesClass = !classFilter || student.class === classFilter;
-                return matchesSearch && matchesClass;
-            });
-
-            displayStudentResults(filteredData);
-        }
-
-        function filterByClass() {
-            searchStudent();
-        }
-
-        function displayStudentResults(students) {
-            const resultsDiv = document.getElementById('studentResults');
-            
-            if (students.length === 0) {
-                resultsDiv.innerHTML = '<div class="alert alert-warning text-center">कोणतेही विद्यार्थी सापडले नाहीत</div>';
-                return;
-            }
-            
-            let html = '';
-            students.forEach(student => {
-                html += '<div class="student-item" onclick="selectStudent(\'' + student.id + '\')">' +
-                        '<strong>' + student.name + '</strong><br>' +
-                        '<small>ID: ' + student.id + ' | वर्ग: ' + student.class + ' | खोली: ' + student.hostelRoom + '</small>' +
-                        '</div>';
-            });
-            
-            resultsDiv.innerHTML = html;
-        }
-
-        function selectStudent(studentId) {
-            selectedStudentData = studentData.find(s => s.id === studentId);
-            if (selectedStudentData) {
-                document.getElementById('selectedStudent').style.display = 'block';
-                document.getElementById('selectedStudentName').textContent = 
-                    selectedStudentData.name + ' (' + selectedStudentData.class + ', खोली: ' + selectedStudentData.hostelRoom + ')';
-                
-                // Highlight selected student
-                document.querySelectorAll('.student-item').forEach(item => {
-                    item.classList.remove('selected');
-                });
-                event.target.classList.add('selected');
-                
-                checkSubmitButton();
-            }
-        }
+        // OLD DUPLICATE FUNCTION REMOVED - USING SCSSV FUNCTIONS BELOW
 
         function selectItem(itemType) {
             const itemNames = {
@@ -10355,82 +10298,7 @@ Save करायचा का?`;
             submitBtn.disabled = !(hasItems && hasStudent);
         }
 
-        // Demo Students Data for SCSSV Hostel
-        const demoStudents = [
-            {id: 'S001', name: 'राहुल शर्मा', class: '8th', room: 'Room-1', mobile: '9876543210'},
-            {id: 'S002', name: 'अमित पाटील', class: '9th', room: 'Room-2', mobile: '9876543211'},
-            {id: 'S003', name: 'सुरज जाधव', class: '10th', room: 'Room-3', mobile: '9876543212'},
-            {id: 'S004', name: 'विकास कुमार', class: '11th', room: 'Room-4', mobile: '9876543213'},
-            {id: 'S005', name: 'प्रकाश देशमुख', class: '12th', room: 'Room-5', mobile: '9876543214'}
-        ];
-
-        let selectedStudentData = null;
-        let distributionEntries = [];
-
-        // Student Search Function
-        function searchStudent() {
-            const searchTerm = document.getElementById('studentSearch').value.toLowerCase();
-            const classFilter = document.getElementById('classFilter').value;
-            const resultsDiv = document.getElementById('studentResults');
-            
-            let filteredStudents = demoStudents.filter(student => {
-                const matchesSearch = student.name.toLowerCase().includes(searchTerm) || 
-                                    student.id.toLowerCase().includes(searchTerm);
-                const matchesClass = !classFilter || student.class === classFilter;
-                return matchesSearch && matchesClass;
-            });
-            
-            if (searchTerm === '' && !classFilter) {
-                // Show all students by default
-                filteredStudents = demoStudents;
-            }
-            
-            if (filteredStudents.length === 0) {
-                resultsDiv.innerHTML = `
-                    <div class="alert alert-warning text-center">
-                        <i class="fas fa-exclamation-triangle"></i>
-                        कोणताही विद्यार्थी सापडला नाही
-                    </div>
-                `;
-                return;
-            }
-            
-            let resultsHTML = '';
-            filteredStudents.forEach(student => {
-                resultsHTML += `
-                    <div class="border rounded p-2 mb-2 student-card" onclick="selectStudent('${student.id}', '${student.name}', '${student.class}', '${student.room}')" style="cursor: pointer;">
-                        <div class="d-flex justify-content-between">
-                            <div>
-                                <strong>${student.name}</strong>
-                                <small class="text-muted"> (${student.id})</small>
-                                <br>
-                                <span class="badge bg-primary">${student.class}</span>
-                                <span class="badge bg-info">${student.room}</span>
-                            </div>
-                            <i class="fas fa-user text-secondary"></i>
-                        </div>
-                    </div>
-                `;
-            });
-            
-            resultsDiv.innerHTML = resultsHTML;
-        }
-        
-        function filterByClass() {
-            searchStudent(); // Re-run search with class filter
-        }
-        
-        function selectStudent(id, name, className, room) {
-            selectedStudentData = {id, name, className, room};
-            
-            document.getElementById('selectedStudent').style.display = 'block';
-            document.getElementById('selectedStudentName').innerHTML = `
-                <strong>${name}</strong> (${id}) - ${className} - ${room}
-            `;
-            
-            updateSubmitButton();
-            showAlert(`${name} निवडला गेला!`, 'success');
-        }
+        // OLD DUPLICATE DEMO STUDENTS REMOVED - USING SCSSV_STUDENTDATA BELOW
         
         // Enhanced Submit Distribution Function
         function submitDistribution() {
