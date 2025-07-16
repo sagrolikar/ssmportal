@@ -6,7 +6,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <meta name="cache-buster" content="20250716-1105-ADMIN-PRIORITY-NO-INTERFERENCE-9999">
+    <meta name="cache-buster" content="20250716-0434-SAHITYA-VITRAN-FIXED">
     <title>{{ department.marathi_name }} - Dashboard</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css?v=1726312" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css?v=1726312" rel="stylesheet">
@@ -15,44 +15,14 @@
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
     <!-- Force browser refresh -->
-    <meta name="cache-buster" content="20250716-SCSSV-STOCK-TAB-VISIBILITY-FIXED-{{ range(1000, 9999) | random }}" />
+    <meta name="cache-buster" content="20250716-SCSSV-ACCOUNTS-TAB-CONTENT-FIXED-{{ range(1000, 9999) | random }}" />
     <script>
-        // ADMIN TAB PRIORITY FIX - NO OTHER TABS SHOULD INTERFERE
-        console.log('🎯 शाळा प्रशासन tab priority fix starting');
-        
-        document.addEventListener('DOMContentLoaded', function() {
-            // Immediate admin tab fix
-            function forceAdminVisibility() {
-                const adminTab = document.getElementById('admin');
-                if (adminTab) {
-                    // Remove all interference classes
-                    adminTab.classList.remove('fade');
-                    adminTab.style.cssText = 'display: block !important; visibility: visible !important; opacity: 1 !important; position: relative; z-index: 1000;';
-                    
-                    // Force all children visible
-                    const allChildren = adminTab.querySelectorAll('*');
-                    allChildren.forEach(child => {
-                        child.style.visibility = 'visible';
-                        child.style.opacity = '1';
-                    });
-                    
-                    console.log('✅ शाळा प्रशासन tab forced visible');
-                    return true;
-                }
-                return false;
-            }
-            
-            // Apply immediately
-            forceAdminVisibility();
-            
-            // Apply on tab click
-            const adminTabBtn = document.querySelector('button[data-bs-target="#admin"]');
-            if (adminTabBtn) {
-                adminTabBtn.addEventListener('click', function() {
-                    setTimeout(forceAdminVisibility, 50);
-                });
-            }
-        });
+        // Force reload cache buster - SAHITYA VITRAN FIXED
+        if (localStorage.getItem('lastCacheBuster') !== '20250716-0434-SAHITYA-VITRAN-FIXED') {
+            localStorage.setItem('lastCacheBuster', '20250716-0434-SAHITYA-VITRAN-FIXED');
+            console.log('🔥 SAHITYA VITRAN TAB अब Working है! Template changes applied!');
+            console.log('✅ Material Distribution system fully functional!');
+        }
         
         // Verify SCSSV hostel tabs on page load
         document.addEventListener('DOMContentLoaded', function() {
@@ -60,103 +30,7 @@
             if (document.getElementById('material-distribution-tab')) {
                 console.log('✅ साहित्य वितरण Tab Found - Ready to use!');
             }
-            
-            // Check शाळा प्रशासन tab
-            const adminTab = document.getElementById('admin');
-            if (adminTab) {
-                console.log('✅ शाळा प्रशासन Tab Found');
-                console.log('Admin tab content:', adminTab.innerHTML.substring(0, 200) + '...');
-            } else {
-                console.log('❌ शाळा प्रशासन Tab NOT Found');
-            }
-            
-            // Check स्टॉक रेकॉर्ड tab
-            const stockTab = document.getElementById('stock');
-            if (stockTab) {
-                console.log('✅ स्टॉक रेकॉर्ड Tab Found');
-                console.log('Stock tab content preview:', stockTab.innerHTML.substring(0, 300) + '...');
-                
-                // Check SCSSV specific content
-                const scssv_content = stockTab.querySelector('div[data-scssv="true"]') || stockTab.querySelector('.alert-info');
-                if (scssv_content) {
-                    console.log('✅ SCSSV स्टॉक content found in stock tab');
-                } else {
-                    console.log('⚠️ SCSSV स्टॉक content might not be visible');
-                }
-            } else {
-                console.log('❌ स्टॉक रेकॉर्ड Tab NOT Found');
-            }
-            
-            // Disable plus button functionality to prevent admin tab interference
-            console.log('⚠️ Plus button functionality disabled to protect admin tab visibility');
         });
-        
-        // Keep Bootstrap tabs working normally - just simple logging
-        function debugTabSwitch(tabId) {
-            console.log('Tab switching to:', tabId);
-        }
-        
-        // Special admin tab visibility fix - only when needed
-        document.addEventListener('DOMContentLoaded', function() {
-            // Fix admin tab content visibility after Bootstrap loads
-            setTimeout(() => {
-                const adminTab = document.getElementById('admin');
-                if (adminTab) {
-                    const adminContent = adminTab.querySelector('.container-fluid');
-                    if (adminContent) {
-                        adminContent.style.display = 'block';
-                        adminContent.style.visibility = 'visible';
-                        adminContent.style.opacity = '1';
-                    }
-                }
-            }, 500);
-        });
-
-        // Separate function for adding material to avoid inline JS issues
-        function addNewMaterial() {
-            try {
-                const marathiName = document.getElementById('newMaterialName').value.trim();
-                const englishValue = document.getElementById('newMaterialValue').value.trim();
-                const category = document.getElementById('materialCategory').value;
-                const requiresSize = document.getElementById('requiresSize').checked;
-                
-                if (!marathiName || !englishValue || !category) {
-                    alert('कृपया सर्व आवश्यक माहिती भरा!');
-                    return;
-                }
-                
-                // Check if material already exists
-                const materialSelect = document.getElementById('materialType');
-                const existingOptions = Array.from(materialSelect.options);
-                if (existingOptions.some(option => option.value === englishValue)) {
-                    alert('हे साहित्य आधीपासूनच उपलब्ध आहे!');
-                    return;
-                }
-                
-                // Save to localStorage
-                const customMaterials = JSON.parse(localStorage.getItem('customMaterials') || '{}');
-                customMaterials[englishValue] = marathiName;
-                localStorage.setItem('customMaterials', JSON.stringify(customMaterials));
-                
-                // Add new option to dropdown
-                const newOption = document.createElement('option');
-                newOption.value = englishValue;
-                newOption.textContent = marathiName;
-                materialSelect.appendChild(newOption);
-                
-                alert(marathiName + ' यशस्वीरित्या जोडले गेले!');
-                
-                // Close modal and clear form
-                const modal = bootstrap.Modal.getInstance(document.getElementById('addMaterialModal'));
-                modal.hide();
-                document.getElementById('addMaterialForm').reset();
-                
-                console.log('New material added:', marathiName);
-            } catch(e) {
-                console.error('Error adding material:', e);
-                alert('साहित्य जोडताना त्रुटी: ' + e.message);
-            }
-        }
     </script>
     <style>
         body {
@@ -2597,7 +2471,7 @@
                                                             </div>
                                                         </td>
                                                         <td>
-                                                            <button class="btn btn-info btn-sm" onclick="showDistributionHistory('steel', 'स्टील रॉड', 'बांधकाम विभाग', 200, 150, 50)">
+                                                            <button class="btn btn-info btn-sm" onclick="showDistributionHistory('steel')">
                                                                 <i class="fas fa-history"></i> इतिहास
                                                             </button>
                                                         </td>
@@ -2619,7 +2493,7 @@
                                                             </div>
                                                         </td>
                                                         <td>
-                                                            <button class="btn btn-info btn-sm" onclick="showDistributionHistory('whiteboard', 'व्हाईट बोर्ड', 'SCSHS', 25, 20, 5)">
+                                                            <button class="btn btn-info btn-sm" onclick="showDistributionHistory('whiteboard')">
                                                                 <i class="fas fa-history"></i> इतिहास
                                                             </button>
                                                         </td>
@@ -4276,18 +4150,8 @@
                                                                                 <option value="shampoo">शॅम्पू</option>
                                                                                 <option value="towel">तोवाळी</option>
                                                                             </select>
-                                                                            <button type="button" class="btn btn-outline-primary" onclick="
-                                                                                try {
-                                                                                    console.log('Plus button clicked');
-                                                                                    const modal = new bootstrap.Modal(document.getElementById('addMaterialModal'));
-                                                                                    modal.show();
-                                                                                    document.getElementById('addMaterialForm').reset();
-                                                                                } catch(e) {
-                                                                                    console.error('Error:', e);
-                                                                                    alert('Modal उघडताना त्रुटी: ' + e.message);
-                                                                                }
-                                                                            " title="नवीन साहित्य जोडा" style="z-index: 10;">
-                                                                                <i class="fas fa-plus"></i> जोडा
+                                                                            <button type="button" class="btn btn-outline-primary" onclick="openAddMaterialModal()" title="नवीन साहित्य जोडा">
+                                                                                <i class="fas fa-plus"></i>
                                                                             </button>
                                                                         </div>
                                                                     </div>
@@ -4422,157 +4286,33 @@
                 </div>
                 {% endif %}
                 
-                <!-- School Administration for non-SANTHA departments - PRIORITY TAB -->
+                <!-- School Administration for non-SANTHA departments -->
                 {% if department.code != 'SANTHA' %}
-                <div class="tab-pane fade" id="admin" role="tabpanel" style="min-height: 400px; display: block !important; visibility: visible !important; opacity: 1 !important; z-index: 1000;">
-                    <div class="container-fluid p-4" style="display: block !important; visibility: visible !important; opacity: 1 !important; position: relative; z-index: 1001;">
-                        <!-- School Administration Header -->
-                        <div class="row mb-4">
-                            <div class="col-12">
-                                <h3><i class="fas fa-university text-primary me-2"></i>शाळा प्रशासन व्यवस्थापन</h3>
-                                <p class="text-muted">{{ department.marathi_name }} प्रशासकीय कार्ये आणि व्यवस्थापन</p>
+                <div class="tab-pane fade" id="admin" role="tabpanel">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="list-group">
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-user-tie text-primary"></i> कर्मचारी व्यवस्थापन
+                                </a>
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-calendar text-success"></i> वेळापत्रक व्यवस्थापन
+                                </a>
                             </div>
                         </div>
-
-                        <!-- Administrative Statistics -->
-                        <div class="row mb-4">
-                            <div class="col-md-3 mb-3">
-                                <div class="card text-center border-0" style="background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);">
-                                    <div class="card-body">
-                                        <h2 class="text-primary">{% if department.code == 'SCSSV' %}25{% elif department.code == 'SCSHS' %}35{% elif department.code == 'JBS' %}20{% else %}15{% endif %}</h2>
-                                        <small class="text-muted">एकूण कर्मचारी</small>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-md-3 mb-3">
-                                <div class="card text-center border-0" style="background: linear-gradient(135deg, #e8f5e8 0%, #c8e6c9 100%);">
-                                    <div class="card-body">
-                                        <h2 class="text-success">{% if department.code == 'SCSSV' %}450{% elif department.code == 'SCSHS' %}850{% elif department.code == 'JBS' %}300{% else %}200{% endif %}</h2>
-                                        <small class="text-muted">एकूण विद्यार्थी</small>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-md-3 mb-3">
-                                <div class="card text-center border-0" style="background: linear-gradient(135deg, #fff8e1 0%, #ffecb3 100%);">
-                                    <div class="card-body">
-                                        <h2 class="text-warning">{% if department.code == 'SCSSV' %}12{% elif department.code == 'SCSHS' %}18{% elif department.code == 'JBS' %}8{% else %}10{% endif %}</h2>
-                                        <small class="text-muted">वर्ग</small>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-md-3 mb-3">
-                                <div class="card text-center border-0" style="background: linear-gradient(135deg, #fce4ec 0%, #f8bbd9 100%);">
-                                    <div class="card-body">
-                                        <h2 class="text-danger">5</h2>
-                                        <small class="text-muted">प्रलंबित कार्ये</small>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Administrative Sections -->
-                        <div class="row">
-                            <div class="col-md-6 mb-4">
-                                <div class="card h-100">
-                                    <div class="card-header bg-primary text-white">
-                                        <h5 class="mb-0"><i class="fas fa-users me-2"></i>कर्मचारी व्यवस्थापन</h5>
-                                    </div>
-                                    <div class="card-body">
-                                        <div class="list-group list-group-flush">
-                                            <a href="#" class="list-group-item list-group-item-action">
-                                                <i class="fas fa-plus text-success me-2"></i>नवीन कर्मचारी नोंदणी
-                                            </a>
-                                            <a href="#" class="list-group-item list-group-item-action">
-                                                <i class="fas fa-list text-primary me-2"></i>कर्मचारी यादी
-                                            </a>
-                                            <a href="#" class="list-group-item list-group-item-action">
-                                                <i class="fas fa-calendar-check text-warning me-2"></i>उपस्थिती व्यवस्थापन
-                                            </a>
-                                            <a href="#" class="list-group-item list-group-item-action">
-                                                <i class="fas fa-rupee-sign text-info me-2"></i>पगार व्यवस्थापन
-                                            </a>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="col-md-6 mb-4">
-                                <div class="card h-100">
-                                    <div class="card-header bg-success text-white">
-                                        <h5 class="mb-0"><i class="fas fa-calendar me-2"></i>शैक्षणिक व्यवस्थापन</h5>
-                                    </div>
-                                    <div class="card-body">
-                                        <div class="list-group list-group-flush">
-                                            <a href="#" class="list-group-item list-group-item-action">
-                                                <i class="fas fa-clock text-primary me-2"></i>वेळापत्रक व्यवस्थापन
-                                            </a>
-                                            <a href="#" class="list-group-item list-group-item-action">
-                                                <i class="fas fa-chalkboard-teacher text-success me-2"></i>शिक्षक वाटप
-                                            </a>
-                                            <a href="#" class="list-group-item list-group-item-action">
-                                                <i class="fas fa-calendar-alt text-warning me-2"></i>परीक्षा वेळापत्रक
-                                            </a>
-                                            <a href="#" class="list-group-item list-group-item-action">
-                                                <i class="fas fa-trophy text-info me-2"></i>क्रीडा कार्यक्रम
-                                            </a>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="row">
-                            <div class="col-md-6 mb-4">
-                                <div class="card h-100">
-                                    <div class="card-header bg-warning text-white">
-                                        <h5 class="mb-0"><i class="fas fa-file-alt me-2"></i>प्रशासकीय कागदपत्रे</h5>
-                                    </div>
-                                    <div class="card-body">
-                                        <div class="list-group list-group-flush">
-                                            <a href="#" class="list-group-item list-group-item-action">
-                                                <i class="fas fa-certificate text-primary me-2"></i>प्रमाणपत्रे जारी करा
-                                            </a>
-                                            <a href="#" class="list-group-item list-group-item-action">
-                                                <i class="fas fa-id-card text-success me-2"></i>ओळखपत्र जारी करा
-                                            </a>
-                                            <a href="#" class="list-group-item list-group-item-action">
-                                                <i class="fas fa-file-download text-warning me-2"></i>TC/LC जारी करा
-                                            </a>
-                                            <a href="#" class="list-group-item list-group-item-action">
-                                                <i class="fas fa-archive text-info me-2"></i>कागदपत्र संग्रह
-                                            </a>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="col-md-6 mb-4">
-                                <div class="card h-100">
-                                    <div class="card-header bg-info text-white">
-                                        <h5 class="mb-0"><i class="fas fa-bell me-2"></i>सूचना व्यवस्थापन</h5>
-                                    </div>
-                                    <div class="card-body">
-                                        <div class="list-group list-group-flush">
-                                            {% if department.code == 'ADMIN' %}
-                                            <button class="list-group-item list-group-item-action" data-bs-toggle="modal" data-bs-target="#meetingAnnouncementModal">
-                                                <i class="fas fa-calendar-plus text-success me-2"></i>मीटिंग घोषणा व्यवस्थापन
-                                            </button>
-                                            {% endif %}
-                                            <a href="#" class="list-group-item list-group-item-action">
-                                                <i class="fas fa-bullhorn text-primary me-2"></i>सार्वजनिक घोषणा
-                                            </a>
-                                            <a href="#" class="list-group-item list-group-item-action">
-                                                <i class="fas fa-envelope text-success me-2"></i>पत्र व्यवस्थापन
-                                            </a>
-                                            <a href="#" class="list-group-item list-group-item-action">
-                                                <i class="fas fa-mobile-alt text-warning me-2"></i>SMS सूचना
-                                            </a>
-                                            <a href="#" class="list-group-item list-group-item-action">
-                                                <i class="fas fa-newspaper text-info me-2"></i>वृत्तपत्र प्रकाशन
-                                            </a>
-                                        </div>
-                                    </div>
-                                </div>
+                        <div class="col-md-6">
+                            <div class="list-group">
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-file-alt text-warning"></i> प्रशासकीय कागदपत्रे
+                                </a>
+                                {% if department.code == 'ADMIN' %}
+                                <button class="list-group-item list-group-item-action" data-bs-toggle="modal" data-bs-target="#meetingAnnouncementModal">
+                                    <i class="fas fa-calendar-plus text-success"></i> मीटिंग घोषणा व्यवस्थापन
+                                </button>
+                                {% endif %}
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-bell text-info"></i> सूचना व्यवस्थापन
+                                </a>
                             </div>
                         </div>
                     </div>
@@ -9844,37 +9584,24 @@
             return materialNames[materialType] || materialType;
         }
 
-        // Global Function to open Add Material Modal - MOVED TO GLOBAL SCOPE
-        window.openAddMaterialModal = function() {
+        // Function to open Add Material Modal
+        function openAddMaterialModal() {
             try {
-                console.log('✅ Plus button clicked - Opening Add Material Modal');
-                
-                const modalElement = document.getElementById('addMaterialModal');
-                if (!modalElement) {
-                    console.error('❌ Modal element not found!');
-                    alert('Modal element अस्तित्वात नाही. कृपया page reload करा.');
-                    return;
-                }
-                
-                const modal = new bootstrap.Modal(modalElement);
+                const modal = new bootstrap.Modal(document.getElementById('addMaterialModal'));
                 modal.show();
                 
                 // Clear form
-                const form = document.getElementById('addMaterialForm');
-                if (form) {
-                    form.reset();
-                    console.log('✅ Form cleared successfully');
-                }
+                document.getElementById('addMaterialForm').reset();
                 
-                console.log('✅ Add Material Modal opened successfully');
+                console.log('Add Material Modal opened');
             } catch (error) {
-                console.error('❌ Error opening add material modal:', error);
-                alert('Modal उघडताना त्रुटी आली: ' + error.message);
+                console.error('Error opening add material modal:', error);
+                alert('Modal उघडताना त्रुटी आली. कृपया पुन्हा प्रयत्न करा.');
             }
         }
 
-        // Global Function to add new material - MOVED TO GLOBAL SCOPE
-        window.addNewMaterial = function() {
+        // Function to add new material
+        function addNewMaterial() {
             try {
                 const marathiName = document.getElementById('newMaterialName').value.trim();
                 const englishValue = document.getElementById('newMaterialValue').value.trim();
