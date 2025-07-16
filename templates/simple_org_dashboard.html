@@ -6,7 +6,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <meta name="cache-buster" content="20250716-1730-PLUS-BUTTON-ROLLBACK-FIXED-{{ range(1000, 9999) | random }}">
+    <meta name="cache-buster" content="20250716-1105-ADMIN-PRIORITY-NO-INTERFERENCE-9999">
     <title>{{ department.marathi_name }} - Dashboard</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css?v=1726312" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css?v=1726312" rel="stylesheet">
@@ -14,75 +14,104 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
+    <!-- Force browser refresh -->
+    <meta name="cache-buster" content="20250716-SCSSV-STOCK-TAB-VISIBILITY-FIXED-{{ range(1000, 9999) | random }}" />
     <script>
-        // Clear console and fix rollback issues
-        console.clear();
-        console.log('🔧 Rollback Fix: Clean JavaScript initialization');
-        
-        // Global variables for better modal management
-        window.materialModal = null;
+        // ADMIN TAB PRIORITY FIX - NO OTHER TABS SHOULD INTERFERE
+        console.log('🎯 शाळा प्रशासन tab priority fix starting');
         
         document.addEventListener('DOMContentLoaded', function() {
-            // Initialize Bootstrap Modal once page is loaded
-            const modalElement = document.getElementById('addMaterialModal');
-            if (modalElement) {
-                window.materialModal = new bootstrap.Modal(modalElement);
-                console.log('✅ Material modal initialized');
+            // Immediate admin tab fix
+            function forceAdminVisibility() {
+                const adminTab = document.getElementById('admin');
+                if (adminTab) {
+                    // Remove all interference classes
+                    adminTab.classList.remove('fade');
+                    adminTab.style.cssText = 'display: block !important; visibility: visible !important; opacity: 1 !important; position: relative; z-index: 1000;';
+                    
+                    // Force all children visible
+                    const allChildren = adminTab.querySelectorAll('*');
+                    allChildren.forEach(child => {
+                        child.style.visibility = 'visible';
+                        child.style.opacity = '1';
+                    });
+                    
+                    console.log('✅ शाळा प्रशासन tab forced visible');
+                    return true;
+                }
+                return false;
             }
-            // Simple tab visibility fix - no complex interference
+            
+            // Apply immediately
+            forceAdminVisibility();
+            
+            // Apply on tab click
+            const adminTabBtn = document.querySelector('button[data-bs-target="#admin"]');
+            if (adminTabBtn) {
+                adminTabBtn.addEventListener('click', function() {
+                    setTimeout(forceAdminVisibility, 50);
+                });
+            }
+        });
+        
+        // Verify SCSSV hostel tabs on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🚀 SCSSV Dashboard Loaded Successfully!');
+            if (document.getElementById('material-distribution-tab')) {
+                console.log('✅ साहित्य वितरण Tab Found - Ready to use!');
+            }
+            
+            // Check शाळा प्रशासन tab
             const adminTab = document.getElementById('admin');
             if (adminTab) {
-                adminTab.style.display = 'block';
-                adminTab.style.visibility = 'visible';
-                adminTab.style.opacity = '1';
-                console.log('✅ Admin tab visibility fixed');
+                console.log('✅ शाळा प्रशासन Tab Found');
+                console.log('Admin tab content:', adminTab.innerHTML.substring(0, 200) + '...');
+            } else {
+                console.log('❌ शाळा प्रशासन Tab NOT Found');
             }
             
-            // Simple stock tab check
+            // Check स्टॉक रेकॉर्ड tab
             const stockTab = document.getElementById('stock');
             if (stockTab) {
-                stockTab.style.display = 'block';
-                stockTab.style.visibility = 'visible';
-                stockTab.style.opacity = '1';
-                console.log('✅ Stock tab visibility fixed');
+                console.log('✅ स्टॉक रेकॉर्ड Tab Found');
+                console.log('Stock tab content preview:', stockTab.innerHTML.substring(0, 300) + '...');
+                
+                // Check SCSSV specific content
+                const scssv_content = stockTab.querySelector('div[data-scssv="true"]') || stockTab.querySelector('.alert-info');
+                if (scssv_content) {
+                    console.log('✅ SCSSV स्टॉक content found in stock tab');
+                } else {
+                    console.log('⚠️ SCSSV स्टॉक content might not be visible');
+                }
+            } else {
+                console.log('❌ स्टॉक रेकॉर्ड Tab NOT Found');
             }
             
-            console.log('✅ Page loaded successfully - rollback issues fixed');
+            // Disable plus button functionality to prevent admin tab interference
+            console.log('⚠️ Plus button functionality disabled to protect admin tab visibility');
         });
-
-        // Open Add Material Modal function
-        function openAddMaterialModal() {
-            try {
-                console.log('✅ Plus button clicked - Opening Add Material Modal');
-                
-                if (window.materialModal) {
-                    window.materialModal.show();
-                    console.log('✅ Using global modal instance');
-                } else {
-                    // Fallback - create new modal instance
-                    const modalElement = document.getElementById('addMaterialModal');
-                    if (!modalElement) {
-                        console.error('❌ Modal element not found!');
-                        alert('Modal element अस्तित्वात नाही. कृपया page reload करा.');
-                        return;
-                    }
-                    
-                    const modal = new bootstrap.Modal(modalElement);
-                    modal.show();
-                    console.log('✅ Using fallback modal instance');
-                }
-                
-                // Clear form
-                const form = document.getElementById('addMaterialForm');
-                if (form) form.reset();
-                
-                console.log('✅ Add Material Modal opened successfully');
-            } catch (error) {
-                console.error('❌ Error opening add material modal:', error);
-                alert('Modal उघडताना त्रुटी आली: ' + error.message);
-            }
+        
+        // Keep Bootstrap tabs working normally - just simple logging
+        function debugTabSwitch(tabId) {
+            console.log('Tab switching to:', tabId);
         }
         
+        // Special admin tab visibility fix - only when needed
+        document.addEventListener('DOMContentLoaded', function() {
+            // Fix admin tab content visibility after Bootstrap loads
+            setTimeout(() => {
+                const adminTab = document.getElementById('admin');
+                if (adminTab) {
+                    const adminContent = adminTab.querySelector('.container-fluid');
+                    if (adminContent) {
+                        adminContent.style.display = 'block';
+                        adminContent.style.visibility = 'visible';
+                        adminContent.style.opacity = '1';
+                    }
+                }
+            }, 500);
+        });
+
         // Separate function for adding material to avoid inline JS issues
         function addNewMaterial() {
             try {
@@ -4247,7 +4276,17 @@
                                                                                 <option value="shampoo">शॅम्पू</option>
                                                                                 <option value="towel">तोवाळी</option>
                                                                             </select>
-                                                                            <button type="button" class="btn btn-outline-primary" onclick="openAddMaterialModal()" title="नवीन साहित्य जोडा" id="addMaterialBtn">
+                                                                            <button type="button" class="btn btn-outline-primary" onclick="
+                                                                                try {
+                                                                                    console.log('Plus button clicked');
+                                                                                    const modal = new bootstrap.Modal(document.getElementById('addMaterialModal'));
+                                                                                    modal.show();
+                                                                                    document.getElementById('addMaterialForm').reset();
+                                                                                } catch(e) {
+                                                                                    console.error('Error:', e);
+                                                                                    alert('Modal उघडताना त्रुटी: ' + e.message);
+                                                                                }
+                                                                            " title="नवीन साहित्य जोडा" style="z-index: 10;">
                                                                                 <i class="fas fa-plus"></i> जोडा
                                                                             </button>
                                                                         </div>
