@@ -4529,6 +4529,159 @@ def restore_backup():
     
     return render_template('backup_restore.html')
 
+# SCSSV Hostel Student Management Routes
+@app.route('/api/download-hostel-template')
+def download_hostel_template():
+    """Download Excel template for SCSSV hostel student upload"""
+    try:
+        import pandas as pd
+        import tempfile
+        from datetime import datetime
+        
+        # Create sample template data
+        template_data = [
+            {
+                'विद्यार्थी_नाव': 'राहुल शर्मा',
+                'वर्ग': '10th',
+                'तुकडी': 'A', 
+                'रोल_नंबर': '001',
+                'वस्तिगृह_रूम': 'Room-101',
+                'मोबाइल': '9876543210',
+                'पालकांचे_नाव': 'श्री राम शर्मा',
+                'पत्ता': 'नागपूर'
+            },
+            {
+                'विद्यार्थी_नाव': 'प्रिया पाटील',
+                'वर्ग': '9th',
+                'तुकडी': 'B',
+                'रोल_नंबर': '002',
+                'वस्तिगृह_रूम': 'Room-205',
+                'मोबाइल': '9876543211',
+                'पालकांचे_नाव': 'श्री सुरेश पाटील',
+                'पत्ता': 'पुणे'
+            },
+            {
+                'विद्यार्थी_नाव': 'अमित कुमार',
+                'वर्ग': '11th',
+                'तुकडी': 'A',
+                'रोल_नंबर': '003', 
+                'वस्तिगृह_रूम': 'Room-301',
+                'मोबाइल': '9876543212',
+                'पालकांचे_नाव': 'श्री विजय कुमार',
+                'पत्ता': 'मुंबई'
+            }
+        ]
+        
+        # Create DataFrame
+        df = pd.DataFrame(template_data)
+        
+        # Create temporary Excel file
+        temp_fd, temp_path = tempfile.mkstemp(suffix='.xlsx')
+        
+        try:
+            with pd.ExcelWriter(temp_path, engine='openpyxl') as writer:
+                df.to_excel(writer, sheet_name='SCSSV_Hostel_Students', index=False, startrow=3)
+                
+                workbook = writer.book
+                worksheet = writer.sheets['SCSSV_Hostel_Students']
+                
+                # Add headers
+                worksheet['A1'] = 'SCSSV वस्तिगृह विद्यार्थी Template'
+                worksheet['A2'] = f'Upload Date: {datetime.now().strftime("%d/%m/%Y")} | Format: Excel (.xlsx)'
+                
+            # Send file
+            return send_file(temp_path, as_attachment=True,
+                           download_name=f'SCSSV_Hostel_Student_Template_{datetime.now().strftime("%Y%m%d")}.xlsx',
+                           mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+                           
+        finally:
+            os.close(temp_fd)
+            if os.path.exists(temp_path):
+                os.unlink(temp_path)
+                
+    except Exception as e:
+        return jsonify({'error': f'Template download failed: {str(e)}'}), 500
+
+@app.route('/api/upload-hostel-students', methods=['POST'])
+def upload_hostel_students():
+    """Upload SCSSV hostel student data from Excel file"""
+    try:
+        if 'file' not in request.files:
+            return jsonify({'error': 'No file uploaded'}), 400
+            
+        file = request.files['file']
+        if file.filename == '':
+            return jsonify({'error': 'No file selected'}), 400
+            
+        if not allowed_file(file.filename):
+            return jsonify({'error': 'Invalid file type. Please upload .xlsx or .xls file'}), 400
+            
+        # Save uploaded file
+        filename = secure_filename(file.filename)
+        filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+        file.save(filepath)
+        
+        # Process Excel file
+        df = pd.read_excel(filepath)
+        
+        # Validate required columns
+        required_columns = ['विद्यार्थी_नाव', 'वर्ग', 'तुकडी', 'रोल_नंबर']
+        missing_columns = [col for col in required_columns if col not in df.columns]
+        
+        if missing_columns:
+            os.unlink(filepath)  # Delete uploaded file
+            return jsonify({
+                'error': f'Missing required columns: {", ".join(missing_columns)}'
+            }), 400
+            
+        # Process and validate data
+        processed_students = []
+        for index, row in df.iterrows():
+            student = {
+                'name': str(row['विद्यार्थी_नाव']).strip(),
+                'class': str(row['वर्ग']).strip(),
+                'division': str(row['तुकडी']).strip(),
+                'roll_number': str(row['रोल_नंबर']).strip(),
+                'hostel_room': str(row.get('वस्तिगृह_रूम', '')).strip(),
+                'mobile': str(row.get('मोबाइल', '')).strip(),
+                'parent_name': str(row.get('पालकांचे_नाव', '')).strip(),
+                'address': str(row.get('पत्ता', '')).strip()
+            }
+            
+            # Validate class
+            valid_classes = ['8th', '9th', '10th', '11th', '12th']
+            if student['class'] not in valid_classes:
+                os.unlink(filepath)
+                return jsonify({
+                    'error': f'Invalid class "{student["class"]}" in row {index + 2}. Valid classes: {", ".join(valid_classes)}'
+                }), 400
+                
+            processed_students.append(student)
+        
+        # Save processed data to temporary storage
+        import json
+        temp_dir = 'temp_uploads'
+        if not os.path.exists(temp_dir):
+            os.makedirs(temp_dir)
+            
+        with open(os.path.join(temp_dir, 'hostel_students.json'), 'w', encoding='utf-8') as f:
+            json.dump(processed_students, f, ensure_ascii=False, indent=2)
+        
+        # Clean up uploaded file
+        os.unlink(filepath)
+        
+        return jsonify({
+            'success': True,
+            'message': f'Successfully processed {len(processed_students)} students',
+            'students_count': len(processed_students),
+            'data': processed_students[:5]  # Return first 5 for preview
+        })
+        
+    except Exception as e:
+        if 'filepath' in locals() and os.path.exists(filepath):
+            os.unlink(filepath)
+        return jsonify({'error': f'Upload processing failed: {str(e)}'}), 500
+
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()
