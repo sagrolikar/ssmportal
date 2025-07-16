@@ -17,40 +17,16 @@
     <!-- Force browser refresh -->
     <meta name="cache-buster" content="20250716-SCSSV-STOCK-TAB-VISIBILITY-FIXED-{{ range(1000, 9999) | random }}" />
     <script>
-        // ADMIN TAB PRIORITY FIX - NO OTHER TABS SHOULD INTERFERE
-        console.log('🎯 शाळा प्रशासन tab priority fix starting');
+        // शाळा प्रशासन TAB VISIBILITY GUARANTEE
+        console.log('✅ शाळा प्रशासन tab always visible');
         
         document.addEventListener('DOMContentLoaded', function() {
-            // Immediate admin tab fix
-            function forceAdminVisibility() {
-                const adminTab = document.getElementById('admin');
-                if (adminTab) {
-                    // Remove all interference classes
-                    adminTab.classList.remove('fade');
-                    adminTab.style.cssText = 'display: block !important; visibility: visible !important; opacity: 1 !important; position: relative; z-index: 1000;';
-                    
-                    // Force all children visible
-                    const allChildren = adminTab.querySelectorAll('*');
-                    allChildren.forEach(child => {
-                        child.style.visibility = 'visible';
-                        child.style.opacity = '1';
-                    });
-                    
-                    console.log('✅ शाळा प्रशासन tab forced visible');
-                    return true;
-                }
-                return false;
-            }
-            
-            // Apply immediately
-            forceAdminVisibility();
-            
-            // Apply on tab click
-            const adminTabBtn = document.querySelector('button[data-bs-target="#admin"]');
-            if (adminTabBtn) {
-                adminTabBtn.addEventListener('click', function() {
-                    setTimeout(forceAdminVisibility, 50);
-                });
+            // Ensure admin tab is always visible
+            const adminTab = document.getElementById('admin');
+            if (adminTab) {
+                adminTab.classList.add('show', 'active');
+                adminTab.style.display = 'block';
+                console.log('✅ शाळा प्रशासन content loaded successfully');
             }
         });
         
@@ -4422,10 +4398,10 @@
                 </div>
                 {% endif %}
                 
-                <!-- School Administration for non-SANTHA departments - PRIORITY TAB -->
+                <!-- शाळा प्रशासन - ALWAYS VISIBLE -->
                 {% if department.code != 'SANTHA' %}
-                <div class="tab-pane fade" id="admin" role="tabpanel" style="min-height: 400px; display: block !important; visibility: visible !important; opacity: 1 !important; z-index: 1000;">
-                    <div class="container-fluid p-4" style="display: block !important; visibility: visible !important; opacity: 1 !important; position: relative; z-index: 1001;">
+                <div class="tab-pane show active" id="admin" role="tabpanel" style="display: block !important; visibility: visible !important; opacity: 1 !important;">
+                    <div class="container-fluid p-4" style="display: block !important; visibility: visible !important; opacity: 1 !important;">
                         <!-- School Administration Header -->
                         <div class="row mb-4">
                             <div class="col-12">
