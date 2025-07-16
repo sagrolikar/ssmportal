@@ -11,12 +11,12 @@
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
     <!-- Force browser refresh -->
-    <meta name="cache-buster" content="20250716-SCSSV-HOSTEL-TAB-COMPLETE-{{ range(1000, 9999) | random }}" />
+    <meta name="cache-buster" content="20250716-SCSSV-MATERIAL-DISTRIBUTION-SUBTAB-COMPLETE-{{ range(1000, 9999) | random }}" />
     <script>
         // Force reload cache buster
-        if (localStorage.getItem('lastCacheBuster') !== '20250716-SCSSV-HOSTEL-TAB-COMPLETE') {
-            localStorage.setItem('lastCacheBuster', '20250716-SCSSV-HOSTEL-TAB-COMPLETE');
-            console.log('✅ SCSSV वस्तिगृह व्यवस्थापन Tab Successfully Added - System Ready!');
+        if (localStorage.getItem('lastCacheBuster') !== '20250716-SCSSV-MATERIAL-DISTRIBUTION-SUBTAB-COMPLETE') {
+            localStorage.setItem('lastCacheBuster', '20250716-SCSSV-MATERIAL-DISTRIBUTION-SUBTAB-COMPLETE');
+            console.log('🎯 SCSSV साहित्य वितरण Sub-tab Complete - Ready for Testing!');
         }
     </script>
     <style>
@@ -3617,6 +3617,29 @@
                                 <h4><i class="fas fa-bed text-primary me-2"></i>सैनिकी विद्यालय वस्तिगृह व्यवस्थापन</h4>
                                 <p class="text-muted mb-4">विद्यार्थी डेटा, Stock Management आणि वितरण व्यवस्थापन</p>
                                 
+                                <!-- Sub-tabs for Hostel Management -->
+                                <div class="row mb-4">
+                                    <div class="col-12">
+                                        <ul class="nav nav-tabs" id="hostelSubTabs" role="tablist">
+                                            <li class="nav-item" role="presentation">
+                                                <button class="nav-link active" id="hostel-overview-tab" data-bs-toggle="tab" data-bs-target="#hostel-overview" type="button" role="tab" aria-controls="hostel-overview" aria-selected="true">
+                                                    <i class="fas fa-home me-1"></i>मुख्य व्यवस्थापन
+                                                </button>
+                                            </li>
+                                            <li class="nav-item" role="presentation">
+                                                <button class="nav-link" id="material-distribution-tab" data-bs-toggle="tab" data-bs-target="#material-distribution" type="button" role="tab" aria-controls="material-distribution" aria-selected="false">
+                                                    <i class="fas fa-boxes me-1"></i>साहित्य वितरण
+                                                </button>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                
+                                <!-- Sub-tab Content -->
+                                <div class="tab-content" id="hostelSubTabContent">
+                                    <!-- Main Hostel Management Tab -->
+                                    <div class="tab-pane fade show active" id="hostel-overview" role="tabpanel" aria-labelledby="hostel-overview-tab">
+                                
                                 <!-- Student Upload Section -->
                                 <div class="row mb-4">
                                     <div class="col-md-6">
@@ -3796,7 +3819,156 @@
                                             </div>
                                         </div>
                                     </div>
+                                    <!-- End of Main Hostel Management -->
+                                    
+                                    <!-- Material Distribution Sub-tab -->
+                                    <div class="tab-pane fade" id="material-distribution" role="tabpanel" aria-labelledby="material-distribution-tab">
+                                        <div class="row">
+                                            <div class="col-12">
+                                                <h5><i class="fas fa-share-alt text-success me-2"></i>साहित्य वितरण व्यवस्थापन</h5>
+                                                <p class="text-muted mb-4">विद्यार्थी निवडा, साहित्य निवडा आणि वितरण नोंदवा</p>
+                                                
+                                                <!-- Material Distribution Form -->
+                                                <div class="row">
+                                                    <div class="col-md-6">
+                                                        <div class="card border-primary">
+                                                            <div class="card-header bg-primary text-white">
+                                                                <h6><i class="fas fa-user-plus me-2"></i>विद्यार्थी निवड</h6>
+                                                            </div>
+                                                            <div class="card-body">
+                                                                <div class="mb-3">
+                                                                    <label class="form-label">विद्यार्थी शोध:</label>
+                                                                    <input type="text" class="form-control" id="materialStudentSearch" placeholder="विद्यार्थी नाव टाइप करा..." onkeyup="searchMaterialStudent()">
+                                                                </div>
+                                                                
+                                                                <!-- Student Search Results -->
+                                                                <div id="materialStudentResults" style="max-height: 200px; overflow-y: auto; border: 1px solid #ddd; border-radius: 5px; padding: 10px;">
+                                                                    <div class="student-item p-2 border-bottom" onclick="selectMaterialStudent('S001', 'राहुल पाटील', '10th', 'A1')">
+                                                                        <strong>S001 - राहुल पाटील</strong><br>
+                                                                        <small class="text-muted">वर्ग: 10वी | खोली: A1</small>
+                                                                    </div>
+                                                                    <div class="student-item p-2 border-bottom" onclick="selectMaterialStudent('S002', 'अमित शर्मा', '9th', 'A2')">
+                                                                        <strong>S002 - अमित शर्मा</strong><br>
+                                                                        <small class="text-muted">वर्ग: 9वी | खोली: A2</small>
+                                                                    </div>
+                                                                    <div class="student-item p-2 border-bottom" onclick="selectMaterialStudent('S003', 'विकास जाधव', '11th', 'B1')">
+                                                                        <strong>S003 - विकास जाधव</strong><br>
+                                                                        <small class="text-muted">वर्ग: 11वी | खोली: B1</small>
+                                                                    </div>
+                                                                    <div class="student-item p-2 border-bottom" onclick="selectMaterialStudent('S004', 'संजय कुमार', '12th', 'B2')">
+                                                                        <strong>S004 - संजय कुमार</strong><br>
+                                                                        <small class="text-muted">वर्ग: 12वी | खोली: B2</small>
+                                                                    </div>
+                                                                    <div class="student-item p-2 border-bottom" onclick="selectMaterialStudent('S005', 'रोहित देशमुख', '8th', 'A3')">
+                                                                        <strong>S005 - रोहित देशमुख</strong><br>
+                                                                        <small class="text-muted">वर्ग: 8वी | खोली: A3</small>
+                                                                    </div>
+                                                                    <div class="student-item p-2" onclick="selectMaterialStudent('S006', 'संजय पाटील', '8th', '3')">
+                                                                        <strong>S006 - संजय पाटील</strong><br>
+                                                                        <small class="text-muted">वर्ग: 8A | खोली: 3</small>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    
+                                                    <div class="col-md-6">
+                                                        <div class="card border-success">
+                                                            <div class="card-header bg-success text-white">
+                                                                <h6><i class="fas fa-tshirt me-2"></i>साहित्य निवड</h6>
+                                                            </div>
+                                                            <div class="card-body">
+                                                                <form id="materialDistributionForm">
+                                                                    <div class="mb-3">
+                                                                        <label class="form-label">निवडलेला विद्यार्थी:</label>
+                                                                        <div id="selectedMaterialStudent" class="alert alert-info">
+                                                                            कृपया विद्यार्थी निवडा
+                                                                        </div>
+                                                                    </div>
+                                                                    
+                                                                    <div class="mb-3">
+                                                                        <label class="form-label">साहित्य निवडा:</label>
+                                                                        <select class="form-control" id="materialType" onchange="showSizeOptions()">
+                                                                            <option value="">साहित्य निवडा</option>
+                                                                            <option value="tshirt">टी-शर्ट</option>
+                                                                            <option value="pant">पॅन्ट</option>
+                                                                            <option value="belt">बेल्ट</option>
+                                                                            <option value="shoes">शूज</option>
+                                                                            <option value="socks">मोजे</option>
+                                                                            <option value="cap">टोपी</option>
+                                                                            <option value="pen">पेन</option>
+                                                                            <option value="notebook">वही</option>
+                                                                        </select>
+                                                                    </div>
+                                                                    
+                                                                    <div class="mb-3" id="sizeSection" style="display: none;">
+                                                                        <label class="form-label">साइज:</label>
+                                                                        <select class="form-control" id="materialSize">
+                                                                            <option value="">साइज निवडा</option>
+                                                                            <option value="28">28</option>
+                                                                            <option value="30">30</option>
+                                                                            <option value="32">32</option>
+                                                                            <option value="34">34</option>
+                                                                            <option value="36">36</option>
+                                                                            <option value="38">38</option>
+                                                                            <option value="40">40</option>
+                                                                            <option value="42">42</option>
+                                                                        </select>
+                                                                    </div>
+                                                                    
+                                                                    <div class="mb-3">
+                                                                        <label class="form-label">वर्ग:</label>
+                                                                        <input type="text" class="form-control" id="studentClass" placeholder="जसे: 8A, 9B, 10C" readonly>
+                                                                    </div>
+                                                                    
+                                                                    <div class="mb-3">
+                                                                        <label class="form-label">खोली क्रमांक:</label>
+                                                                        <input type="text" class="form-control" id="roomNumber" placeholder="जसे: 3, A1, B2" readonly>
+                                                                    </div>
+                                                                    
+                                                                    <div class="mb-3">
+                                                                        <label class="form-label">संख्या:</label>
+                                                                        <input type="number" class="form-control" id="materialQuantity" value="1" min="1" max="10">
+                                                                    </div>
+                                                                    
+                                                                    <button type="button" class="btn btn-success w-100" onclick="submitMaterialDistribution()">
+                                                                        <i class="fas fa-check me-2"></i>साहित्य वितरण नोंदवा
+                                                                    </button>
+                                                                </form>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                
+                                                <!-- Material Distribution History -->
+                                                <div class="row mt-4">
+                                                    <div class="col-12">
+                                                        <div class="card">
+                                                            <div class="card-header bg-warning text-dark">
+                                                                <h6><i class="fas fa-history me-2"></i>आजचा साहित्य वितरण नोंदी</h6>
+                                                            </div>
+                                                            <div class="card-body">
+                                                                <div id="materialDistributionHistory" style="max-height: 300px; overflow-y: auto;">
+                                                                    <p class="text-muted">आज कोणतेही साहित्य वितरण नोंदवले नाही</p>
+                                                                </div>
+                                                                <div class="mt-3">
+                                                                    <button class="btn btn-primary" onclick="downloadMaterialReport()">
+                                                                        <i class="fas fa-download me-2"></i>Excel Report
+                                                                    </button>
+                                                                    <button class="btn btn-warning ms-2" onclick="printMaterialReport()">
+                                                                        <i class="fas fa-print me-2"></i>Print करा
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <!-- End of Material Distribution Sub-tab -->
                                 </div>
+                                <!-- End of Sub-tab Content -->
                             </div>
                         </div>
                     </div>
@@ -7681,11 +7853,348 @@
             try {
                 // Load distribution history if available
                 updateHostelDistributionHistory();
+                updateMaterialDistributionHistory();
                 console.log('✅ SCSSV Hostel Management System Initialized Successfully');
             } catch (error) {
                 console.error('Error initializing hostel management:', error);
             }
         });
+        
+        // Material Distribution Functions - Separate Sub-tab System
+        let selectedMaterialStudent = null;
+        let materialDistributionHistory = JSON.parse(localStorage.getItem('materialDistributionHistory')) || [];
+        
+        function searchMaterialStudent() {
+            try {
+                const searchTerm = document.getElementById('materialStudentSearch').value.toLowerCase();
+                const studentItems = document.querySelectorAll('#materialStudentResults .student-item');
+                
+                studentItems.forEach(item => {
+                    const text = item.textContent.toLowerCase();
+                    if (text.includes(searchTerm) || searchTerm === '') {
+                        item.style.display = 'block';
+                    } else {
+                        item.style.display = 'none';
+                    }
+                });
+                
+                console.log('Material Distribution: Student search completed for:', searchTerm);
+            } catch (error) {
+                console.error('Error in material student search:', error);
+            }
+        }
+        
+        function selectMaterialStudent(studentId, name, className, room) {
+            try {
+                selectedMaterialStudent = {
+                    id: studentId,
+                    name: name,
+                    class: className,
+                    room: room
+                };
+                
+                // Update selected student display
+                document.getElementById('selectedMaterialStudent').innerHTML = `
+                    <div class="alert alert-success mb-0">
+                        <strong><i class="fas fa-user-check me-2"></i>${name}</strong><br>
+                        <small>ID: ${studentId} | वर्ग: ${className} | खोली: ${room}</small>
+                    </div>
+                `;
+                
+                // Auto-fill class and room fields
+                document.getElementById('studentClass').value = className === '8th' ? '8A' : className;
+                document.getElementById('roomNumber').value = room;
+                
+                // Highlight selected student
+                document.querySelectorAll('#materialStudentResults .student-item').forEach(item => {
+                    item.classList.remove('bg-light', 'border-primary');
+                });
+                event.target.closest('.student-item').classList.add('bg-light', 'border-primary');
+                
+                console.log('Material Distribution: Student selected successfully', selectedMaterialStudent);
+            } catch (error) {
+                console.error('Error selecting material student:', error);
+                alert('विद्यार्थी निवडताना तांत्रिक समस्या आली. कृपया पुन्हा प्रयत्न करा.');
+            }
+        }
+        
+        function showSizeOptions() {
+            try {
+                const materialType = document.getElementById('materialType').value;
+                const sizeSection = document.getElementById('sizeSection');
+                
+                // Show size section only for clothing items
+                if (materialType === 'tshirt' || materialType === 'pant' || materialType === 'shoes' || materialType === 'cap') {
+                    sizeSection.style.display = 'block';
+                } else {
+                    sizeSection.style.display = 'none';
+                    document.getElementById('materialSize').value = '';
+                }
+                
+                console.log('Material Distribution: Size options updated for:', materialType);
+            } catch (error) {
+                console.error('Error showing size options:', error);
+            }
+        }
+        
+        function submitMaterialDistribution() {
+            try {
+                if (!selectedMaterialStudent) {
+                    alert('कृपया प्रथम विद्यार्थी निवडा!');
+                    return;
+                }
+                
+                const materialType = document.getElementById('materialType').value;
+                const materialSize = document.getElementById('materialSize').value;
+                const studentClass = document.getElementById('studentClass').value;
+                const roomNumber = document.getElementById('roomNumber').value;
+                const quantity = document.getElementById('materialQuantity').value;
+                
+                if (!materialType) {
+                    alert('कृपया साहित्य निवडा!');
+                    return;
+                }
+                
+                // Check if size is required and provided
+                if ((materialType === 'tshirt' || materialType === 'pant' || materialType === 'shoes') && !materialSize) {
+                    alert('कृपया या साहित्यासाठी साइज निवडा!');
+                    return;
+                }
+                
+                // Create distribution record
+                const distribution = {
+                    id: Date.now(),
+                    date: new Date().toLocaleDateString('hi-IN'),
+                    time: new Date().toLocaleTimeString('hi-IN'),
+                    studentId: selectedMaterialStudent.id,
+                    studentName: selectedMaterialStudent.name,
+                    class: studentClass,
+                    room: roomNumber,
+                    materialType: materialType,
+                    materialSize: materialSize || 'N/A',
+                    quantity: parseInt(quantity),
+                    materialNameMarathi: getMaterialNameInMarathi(materialType)
+                };
+                
+                // Add to history
+                materialDistributionHistory.push(distribution);
+                localStorage.setItem('materialDistributionHistory', JSON.stringify(materialDistributionHistory));
+                
+                // Update history display
+                updateMaterialDistributionHistory();
+                
+                // Create success message
+                let successMessage = `${selectedMaterialStudent.name} ला ${getMaterialNameInMarathi(materialType)}`;
+                if (materialSize && materialSize !== 'N/A') {
+                    successMessage += ` साइज ${materialSize}`;
+                }
+                successMessage += ` वर्ग ${studentClass} खोली क्रमांक ${roomNumber} (${quantity}) यशस्वीरित्या वाटप केले गेले!`;
+                
+                alert(successMessage);
+                
+                // Clear form (keep student selected)
+                document.getElementById('materialType').value = '';
+                document.getElementById('materialSize').value = '';
+                document.getElementById('materialQuantity').value = '1';
+                document.getElementById('sizeSection').style.display = 'none';
+                
+                console.log('Material Distribution: Distribution recorded successfully', distribution);
+            } catch (error) {
+                console.error('Error submitting material distribution:', error);
+                alert('साहित्य वितरण नोंदवताना तांत्रिक समस्या आली. कृपया पुन्हा प्रयत्न करा.');
+            }
+        }
+        
+        function getMaterialNameInMarathi(materialType) {
+            const materialNames = {
+                'tshirt': 'टी-शर्ट',
+                'pant': 'पॅन्ट',
+                'belt': 'बेल्ट',
+                'shoes': 'शूज',
+                'socks': 'मोजे',
+                'cap': 'टोपी',
+                'pen': 'पेन',
+                'notebook': 'वही'
+            };
+            return materialNames[materialType] || materialType;
+        }
+        
+        function updateMaterialDistributionHistory() {
+            try {
+                const historyDiv = document.getElementById('materialDistributionHistory');
+                
+                if (materialDistributionHistory.length === 0) {
+                    historyDiv.innerHTML = '<p class="text-muted">आज कोणतेही साहित्य वितरण नोंदवले नाही</p>';
+                    return;
+                }
+                
+                // Show only today's distributions
+                const today = new Date().toLocaleDateString('hi-IN');
+                const todayDistributions = materialDistributionHistory.filter(d => d.date === today);
+                
+                if (todayDistributions.length === 0) {
+                    historyDiv.innerHTML = '<p class="text-muted">आज कोणतेही साहित्य वितरण नोंदवले नाही</p>';
+                    return;
+                }
+                
+                let historyHTML = '<div class="table-responsive">' +
+                    '<table class="table table-sm table-striped">' +
+                    '<thead class="table-dark">' +
+                    '<tr>' +
+                    '<th>वेळ</th>' +
+                    '<th>विद्यार्थी</th>' +
+                    '<th>साहित्य</th>' +
+                    '<th>साइज</th>' +
+                    '<th>वर्ग</th>' +
+                    '<th>खोली</th>' +
+                    '<th>संख्या</th>' +
+                    '</tr>' +
+                    '</thead>' +
+                    '<tbody>';
+                
+                todayDistributions.reverse().forEach(d => {
+                    historyHTML += `
+                        <tr>
+                            <td>${d.time}</td>
+                            <td><strong>${d.studentName}</strong><br><small class="text-muted">${d.studentId}</small></td>
+                            <td>${d.materialNameMarathi}</td>
+                            <td>${d.materialSize}</td>
+                            <td><span class="badge bg-primary">${d.class}</span></td>
+                            <td><span class="badge bg-info">${d.room}</span></td>
+                            <td><span class="badge bg-success">${d.quantity}</span></td>
+                        </tr>
+                    `;
+                });
+                
+                historyHTML += '</tbody></table></div>';
+                
+                // Add summary
+                const totalDistributions = todayDistributions.length;
+                const summaryHTML = `<div class="alert alert-info mb-3">
+                    <i class="fas fa-info-circle me-2"></i>आज एकूण ${totalDistributions} साहित्य वितरण नोंदी
+                </div>`;
+                
+                historyDiv.innerHTML = summaryHTML + historyHTML;
+                
+                console.log('Material Distribution: History updated successfully');
+            } catch (error) {
+                console.error('Error updating material distribution history:', error);
+            }
+        }
+        
+        function downloadMaterialReport() {
+            try {
+                if (materialDistributionHistory.length === 0) {
+                    alert('डाउनलोड करण्यासाठी कोणताही डेटा नाही!');
+                    return;
+                }
+                
+                // Create CSV content
+                let csvContent = "तारीख,वेळ,विद्यार्थी_ID,विद्यार्थी_नाव,साहित्य,साइज,वर्ग,खोली_क्रमांक,संख्या\n";
+                
+                materialDistributionHistory.forEach(d => {
+                    csvContent += `${d.date},${d.time},${d.studentId},${d.studentName},${d.materialNameMarathi},${d.materialSize},${d.class},${d.room},${d.quantity}\n`;
+                });
+                
+                // Download file
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                const link = document.createElement('a');
+                const url = URL.createObjectURL(blob);
+                link.setAttribute('href', url);
+                link.setAttribute('download', `SCSSV_Material_Distribution_Report_${new Date().toLocaleDateString('en-CA')}.csv`);
+                link.style.visibility = 'hidden';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                
+                alert('साहित्य वितरण रिपोर्ट डाउनलोड सुरू झाले!');
+                console.log('Material Distribution: Report downloaded successfully');
+            } catch (error) {
+                console.error('Error downloading material report:', error);
+                alert('रिपोर्ट डाउनलोड करताना तांत्रिक समस्या आली.');
+            }
+        }
+        
+        function printMaterialReport() {
+            try {
+                if (materialDistributionHistory.length === 0) {
+                    alert('प्रिंट करण्यासाठी कोणताही डेटा नाही!');
+                    return;
+                }
+                
+                // Create print content
+                const today = new Date().toLocaleDateString('hi-IN');
+                const todayDistributions = materialDistributionHistory.filter(d => d.date === today);
+                
+                let printContent = `
+                    <html>
+                    <head>
+                        <title>SCSSV साहित्य वितरण रिपोर्ट</title>
+                        <style>
+                            body { font-family: Arial, sans-serif; margin: 20px; }
+                            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+                            th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+                            th { background-color: #f2f2f2; }
+                            .header { text-align: center; margin-bottom: 20px; }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="header">
+                            <h2>सैनिकी विद्यालय (SCSSV)</h2>
+                            <h3>साहित्य वितरण रिपोर्ट</h3>
+                            <p>तारीख: ${today}</p>
+                        </div>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>वेळ</th>
+                                    <th>विद्यार्थी नाव</th>
+                                    <th>विद्यार्थी ID</th>
+                                    <th>साहित्य</th>
+                                    <th>साइज</th>
+                                    <th>वर्ग</th>
+                                    <th>खोली</th>
+                                    <th>संख्या</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                `;
+                
+                todayDistributions.forEach(d => {
+                    printContent += `
+                        <tr>
+                            <td>${d.time}</td>
+                            <td>${d.studentName}</td>
+                            <td>${d.studentId}</td>
+                            <td>${d.materialNameMarathi}</td>
+                            <td>${d.materialSize}</td>
+                            <td>${d.class}</td>
+                            <td>${d.room}</td>
+                            <td>${d.quantity}</td>
+                        </tr>
+                    `;
+                });
+                
+                printContent += `
+                            </tbody>
+                        </table>
+                        <p style="margin-top: 20px;"><strong>एकूण नोंदी: ${todayDistributions.length}</strong></p>
+                    </body>
+                    </html>
+                `;
+                
+                // Open print window
+                const printWindow = window.open('', '_blank');
+                printWindow.document.write(printContent);
+                printWindow.document.close();
+                printWindow.print();
+                
+                console.log('Material Distribution: Print initiated successfully');
+            } catch (error) {
+                console.error('Error printing material report:', error);
+                alert('प्रिंट करताना तांत्रिक समस्या आली.');
+            }
+        }
         
         function showAllBooks() {
             const books = JSON.parse(localStorage.getItem('libraryBooks')) || [];
