@@ -3822,36 +3822,45 @@
                                             </div>
                                         </div>
 
-                                        <!-- Action Buttons -->
+                                        <!-- Action Buttons - Focused on Student Management Only -->
                                         <div class="row mb-4">
-                                            <div class="col-md-2 mb-3">
+                                            <div class="col-md-3 mb-3">
                                                 <button class="btn btn-success w-100 p-3" onclick="openAddNewStudentModal()" title="नवीन विद्यार्थी जोडा">
-                                                    <i class="fas fa-user-plus me-2"></i>नवीन विद्यार्थी
+                                                    <i class="fas fa-user-plus me-2"></i>नवीन विद्यार्थी जोडा
                                                 </button>
                                             </div>
-                                            <div class="col-md-2 mb-3">
+                                            <div class="col-md-3 mb-3">
                                                 <button class="btn btn-primary w-100 p-3" onclick="uploadStudentFile()" title="Excel File Upload">
-                                                    <i class="fas fa-upload me-2"></i>Excel अपलोड
+                                                    <i class="fas fa-upload me-2"></i>Excel अपलोड करा
                                                 </button>
                                             </div>
-                                            <div class="col-md-2 mb-3">
-                                                <button class="btn btn-secondary w-100 p-3" onclick="downloadHostelTemplate()" title="Template Download">
-                                                    <i class="fas fa-download me-2"></i>Template
-                                                </button>
-                                            </div>
-                                            <div class="col-md-2 mb-3">
+                                            <div class="col-md-3 mb-3">
                                                 <button class="btn btn-warning w-100 p-3" onclick="viewAllStudentDetails()" title="सर्व विद्यार्थी Details">
-                                                    <i class="fas fa-list me-2"></i>सर्व Details
+                                                    <i class="fas fa-list me-2"></i>सर्व विद्यार्थी पहा
                                                 </button>
                                             </div>
-                                            <div class="col-md-2 mb-3">
+                                            <div class="col-md-3 mb-3">
                                                 <button class="btn btn-info w-100 p-3" onclick="generateHostelReport()" title="Excel Report Export">
-                                                    <i class="fas fa-chart-line me-2"></i>Report
+                                                    <i class="fas fa-chart-line me-2"></i>विद्यार्थी अहवाल
                                                 </button>
                                             </div>
-                                            <div class="col-md-2 mb-3">
-                                                <button class="btn btn-dark w-100 p-3" onclick="manageHostelCosts()" title="खर्च व्यवस्थापन">
-                                                    <i class="fas fa-rupee-sign me-2"></i>खर्च
+                                        </div>
+                                        
+                                        <!-- Secondary Actions -->
+                                        <div class="row mb-4">
+                                            <div class="col-md-4 mb-3">
+                                                <button class="btn btn-secondary w-100 p-2" onclick="downloadHostelTemplate()" title="Template Download">
+                                                    <i class="fas fa-download me-2"></i>Template Download
+                                                </button>
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <button class="btn btn-dark w-100 p-2" onclick="manageHostelCosts()" title="खर्च व्यवस्थापन">
+                                                    <i class="fas fa-rupee-sign me-2"></i>खर्च व्यवस्थापन
+                                                </button>
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <button class="btn btn-outline-primary w-100 p-2" onclick="viewHostelStatistics()" title="वस्तिगृह आकडेवारी">
+                                                    <i class="fas fa-chart-pie me-2"></i>आकडेवारी
                                                 </button>
                                             </div>
                                         </div>
@@ -3893,24 +3902,24 @@
                                         <!-- Features List -->
                                         <div class="card">
                                             <div class="card-header bg-primary text-white">
-                                                <h6><i class="fas fa-star me-2"></i>सुविधाः</h6>
+                                                <h6><i class="fas fa-star me-2"></i>वस्तिगृह विद्यार्थी व्यवस्थापन सुविधाः</h6>
                                             </div>
                                             <div class="card-body">
                                                 <div class="row">
                                                     <div class="col-md-6">
                                                         <ul class="list-unstyled">
-                                                            <li><i class="fas fa-check text-success me-2"></i>सर्व विद्यार्थी सूची पाहा</li>
-                                                            <li><i class="fas fa-check text-success me-2"></i>विद्यार्थी डेटा आणि संपादन व्यवस्थापन</li>
-                                                            <li><i class="fas fa-check text-success me-2"></i>वस्तुगत आणि साहित्य व्यवस्थापन</li>
-                                                            <li><i class="fas fa-check text-success me-2"></i>ऑटोमेटिक आधि आणि साहित्य allocation</li>
+                                                            <li><i class="fas fa-check text-success me-2"></i>नवीन विद्यार्थी नोंदणी (संपूर्ण माहिती)</li>
+                                                            <li><i class="fas fa-check text-success me-2"></i>विद्यार्थी डेटा व्यवस्थापन आणि संपादन</li>
+                                                            <li><i class="fas fa-check text-success me-2"></i>Excel Upload/Download सुविधा</li>
+                                                            <li><i class="fas fa-check text-success me-2"></i>मोबाइल आणि आधार नंबर ट्रॅकिंग</li>
                                                         </ul>
                                                     </div>
                                                     <div class="col-md-6">
                                                         <ul class="list-unstyled">
-                                                            <li><i class="fas fa-check text-success me-2"></i>दैनिक आणि स्टॉक सुविधा</li>
-                                                            <li><i class="fas fa-check text-success me-2"></i>विद्यार्थी रीपोर्ट व्यवस्थापन</li>
-                                                            <li><i class="fas fa-check text-success me-2"></i>वस्तिगृह रुम व्यवस्थापन</li>
-                                                            <li><i class="fas fa-check text-success me-2"></i>व्यापक साहित्य व्यवस्थापन</li>
+                                                            <li><i class="fas fa-check text-success me-2"></i>फी ट्रॅकिंग आणि पेमेंट स्टेटस</li>
+                                                            <li><i class="fas fa-check text-success me-2"></i>विद्यार्थी फोटो अपलोड सुविधा</li>
+                                                            <li><i class="fas fa-check text-success me-2"></i>वस्तिगृह रूम अलॉटमेंट</li>
+                                                            <li><i class="fas fa-check text-success me-2"></i>पालकांची संपर्क माहिती व्यवस्थापन</li>
                                                         </ul>
                                                     </div>
                                                 </div>
@@ -6876,6 +6885,35 @@
 
         function exportCostReport() {
             alert('💰 Cost Report Export करत आहे...\n\nExcel file डाउनलोड होईल.');
+        }
+
+        function viewHostelStatistics() {
+            const students = JSON.parse(localStorage.getItem('scssv_students') || '[]');
+            
+            // Calculate statistics
+            const totalStudents = students.length + 4; // 4 demo students + saved students
+            const roomsOccupied = Math.min(totalStudents, 20);
+            const feePending = students.filter(s => s.pendingFee > 0).length + 2; // 2 demo students with pending fee
+            const classWise = {
+                '8th': students.filter(s => s.class === '8th').length + 1,
+                '9th': students.filter(s => s.class === '9th').length + 1,
+                '10th': students.filter(s => s.class === '10th').length + 1,
+                '11th': students.filter(s => s.class === '11th').length + 1,
+                '12th': students.filter(s => s.class === '12th').length
+            };
+            
+            let statsMessage = `📊 वस्तिगृह आकडेवारी:\n\n`;
+            statsMessage += `👥 एकूण विद्यार्थी: ${totalStudents}\n`;
+            statsMessage += `🏠 Rooms Occupied: ${roomsOccupied}/25\n`;
+            statsMessage += `💰 Fee Pending: ${feePending} विद्यार्थी\n\n`;
+            statsMessage += `📚 Class-wise Distribution:\n`;
+            Object.entries(classWise).forEach(([cls, count]) => {
+                if (count > 0) {
+                    statsMessage += `• ${cls}: ${count} विद्यार्थी\n`;
+                }
+            });
+            
+            alert(statsMessage);
         }
 
         function addHostelStock() {
