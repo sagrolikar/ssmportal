@@ -14630,6 +14630,93 @@ Save करायचा का?`;
         
         // End of Material Distribution Functions
         
+        // Enhanced शाळा प्रशासन Tab Force Visibility System
+        function forceShowAdminTab() {
+            try {
+                console.log('🔧 Force showing शाळा प्रशासन tab');
+                
+                // Find admin tab button
+                const adminTabButton = document.getElementById('admin-tab');
+                if (adminTabButton) {
+                    adminTabButton.style.display = 'block !important';
+                    adminTabButton.style.visibility = 'visible !important';
+                    adminTabButton.style.opacity = '1 !important';
+                    console.log('✅ शाळा प्रशासन tab button forced visible');
+                }
+                
+                // Find admin tab content
+                const adminTabContent = document.getElementById('admin');
+                if (adminTabContent) {
+                    adminTabContent.style.display = 'block !important';
+                    adminTabContent.style.visibility = 'visible !important';
+                    adminTabContent.style.opacity = '1 !important';
+                    adminTabContent.classList.add('show', 'active');
+                    console.log('✅ शाळा प्रशासन tab content forced visible');
+                }
+                
+                // Add manual click handler for admin tab
+                if (adminTabButton) {
+                    adminTabButton.addEventListener('click', function() {
+                        console.log('🔧 Manual admin tab click handler triggered');
+                        
+                        // Hide all other tabs
+                        document.querySelectorAll('.tab-pane').forEach(pane => {
+                            pane.classList.remove('show', 'active');
+                            pane.style.display = 'none';
+                        });
+                        
+                        // Show admin tab
+                        if (adminTabContent) {
+                            adminTabContent.classList.add('show', 'active');
+                            adminTabContent.style.display = 'block !important';
+                            adminTabContent.style.visibility = 'visible !important';
+                            adminTabContent.style.opacity = '1 !important';
+                        }
+                        
+                        // Update tab button states
+                        document.querySelectorAll('.nav-link').forEach(link => {
+                            link.classList.remove('active');
+                        });
+                        adminTabButton.classList.add('active');
+                        
+                        console.log('✅ शाळा प्रशासन manually activated');
+                    });
+                }
+                
+            } catch (error) {
+                console.error('Error in forceShowAdminTab:', error);
+            }
+        }
+        
+        // Enhanced page load handler
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('✅ शाळा प्रशासन tab always visible');
+            console.log('🚀 SCSSV Dashboard Loaded Successfully!');
+            
+            // Check if admin tab exists
+            const adminTab = document.getElementById('admin');
+            if (adminTab) {
+                console.log('✅ शाळा प्रशासन Tab Found');
+            } else {
+                console.log('❌ शाळा प्रशासन Tab NOT Found');
+            }
+            
+            // Force show admin tab
+            setTimeout(forceShowAdminTab, 100);
+            
+            // Check stock tab
+            const stockTab = document.getElementById('stock');
+            if (stockTab) {
+                console.log('✅ स्टॉक रेकॉर्ड Tab Found');
+                console.log('Stock tab content preview:', stockTab.innerHTML.substring(0, 200) + '...');
+            } else {
+                console.log('⚠️ SCSSV स्टॉक content might not be visible');
+            }
+            
+            // Load cache buster
+            console.log('Page loaded with cache buster');
+        });
+        
     </script>
 </body>
 </html>
