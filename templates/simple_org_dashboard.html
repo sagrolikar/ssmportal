@@ -14341,51 +14341,7 @@ Save करायचा का?`;
             }
         });
 
-        // Material Distribution Functions
-        let selectedMaterialStudentData = null;
-        let materialDistributionHistory = [];
-
-        function searchMaterialStudent() {
-            const searchTerm = document.getElementById('materialStudentSearch').value.toLowerCase();
-            // Student search is already implemented in the template with onclick handlers
-        }
-
-        function selectMaterialStudent(studentId, studentName, studentClass, roomNumber) {
-            selectedMaterialStudentData = {
-                id: studentId,
-                name: studentName,
-                class: studentClass,
-                room: roomNumber
-            };
-            
-            document.getElementById('selectedMaterialStudent').innerHTML = `
-                <div class="alert alert-success mb-0">
-                    <strong><i class="fas fa-user-check me-2"></i>${studentName}</strong><br>
-                    <small>ID: ${studentId} | वर्ग: ${studentClass} | खोली: ${roomNumber}</small>
-                </div>
-            `;
-            
-            // Auto-fill class and room dropdowns
-            const classMapping = {
-                '8th': '8A',
-                '9th': '9A', 
-                '10th': '10A',
-                '11th': '11A',
-                '12th': '12A'
-            };
-            document.getElementById('studentClass').value = classMapping[studentClass] || studentClass;
-            document.getElementById('roomNumber').value = roomNumber;
-            
-            // Highlight selected student
-            document.querySelectorAll('.student-item').forEach(item => {
-                item.style.backgroundColor = '';
-                item.style.border = '1px solid #ddd';
-            });
-            if (event && event.target) {
-                event.target.closest('.student-item').style.backgroundColor = '#e8f5e8';
-                event.target.closest('.student-item').style.border = '2px solid #28a745';
-            }
-        }
+        // Duplicate function removed - keeping original selectMaterialStudent from line 10106
 
         function showSizeOptions() {
             const materialType = document.getElementById('materialType').value;
