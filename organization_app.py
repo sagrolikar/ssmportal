@@ -4290,6 +4290,27 @@ def my_alumni_search():
             search_message = "या फिल्टर साठी कोणतेही परिणाम सापडले नाहीत"
         elif not (district or office_type or profession or name or batch_year or class_type):
             search_message = "कृपया कमीत कमी एक फिल्टर निवडा"
+    else:
+        # GET request - show some demo results to display Excel download button
+        db_alumni = Alumni.query.limit(5).all()
+        if db_alumni:
+            search_results = []
+            for alumni in db_alumni:
+                alumni_record = {
+                    'name': alumni.name,
+                    'position': alumni.position or 'QR Registered',
+                    'mobile': alumni.mobile,
+                    'office': alumni.office or 'Not specified',
+                    'department': alumni.department or 'Unknown',
+                    'profession': alumni.profession,
+                    'district': alumni.district or 'Not specified',
+                    'address': alumni.address or 'Not specified',
+                    'current_dept': alumni.current_dept or 'Not specified',
+                    'passing_year': alumni.batch_year,
+                    'class': alumni.class_type or 'Not specified'
+                }
+                search_results.append(alumni_record)
+            search_message = f"नोंदणीकृत माजी विद्यार्थी ({len(search_results)} परिणाम)"
     
     return render_template('my_alumni_search.html', 
                          search_results=search_results,
