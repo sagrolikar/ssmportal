@@ -808,7 +808,7 @@
             </div>
         
         <!-- Tab Content -->
-        <div class="tab-content mt-4">
+        <div class="tab-content mt-0 px-0">
                 {% if department.code == 'UDYAMITA' %}
                 <!-- Business Development Tab for UDYAMITA -->
                 <div class="tab-pane fade show active" id="business-development" role="tabpanel">
@@ -3384,7 +3384,8 @@
                 {% else %}
                 <!-- Regular School Departments (SCSHS, SCSSV, JBS, MES) Accounts Department -->
                 <div class="tab-pane fade show active" id="accounts" role="tabpanel">
-                    <div class="row g-1">
+                    <div class="container-fluid px-0">
+                        <div class="row g-1">
                         <div class="col-md-6">
                             <div class="list-group mb-1">
                                 <div class="list-group-item list-group-item-action text-center p-2" style="background: linear-gradient(135deg, #d4edda, #c3e6cb);">
@@ -3495,6 +3496,7 @@
                                 </div>
                             </div>
                         </div>
+                    </div>
                     </div>
                 </div>
                 {% endif %}
