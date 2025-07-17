@@ -14878,6 +14878,74 @@ Save करायचा का?`;
         
         // End of Material Distribution Functions
         
+        // Fix Multiple Active Tabs Issue
+        function fixTabSwitching() {
+            // Force single active tab management
+            document.addEventListener('click', function(e) {
+                if (e.target.matches('.nav-link[data-bs-toggle="tab"]') || e.target.closest('.nav-link[data-bs-toggle="tab"]')) {
+                    const clickedTab = e.target.matches('.nav-link') ? e.target : e.target.closest('.nav-link');
+                    
+                    // Find the parent nav-tabs container
+                    const tabContainer = clickedTab.closest('.nav-tabs');
+                    if (tabContainer) {
+                        // Remove active from ALL tabs in this container
+                        tabContainer.querySelectorAll('.nav-link').forEach(tab => {
+                            tab.classList.remove('active');
+                        });
+                        
+                        // Remove active from ALL tab panes in sibling tab-content
+                        const nextElement = tabContainer.nextElementSibling;
+                        if (nextElement && nextElement.classList.contains('tab-content')) {
+                            nextElement.querySelectorAll('.tab-pane').forEach(pane => {
+                                pane.classList.remove('show', 'active');
+                            });
+                        }
+                        
+                        // Add active to clicked tab after small delay
+                        setTimeout(() => {
+                            clickedTab.classList.add('active');
+                            const targetId = clickedTab.getAttribute('data-bs-target');
+                            if (targetId) {
+                                const targetPane = document.querySelector(targetId);
+                                if (targetPane) {
+                                    targetPane.classList.add('show', 'active');
+                                }
+                            }
+                        }, 50);
+                    }
+                }
+            });
+            
+            // Initialize first tab as active for each department
+            setTimeout(() => {
+                document.querySelectorAll('.nav-tabs').forEach(tabContainer => {
+                    const firstTab = tabContainer.querySelector('.nav-link:first-child');
+                    const firstPane = document.querySelector(firstTab?.getAttribute('data-bs-target'));
+                    
+                    if (firstTab && firstPane) {
+                        // Remove all active states first
+                        tabContainer.querySelectorAll('.nav-link').forEach(tab => {
+                            tab.classList.remove('active');
+                        });
+                        
+                        const tabContent = tabContainer.nextElementSibling;
+                        if (tabContent && tabContent.classList.contains('tab-content')) {
+                            tabContent.querySelectorAll('.tab-pane').forEach(pane => {
+                                pane.classList.remove('show', 'active');
+                            });
+                        }
+                        
+                        // Activate first tab
+                        firstTab.classList.add('active');
+                        firstPane.classList.add('show', 'active');
+                    }
+                });
+            }, 1000);
+        }
+        
+        // Initialize tab fixing on page load
+        document.addEventListener('DOMContentLoaded', fixTabSwitching);
+        
     </script>
     
     <!-- Additional CSS for Social Media Timeline -->
@@ -14951,6 +15019,19 @@ Save करायचा का?`;
                 width: 8px;
                 height: 8px;
             }
+        }
+        
+        /* Force single active tab styling */
+        .nav-tabs .nav-link:not(.active) {
+            background-color: transparent !important;
+            color: #6c757d !important;
+            border-bottom: 1px solid transparent !important;
+        }
+        
+        .nav-tabs .nav-link.active {
+            background-color: #007bff !important;
+            color: white !important;
+            border-bottom: 3px solid #0056b3 !important;
         }
     </style>
 </body>
