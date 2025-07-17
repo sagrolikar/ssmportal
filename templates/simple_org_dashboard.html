@@ -14510,6 +14510,24 @@ Save करायचा का?`;
                 `;
             });
             
+            printContent += `
+                        </tbody>
+                    </table>
+                    <p style="text-align: center; margin-top: 30px;">एकूण वितरण: ${materialDistributionHistory.length}</p>
+                </body>
+                </html>
+            `;
+            
+            printWindow.document.write(printContent);
+            printWindow.document.close();
+            printWindow.print();
+        }
+        
+        // End of Material Distribution Functions
+        
+    </script>
+</body>
+</html>
 
 
 
