@@ -2048,31 +2048,387 @@
                                 <h4><i class="fas fa-users text-primary me-2"></i>मानव संसाधन विभाग व्यवस्थापन</h4>
                                 <p class="text-muted mb-4">संस्थेच्या सर्व कर्मचारी व्यवस्थापन, भरती प्रक्रिया आणि HR धोरणे</p>
                                 
-                                <div class="row">
-                                    <div class="col-md-6">
-                                        <div class="list-group">
-                                            <a href="#" class="list-group-item list-group-item-action" data-bs-toggle="modal" data-bs-target="#newEmployeeModal">
-                                                <i class="fas fa-user-plus text-primary"></i> नवीन कर्मचारी नियुक्ती
-                                            </a>
-                                            <a href="#" class="list-group-item list-group-item-action">
-                                                <i class="fas fa-id-card text-success"></i> कर्मचारी प्रोफाइल व्यवस्थापन
-                                            </a>
-                                            <a href="#" class="list-group-item list-group-item-action">
-                                                <i class="fas fa-calendar-check text-warning"></i> हजेरी व्यवस्थापन
-                                            </a>
+                                <!-- HR Sub-tabs -->
+                                <ul class="nav nav-tabs nav-justified bg-light rounded-top" id="hrSubTabs" role="tablist">
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link active" id="employee-tab" data-bs-toggle="tab" data-bs-target="#employee-content" type="button" role="tab" aria-controls="employee-content" aria-selected="true">
+                                            <i class="fas fa-users me-2"></i>कर्मचारी व्यवस्थापन
+                                        </button>
+                                    </li>
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link" id="general-meeting-tab" data-bs-toggle="tab" data-bs-target="#general-meeting-content" type="button" role="tab" aria-controls="general-meeting-content" aria-selected="false">
+                                            <i class="fas fa-handshake me-2"></i>सामान्य समिती मीटिंग
+                                        </button>
+                                    </li>
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link" id="purchase-meeting-tab" data-bs-toggle="tab" data-bs-target="#purchase-meeting-content" type="button" role="tab" aria-controls="purchase-meeting-content" aria-selected="false">
+                                            <i class="fas fa-shopping-cart me-2"></i>खरेदी समिती मीटिंग
+                                        </button>
+                                    </li>
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link" id="other-meeting-tab" data-bs-toggle="tab" data-bs-target="#other-meeting-content" type="button" role="tab" aria-controls="other-meeting-content" aria-selected="false">
+                                            <i class="fas fa-comments me-2"></i>इतर सर्व मीटिंग
+                                        </button>
+                                    </li>
+                                </ul>
+                                
+                                <!-- HR Tab Content -->
+                                <div class="tab-content border border-top-0 p-4 bg-white rounded-bottom" id="hrTabContent">
+                                    <!-- Employee Management Tab -->
+                                    <div class="tab-pane fade show active" id="employee-content" role="tabpanel" aria-labelledby="employee-tab">
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <div class="list-group">
+                                                    <a href="#" class="list-group-item list-group-item-action" data-bs-toggle="modal" data-bs-target="#newEmployeeModal">
+                                                        <i class="fas fa-user-plus text-primary"></i> नवीन कर्मचारी नियुक्ती
+                                                    </a>
+                                                    <a href="#" class="list-group-item list-group-item-action">
+                                                        <i class="fas fa-id-card text-success"></i> कर्मचारी प्रोफाइल व्यवस्थापन
+                                                    </a>
+                                                    <a href="#" class="list-group-item list-group-item-action">
+                                                        <i class="fas fa-calendar-check text-warning"></i> हजेरी व्यवस्थापन
+                                                    </a>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="list-group">
+                                                    <a href="#" class="list-group-item list-group-item-action">
+                                                        <i class="fas fa-money-check-alt text-info"></i> पगार आणि भत्ते व्यवस्थापन
+                                                    </a>
+                                                    <a href="#" class="list-group-item list-group-item-action">
+                                                        <i class="fas fa-graduation-cap text-danger"></i> प्रशिक्षण आणि विकास
+                                                    </a>
+                                                    <a href="#" class="list-group-item list-group-item-action">
+                                                        <i class="fas fa-chart-bar text-secondary"></i> HR अहवाल आणि विश्लेषण
+                                                    </a>
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
-                                    <div class="col-md-6">
-                                        <div class="list-group">
-                                            <a href="#" class="list-group-item list-group-item-action">
-                                                <i class="fas fa-money-check-alt text-info"></i> पगार आणि भत्ते व्यवस्थापन
-                                            </a>
-                                            <a href="#" class="list-group-item list-group-item-action">
-                                                <i class="fas fa-graduation-cap text-danger"></i> प्रशिक्षण आणि विकास
-                                            </a>
-                                            <a href="#" class="list-group-item list-group-item-action">
-                                                <i class="fas fa-chart-bar text-secondary"></i> HR अहवाल आणि विश्लेषण
-                                            </a>
+                                    
+                                    <!-- General Committee Meeting Tab -->
+                                    <div class="tab-pane fade" id="general-meeting-content" role="tabpanel" aria-labelledby="general-meeting-tab">
+                                        <div class="row">
+                                            <div class="col-md-8">
+                                                <div class="card">
+                                                    <div class="card-header bg-primary text-white">
+                                                        <h5 class="mb-0"><i class="fas fa-handshake me-2"></i>सामान्य समिती मीटिंग व्यवस्थापन</h5>
+                                                    </div>
+                                                    <div class="card-body">
+                                                        <div class="mb-3">
+                                                            <button class="btn btn-success me-2" onclick="addGeneralMeeting()">
+                                                                <i class="fas fa-plus me-2"></i>नवीन मीटिंग जोडा
+                                                            </button>
+                                                            <button class="btn btn-info me-2" onclick="viewGeneralMeetingHistory()">
+                                                                <i class="fas fa-history me-2"></i>मीटिंग इतिहास
+                                                            </button>
+                                                            <button class="btn btn-warning" onclick="exportGeneralMeetingReport()">
+                                                                <i class="fas fa-file-export me-2"></i>अहवाल Export करा
+                                                            </button>
+                                                        </div>
+                                                        
+                                                        <div class="table-responsive">
+                                                            <table class="table table-striped">
+                                                                <thead>
+                                                                    <tr>
+                                                                        <th>मीटिंग दिनांक</th>
+                                                                        <th>विषय</th>
+                                                                        <th>सदस्य संख्या</th>
+                                                                        <th>स्थिती</th>
+                                                                        <th>कृती</th>
+                                                                    </tr>
+                                                                </thead>
+                                                                <tbody id="generalMeetingTable">
+                                                                    <tr>
+                                                                        <td>15/07/2025</td>
+                                                                        <td>वार्षिक बजेट चर्चा</td>
+                                                                        <td>12 सदस्य</td>
+                                                                        <td><span class="badge bg-success">पूर्ण</span></td>
+                                                                        <td>
+                                                                            <button class="btn btn-sm btn-info" onclick="viewMeetingDetails(1)">
+                                                                                <i class="fas fa-eye"></i>
+                                                                            </button>
+                                                                        </td>
+                                                                    </tr>
+                                                                    <tr>
+                                                                        <td>20/07/2025</td>
+                                                                        <td>नवीन भरती चर्चा</td>
+                                                                        <td>8 सदस्य</td>
+                                                                        <td><span class="badge bg-warning">आगामी</span></td>
+                                                                        <td>
+                                                                            <button class="btn btn-sm btn-primary" onclick="editMeeting(2)">
+                                                                                <i class="fas fa-edit"></i>
+                                                                            </button>
+                                                                        </td>
+                                                                    </tr>
+                                                                </tbody>
+                                                            </table>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <div class="card">
+                                                    <div class="card-header bg-info text-white">
+                                                        <h6 class="mb-0"><i class="fas fa-chart-bar me-2"></i>मीटिंग आकडेवारी</h6>
+                                                    </div>
+                                                    <div class="card-body">
+                                                        <div class="mb-3">
+                                                            <div class="d-flex justify-content-between">
+                                                                <span>या महिन्यात:</span>
+                                                                <strong>5 मीटिंग</strong>
+                                                            </div>
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <div class="d-flex justify-content-between">
+                                                                <span>पूर्ण झालेली:</span>
+                                                                <strong class="text-success">3 मीटिंग</strong>
+                                                            </div>
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <div class="d-flex justify-content-between">
+                                                                <span>आगामी:</span>
+                                                                <strong class="text-warning">2 मीटिंग</strong>
+                                                            </div>
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <div class="d-flex justify-content-between">
+                                                                <span>सरासरी उपस्थिती:</span>
+                                                                <strong class="text-info">85%</strong>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Purchase Committee Meeting Tab -->
+                                    <div class="tab-pane fade" id="purchase-meeting-content" role="tabpanel" aria-labelledby="purchase-meeting-tab">
+                                        <div class="row">
+                                            <div class="col-md-8">
+                                                <div class="card">
+                                                    <div class="card-header bg-warning text-dark">
+                                                        <h5 class="mb-0"><i class="fas fa-shopping-cart me-2"></i>खरेदी समिती मीटिंग व्यवस्थापन</h5>
+                                                    </div>
+                                                    <div class="card-body">
+                                                        <div class="mb-3">
+                                                            <button class="btn btn-success me-2" onclick="addPurchaseMeeting()">
+                                                                <i class="fas fa-plus me-2"></i>नवीन खरेदी मीटिंग
+                                                            </button>
+                                                            <button class="btn btn-info me-2" onclick="viewPurchaseMeetingHistory()">
+                                                                <i class="fas fa-history me-2"></i>खरेदी इतिहास
+                                                            </button>
+                                                            <button class="btn btn-warning" onclick="exportPurchaseReport()">
+                                                                <i class="fas fa-file-export me-2"></i>खरेदी अहवाल
+                                                            </button>
+                                                        </div>
+                                                        
+                                                        <div class="table-responsive">
+                                                            <table class="table table-striped">
+                                                                <thead>
+                                                                    <tr>
+                                                                        <th>मीटिंग दिनांक</th>
+                                                                        <th>खरेदी विषय</th>
+                                                                        <th>अंदाजित रक्कम</th>
+                                                                        <th>स्थिती</th>
+                                                                        <th>कृती</th>
+                                                                    </tr>
+                                                                </thead>
+                                                                <tbody id="purchaseMeetingTable">
+                                                                    <tr>
+                                                                        <td>14/07/2025</td>
+                                                                        <td>बांधकाम साहित्य खरेदी</td>
+                                                                        <td>₹2,50,000</td>
+                                                                        <td><span class="badge bg-success">मंजूर</span></td>
+                                                                        <td>
+                                                                            <button class="btn btn-sm btn-info" onclick="viewPurchaseDetails(1)">
+                                                                                <i class="fas fa-eye"></i>
+                                                                            </button>
+                                                                        </td>
+                                                                    </tr>
+                                                                    <tr>
+                                                                        <td>18/07/2025</td>
+                                                                        <td>शैक्षणिक साहित्य खरेदी</td>
+                                                                        <td>₹1,80,000</td>
+                                                                        <td><span class="badge bg-warning">प्रलंबित</span></td>
+                                                                        <td>
+                                                                            <button class="btn btn-sm btn-primary" onclick="editPurchaseMeeting(2)">
+                                                                                <i class="fas fa-edit"></i>
+                                                                            </button>
+                                                                        </td>
+                                                                    </tr>
+                                                                </tbody>
+                                                            </table>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <div class="card">
+                                                    <div class="card-header bg-warning text-dark">
+                                                        <h6 class="mb-0"><i class="fas fa-rupee-sign me-2"></i>खरेदी आकडेवारी</h6>
+                                                    </div>
+                                                    <div class="card-body">
+                                                        <div class="mb-3">
+                                                            <div class="d-flex justify-content-between">
+                                                                <span>या महिन्यात:</span>
+                                                                <strong>8 मीटिंग</strong>
+                                                            </div>
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <div class="d-flex justify-content-between">
+                                                                <span>मंजूर रक्कम:</span>
+                                                                <strong class="text-success">₹8,50,000</strong>
+                                                            </div>
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <div class="d-flex justify-content-between">
+                                                                <span>प्रलंबित रक्कम:</span>
+                                                                <strong class="text-warning">₹3,20,000</strong>
+                                                            </div>
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <div class="d-flex justify-content-between">
+                                                                <span>खरेदी efficiency:</span>
+                                                                <strong class="text-info">92%</strong>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Other All Meetings Tab -->
+                                    <div class="tab-pane fade" id="other-meeting-content" role="tabpanel" aria-labelledby="other-meeting-tab">
+                                        <div class="row">
+                                            <div class="col-md-8">
+                                                <div class="card">
+                                                    <div class="card-header bg-secondary text-white">
+                                                        <h5 class="mb-0"><i class="fas fa-comments me-2"></i>इतर सर्व मीटिंग व्यवस्थापन</h5>
+                                                    </div>
+                                                    <div class="card-body">
+                                                        <div class="mb-3">
+                                                            <button class="btn btn-success me-2" onclick="addOtherMeeting()">
+                                                                <i class="fas fa-plus me-2"></i>नवीन मीटिंग जोडा
+                                                            </button>
+                                                            <button class="btn btn-info me-2" onclick="viewOtherMeetingHistory()">
+                                                                <i class="fas fa-history me-2"></i>संपूर्ण इतिहास
+                                                            </button>
+                                                            <button class="btn btn-warning" onclick="exportAllMeetingReport()">
+                                                                <i class="fas fa-file-export me-2"></i>सर्व अहवाल
+                                                            </button>
+                                                        </div>
+                                                        
+                                                        <!-- Meeting Type Filter -->
+                                                        <div class="mb-3">
+                                                            <label class="form-label">मीटिंग प्रकार:</label>
+                                                            <select class="form-select" id="meetingTypeFilter" onchange="filterMeetingsByType()">
+                                                                <option value="">सर्व मीटिंग</option>
+                                                                <option value="board">बोर्ड मीटिंग</option>
+                                                                <option value="hod">HOD मीटिंग</option>
+                                                                <option value="academic">शैक्षणिक मीटिंग</option>
+                                                                <option value="finance">वित्तीय मीटिंग</option>
+                                                                <option value="disciplinary">अनुशासनात्मक मीटिंग</option>
+                                                                <option value="emergency">आणीबाणी मीटिंग</option>
+                                                            </select>
+                                                        </div>
+                                                        
+                                                        <div class="table-responsive">
+                                                            <table class="table table-striped">
+                                                                <thead>
+                                                                    <tr>
+                                                                        <th>दिनांक</th>
+                                                                        <th>मीटिंग प्रकार</th>
+                                                                        <th>विषय</th>
+                                                                        <th>सदस्य</th>
+                                                                        <th>स्थिती</th>
+                                                                        <th>कृती</th>
+                                                                    </tr>
+                                                                </thead>
+                                                                <tbody id="otherMeetingTable">
+                                                                    <tr>
+                                                                        <td>16/07/2025</td>
+                                                                        <td><span class="badge bg-primary">बोर्ड मीटिंग</span></td>
+                                                                        <td>वार्षिक योजना</td>
+                                                                        <td>15 सदस्य</td>
+                                                                        <td><span class="badge bg-success">पूर्ण</span></td>
+                                                                        <td>
+                                                                            <button class="btn btn-sm btn-info" onclick="viewOtherMeetingDetails(1)">
+                                                                                <i class="fas fa-eye"></i>
+                                                                            </button>
+                                                                        </td>
+                                                                    </tr>
+                                                                    <tr>
+                                                                        <td>19/07/2025</td>
+                                                                        <td><span class="badge bg-info">HOD मीटिंग</span></td>
+                                                                        <td>विभागीय समन्वय</td>
+                                                                        <td>8 सदस्य</td>
+                                                                        <td><span class="badge bg-warning">आगामी</span></td>
+                                                                        <td>
+                                                                            <button class="btn btn-sm btn-primary" onclick="editOtherMeeting(2)">
+                                                                                <i class="fas fa-edit"></i>
+                                                                            </button>
+                                                                        </td>
+                                                                    </tr>
+                                                                    <tr>
+                                                                        <td>22/07/2025</td>
+                                                                        <td><span class="badge bg-danger">आणीबाणी मीटिंग</span></td>
+                                                                        <td>सुरक्षा उपाय</td>
+                                                                        <td>25 सदस्य</td>
+                                                                        <td><span class="badge bg-warning">आगामी</span></td>
+                                                                        <td>
+                                                                            <button class="btn btn-sm btn-danger" onclick="urgentMeetingAction(3)">
+                                                                                <i class="fas fa-exclamation"></i>
+                                                                            </button>
+                                                                        </td>
+                                                                    </tr>
+                                                                </tbody>
+                                                            </table>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <div class="card">
+                                                    <div class="card-header bg-secondary text-white">
+                                                        <h6 class="mb-0"><i class="fas fa-chart-pie me-2"></i>मीटिंग विश्लेषण</h6>
+                                                    </div>
+                                                    <div class="card-body">
+                                                        <div class="mb-3">
+                                                            <div class="d-flex justify-content-between">
+                                                                <span>एकूण मीटिंग:</span>
+                                                                <strong>23 मीटिंग</strong>
+                                                            </div>
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <div class="d-flex justify-content-between">
+                                                                <span>बोर्ड मीटिंग:</span>
+                                                                <strong class="text-primary">8 मीटिंग</strong>
+                                                            </div>
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <div class="d-flex justify-content-between">
+                                                                <span>HOD मीटिंग:</span>
+                                                                <strong class="text-info">7 मीटिंग</strong>
+                                                            </div>
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <div class="d-flex justify-content-between">
+                                                                <span>आणीबाणी मीटिंग:</span>
+                                                                <strong class="text-danger">2 मीटिंग</strong>
+                                                            </div>
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <div class="d-flex justify-content-between">
+                                                                <span>सरासरी उपस्थिती:</span>
+                                                                <strong class="text-success">88%</strong>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
@@ -6669,6 +7025,425 @@
             document.getElementById('medicineStockModal').addEventListener('hidden.bs.modal', function() {
                 document.body.removeChild(modal);
             });
+        }
+        
+        // Meeting Management Functions
+        function addGeneralMeeting() {
+            const modal = document.createElement('div');
+            modal.innerHTML = '<div class="modal fade" id="addGeneralMeetingModal" tabindex="-1">' +
+                '<div class="modal-dialog modal-lg">' +
+                '<div class="modal-content">' +
+                '<div class="modal-header bg-primary text-white">' +
+                '<h5 class="modal-title">' +
+                '<i class="fas fa-handshake me-2"></i>नवीन सामान्य समिती मीटिंग' +
+                '</h5>' +
+                '<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>' +
+                '</div>' +
+                '<div class="modal-body">' +
+                '<form id="generalMeetingForm">' +
+                '<div class="row">' +
+                '<div class="col-md-6">' +
+                '<div class="mb-3">' +
+                '<label class="form-label">मीटिंग दिनांक</label>' +
+                '<input type="date" class="form-control" id="meetingDate" required>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">वेळ</label>' +
+                '<input type="time" class="form-control" id="meetingTime" required>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">स्थान</label>' +
+                '<input type="text" class="form-control" id="meetingLocation" placeholder="मीटिंग स्थान" required>' +
+                '</div>' +
+                '</div>' +
+                '<div class="col-md-6">' +
+                '<div class="mb-3">' +
+                '<label class="form-label">मीटिंग विषय</label>' +
+                '<input type="text" class="form-control" id="meetingSubject" placeholder="मुख्य विषय" required>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">अपेक्षित सदस्य संख्या</label>' +
+                '<input type="number" class="form-control" id="expectedMembers" min="1" required>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">मीटिंग प्राधान्यता</label>' +
+                '<select class="form-control" id="meetingPriority" required>' +
+                '<option value="">निवडा</option>' +
+                '<option value="high">उच्च</option>' +
+                '<option value="medium">मध्यम</option>' +
+                '<option value="low">कमी</option>' +
+                '</select>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">मीटिंग विस्तार</label>' +
+                '<textarea class="form-control" id="meetingDescription" rows="3" placeholder="मीटिंग विषयाचा विस्तार..."></textarea>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">सदस्य नावे (comma separated)</label>' +
+                '<textarea class="form-control" id="memberNames" rows="2" placeholder="सदस्य 1, सदस्य 2, सदस्य 3..."></textarea>' +
+                '</div>' +
+                '</form>' +
+                '</div>' +
+                '<div class="modal-footer">' +
+                '<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>' +
+                '<button type="button" class="btn btn-primary" onclick="saveGeneralMeeting()">मीटिंग जतन करा</button>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>';
+            
+            document.body.appendChild(modal);
+            const meetingModal = new bootstrap.Modal(document.getElementById('addGeneralMeetingModal'));
+            meetingModal.show();
+            
+            document.getElementById('addGeneralMeetingModal').addEventListener('hidden.bs.modal', function() {
+                document.body.removeChild(modal);
+            });
+        }
+        
+        function saveGeneralMeeting() {
+            const formData = {
+                date: document.getElementById('meetingDate').value,
+                time: document.getElementById('meetingTime').value,
+                location: document.getElementById('meetingLocation').value,
+                subject: document.getElementById('meetingSubject').value,
+                expectedMembers: document.getElementById('expectedMembers').value,
+                priority: document.getElementById('meetingPriority').value,
+                description: document.getElementById('meetingDescription').value,
+                members: document.getElementById('memberNames').value
+            };
+            
+            // Validate required fields
+            if (!formData.date || !formData.time || !formData.subject || !formData.expectedMembers) {
+                alert('कृपया सर्व आवश्यक फील्ड भरा');
+                return;
+            }
+            
+            // Save to localStorage for demo
+            let meetings = JSON.parse(localStorage.getItem('generalMeetings') || '[]');
+            meetings.push({
+                ...formData,
+                id: Date.now(),
+                status: 'scheduled',
+                createdAt: new Date().toISOString()
+            });
+            localStorage.setItem('generalMeetings', JSON.stringify(meetings));
+            
+            alert('सामान्य समिती मीटिंग यशस्वीरित्या जतन झाली!');
+            
+            // Close modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('addGeneralMeetingModal'));
+            modal.hide();
+            
+            // Refresh meeting table
+            loadGeneralMeetings();
+        }
+        
+        function addPurchaseMeeting() {
+            const modal = document.createElement('div');
+            modal.innerHTML = '<div class="modal fade" id="addPurchaseMeetingModal" tabindex="-1">' +
+                '<div class="modal-dialog modal-lg">' +
+                '<div class="modal-content">' +
+                '<div class="modal-header bg-warning text-dark">' +
+                '<h5 class="modal-title">' +
+                '<i class="fas fa-shopping-cart me-2"></i>नवीन खरेदी समिती मीटिंग' +
+                '</h5>' +
+                '<button type="button" class="btn-close" data-bs-dismiss="modal"></button>' +
+                '</div>' +
+                '<div class="modal-body">' +
+                '<form id="purchaseMeetingForm">' +
+                '<div class="row">' +
+                '<div class="col-md-6">' +
+                '<div class="mb-3">' +
+                '<label class="form-label">मीटिंग दिनांक</label>' +
+                '<input type="date" class="form-control" id="purchaseMeetingDate" required>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">खरेदी विषय</label>' +
+                '<input type="text" class="form-control" id="purchaseSubject" placeholder="खरेदी विषय" required>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">अंदाजित रक्कम (₹)</label>' +
+                '<input type="number" class="form-control" id="estimatedAmount" min="0" step="100" required>' +
+                '</div>' +
+                '</div>' +
+                '<div class="col-md-6">' +
+                '<div class="mb-3">' +
+                '<label class="form-label">खरेदी श्रेणी</label>' +
+                '<select class="form-control" id="purchaseCategory" required>' +
+                '<option value="">निवडा</option>' +
+                '<option value="construction">बांधकाम साहित्य</option>' +
+                '<option value="educational">शैक्षणिक साहित्य</option>' +
+                '<option value="furniture">फर्निचर</option>' +
+                '<option value="electronics">इलेक्ट्रॉनिक्स</option>' +
+                '<option value="stationery">लेखन साहित्य</option>' +
+                '<option value="medical">वैद्यकीय साहित्य</option>' +
+                '<option value="other">इतर</option>' +
+                '</select>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">विभाग</label>' +
+                '<select class="form-control" id="purchaseDepartment" required>' +
+                '<option value="">निवडा</option>' +
+                '<option value="SCSHS">SCSHS</option>' +
+                '<option value="SCSSV">SCSSV</option>' +
+                '<option value="JBS">JBS</option>' +
+                '<option value="MES">MES</option>' +
+                '<option value="SANTHA">SANTHA</option>' +
+                '</select>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">तातडीची पातळी</label>' +
+                '<select class="form-control" id="urgencyLevel" required>' +
+                '<option value="">निवडा</option>' +
+                '<option value="urgent">अत्यावश्यक</option>' +
+                '<option value="high">उच्च</option>' +
+                '<option value="medium">मध्यम</option>' +
+                '<option value="low">कमी</option>' +
+                '</select>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">खरेदी तपशील</label>' +
+                '<textarea class="form-control" id="purchaseDetails" rows="3" placeholder="खरेदी विषयाचा विस्तार..."></textarea>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">संभाव्य पुरवठादार</label>' +
+                '<textarea class="form-control" id="suppliers" rows="2" placeholder="पुरवठादार 1, पुरवठादार 2..."></textarea>' +
+                '</div>' +
+                '</form>' +
+                '</div>' +
+                '<div class="modal-footer">' +
+                '<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>' +
+                '<button type="button" class="btn btn-warning" onclick="savePurchaseMeeting()">खरेदी मीटिंग जतन करा</button>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>';
+            
+            document.body.appendChild(modal);
+            const purchaseModal = new bootstrap.Modal(document.getElementById('addPurchaseMeetingModal'));
+            purchaseModal.show();
+            
+            document.getElementById('addPurchaseMeetingModal').addEventListener('hidden.bs.modal', function() {
+                document.body.removeChild(modal);
+            });
+        }
+        
+        function savePurchaseMeeting() {
+            const formData = {
+                date: document.getElementById('purchaseMeetingDate').value,
+                subject: document.getElementById('purchaseSubject').value,
+                amount: document.getElementById('estimatedAmount').value,
+                category: document.getElementById('purchaseCategory').value,
+                department: document.getElementById('purchaseDepartment').value,
+                urgency: document.getElementById('urgencyLevel').value,
+                details: document.getElementById('purchaseDetails').value,
+                suppliers: document.getElementById('suppliers').value
+            };
+            
+            // Validate required fields
+            if (!formData.date || !formData.subject || !formData.amount || !formData.category) {
+                alert('कृपया सर्व आवश्यक फील्ड भरा');
+                return;
+            }
+            
+            // Save to localStorage for demo
+            let purchaseMeetings = JSON.parse(localStorage.getItem('purchaseMeetings') || '[]');
+            purchaseMeetings.push({
+                ...formData,
+                id: Date.now(),
+                status: 'pending',
+                createdAt: new Date().toISOString()
+            });
+            localStorage.setItem('purchaseMeetings', JSON.stringify(purchaseMeetings));
+            
+            alert('खरेदी समिती मीटिंग यशस्वीरित्या जतन झाली!');
+            
+            // Close modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('addPurchaseMeetingModal'));
+            modal.hide();
+            
+            // Refresh purchase meeting table
+            loadPurchaseMeetings();
+        }
+        
+        function addOtherMeeting() {
+            const modal = document.createElement('div');
+            modal.innerHTML = '<div class="modal fade" id="addOtherMeetingModal" tabindex="-1">' +
+                '<div class="modal-dialog modal-lg">' +
+                '<div class="modal-content">' +
+                '<div class="modal-header bg-secondary text-white">' +
+                '<h5 class="modal-title">' +
+                '<i class="fas fa-comments me-2"></i>नवीन इतर मीटिंग' +
+                '</h5>' +
+                '<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>' +
+                '</div>' +
+                '<div class="modal-body">' +
+                '<form id="otherMeetingForm">' +
+                '<div class="row">' +
+                '<div class="col-md-6">' +
+                '<div class="mb-3">' +
+                '<label class="form-label">मीटिंग दिनांक</label>' +
+                '<input type="date" class="form-control" id="otherMeetingDate" required>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">मीटिंग प्रकार</label>' +
+                '<select class="form-control" id="otherMeetingType" required>' +
+                '<option value="">निवडा</option>' +
+                '<option value="board">बोर्ड मीटिंग</option>' +
+                '<option value="hod">HOD मीटिंग</option>' +
+                '<option value="academic">शैक्षणिक मीटिंग</option>' +
+                '<option value="finance">वित्तीय मीटिंग</option>' +
+                '<option value="disciplinary">अनुशासनात्मक मीटिंग</option>' +
+                '<option value="emergency">आणीबाणी मीटिंग</option>' +
+                '</select>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">मीटिंग विषय</label>' +
+                '<input type="text" class="form-control" id="otherMeetingSubject" placeholder="मीटिंग विषय" required>' +
+                '</div>' +
+                '</div>' +
+                '<div class="col-md-6">' +
+                '<div class="mb-3">' +
+                '<label class="form-label">वेळ</label>' +
+                '<input type="time" class="form-control" id="otherMeetingTime" required>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">अपेक्षित सदस्य संख्या</label>' +
+                '<input type="number" class="form-control" id="otherExpectedMembers" min="1" required>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">मीटिंग स्थान</label>' +
+                '<input type="text" class="form-control" id="otherMeetingLocation" placeholder="मीटिंग स्थान" required>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">मीटिंग विस्तार</label>' +
+                '<textarea class="form-control" id="otherMeetingDescription" rows="3" placeholder="मीटिंग विषयाचा विस्तार..."></textarea>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">सदस्य नावे (comma separated)</label>' +
+                '<textarea class="form-control" id="otherMemberNames" rows="2" placeholder="सदस्य 1, सदस्य 2, सदस्य 3..."></textarea>' +
+                '</div>' +
+                '</form>' +
+                '</div>' +
+                '<div class="modal-footer">' +
+                '<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>' +
+                '<button type="button" class="btn btn-success" onclick="saveOtherMeeting()">मीटिंग जतन करा</button>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>';
+            
+            document.body.appendChild(modal);
+            const otherModal = new bootstrap.Modal(document.getElementById('addOtherMeetingModal'));
+            otherModal.show();
+            
+            document.getElementById('addOtherMeetingModal').addEventListener('hidden.bs.modal', function() {
+                document.body.removeChild(modal);
+            });
+        }
+        
+        function saveOtherMeeting() {
+            const formData = {
+                date: document.getElementById('otherMeetingDate').value,
+                type: document.getElementById('otherMeetingType').value,
+                subject: document.getElementById('otherMeetingSubject').value,
+                time: document.getElementById('otherMeetingTime').value,
+                expectedMembers: document.getElementById('otherExpectedMembers').value,
+                location: document.getElementById('otherMeetingLocation').value,
+                description: document.getElementById('otherMeetingDescription').value,
+                members: document.getElementById('otherMemberNames').value
+            };
+            
+            // Validate required fields
+            if (!formData.date || !formData.type || !formData.subject || !formData.time) {
+                alert('कृपया सर्व आवश्यक फील्ड भरा');
+                return;
+            }
+            
+            // Save to localStorage for demo
+            let otherMeetings = JSON.parse(localStorage.getItem('otherMeetings') || '[]');
+            otherMeetings.push({
+                ...formData,
+                id: Date.now(),
+                status: 'scheduled',
+                createdAt: new Date().toISOString()
+            });
+            localStorage.setItem('otherMeetings', JSON.stringify(otherMeetings));
+            
+            alert('मीटिंग यशस्वीरित्या जतन झाली!');
+            
+            // Close modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('addOtherMeetingModal'));
+            modal.hide();
+            
+            // Refresh other meeting table
+            loadOtherMeetings();
+        }
+        
+        // Meeting History and Export Functions
+        function viewGeneralMeetingHistory() {
+            alert('सामान्य समिती मीटिंग इतिहास दिसवला जाईल...');
+        }
+        
+        function exportGeneralMeetingReport() {
+            alert('सामान्य समिती मीटिंग अहवाल export होत आहे...');
+        }
+        
+        function viewPurchaseMeetingHistory() {
+            alert('खरेदी समिती मीटिंग इतिहास दिसवला जाईल...');
+        }
+        
+        function exportPurchaseReport() {
+            alert('खरेदी समिती अहवाल export होत आहे...');
+        }
+        
+        function viewOtherMeetingHistory() {
+            alert('इतर मीटिंग इतिहास दिसवला जाईल...');
+        }
+        
+        function exportAllMeetingReport() {
+            alert('सर्व मीटिंग अहवाल export होत आहे...');
+        }
+        
+        // Meeting Details and Edit Functions
+        function viewMeetingDetails(meetingId) {
+            alert('मीटिंग तपशील दिसवले जाईल: ' + meetingId);
+        }
+        
+        function editMeeting(meetingId) {
+            alert('मीटिंग संपादित करणे: ' + meetingId);
+        }
+        
+        function viewPurchaseDetails(meetingId) {
+            alert('खरेदी तपशील दिसवले जाईल: ' + meetingId);
+        }
+        
+        function editPurchaseMeeting(meetingId) {
+            alert('खरेदी मीटिंग संपादित करणे: ' + meetingId);
+        }
+        
+        function viewOtherMeetingDetails(meetingId) {
+            alert('इतर मीटिंग तपशील दिसवले जाईल: ' + meetingId);
+        }
+        
+        function editOtherMeeting(meetingId) {
+            alert('इतर मीटिंग संपादित करणे: ' + meetingId);
+        }
+        
+        function urgentMeetingAction(meetingId) {
+            alert('आणीबाणी मीटिंग कृती: ' + meetingId);
+        }
+        
+        function filterMeetingsByType() {
+            const filterType = document.getElementById('meetingTypeFilter').value;
+            alert('मीटिंग filter करणे: ' + filterType);
         }
 
         function showEditModal() {
