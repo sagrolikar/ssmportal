@@ -3768,6 +3768,146 @@ def update_demand_status_api(demand_id):
         print(f"Error updating demand status: {e}")
         return jsonify({'success': False, 'message': f'Status update मध्ये त्रुटी: {str(e)}'}), 500
 
+@app.route('/download-search-results')
+@login_required
+def download_search_results():
+    """Download alumni search results as Excel file"""
+    try:
+        # Get search parameters from query string
+        batch_year = request.args.get('batch_year', '')
+        class_type = request.args.get('class_type', '')
+        profession = request.args.get('profession', '')
+        district = request.args.get('district', '')
+        office_type = request.args.get('office_type', '')
+        name = request.args.get('name', '')
+        
+        # Get all alumni from database based on search criteria
+        alumni_results = Alumni.query
+        
+        if batch_year:
+            alumni_results = alumni_results.filter_by(batch_year=batch_year)
+        if class_type:
+            alumni_results = alumni_results.filter_by(class_type=class_type)
+        if profession:
+            alumni_results = alumni_results.filter_by(profession=profession)
+        if district:
+            alumni_results = alumni_results.filter_by(current_district=district)
+        if office_type:
+            alumni_results = alumni_results.filter_by(office_type=office_type)
+        if name:
+            alumni_results = alumni_results.filter(Alumni.name.contains(name))
+        
+        alumni_data = alumni_results.all()
+        
+        # If no results found, return error
+        if not alumni_data:
+            flash('शोध परिणामात कोणताही माजी विद्यार्थी सापडला नाही!', 'warning')
+            return redirect(url_for('alumni_search'))
+        
+        # Create Excel file
+        import xlsxwriter
+        from io import BytesIO
+        from datetime import datetime
+        
+        excel_buffer = BytesIO()
+        workbook = xlsxwriter.Workbook(excel_buffer)
+        worksheet = workbook.add_worksheet('शोध परिणाम')
+        
+        # Headers
+        headers = [
+            'क्रमांक', 'नाव', 'विभाग', 'वर्ग', 'पासिंग वर्ष', 'व्यवसाय', 
+            'सध्याचे पद', 'कार्यालय', 'मोबाईल', 'पत्ता', 'जिल्हा', 
+            'कार्यालय प्रकार', 'कार्य क्षेत्र', 'नोकरी'
+        ]
+        
+        # Header format with Indian colors
+        header_format = workbook.add_format({
+            'bold': True,
+            'bg_color': '#FF9933',
+            'font_color': 'white',
+            'align': 'center',
+            'valign': 'vcenter',
+            'border': 1,
+            'font_size': 12
+        })
+        
+        # Write headers
+        for col, header in enumerate(headers):
+            worksheet.write(0, col, header, header_format)
+            
+        # Data format
+        data_format = workbook.add_format({
+            'border': 1, 
+            'align': 'left',
+            'valign': 'vcenter',
+            'text_wrap': True
+        })
+        
+        # Write alumni data
+        for row, alumni in enumerate(alumni_data, start=1):
+            data = [
+                row,  # Serial number
+                alumni.name or '',
+                alumni.department or '',
+                alumni.class_type or '',
+                alumni.batch_year or '',
+                alumni.profession or '',
+                alumni.position or '',
+                alumni.office or '',
+                alumni.mobile or '',
+                alumni.address or '',
+                alumni.current_district or '',
+                alumni.office_type or '',
+                alumni.job_sector or '',
+                alumni.job or ''
+            ]
+            
+            for col, value in enumerate(data):
+                worksheet.write(row, col, value, data_format)
+        
+        # Auto-adjust column widths
+        column_widths = [8, 20, 15, 10, 12, 15, 20, 25, 15, 30, 15, 20, 15, 20]
+        for col, width in enumerate(column_widths):
+            worksheet.set_column(col, col, width)
+        
+        workbook.close()
+        excel_buffer.seek(0)
+        
+        # Create response with proper filename
+        from flask import Response
+        from urllib.parse import quote
+        
+        # Generate filename based on search criteria
+        filename_parts = ['माजी_विद्यार्थी']
+        if batch_year:
+            filename_parts.append(f'वर्ष_{batch_year}')
+        if class_type:
+            filename_parts.append(f'वर्ग_{class_type}')
+        if profession:
+            filename_parts.append(profession)
+        if name:
+            filename_parts.append(name)
+        
+        marathi_filename = f"{'_'.join(filename_parts)}_{datetime.now().strftime('%d_%m_%Y')}.xlsx"
+        english_filename = f"Alumni_Search_Results_{datetime.now().strftime('%d_%m_%Y')}.xlsx"
+        
+        # UTF-8 encoding for Marathi filename
+        encoded_filename = quote(marathi_filename.encode('utf-8'))
+        
+        return Response(
+            excel_buffer.getvalue(),
+            mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            headers={
+                'Content-Disposition': f'attachment; filename="{english_filename}"; filename*=UTF-8\'\'{encoded_filename}',
+                'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            }
+        )
+        
+    except Exception as e:
+        print(f"Error in download search results: {e}")
+        flash('Excel download मध्ये त्रुटी आली!', 'danger')
+        return redirect(url_for('alumni_search'))
+
 # Stock Management API Routes
 @app.route('/api/upload-stock-excel', methods=['POST'])
 def upload_stock_excel():

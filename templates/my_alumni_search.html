@@ -362,6 +362,14 @@
             {% endif %}
 
             {% if search_results %}
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="text-primary">
+                        <i class="fas fa-users"></i> शोध परिणाम ({{ search_results|length }} माजी विद्यार्थी)
+                    </h5>
+                    <a href="/download-search-results?{{ request.query_string.decode() }}" class="btn btn-success">
+                        <i class="fas fa-file-excel"></i> Excel Download
+                    </a>
+                </div>
                 <div class="row">
                     {% for alumni in search_results %}
                         <div class="col-md-6 mb-3">
