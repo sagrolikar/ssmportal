@@ -1441,44 +1441,9 @@ def start_fee_app():
     except Exception as e:
         return {"status": "error", "message": str(e)}
 
-# School Report System Routes
-@app.route('/school-reports')
-def school_reports_dashboard():
-    """School Report System Dashboard - Fully Integrated"""
-    # Sample statistics for dashboard
-    stats = {
-        'total_students': 156,
-        'total_subjects': 8,
-        'total_exams': 12,
-        'total_results': 1248
-    }
-    return render_template('report_dashboard.html', 
-                         stats=stats)
+# API Routes for Admin Panel
 
-@app.route('/school-reports/students')
-def school_report_students():
-    """Student Performance Report Page"""
-    students = [
-        {'id': 1, 'name': 'राहुल शर्मा', 'standard': '10th', 'division': 'अ', 'roll_number': '001', 'admission_number': 'ADM001', 'father_name': 'श्री राम शर्मा', 'mobile_number': '9876543210',
-         'subjects': {'मराठी': 85, 'गणित': 92, 'विज्ञान': 88, 'इंग्रजी': 76, 'इतिहास': 82}},
-        {'id': 2, 'name': 'प्रिया पाटील', 'standard': '10th', 'division': 'अ', 'roll_number': '002', 'admission_number': 'ADM002', 'father_name': 'श्री सुनील पाटील', 'mobile_number': '9876543211',
-         'subjects': {'मराठी': 90, 'गणित': 85, 'विज्ञान': 93, 'इंग्रजी': 89, 'इतिहास': 87}},
-        {'id': 3, 'name': 'अमित देसाई', 'standard': '9th', 'division': 'ब', 'roll_number': '003', 'admission_number': 'ADM003', 'father_name': 'श्री रमेश देसाई', 'mobile_number': '9876543212',
-         'subjects': {'मराठी': 78, 'गणित': 82, 'विज्ञान': 76, 'इंग्रजी': 84, 'इतिहास': 80}},
-        {'id': 4, 'name': 'सुनीता जोशी', 'standard': '9th', 'division': 'अ', 'roll_number': '004', 'admission_number': 'ADM004', 'father_name': 'श्री विनोद जोशी', 'mobile_number': '9876543213',
-         'subjects': {'मराठी': 88, 'गणित': 79, 'विज्ञान': 91, 'इंग्रजी': 82, 'इतिहास': 85}},
-        {'id': 5, 'name': 'विकास मोरे', 'standard': '8th', 'division': 'ब', 'roll_number': '005', 'admission_number': 'ADM005', 'father_name': 'श्री अनिल मोरे', 'mobile_number': '9876543214',
-         'subjects': {'मराठी': 84, 'गणित': 87, 'विज्ञान': 80, 'इंग्रजी': 75, 'इतिहास': 78}}
-    ]
-    
-    # Convert dictionaries to objects with attributes
-    class StudentObj:
-        def __init__(self, data):
-            for key, value in data.items():
-                setattr(self, key, value)
-    
-    student_objects = [StudentObj(s) for s in students]
-    return render_template('report_students.html', students=student_objects)
+
 
 @app.route('/school-reports/subjects')  
 def school_report_subjects():
