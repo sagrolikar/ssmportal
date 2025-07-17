@@ -4352,14 +4352,16 @@ def my_alumni_search():
             search_message = f"{profession} व्यवसायातील माजी विद्यार्थी"
         
         if batch_year:
-            filtered_results = [a for a in filtered_results if a['passing_year'] == batch_year]
+            # Convert both to strings for comparison
+            filtered_results = [a for a in filtered_results if str(a['passing_year']) == str(batch_year)]
             if profession:
                 search_message = f"{batch_year} बॅचमधील {profession} व्यवसायातील माजी विद्यार्थी"
             else:
                 search_message = f"{batch_year} बॅचमधील माजी विद्यार्थी"
         
         if class_type:
-            filtered_results = [a for a in filtered_results if a['class'] == class_type]
+            # Handle different class type formats
+            filtered_results = [a for a in filtered_results if (str(a['class']) == str(class_type) or str(a['class']).strip() == str(class_type).strip())]
             if batch_year and profession:
                 search_message = f"{batch_year} बॅचमधील {class_type} वर्गातील {profession} व्यवसायातील माजी विद्यार्थी"
             elif batch_year:
