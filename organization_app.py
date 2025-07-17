@@ -3906,7 +3906,112 @@ def download_search_results():
     except Exception as e:
         print(f"Error in download search results: {e}")
         flash('Excel download मध्ये त्रुटी आली!', 'danger')
-        return redirect(url_for('alumni_search'))
+        return redirect(url_for('my_alumni_search'))
+
+@app.route('/download-all-alumni')
+@login_required
+def download_all_alumni():
+    """Download all registered alumni as Excel file"""
+    try:
+        # Get all alumni from database
+        all_alumni = Alumni.query.all()
+        
+        if not all_alumni:
+            flash('डेटाबेसमध्ये कोणतेही माजी विद्यार्थी नाहीत!', 'warning')
+            return redirect(url_for('my_alumni_search'))
+        
+        # Create Excel file
+        import xlsxwriter
+        from io import BytesIO
+        from datetime import datetime
+        
+        excel_buffer = BytesIO()
+        workbook = xlsxwriter.Workbook(excel_buffer)
+        worksheet = workbook.add_worksheet('सर्व माजी विद्यार्थी')
+        
+        # Headers
+        headers = [
+            'क्रमांक', 'नाव', 'विभाग', 'वर्ग', 'पासिंग वर्ष', 'व्यवसाय', 
+            'सध्याचे पद', 'कार्यालय', 'मोबाईल', 'पत्ता', 'जिल्हा', 
+            'सध्याचा विभाग', 'सध्याची नोकरी', 'नोंदणी दिनांक'
+        ]
+        
+        # Header format with Indian colors
+        header_format = workbook.add_format({
+            'bold': True,
+            'bg_color': '#FF9933',
+            'font_color': 'white',
+            'align': 'center',
+            'valign': 'vcenter',
+            'border': 1,
+            'font_size': 12
+        })
+        
+        # Write headers
+        for col, header in enumerate(headers):
+            worksheet.write(0, col, header, header_format)
+            
+        # Data format
+        data_format = workbook.add_format({
+            'border': 1, 
+            'align': 'left',
+            'valign': 'vcenter',
+            'text_wrap': True
+        })
+        
+        # Write all alumni data
+        for row, alumni in enumerate(all_alumni, start=1):
+            data = [
+                row,  # Serial number
+                alumni.name or '',
+                alumni.department or '',
+                alumni.class_type or '',
+                alumni.batch_year or '',
+                alumni.profession or '',
+                alumni.position or '',
+                alumni.office or '',
+                alumni.mobile or '',
+                alumni.address or '',
+                alumni.district or '',
+                alumni.current_dept or '',
+                alumni.current_job or '',
+                alumni.registration_date.strftime('%d-%m-%Y') if alumni.registration_date else ''
+            ]
+            
+            for col, value in enumerate(data):
+                worksheet.write(row, col, value, data_format)
+        
+        # Auto-adjust column widths
+        column_widths = [8, 20, 15, 10, 12, 15, 20, 25, 15, 30, 15, 20, 20, 15]
+        for col, width in enumerate(column_widths):
+            worksheet.set_column(col, col, width)
+        
+        workbook.close()
+        excel_buffer.seek(0)
+        
+        # Create response with proper filename
+        from flask import Response
+        from urllib.parse import quote
+        
+        marathi_filename = f"सर्व_माजी_विद्यार्थी_डेटा_{datetime.now().strftime('%d_%m_%Y')}.xlsx"
+        english_filename = f"All_Alumni_Data_{datetime.now().strftime('%d_%m_%Y')}.xlsx"
+        
+        # UTF-8 encoding for Marathi filename
+        encoded_filename = quote(marathi_filename.encode('utf-8'))
+        
+        return Response(
+            excel_buffer.getvalue(),
+            mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            headers={
+                'Content-Disposition': f'attachment; filename="{english_filename}"; filename*=UTF-8\'\'{encoded_filename}',
+                'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            }
+        )
+        
+    except Exception as e:
+        print(f"Error in download all alumni: {e}")
+        flash('Excel download मध्ये त्रुटी आली!', 'danger')
+        return redirect(url_for('my_alumni_search'))
 
 # Stock Management API Routes
 @app.route('/api/upload-stock-excel', methods=['POST'])
