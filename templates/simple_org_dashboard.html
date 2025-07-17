@@ -6,7 +6,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <meta name="cache-buster" content="20250717-0648-ADMIN-TAB-VISIBILITY-FIXED-FORCE-REFRESH">
+    <meta name="cache-buster" content="20250717-1235-DEFAULT-TAB-FIXED-NATURAL-SWITCHING">
     <title>{{ department.marathi_name }} - Dashboard</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css?v=1726312" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css?v=1726312" rel="stylesheet">
@@ -17,47 +17,7 @@
     <!-- Force browser refresh -->
     <meta name="cache-buster" content="20250716-SCSSV-STOCK-TAB-VISIBILITY-FIXED-{{ range(1000, 9999) | random }}" />
     <script>
-        // शाळा प्रशासन TAB VISIBILITY GUARANTEE - FIXED
-        console.log('✅ शाळा प्रशासन tab always visible');
-        
-        document.addEventListener('DOMContentLoaded', function() {
-            // Ensure admin tab is always visible and active
-            const adminTab = document.getElementById('admin');
-            const adminTabButton = document.querySelector('[data-bs-target="#admin"]');
-            
-            if (adminTab) {
-                adminTab.classList.add('show', 'active');
-                adminTab.style.display = 'block !important';
-                adminTab.style.visibility = 'visible !important';
-                adminTab.style.opacity = '1 !important';
-                console.log('✅ शाळा प्रशासन content loaded successfully');
-            }
-            
-            if (adminTabButton) {
-                adminTabButton.classList.add('active');
-                console.log('✅ शाळा प्रशासन tab button activated');
-            }
-            
-            // Force show admin tab on any tab click
-            document.querySelectorAll('[data-bs-toggle="tab"]').forEach(tab => {
-                tab.addEventListener('click', function(e) {
-                    if (this.dataset.bsTarget === '#admin') {
-                        e.preventDefault();
-                        const adminContent = document.getElementById('admin');
-                        if (adminContent) {
-                            // Hide all other tabs
-                            document.querySelectorAll('.tab-pane').forEach(pane => {
-                                pane.classList.remove('show', 'active');
-                            });
-                            // Show admin tab
-                            adminContent.classList.add('show', 'active');
-                            adminContent.style.display = 'block !important';
-                            console.log('✅ शाळा प्रशासन manually activated');
-                        }
-                    }
-                });
-            });
-        });
+        // Natural tab switching enabled - first tab (accounts/लेखा विभाग) will be default
         
         // Verify SCSSV hostel tabs on page load
         document.addEventListener('DOMContentLoaded', function() {
@@ -14559,63 +14519,7 @@ Save करायचा का?`;
         
         // End of Material Distribution Functions
         
-        // Enhanced शाळा प्रशासन Tab Force Visibility System
-        function forceShowAdminTab() {
-            try {
-                console.log('🔧 Force showing शाळा प्रशासन tab');
-                
-                // Find admin tab button
-                const adminTabButton = document.getElementById('admin-tab');
-                if (adminTabButton) {
-                    adminTabButton.style.display = 'block !important';
-                    adminTabButton.style.visibility = 'visible !important';
-                    adminTabButton.style.opacity = '1 !important';
-                    console.log('✅ शाळा प्रशासन tab button forced visible');
-                }
-                
-                // Find admin tab content
-                const adminTabContent = document.getElementById('admin');
-                if (adminTabContent) {
-                    adminTabContent.style.display = 'block !important';
-                    adminTabContent.style.visibility = 'visible !important';
-                    adminTabContent.style.opacity = '1 !important';
-                    adminTabContent.classList.add('show', 'active');
-                    console.log('✅ शाळा प्रशासन tab content forced visible');
-                }
-                
-                // Add manual click handler for admin tab
-                if (adminTabButton) {
-                    adminTabButton.addEventListener('click', function() {
-                        console.log('🔧 Manual admin tab click handler triggered');
-                        
-                        // Hide all other tabs
-                        document.querySelectorAll('.tab-pane').forEach(pane => {
-                            pane.classList.remove('show', 'active');
-                            pane.style.display = 'none';
-                        });
-                        
-                        // Show admin tab
-                        if (adminTabContent) {
-                            adminTabContent.classList.add('show', 'active');
-                            adminTabContent.style.display = 'block !important';
-                            adminTabContent.style.visibility = 'visible !important';
-                            adminTabContent.style.opacity = '1 !important';
-                        }
-                        
-                        // Update tab button states
-                        document.querySelectorAll('.nav-link').forEach(link => {
-                            link.classList.remove('active');
-                        });
-                        adminTabButton.classList.add('active');
-                        
-                        console.log('✅ शाळा प्रशासन manually activated');
-                    });
-                }
-                
-            } catch (error) {
-                console.error('Error in forceShowAdminTab:', error);
-            }
-        }
+        // Admin tab force visibility removed - natural tab switching will work
         
         // Enhanced page load handler
         document.addEventListener('DOMContentLoaded', function() {
@@ -14630,8 +14534,7 @@ Save करायचा का?`;
                 console.log('❌ शाळा प्रशासन Tab NOT Found');
             }
             
-            // Force show admin tab
-            setTimeout(forceShowAdminTab, 100);
+            // Admin tab force removed - default tab will show
             
             // Check stock tab
             const stockTab = document.getElementById('stock');
