@@ -4223,12 +4223,44 @@
                                                                     
                                                                     <div class="mb-3">
                                                                         <label class="form-label">वर्ग:</label>
-                                                                        <input type="text" class="form-control" id="studentClass" placeholder="जसे: 8A, 9B, 10C" readonly>
+                                                                        <select class="form-control" id="studentClass" onchange="updateRoomOptions()">
+                                                                            <option value="">वर्ग निवडा</option>
+                                                                            <option value="5">5वी</option>
+                                                                            <option value="6">6वी</option>
+                                                                            <option value="7">7वी</option>
+                                                                            <option value="8">8वी</option>
+                                                                            <option value="9">9वी</option>
+                                                                            <option value="10">10वी</option>
+                                                                            <option value="11">11वी</option>
+                                                                            <option value="12">12वी</option>
+                                                                        </select>
                                                                     </div>
                                                                     
                                                                     <div class="mb-3">
                                                                         <label class="form-label">खोली क्रमांक:</label>
-                                                                        <input type="text" class="form-control" id="roomNumber" placeholder="जसे: 3, A1, B2" readonly>
+                                                                        <select class="form-control" id="roomNumber">
+                                                                            <option value="">खोली क्रमांक निवडा</option>
+                                                                            <option value="101">101</option>
+                                                                            <option value="102">102</option>
+                                                                            <option value="103">103</option>
+                                                                            <option value="104">104</option>
+                                                                            <option value="201">201</option>
+                                                                            <option value="202">202</option>
+                                                                            <option value="203">203</option>
+                                                                            <option value="204">204</option>
+                                                                            <option value="301">301</option>
+                                                                            <option value="302">302</option>
+                                                                            <option value="303">303</option>
+                                                                            <option value="304">304</option>
+                                                                            <option value="A1">A1</option>
+                                                                            <option value="A2">A2</option>
+                                                                            <option value="A3">A3</option>
+                                                                            <option value="B1">B1</option>
+                                                                            <option value="B2">B2</option>
+                                                                            <option value="B3">B3</option>
+                                                                            <option value="C1">C1</option>
+                                                                            <option value="C2">C2</option>
+                                                                        </select>
                                                                     </div>
                                                                     
                                                                     <div class="mb-3">
@@ -9686,6 +9718,38 @@
             } catch (error) {
                 console.error('Error selecting material student:', error);
                 alert('विद्यार्थी निवडताना तांत्रिक समस्या आली. कृपया पुन्हा प्रयत्न करा.');
+            }
+        }
+        
+        function updateRoomOptions() {
+            try {
+                const selectedClass = document.getElementById('studentClass').value;
+                const roomSelect = document.getElementById('roomNumber');
+                
+                // Clear existing room options
+                roomSelect.innerHTML = '<option value="">खोली क्रमांक निवडा</option>';
+                
+                // Add class-specific room options
+                if (selectedClass >= 5 && selectedClass <= 8) {
+                    // Junior rooms for classes 5-8
+                    for (let i = 1; i <= 10; i++) {
+                        roomSelect.innerHTML += `<option value="${i}">${i}</option>`;
+                    }
+                } else if (selectedClass >= 9 && selectedClass <= 12) {
+                    // Senior rooms for classes 9-12
+                    roomSelect.innerHTML += `<option value="A1">A1</option>`;
+                    roomSelect.innerHTML += `<option value="A2">A2</option>`;
+                    roomSelect.innerHTML += `<option value="A3">A3</option>`;
+                    roomSelect.innerHTML += `<option value="B1">B1</option>`;
+                    roomSelect.innerHTML += `<option value="B2">B2</option>`;
+                    roomSelect.innerHTML += `<option value="B3">B3</option>`;
+                    roomSelect.innerHTML += `<option value="C1">C1</option>`;
+                    roomSelect.innerHTML += `<option value="C2">C2</option>`;
+                }
+                
+                console.log('Room options updated for class:', selectedClass);
+            } catch (error) {
+                console.error('Error updating room options:', error);
             }
         }
         
