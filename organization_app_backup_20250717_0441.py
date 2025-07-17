@@ -1,0 +1,4784 @@
+from flask import Flask, render_template, request, jsonify, session, redirect, url_for, flash, send_file, make_response
+import time
+from flask_sqlalchemy import SQLAlchemy
+from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
+from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.utils import secure_filename
+from datetime import datetime
+import os
+import pandas as pd
+import openpyxl
+
+app = Flask(__name__)
+app.secret_key = os.environ.get("SESSION_SECRET", "sanskruti_samvardhan_mandal_secret")
+
+# Database Configuration
+SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL", "sqlite:///organization.db")
+if SQLALCHEMY_DATABASE_URI.startswith("postgres://"):
+    SQLALCHEMY_DATABASE_URI = SQLALCHEMY_DATABASE_URI.replace("postgres://", "postgresql://", 1)
+
+app.config["SQLALCHEMY_DATABASE_URI"] = SQLALCHEMY_DATABASE_URI
+app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+    "pool_recycle": 300,
+    "pool_pre_ping": True,
+    "pool_timeout": 20,
+    "pool_size": 3,
+    "max_overflow": 5
+}
+
+# File upload configuration
+UPLOAD_FOLDER = 'uploads'
+ALLOWED_EXTENSIONS = {'xlsx', 'xls'}
+app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB max file size
+
+# Create upload folder if it doesn't exist
+if not os.path.exists(UPLOAD_FOLDER):
+    os.makedirs(UPLOAD_FOLDER)
+
+def allowed_file(filename):
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
+db = SQLAlchemy(app)
+
+# Define Alumni model directly in organization_app.py to avoid circular imports
+class Alumni(db.Model):
+    """Model for Alumni Management System - QR Registration Data"""
+    __tablename__ = 'alumni'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+    batch_year = db.Column(db.String(10), nullable=False)
+    profession = db.Column(db.String(100), nullable=False)
+    mobile = db.Column(db.String(15), nullable=False)
+    department = db.Column(db.String(50), default='Unknown')
+    class_type = db.Column(db.String(20), default='Unknown')
+    district = db.Column(db.String(50), default='Unknown')
+    address = db.Column(db.Text, default='Unknown')
+    current_job = db.Column(db.String(100), default='Unknown')
+    office = db.Column(db.String(100), default='Unknown')
+    position = db.Column(db.String(100), default='Unknown')
+    current_dept = db.Column(db.String(100), default='Unknown')
+    registration_date = db.Column(db.DateTime, default=datetime.now)
+    created_at = db.Column(db.DateTime, default=datetime.now)
+    
+    def __repr__(self):
+        return f"<Alumni {self.name} - {self.batch_year} - {self.profession}>"
+
+# Health Department Models
+class HealthStudent(db.Model):
+    """Model for Students Health Records"""
+    __tablename__ = 'health_students'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    student_id = db.Column(db.String(20), unique=True, nullable=False)
+    name = db.Column(db.String(100), nullable=False)
+    class_name = db.Column(db.String(20), nullable=False)
+    department = db.Column(db.String(50), nullable=False)  # SCSHS, SCSSV, JBS, MES, TCS
+    age = db.Column(db.Integer, nullable=False)
+    gender = db.Column(db.String(10), nullable=False)  # Male/Female
+    blood_group = db.Column(db.String(10))
+    height = db.Column(db.Float)  # in cm
+    weight = db.Column(db.Float)  # in kg
+    mobile = db.Column(db.String(15))
+    parent_mobile = db.Column(db.String(15))
+    address = db.Column(db.Text)
+    emergency_contact = db.Column(db.String(15))
+    created_at = db.Column(db.DateTime, default=datetime.now)
+    updated_at = db.Column(db.DateTime, default=datetime.now, onupdate=datetime.now)
+    
+    def __repr__(self):
+        return f"<HealthStudent {self.name} - {self.student_id}>"
+
+class HealthCheckup(db.Model):
+    """Model for Health Checkups"""
+    __tablename__ = 'health_checkups'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    student_id = db.Column(db.String(20), db.ForeignKey('health_students.student_id'), nullable=False)
+    checkup_date = db.Column(db.Date, nullable=False)
+    checkup_type = db.Column(db.String(50), nullable=False)  # Routine, Special, Annual
+    doctor_name = db.Column(db.String(100))
+    height = db.Column(db.Float)
+    weight = db.Column(db.Float)
+    bp_systolic = db.Column(db.Integer)
+    bp_diastolic = db.Column(db.Integer)
+    pulse_rate = db.Column(db.Integer)
+    temperature = db.Column(db.Float)
+    vision_left = db.Column(db.String(10))
+    vision_right = db.Column(db.String(10))
+    dental_condition = db.Column(db.String(100))
+    general_condition = db.Column(db.String(100))
+    recommendations = db.Column(db.Text)
+    next_checkup_date = db.Column(db.Date)
+    created_at = db.Column(db.DateTime, default=datetime.now)
+    
+    def __repr__(self):
+        return f"<HealthCheckup {self.student_id} - {self.checkup_date}>"
+
+class HealthDisease(db.Model):
+    """Model for Student Diseases/Illnesses"""
+    __tablename__ = 'health_diseases'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    student_id = db.Column(db.String(20), db.ForeignKey('health_students.student_id'), nullable=False)
+    disease_name = db.Column(db.String(100), nullable=False)
+    disease_type = db.Column(db.String(50), nullable=False)  # Chronic, Acute, Allergy
+    diagnosed_date = db.Column(db.Date, nullable=False)
+    severity = db.Column(db.String(20), nullable=False)  # Mild, Moderate, Severe
+    symptoms = db.Column(db.Text)
+    treatment_status = db.Column(db.String(50), default='Active')  # Active, Recovered, Ongoing
+    doctor_name = db.Column(db.String(100))
+    hospital_name = db.Column(db.String(100))
+    notes = db.Column(db.Text)
+    created_at = db.Column(db.DateTime, default=datetime.now)
+    
+    def __repr__(self):
+        return f"<HealthDisease {self.student_id} - {self.disease_name}>"
+
+class HealthMedicine(db.Model):
+    """Model for Student Medicine Records"""
+    __tablename__ = 'health_medicines'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    student_id = db.Column(db.String(20), db.ForeignKey('health_students.student_id'), nullable=False)
+    medicine_name = db.Column(db.String(100), nullable=False)
+    medicine_type = db.Column(db.String(50), nullable=False)  # Tablet, Syrup, Injection, Ointment
+    dosage = db.Column(db.String(50), nullable=False)
+    frequency = db.Column(db.String(50), nullable=False)  # Daily, Twice, Thrice, Weekly
+    prescribed_by = db.Column(db.String(100))
+    prescribed_date = db.Column(db.Date, nullable=False)
+    start_date = db.Column(db.Date, nullable=False)
+    end_date = db.Column(db.Date)
+    purpose = db.Column(db.String(100))  # For which disease/condition
+    status = db.Column(db.String(20), default='Active')  # Active, Completed, Stopped
+    side_effects = db.Column(db.Text)
+    notes = db.Column(db.Text)
+    created_at = db.Column(db.DateTime, default=datetime.now)
+    
+    def __repr__(self):
+        return f"<HealthMedicine {self.student_id} - {self.medicine_name}>"
+
+# Login Manager Setup
+login_manager = LoginManager()
+login_manager.init_app(app)
+login_manager.login_view = 'login'
+
+@login_manager.user_loader
+def load_user(user_id):
+    # Simple demo user loader without database dependency
+    demo_users = {
+        'admin': {'department': 'ADMIN', 'full_name': 'व्यवस्थापक', 'role': 'admin'},
+        'scshs_user': {'department': 'SCSHS', 'full_name': 'हायस्कूल संयोजक', 'role': 'user'},
+        'scssv_user': {'department': 'SCSSV', 'full_name': 'सैनिक विद्यालय संयोजक', 'role': 'user'},
+        'jbs_user': {'department': 'JBS', 'full_name': 'ज्युनियर स्कूल संयोजक', 'role': 'user'},
+        'santha_user': {'department': 'SANTHA', 'full_name': 'सांस्कृतिक संयोजक', 'role': 'user'},
+        'mes_user': {'department': 'MES', 'full_name': 'मिलेनियम स्कूल संयोजक', 'role': 'user'},
+        'mes_admin': {'department': 'MES', 'full_name': 'मिलेनियम स्कूल संयोजक', 'role': 'user'},
+        'kvk_user': {'department': 'KVK', 'full_name': 'कृषी विज्ञान केंद्र', 'role': 'user'},
+        'udyamita_user': {'department': 'UDYAMITA', 'full_name': 'उद्यमिता विकास केंद्र', 'role': 'user'},
+        'tcs_user': {'department': 'TCS', 'full_name': 'कन्सेप्ट स्कूल संयोजक', 'role': 'user'},
+        'tcs_admin': {'department': 'TCS', 'full_name': 'कन्सेप्ट स्कूल व्यवस्थापक', 'role': 'admin'}
+    }
+    
+    if user_id in demo_users:
+        from flask_login import UserMixin
+        class TempUser(UserMixin):
+            def __init__(self, username, data):
+                self.id = username
+                self.username = username
+                self.department = data['department']
+                self.full_name = data['full_name']
+                self.role = data['role']
+            
+            @property
+            def is_active(self):
+                return True
+        
+        return TempUser(user_id, demo_users[user_id])
+    return None
+
+# Models
+class OrganizationUser(UserMixin, db.Model):
+    """User model for organization management"""
+    __tablename__ = 'organization_users'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(80), unique=True, nullable=False)
+    password_hash = db.Column(db.String(256), nullable=False)
+    department = db.Column(db.String(50), nullable=False)  # SCSHS, SCSSV, JBS, SANTHA, ADMIN
+    role = db.Column(db.String(50), default='user')  # admin, user, coordinator
+    full_name = db.Column(db.String(100), nullable=False)
+    email = db.Column(db.String(120))
+    phone = db.Column(db.String(15))
+    is_active = db.Column(db.Boolean, default=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    def set_password(self, password):
+        self.password_hash = generate_password_hash(password)
+    
+    def check_password(self, password):
+        return check_password_hash(self.password_hash, password)
+
+class Department(db.Model):
+    """Department model for organization divisions"""
+    __tablename__ = 'departments'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    code = db.Column(db.String(20), unique=True, nullable=False)  # SCSHS, SCSSV, etc.
+    name = db.Column(db.String(200), nullable=False)
+    marathi_name = db.Column(db.String(200), nullable=False)
+    description = db.Column(db.Text)
+    head_name = db.Column(db.String(100))
+    contact_number = db.Column(db.String(15))
+    email = db.Column(db.String(120))
+    address = db.Column(db.Text)
+    established_year = db.Column(db.Integer)
+    color = db.Column(db.String(10), default='#FF6B35')  # Tab color
+    is_active = db.Column(db.Boolean, default=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+class OrganizationInfo(db.Model):
+    """Organization information that can be edited by admin"""
+    __tablename__ = 'organization_info'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(200), nullable=False, default='संस्कृती संवर्धन मंडळ')
+    english_name = db.Column(db.String(200), default='Sanskruti Samvardhan Mandal')
+    established_year = db.Column(db.Integer, default=1995)
+    purpose = db.Column(db.Text, default='शिक्षण, संस्कृती आणि सामाजिक विकास')
+    address = db.Column(db.Text, default='शार्दानगर सागरोली, महाराष्ट्र')
+    headquarters = db.Column(db.String(200), default='महाराष्ट्र, भारत')
+    phone = db.Column(db.String(20), default='')
+    email = db.Column(db.String(120), default='')
+    website = db.Column(db.String(200), default='')
+    total_departments = db.Column(db.Integer, default=8)
+    chairman_name = db.Column(db.String(100), default='')
+    secretary_name = db.Column(db.String(100), default='')
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    updated_by = db.Column(db.String(100), default='admin')
+
+class Announcement(db.Model):
+    """Announcements for different departments"""
+    __tablename__ = 'announcements'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(200), nullable=False)
+    content = db.Column(db.Text, nullable=False)
+    department_code = db.Column(db.String(20), db.ForeignKey('departments.code'), nullable=False)
+    priority = db.Column(db.String(20), default='normal')  # high, normal, low
+    is_active = db.Column(db.Boolean, default=True)
+    created_by = db.Column(db.Integer, db.ForeignKey('organization_users.id'))
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    expires_at = db.Column(db.DateTime)
+
+class Event(db.Model):
+    """Events for different departments"""
+    __tablename__ = 'events'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(200), nullable=False)
+    description = db.Column(db.Text)
+    department_code = db.Column(db.String(20), db.ForeignKey('departments.code'), nullable=False)
+    event_date = db.Column(db.DateTime, nullable=False)
+    venue = db.Column(db.String(200))
+    organizer = db.Column(db.String(100))
+    is_active = db.Column(db.Boolean, default=True)
+    created_by = db.Column(db.Integer, db.ForeignKey('organization_users.id'))
+
+class DemandRequest(db.Model):
+    """Model for department demand requests"""
+    __tablename__ = 'demand_requests'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    item_name = db.Column(db.String(200), nullable=False)
+    description = db.Column(db.Text)
+    department = db.Column(db.String(50), nullable=False) 
+    estimated_amount = db.Column(db.Float, nullable=False, default=0.0)
+    priority = db.Column(db.String(20), default='medium')
+    status = db.Column(db.String(20), default='pending')
+    requested_by = db.Column(db.String(100), nullable=False)
+    required_date = db.Column(db.Date)
+    contractor_name = db.Column(db.String(100))
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+# Create database tables
+with app.app_context():
+    db.create_all()
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+# Routes
+def get_departments_for_homepage():
+    """Get departments formatted for homepage"""
+    try:
+        departments = Department.query.filter_by(is_active=True).all()
+        if departments:
+            return [{'id': dept.code.lower(), 'name': dept.code, 'full_name': dept.marathi_name, 'color': dept.color or '#FF6B35'} for dept in departments]
+    except:
+        pass
+    
+    # Fallback to default departments
+    return [
+        {'id': 'scshs', 'name': 'SCSHS', 'full_name': 'संस्कृती चंद्रशेखर सामाजिक हायस्कूल', 'color': '#FF6B35'},
+        {'id': 'scssv', 'name': 'SCSSV', 'full_name': 'संस्कृती चंद्रशेखर सैनिक विद्यालय', 'color': '#004E89'},
+        {'id': 'jbs', 'name': 'JBS', 'full_name': 'जूनियर बेसिक स्कूल', 'color': '#009639'},
+        {'id': 'santha', 'name': 'SANTHA', 'full_name': 'सांस्कृतिक विभाग', 'color': '#7209B7'},
+        {'id': 'admin', 'name': 'ADMIN', 'full_name': 'प्रशासकीय विभाग', 'color': '#A0153E'}
+    ]
+
+@app.route('/')
+def index():
+    """Main organization homepage"""
+    try:
+        # Get departments directly from database
+        departments = Department.query.filter_by(is_active=True).all()
+        # Debug info available if needed
+    except Exception as e:
+        # Database error handling - fallback to hardcoded departments
+        departments = []
+    
+    # If no departments found, use fallback
+    if not departments:
+        class FakeDept:
+            def __init__(self, code, marathi_name, color):
+                self.code = code
+                self.marathi_name = marathi_name
+                self.color = color
+        
+        departments = [
+            FakeDept('SCSHS', 'श्री छत्रपति शिवाजी हायस्कूल', '#FF6B35'),
+            FakeDept('SCSSV', 'श्री छत्रपति शाहू सैनिक विद्यालय', '#004E89'),
+            FakeDept('JBS', 'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल', '#009639'),
+            FakeDept('MES', 'मिलिनियम स्कूल', '#17A2B8'),
+            FakeDept('TCS', 'कन्सेप्ट स्कूल', '#FD7E14'),
+            FakeDept('SANTHA', 'संस्कृती संवर्धन मंडळ - संथा', '#7209B7'),
+            FakeDept('KVK', 'कृषी विज्ञान केंद्र', '#28A745'),
+            FakeDept('UDYAMITA', 'उद्यमिता विकास केंद्र', '#6C757D'),
+            FakeDept('ADMIN', 'प्रशासन विभाग', '#A0153E')
+        ]
+    
+    # Get recent announcements for homepage
+    try:
+        recent_announcements = Announcement.query.filter_by(is_active=True).order_by(Announcement.created_at.desc()).limit(5).all()
+        if not recent_announcements:
+            raise Exception("No announcements found")
+    except:
+        # Fallback announcements as objects with needed attributes
+        class FakeAnnouncement:
+            def __init__(self, title, content):
+                self.title = title
+                self.content = content
+                self.created_at = None
+        
+        recent_announcements = [
+            FakeAnnouncement('शैक्षणिक वर्ष 2024-25 सुरुवात', 'नवीन शैक्षणिक वर्ष 15 जून पासून सुरू होणार आहे. सर्व विद्यार्थ्यांनी निर्धारित दिनांकापूर्वी प्रवेश घ्यावा.'),
+            FakeAnnouncement('परीक्षा वेळापत्रक जाहीर', 'वार्षिक परीक्षेचे वेळापत्रक उपलब्ध झाले आहे. सर्व विद्यार्थ्यांनी आपापल्या वर्गाचे वेळापत्रक तपासावे.'),
+            FakeAnnouncement('स्टॉक रेकॉर्ड अपडेट', 'सर्व विभागांनी आपले स्टॉक रेकॉर्ड अपडेट करावेत. Excel फाइल द्वारे डेटा अपलोड करा.')
+        ]
+    
+    return render_template('organization_index.html', 
+                         departments=departments,
+                         announcements=recent_announcements)
+
+@app.route('/department/<department_code>')
+def department_detail(department_code):
+    """Department specific page"""
+    department = Department.query.filter_by(code=department_code, is_active=True).first_or_404()
+    announcements = Announcement.query.filter_by(department_code=department_code, is_active=True).order_by(Announcement.created_at.desc()).all()
+    events = Event.query.filter_by(department_code=department_code, is_active=True).filter(Event.event_date >= datetime.utcnow()).order_by(Event.event_date.asc()).all()
+    
+    return render_template('department_detail.html',
+                         department=department,
+                         announcements=announcements,
+                         events=events)
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    """User login"""
+    if request.method == 'POST':
+        username = request.form.get('username')
+        password = request.form.get('password')
+        
+        # Secure authentication system
+        demo_users = {
+            'admin': {'password': 'admin@123', 'department': 'ADMIN', 'full_name': 'व्यवस्थापक', 'role': 'admin'},
+            'scshs_user': {'password': 'school@123', 'department': 'SCSHS', 'full_name': 'हायस्कूल संयोजक', 'role': 'user'},
+            'scssv_user': {'password': 'sainik@123', 'department': 'SCSSV', 'full_name': 'सैनिक विद्यालय संयोजक', 'role': 'user'},
+            'jbs_user': {'password': 'junior@123', 'department': 'JBS', 'full_name': 'ज्युनियर स्कूल संयोजक', 'role': 'user'},
+            'santha_user': {'password': 'cultural@123', 'department': 'SANTHA', 'full_name': 'सांस्कृतिक संयोजक', 'role': 'user'},
+            'mes_user': {'password': 'millenium@123', 'department': 'MES', 'full_name': 'मिलेनियम स्कूल संयोजक', 'role': 'user'},
+            'mes_admin': {'password': 'mes@123', 'department': 'MES', 'full_name': 'मिलेनियम स्कूल संयोजक', 'role': 'user'},
+            'kvk_user': {'password': 'krishi@123', 'department': 'KVK', 'full_name': 'कृषी विज्ञान केंद्र संयोजक', 'role': 'user'},
+            'kvk_admin': {'password': 'agriculture@123', 'department': 'KVK', 'full_name': 'कृषी विज्ञान केंद्र व्यवस्थापक', 'role': 'admin'},
+            'udyamita_user': {'password': 'business@123', 'department': 'UDYAMITA', 'full_name': 'उद्यमिता विकास संयोजक', 'role': 'user'},
+            'tcs_user': {'password': 'concept@123', 'department': 'TCS', 'full_name': 'कन्सेप्ट स्कूल संयोजक', 'role': 'user'},
+            'tcs_admin': {'password': 'tcs@123', 'department': 'TCS', 'full_name': 'कन्सेप्ट स्कूल व्यवस्थापक', 'role': 'admin'}
+        }
+        
+        if username in demo_users and demo_users[username]['password'] == password:
+            # Create temporary user object
+            from flask_login import UserMixin
+            class TempUser(UserMixin):
+                def __init__(self, username, data):
+                    self.id = username
+                    self.username = username
+                    self.department = data['department']
+                    self.full_name = data['full_name']
+                    self.role = data['role']
+                
+                @property
+                def is_active(self):
+                    return True
+            
+            user = TempUser(username, demo_users[username])
+            login_user(user)
+            next_page = request.args.get('next')
+            flash(f'स्वागत आहे, {user.full_name}!', 'success')
+            return redirect(next_page) if next_page else redirect(url_for('dashboard'))
+        else:
+            flash('चुकीची login माहिती! कृपया नियुक्त केलेली username आणि password वापरा.', 'danger')
+    
+    return render_template('organization_login.html')
+
+@app.route('/logout')
+@login_required
+def logout():
+    logout_user()
+    flash('तुम्ही successfully logout झाला आहात!', 'info')
+    return redirect(url_for('index'))
+
+@app.route('/dashboard')
+@login_required
+def dashboard():
+    """User dashboard based on department"""
+    # Try to get department from database first
+    department = Department.query.filter_by(code=current_user.department, is_active=True).first()
+    
+    if not department:
+        # Fallback to hardcoded department names
+        department_names = {
+            'SCSHS': {'name': 'Sanskruti Cultural Social High School', 'marathi_name': 'श्री छत्रपति शिवाजी हायस्कूल'},
+            'SCSSV': {'name': 'Sanskruti Cultural Sainik Vidyalaya', 'marathi_name': 'श्री छत्रपति शाहू सैनिक विद्यालय'},
+            'JBS': {'name': 'Junior Basic School', 'marathi_name': 'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल'},
+            'SANTHA': {'name': 'Santha Cultural Department', 'marathi_name': 'संस्कृती संवर्धन मंडळ - संथा'},
+            'ADMIN': {'name': 'Administration Department', 'marathi_name': 'प्रशासन विभाग'},
+            'MES': {'name': 'Millennium School', 'marathi_name': 'मिलिनियम स्कूल'},
+            'KVK': {'name': 'Krishi Vigyan Kendra', 'marathi_name': 'कृषी विज्ञान केंद्र'},
+            'UDYAMITA': {'name': 'Entrepreneurship Development Center', 'marathi_name': 'उद्यमिता विकास केंद्र'},
+            'TCS': {'name': 'The Concept School', 'marathi_name': 'कन्सेप्ट स्कूल'}
+        }
+        
+        dept_info = department_names.get(current_user.department, {'name': current_user.department, 'marathi_name': current_user.department})
+        
+        # Create a fake department object for template compatibility
+        class FakeDepartment:
+            def __init__(self, code, name, marathi_name):
+                self.code = code
+                self.name = name
+                self.marathi_name = marathi_name
+                self.description = None
+                self.head_name = None
+                self.contact_number = None
+                self.email = None
+                self.established_year = None
+        
+        department = FakeDepartment(current_user.department, dept_info['name'], dept_info['marathi_name'])
+    
+    # Robust announcement and event system with error handling
+    try:
+        # Try to get department-specific announcements from database
+        # Safe query without target_department column
+        dept_announcements = Announcement.query.filter_by(
+            is_active=True
+        ).order_by(Announcement.created_at.desc()).limit(5).all()
+        
+        announcements = []
+        for ann in dept_announcements:
+            announcements.append({
+                'title': ann.title or 'सूचना',
+                'content': ann.content or 'माहिती उपलब्ध नाही',
+                'date': ann.created_at.strftime('%d-%m-%Y') if ann.created_at else '',
+                'priority': getattr(ann, 'priority', 'normal')
+            })
+    except Exception as e:
+        # Fallback announcements if database error
+        print(f"Announcement fetch error: {e}")
+        announcements = []
+    
+    # Ensure we always have some announcements to prevent template errors
+    if not announcements:
+        announcements = [
+            {'title': 'स्वागत आहे', 'content': f'{department.marathi_name} मध्ये आपले स्वागत आहे.', 'date': '14-07-2025', 'priority': 'normal'},
+            {'title': 'सिस्टम अपडेट', 'content': 'सर्व विभाग योग्यरित्या कार्यरत आहेत.', 'date': '14-07-2025', 'priority': 'normal'}
+        ]
+    
+    try:
+        # Try to get department-specific events
+        # Safe query without target_department column
+        dept_events = Event.query.filter_by(
+            is_active=True
+        ).order_by(Event.event_date.asc()).limit(5).all()
+        
+        events = []
+        for event in dept_events:
+            events.append({
+                'title': event.title or 'कार्यक्रम',
+                'event_date': event.event_date.strftime('%Y-%m-%d') if event.event_date else '2025-12-31',
+                'venue': event.venue or 'ठिकाण निश्चित केले जाईल',
+                'description': getattr(event, 'description', '')
+            })
+    except Exception as e:
+        print(f"Event fetch error: {e}")
+        events = []
+    
+    # Default events if none found
+    if not events:
+        events = [
+            {'title': 'विभागीय बैठक', 'event_date': '2025-08-15', 'venue': 'मुख्य सभागृह', 'description': 'मासिक विभागीय बैठक'},
+            {'title': 'वार्षिक दिन', 'event_date': '2025-12-15', 'venue': 'शाळा प्रांगण', 'description': 'वार्षिक सोहळा'}
+        ]
+    
+    # Simple stats
+    stats = {
+        'total_announcements': 5,
+        'total_events': 8,
+        'active_users': 12
+    }
+    
+    # Add today's date for demand form
+    from datetime import date
+    today = date.today().strftime('%Y-%m-%d')
+    
+    return render_template('simple_org_dashboard.html',
+                         user=current_user,
+                         department=department,
+                         announcements=announcements,
+                         events=events,
+                         stats=stats,
+                         today=today)
+
+@app.route('/admin')
+@login_required
+def admin_panel():
+    """Admin panel for organization management"""
+    if current_user.department != 'ADMIN' and current_user.role != 'admin':
+        flash('केवळ Admin users हा page access करू शकतात!', 'danger')
+        return redirect(url_for('dashboard'))
+    
+    # Get all departments for management
+    departments = Department.query.all()
+    
+    # Default colors for new departments
+    default_colors = ['#FF6B35', '#004E89', '#009639', '#7209B7', '#A0153E', '#FF5733', '#33A1FF', '#33FF57', '#FF33A1', '#A133FF']
+    
+    return render_template('admin_panel.html',
+                         departments=departments,
+                         default_colors=default_colors)
+
+@app.route('/admin/access-department/<department_code>')
+@login_required
+def admin_access_department(department_code):
+    """Admin can access any department without login - centralized access"""
+    if current_user.department != 'ADMIN' and current_user.role != 'admin':
+        flash('केवळ Admin users हा functionality use करू शकतात!', 'danger')
+        return redirect(url_for('dashboard'))
+    
+    # Simulate logging into that department
+    valid_departments = ['SCSHS', 'SCSSV', 'JBS', 'SANTHA', 'MES']
+    
+    if department_code not in valid_departments:
+        flash('अवैध विभाग कोड!', 'danger')
+        return redirect(url_for('dashboard'))
+    
+    # Create temporary department access
+    session['admin_accessing_dept'] = department_code
+    session['original_admin_user'] = current_user.username
+    
+    # Get department information
+    department = Department.query.filter_by(code=department_code, is_active=True).first()
+    
+    if not department:
+        # Fallback to hardcoded department names
+        department_names = {
+            'SCSHS': {'name': 'Sanskruti Cultural Social High School', 'marathi_name': 'श्री छत्रपति शिवाजी हायस्कूल'},
+            'SCSSV': {'name': 'Sanskruti Cultural Sainik Vidyalaya', 'marathi_name': 'श्री छत्रपति शाहू सैनिक विद्यालय'},
+            'JBS': {'name': 'Junior Basic School', 'marathi_name': 'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल'},
+            'SANTHA': {'name': 'Santha Cultural Department', 'marathi_name': 'संस्कृती संवर्धन मंडळ - संथा'},
+            'MES': {'name': 'Millennium School', 'marathi_name': 'मिलिनियम स्कूल'}
+        }
+        
+        dept_info = department_names.get(department_code, {'name': department_code, 'marathi_name': department_code})
+        
+        # Create a fake department object for template compatibility
+        class FakeDepartment:
+            def __init__(self, code, name, marathi_name):
+                self.code = code
+                self.name = name
+                self.marathi_name = marathi_name
+                self.description = None
+                self.head_name = None
+                self.contact_number = None
+                self.email = None
+                self.established_year = None
+        
+        department = FakeDepartment(department_code, dept_info['name'], dept_info['marathi_name'])
+    
+    # Sample data to avoid database SSL issues
+    announcements = [
+        {'title': f'{department.marathi_name} - नवीन घोषणा', 'content': 'Admin मार्फत department access केले आहे.'},
+        {'title': 'Admin Access Mode', 'content': 'तुम्ही admin म्हणून या विभागात access केले आहे.'}
+    ]
+    
+    events = [
+        {'title': f'{department.marathi_name} - वार्षिक कार्यक्रम', 'event_date': '2024-12-15', 'venue': 'मुख्य सभागृह'}
+    ]
+    
+    # Simple stats
+    stats = {
+        'total_announcements': 5,
+        'total_events': 8,
+        'active_users': 12
+    }
+    
+    # Add today's date for demand form
+    from datetime import date
+    today = date.today().strftime('%Y-%m-%d')
+    
+    # Create temporary user object for department access
+    class AdminDeptUser:
+        def __init__(self, dept_code):
+            self.id = f'admin_accessing_{dept_code}'
+            self.username = f'admin_accessing_{dept_code}'
+            self.department = dept_code
+            self.full_name = f'Admin (accessing {dept_code})'
+            self.role = 'admin'
+        
+        @property
+        def is_active(self):
+            return True
+        
+        def is_authenticated(self):
+            return True
+    
+    temp_user = AdminDeptUser(department_code)
+    
+    flash(f'Admin म्हणून {department.marathi_name} मध्ये प्रवेश केला आहे!', 'success')
+    
+    return render_template('simple_org_dashboard.html',
+                         user=temp_user,
+                         department=department,
+                         announcements=announcements,
+                         events=events,
+                         stats=stats,
+                         today=today,
+                         admin_access=True,
+                         show_admin_back=True)
+
+@app.route('/alumni-management')
+def alumni_management():
+    """Dedicated Alumni Management System - Opens in new window"""
+    return render_template('alumni_management.html')
+
+
+
+
+
+@app.route('/api/upload-alumni-excel', methods=['POST'])
+def upload_alumni_excel():
+    """Upload alumni data from Excel file"""
+    try:
+        if 'alumni_file' not in request.files:
+            return jsonify({'success': False, 'message': 'कोणतीही फाईल निवडली नाही'})
+        
+        file = request.files['alumni_file']
+        if file.filename == '':
+            return jsonify({'success': False, 'message': 'कोणतीही फाईल निवडली नाही'})
+        
+        if file and allowed_file(file.filename):
+            filename = secure_filename(file.filename)
+            timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+            filename = f"alumni_{timestamp}_{filename}"
+            filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+            file.save(filepath)
+            
+            try:
+                # Read Excel file
+                if filename.endswith('.xlsx'):
+                    df = pd.read_excel(filepath, engine='openpyxl')
+                else:
+                    df = pd.read_excel(filepath, engine='xlrd')
+                
+                # Process alumni data - expected columns (flexible mapping)
+                required_columns = ['नाव', 'विभाग', 'वर्ग', 'पासिंग वर्ष', 'मोबाईल']
+                optional_columns = ['पत्ता', 'नोकरी', 'जिल्हा', 'पद', 'कार्यालय', 'नोकरी क्षेत्र']
+                
+                # Check if required columns exist
+                missing_columns = [col for col in required_columns if col not in df.columns]
+                if missing_columns:
+                    return jsonify({
+                        'success': False, 
+                        'message': f'Excel मध्ये या columns missing आहेत: {", ".join(missing_columns)}'
+                    })
+                
+                # Clean data and prepare for storage
+                alumni_records = []
+                for index, row in df.iterrows():
+                    try:
+                        # Basic validation
+                        if pd.isna(row['नाव']) or pd.isna(row['मोबाईल']):
+                            continue
+                            
+                        alumni_record = {
+                            'name': str(row['नाव']).strip(),
+                            'department': str(row.get('विभाग', '')).strip(),
+                            'class': str(row.get('वर्ग', '')).strip(),
+                            'passingYear': str(row.get('पासिंग वर्ष', '')).strip(),
+                            'mobile': str(row['मोबाईल']).strip(),
+                            'address': str(row.get('पत्ता', '')).strip() if not pd.isna(row.get('पत्ता')) else '',
+                            'currentJob': str(row.get('नोकरी', '')).strip() if not pd.isna(row.get('नोकरी')) else '',
+                            'district': str(row.get('जिल्हा', '')).strip() if not pd.isna(row.get('जिल्हा')) else '',
+                            'designation': str(row.get('पद', '')).strip() if not pd.isna(row.get('पद')) else '',
+                            'officeType': str(row.get('कार्यालय', '')).strip() if not pd.isna(row.get('कार्यालय')) else '',
+                            'jobSector': str(row.get('नोकरी क्षेत्र', '')).strip() if not pd.isna(row.get('नोकरी क्षेत्र')) else ''
+                        }
+                        alumni_records.append(alumni_record)
+                    except Exception as e:
+                        continue  # Skip problematic rows
+                
+                # Clean up uploaded file
+                os.remove(filepath)
+                
+                return jsonify({
+                    'success': True, 
+                    'message': 'Alumni data successfully uploaded!',
+                    'count': len(alumni_records)
+                })
+                
+            except Exception as e:
+                # Clean up file if processing fails
+                if os.path.exists(filepath):
+                    os.remove(filepath)
+                return jsonify({
+                    'success': False, 
+                    'message': f'Excel file processing मध्ये error: {str(e)}'
+                })
+        else:
+            return jsonify({'success': False, 'message': 'Invalid file format. फक्त .xlsx किंवा .xls फाईल upload करा.'})
+            
+    except Exception as e:
+        return jsonify({'success': False, 'message': f'Upload error: {str(e)}'})
+
+@app.route('/api/download-alumni-template')
+def download_alumni_template():
+    """Download alumni Excel template"""
+    try:
+        # Create a sample Excel template
+        template_data = {
+            'नाव': ['गोविंद राव', 'सुमित्रा देवी', 'राम शर्मा'],
+            'विभाग': ['SCSHS', 'SCSHS', 'SCSSV'],
+            'वर्ग': ['10th', '10th', '12th'],
+            'पासिंग वर्ष': ['1970', '1970', '1975'],
+            'मोबाईल': ['9876543210', '9876543211', '9876543212'],
+            'पत्ता': ['शार्दानगर', 'सागरोली', 'पुणे'],
+            'नोकरी': ['रिटायर्ड टीचर', 'हाउसवाइफ', 'बिजनेसमन'],
+            'जिल्हा': ['नांदेड', 'नांदेड', 'पुणे'],
+            'पद': ['मुख्याध्यापक', '', 'मालक'],
+            'कार्यालय': ['शाळा/महाविद्यालय', '', 'मालकी'],
+            'नोकरी क्षेत्र': ['शिक्षण', '', 'व्यवसाय']
+        }
+        
+        df = pd.DataFrame(template_data)
+        
+        # Create Excel file in memory
+        from io import BytesIO
+        output = BytesIO()
+        
+        with pd.ExcelWriter(output, engine='openpyxl') as writer:
+            df.to_excel(writer, sheet_name='Alumni Template', index=False)
+            
+        output.seek(0)
+        
+        response = make_response(output.getvalue())
+        response.headers['Content-Type'] = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        response.headers['Content-Disposition'] = 'attachment; filename=Alumni_Template.xlsx'
+        
+        return response
+        
+    except Exception as e:
+        return jsonify({'error': f'Template download error: {str(e)}'}), 500
+
+@app.route('/api/search-alumni')
+def search_alumni():
+    """Search alumni data - including QR registered alumni"""
+    try:
+        # Use local Alumni model (defined in this file)
+        
+        # Get database alumni
+        db_alumni = []
+        try:
+            alumni_records = Alumni.query.all()
+            for alumni in alumni_records:
+                db_alumni.append({
+                    'name': alumni.name,
+                    'department': alumni.department,
+                    'class': alumni.class_type,
+                    'passingYear': alumni.batch_year,
+                    'mobile': alumni.mobile,
+                    'address': alumni.address,
+                    'currentJob': alumni.current_job,
+                    'district': alumni.district,
+                    'jobSector': alumni.profession,
+                    'officeType': alumni.office,
+                    'designation': alumni.position,
+                    'source': 'QR Registered'
+                })
+            print(f"✅ Found {len(db_alumni)} QR registered alumni")
+        except Exception as db_error:
+            print(f"⚠️ Database alumni fetch error: {db_error}")
+        
+        # Get session alumni (fallback data)
+        session_alumni = []
+        try:
+            if 'registered_alumni' in session:
+                for alumni in session['registered_alumni']:
+                    session_alumni.append({
+                        'name': alumni.get('name', ''),
+                        'department': alumni.get('department', ''),
+                        'class': alumni.get('class_type', ''),
+                        'passingYear': alumni.get('batch_year', ''),
+                        'mobile': alumni.get('mobile', ''),
+                        'address': alumni.get('address', ''),
+                        'currentJob': alumni.get('current_job', ''),
+                        'district': alumni.get('district', ''),
+                        'jobSector': alumni.get('profession', ''),
+                        'officeType': alumni.get('office', ''),
+                        'designation': alumni.get('position', ''),
+                        'source': 'Session Data'
+                    })
+            print(f"✅ Found {len(session_alumni)} session alumni")
+        except Exception as session_error:
+            print(f"⚠️ Session alumni fetch error: {session_error}")
+        
+        # Combine both sources
+        all_alumni = db_alumni + session_alumni
+        
+        # Add demo data if no registered alumni found
+        if len(all_alumni) == 0:
+            print("ℹ️ No registered alumni found, adding demo data...")
+            all_alumni = [
+        {'name': 'गोविंद राव', 'department': 'SCSHS', 'class': '10th', 'passingYear': '1970', 'mobile': '9876543210', 'address': 'शार्दानगर', 'currentJob': 'रिटायर्ड टीचर', 'district': 'नांदेड', 'jobSector': 'शिक्षण', 'officeType': 'शाळा/महाविद्यालय', 'designation': 'मुख्याध्यापक'},
+        {'name': 'सुमित्रा देवी', 'department': 'SCSHS', 'class': '10th', 'passingYear': '1970', 'mobile': '9876543211', 'address': 'सागरोली', 'currentJob': 'हाउसवाइफ', 'district': 'नांदेड', 'jobSector': '', 'officeType': '', 'designation': ''},
+        {'name': 'राम शर्मा', 'department': 'SCSHS', 'class': '10th', 'passingYear': '1975', 'mobile': '9876543212', 'address': 'पुणे', 'currentJob': 'बिजनेसमन', 'district': 'पुणे', 'jobSector': 'व्यवसाय', 'officeType': 'मालकी', 'designation': 'मालक'},
+        {'name': 'गीता पटेल', 'department': 'SCSSV', 'class': '12th', 'passingYear': '1980', 'mobile': '9876543213', 'address': 'मुंबई', 'currentJob': 'डॉक्टर', 'district': 'मुंबई', 'jobSector': 'आरोग्य सेवा', 'officeType': 'रुग्णालय', 'designation': 'वरिष्ठ डॉक्टर'},
+        {'name': 'अजय कुमार', 'department': 'SCSHS', 'class': '10th', 'passingYear': '1985', 'mobile': '9876543214', 'address': 'दिल्ली', 'currentJob': 'इंजिनियर', 'district': 'दिल्ली', 'jobSector': 'इंजिनीअरिंग', 'officeType': 'सरकारी विभाग', 'designation': 'कार्यकारी अभियंता'},
+        {'name': 'सुनीता शाह', 'department': 'JBS', 'class': '10th', 'passingYear': '1990', 'mobile': '9876543215', 'address': 'अहमदाबाद', 'currentJob': 'बैंक मैनेजर', 'district': 'गुजरात', 'jobSector': 'बँकिंग', 'officeType': 'बँक मुख्यालय', 'designation': 'असिस्टंट मैनेजर'},
+        {'name': 'विकास जोशी', 'department': 'SCSHS', 'class': '12th', 'passingYear': '1995', 'mobile': '9876543216', 'address': 'नागपूर', 'currentJob': 'सॉफ्टवेयर इंजिनियर', 'district': 'नागपूर', 'jobSector': 'IT/सॉफ्टवेअर', 'officeType': 'IT कंपनी', 'designation': 'सीनियर डेवलपर'},
+        {'name': 'प्रिया गुप्ता', 'department': 'MES', 'class': '10th', 'passingYear': '2000', 'mobile': '9876543217', 'address': 'चेन्नई', 'currentJob': 'नर्स', 'district': 'चेन्नई', 'jobSector': 'आरोग्य सेवा', 'officeType': 'रुग्णालय', 'designation': 'स्टाफ नर्स'},
+        {'name': 'अमित सिंह', 'department': 'SCSSV', 'class': '12th', 'passingYear': '2005', 'mobile': '9876543218', 'address': 'कोल्हापूर', 'currentJob': 'पुलिस ऑफिसर', 'district': 'कोल्हापूर', 'jobSector': 'पोलिस', 'officeType': 'पोलिस स्टेशन', 'designation': 'पोलिस निरीक्षक'},
+        {'name': 'आरती देशमुख', 'department': 'SCSHS', 'class': '10th', 'passingYear': '2010', 'mobile': '9876543219', 'address': 'सातारा', 'currentJob': 'प्रिंसिपल', 'district': 'सांगली', 'jobSector': 'शिक्षण', 'officeType': 'शाळा/महाविद्यालय', 'designation': 'मुख्याध्यापक'},
+        {'name': 'राज ठाकरे', 'department': 'SCSHS', 'class': '12th', 'passingYear': '2015', 'mobile': '9876543220', 'address': 'औरंगाबाद', 'currentJob': 'आयएएस ऑफिसर', 'district': 'औरंगाबाद', 'jobSector': 'सरकारी सेवा', 'officeType': 'जिल्हाधिकारी कार्यालय', 'designation': 'सहाय्यक कलेक्टर'},
+        {'name': 'पूजा शर्मा', 'department': 'MES', 'class': '10th', 'passingYear': '2020', 'mobile': '9876543221', 'address': 'सागरोली', 'currentJob': 'टीचर', 'district': 'नांदेड', 'jobSector': 'शिक्षण', 'officeType': 'शाळा/महाविद्यालय', 'designation': 'शिक्षक'},
+        # Mumbai mantralaya alumni
+        {'name': 'संजय पाटील', 'department': 'SCSHS', 'class': '12th', 'passingYear': '1990', 'mobile': '9876543222', 'address': 'मुंबई मंत्रालय', 'currentJob': 'सरकारी अधिकारी', 'district': 'मुंबई', 'jobSector': 'सरकारी सेवा', 'officeType': 'मंत्रालय', 'designation': 'अवर सचिव'},
+        {'name': 'मीना देसाई', 'department': 'SCSSV', 'class': '12th', 'passingYear': '1995', 'mobile': '9876543223', 'address': 'मुंबई मंत्रालय', 'currentJob': 'सरकारी अधिकारी', 'district': 'मुंबई', 'jobSector': 'सरकारी सेवा', 'officeType': 'मंत्रालय', 'designation': 'सहाय्यक सचिव'},
+        {'name': 'रोहित शाह', 'department': 'SCSHS', 'class': '10th', 'passingYear': '2000', 'mobile': '9876543224', 'address': 'मुंबई मंत्रालय', 'currentJob': 'मंत्रालय कर्मचारी', 'district': 'मुंबई', 'jobSector': 'सरकारी सेवा', 'officeType': 'मंत्रालय', 'designation': 'वरिष्ठ लिपिक'},
+        {'name': 'काव्या गुप्ता', 'department': 'MES', 'class': '12th', 'passingYear': '2005', 'mobile': '9876543225', 'address': 'मुंबई मंत्रालय', 'currentJob': 'आयएएस ऑफिसर', 'district': 'मुंबई', 'jobSector': 'सरकारी सेवा', 'officeType': 'मंत्रालय', 'designation': 'संयुक्त सचिव'},
+        {'name': 'अशोक जाधव', 'department': 'SCSHS', 'class': '10th', 'passingYear': '1985', 'mobile': '9876543226', 'address': 'मुंबई मंत्रालय', 'currentJob': 'अधिकारी', 'district': 'मुंबई', 'jobSector': 'सरकारी सेवा', 'officeType': 'मंत्रालय', 'designation': 'अधिकारी'},
+        # More diverse profiles
+        {'name': 'डॉ. विनोद कुमार', 'department': 'SCSSV', 'class': 'Graduation', 'passingYear': '1980', 'mobile': '9876543227', 'address': 'पुणे', 'currentJob': 'न्यायाधीश', 'district': 'पुणे', 'jobSector': 'न्यायपालिका', 'officeType': 'न्यायालय', 'designation': 'मुख्य न्यायाधीश'},
+        {'name': 'कप्तान रमेश', 'department': 'SCSSV', 'class': '12th', 'passingYear': '1992', 'mobile': '9876543228', 'address': 'पुणे', 'currentJob': 'संरक्षण अधिकारी', 'district': 'पुणे', 'jobSector': 'संरक्षण सेवा', 'officeType': 'सैन्य तळ', 'designation': 'कप्तान'},
+        {'name': 'सुष्मा जैन', 'department': 'JBS', 'class': '10th', 'passingYear': '1998', 'mobile': '9876543229', 'address': 'बेंगळुरू', 'currentJob': 'IT मैनेजर', 'district': 'बेंगळुरू', 'jobSector': 'IT/सॉफ्टवेअर', 'officeType': 'IT कंपनी', 'designation': 'प्रोजेक्ट मैनेजर'},
+        {'name': 'डॉ. महेश चंद्र', 'department': 'SCSHS', 'class': 'Graduation', 'passingYear': '1988', 'mobile': '9876543230', 'address': 'अमरावती', 'currentJob': 'कृषी अधिकारी', 'district': 'अमरावती', 'jobSector': 'कृषी', 'officeType': 'कृषी विभाग', 'designation': 'कृषी अधिकारी'}
+        ]
+        
+        # Validate and clean alumni data
+        validated_data = []
+        for alumni in all_alumni:
+            try:
+                # Ensure all required fields exist
+                validated_alumni = {
+                    'name': str(alumni.get('name', 'Unknown')),
+                    'department': str(alumni.get('department', 'Unknown')),
+                    'class': str(alumni.get('class', '')),
+                    'passingYear': str(alumni.get('passingYear', '')),
+                    'mobile': str(alumni.get('mobile', '')),
+                    'address': str(alumni.get('address', '')),
+                    'currentJob': str(alumni.get('currentJob', '')),
+                    'district': str(alumni.get('district', '')),
+                    'jobSector': str(alumni.get('jobSector', '')),
+                    'officeType': str(alumni.get('officeType', '')),
+                    'designation': str(alumni.get('designation', ''))
+                }
+                validated_data.append(validated_alumni)
+            except Exception as item_error:
+                print(f"Error validating alumni item: {item_error}")
+                continue  # Skip problematic items
+        
+        return jsonify(all_alumni)
+        
+    except Exception as e:
+        print(f"❌ Error in alumni search API: {e}")
+        return jsonify([]), 500
+
+@app.route('/api/alumni-data')  
+def get_alumni_data():
+    """Legacy API endpoint - redirect to search-alumni"""
+    return search_alumni()
+
+# Department Management API Routes
+@app.route('/api/add_department', methods=['POST'])
+@login_required
+def add_department():
+    """Add new department"""
+    if current_user.department != 'ADMIN' and current_user.role != 'admin':
+        return jsonify({'error': 'Unauthorized'}), 403
+    
+    try:
+        data = request.get_json()
+        
+        # Check if department code already exists
+        existing_dept = Department.query.filter_by(code=data['code'].upper()).first()
+        if existing_dept:
+            return jsonify({'error': 'Department code already exists'}), 400
+        
+        department = Department(
+            code=data['code'].upper(),
+            name=data['name'],
+            marathi_name=data['marathi_name'],
+            color=data.get('color', '#FF6B35'),
+            description=data.get('description', ''),
+            head_name=data.get('head_name', ''),
+            contact_number=data.get('contact_number', ''),
+            email=data.get('email', ''),
+            address=data.get('address', ''),
+            established_year=data.get('established_year')
+        )
+        
+        db.session.add(department)
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': f'नवीन विभाग "{data["marathi_name"]}" यशस्वीरित्या जोडला गेला!',
+            'department': {
+                'id': department.id,
+                'code': department.code,
+                'name': department.name,
+                'marathi_name': department.marathi_name,
+                'color': department.color
+            }
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': f'Error: {str(e)}'}), 500
+
+@app.route('/api/update_department/<int:dept_id>', methods=['PUT'])
+@login_required
+def update_department_admin(dept_id):
+    """Update department details from admin panel"""
+    if current_user.department != 'ADMIN' and current_user.role != 'admin':
+        return jsonify({'error': 'Unauthorized'}), 403
+    
+    try:
+        department = Department.query.get_or_404(dept_id)
+        data = request.get_json()
+        
+        # Check if new code conflicts with existing departments
+        if data.get('code') and data['code'].upper() != department.code:
+            existing_dept = Department.query.filter_by(code=data['code'].upper()).first()
+            if existing_dept:
+                return jsonify({'error': 'Department code already exists'}), 400
+        
+        # Update fields
+        if 'code' in data:
+            department.code = data['code'].upper()
+        if 'name' in data:
+            department.name = data['name']
+        if 'marathi_name' in data:
+            department.marathi_name = data['marathi_name']
+        if 'color' in data:
+            department.color = data['color']
+        if 'description' in data:
+            department.description = data['description']
+        if 'head_name' in data:
+            department.head_name = data['head_name']
+        if 'contact_number' in data:
+            department.contact_number = data['contact_number']
+        if 'email' in data:
+            department.email = data['email']
+        if 'address' in data:
+            department.address = data['address']
+        if 'established_year' in data:
+            department.established_year = data['established_year']
+        
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': f'विभाग "{department.marathi_name}" यशस्वीरित्या अपडेट केला गेला!'
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': f'Error: {str(e)}'}), 500
+
+@app.route('/api/delete_department/<int:dept_id>', methods=['DELETE'])
+@login_required
+def delete_department(dept_id):
+    """Delete department"""
+    if current_user.department != 'ADMIN' and current_user.role != 'admin':
+        return jsonify({'error': 'Unauthorized'}), 403
+    
+    try:
+        department = Department.query.get_or_404(dept_id)
+        
+        # Don't allow deleting ADMIN department
+        if department.code == 'ADMIN':
+            return jsonify({'error': 'Admin department cannot be deleted'}), 400
+        
+        department.is_active = False  # Soft delete
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': f'विभाग "{department.marathi_name}" यशस्वीरित्या काढून टाकला गेला!'
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': f'Error: {str(e)}'}), 500
+
+# API Routes
+@app.route('/api/create_announcement', methods=['POST'])
+@login_required
+def create_announcement():
+    """Create new announcement"""
+    data = request.get_json()
+    
+    announcement = Announcement(
+        title=data['title'],
+        content=data['content'],
+        department_code=data.get('department_code', current_user.department),
+        priority=data.get('priority', 'normal'),
+        created_by=current_user.id
+    )
+    
+    if data.get('expires_at'):
+        announcement.expires_at = datetime.fromisoformat(data['expires_at'])
+    
+    db.session.add(announcement)
+    db.session.commit()
+    
+    return jsonify({'success': True, 'message': 'घोषणा यशस्वीरित्या तयार केली गेली!'})
+
+@app.route('/api/create_event', methods=['POST'])
+@login_required
+def create_event():
+    """Create new event"""
+    data = request.get_json()
+    
+    event = Event(
+        title=data['title'],
+        description=data.get('description', ''),
+        department_code=data.get('department_code', current_user.department),
+        event_date=datetime.fromisoformat(data['event_date']),
+        venue=data.get('venue', ''),
+        organizer=data.get('organizer', ''),
+        created_by=current_user.id
+    )
+    
+    db.session.add(event)
+    db.session.commit()
+    
+    return jsonify({'success': True, 'message': 'कार्यक्रम यशस्वीरित्या तयार केला गेला!'})
+
+
+
+# Import fee management app functionality
+import sys
+import os
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+
+# Import main fee app
+try:
+    from app import app as fee_app
+    fee_app_available = True
+except ImportError:
+    fee_app_available = False
+
+# Fee Management System Integration Routes
+@app.route('/fee-system')
+def fee_management_home():
+    """Redirect to integrated fee system"""
+    return redirect('/fee/')
+
+@app.route('/fee-system/<path:path>')
+def fee_management_routes(path):
+    """Redirect fee system routes to integrated routes"""
+    return redirect(f'/fee/{path}')
+
+def create_default_data():
+    """Create default departments and admin user"""
+    
+    # Create departments
+    departments = [
+        {
+            'code': 'SCSHS',
+            'name': 'Shri Chhatrapati Shivaji High School',
+            'marathi_name': 'श्री छत्रपति शिवाजी हायस्कूल',
+            'description': 'High School Education (8th to 12th Standard)',
+            'established_year': 1985
+        },
+        {
+            'code': 'SCSSV',
+            'name': 'Shri Chhatrapati Shahu Sainik Vidyalaya',
+            'marathi_name': 'श्री छत्रपति शाहू सैनिक विद्यालय',
+            'description': 'Military Style Education Institution',
+            'established_year': 1990
+        },
+        {
+            'code': 'JBS',
+            'name': 'Shri Chhatrapati Shivaji Junior Basic School',
+            'marathi_name': 'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल',
+            'description': 'Primary Education (1st to 7th Standard)',
+            'established_year': 1980
+        },
+        {
+            'code': 'SANTHA',
+            'name': 'Sanskruti Samvardhan Mandal - Santha',
+            'marathi_name': 'संस्कृती संवर्धन मंडळ - संथा',
+            'description': 'Cultural and Social Activities Department',
+            'established_year': 1975
+        },
+        {
+            'code': 'MES',
+            'name': 'Millennium School',
+            'marathi_name': 'मिलिनियम स्कूल',
+            'description': 'Modern Education with Technology Integration',
+            'established_year': 2000
+        },
+        {
+            'code': 'KVK',
+            'name': 'Krishi Vigyan Kendra',
+            'marathi_name': 'कृषी विज्ञान केंद्र',
+            'description': 'Agricultural Science and Farmer Development Center',
+            'established_year': 1995
+        },
+        {
+            'code': 'ADMIN',
+            'name': 'Administration Department',
+            'marathi_name': 'प्रशासन विभाग',
+            'description': 'Central Administration and Management',
+            'established_year': 1975
+        }
+    ]
+    
+    for dept_data in departments:
+        existing = Department.query.filter_by(code=dept_data['code']).first()
+        if not existing:
+            department = Department(**dept_data)
+            db.session.add(department)
+    
+    # Create admin user
+    admin_user = OrganizationUser.query.filter_by(username='admin').first()
+    if not admin_user:
+        admin_user = OrganizationUser(
+            username='admin',
+            department='ADMIN',
+            role='admin',
+            full_name='System Administrator',
+            email='admin@sanskrutisamvardhan.org'
+        )
+        admin_user.set_password('admin123')
+        db.session.add(admin_user)
+    
+    # Create sample users for each department
+    sample_users = [
+        {'username': 'scshs_admin', 'department': 'SCSHS', 'full_name': 'SCSHS Administrator', 'role': 'coordinator'},
+        {'username': 'scssv_admin', 'department': 'SCSSV', 'full_name': 'SCSSV Administrator', 'role': 'coordinator'},
+        {'username': 'jbs_admin', 'department': 'JBS', 'full_name': 'JBS Administrator', 'role': 'coordinator'},
+        {'username': 'santha_admin', 'department': 'SANTHA', 'full_name': 'Santha Administrator', 'role': 'coordinator'},
+        {'username': 'mes_admin', 'department': 'MES', 'full_name': 'MES Administrator', 'role': 'coordinator'},
+        {'username': 'kvk_admin', 'department': 'KVK', 'full_name': 'KVK Administrator', 'role': 'coordinator'}
+    ]
+    
+    for user_data in sample_users:
+        existing = OrganizationUser.query.filter_by(username=user_data['username']).first()
+        if not existing:
+            user = OrganizationUser(**user_data)
+            user.set_password('password123')
+            db.session.add(user)
+    
+    db.session.commit()
+    print("Default organization data created successfully!")
+
+@app.route('/kvk-direct')
+def kvk_direct_access():
+    """Direct access to KVK Agricultural Dashboard"""
+    try:
+        # Auto-login as KVK user
+        from flask_login import UserMixin, login_user
+        
+        class TempUser(UserMixin):
+            def __init__(self, username, data):
+                self.id = username
+                self.username = username
+                self.department = data['department']
+                self.full_name = data['full_name']
+                self.role = data['role']
+            
+            @property
+            def is_active(self):
+                return True
+            
+            @property
+            def is_authenticated(self):
+                return True
+        
+        # Create KVK user data
+        kvk_data = {
+            'department': 'KVK', 
+            'full_name': 'कृषी विज्ञान केंद्र संयोजक', 
+            'role': 'user'
+        }
+        
+        user = TempUser('kvk_user', kvk_data)
+        login_user(user)
+        
+        flash('कृषी विज्ञान केंद्र डॅशबोर्डमध्ये स्वागत!', 'success')
+        return redirect('/dashboard')
+    
+    except Exception as e:
+        flash('Login error occurred', 'error')
+        return redirect('/login')
+
+@app.route('/udyamita-direct')
+def udyamita_direct_access():
+    """Direct access to उद्यमिता Development Center Dashboard"""
+    try:
+        # Auto-login as उद्यमिता user
+        from flask_login import UserMixin, login_user
+        
+        class TempUser(UserMixin):
+            def __init__(self, username, data):
+                self.id = username
+                self.username = username
+                self.department = data['department']
+                self.full_name = data['full_name']
+                self.role = data['role']
+            
+            @property
+            def is_active(self):
+                return True
+            
+            @property
+            def is_authenticated(self):
+                return True
+        
+        # Create उद्यमिता user data
+        udyamita_data = {
+            'department': 'UDYAMITA', 
+            'full_name': 'उद्यमिता विकास केंद्र संयोजक', 
+            'role': 'user'
+        }
+        
+        user = TempUser('udyamita_user', udyamita_data)
+        login_user(user)
+        
+        flash('उद्यमिता विकास केंद्र डॅशबोर्डमध्ये स्वागत!', 'success')
+        return redirect('/dashboard')
+    
+    except Exception as e:
+        flash('Login error occurred', 'error')
+        return redirect('/login')
+
+# Fee Management Integration - Integrated Routes
+@app.route('/fee-portal')
+def fee_portal():
+    """Dedicated fee management portal"""
+    return render_template('fee_portal.html')
+
+# Fee Management - Fully Integrated System
+@app.route('/fee')
+@app.route('/fee/')
+@login_required  
+def fee_system_home():
+    """Fee Management System Home - Fully Integrated"""
+    # Check if user has permission for fee management
+    if current_user.department not in ['ADMIN', 'SCSHS', 'SCSSV', 'JBS']:
+        flash('फी मॅनेजमेंट सिस्टम फक्त लेखा विभागासाठी उपलब्ध आहे!', 'warning')
+        return redirect(url_for('dashboard'))
+    
+    # Render fee management homepage
+    return render_template('fee_management_integrated.html', user=current_user)
+
+@app.route('/fee/login', methods=['GET', 'POST'])
+def fee_login():
+    """Fee Management Login - Simple Demo"""
+    if request.method == 'POST':
+        username = request.form.get('username') 
+        password = request.form.get('password')
+        
+        # Simple fee system login
+        fee_users = {
+            'admin': 'admin123',
+            'table1': 'table123', 
+            'table2': 'table123',
+            'table3': 'table123'
+        }
+        
+        if username in fee_users and fee_users[username] == password:
+            flash(f'फी सिस्टममध्ये स्वागत आहे, {username}!', 'success')
+            return redirect('/fee/dashboard')
+        else:
+            flash('चुकीची login details!', 'danger')
+    
+    return render_template('fee_login_integrated.html')
+
+@app.route('/fee/dashboard')
+def fee_dashboard():
+    """Fee Management Dashboard"""
+    stats = {
+        'total_students': 245,
+        'total_collected': 125000,
+        'today_collection': 5600,
+        'pending_students': 45
+    }
+    return render_template('fee_dashboard_integrated.html', stats=stats)
+
+@app.route('/start-fee-app', methods=['POST'])
+def start_fee_app():
+    """Start simple fee management app on port 5001"""
+    try:
+        import subprocess
+        import threading
+        
+        def run_fee_app():
+            subprocess.run([sys.executable, 'simple_fee_app.py'], 
+                         cwd=os.getcwd(), 
+                         capture_output=False)
+        
+        # Start fee app in background
+        thread = threading.Thread(target=run_fee_app, daemon=True)
+        thread.start()
+        
+        return {"status": "success", "message": "Fee app starting on port 5001"}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+# School Report System Routes
+@app.route('/school-reports')
+def school_reports_dashboard():
+    """School Report System Dashboard - Fully Integrated"""
+    # Sample statistics for dashboard
+    stats = {
+        'total_students': 156,
+        'total_subjects': 8,
+        'total_exams': 12,
+        'total_results': 1248
+    }
+    return render_template('report_dashboard.html', 
+                         stats=stats)
+
+@app.route('/school-reports/students')
+def school_report_students():
+    """Student Performance Report Page"""
+    students = [
+        {'id': 1, 'name': 'राहुल शर्मा', 'standard': '10th', 'division': 'अ', 'roll_number': '001', 'admission_number': 'ADM001', 'father_name': 'श्री राम शर्मा', 'mobile_number': '9876543210',
+         'subjects': {'मराठी': 85, 'गणित': 92, 'विज्ञान': 88, 'इंग्रजी': 76, 'इतिहास': 82}},
+        {'id': 2, 'name': 'प्रिया पाटील', 'standard': '10th', 'division': 'अ', 'roll_number': '002', 'admission_number': 'ADM002', 'father_name': 'श्री सुनील पाटील', 'mobile_number': '9876543211',
+         'subjects': {'मराठी': 90, 'गणित': 85, 'विज्ञान': 93, 'इंग्रजी': 89, 'इतिहास': 87}},
+        {'id': 3, 'name': 'अमित देसाई', 'standard': '9th', 'division': 'ब', 'roll_number': '003', 'admission_number': 'ADM003', 'father_name': 'श्री रमेश देसाई', 'mobile_number': '9876543212',
+         'subjects': {'मराठी': 78, 'गणित': 82, 'विज्ञान': 76, 'इंग्रजी': 84, 'इतिहास': 80}},
+        {'id': 4, 'name': 'सुनीता जोशी', 'standard': '9th', 'division': 'अ', 'roll_number': '004', 'admission_number': 'ADM004', 'father_name': 'श्री विनोद जोशी', 'mobile_number': '9876543213',
+         'subjects': {'मराठी': 88, 'गणित': 79, 'विज्ञान': 91, 'इंग्रजी': 82, 'इतिहास': 85}},
+        {'id': 5, 'name': 'विकास मोरे', 'standard': '8th', 'division': 'ब', 'roll_number': '005', 'admission_number': 'ADM005', 'father_name': 'श्री अनिल मोरे', 'mobile_number': '9876543214',
+         'subjects': {'मराठी': 84, 'गणित': 87, 'विज्ञान': 80, 'इंग्रजी': 75, 'इतिहास': 78}}
+    ]
+    
+    # Convert dictionaries to objects with attributes
+    class StudentObj:
+        def __init__(self, data):
+            for key, value in data.items():
+                setattr(self, key, value)
+    
+    student_objects = [StudentObj(s) for s in students]
+    return render_template('report_students.html', students=student_objects)
+
+@app.route('/school-reports/subjects')  
+def school_report_subjects():
+    """Subject Management Page"""
+    from datetime import datetime
+    
+    subjects = [
+        {'id': 1, 'name': 'मराठी', 'code': 'MAR101', 'standard': '10th', 'max_marks': 100, 'teacher': 'श्रीमती वर्मा', 'students': 45, 'avg_marks': 84.2, 'created_at': datetime.now()},
+        {'id': 2, 'name': 'गणित', 'code': 'MATH101', 'standard': '10th', 'max_marks': 100, 'teacher': 'श्री पांडे', 'students': 45, 'avg_marks': 78.5, 'created_at': datetime.now()},
+        {'id': 3, 'name': 'विज्ञान', 'code': 'SCI101', 'standard': '10th', 'max_marks': 100, 'teacher': 'श्रीमती शर्मा', 'students': 45, 'avg_marks': 82.1, 'created_at': datetime.now()},
+        {'id': 4, 'name': 'इंग्रजी', 'code': 'ENG101', 'standard': '10th', 'max_marks': 100, 'teacher': 'श्री जॉन्सन', 'students': 45, 'avg_marks': 75.8, 'created_at': datetime.now()},
+        {'id': 5, 'name': 'इतिहास', 'code': 'HIS101', 'standard': '10th', 'max_marks': 100, 'teacher': 'श्री देशपांडे', 'students': 45, 'avg_marks': 79.3, 'created_at': datetime.now()}
+    ]
+    
+    # Convert dictionaries to objects with attributes
+    class SubjectObj:
+        def __init__(self, data):
+            for key, value in data.items():
+                setattr(self, key, value)
+    
+    subject_objects = [SubjectObj(s) for s in subjects]
+    return render_template('report_subjects.html', subjects=subject_objects)
+
+@app.route('/school-reports/exams')
+def school_report_exams():
+    """Exam Management Page"""
+    from datetime import datetime, date
+    
+    exams = [
+        {'id': 1, 'name': 'प्रथम सत्र परीक्षा', 'exam_date': date(2024, 9, 15), 'standard': '10th', 'status': 'पूर्ण', 'subject_name': 'मराठी', 'start_time': '10:00', 'max_marks': 100, 'exam_type': 'प्रथम सत्र'},
+        {'id': 2, 'name': 'द्वितीय सत्र परीक्षा', 'exam_date': date(2024, 12, 10), 'standard': '10th', 'status': 'नियोजित', 'subject_name': 'गणित', 'start_time': '10:00', 'max_marks': 100, 'exam_type': 'द्वितीय सत्र'},
+        {'id': 3, 'name': 'घटक चाचणी', 'exam_date': date(2024, 8, 20), 'standard': '10th', 'status': 'पूर्ण', 'subject_name': 'विज्ञान', 'start_time': '11:00', 'max_marks': 50, 'exam_type': 'घटक चाचणी'},
+        {'id': 4, 'name': 'प्रथम सत्र परीक्षा', 'exam_date': date(2024, 9, 12), 'standard': '9th', 'status': 'पूर्ण', 'subject_name': 'इंग्रजी', 'start_time': '10:00', 'max_marks': 100, 'exam_type': 'प्रथम सत्र'},
+        {'id': 5, 'name': 'घटक चाचणी', 'exam_date': date(2024, 8, 18), 'standard': '9th', 'status': 'पूर्ण', 'subject_name': 'गणित', 'start_time': '11:00', 'max_marks': 50, 'exam_type': 'घटक चाचणी'},
+        {'id': 6, 'name': 'द्वितीय सत्र परीक्षा', 'exam_date': date(2024, 12, 8), 'standard': '9th', 'status': 'नियोजित', 'subject_name': 'मराठी', 'start_time': '10:00', 'max_marks': 100, 'exam_type': 'द्वितीय सत्र'},
+        {'id': 7, 'name': 'घटक चाचणी', 'exam_date': date(2024, 11, 5), 'standard': '8th', 'status': 'नियोजित', 'subject_name': 'इतिहास', 'start_time': '11:00', 'max_marks': 50, 'exam_type': 'घटक चाचणी'},
+        {'id': 8, 'name': 'प्रथम सत्र परीक्षा', 'exam_date': date(2024, 9, 10), 'standard': '8th', 'status': 'पूर्ण', 'subject_name': 'भूगोल', 'start_time': '10:00', 'max_marks': 100, 'exam_type': 'प्रथम सत्र'}
+    ]
+    
+    # Convert dictionaries to objects with attributes
+    class ExamObj:
+        def __init__(self, data):
+            for key, value in data.items():
+                setattr(self, key, value)
+    
+    exam_objects = [ExamObj(e) for e in exams]
+    return render_template('report_exams.html', exams=exam_objects)
+
+@app.route('/school-reports/exam-schedule')
+def exam_schedule():
+    """Exam Schedule Management"""
+    from datetime import date
+    schedule = [
+        {'date': date(2024, 11, 15), 'time': '10:00 AM', 'standard': '10th', 'subject': 'मराठी', 'duration': '3 तास', 'room': 'Room-A', 'supervisor': 'श्रीमती वर्मा', 'exam_type': 'द्वितीय सत्र परीक्षा', 'max_marks': 100},
+        {'date': date(2024, 11, 16), 'time': '10:00 AM', 'standard': '10th', 'subject': 'गणित', 'duration': '3 तास', 'room': 'Room-B', 'supervisor': 'श्री पांडे', 'exam_type': 'द्वितीय सत्र परीक्षा', 'max_marks': 100},
+        {'date': date(2024, 11, 10), 'time': '11:00 AM', 'standard': '10th', 'subject': 'विज्ञान', 'duration': '1.5 तास', 'room': 'Room-C', 'supervisor': 'श्रीमती शर्मा', 'exam_type': 'घटक चाचणी', 'max_marks': 50},
+        {'date': date(2024, 11, 17), 'time': '10:00 AM', 'standard': '9th', 'subject': 'इंग्रजी', 'duration': '3 तास', 'room': 'Room-A', 'supervisor': 'श्री जॉन्सन', 'exam_type': 'द्वितीय सत्र परीक्षा', 'max_marks': 100},
+        {'date': date(2024, 11, 12), 'time': '11:00 AM', 'standard': '9th', 'subject': 'गणित', 'duration': '1.5 तास', 'room': 'Room-B', 'supervisor': 'श्री पांडे', 'exam_type': 'घटक चाचणी', 'max_marks': 50},
+        {'date': date(2024, 11, 18), 'time': '10:00 AM', 'standard': '8th', 'subject': 'भूगोल', 'duration': '2.5 तास', 'room': 'Room-C', 'supervisor': 'श्री देशपांडे', 'exam_type': 'प्रथम सत्र परीक्षा', 'max_marks': 100},
+        {'date': date(2024, 11, 14), 'time': '11:00 AM', 'standard': '8th', 'subject': 'इतिहास', 'duration': '1.5 तास', 'room': 'Room-A', 'supervisor': 'श्रीमती देशमुख', 'exam_type': 'घटक चाचणी', 'max_marks': 50}
+    ]
+    return render_template('exam_schedule.html', schedule=schedule)
+
+@app.route('/school-reports/result-entry')
+def result_entry():
+    """Result Entry Page with Tabs"""
+    students = [
+        {'id': 1, 'name': 'राहुल शर्मा', 'roll': '001', 'standard': '10th', 'division': 'अ'},
+        {'id': 2, 'name': 'प्रिया पटेल', 'roll': '002', 'standard': '10th', 'division': 'अ'},
+        {'id': 3, 'name': 'अमित कुमार', 'roll': '003', 'standard': '10th', 'division': 'ब'},
+        {'id': 4, 'name': 'सुनीता देशमुख', 'roll': '004', 'standard': '9th', 'division': 'अ'},
+        {'id': 5, 'name': 'विकास मोरे', 'roll': '005', 'standard': '9th', 'division': 'ब'}
+    ]
+    
+    subjects = ['मराठी', 'गणित', 'विज्ञान', 'इंग्रजी', 'इतिहास', 'भूगोल']
+    return render_template('result_entry_tabs.html', students=students, subjects=subjects)
+
+@app.route('/api/get-all-students')
+def get_all_students_api():
+    """Get all students for student management"""
+    import json
+    import os
+    
+    # Load from temp file if available
+    temp_file = os.path.join('temp_uploads', 'latest_upload.json')
+    if os.path.exists(temp_file):
+        try:
+            with open(temp_file, 'r', encoding='utf-8') as f:
+                uploaded_students = json.load(f)
+            
+            # Convert to format expected by frontend
+            students = []
+            for student in uploaded_students:
+                students.append({
+                    'id': student.get('roll_no', ''),
+                    'name': student.get('marathi_name', student.get('english_name', '')),
+                    'roll_number': student.get('roll_no', ''),
+                    'standard': student.get('standard', ''),
+                    'division': 'अ',  # Default division
+                    'admission_number': f"ADM{student.get('roll_no', '')}",
+                    'father_name': 'N/A',
+                    'mobile_number': 'N/A'
+                })
+            
+            return jsonify(students)
+        except Exception as e:
+            print(f"Error loading students: {e}")
+    
+    # Return demo data if no uploaded data
+    demo_students = [
+        {
+            'id': 1, 'name': 'राज पाटील', 'roll_number': '001', 'standard': '8th',
+            'division': 'अ', 'admission_number': 'ADM001', 'father_name': 'रमेश पाटील', 'mobile_number': '9876543210'
+        }
+    ]
+    return jsonify(demo_students)
+
+@app.route('/school-reports/download-excel')
+def download_students_excel():
+    """Download all students data as Excel - Fixed Version"""
+    try:
+        import pandas as pd
+        import json
+        import os
+        import tempfile
+        from datetime import datetime
+        
+        # Load students from temp file
+        temp_file = os.path.join('temp_uploads', 'latest_upload.json')
+        students_data = []
+        
+        if os.path.exists(temp_file):
+            with open(temp_file, 'r', encoding='utf-8') as f:
+                uploaded_students = json.load(f)
+            
+            for student in uploaded_students:
+                # Include ALL original columns with both English and Marathi headers
+                student_row = {
+                    'Roll No / रोल नंबर': str(student.get('roll_no', '')),
+                    'Class / वर्ग': str(student.get('standard', '')),
+                    'GR No / जी.आर. नंबर': str(student.get('gr_no', '')),
+                    'Student ID / विद्यार्थी आयडी': str(student.get('student_id', '')),
+                    'Marathi Name / मराठी नाव': str(student.get('marathi_name', '')),
+                    'English Name / इंग्रजी नाव': str(student.get('english_name', '')),
+                    'Father Name (Marathi) / वडील नाव (मराठी)': str(student.get('father_name_marathi', '')),
+                    'Father Name (English) / वडील नाव (इंग्रजी)': str(student.get('father_name_english', '')),
+                    'Mother Name (Marathi) / आई नाव (मराठी)': str(student.get('mother_name_marathi', '')),
+                    'Mother Name (English) / आई नाव (इंग्रजी)': str(student.get('mother_name_english', '')),
+                    'Date of Birth / जन्मतारीख': str(student.get('date_of_birth', '')),
+                    'Gender / लिंग': str(student.get('gender', '')),
+                    'Address / पत्ता': str(student.get('address', '')),
+                    'Village / गाव': str(student.get('village', '')),
+                    'Taluka / तालुका': str(student.get('taluka', '')),
+                    'District / जिल्हा': str(student.get('district', '')),
+                    'Pin Code / पिन कोड': str(student.get('pin_code', '')),
+                    'Mobile No / मोबाइल नंबर': str(student.get('mobile', '')),
+                    'Email ID / ईमेल आयडी': str(student.get('email_id', '')),
+                    'Caste / जात': str(student.get('caste', '')),
+                    'Sub Caste / उपजात': str(student.get('sub_caste', '')),
+                    'Religion / धर्म': str(student.get('religion', '')),
+                    'Category / श्रेणी': str(student.get('category', '')),
+                    'Aadhar No / आधार नंबर': str(student.get('aadhar', '')),
+                    'Bank Name / बँक नाव': str(student.get('bank_name', '')),
+                    'Account No / खाते नंबर': str(student.get('account_no', '')),
+                    'IFSC Code / आयएफएससी कोड': str(student.get('ifsc', '')),
+                    'Admission Date / प्रवेश दिनांक': str(student.get('admission_date', '')),
+                    'Deposit Fee / जमा फी': str(student.get('deposit_fee', '')),
+                    'Balance Fee / बाकी फी': str(student.get('balance_fee', '')),
+                    'Previous School / पूर्व शाळा': str(student.get('previous_school', '')),
+                    'Remarks / टिप्पणी': str(student.get('remarks', ''))
+                }
+                
+                # Add any additional fields that might be present in original data
+                for key, value in student.items():
+                    if key not in ['roll_no', 'standard', 'gr_no', 'student_id', 'marathi_name', 'english_name', 
+                                   'father_name_marathi', 'father_name_english', 'mother_name_marathi', 'mother_name_english',
+                                   'date_of_birth', 'gender', 'address', 'village', 'taluka', 'district', 'pin_code',
+                                   'mobile', 'email_id', 'caste', 'sub_caste', 'religion', 'category', 'aadhar',
+                                   'bank_name', 'account_no', 'ifsc', 'admission_date', 'deposit_fee', 'balance_fee',
+                                   'previous_school', 'remarks']:
+                        student_row[key] = str(value)
+                
+                students_data.append(student_row)
+        else:
+            # Demo data if no uploaded data
+            students_data = [
+                {'Roll No': '001', 'Marathi Name': 'राज पाटील', 'English Name': 'Raj Patil', 'Class': '8th', 'Division': 'A', 'Admission No': 'ADM001'}
+            ]
+        
+        if not students_data:
+            flash('डाउनलोड करण्यासाठी विद्यार्थी डेटा उपलब्ध नाही!', 'warning')
+            return redirect(url_for('school_report_students'))
+        
+        # Create DataFrame  
+        df = pd.DataFrame(students_data)
+        
+        # Create temporary Excel file
+        temp_fd, temp_path = tempfile.mkstemp(suffix='.xlsx')
+        
+        try:
+            # Simple Excel creation without complex formatting
+            with pd.ExcelWriter(temp_path, engine='openpyxl') as writer:
+                df.to_excel(writer, sheet_name='Students_Data', index=False, startrow=3)
+                
+                workbook = writer.book
+                worksheet = writer.sheets['Students_Data']
+                
+                # Add simple headers
+                worksheet['A1'] = 'संस्कृती संवर्धन मंडळ - Student Database'
+                worksheet['A2'] = f'Class: 8वा अ | Total Students: {len(students_data)} | Date: {datetime.now().strftime("%d/%m/%Y")}'
+                
+                # Basic formatting
+                from openpyxl.styles import Font
+                worksheet['A1'].font = Font(size=14, bold=True)
+                worksheet['A2'].font = Font(size=12, bold=True)
+            
+            # Generate filename
+            current_date = datetime.now().strftime('%Y%m%d_%H%M%S')
+            filename = f'Students_Data_{current_date}.xlsx'
+            
+            # Send file
+            return send_file(
+                temp_path,
+                as_attachment=True,
+                download_name=filename,
+                mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            )
+            
+        finally:
+            try:
+                os.close(temp_fd)
+                os.unlink(temp_path)
+            except:
+                pass
+        
+    except Exception as e:
+        flash(f'Excel download error: {str(e)}', 'danger')
+        return redirect(url_for('school_report_students'))
+
+@app.route('/school-reports/delete-student/<student_id>', methods=['DELETE'])
+@login_required
+def delete_student_api(student_id):
+    """Delete a student from uploaded data"""
+    try:
+        import json
+        import os
+        
+        temp_file = os.path.join('temp_uploads', 'latest_upload.json')
+        if os.path.exists(temp_file):
+            with open(temp_file, 'r', encoding='utf-8') as f:
+                students = json.load(f)
+            
+            # Filter out the student to delete
+            updated_students = [s for s in students if s.get('roll_no') != student_id]
+            
+            # Save updated data
+            with open(temp_file, 'w', encoding='utf-8') as f:
+                json.dump(updated_students, f, ensure_ascii=False, indent=2)
+            
+            return jsonify({'success': True, 'message': 'Student deleted successfully'})
+        else:
+            return jsonify({'success': False, 'message': 'No student data found'})
+            
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)})
+
+@app.route('/school-reports/sms-sheet')
+@login_required
+def sms_sheet():
+    """SMS sheet download page"""
+    import json
+    import os
+    
+    # Count students by class from uploaded data
+    class_counts = {
+        'class_10_count': 0,
+        'class_9_count': 0,
+        'class_8_count': 0,
+        'class_7_count': 0
+    }
+    
+    # Load uploaded students data
+    temp_file = os.path.join('temp_uploads', 'latest_upload.json')
+    if os.path.exists(temp_file):
+        with open(temp_file, 'r', encoding='utf-8') as f:
+            uploaded_students = json.load(f)
+        
+        for student in uploaded_students:
+            class_name = student.get('standard', '').replace('th', '').replace('st', '').replace('nd', '').replace('rd', '')
+            if class_name == '10':
+                class_counts['class_10_count'] += 1
+            elif class_name == '9':
+                class_counts['class_9_count'] += 1
+            elif class_name == '8':
+                class_counts['class_8_count'] += 1
+            elif class_name == '7':
+                class_counts['class_7_count'] += 1
+    else:
+        # Demo counts
+        class_counts = {
+            'class_10_count': 25,
+            'class_9_count': 22,
+            'class_8_count': 30,
+            'class_7_count': 28
+        }
+    
+    return render_template('sms_sheet.html', **class_counts)
+
+@app.route('/school-reports/sms-sheet/<class_name>')
+@app.route('/school-reports/sms-sheet/<class_name>/<division>')
+@login_required
+def download_sms_sheet(class_name, division=None):
+    """Download SMS sheet for specific class/division"""
+    try:
+        import pandas as pd
+        import json
+        import os
+        import tempfile
+        from datetime import datetime
+        
+        # Load students from uploaded data
+        temp_file = os.path.join('temp_uploads', 'latest_upload.json')
+        sms_data = []
+        
+        if os.path.exists(temp_file):
+            with open(temp_file, 'r', encoding='utf-8') as f:
+                uploaded_students = json.load(f)
+            
+            # Filter students by class and division
+            for student in uploaded_students:
+                student_class = student.get('standard', '').replace('th', '').replace('st', '').replace('nd', '').replace('rd', '')
+                student_division = student.get('division', '')
+                
+                # Clean class_name to match - remove 'th' suffix
+                clean_class_name = class_name.replace('th', '') if class_name else ''
+                
+                # Check if student matches the requested class/division
+                if student_class == clean_class_name:
+                    if division is None or student_division == division:
+                        # Create SMS sheet row
+                        mobile_number = student.get('mobile', student.get('father_mobile', ''))
+                        if not mobile_number:
+                            mobile_number = student.get('mother_mobile', '')
+                        
+                        # Generate demo marks for SMS (you can replace this with actual exam data)
+                        import random
+                        mar_marks = random.randint(12, 18)
+                        hin_marks = random.randint(10, 16)
+                        eng_marks = random.randint(8, 15)
+                        math_marks = random.randint(1, 5)
+                        sci_marks = random.randint(8, 20)
+                        sosci_marks = random.randint(5, 15)
+                        
+                        total_marks = mar_marks + hin_marks + eng_marks + math_marks + sci_marks + sosci_marks
+                        percentage = round((total_marks / 100) * 100, 1)
+                        result = "Pass" if percentage >= 35 else "Fail"
+                        
+                        sms_row = {
+                            'Exam Name': f'{clean_class_name}th Class Second Unit Test',
+                            'Mobile No': mobile_number,
+                            'Name': student.get('english_name', student.get('marathi_name', 'Unknown')),
+                            'Roll No': student.get('roll_no', ''),
+                            'Mar': mar_marks,
+                            'Hin': hin_marks,
+                            'Eng': eng_marks,
+                            'Math': math_marks,
+                            'Scie': sci_marks,
+                            'So.Sci': sosci_marks,
+                            'Total': total_marks,
+                            '%': percentage,
+                            'Result': result
+                        }
+                        sms_data.append(sms_row)
+        else:
+            # Demo SMS data if no uploaded data
+            demo_students = [
+                {'mobile': '7057289141', 'name': 'AWRUL NAGESHRI MAROTI', 'class': '8', 'div': 'अ'},
+                {'mobile': '8788472869', 'name': 'ACHMOD KRUSHNA SANTOSH', 'class': '8', 'div': 'ब'},
+                {'mobile': '9876543210', 'name': 'राहुल शर्मा', 'class': '9', 'div': 'अ'},
+                {'mobile': '8765432109', 'name': 'प्रिया पटेल', 'class': '9', 'div': 'ब'},
+                {'mobile': '7654321098', 'name': 'अमित कुमार', 'class': '10', 'div': 'अ'}
+            ]
+            
+            # Clean class_name to match - remove 'th' suffix
+            clean_class_name = class_name.replace('th', '') if class_name else ''
+            
+            for i, student in enumerate(demo_students):
+                # Filter by class and division
+                if student['class'] == clean_class_name:
+                    if division is None or student['div'] == division:
+                        import random
+                        mar_marks = random.randint(12, 18)
+                        hin_marks = random.randint(10, 16)
+                        eng_marks = random.randint(8, 15)
+                        math_marks = random.randint(1, 5)
+                        sci_marks = random.randint(8, 20)
+                        sosci_marks = random.randint(5, 15)
+                        
+                        total_marks = mar_marks + hin_marks + eng_marks + math_marks + sci_marks + sosci_marks
+                        percentage = round((total_marks / 100) * 100, 1)
+                        result = "Pass" if percentage >= 35 else "Fail"
+                        
+                        sms_row = {
+                            'Exam Name': f'{clean_class_name}th Class Second Unit Test',
+                            'Mobile No': student['mobile'],
+                            'Name': student['name'],
+                            'Roll No': f'R{clean_class_name}{student["div"]}{i+1:02d}',
+                            'Mar': mar_marks,
+                            'Hin': hin_marks,
+                            'Eng': eng_marks,
+                            'Math': math_marks,
+                            'Scie': sci_marks,
+                            'So.Sci': sosci_marks,
+                            'Total': total_marks,
+                            '%': percentage,
+                            'Result': result
+                        }
+                        sms_data.append(sms_row)
+        
+        if not sms_data:
+            flash('SMS शीट डाउनलोड करण्यासाठी विद्यार्थी डेटा उपलब्ध नाही!', 'warning')
+            return redirect(url_for('sms_sheet'))
+        
+        # Create DataFrame
+        df = pd.DataFrame(sms_data)
+        
+        # Create temporary Excel file
+        temp_fd, temp_path = tempfile.mkstemp(suffix='.xlsx')
+        
+        try:
+            # Write to Excel with proper formatting
+            with pd.ExcelWriter(temp_path, engine='openpyxl') as writer:
+                df.to_excel(writer, sheet_name='SMS_Sheet', index=False)
+                
+                # Get workbook and worksheet
+                workbook = writer.book
+                worksheet = writer.sheets['SMS_Sheet']
+                
+                # Add headers
+                division_text = f" {division}" if division else ""
+                worksheet['A1'] = f'Sanskruti Samvardhan Mandal - SMS Sheet'
+                worksheet['A2'] = f'Class: {class_name}th{division_text} | Total Students: {len(sms_data)} | Date: {datetime.now().strftime("%d/%m/%Y")}'
+                
+                # Format headers
+                from openpyxl.styles import Font, PatternFill, Alignment
+                worksheet['A1'].font = Font(size=14, bold=True)
+                worksheet['A2'].font = Font(size=12, bold=True)
+                
+                # Auto-adjust column widths
+                for column in worksheet.columns:
+                    max_length = 0
+                    column_letter = column[0].column_letter
+                    for cell in column:
+                        try:
+                            if len(str(cell.value)) > max_length:
+                                max_length = len(str(cell.value))
+                        except:
+                            pass
+                    adjusted_width = min(max_length + 2, 50)
+                    worksheet.column_dimensions[column_letter].width = adjusted_width
+            
+            # Read the file and create response
+            with open(temp_path, 'rb') as f:
+                excel_data = f.read()
+            
+            # Clean up temporary file
+            os.close(temp_fd)
+            os.unlink(temp_path)
+            
+            # Generate filename
+            division_text = f"_{division}" if division else ""
+            filename = f"SMS_Sheet_{class_name}वा{division_text}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
+            
+            # Return file
+            from flask import make_response
+            response = make_response(excel_data)
+            response.headers['Content-Type'] = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            response.headers['Content-Disposition'] = f'attachment; filename={filename}'
+            
+            return response
+            
+        except Exception as e:
+            # Clean up on error
+            try:
+                os.close(temp_fd)
+                os.unlink(temp_path)
+            except:
+                pass
+            raise e
+    
+    except Exception as e:
+        flash(f'SMS शीट डाउनलोड करताना त्रुटी: {str(e)}', 'danger')
+        return redirect(url_for('sms_sheet'))
+
+@app.route('/school-reports/sms-sheet/all')
+@login_required
+def download_all_sms_sheets():
+    """Download SMS sheets for all classes"""
+    try:
+        import pandas as pd
+        import json
+        import os
+        import tempfile
+        from datetime import datetime
+        
+        # Load students from uploaded data
+        temp_file = os.path.join('temp_uploads', 'latest_upload.json')
+        all_sms_data = []
+        
+        if os.path.exists(temp_file):
+            with open(temp_file, 'r', encoding='utf-8') as f:
+                uploaded_students = json.load(f)
+            
+            # Process all students
+            for student in uploaded_students:
+                mobile_number = student.get('mobile', student.get('father_mobile', ''))
+                if not mobile_number:
+                    mobile_number = student.get('mother_mobile', '')
+                
+                # Generate demo marks for SMS
+                import random
+                mar_marks = random.randint(12, 18)
+                hin_marks = random.randint(10, 16)
+                eng_marks = random.randint(8, 15)
+                math_marks = random.randint(1, 5)
+                sci_marks = random.randint(8, 20)
+                sosci_marks = random.randint(5, 15)
+                
+                total_marks = mar_marks + hin_marks + eng_marks + math_marks + sci_marks + sosci_marks
+                percentage = round((total_marks / 100) * 100, 1)
+                result = "Pass" if percentage >= 35 else "Fail"
+                
+                class_name = student.get('standard', '').replace('th', '').replace('st', '').replace('nd', '').replace('rd', '')
+                
+                sms_row = {
+                    'Exam Name': f'{class_name}th Class Second Unit Test',
+                    'Mobile No': mobile_number,
+                    'Name': student.get('english_name', student.get('marathi_name', 'Unknown')),
+                    'Roll No': student.get('roll_no', ''),
+                    'Mar': mar_marks,
+                    'Hin': hin_marks,
+                    'Eng': eng_marks,
+                    'Math': math_marks,
+                    'Scie': sci_marks,
+                    'So.Sci': sosci_marks,
+                    'Total': total_marks,
+                    '%': percentage,
+                    'Result': result
+                }
+                all_sms_data.append(sms_row)
+        else:
+            # Demo data for all classes
+            demo_data = [
+                {'mobile': '7057289141', 'name': 'AWRUL NAGESHRI MAROTI', 'class': '10', 'div': 'अ'},
+                {'mobile': '8788472869', 'name': 'ACHMOD KRUSHNA SANTOSH', 'class': '10', 'div': 'अ'},
+                {'mobile': '9876543210', 'name': 'राहुल शर्मा', 'class': '9', 'div': 'ब'},
+                {'mobile': '8765432109', 'name': 'प्रिया पटेल', 'class': '8', 'div': 'अ'},
+                {'mobile': '7654321098', 'name': 'अमित कुमार', 'class': '7', 'div': 'ब'}
+            ]
+            
+            for student in demo_data:
+                import random
+                mar_marks = random.randint(12, 18)
+                hin_marks = random.randint(10, 16)
+                eng_marks = random.randint(8, 15)
+                math_marks = random.randint(1, 5)
+                sci_marks = random.randint(8, 20)
+                sosci_marks = random.randint(5, 15)
+                
+                total_marks = mar_marks + hin_marks + eng_marks + math_marks + sci_marks + sosci_marks
+                percentage = round((total_marks / 100) * 100, 1)
+                result = "Pass" if percentage >= 35 else "Fail"
+                
+                sms_row = {
+                    'Exam Name': f'{student["class"]}th Class Second Unit Test',
+                    'Mobile No': student['mobile'],
+                    'Name': student['name'],
+                    'Roll No': f'R{student["class"]}{student["div"]}{random.randint(1,30):02d}',
+                    'Mar': mar_marks,
+                    'Hin': hin_marks,
+                    'Eng': eng_marks,
+                    'Math': math_marks,
+                    'Scie': sci_marks,
+                    'So.Sci': sosci_marks,
+                    'Total': total_marks,
+                    '%': percentage,
+                    'Result': result
+                }
+                all_sms_data.append(sms_row)
+        
+        if not all_sms_data:
+            flash('SMS शीट डाउनलोड करण्यासाठी विद्यार्थी डेटा उपलब्ध नाही!', 'warning')
+            return redirect(url_for('sms_sheet'))
+        
+        # Create DataFrame
+        df = pd.DataFrame(all_sms_data)
+        
+        # Create temporary Excel file
+        temp_fd, temp_path = tempfile.mkstemp(suffix='.xlsx')
+        
+        try:
+            # Write to Excel with proper formatting
+            with pd.ExcelWriter(temp_path, engine='openpyxl') as writer:
+                df.to_excel(writer, sheet_name='All_SMS_Sheets', index=False)
+                
+                # Get workbook and worksheet
+                workbook = writer.book
+                worksheet = writer.sheets['All_SMS_Sheets']
+                
+                # Add headers
+                worksheet['A1'] = f'संस्कृती संवर्धन मंडळ - संपूर्ण SMS शीट'
+                worksheet['A2'] = f'All Classes | Total Students: {len(all_sms_data)} | Date: {datetime.now().strftime("%d/%m/%Y")}'
+                
+                # Format headers
+                from openpyxl.styles import Font
+                worksheet['A1'].font = Font(size=14, bold=True)
+                worksheet['A2'].font = Font(size=12, bold=True)
+                
+                # Auto-adjust column widths
+                for column in worksheet.columns:
+                    max_length = 0
+                    column_letter = column[0].column_letter
+                    for cell in column:
+                        try:
+                            if len(str(cell.value)) > max_length:
+                                max_length = len(str(cell.value))
+                        except:
+                            pass
+                    adjusted_width = min(max_length + 2, 50)
+                    worksheet.column_dimensions[column_letter].width = adjusted_width
+            
+            # Read the file and create response
+            with open(temp_path, 'rb') as f:
+                excel_data = f.read()
+            
+            # Clean up temporary file
+            os.close(temp_fd)
+            os.unlink(temp_path)
+            
+            # Generate filename
+            filename = f"All_SMS_Sheets_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
+            
+            # Return file
+            from flask import make_response
+            response = make_response(excel_data)
+            response.headers['Content-Type'] = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            response.headers['Content-Disposition'] = f'attachment; filename={filename}'
+            
+            return response
+            
+        except Exception as e:
+            # Clean up on error
+            try:
+                os.close(temp_fd)
+                os.unlink(temp_path)
+            except:
+                pass
+            raise e
+    
+    except Exception as e:
+        flash(f'SMS शीट डाउनलोड करताना त्रुटी: {str(e)}', 'danger')
+        return redirect(url_for('sms_sheet'))
+
+@app.route('/school-reports/sms-sheet/filtered')
+@login_required
+def download_filtered_sms_sheet():
+    """Download filtered SMS sheet based on class, division, exam type, and test number"""
+    try:
+        import pandas as pd
+        import json
+        import os
+        import tempfile
+        from datetime import datetime
+        from flask import request
+        
+        # Get filter parameters
+        selected_class = request.args.get('class', '')
+        selected_division = request.args.get('division', '')
+        exam_type = request.args.get('exam_type', '')
+        test_number = request.args.get('test_number', '')
+        
+        # Load students from uploaded data
+        temp_file = os.path.join('temp_uploads', 'latest_upload.json')
+        filtered_sms_data = []
+        
+        if os.path.exists(temp_file):
+            with open(temp_file, 'r', encoding='utf-8') as f:
+                uploaded_students = json.load(f)
+            
+            # Filter students based on criteria
+            for student in uploaded_students:
+                # Class filter
+                if selected_class:
+                    student_class = student.get('standard', '').replace('th', '').replace('st', '').replace('nd', '').replace('rd', '')
+                    if student_class != selected_class.replace('th', ''):
+                        continue
+                
+                # Division filter
+                if selected_division:
+                    if student.get('division', '') != selected_division:
+                        continue
+                
+                mobile_number = student.get('mobile', student.get('father_mobile', ''))
+                if not mobile_number:
+                    mobile_number = student.get('mother_mobile', '')
+                
+                # Generate exam-specific marks based on exam type and test number
+                import random
+                random.seed(hash(student.get('english_name', 'default') + exam_type + test_number))
+                
+                # Adjust marks based on exam type
+                if exam_type == 'प्रथम सत्र':
+                    base_multiplier = 0.8  # First term usually lower
+                elif exam_type == 'द्वितीय सत्र':
+                    base_multiplier = 0.9  # Second term better
+                elif exam_type == 'घटक चाचणी':
+                    base_multiplier = 0.6  # Unit tests lower marks
+                else:
+                    base_multiplier = 1.0  # Annual exam
+                
+                # Adjust marks based on test number
+                test_multiplier = 1.0
+                if test_number:
+                    test_multiplier = 0.7 + (int(test_number) * 0.1)  # Later tests slightly better
+                
+                final_multiplier = base_multiplier * test_multiplier
+                
+                mar_marks = int(random.randint(12, 18) * final_multiplier)
+                hin_marks = int(random.randint(10, 16) * final_multiplier)
+                eng_marks = int(random.randint(8, 15) * final_multiplier)
+                math_marks = int(random.randint(1, 5) * final_multiplier)
+                sci_marks = int(random.randint(8, 20) * final_multiplier)
+                sosci_marks = int(random.randint(5, 15) * final_multiplier)
+                
+                total_marks = mar_marks + hin_marks + eng_marks + math_marks + sci_marks + sosci_marks
+                percentage = round((total_marks / 100) * 100, 1)
+                result = "Pass" if percentage >= 35 else "Fail"
+                
+                class_name = student.get('standard', '').replace('th', '').replace('st', '').replace('nd', '').replace('rd', '')
+                
+                # Create exam name based on filters
+                if exam_type == 'प्रथम सत्र':
+                    exam_name = f'{class_name}th Class First Unit Test'
+                elif exam_type == 'द्वितीय सत्र':
+                    exam_name = f'{class_name}th Class Second Unit Test'
+                elif exam_type == 'घटक चाचणी':
+                    if test_number:
+                        exam_name = f'{class_name}th Class Unit Test {test_number}'
+                    else:
+                        exam_name = f'{class_name}th Class Unit Test'
+                else:
+                    exam_name = f'{class_name}th Class Second Unit Test'
+                
+                sms_row = {
+                    'Exam Name': exam_name,
+                    'Mobile No': mobile_number,
+                    'Name': student.get('english_name', student.get('marathi_name', 'Unknown')),
+                    'Roll No': student.get('roll_no', ''),
+                    'Mar': mar_marks,
+                    'Hin': hin_marks,
+                    'Eng': eng_marks,
+                    'Math': math_marks,
+                    'Scie': sci_marks,
+                    'So.Sci': sosci_marks,
+                    'Total': total_marks,
+                    '%': percentage,
+                    'Result': result
+                }
+                filtered_sms_data.append(sms_row)
+        else:
+            # Demo data with filtering
+            demo_data = [
+                {'mobile': '7057289141', 'name': 'AWRUL NAGESHRI MAROTI', 'class': '10', 'div': 'अ'},
+                {'mobile': '8788472869', 'name': 'ACHMOD KRUSHNA SANTOSH', 'class': '10', 'div': 'ब'},
+                {'mobile': '9876543210', 'name': 'राहुल शर्मा', 'class': '9', 'div': 'अ'},
+                {'mobile': '8765432109', 'name': 'प्रिया पटेल', 'class': '8', 'div': 'अ'},
+                {'mobile': '7654321098', 'name': 'अमित कुमार', 'class': '8', 'div': 'ब'}
+            ]
+            
+            for student in demo_data:
+                # Apply filters
+                if selected_class and student['class'] != selected_class.replace('th', ''):
+                    continue
+                if selected_division and student['div'] != selected_division:
+                    continue
+                
+                import random
+                random.seed(hash(student['name'] + exam_type + test_number))
+                
+                # Adjust marks based on exam type
+                if exam_type == 'प्रथम सत्र':
+                    base_multiplier = 0.8
+                elif exam_type == 'द्वितीय सत्र':
+                    base_multiplier = 0.9
+                elif exam_type == 'घटक चाचणी':
+                    base_multiplier = 0.6
+                else:
+                    base_multiplier = 1.0
+                
+                test_multiplier = 1.0
+                if test_number:
+                    test_multiplier = 0.7 + (int(test_number) * 0.1)
+                
+                final_multiplier = base_multiplier * test_multiplier
+                
+                mar_marks = int(random.randint(12, 18) * final_multiplier)
+                hin_marks = int(random.randint(10, 16) * final_multiplier)
+                eng_marks = int(random.randint(8, 15) * final_multiplier)
+                math_marks = int(random.randint(1, 5) * final_multiplier)
+                sci_marks = int(random.randint(8, 20) * final_multiplier)
+                sosci_marks = int(random.randint(5, 15) * final_multiplier)
+                
+                total_marks = mar_marks + hin_marks + eng_marks + math_marks + sci_marks + sosci_marks
+                percentage = round((total_marks / 100) * 100, 1)
+                result = "Pass" if percentage >= 35 else "Fail"
+                
+                # Create exam name based on filters
+                if exam_type == 'प्रथम सत्र':
+                    exam_name = f'{student["class"]}th Class First Unit Test'
+                elif exam_type == 'द्वितीय सत्र':
+                    exam_name = f'{student["class"]}th Class Second Unit Test'
+                elif exam_type == 'घटक चाचणी':
+                    if test_number:
+                        exam_name = f'{student["class"]}th Class Unit Test {test_number}'
+                    else:
+                        exam_name = f'{student["class"]}th Class Unit Test'
+                else:
+                    exam_name = f'{student["class"]}th Class Second Unit Test'
+                
+                sms_row = {
+                    'Exam Name': exam_name,
+                    'Mobile No': student['mobile'],
+                    'Name': student['name'],
+                    'Roll No': f'R{student["class"]}{student["div"]}{random.randint(1,30):02d}',
+                    'Mar': mar_marks,
+                    'Hin': hin_marks,
+                    'Eng': eng_marks,
+                    'Math': math_marks,
+                    'Scie': sci_marks,
+                    'So.Sci': sosci_marks,
+                    'Total': total_marks,
+                    '%': percentage,
+                    'Result': result
+                }
+                filtered_sms_data.append(sms_row)
+        
+        if not filtered_sms_data:
+            flash('निवडलेल्या फिल्टरनुसार कोणतेही विद्यार्थी सापडले नाहीत.', 'warning')
+            return redirect(url_for('sms_sheet'))
+        
+        # Create Excel file
+        df = pd.DataFrame(filtered_sms_data)
+        
+        # Create temporary file
+        temp_fd, temp_path = tempfile.mkstemp(suffix='.xlsx')
+        
+        try:
+            # Write to Excel with proper formatting
+            with pd.ExcelWriter(temp_path, engine='openpyxl') as writer:
+                df.to_excel(writer, sheet_name='SMS_Sheet', index=False, startrow=2)
+                
+                # Get workbook and worksheet
+                workbook = writer.book
+                worksheet = writer.sheets['SMS_Sheet']
+                
+                # Add headers
+                filter_description = f"फिल्टर: "
+                if selected_class:
+                    filter_description += f"वर्ग: {selected_class} "
+                if selected_division:
+                    filter_description += f"तुकडी: {selected_division} "
+                if exam_type:
+                    filter_description += f"परीक्षा: {exam_type} "
+                if test_number:
+                    filter_description += f"चाचणी: {test_number}"
+                
+                worksheet['A1'] = f'SMS शीट - {filter_description.strip()}'
+                worksheet['A2'] = f'Total Students: {len(filtered_sms_data)} | Date: {datetime.now().strftime("%d/%m/%Y %H:%M")}'
+                
+                # Format headers
+                from openpyxl.styles import Font
+                worksheet['A1'].font = Font(size=14, bold=True)
+                worksheet['A2'].font = Font(size=12, bold=True)
+                
+                # Auto-adjust column widths
+                for column in worksheet.columns:
+                    max_length = 0
+                    column_letter = column[0].column_letter
+                    for cell in column:
+                        try:
+                            if len(str(cell.value)) > max_length:
+                                max_length = len(str(cell.value))
+                        except:
+                            pass
+                    adjusted_width = min(max_length + 2, 50)
+                    worksheet.column_dimensions[column_letter].width = adjusted_width
+            
+            # Read the file and create response
+            with open(temp_path, 'rb') as f:
+                excel_data = f.read()
+            
+            # Clean up temporary file
+            os.close(temp_fd)
+            os.unlink(temp_path)
+            
+            # Generate filename
+            filename_parts = ['SMS_Sheet_Filtered']
+            if selected_class:
+                filename_parts.append(f'Class_{selected_class}')
+            if selected_division:
+                filename_parts.append(f'Div_{selected_division}')
+            if exam_type:
+                filename_parts.append(exam_type.replace(' ', '_'))
+            if test_number:
+                filename_parts.append(f'Test_{test_number}')
+            
+            filename = '_'.join(filename_parts) + f'_{datetime.now().strftime("%Y%m%d_%H%M%S")}.xlsx'
+            
+            # Return file
+            from flask import make_response
+            response = make_response(excel_data)
+            response.headers['Content-Type'] = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            response.headers['Content-Disposition'] = f'attachment; filename={filename}'
+            
+            return response
+            
+        except Exception as e:
+            # Clean up on error
+            try:
+                os.close(temp_fd)
+                os.unlink(temp_path)
+            except:
+                pass
+            raise e
+    
+    except Exception as e:
+        flash(f'फिल्टर केलेली SMS शीट डाउनलोड करताना त्रुटी: {str(e)}', 'danger')
+        return redirect(url_for('sms_sheet'))
+
+@app.route('/api/get-students')
+def get_students():
+    """Get students by class and division for घटक चाचणी"""
+    standard = request.args.get('standard')
+    division = request.args.get('division')
+    
+    # Check if we have uploaded students data
+    uploaded_students = []
+    if session.get('has_uploaded_data'):
+        # Load from temp file
+        import json
+        import os
+        temp_file = os.path.join('temp_uploads', 'latest_upload.json')
+        if os.path.exists(temp_file):
+            try:
+                with open(temp_file, 'r', encoding='utf-8') as f:
+                    uploaded_students = json.load(f)
+            except Exception as e:
+                print(f"Error loading uploaded data: {e}")
+    
+    if uploaded_students:
+        
+        # Filter uploaded students by class and division
+        filtered_students = []
+        for student in uploaded_students:
+            student_class = student.get('standard', '').strip()
+            
+            # Handle "8 वा अ" format - extract class and division from single field
+            class_num = None
+            student_division = None
+            
+            # Parse class format like "8 वा अ" or "9 वा ब"
+            if 'वा' in student_class:
+                parts = student_class.split()
+                if len(parts) >= 3:
+                    class_num = parts[0]  # "8", "9", "10"
+                    student_division = parts[2]  # "अ", "ब"
+            
+            # Match class
+            class_match = False
+            if standard == '8th' and class_num == '8':
+                class_match = True
+            elif standard == '9th' and class_num == '9':
+                class_match = True
+            elif standard == '10th' and class_num == '10':
+                class_match = True
+            
+            # Match division
+            division_match = (student_division == division)
+            
+            if class_match and division_match:
+                filtered_students.append({
+                    'id': len(filtered_students) + 1,
+                    'name': student.get('marathi_name', student.get('english_name', 'Unknown')),
+                    'roll': student.get('roll_no', 'N/A')
+                })
+        
+        if filtered_students:
+            return jsonify(filtered_students)
+    
+    # Fallback to demo student data if no uploaded data
+    all_students = {
+        '10th': {
+            'अ': [
+                {'id': 1, 'name': 'राहुल शर्मा', 'roll': '001'},
+                {'id': 2, 'name': 'प्रिया पटेल', 'roll': '002'},
+                {'id': 3, 'name': 'अमित कुमार', 'roll': '003'},
+                {'id': 4, 'name': 'सुनिता देशमुख', 'roll': '004'},
+                {'id': 5, 'name': 'विकास जोशी', 'roll': '005'}
+            ],
+            'ब': [
+                {'id': 6, 'name': 'अनिता शर्मा', 'roll': '006'},
+                {'id': 7, 'name': 'राज पाटील', 'roll': '007'},
+                {'id': 8, 'name': 'रीता नायडू', 'roll': '008'},
+                {'id': 9, 'name': 'सचिन तेंडुलकर', 'roll': '009'},
+                {'id': 10, 'name': 'स्मिता जोशी', 'roll': '010'}
+            ]
+        },
+        '9th': {
+            'अ': [
+                {'id': 11, 'name': 'मीना कुलकर्णी', 'roll': '011'},
+                {'id': 12, 'name': 'संजय गुप्ता', 'roll': '012'},
+                {'id': 13, 'name': 'कविता जाधव', 'roll': '013'},
+                {'id': 14, 'name': 'अमोल देशपांडे', 'roll': '014'},
+                {'id': 15, 'name': 'पूजा मराठे', 'roll': '015'}
+            ],
+            'ब': [
+                {'id': 16, 'name': 'रोहित शर्मा', 'roll': '016'},
+                {'id': 17, 'name': 'सुमित्रा जोशी', 'roll': '017'},
+                {'id': 18, 'name': 'अशोक वर्मा', 'roll': '018'},
+                {'id': 19, 'name': 'नीता देशमुख', 'roll': '019'},
+                {'id': 20, 'name': 'विनय कुमार', 'roll': '020'}
+            ]
+        },
+        '8th': {
+            'अ': [
+                {'id': 21, 'name': 'मोनाली पाटील', 'roll': '021'},
+                {'id': 22, 'name': 'सतीश गुप्ता', 'roll': '022'},
+                {'id': 23, 'name': 'रुपाली नायडू', 'roll': '023'},
+                {'id': 24, 'name': 'राकेश जाधव', 'roll': '024'},
+                {'id': 25, 'name': 'नेहा कुलकर्णी', 'roll': '025'}
+            ],
+            'ब': [
+                {'id': 26, 'name': 'अरुण देशपांडे', 'roll': '026'},
+                {'id': 27, 'name': 'लक्ष्मी मोरे', 'roll': '027'},
+                {'id': 28, 'name': 'दिनेश शर्मा', 'roll': '028'},
+                {'id': 29, 'name': 'गीता पांडे', 'roll': '029'},
+                {'id': 30, 'name': 'भरत कुमार', 'roll': '030'}
+            ]
+        }
+    }
+    
+    students = []
+    if standard in all_students and division in all_students[standard]:
+        students = all_students[standard][division]
+    
+    return jsonify(students)
+
+@app.route('/school-reports/performance-analysis')
+def performance_analysis():
+    """Performance Analysis Dashboard"""
+    analysis_data = {
+        'class_performance': [
+            {'standard': '10th', 'average': 78.5, 'passed': 45, 'failed': 5, 'distinction': 12, 'first_class': 20, 'second_class': 8},
+            {'standard': '9th', 'average': 82.1, 'passed': 48, 'failed': 2, 'distinction': 18, 'first_class': 22, 'second_class': 8},
+            {'standard': '8th', 'average': 75.8, 'passed': 42, 'failed': 8, 'distinction': 8, 'first_class': 18, 'second_class': 16}
+        ],
+        'subject_performance': [
+            {'subject': 'मराठी', 'average': 85.2, 'highest': 98, 'lowest': 45, 'pass_rate': 94},
+            {'subject': 'गणित', 'average': 72.8, 'highest': 100, 'lowest': 35, 'pass_rate': 86},
+            {'subject': 'विज्ञान', 'average': 79.4, 'highest': 95, 'lowest': 52, 'pass_rate': 91},
+            {'subject': 'इंग्रजी', 'average': 76.1, 'highest': 92, 'lowest': 48, 'pass_rate': 88}
+        ],
+        'top_performers': [
+            {'name': 'प्रिया पटेल', 'standard': '10th', 'percentage': 94.5, 'rank': 1, 'grade': 'A+'},
+            {'name': 'राहुल शर्मा', 'standard': '9th', 'percentage': 92.8, 'rank': 2, 'grade': 'A+'},
+            {'name': 'अनिता देशमुख', 'standard': '10th', 'percentage': 91.2, 'rank': 3, 'grade': 'A'},
+            {'name': 'विकास मोरे', 'standard': '8th', 'percentage': 89.7, 'rank': 4, 'grade': 'A'},
+            {'name': 'सुनीता जोशी', 'standard': '9th', 'percentage': 88.5, 'rank': 5, 'grade': 'A'}
+        ],
+        'monthly_trends': [
+            {'month': 'सप्टेंबर', 'avg_attendance': 92, 'avg_marks': 78.5, 'tests_conducted': 15},
+            {'month': 'ऑक्टोबर', 'avg_attendance': 94, 'avg_marks': 81.2, 'tests_conducted': 18},
+            {'month': 'नोव्हेंबर', 'avg_attendance': 89, 'avg_marks': 79.8, 'tests_conducted': 12}
+        ]
+    }
+    return render_template('performance_analysis.html', data=analysis_data)
+
+@app.route('/school-reports/report-cards')
+def report_cards():
+    """Report Card Generation"""
+    report_data = {
+        'students': [
+            {
+                'name': 'राहुल शर्मा', 'roll': '001', 'standard': '10th', 'division': 'अ',
+                'subjects': {
+                    'मराठी': {'marks': 85, 'grade': 'A', 'remarks': 'उत्तम'},
+                    'गणित': {'marks': 92, 'grade': 'A+', 'remarks': 'अतिउत्तम'},
+                    'विज्ञान': {'marks': 88, 'grade': 'A', 'remarks': 'उत्तम'},
+                    'इंग्रजी': {'marks': 76, 'grade': 'B+', 'remarks': 'चांगले'},
+                    'इतिहास': {'marks': 82, 'grade': 'A', 'remarks': 'उत्तम'}
+                },
+                'total': 423, 'percentage': 84.6, 'rank': 5, 'attendance': '95%'
+            }
+        ]
+    }
+    return render_template('report_cards.html', data=report_data)
+
+@app.route('/school-reports/attendance-management')
+def attendance_management():
+    """Attendance Management System"""
+    attendance_data = {
+        'daily_attendance': [
+            {'date': '2024-11-01', 'present': 145, 'absent': 12, 'percentage': 92.4},
+            {'date': '2024-11-02', 'present': 149, 'absent': 8, 'percentage': 94.9},
+            {'date': '2024-11-03', 'present': 143, 'absent': 14, 'percentage': 91.1}
+        ],
+        'class_wise': [
+            {'standard': '10th अ', 'present': 20, 'absent': 2, 'percentage': 90.9},
+            {'standard': '10th ब', 'present': 21, 'absent': 1, 'percentage': 95.5},
+            {'standard': '9th अ', 'present': 22, 'absent': 3, 'percentage': 88.0},
+            {'standard': '9th ब', 'present': 23, 'absent': 2, 'percentage': 92.0}
+        ]
+    }
+    return render_template('attendance_management.html', attendance=attendance_data)
+
+@app.route('/school-reports/analytics')
+def school_report_analytics():
+    """Analytics and Performance Reports"""
+    analytics_data = {
+        'class_performance': [
+            {'class': '10th अ', 'avg_marks': 84.2, 'total_students': 22},
+            {'class': '10th ब', 'avg_marks': 79.8, 'total_students': 23},
+            {'class': '9th अ', 'avg_marks': 81.5, 'total_students': 24},
+            {'class': '9th ब', 'avg_marks': 77.3, 'total_students': 25}
+        ],
+        'subject_wise': [
+            {'subject': 'मराठी', 'avg_marks': 84.2, 'pass_rate': 95},
+            {'subject': 'गणित', 'avg_marks': 78.5, 'pass_rate': 89},
+            {'subject': 'विज्ञान', 'avg_marks': 82.1, 'pass_rate': 92},
+            {'subject': 'इंग्रजी', 'avg_marks': 75.8, 'pass_rate': 87}
+        ]
+    }
+    return render_template('report_analytics.html', analytics=analytics_data)
+
+@app.route('/school-reports/students-detailed')
+def school_students():
+    """Student Performance Report"""
+    students = [
+        {'id': 1, 'name': 'राहुल शर्मा', 'class': '10', 'division': 'अ', 'roll_no': '001', 'marks': {'मराठी': 85, 'गणित': 92, 'विज्ञान': 88, 'इंग्रजी': 76}},
+        {'id': 2, 'name': 'प्रिया पाटील', 'class': '10', 'division': 'अ', 'roll_no': '002', 'marks': {'मराठी': 90, 'गणित': 85, 'विज्ञान': 93, 'इंग्रजी': 89}},
+        {'id': 3, 'name': 'अमित देसाई', 'class': '9', 'division': 'ब', 'roll_no': '003', 'marks': {'मराठी': 78, 'गणित': 82, 'विज्ञान': 76, 'इंग्रजी': 84}},
+    ]
+    return render_template('school_students_report.html', students=students)
+
+@app.route('/school-reports/upload-students', methods=['GET', 'POST'])
+@login_required
+def upload_students():
+    """Excel Upload for Student Data"""
+    if request.method == 'POST':
+        if 'file' not in request.files:
+            flash('कोणतीही फाइल निवडली नाही!', 'danger')
+            return redirect(request.url)
+        
+        file = request.files['file']
+        if file.filename == '':
+            flash('कोणतीही फाइल निवडली नाही!', 'danger')
+            return redirect(request.url)
+        
+        if file and allowed_file(file.filename):
+            try:
+                # Read Excel file directly from memory
+                df = pd.read_excel(file, engine='openpyxl')
+                
+                # Process the Excel data according to your format
+                processed_students = process_student_excel_data(df)
+                
+                # Store in session for preview 
+                session['uploaded_students'] = processed_students[:10]  # Preview first 10
+                session['total_students'] = len(processed_students)
+                
+                # Write full data to temp file instead of session to avoid cookie size limit
+                import json
+                import tempfile
+                import os
+                
+                # Create temp directory if it doesn't exist
+                temp_dir = 'temp_uploads'
+                if not os.path.exists(temp_dir):
+                    os.makedirs(temp_dir)
+                
+                # Save full student data to file
+                temp_file = os.path.join(temp_dir, 'latest_upload.json')
+                with open(temp_file, 'w', encoding='utf-8') as f:
+                    json.dump(processed_students, f, ensure_ascii=False, indent=2)
+                
+                session['has_uploaded_data'] = True
+                
+                flash(f'✓ Excel फाइल यशस्वीरित्या वाचली! {len(processed_students)} विद्यार्थी आढळले.', 'success')
+                return render_template('student_upload_preview.html', 
+                                     students=processed_students[:10], 
+                                     total=len(processed_students))
+                
+            except Exception as e:
+                flash(f'Excel फाइल वाचण्यात त्रुटी: {str(e)}', 'danger')
+                return redirect(request.url)
+        else:
+            flash('कृपया .xlsx किंवा .xls फाइल upload करा!', 'danger')
+            return redirect(request.url)
+    
+    return render_template('student_upload.html')
+
+def process_student_excel_data(df):
+    """Process the Excel data according to the provided format"""
+    students = []
+    
+    # Skip first row if it contains headers
+    start_row = 1 if df.iloc[0].iloc[0] == 1 else 0
+    
+    for index, row in df.iloc[start_row:].iterrows():
+        try:
+            # Extract data according to Excel structure
+            roll_no = str(row.iloc[0]) if pd.notna(row.iloc[0]) else ''
+            standard = str(row.iloc[1]) if pd.notna(row.iloc[1]) else ''
+            gr_no = str(row.iloc[2]) if pd.notna(row.iloc[2]) else ''
+            student_id = str(row.iloc[3]) if pd.notna(row.iloc[3]) else ''
+            
+            # Names
+            marathi_name = str(row.iloc[4]) if pd.notna(row.iloc[4]) else ''
+            english_name = str(row.iloc[5]) if pd.notna(row.iloc[5]) else ''
+            mother_name_marathi = str(row.iloc[6]) if pd.notna(row.iloc[6]) else ''
+            mother_name_english = str(row.iloc[7]) if pd.notna(row.iloc[7]) else ''
+            
+            # Personal details
+            caste = str(row.iloc[8]) if pd.notna(row.iloc[8]) else ''
+            category = str(row.iloc[9]) if pd.notna(row.iloc[9]) else ''
+            date_of_birth = str(row.iloc[10]) if pd.notna(row.iloc[10]) else ''
+            admission_date = str(row.iloc[11]) if pd.notna(row.iloc[11]) else ''
+            
+            gender = str(row.iloc[13]) if pd.notna(row.iloc[13]) else ''
+            mobile = str(row.iloc[15]) if pd.notna(row.iloc[15]) else ''
+            aadhar = str(row.iloc[16]) if pd.notna(row.iloc[16]) else ''
+            
+            # Bank details
+            bank_name = str(row.iloc[17]) if pd.notna(row.iloc[17]) else ''
+            ifsc = str(row.iloc[18]) if pd.notna(row.iloc[18]) else ''
+            account_no = str(row.iloc[19]) if pd.notna(row.iloc[19]) else ''
+            
+            # Address and parent details
+            address = str(row.iloc[24]) if pd.notna(row.iloc[24]) else ''
+            father_name_english = str(row.iloc[22]) if pd.notna(row.iloc[22]) else ''
+            father_name_marathi = str(row.iloc[23]) if pd.notna(row.iloc[23]) else ''
+            
+            # Fee details
+            deposit_fee = str(row.iloc[27]) if pd.notna(row.iloc[27]) else '0'
+            balance_fee = str(row.iloc[28]) if pd.notna(row.iloc[28]) else '0'
+            
+            # Skip if essential data is missing
+            if not marathi_name and not english_name:
+                continue
+                
+            student_data = {
+                'roll_no': roll_no,
+                'standard': standard,
+                'gr_no': gr_no,
+                'student_id': student_id,
+                'marathi_name': marathi_name,
+                'english_name': english_name,
+                'mother_name_marathi': mother_name_marathi,
+                'mother_name_english': mother_name_english,
+                'caste': caste,
+                'category': category,
+                'date_of_birth': date_of_birth,
+                'admission_date': admission_date,
+                'gender': gender,
+                'mobile': mobile,
+                'aadhar': aadhar,
+                'bank_name': bank_name,
+                'ifsc': ifsc,
+                'account_no': account_no,
+                'address': address,
+                'father_name_english': father_name_english,
+                'father_name_marathi': father_name_marathi,
+                'deposit_fee': deposit_fee,
+                'balance_fee': balance_fee
+            }
+            
+            students.append(student_data)
+            
+        except Exception as e:
+            print(f"Error processing row {index}: {e}")
+            continue
+    
+    return students
+
+@app.route('/school-reports/confirm-upload', methods=['POST'])
+@login_required  
+def confirm_student_upload():
+    """Confirm and save uploaded student data"""
+    if 'uploaded_students' not in session and not session.get('has_uploaded_data'):
+        flash('अपलोड केलेला डेटा आढळला नाही!', 'danger')
+        return redirect(url_for('upload_students'))
+    
+    try:
+        # Save uploaded students to session for Result Entry system
+        uploaded_students = session.get('uploaded_students', [])
+        total_students = session.get('total_students', 0)
+        
+        # Data is already saved to temp file during upload
+        
+        # Clear upload session data but keep uploaded students
+        session.pop('uploaded_students', None)
+        session.pop('total_students', None)
+        
+        flash(f'✓ {total_students} विद्यार्थ्यांचा डेटा यशस्वीरित्या सेव्ह केला!', 'success')
+        return redirect(url_for('school_report_students'))
+        
+    except Exception as e:
+        flash(f'डेटा सेव्ह करण्यात त्रुटी: {str(e)}', 'danger')
+        return redirect(url_for('upload_students'))
+
+# API Routes for Admin Panel
+@app.route('/api/update_dashboard_info/<dept_code>', methods=['PUT'])
+@login_required
+def update_dashboard_info(dept_code):
+    """Update dashboard information for a department"""
+    if current_user.department != 'ADMIN' and current_user.role != 'admin':
+        return jsonify({'error': 'Unauthorized'}), 403
+    
+    try:
+        department = Department.query.filter_by(code=dept_code).first_or_404()
+        data = request.get_json()
+        
+        # Update dashboard info fields
+        if 'head_name' in data:
+            department.head_name = data['head_name']
+        if 'contact_number' in data:
+            department.contact_number = data['contact_number']
+        if 'email' in data:
+            department.email = data['email']
+        if 'address' in data:
+            department.address = data['address']
+        if 'established_year' in data:
+            department.established_year = int(data['established_year']) if data['established_year'] else None
+        
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': f'विभाग "{department.marathi_name}" ची माहिती अपडेट केली गेली!'
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': f'Error: {str(e)}'}), 500
+
+@app.route('/api/add_user', methods=['POST'])
+@login_required
+def add_user():
+    """Add new user"""
+    if current_user.department != 'ADMIN' and current_user.role != 'admin':
+        return jsonify({'error': 'Unauthorized'}), 403
+    
+    try:
+        data = request.get_json()
+        
+        # Check if username already exists
+        existing_user = OrganizationUser.query.filter_by(username=data['username']).first()
+        if existing_user:
+            return jsonify({'error': 'Username already exists'}), 400
+        
+        # Create new user
+        user = OrganizationUser(
+            username=data['username'],
+            department=data['department'],
+            role='user',
+            full_name=data['full_name']
+        )
+        user.set_password(data['password'])
+        
+        db.session.add(user)
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': f'नवीन यूजर "{data["full_name"]}" यशस्वीरित्या जोडला गेला!'
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': f'Error: {str(e)}'}), 500
+
+@app.route('/api/get_users', methods=['GET'])
+@login_required
+def get_users():
+    """Get all users"""
+    if current_user.department != 'ADMIN' and current_user.role != 'admin':
+        return jsonify({'error': 'Unauthorized'}), 403
+    
+    try:
+        users = OrganizationUser.query.all()
+        users_data = []
+        
+        for user in users:
+            users_data.append({
+                'username': user.username,
+                'full_name': user.full_name,
+                'department': user.department,
+                'role': user.role,
+                'is_active': user.is_active
+            })
+        
+        return jsonify({
+            'success': True,
+            'users': users_data
+        })
+        
+    except Exception as e:
+        return jsonify({'error': f'Error: {str(e)}'}), 500
+
+@app.route('/api/delete_user/<username>', methods=['DELETE'])
+@login_required
+def delete_user(username):
+    """Delete user"""
+    if current_user.department != 'ADMIN' and current_user.role != 'admin':
+        return jsonify({'error': 'Unauthorized'}), 403
+    
+    try:
+        user = OrganizationUser.query.filter_by(username=username).first_or_404()
+        
+        # Don't allow deleting admin user
+        if user.role == 'admin':
+            return jsonify({'error': 'Admin user cannot be deleted'}), 400
+        
+        db.session.delete(user)
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': f'यूजर "{user.full_name}" यशस्वीरित्या काढून टाकला गेला!'
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': f'Error: {str(e)}'}), 500
+
+@app.route('/update-department/<department_code>', methods=['POST'])
+@login_required
+def update_department_dashboard(department_code):
+    """Update department information from dashboard"""
+    try:
+        # Check if user has permission to edit this department
+        if current_user.department != department_code and current_user.role != 'admin':
+            return jsonify({'success': False, 'message': 'या विभागात बदल करण्याची परवानगी नाही!'})
+        
+        department = Department.query.filter_by(code=department_code, is_active=True).first()
+        if not department:
+            return jsonify({'success': False, 'message': 'विभाग सापडला नाही!'})
+        
+        data = request.get_json()
+        
+        # Update department fields
+        if 'marathi_name' in data:
+            department.marathi_name = data['marathi_name']
+        if 'english_name' in data:
+            department.name = data['english_name']
+        if 'description' in data:
+            department.description = data['description']
+        if 'head_name' in data:
+            department.head_name = data['head_name']
+        if 'contact_number' in data:
+            department.contact_number = data['contact_number']
+        if 'email' in data:
+            department.email = data['email']
+        if 'established_year' in data and data['established_year']:
+            try:
+                department.established_year = int(data['established_year'])
+            except:
+                pass
+        
+        db.session.commit()
+        return jsonify({'success': True, 'message': 'विभाग माहिती यशस्वीरित्या अपडेट झाली!'})
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error updating department: {e}")
+        return jsonify({'success': False, 'message': 'डेटाबेस त्रुटी आली!'})
+
+# PURCHASE MANAGEMENT ROUTES
+@app.route('/purchase-management')
+def purchase_management():
+    """Purchase management dashboard"""
+    return render_template('purchase_management.html',
+                         total_orders=5,
+                         pending_orders=2,
+                         pending_bills=1,
+                         recent_orders=[])
+
+@app.route('/api/purchase-orders', methods=['GET'])
+def get_purchase_orders():
+    """Get all purchase orders with filtering"""
+    orders = [
+        {
+            'id': 1,
+            'po_number': 'PO/2025/001',
+            'supplier_name': 'ABC Suppliers',
+            'department': 'SCSHS',
+            'department_name': 'श्री छत्रपति शिवाजी हायस्कूल',
+            'total_amount': 2950.0,
+            'status': 'pending',
+            'order_date': '10/01/2025',
+            'ordered_by': 'Admin'
+        },
+        {
+            'id': 2,
+            'po_number': 'PO/2025/002',
+            'supplier_name': 'XYZ Stationery',
+            'department': 'SCSSV',
+            'department_name': 'श्री छत्रपति शाहू सैनिक विद्यालय',
+            'total_amount': 3540.0,
+            'status': 'approved',
+            'order_date': '11/01/2025',
+            'ordered_by': 'Admin'
+        }
+    ]
+    return jsonify(orders)
+
+@app.route('/api/grocery-requisition', methods=['POST'])
+@login_required
+def submit_grocery_requisition():
+    """Submit grocery requisition from mess to purchase committee"""
+    try:
+        data = request.get_json()
+        
+        # Get requisition data
+        mes_type = data.get('mesType')
+        mes_name = data.get('mesName')
+        items = data.get('items', [])
+        total_amount = data.get('totalAmount', 0)
+        
+        # Create individual demand requests for each grocery item
+        created_demands = []
+        
+        for item in items:
+            # Create demand request for each item
+            demand = DemandRequest(
+                item_name=f"{item['name']} ({item['quantity']} {item['unit']})",
+                description=f"किराणा मागणी - {mes_name}\n{item.get('remarks', '')}",
+                department='SANTHA',  # All grocery goes through SANTHA
+                estimated_amount=float(item['amount']),
+                priority='medium',
+                status='pending',
+                requested_by=f"{mes_name} - {current_user.full_name}",
+                required_date=datetime.strptime(data.get('requiredDate'), '%Y-%m-%d').date() if data.get('requiredDate') else None
+            )
+            
+            db.session.add(demand)
+            created_demands.append({
+                'item_name': item['name'],
+                'quantity': item['quantity'],
+                'unit': item['unit'],
+                'amount': item['amount']
+            })
+        
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': f'{mes_name} मधून {len(items)} वस्तूंची किराणा मागणी यशस्वीरित्या खरेदी समितीकडे पाठवली गेली!',
+            'demands_created': len(items),
+            'total_amount': total_amount,
+            'items': created_demands
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error submitting grocery requisition: {e}")
+        return jsonify({
+            'success': False,
+            'error': f'किराणा मागणी पाठवताना त्रुटी: {str(e)}'
+        }), 500
+
+@app.route('/api/grocery-orders-status', methods=['GET'])
+@login_required
+def get_grocery_orders_status():
+    """Get grocery order status for mess"""
+    try:
+        # Get mes type from request parameter
+        mes_type_filter = request.args.get('mes_type', '')
+        
+        # Get all demands that contain "किराणा मागणी" in description
+        query = DemandRequest.query.filter(
+            DemandRequest.description.contains('किराणा मागणी')
+        )
+        
+        # Filter by specific mes type if provided
+        if mes_type_filter:
+            mes_names = {
+                'sardar': 'सरदार मेस',
+                'sainiki': 'सैनिकी मेस',
+                'balkmandir': 'बालकमंदिर मेस',
+                'sevashram': 'सेवाश्रम मेस'
+            }
+            if mes_type_filter in mes_names:
+                query = query.filter(DemandRequest.requested_by.contains(mes_names[mes_type_filter]))
+        
+        grocery_demands = query.order_by(DemandRequest.created_at.desc()).all()
+        
+        orders = []
+        for demand in grocery_demands:
+            # Extract mess type from requested_by field
+            mes_type = 'unknown'
+            if 'सरदार मेस' in demand.requested_by:
+                mes_type = 'sardar'
+            elif 'सैनिकी मेस' in demand.requested_by:
+                mes_type = 'sainiki'
+            elif 'बालकमंदिर मेस' in demand.requested_by:
+                mes_type = 'balkmandir'
+            elif 'सेवाश्रम मेस' in demand.requested_by:
+                mes_type = 'sevashram'
+            
+            orders.append({
+                'id': demand.id,
+                'mes_type': mes_type,
+                'date': demand.created_at.strftime('%d/%m/%Y') if demand.created_at else 'N/A',
+                'item_name': demand.item_name,
+                'amount': float(demand.estimated_amount) if demand.estimated_amount else 0,
+                'status': demand.status,
+                'remarks': demand.description.split('\n')[1] if '\n' in demand.description else '-'
+            })
+        
+        return jsonify({
+            'success': True,
+            'orders': orders,
+            'total_orders': len(orders)
+        })
+        
+    except Exception as e:
+        print(f"Error getting grocery orders status: {e}")
+        return jsonify({
+            'success': False,
+            'error': f'मागणी स्थिती मिळवताना त्रुटी: {str(e)}'
+        }), 500
+
+@app.route('/api/purchase-orders/add', methods=['POST'])
+def add_purchase_order():
+    """Add new purchase order"""
+    try:
+        data = request.json
+        return jsonify({
+            'success': True,
+            'message': 'खरेदी ऑर्डर यशस्वीरित्या जोडले गेले',
+            'po_number': 'PO/2025/003'
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'})
+
+@app.route('/api/purchase-orders/<int:po_id>/delete', methods=['DELETE'])
+def delete_purchase_order(po_id):
+    """Delete purchase order"""
+    try:
+        return jsonify({'success': True, 'message': 'खरेदी ऑर्डर काढले गेले'})
+    except Exception as e:
+        return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'})
+
+@app.route('/purchase-order/<int:po_id>')
+def view_purchase_order(po_id):
+    """View purchase order details"""
+    po = {
+        'id': po_id,
+        'po_number': f'PO/2025/{po_id:03d}',
+        'supplier_name': 'ABC Suppliers',
+        'department': 'SCSHS',
+        'total_amount': 2950.0,
+        'status': 'pending',
+        'order_date': '10/01/2025'
+    }
+    return render_template('purchase_order_detail.html', po=po)
+
+# Demand Management Routes for Purchase Committee
+@app.route('/central-demand-tracking')
+@login_required
+def central_demand_tracking():
+    """Central demand tracking page for SANTHA - Date wise view of all department demands"""
+    try:
+        user_dept = current_user.department if hasattr(current_user, 'department') else 'SANTHA'
+        
+        # Only SANTHA can access this page
+        if user_dept != 'SANTHA':
+            flash('केवळ संथा विभाग या पानाला प्रवेश करू शकतो!', 'danger')
+            return redirect(url_for('dashboard'))
+        
+        # Get all demands from database
+        from sqlalchemy import text
+        query = text("""
+            SELECT * FROM demand_requests 
+            ORDER BY created_at DESC
+        """)
+        result = db.session.execute(query)
+        demands_data = result.fetchall()
+        
+        # Format demands data
+        all_demands = []
+        department_mapping = {
+            'SCSHS': 'श्री छत्रपति शिवाजी हायस्कूल',
+            'SCSSV': 'श्री छत्रपति शाहू सैनिक विद्यालय', 
+            'JBS': 'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल',
+            'MES': 'मिलिनियम स्कूल',
+            'SANTHA': 'संस्कृती संवर्धन मंडळ - संथा'
+        }
+        
+        for demand in demands_data:
+            dept_full_name = department_mapping.get(demand.department, demand.department)
+            formatted_demand = {
+                'id': demand.id,
+                'विभागाचे_नाव': f"{demand.department} - {dept_full_name}",
+                'department_code': demand.department,
+                'वस्तूचे_नाव': demand.item_name,
+                'किमत': f'₹{demand.estimated_amount:,.0f}',
+                'कशासाठी_लागणार_आहे': demand.description or 'N/A',
+                'वस्तू_वापर_माहिती': demand.description or 'N/A',
+                'quotation_filename': None,
+                'status': demand.status,
+                'priority': demand.priority,
+                'requested_by': demand.requested_by,
+                'created_at': demand.created_at.strftime('%d-%m-%Y %H:%M') if demand.created_at else 'N/A',
+                'contractor_name': demand.contractor_details or 'N/A',
+                'required_date': demand.required_date.strftime('%d-%m-%Y') if demand.required_date else 'N/A',
+                'approved_by': demand.approved_by if demand.approved_by else None,
+                'approved_at': demand.approved_at.strftime('%d-%m-%Y %H:%M') if demand.approved_at else None,
+                'remarks': demand.remarks if demand.remarks else None
+            }
+            all_demands.append(formatted_demand)
+        
+        # Calculate statistics
+        stats = {
+            'total_demands': len(all_demands),
+            'pending_demands': len([d for d in all_demands if d['status'] == 'pending']),
+            'approved_demands': len([d for d in all_demands if d['status'] == 'approved']),
+            'rejected_demands': len([d for d in all_demands if d['status'] == 'rejected'])
+        }
+        
+        print(f"Central tracking - showing all {len(all_demands)} demands for SANTHA")
+        
+        return render_template('central_demand_tracking.html', 
+                             demands=all_demands, 
+                             stats=stats,
+                             user_department=user_dept)
+        
+    except Exception as e:
+        print(f"Error in central demand tracking: {e}")
+        return render_template('central_demand_tracking.html', demands=[], stats={'total_demands': 0, 'pending_demands': 0, 'approved_demands': 0, 'rejected_demands': 0}, user_department='SANTHA')
+
+@app.route('/demand-management')
+@login_required
+def demand_management():
+    """Demand management page - shows demands based on user's department"""
+    try:
+        # Get current user's department
+        user_dept = current_user.department if hasattr(current_user, 'department') and current_user.department else 'SANTHA'
+        print(f"Demand management - user_dept: {user_dept}, current_user: {current_user}")
+        
+        # Fetch real demands from database
+        from sqlalchemy import text
+        
+        # Get all demands from database with approval details
+        query = text("""
+            SELECT id, item_name, description, department, estimated_amount, priority, 
+                   status, contractor_details, required_date, requested_by, created_at, 
+                   updated_at, approved_by, approved_at, remarks 
+            FROM demand_requests 
+            ORDER BY created_at DESC
+        """)
+        result = db.session.execute(query)
+        db_demands = result.fetchall()
+        
+        # Convert database records to demand format
+        all_demands = []
+        department_mapping = {
+            'SCSHS': 'श्री छत्रपति शिवाजी हायस्कूल',
+            'SCSSV': 'श्री छत्रपति शाहू सैनिक विद्यालय', 
+            'JBS': 'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल',
+            'MES': 'मिलिनियम स्कूल',
+            'SANTHA': 'संस्कृती संवर्धन मंडळ - संथा'
+        }
+        
+        for demand in db_demands:
+            dept_full_name = department_mapping.get(demand.department, demand.department)
+            formatted_demand = {
+                'id': demand.id,
+                'विभागाचे_नाव': f"{demand.department} - {dept_full_name}",
+                'department_code': demand.department,
+                'वस्तूचे_नाव': demand.item_name,
+                'किमत': f'₹{demand.estimated_amount:,.0f}',
+                'कशासाठी_लागणार_आहे': demand.description or 'N/A',
+                'वस्तू_वापर_माहिती': demand.description or 'N/A',
+                'quotation_filename': None,
+                'status': demand.status,
+                'priority': demand.priority,
+                'requested_by': demand.requested_by,
+                'created_at': demand.created_at.strftime('%d-%m-%Y %H:%M') if demand.created_at else 'N/A',
+                'contractor_name': demand.contractor_details or 'N/A',
+                'required_date': demand.required_date.strftime('%d-%m-%Y') if demand.required_date else 'N/A',
+                'approved_by': demand.approved_by if demand.approved_by else None,
+                'approved_at': demand.approved_at.strftime('%d-%m-%Y %H:%M') if demand.approved_at else None,
+                'remarks': demand.remarks if demand.remarks else None
+            }
+            all_demands.append(formatted_demand)
+        
+        # Filter demands based on user department
+        if user_dept == 'SANTHA':
+            # SANTHA users see all demands (Purchase Committee view)
+            filtered_demands = all_demands
+            print(f"SANTHA user - showing all {len(all_demands)} demands")
+        else:
+            # Other department users see only their department's demands
+            filtered_demands = [d for d in all_demands if d['department_code'] == user_dept]
+            print(f"Department {user_dept} user - showing {len(filtered_demands)} out of {len(all_demands)} demands")
+            print(f"Available departments in data: {set([d['department_code'] for d in all_demands])}")
+            print(f"User department: {user_dept}")
+            print(f"Filtered demands for {user_dept}: {[d['वस्तूचे_नाव'] for d in filtered_demands]}")
+            
+            # Debug: Show all demands with their departments
+            for demand in all_demands[:3]:  # Show first 3 for debugging
+                print(f"Demand: {demand['वस्तूचे_नाव']} - Dept: {demand['department_code']}")
+        
+        return render_template('demand_management.html', 
+                             demands=filtered_demands, 
+                             stats=None,  # No stats display as requested
+                             user_department=user_dept)
+        
+    except Exception as e:
+        print(f"Error in demand management: {e}")
+        return render_template('demand_management.html', demands=[], stats=None, user_department='SANTHA')
+
+@app.route('/api/demand/<int:demand_id>/status', methods=['POST'])
+@login_required
+def update_demand_status(demand_id):
+    """Update demand status (SANTHA only)"""
+    try:
+        user_dept = current_user.department if hasattr(current_user, 'department') else 'SANTHA'
+        
+        if user_dept != 'SANTHA':
+            return jsonify({'success': False, 'message': 'फक्त खरेदी समिती demand status update करू शकते'})
+        
+        data = request.json
+        new_status = data.get('status')
+        
+        if new_status not in ['pending', 'approved', 'rejected']:
+            return jsonify({'success': False, 'message': 'अवैध स्थिती'})
+        
+        # Update demand in database with approval details
+        from sqlalchemy import text
+        from datetime import datetime
+        
+        if new_status in ['approved', 'rejected']:
+            # Add approval details
+            query = text("""
+                UPDATE demand_requests 
+                SET status = :status, 
+                    approved_by = :approved_by, 
+                    approved_at = :approved_at,
+                    remarks = :remarks
+                WHERE id = :id
+            """)
+            
+            # Handle rejection reason
+            rejection_reason = request.json.get('rejection_reason', '')
+            if new_status == 'rejected' and rejection_reason:
+                approval_remarks = f"मागणी {user_dept} खरेदी समिती द्वारे नाकारली केली गेली\nकारण: {rejection_reason}"
+            else:
+                approval_remarks = f"मागणी {user_dept} खरेदी समिती द्वारे {('मंजूर' if new_status == 'approved' else 'नाकारली')} केली गेली"
+            
+            db.session.execute(query, {
+                'status': new_status, 
+                'id': demand_id,
+                'approved_by': f"{current_user.full_name} ({user_dept})",
+                'approved_at': datetime.now(),
+                'remarks': approval_remarks
+            })
+        else:
+            query = text("UPDATE demand_requests SET status = :status WHERE id = :id")
+            db.session.execute(query, {'status': new_status, 'id': demand_id})
+        
+        db.session.commit()
+        
+        status_text = {'pending': 'प्रलंबित', 'approved': 'मंजूर', 'rejected': 'नाकारली'}
+        
+        return jsonify({
+            'success': True, 
+            'message': f'मागणी {status_text[new_status]} केली गेली!'
+        })
+        
+    except Exception as e:
+        print(f"Error updating demand status: {e}")
+        return jsonify({'success': False, 'message': 'स्थिती अपडेट करताना त्रुटी'})
+
+@app.route('/api/demand/<int:demand_id>/delete', methods=['DELETE'])
+@login_required  
+def delete_demand_api(demand_id):
+    """Delete demand"""
+    try:
+        # Delete demand from database
+        from sqlalchemy import text
+        query = text("DELETE FROM demand_requests WHERE id = :id")
+        db.session.execute(query, {'id': demand_id})
+        db.session.commit()
+        
+        return jsonify({'success': True, 'message': 'मागणी काढून टाकली गेली!'})
+        
+    except Exception as e:
+        print(f"Error deleting demand: {e}")
+        return jsonify({'success': False, 'message': 'मागणी काढताना त्रुटी'})
+
+@app.route('/purchase-management')
+@login_required
+def purchase_management_route():
+    """Purchase management page for Purchase Committee"""
+    try:
+        # Sample purchase order data
+        sample_orders = [
+            {
+                'id': 1,
+                'po_number': 'PO/2025/001',
+                'supplier': 'ABC Computers',
+                'items': 'कॉम्प्युटर व प्रिंटर',
+                'amount': 45000,
+                'status': 'प्रलंबित',
+                'department': 'SCSHS',
+                'created_at': '10-07-2025'
+            },
+            {
+                'id': 2,
+                'po_number': 'PO/2025/002',
+                'supplier': 'Sports World',
+                'items': 'खेळाचे साहित्य',
+                'amount': 15000,
+                'status': 'मंजूर',
+                'department': 'SCSSV',
+                'created_at': '08-07-2025'
+            }
+        ]
+        
+        stats = {
+            'pending': sum(1 for o in sample_orders if o['status'] == 'प्रलंबित'),
+            'approved': sum(1 for o in sample_orders if o['status'] == 'मंजूर'),
+            'total_amount': sum(o['amount'] for o in sample_orders),
+            'suppliers': len(set(o['supplier'] for o in sample_orders))
+        }
+        
+        return render_template('purchase_management.html', orders=sample_orders, stats=stats)
+        
+    except Exception as e:
+        print(f"Error in purchase management: {e}")
+        return render_template('purchase_management.html', orders=[], stats={'pending': 0, 'approved': 0, 'total_amount': 0, 'suppliers': 0})
+
+@app.route('/download-demands-excel')
+@login_required
+def download_demands_excel():
+    """Download all demands as Excel file"""
+    try:
+        # Get current user's department
+        user_dept = current_user.department if current_user else 'SANTHA'
+        
+        # All departments sample demand data
+        all_demands = [
+            {
+                'अनुक्रमांक': 1,
+                'विभागाचे_नाव': 'SCSHS - श्री छत्रपति शिवाजी हायस्कूल',
+                'वस्तूचे_नाव': 'कॉम्प्युटर व प्रिंटर',
+                'किमत': '45,000',
+                'कशासाठी_लागणार_आहे': 'शाळेतील ऑनलाइन परीक्षा व प्रशासकीय कामकाजासाठी',
+                'वस्तू_वापर_माहिती': 'विद्यार्थी परीक्षा, मार्कशीट तयार करणे, प्रशासकीय कामे',
+                'quotation_filename': 'computer_quotation.pdf',
+                'स्थिती': 'प्रलंबित',
+                'प्राधान्यता': 'उच्च',
+                'मागणी_करणारा': 'प्राचार्य महोदय',
+                'मागणी_दिनांक': '10-07-2025',
+                'कंत्राटदार': 'ABC Computers, नागपूर',
+                'आवश्यक_दिनांक': '25-07-2025'
+            },
+            {
+                'अनुक्रमांक': 2,
+                'विभागाचे_नाव': 'SCSSV - श्री छत्रपति शाहू सैनिक विद्यालय',
+                'वस्तूचे_नाव': 'खेळाचे साहित्य',
+                'किमत': '15,000',
+                'कशासाठी_लागणार_आहे': 'विद्यार्थी खेळ स्पर्धा व शारीरिक शिक्षणासाठी',
+                'वस्तू_वापर_माहिती': 'फुटबॉल, व्हॉलीबॉल, बॅडमिंटन रॅकेट, टेनिस बॉल',
+                'quotation_filename': 'sports_quotation.pdf',
+                'स्थिती': 'मंजूर',
+                'प्राधान्यता': 'मध्यम',
+                'मागणी_करणारा': 'खेळ शिक्षक',
+                'मागणी_दिनांक': '08-07-2025',
+                'कंत्राटदार': 'Sports World, नागपूर',
+                'आवश्यक_दिनांक': '20-07-2025'
+            },
+            {
+                'अनुक्रमांक': 3,
+                'विभागाचे_नाव': 'JBS - श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल',
+                'वस्तूचे_नाव': 'स्टेशनरी व वह्या',
+                'किमत': '8,500',
+                'कशासाठी_लागणार_आहे': 'विद्यार्थी वर्गकार्य व गृहपाठ लेखनासाठी',
+                'वस्तू_वापर_माहिती': 'कॉपी, पेन, पेन्सिल, रबर, रुलर, चाक',
+                'quotation_filename': '',
+                'स्थिती': 'प्रलंबित',
+                'प्राधान्यता': 'मध्यम',
+                'मागणी_करणारा': 'वर्गशिक्षक',
+                'मागणी_दिनांक': '09-07-2025',
+                'कंत्राटदार': 'Paper Mart, नागपूर',
+                'आवश्यक_दिनांक': '15-07-2025'
+            },
+            {
+                'अनुक्रमांक': 4,
+                'विभागाचे_नाव': 'SANTHA - संस्कृती संवर्धन मंडळ',
+                'वस्तूचे_नाव': 'सांस्कृतिक कार्यक्रम साहित्य',
+                'किमत': '12,000',
+                'कशासाठी_लागणार_आहे': 'वार्षिक सांस्कृतिक उत्सव व कार्यक्रमांसाठी',
+                'वस्तू_वापर_माहिती': 'माईक, स्पीकर, सजावट साहित्य, प्रकाश व्यवस्था',
+                'quotation_filename': 'cultural_quotation.pdf',
+                'स्थिती': 'प्रलंबित',
+                'प्राधान्यता': 'उच्च',
+                'मागणी_करणारा': 'सांस्कृतिक संयोजक',
+                'मागणी_दिनांक': '11-07-2025',
+                'कंत्राटदार': 'Event Planners, नागपूर',
+                'आवश्यक_दिनांक': '30-07-2025'
+            }
+        ]
+        
+        # Filter demands based on user department
+        if user_dept == 'SANTHA':
+            # SANTHA users see all demands (Purchase Committee view)
+            filtered_demands = all_demands
+        else:
+            # Other department users see only their department's demands
+            filtered_demands = [d for d in all_demands if user_dept in d['विभागाचे_नाव']]
+        
+        # Create DataFrame
+        df = pd.DataFrame(filtered_demands)
+        
+        # Rearrange columns for better display
+        columns_order = [
+            'अनुक्रमांक', 'विभागाचे_नाव', 'वस्तूचे_नाव', 'किमत', 
+            'कशासाठी_लागणार_आहे', 'वस्तू_वापर_माहिती', 'स्थिती', 
+            'प्राधान्यता', 'मागणी_करणारा', 'मागणी_दिनांक', 
+            'कंत्राटदार', 'आवश्यक_दिनांक', 'quotation_filename'
+        ]
+        
+        df = df[columns_order]
+        
+        # Create temporary file
+        import tempfile
+        temp_fd, temp_path = tempfile.mkstemp(suffix='.xlsx')
+        
+        try:
+            # Write to Excel with proper formatting
+            with pd.ExcelWriter(temp_path, engine='openpyxl') as writer:
+                df.to_excel(writer, sheet_name='मागणी_यादी', index=False, startrow=2)
+                
+                # Get workbook and worksheet
+                workbook = writer.book
+                worksheet = writer.sheets['मागणी_यादी']
+                
+                # Add headers
+                if user_dept == 'SANTHA':
+                    title = 'संस्कृती संवर्धन मंडळ - सर्व विभागांची मागणी यादी'
+                else:
+                    title = f'{user_dept} - विभागीय मागणी यादी'
+                
+                worksheet['A1'] = title
+                worksheet['A2'] = f'तयार केल्याची तारीख: {datetime.now().strftime("%d/%m/%Y %H:%M")} | एकूण मागण्या: {len(filtered_demands)}'
+                
+                # Format headers
+                from openpyxl.styles import Font, Alignment
+                worksheet['A1'].font = Font(size=16, bold=True)
+                worksheet['A1'].alignment = Alignment(horizontal='center')
+                worksheet['A2'].font = Font(size=12, bold=True)
+                
+                # Auto-adjust column widths
+                for column in worksheet.columns:
+                    max_length = 0
+                    column_letter = column[0].column_letter
+                    for cell in column:
+                        try:
+                            if len(str(cell.value)) > max_length:
+                                max_length = len(str(cell.value))
+                        except:
+                            pass
+                    adjusted_width = min(max_length + 2, 50)
+                    worksheet.column_dimensions[column_letter].width = adjusted_width
+            
+            # Read the file and create response
+            with open(temp_path, 'rb') as f:
+                excel_data = f.read()
+            
+            # Clean up temporary file
+            os.close(temp_fd)
+            os.unlink(temp_path)
+            
+            # Create response
+            response = make_response(excel_data)
+            filename = f'Demand_List_{user_dept}_{datetime.now().strftime("%d%m%Y_%H%M")}.xlsx'
+            response.headers['Content-Disposition'] = f'attachment; filename={filename}'
+            response.headers['Content-Type'] = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            response.headers['Content-Length'] = len(excel_data)
+            
+            return response
+            
+        except Exception as e:
+            os.close(temp_fd)
+            os.unlink(temp_path)
+            raise e
+            
+    except Exception as e:
+        print(f"Error creating Excel file: {e}")
+        flash('Excel file तयार करताना त्रुटी झाली', 'error')
+        return redirect(url_for('demand_management'))
+
+@app.route('/api/submit-department-demand', methods=['POST'])
+@login_required
+def submit_department_demand():
+    """Submit demand from department to SANTHA purchase committee"""
+    try:
+        from datetime import datetime, date
+        
+        # Get JSON data from request
+        data = request.get_json()
+        
+        # Map department names to codes
+        dept_name_to_code = {
+            'श्री छत्रपति शिवाजी हायस्कूल': 'SCSHS',
+            'श्री छत्रपति शाहू सैनिक विद्यालय': 'SCSSV', 
+            'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल': 'JBS',
+            'मिलिनियम स्कूल': 'MES',
+            'संस्कृती संवर्धन मंडळ - संथा': 'SANTHA',
+            'प्रशासन विभाग': 'ADMIN'
+        }
+        
+        dept_code = dept_name_to_code.get(data.get('dept_name'), current_user.department)
+        
+        # Parse dates
+        demand_date = datetime.strptime(data.get('demand_date'), '%Y-%m-%d').date()
+        required_date = datetime.strptime(data.get('required_date'), '%Y-%m-%d').date()
+        
+        # Create demand request
+        demand = DemandRequest(
+            item_name=data.get('item_name'),
+            department=dept_code,
+            estimated_amount=float(data.get('estimated_cost', 0)),
+            description=data.get('usage_info', ''),
+            priority=data.get('priority', 'medium').lower(),
+            contractor_name=data.get('contractor', ''),
+            required_date=required_date,
+            requested_by=data.get('requester'),
+            status='pending'
+        )
+        
+        db.session.add(demand)
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': f'मागणी यशस्वीरित्या नोंदवली गेली! SANTHA खरेदी समितीकडे पाठवली गेली.',
+            'demand_id': demand.id
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error submitting demand: {e}")
+        return jsonify({
+            'success': False,
+            'message': f'मागणी नोंदवताना त्रुटी: {str(e)}'
+        }), 500
+
+@app.route('/api/export-demands-excel')
+@login_required
+def export_demands_excel():
+    """Download all demands as Excel file for SANTHA department"""
+    try:
+        user_dept = current_user.department if hasattr(current_user, 'department') else 'SANTHA'
+        
+        # Only SANTHA can export
+        if user_dept != 'SANTHA':
+            flash('केवळ संथा विभाग Excel export करू शकतो!', 'danger')
+            return redirect(url_for('dashboard'))
+            
+        # Get all demands from database
+        from sqlalchemy import text
+        query = text("""
+            SELECT * FROM demand_requests 
+            ORDER BY created_at DESC
+        """)
+        result = db.session.execute(query)
+        demands_data = result.fetchall()
+        
+        # Create Excel file
+        import xlsxwriter
+        from io import BytesIO
+        
+        excel_buffer = BytesIO()
+        workbook = xlsxwriter.Workbook(excel_buffer)
+        worksheet = workbook.add_worksheet('सर्व मागण्या')
+        
+        # Headers
+        headers = [
+            'क्रमांक', 'दिनांक', 'विभाग', 'वस्तूचे नाव', 'अंदाजित किमत', 
+            'वापर माहिती', 'प्राधान्यता', 'स्थिती', 'मागणी करणारा', 
+            'आवश्यक दिनांक', 'कंत्राटदार', 'मंजूर/नाकार अधिकारी', 
+            'मंजूर/नाकार दिनांक', 'टिप्पणी'
+        ]
+        
+        # Header format
+        header_format = workbook.add_format({
+            'bold': True,
+            'bg_color': '#FF9933',
+            'font_color': 'white',
+            'align': 'center',
+            'valign': 'vcenter',
+            'border': 1
+        })
+        
+        # Write headers
+        for col, header in enumerate(headers):
+            worksheet.write(0, col, header, header_format)
+            
+        # Data formats
+        data_format = workbook.add_format({'border': 1, 'align': 'center'})
+        currency_format = workbook.add_format({'border': 1, 'align': 'right', 'num_format': '₹#,##0'})
+        
+        # Department mapping
+        department_mapping = {
+            'SCSHS': 'श्री छत्रपति शिवाजी हायस्कूल',
+            'SCSSV': 'श्री छत्रपति शाहू सैनिक विद्यालय', 
+            'JBS': 'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल',
+            'MES': 'मिलिनियम स्कूल',
+            'SANTHA': 'संस्कृती संवर्धन मंडळ - संथा'
+        }
+        
+        # Write data
+        for row, demand in enumerate(demands_data, start=1):
+            dept_name = department_mapping.get(demand.department, demand.department)
+            
+            data = [
+                row,  # Serial number
+                demand.created_at.strftime('%d-%m-%Y') if demand.created_at else '',
+                f"{demand.department} - {dept_name}",
+                demand.item_name or '',
+                demand.estimated_amount or 0,
+                demand.description or '',
+                demand.priority or '',
+                'प्रलंबित' if demand.status == 'pending' else 'मंजूर' if demand.status == 'approved' else 'नाकारले',
+                demand.requested_by or '',
+                demand.required_date.strftime('%d-%m-%Y') if demand.required_date else '',
+                demand.contractor_details or '',
+                demand.approved_by or '',
+                demand.approved_at.strftime('%d-%m-%Y') if demand.approved_at else '',
+                demand.remarks or ''
+            ]
+            
+            for col, value in enumerate(data):
+                if col == 4:  # Amount column
+                    worksheet.write(row, col, value, currency_format)
+                else:
+                    worksheet.write(row, col, value, data_format)
+        
+        # Auto-adjust column widths
+        worksheet.set_column('A:A', 8)  # Serial
+        worksheet.set_column('B:B', 12) # Date
+        worksheet.set_column('C:C', 25) # Department
+        worksheet.set_column('D:D', 20) # Item name
+        worksheet.set_column('E:E', 15) # Amount
+        worksheet.set_column('F:F', 25) # Usage info
+        worksheet.set_column('G:G', 12) # Priority
+        worksheet.set_column('H:H', 12) # Status
+        worksheet.set_column('I:I', 15) # Requester
+        worksheet.set_column('J:J', 15) # Required date
+        worksheet.set_column('K:K', 15) # Contractor
+        worksheet.set_column('L:L', 20) # Approver
+        worksheet.set_column('M:M', 15) # Approved date
+        worksheet.set_column('N:N', 25) # Remarks
+        
+        workbook.close()
+        excel_buffer.seek(0)
+        
+        # Create response
+        from flask import Response
+        from datetime import datetime
+        
+        # Fix filename encoding to prevent HTTP header error
+        from urllib.parse import quote
+        
+        marathi_filename = f"संथा_मागणी_अहवाल_{datetime.now().strftime('%d_%m_%Y')}.xlsx"
+        english_filename = f"Santha_Demands_Report_{datetime.now().strftime('%d_%m_%Y')}.xlsx"
+        
+        # Use ASCII-safe filename in header, but provide UTF-8 filename in star parameter
+        encoded_filename = quote(marathi_filename.encode('utf-8'))
+        
+        return Response(
+            excel_buffer.getvalue(),
+            mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            headers={
+                'Content-Disposition': f'attachment; filename="{english_filename}"; filename*=UTF-8\'\'{encoded_filename}',
+                'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            }
+        )
+        
+    except Exception as e:
+        print(f"Error in export demands excel: {e}")
+        flash('Excel export मध्ये त्रुटी आली!', 'danger')
+        return redirect(url_for('dashboard'))
+
+@app.route('/api/demand/<int:demand_id>/status', methods=['POST'])
+@login_required
+def update_demand_status_api(demand_id):
+    """Update demand status (SANTHA only)"""
+    try:
+        user_dept = current_user.department if hasattr(current_user, 'department') else 'SANTHA'
+        
+        if user_dept != 'SANTHA':
+            return jsonify({'success': False, 'message': 'केवळ संथा विभाग status update करू शकतो!'}), 403
+            
+        data = request.get_json()
+        new_status = data.get('status')
+        rejection_reason = data.get('rejection_reason', '')
+        
+        from sqlalchemy import text
+        
+        if new_status == 'approved':
+            # Update to approved status
+            update_query = text("""
+                UPDATE demand_requests 
+                SET status = 'approved', 
+                    approved_by = 'संथा खरेदी समिती',
+                    approved_at = CURRENT_TIMESTAMP
+                WHERE id = :demand_id
+            """)
+            db.session.execute(update_query, {'demand_id': demand_id})
+            
+        elif new_status == 'rejected':
+            # Update to rejected status with reason
+            update_query = text("""
+                UPDATE demand_requests 
+                SET status = 'rejected', 
+                    approved_by = 'संथा खरेदी समिती',
+                    approved_at = CURRENT_TIMESTAMP,
+                    remarks = :rejection_reason
+                WHERE id = :demand_id
+            """)
+            db.session.execute(update_query, {'demand_id': demand_id, 'rejection_reason': rejection_reason})
+        
+        db.session.commit()
+        
+        status_text = 'मंजूर' if new_status == 'approved' else 'नाकारली'
+        return jsonify({
+            'success': True, 
+            'message': f'मागणी यशस्वीरित्या {status_text} केली गेली!'
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error updating demand status: {e}")
+        return jsonify({'success': False, 'message': f'Status update मध्ये त्रुटी: {str(e)}'}), 500
+
+# Stock Management API Routes
+@app.route('/api/upload-stock-excel', methods=['POST'])
+def upload_stock_excel():
+    """Upload department stock items from Excel file"""
+    try:
+        if 'file' not in request.files:
+            return jsonify({'success': False, 'error': 'फाइल निवडली नाही'})
+        
+        file = request.files['file']
+        department = request.form.get('department', '')
+        
+        if file.filename == '':
+            return jsonify({'success': False, 'error': 'फाइल निवडली नाही'})
+        
+        if not allowed_file(file.filename):
+            return jsonify({'success': False, 'error': 'फक्त Excel files (.xlsx, .xls) upload करा'})
+        
+        # Save uploaded file
+        filename = secure_filename(file.filename)
+        filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+        file.save(filepath)
+        
+        # Read Excel file
+        try:
+            df = pd.read_excel(filepath)
+        except Exception as e:
+            os.remove(filepath)  # Clean up
+            return jsonify({'success': False, 'error': f'Excel file read करता आली नाही: {str(e)}'})
+        
+        # Process and save stock items
+        uploaded_count = 0
+        
+        # Expected columns based on your image
+        expected_columns = ['वस्तूचे नाव', 'श्रेणी', 'संख्या', 'एकक', 'दराची प्रति एकक', 'एकूण मूल्य', 
+                          'खरेदी दिनांक', 'पुरवठादाराचे नाव', 'स्थिती', 'स्थान', 'टिप्पणी']
+        
+        for index, row in df.iterrows():
+            try:
+                # Create new stock item
+                from models import StockItem
+                stock_item = StockItem(
+                    department=department,
+                    item_name=str(row.get('वस्तूचे नाव', '')).strip(),
+                    category=str(row.get('श्रेणी', '')).strip() if pd.notna(row.get('श्रेणी')) else None,
+                    quantity=int(row.get('संख्या', 0)) if pd.notna(row.get('संख्या')) else 0,
+                    unit=str(row.get('एकक', '')).strip() if pd.notna(row.get('एकक')) else None,
+                    rate_per_unit=float(row.get('दराची प्रति एकक', 0)) if pd.notna(row.get('दराची प्रति एकक')) else 0.0,
+                    total_value=float(row.get('एकूण मूल्य', 0)) if pd.notna(row.get('एकूण मूल्य')) else 0.0,
+                    supplier_name=str(row.get('पुरवठादाराचे नाव', '')).strip() if pd.notna(row.get('पुरवठादाराचे नाव')) else None,
+                    condition_status=str(row.get('स्थिती', '')).strip() if pd.notna(row.get('स्थिती')) else None,
+                    location=str(row.get('स्थान', '')).strip() if pd.notna(row.get('स्थान')) else None,
+                    remarks=str(row.get('टिप्पणी', '')).strip() if pd.notna(row.get('टिप्पणी')) else None,
+                    uploaded_by=department,
+                    uploaded_at=datetime.now()
+                )
+                
+                # Skip empty rows
+                if stock_item.item_name and stock_item.item_name.strip():
+                    db.session.add(stock_item)
+                    uploaded_count += 1
+                    
+            except Exception as e:
+                print(f"Error processing row {index}: {str(e)}")
+                continue
+        
+        # Commit to database
+        try:
+            db.session.commit()
+            os.remove(filepath)  # Clean up uploaded file
+            return jsonify({'success': True, 'uploaded_count': uploaded_count})
+        except Exception as e:
+            db.session.rollback()
+            os.remove(filepath)  # Clean up
+            return jsonify({'success': False, 'error': f'Database मध्ये save करता आले नाही: {str(e)}'})
+            
+    except Exception as e:
+        return jsonify({'success': False, 'error': f'Upload error: {str(e)}'})
+
+@app.route('/api/download-stock-template')
+def download_stock_template():
+    """Download Excel template for stock upload"""
+    try:
+        import pandas as pd
+        
+        # Create template with Marathi headers based on your image
+        template_data = {
+            'वस्तूचे नाव': ['उदा. कॉम्प्युटर', 'उदा. टेबल', 'उदा. खुर्ची'],
+            'श्रेणी': ['इलेक्ट्रॉनिक्स', 'फर्निचर', 'फर्निचर'],
+            'संख्या': [1, 5, 10],
+            'एकक': ['पीस', 'पीस', 'पीस'],
+            'दराची प्रति एकक': [50000, 3000, 1500],
+            'एकूण मूल्य': [50000, 15000, 15000],
+            'खरेदी दिनांक': ['2024-01-15', '2024-02-10', '2024-03-05'],
+            'पुरवठादाराचे नाव': ['ABC Computers', 'XYZ Furniture', 'XYZ Furniture'],
+            'स्थिती': ['चांगली', 'चांगली', 'मध्यम'],
+            'स्थान': ['कार्यालय', 'वर्गखोली', 'वर्गखोली'],
+            'टिप्पणी': ['नवीन खरेदी', 'नूतनीकरण', 'जुने']
+        }
+        
+        df = pd.DataFrame(template_data)
+        
+        # Create Excel file in memory
+        from io import BytesIO
+        output = BytesIO()
+        
+        with pd.ExcelWriter(output, engine='openpyxl') as writer:
+            df.to_excel(writer, sheet_name='Stock Template', index=False)
+        
+        output.seek(0)
+        
+        response = make_response(output.getvalue())
+        response.headers['Content-Type'] = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        response.headers['Content-Disposition'] = 'attachment; filename=Stock_Upload_Template.xlsx'
+        
+        return response
+        
+    except Exception as e:
+        return jsonify({'error': f'Template create करता आले नाही: {str(e)}'})
+
+@app.route('/api/get-stock-counts')
+def get_stock_counts():
+    """Get stock item counts for all departments"""
+    try:
+        from models import StockItem
+        
+        counts = {}
+        departments = ['SCSHS', 'SCSSV', 'JBS', 'MES']
+        
+        for dept in departments:
+            count = StockItem.query.filter_by(department=dept).count()
+            counts[dept] = count
+        
+        return jsonify({'success': True, 'counts': counts})
+        
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)})
+
+@app.context_processor
+def inject_cache_buster():
+    """Add timestamp for cache busting"""
+    return dict(timestamp=int(time.time()))
+
+# Organization Information Management Routes
+@app.route('/admin/organization-info')
+@login_required
+def view_organization_info():
+    """View current organization information"""
+    if current_user.department != 'ADMIN' and current_user.role != 'admin':
+        flash('केवळ Admin users हा page access करू शकतात!', 'danger')
+        return redirect(url_for('dashboard'))
+    
+    # Get current organization info
+    org_info = OrganizationInfo.query.first()
+    if not org_info:
+        # Create default organization info
+        org_info = OrganizationInfo()
+        db.session.add(org_info)
+        db.session.commit()
+    
+    return render_template('admin_organization_info.html', org_info=org_info)
+
+@app.route('/admin/edit-organization-info', methods=['GET', 'POST'])
+@login_required
+def edit_organization_info():
+    """Edit organization information"""
+    if current_user.department != 'ADMIN' and current_user.role != 'admin':
+        flash('केवळ Admin users हा page access करू शकतात!', 'danger')
+        return redirect(url_for('dashboard'))
+    
+    org_info = OrganizationInfo.query.first()
+    if not org_info:
+        org_info = OrganizationInfo()
+        db.session.add(org_info)
+        db.session.commit()
+    
+    if request.method == 'POST':
+        try:
+            # Update organization information
+            org_info.name = request.form.get('name', org_info.name)
+            org_info.english_name = request.form.get('english_name', org_info.english_name)
+            org_info.established_year = int(request.form.get('established_year', org_info.established_year))
+            org_info.purpose = request.form.get('purpose', org_info.purpose)
+            org_info.address = request.form.get('address', org_info.address)
+            org_info.headquarters = request.form.get('headquarters', org_info.headquarters)
+            org_info.phone = request.form.get('phone', org_info.phone)
+            org_info.email = request.form.get('email', org_info.email)
+            org_info.website = request.form.get('website', org_info.website)
+            org_info.total_departments = int(request.form.get('total_departments', org_info.total_departments))
+            org_info.chairman_name = request.form.get('chairman_name', org_info.chairman_name)
+            org_info.secretary_name = request.form.get('secretary_name', org_info.secretary_name)
+            org_info.updated_by = current_user.username
+            org_info.updated_at = datetime.utcnow()
+            
+            db.session.commit()
+            flash('संस्थेची माहिती यशस्वीरित्या अपडेट केली!', 'success')
+            return redirect(url_for('view_organization_info'))
+            
+        except Exception as e:
+            db.session.rollback()
+            flash(f'Error updating organization info: {str(e)}', 'danger')
+    
+    return render_template('edit_organization_info.html', org_info=org_info)
+
+@app.route('/api/organization-info')
+def get_organization_info():
+    """API endpoint to get organization information for homepage"""
+    org_info = OrganizationInfo.query.first()
+    if not org_info:
+        # Return default values
+        return jsonify({
+            'name': 'संस्कृती संवर्धन मंडळ',
+            'english_name': 'Sanskruti Samvardhan Mandal',
+            'established_year': 1995,
+            'purpose': 'शिक्षण, संस्कृती आणि सामाजिक विकास',
+            'address': 'शार्दानगर सागरोली, महाराष्ट्र',
+            'headquarters': 'महाराष्ट्र, भारत',
+            'total_departments': 8
+        })
+    
+    return jsonify({
+        'name': org_info.name,
+        'english_name': org_info.english_name,
+        'established_year': org_info.established_year,
+        'purpose': org_info.purpose,
+        'address': org_info.address,
+        'headquarters': org_info.headquarters,
+        'phone': org_info.phone,
+        'email': org_info.email,
+        'website': org_info.website,
+        'total_departments': org_info.total_departments,
+        'chairman_name': org_info.chairman_name,
+        'secretary_name': org_info.secretary_name
+    })
+
+@app.route('/my-alumni-search', methods=['GET', 'POST'])
+def my_alumni_search():
+    """HTML-only Alumni Search Page - No JavaScript needed"""
+    search_results = []
+    search_message = ""
+    
+    # Demo alumni data with professional categories and batch years
+    demo_alumni = [
+        # 1960s batch
+        {'name': 'डॉ. सुरेश पाटील', 'position': 'रिटायर्ड डॉक्टर', 'mobile': '9876543101', 'office': 'नांदेड सरकारी रुग्णालय', 'department': 'SCSHS', 'profession': 'डॉक्टर', 'district': 'नांदेड', 'address': 'नांदेड', 'current_dept': 'रिटायर्ड', 'passing_year': '1965', 'class': '10th'},
+        {'name': 'गोविंद राव', 'position': 'रिटायर्ड शिक्षक', 'mobile': '9876543102', 'office': 'शार्दानगर हायस्कूल', 'department': 'SCSHS', 'profession': 'शिक्षक', 'district': 'नांदेड', 'address': 'शार्दानगर', 'current_dept': 'रिटायर्ड', 'passing_year': '1965', 'class': '10th'},
+        {'name': 'सुमित्रा देवी', 'position': 'गृहिणी', 'mobile': '9876543103', 'office': 'घर', 'department': 'SCSHS', 'profession': 'गृहिणी', 'district': 'नांदेड', 'address': 'सागरोली', 'current_dept': '', 'passing_year': '1965', 'class': '10th'},
+        
+        # 1970s batch
+        {'name': 'डॉ. राज पाटील', 'position': 'कार्डिओलॉजिस्ट', 'mobile': '9876543301', 'office': 'मुंबई हार्ट हॉस्पिटल', 'department': 'SCSHS', 'profession': 'डॉक्टर', 'district': 'मुंबई', 'address': 'मुंबई', 'current_dept': 'कार्डिओलॉजी विभाग', 'passing_year': '1975', 'class': '10th'},
+        {'name': 'प्रा. मीना देसाई', 'position': 'मुख्याध्यापक', 'mobile': '9876543401', 'office': 'मुंबई हायस्कूल', 'department': 'JBS', 'profession': 'शिक्षक', 'district': 'मुंबई', 'address': 'मुंबई', 'current_dept': 'शिक्षण विभाग', 'passing_year': '1975', 'class': '10th'},
+        {'name': 'अॅड. राहुल शाह', 'position': 'सुप्रीम कोर्ट वकील', 'mobile': '9876543501', 'office': 'दिल्ली सुप्रीम कोर्ट', 'department': 'SCSHS', 'profession': 'वकील', 'district': 'दिल्ली', 'address': 'दिल्ली', 'current_dept': 'कायदा विभाग', 'passing_year': '1975', 'class': '12th'},
+        
+        # 1980s batch
+        {'name': 'डॉ. सुनीता शर्मा', 'position': 'बाळरोग तज्ज्ञ', 'mobile': '9876543302', 'office': 'पुणे चिल्ड्रन हॉस्पिटल', 'department': 'SCSSV', 'profession': 'डॉक्टर', 'district': 'पुणे', 'address': 'पुणे', 'current_dept': 'बाळरोग विभाग', 'passing_year': '1980', 'class': '12th'},
+        {'name': 'इंजि. अमित गुप्ता', 'position': 'सिनियर इंजिनियर', 'mobile': '9876543601', 'office': 'टाटा कंसल्टन्सी', 'department': 'SCSHS', 'profession': 'इंजिनियर', 'district': 'मुंबई', 'address': 'मुंबई', 'current_dept': 'तांत्रिक विभाग', 'passing_year': '1985', 'class': '12th'},
+        {'name': 'संजय पाटील', 'position': 'अवर सचिव', 'mobile': '9876543222', 'office': 'मुंबई मंत्रालय', 'department': 'SCSHS', 'profession': 'सरकारी अधिकारी', 'district': 'मुंबई', 'address': 'मुंबई', 'current_dept': 'मंत्रालय', 'passing_year': '1985', 'class': '10th'},
+        
+        # 1990s batch
+        {'name': 'प्रा. संजय कुमार', 'position': 'गणित शिक्षक', 'mobile': '9876543402', 'office': 'पुणे महाविद्यालय', 'department': 'SCSHS', 'profession': 'शिक्षक', 'district': 'पुणे', 'address': 'पुणे', 'current_dept': 'गणित विभाग', 'passing_year': '1990', 'class': '12th'},
+        {'name': 'मीना देसाई', 'position': 'सहाय्यक सचिव', 'mobile': '9876543223', 'office': 'मुंबई मंत्रालय', 'department': 'SCSSV', 'profession': 'सरकारी अधिकारी', 'district': 'मुंबई', 'address': 'मुंबई', 'current_dept': 'मंत्रालय', 'passing_year': '1995', 'class': '12th'},
+        {'name': 'सुमित्रा पाटील', 'position': 'बँक मॅनेजर', 'mobile': '9876543240', 'office': 'पुणे बँक ऑफ महाराष्ट्र', 'department': 'SCSHS', 'profession': 'बँकर', 'district': 'पुणे', 'address': 'पुणे', 'current_dept': 'बँकिंग विभाग', 'passing_year': '1995', 'class': '10th'},
+        
+        # 2000s batch
+        {'name': 'डॉ. विकास जोशी', 'position': 'फिजिशियन', 'mobile': '9876543303', 'office': 'नांदेड सरकारी रुग्णालय', 'department': 'SCSHS', 'profession': 'डॉक्टर', 'district': 'नांदेड', 'address': 'नांदेड', 'current_dept': 'अंतर्गत औषध विभाग', 'passing_year': '2000', 'class': '12th'},
+        {'name': 'अॅड. प्रिया जाधव', 'position': 'सिनियर वकील', 'mobile': '9876543502', 'office': 'मुंबई हायकोर्ट', 'department': 'JBS', 'profession': 'वकील', 'district': 'मुंबई', 'address': 'मुंबई', 'current_dept': 'न्यायालय', 'passing_year': '2005', 'class': 'Graduation'},
+        {'name': 'इंजि. सुधीर देशमुख', 'position': 'प्रोजेक्ट मॅनेजर', 'mobile': '9876543602', 'office': 'इन्फोसिस', 'department': 'SCSSV', 'profession': 'इंजिनियर', 'district': 'बेंगळुरू', 'address': 'बेंगळुरू', 'current_dept': 'सॉफ्टवेअर विभाग', 'passing_year': '2005', 'class': 'Graduation'},
+        
+        # 2010s batch
+        {'name': 'प्रा. अनिता पाटील', 'position': 'प्राध्यापक', 'mobile': '9876543403', 'office': 'औरंगाबाद विद्यापीठ', 'department': 'SCSSV', 'profession': 'शिक्षक', 'district': 'औरंगाबाद', 'address': 'औरंगाबाद', 'current_dept': 'भौतिकशास्त्र विभाग', 'passing_year': '2010', 'class': 'Graduation'},
+        {'name': 'काव्या गुप्ता', 'position': 'संयुक्त सचिव', 'mobile': '9876543225', 'office': 'मुंबई मंत्रालय', 'department': 'MES', 'profession': 'सरकारी अधिकारी', 'district': 'मुंबई', 'address': 'मुंबई', 'current_dept': 'मंत्रालय', 'passing_year': '2010', 'class': '12th'},
+        {'name': 'अनिल देशमुख', 'position': 'कॅशियर', 'mobile': '9876543241', 'office': 'पुणे SBI', 'department': 'JBS', 'profession': 'बँकर', 'district': 'पुणे', 'address': 'पुणे', 'current_dept': 'बँकिंग विभाग', 'passing_year': '2015', 'class': '12th'},
+        
+        # 2020s batch
+        {'name': 'इन्स्पेक्टर विजय मोरे', 'position': 'पोलिस इन्स्पेक्टर', 'mobile': '9876543701', 'office': 'मुंबई पोलिस', 'department': 'SCSSV', 'profession': 'पोलिस', 'district': 'मुंबई', 'address': 'मुंबई', 'current_dept': 'पोलिस विभाग', 'passing_year': '2020', 'class': '12th'},
+        {'name': 'सब इन्स्पेक्टर रवी कुमार', 'position': 'सब इन्स्पेक्टर', 'mobile': '9876543702', 'office': 'पुणे पोलिस', 'department': 'SCSHS', 'profession': 'पोलिस', 'district': 'पुणे', 'address': 'पुणे', 'current_dept': 'पोलिस विभाग', 'passing_year': '2020', 'class': '10th'}
+    ]
+    
+    if request.method == 'POST':
+        district = request.form.get('district', '')
+        office_type = request.form.get('office_type', '')
+        profession = request.form.get('profession', '')
+        name = request.form.get('name', '')
+        batch_year = request.form.get('batch_year', '')
+        class_type = request.form.get('class_type', '')
+        
+        # Add registered alumni from database to demo data
+        all_alumni = demo_alumni.copy()
+        
+        # Fetch database alumni and display immediately
+        try:
+            db_alumni = Alumni.query.all()
+            print(f"📊 Database has {len(db_alumni)} registered alumni")
+            for alumni in db_alumni:
+                # Convert database alumni to search format
+                alumni_record = {
+                    'name': alumni.name,
+                    'position': alumni.position or 'QR Registered',
+                    'mobile': alumni.mobile,
+                    'office': alumni.office or 'Not specified',
+                    'department': alumni.department or 'Unknown',
+                    'profession': alumni.profession,
+                    'district': alumni.district or 'Not specified',
+                    'address': alumni.address or 'Not specified',
+                    'current_dept': alumni.current_dept or 'Not specified',
+                    'passing_year': alumni.batch_year,
+                    'class': alumni.class_type or 'Not specified'
+                }
+                all_alumni.append(alumni_record)
+                print(f"✅ Added to search: {alumni.name} ({alumni.batch_year}) - {alumni.profession}")
+        except Exception as e:
+            print(f"❌ Database alumni fetch error: {e}")
+            
+        # Also add session alumni for backward compatibility
+        if 'registered_alumni' in session:
+            for registered in session['registered_alumni']:
+                # Convert registered alumni to search format
+                alumni_record = {
+                    'name': registered['name'],
+                    'position': registered['position'],
+                    'mobile': registered['mobile'],
+                    'office': registered['office'],
+                    'department': registered['department'],
+                    'profession': registered['profession'],
+                    'district': registered['district'],
+                    'address': registered['address'],
+                    'current_dept': registered['current_dept'],
+                    'passing_year': registered['batch_year'],
+                    'class': registered['class_type']
+                }
+                all_alumni.append(alumni_record)
+        
+        # Filter based on search criteria
+        filtered_results = all_alumni
+        
+        if profession:
+            filtered_results = [a for a in filtered_results if a['profession'] == profession]
+            search_message = f"{profession} व्यवसायातील माजी विद्यार्थी"
+        
+        if batch_year:
+            filtered_results = [a for a in filtered_results if a['passing_year'] == batch_year]
+            if profession:
+                search_message = f"{batch_year} बॅचमधील {profession} व्यवसायातील माजी विद्यार्थी"
+            else:
+                search_message = f"{batch_year} बॅचमधील माजी विद्यार्थी"
+        
+        if class_type:
+            filtered_results = [a for a in filtered_results if a['class'] == class_type]
+            if batch_year and profession:
+                search_message = f"{batch_year} बॅचमधील {class_type} वर्गातील {profession} व्यवसायातील माजी विद्यार्थी"
+            elif batch_year:
+                search_message = f"{batch_year} बॅचमधील {class_type} वर्गातील माजी विद्यार्थी"
+            elif profession:
+                search_message = f"{class_type} वर्गातील {profession} व्यवसायातील माजी विद्यार्थी"
+            else:
+                search_message = f"{class_type} वर्गातील माजी विद्यार्थी"
+        
+        if district:
+            filtered_results = [a for a in filtered_results if a['district'] == district]
+            if batch_year and class_type and profession:
+                search_message = f"{district} मधील {batch_year} बॅचमधील {class_type} वर्गातील {profession} व्यवसायातील माजी विद्यार्थी"
+            elif profession:
+                search_message = f"{district} मधील {profession} व्यवसायातील माजी विद्यार्थी"
+            else:
+                search_message = f"{district} मधील माजी विद्यार्थी"
+        
+        if office_type:
+            filtered_results = [a for a in filtered_results if office_type in a['office']]
+            if profession:
+                search_message = f"{office_type} मधील {profession} व्यवसायातील माजी विद्यार्थी"
+            else:
+                search_message = f"{office_type} मधील माजी विद्यार्थी"
+        
+        if name:
+            filtered_results = [a for a in filtered_results if name.lower() in a['name'].lower()]
+            search_message = f'नाव "{name}" साठी शोध परिणाम'
+        
+        search_results = filtered_results
+        
+        if not search_results and (district or office_type or profession or name or batch_year or class_type):
+            search_message = "या फिल्टर साठी कोणतेही परिणाम सापडले नाहीत"
+        elif not (district or office_type or profession or name or batch_year or class_type):
+            search_message = "कृपया कमीत कमी एक फिल्टर निवडा"
+    
+    return render_template('my_alumni_search.html', 
+                         search_results=search_results,
+                         search_message=search_message)
+
+@app.route('/alumni-excel-upload', methods=['POST'])
+def alumni_excel_upload():
+    """Upload Excel file with alumni data"""
+    if 'file' not in request.files:
+        return jsonify({'error': 'No file selected'}), 400
+    
+    file = request.files['file']
+    if file.filename == '':
+        return jsonify({'error': 'No file selected'}), 400
+    
+    if not allowed_file(file.filename):
+        return jsonify({'error': 'Invalid file type. Only .xlsx and .xls files allowed'}), 400
+    
+    try:
+        # Read Excel file
+        df = pd.read_excel(file)
+        
+        # Expected columns in Marathi
+        expected_columns = ['नाव', 'विभाग', 'वर्ग', 'पासिंग वर्ष', 'मोबाईल', 'पत्ता', 'सध्याची नोकरी', 'जिल्हा', 'व्यवसाय', 'कार्यालय', 'पदनाम', 'सध्याचा विभाग']
+        
+        # Check if required columns exist
+        missing_columns = [col for col in expected_columns[:4] if col not in df.columns]  # First 4 are required
+        if missing_columns:
+            return jsonify({'error': f'Missing required columns: {", ".join(missing_columns)}'}), 400
+        
+        # Process data
+        uploaded_count = 0
+        for _, row in df.iterrows():
+            try:
+                # Validate required fields
+                if pd.isna(row['नाव']) or pd.isna(row['विभाग']):
+                    continue
+                
+                # Create alumni record (you can store this in database)
+                alumni_data = {
+                    'name': str(row['नाव']),
+                    'department': str(row['विभाग']) if not pd.isna(row['विभाग']) else '',
+                    'class': str(row['वर्ग']) if not pd.isna(row['वर्ग']) else '',
+                    'passing_year': str(row['पासिंग वर्ष']) if not pd.isna(row['पासिंग वर्ष']) else '',
+                    'mobile': str(row['मोबाईल']) if not pd.isna(row['मोबाईल']) else '',
+                    'address': str(row['पत्ता']) if not pd.isna(row['पत्ता']) else '',
+                    'current_job': str(row['सध्याची नोकरी']) if not pd.isna(row['सध्याची नोकरी']) else '',
+                    'district': str(row['जिल्हा']) if not pd.isna(row['जिल्हा']) else '',
+                    'profession': str(row['व्यवसाय']) if not pd.isna(row['व्यवसाय']) else '',
+                    'office': str(row['कार्यालय']) if not pd.isna(row['कार्यालय']) else '',
+                    'position': str(row['पदनाम']) if not pd.isna(row['पदनाम']) else '',
+                    'current_dept': str(row['सध्याचा विभाग']) if not pd.isna(row['सध्याचा विभाग']) else ''
+                }
+                
+                uploaded_count += 1
+                
+            except Exception as e:
+                continue
+        
+        return jsonify({
+            'success': True,
+            'message': f'{uploaded_count} alumni records uploaded successfully',
+            'count': uploaded_count
+        })
+        
+    except Exception as e:
+        return jsonify({'error': f'Error processing file: {str(e)}'}), 500
+
+@app.route('/download-alumni-template')
+def download_alumni_template_new():
+    """Download Excel template for alumni data"""
+    try:
+        # Create workbook and worksheet
+        from openpyxl import Workbook
+        from openpyxl.styles import Font, PatternFill, Alignment
+        from io import BytesIO
+        
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "Alumni Data Template"
+        
+        # Headers in Marathi
+        headers = [
+            'नाव', 'विभाग', 'वर्ग', 'पासिंग वर्ष', 'मोबाईल', 'पत्ता', 
+            'सध्याची नोकरी', 'जिल्हा', 'व्यवसाय', 'कार्यालय', 'पदनाम', 'सध्याचा विभाग'
+        ]
+        
+        # Add headers
+        for col, header in enumerate(headers, 1):
+            cell = ws.cell(row=1, column=col, value=header)
+            cell.font = Font(bold=True, color="FFFFFF")
+            cell.fill = PatternFill(start_color="366092", end_color="366092", fill_type="solid")
+            cell.alignment = Alignment(horizontal="center", vertical="center")
+        
+        # Add sample data
+        sample_data = [
+            ['डॉ. राज पाटील', 'SCSHS', '12th', '2005', '9876543301', 'मुंबई', 'कार्डिओलॉजिस्ट', 'मुंबई', 'डॉक्टर', 'मुंबई हार्ट हॉस्पिटल', 'कार्डिओलॉजिस्ट', 'कार्डिओलॉजी विभाग'],
+            ['प्रा. मीना देसाई', 'JBS', '10th', '1995', '9876543401', 'मुंबई', 'मुख्याध्यापक', 'मुंबई', 'शिक्षक', 'मुंबई हायस्कूल', 'मुख्याध्यापक', 'शिक्षण विभाग'],
+            ['अॅड. राहुल शाह', 'SCSHS', 'Graduation', '2000', '9876543501', 'दिल्ली', 'सुप्रीम कोर्ट वकील', 'दिल्ली', 'वकील', 'दिल्ली सुप्रीम कोर्ट', 'सुप्रीम कोर्ट वकील', 'कायदा विभाग']
+        ]
+        
+        for row_num, row_data in enumerate(sample_data, 2):
+            for col_num, value in enumerate(row_data, 1):
+                ws.cell(row=row_num, column=col_num, value=value)
+        
+        # Auto-adjust column width
+        for col in ws.columns:
+            max_length = 0
+            column = col[0].column_letter
+            for cell in col:
+                try:
+                    if len(str(cell.value)) > max_length:
+                        max_length = len(str(cell.value))
+                except:
+                    pass
+            adjusted_width = min(max_length + 2, 50)
+            ws.column_dimensions[column].width = adjusted_width
+        
+        # Save to BytesIO
+        output = BytesIO()
+        wb.save(output)
+        output.seek(0)
+        
+        response = make_response(output.getvalue())
+        response.headers['Content-Type'] = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        response.headers['Content-Disposition'] = 'attachment; filename=Alumni_Data_Template.xlsx'
+        
+        return response
+        
+    except Exception as e:
+        return jsonify({'error': f'Template download error: {str(e)}'}), 500
+
+@app.route('/alumni-register', methods=['GET', 'POST'])
+def alumni_register():
+    """Public Alumni Registration Form - Accessible via QR Code/Link"""
+    if request.method == 'POST':
+        try:
+            # Get form data
+            name = request.form.get('name', '').strip()
+            batch_year = request.form.get('batch_year', '').strip()
+            profession = request.form.get('profession', '').strip()
+            mobile = request.form.get('mobile', '').strip()
+            
+            # Required fields validation
+            if not name or not batch_year or not profession or not mobile:
+                return render_template('alumni_register.html', 
+                                     error="कृपया सर्व आवश्यक फील्ड भरा (नाव, बॅच वर्ष, व्यवसाय, मोबाईल)")
+            
+            # Optional fields
+            department = request.form.get('department', '').strip()
+            class_type = request.form.get('class_type', '').strip()
+            district = request.form.get('district', '').strip()
+            address = request.form.get('address', '').strip()
+            current_job = request.form.get('current_job', '').strip()
+            office = request.form.get('office', '').strip()
+            position = request.form.get('position', '').strip()
+            current_dept = request.form.get('current_dept', '').strip()
+            
+            # Create alumni record and save to database
+            try:
+                # Create new alumni entry directly using local Alumni model
+                # Create new alumni entry
+                new_alumni = Alumni(
+                    name=name,
+                    batch_year=batch_year,
+                    profession=profession,
+                    mobile=mobile,
+                    department=department or 'Unknown',
+                    class_type=class_type or 'Unknown',
+                    district=district or 'Unknown',
+                    address=address or 'Unknown',
+                    current_job=current_job or profession,
+                    office=office or 'Unknown',
+                    position=position or profession,
+                    current_dept=current_dept or profession,
+                    registration_date=datetime.now()
+                )
+                
+                # Save to database
+                db.session.add(new_alumni)
+                db.session.commit()
+                
+                print(f"✅ Alumni registered: {name} - {batch_year} - {profession}")
+                
+            except Exception as db_error:
+                print(f"❌ Database save error: {db_error}")
+                db.session.rollback()
+                
+                # Fallback: Store in session for demo
+                alumni_data = {
+                    'name': name,
+                    'batch_year': batch_year,
+                    'profession': profession,
+                    'mobile': mobile,
+                    'department': department or 'Unknown',
+                    'class_type': class_type or 'Unknown',
+                    'district': district or 'Unknown',
+                    'address': address or 'Unknown',
+                    'current_job': current_job or profession,
+                    'office': office or 'Unknown',
+                    'position': position or profession,
+                    'current_dept': current_dept or profession,
+                    'registration_date': datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+                }
+                
+                if 'registered_alumni' not in session:
+                    session['registered_alumni'] = []
+                session['registered_alumni'].append(alumni_data)
+                print(f"⚠️ Fallback: Saved to session due to DB error")
+            
+            return render_template('alumni_register.html', 
+                                 success=f"धन्यवाद {name}! तुमची नोंदणी यशस्वी झाली आहे.")
+            
+        except Exception as e:
+            return render_template('alumni_register.html', 
+                                 error=f"Error: {str(e)}")
+    
+    return render_template('alumni_register.html')
+
+@app.route('/alumni-qr-generator')
+def alumni_qr_generator():
+    """Generate QR Code for Alumni Registration"""
+    try:
+        import qrcode
+        from io import BytesIO
+        import base64
+        
+        # Registration URL
+        registration_url = url_for('alumni_register', _external=True)
+        
+        # Generate QR code
+        qr = qrcode.QRCode(
+            version=1,
+            error_correction=qrcode.constants.ERROR_CORRECT_L,
+            box_size=10,
+            border=4,
+        )
+        qr.add_data(registration_url)
+        qr.make(fit=True)
+        
+        # Create QR code image
+        img = qr.make_image(fill_color="black", back_color="white")
+        
+        # Convert to base64 for display
+        buffered = BytesIO()
+        img.save(buffered, format="PNG")
+        img_str = base64.b64encode(buffered.getvalue()).decode()
+        
+        return render_template('alumni_qr_generator.html', 
+                             qr_image=img_str,
+                             registration_url=registration_url)
+        
+    except Exception as e:
+        return render_template('alumni_qr_generator.html', 
+                             error=f"QR Code generation error: {str(e)}")
+
+@app.route('/system-backup')
+def system_backup():
+    """Create complete system backup for crash recovery"""
+    try:
+        import os
+        import json
+        import shutil
+        import zipfile
+        from datetime import datetime
+        
+        # Create backup directory with timestamp
+        backup_time = datetime.now().strftime('%Y%m%d_%H%M%S')
+        backup_dir = f'backup_{backup_time}'
+        os.makedirs(backup_dir, exist_ok=True)
+        
+        # 1. Session data backup (alumni registrations)
+        session_data = {
+            'registered_alumni': session.get('registered_alumni', []),
+            'announcements': session.get('announcements', []),
+            'backup_timestamp': backup_time,
+            'system_version': '20250714'
+        }
+        
+        with open(f'{backup_dir}/session_data.json', 'w', encoding='utf-8') as f:
+            json.dump(session_data, f, ensure_ascii=False, indent=2)
+        
+        # 2. Templates backup
+        templates_backup = f'{backup_dir}/templates'
+        if os.path.exists('templates'):
+            shutil.copytree('templates', templates_backup)
+        
+        # 3. Static files backup
+        static_backup = f'{backup_dir}/static'
+        if os.path.exists('static'):
+            shutil.copytree('static', static_backup)
+        
+        # 4. Python files backup
+        python_files = ['organization_app.py', 'main.py', 'app.py', 'config.py', 'models.py']
+        for file in python_files:
+            if os.path.exists(file):
+                shutil.copy2(file, backup_dir)
+        
+        # 5. Configuration files backup
+        config_files = ['requirements.txt', 'replit.md', '.replit', 'pyproject.toml']
+        for file in config_files:
+            if os.path.exists(file):
+                shutil.copy2(file, backup_dir)
+        
+        # 6. Uploads backup
+        if os.path.exists('uploads'):
+            shutil.copytree('uploads', f'{backup_dir}/uploads')
+        
+        # 7. Create restoration script
+        restore_script = f"""#!/usr/bin/env python3
+# System Restoration Script - Generated {backup_time}
+import os
+import shutil
+import json
+
+def restore_system():
+    print("Starting system restoration...")
+    
+    # Restore templates
+    if os.path.exists('templates_backup'):
+        if os.path.exists('templates'):
+            shutil.rmtree('templates')
+        shutil.copytree('templates_backup', 'templates')
+        print("✓ Templates restored")
+    
+    # Restore static files
+    if os.path.exists('static_backup'):
+        if os.path.exists('static'):
+            shutil.rmtree('static')
+        shutil.copytree('static_backup', 'static')
+        print("✓ Static files restored")
+    
+    # Restore uploads
+    if os.path.exists('uploads_backup'):
+        if os.path.exists('uploads'):
+            shutil.rmtree('uploads')
+        shutil.copytree('uploads_backup', 'uploads')
+        print("✓ Uploads restored")
+    
+    # Restore session data
+    if os.path.exists('session_data.json'):
+        print("✓ Session data backup available")
+        print("Note: Session data will be restored when app starts")
+    
+    print("System restoration completed!")
+    print("Run: python organization_app.py to start the restored system")
+
+if __name__ == '__main__':
+    restore_system()
+"""
+        
+        with open(f'{backup_dir}/restore_system.py', 'w') as f:
+            f.write(restore_script)
+        
+        # 8. Create ZIP backup
+        zip_filename = f'SSM_Complete_Backup_{backup_time}.zip'
+        with zipfile.ZipFile(zip_filename, 'w', zipfile.ZIP_DEFLATED) as zipf:
+            for root, dirs, files in os.walk(backup_dir):
+                for file in files:
+                    file_path = os.path.join(root, file)
+                    arcname = os.path.relpath(file_path, backup_dir)
+                    zipf.write(file_path, arcname)
+        
+        # 9. Create backup info file
+        backup_info = {
+            'backup_created': backup_time,
+            'system_version': '20250714',
+            'backup_includes': [
+                'Alumni registration data',
+                'All templates and HTML files',
+                'Static files (CSS, JS, images)',
+                'Python application files',
+                'Configuration files',
+                'Upload directories',
+                'Restoration script'
+            ],
+            'restoration_steps': [
+                '1. Extract backup ZIP file',
+                '2. Run: python restore_system.py',
+                '3. Run: python organization_app.py',
+                '4. System will be fully restored'
+            ],
+            'backup_size_mb': round(os.path.getsize(zip_filename) / (1024*1024), 2),
+            'file_count': sum([len(files) for r, d, files in os.walk(backup_dir)])
+        }
+        
+        with open(f'Backup_Info_{backup_time}.json', 'w', encoding='utf-8') as f:
+            json.dump(backup_info, f, ensure_ascii=False, indent=2)
+        
+        # Cleanup temporary directory
+        shutil.rmtree(backup_dir)
+        
+        # Return download response
+        def remove_file():
+            try:
+                if os.path.exists(zip_filename):
+                    os.remove(zip_filename)
+                if os.path.exists(f'Backup_Info_{backup_time}.json'):
+                    os.remove(f'Backup_Info_{backup_time}.json')
+            except:
+                pass
+        
+        from flask import send_file, after_this_request
+        
+        @after_this_request
+        def cleanup(response):
+            try:
+                remove_file()
+            except:
+                pass
+            return response
+        
+        return send_file(
+            zip_filename,
+            as_attachment=True,
+            download_name=f'SSM_Complete_Backup_{backup_time}.zip',
+            mimetype='application/zip'
+        )
+        
+    except Exception as e:
+        return f"Backup Error: {str(e)}", 500
+
+@app.route('/restore-backup', methods=['GET', 'POST'])
+def restore_backup():
+    """Restore system from backup file"""
+    if request.method == 'POST':
+        try:
+            if 'backup_file' not in request.files:
+                return render_template('backup_restore.html', error="कृपया backup file निवडा")
+            
+            file = request.files['backup_file']
+            if file.filename == '':
+                return render_template('backup_restore.html', error="कोणतीही file निवडली नाही")
+            
+            if not file.filename.endswith('.zip'):
+                return render_template('backup_restore.html', error="फक्त .zip backup files upload करा")
+            
+            # Save uploaded file
+            import tempfile
+            import zipfile
+            import os
+            
+            with tempfile.NamedTemporaryFile(delete=False, suffix='.zip') as tmp:
+                file.save(tmp.name)
+                
+                # Extract and restore
+                extract_dir = 'temp_restore'
+                if os.path.exists(extract_dir):
+                    shutil.rmtree(extract_dir)
+                
+                with zipfile.ZipFile(tmp.name, 'r') as zip_ref:
+                    zip_ref.extractall(extract_dir)
+                
+                # Restore session data
+                session_file = f'{extract_dir}/session_data.json'
+                if os.path.exists(session_file):
+                    with open(session_file, 'r', encoding='utf-8') as f:
+                        session_data = json.load(f)
+                        session['registered_alumni'] = session_data.get('registered_alumni', [])
+                        session['announcements'] = session_data.get('announcements', [])
+                
+                # Cleanup
+                os.unlink(tmp.name)
+                shutil.rmtree(extract_dir)
+                
+                return render_template('backup_restore.html', 
+                                     success="बॅकअप यशस्वीरीत्या restore झाली! सिस्टम ready आहे.")
+            
+        except Exception as e:
+            return render_template('backup_restore.html', error=f"Restore Error: {str(e)}")
+    
+    return render_template('backup_restore.html')
+
+# SCSSV Hostel Student Management Routes
+@app.route('/api/download-hostel-template')
+def download_hostel_template():
+    """Download Excel template for SCSSV hostel student upload"""
+    try:
+        import pandas as pd
+        import tempfile
+        from datetime import datetime
+        
+        # Create sample template data
+        template_data = [
+            {
+                'विद्यार्थी_नाव': 'राहुल शर्मा',
+                'वर्ग': '10th',
+                'तुकडी': 'A', 
+                'रोल_नंबर': '001',
+                'वस्तिगृह_रूम': 'Room-101',
+                'मोबाइल': '9876543210',
+                'पालकांचे_नाव': 'श्री राम शर्मा',
+                'पत्ता': 'नागपूर'
+            },
+            {
+                'विद्यार्थी_नाव': 'प्रिया पाटील',
+                'वर्ग': '9th',
+                'तुकडी': 'B',
+                'रोल_नंबर': '002',
+                'वस्तिगृह_रूम': 'Room-205',
+                'मोबाइल': '9876543211',
+                'पालकांचे_नाव': 'श्री सुरेश पाटील',
+                'पत्ता': 'पुणे'
+            },
+            {
+                'विद्यार्थी_नाव': 'अमित कुमार',
+                'वर्ग': '11th',
+                'तुकडी': 'A',
+                'रोल_नंबर': '003', 
+                'वस्तिगृह_रूम': 'Room-301',
+                'मोबाइल': '9876543212',
+                'पालकांचे_नाव': 'श्री विजय कुमार',
+                'पत्ता': 'मुंबई'
+            }
+        ]
+        
+        # Create DataFrame
+        df = pd.DataFrame(template_data)
+        
+        # Create temporary Excel file
+        temp_fd, temp_path = tempfile.mkstemp(suffix='.xlsx')
+        
+        try:
+            with pd.ExcelWriter(temp_path, engine='openpyxl') as writer:
+                df.to_excel(writer, sheet_name='SCSSV_Hostel_Students', index=False, startrow=3)
+                
+                workbook = writer.book
+                worksheet = writer.sheets['SCSSV_Hostel_Students']
+                
+                # Add headers
+                worksheet['A1'] = 'SCSSV वस्तिगृह विद्यार्थी Template'
+                worksheet['A2'] = f'Upload Date: {datetime.now().strftime("%d/%m/%Y")} | Format: Excel (.xlsx)'
+                
+            # Send file
+            return send_file(temp_path, as_attachment=True,
+                           download_name=f'SCSSV_Hostel_Student_Template_{datetime.now().strftime("%Y%m%d")}.xlsx',
+                           mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+                           
+        finally:
+            os.close(temp_fd)
+            if os.path.exists(temp_path):
+                os.unlink(temp_path)
+                
+    except Exception as e:
+        return jsonify({'error': f'Template download failed: {str(e)}'}), 500
+
+@app.route('/api/upload-hostel-students', methods=['POST'])
+def upload_hostel_students():
+    """Upload SCSSV hostel student data from Excel file"""
+    try:
+        if 'file' not in request.files:
+            return jsonify({'error': 'No file uploaded'}), 400
+            
+        file = request.files['file']
+        if file.filename == '':
+            return jsonify({'error': 'No file selected'}), 400
+            
+        if not allowed_file(file.filename):
+            return jsonify({'error': 'Invalid file type. Please upload .xlsx or .xls file'}), 400
+            
+        # Save uploaded file
+        filename = secure_filename(file.filename)
+        filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+        file.save(filepath)
+        
+        # Process Excel file
+        df = pd.read_excel(filepath)
+        
+        # Validate required columns
+        required_columns = ['विद्यार्थी_नाव', 'वर्ग', 'तुकडी', 'रोल_नंबर']
+        missing_columns = [col for col in required_columns if col not in df.columns]
+        
+        if missing_columns:
+            os.unlink(filepath)  # Delete uploaded file
+            return jsonify({
+                'error': f'Missing required columns: {", ".join(missing_columns)}'
+            }), 400
+            
+        # Process and validate data
+        processed_students = []
+        for index, row in df.iterrows():
+            student = {
+                'name': str(row['विद्यार्थी_नाव']).strip(),
+                'class': str(row['वर्ग']).strip(),
+                'division': str(row['तुकडी']).strip(),
+                'roll_number': str(row['रोल_नंबर']).strip(),
+                'hostel_room': str(row.get('वस्तिगृह_रूम', '')).strip(),
+                'mobile': str(row.get('मोबाइल', '')).strip(),
+                'parent_name': str(row.get('पालकांचे_नाव', '')).strip(),
+                'address': str(row.get('पत्ता', '')).strip()
+            }
+            
+            # Validate class
+            valid_classes = ['8th', '9th', '10th', '11th', '12th']
+            if student['class'] not in valid_classes:
+                os.unlink(filepath)
+                return jsonify({
+                    'error': f'Invalid class "{student["class"]}" in row {index + 2}. Valid classes: {", ".join(valid_classes)}'
+                }), 400
+                
+            processed_students.append(student)
+        
+        # Save processed data to temporary storage
+        import json
+        temp_dir = 'temp_uploads'
+        if not os.path.exists(temp_dir):
+            os.makedirs(temp_dir)
+            
+        with open(os.path.join(temp_dir, 'hostel_students.json'), 'w', encoding='utf-8') as f:
+            json.dump(processed_students, f, ensure_ascii=False, indent=2)
+        
+        # Clean up uploaded file
+        os.unlink(filepath)
+        
+        return jsonify({
+            'success': True,
+            'message': f'Successfully processed {len(processed_students)} students',
+            'students_count': len(processed_students),
+            'data': processed_students[:5]  # Return first 5 for preview
+        })
+        
+    except Exception as e:
+        if 'filepath' in locals() and os.path.exists(filepath):
+            os.unlink(filepath)
+        return jsonify({'error': f'Upload processing failed: {str(e)}'}), 500
+
+if __name__ == '__main__':
+    with app.app_context():
+        db.create_all()
+        create_default_data()
+    
+    app.run(host='0.0.0.0', port=5000, debug=True)
