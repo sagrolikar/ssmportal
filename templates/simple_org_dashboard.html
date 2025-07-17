@@ -4701,12 +4701,52 @@
                                                                     
                                                                     <div class="mb-3">
                                                                         <label class="form-label">वर्ग:</label>
-                                                                        <input type="text" class="form-control" id="studentClass" placeholder="जसे: 8A, 9B, 10C" readonly>
+                                                                        <select class="form-control" id="studentClass">
+                                                                            <option value="">वर्ग निवडा</option>
+                                                                            <option value="5A">5वी A</option>
+                                                                            <option value="5B">5वी B</option>
+                                                                            <option value="6A">6वी A</option>
+                                                                            <option value="6B">6वी B</option>
+                                                                            <option value="7A">7वी A</option>
+                                                                            <option value="7B">7वी B</option>
+                                                                            <option value="8A">8वी A</option>
+                                                                            <option value="8B">8वी B</option>
+                                                                            <option value="9A">9वी A</option>
+                                                                            <option value="9B">9वी B</option>
+                                                                            <option value="10A">10वी A</option>
+                                                                            <option value="10B">10वी B</option>
+                                                                            <option value="11A">11वी A</option>
+                                                                            <option value="11B">11वी B</option>
+                                                                            <option value="12A">12वी A</option>
+                                                                            <option value="12B">12वी B</option>
+                                                                        </select>
                                                                     </div>
                                                                     
                                                                     <div class="mb-3">
                                                                         <label class="form-label">खोली क्रमांक:</label>
-                                                                        <input type="text" class="form-control" id="roomNumber" placeholder="जसे: 3, A1, B2" readonly>
+                                                                        <select class="form-control" id="roomNumber">
+                                                                            <option value="">खोली निवडा</option>
+                                                                            <option value="Room-101">Room-101</option>
+                                                                            <option value="Room-102">Room-102</option>
+                                                                            <option value="Room-103">Room-103</option>
+                                                                            <option value="Room-104">Room-104</option>
+                                                                            <option value="Room-105">Room-105</option>
+                                                                            <option value="Room-106">Room-106</option>
+                                                                            <option value="Room-107">Room-107</option>
+                                                                            <option value="Room-108">Room-108</option>
+                                                                            <option value="Room-109">Room-109</option>
+                                                                            <option value="Room-110">Room-110</option>
+                                                                            <option value="Room-201">Room-201</option>
+                                                                            <option value="Room-202">Room-202</option>
+                                                                            <option value="Room-203">Room-203</option>
+                                                                            <option value="Room-204">Room-204</option>
+                                                                            <option value="Room-205">Room-205</option>
+                                                                            <option value="Room-206">Room-206</option>
+                                                                            <option value="Room-207">Room-207</option>
+                                                                            <option value="Room-208">Room-208</option>
+                                                                            <option value="Room-209">Room-209</option>
+                                                                            <option value="Room-210">Room-210</option>
+                                                                        </select>
                                                                     </div>
                                                                     
                                                                     <div class="mb-3">
@@ -10107,8 +10147,15 @@
                     </div>
                 `;
                 
-                // Auto-fill class and room fields
-                document.getElementById('studentClass').value = className === '8th' ? '8A' : className;
+                // Auto-fill class and room fields if student selected
+                const classMapping = {
+                    '8th': '8A',
+                    '9th': '9A', 
+                    '10th': '10A',
+                    '11th': '11A',
+                    '12th': '12A'
+                };
+                document.getElementById('studentClass').value = classMapping[className] || className;
                 document.getElementById('roomNumber').value = room;
                 
                 // Highlight selected student
@@ -14339,11 +14386,21 @@ Save करायचा का?`;
             };
             
             document.getElementById('selectedMaterialStudent').innerHTML = `
-                <strong>${studentName}</strong><br>
-                <small>ID: ${studentId} | वर्ग: ${studentClass} | खोली: ${roomNumber}</small>
+                <div class="alert alert-success mb-0">
+                    <strong><i class="fas fa-user-check me-2"></i>${studentName}</strong><br>
+                    <small>ID: ${studentId} | वर्ग: ${studentClass} | खोली: ${roomNumber}</small>
+                </div>
             `;
             
-            document.getElementById('studentClass').value = studentClass;
+            // Auto-fill class and room dropdowns
+            const classMapping = {
+                '8th': '8A',
+                '9th': '9A', 
+                '10th': '10A',
+                '11th': '11A',
+                '12th': '12A'
+            };
+            document.getElementById('studentClass').value = classMapping[studentClass] || studentClass;
             document.getElementById('roomNumber').value = roomNumber;
             
             // Highlight selected student
@@ -14351,8 +14408,10 @@ Save करायचा का?`;
                 item.style.backgroundColor = '';
                 item.style.border = '1px solid #ddd';
             });
-            event.target.closest('.student-item').style.backgroundColor = '#e8f5e8';
-            event.target.closest('.student-item').style.border = '2px solid #28a745';
+            if (event && event.target) {
+                event.target.closest('.student-item').style.backgroundColor = '#e8f5e8';
+                event.target.closest('.student-item').style.border = '2px solid #28a745';
+            }
         }
 
         function showSizeOptions() {
@@ -14369,54 +14428,100 @@ Save करायचा का?`;
         }
 
         function submitMaterialDistribution() {
-            if (!selectedMaterialStudentData) {
-                alert('कृपया प्रथम विद्यार्थी निवडा!');
-                return;
+            try {
+                // Validation
+                const studentClass = document.getElementById('studentClass').value;
+                const roomNumber = document.getElementById('roomNumber').value;
+                const materialType = document.getElementById('materialType').value;
+                const materialSize = document.getElementById('materialSize').value;
+                const quantity = document.getElementById('materialQuantity').value;
+                
+                if (!studentClass) {
+                    alert('कृपया विद्यार्थी वर्ग निवडा!');
+                    return;
+                }
+                
+                if (!roomNumber) {
+                    alert('कृपया खोली क्रमांक निवडा!');
+                    return;
+                }
+                
+                if (!materialType) {
+                    alert('कृपया साहित्य प्रकार निवडा!');
+                    return;
+                }
+                
+                if (!quantity || quantity <= 0) {
+                    alert('कृपया योग्य संख्या टाका!');
+                    return;
+                }
+                
+                // Create distribution record
+                const distribution = {
+                    date: new Date().toLocaleDateString('mr-IN'),
+                    time: new Date().toLocaleTimeString('mr-IN'),
+                    studentId: selectedMaterialStudentData ? selectedMaterialStudentData.id : 'Manual',
+                    studentName: selectedMaterialStudentData ? selectedMaterialStudentData.name : 'Manual Entry',
+                    studentClass: studentClass,
+                    room: roomNumber,
+                    material: materialType,
+                    materialNameMarathi: getMaterialNameInMarathi(materialType),
+                    size: materialSize || 'N/A',
+                    quantity: parseInt(quantity)
+                };
+                
+                // Add to history
+                materialDistributionHistory.push(distribution);
+                localStorage.setItem('materialDistributionHistory', JSON.stringify(materialDistributionHistory));
+                
+                // Update display
+                updateMaterialDistributionHistory();
+                
+                // Success message
+                let successMessage = `${studentClass} वर्गातील विद्यार्थ्याला ${getMaterialNameInMarathi(materialType)}`;
+                if (materialSize && materialSize !== 'N/A') {
+                    successMessage += ` साइज ${materialSize}`;
+                }
+                successMessage += ` खोली ${roomNumber} (${quantity}) यशस्वीरित्या वाटप केले गेले!`;
+                
+                alert(successMessage);
+                
+                // Clear form but keep student selection
+                document.getElementById('materialType').value = '';
+                document.getElementById('materialSize').value = '';
+                document.getElementById('materialQuantity').value = '1';
+                document.getElementById('sizeSection').style.display = 'none';
+                
+                console.log('Material Distribution: Distribution recorded successfully', distribution);
+            } catch (error) {
+                console.error('Error submitting material distribution:', error);
+                alert('साहित्य वितरण नोंदवताना तांत्रिक समस्या आली. कृपया पुन्हा प्रयत्न करा.');
             }
-            
-            const materialType = document.getElementById('materialType').value;
-            const materialSize = document.getElementById('materialSize').value;
-            const quantity = document.getElementById('materialQuantity').value;
-            
-            if (!materialType) {
-                alert('कृपया साहित्य निवडा!');
-                return;
-            }
-            
-            if (!quantity || quantity <= 0) {
-                alert('कृपया योग्य संख्या टाका!');
-                return;
-            }
-            
-            // Add to distribution history
-            const distribution = {
-                date: new Date().toLocaleDateString('mr-IN'),
-                time: new Date().toLocaleTimeString('mr-IN'),
-                studentId: selectedMaterialStudentData.id,
-                studentName: selectedMaterialStudentData.name,
-                studentClass: selectedMaterialStudentData.class,
-                room: selectedMaterialStudentData.room,
-                material: materialType,
-                size: materialSize,
-                quantity: quantity
+        }
+        
+        function getMaterialNameInMarathi(materialType) {
+            const materialNames = {
+                'tshirt': 'टी-शर्ट',
+                'pant': 'पॅन्ट',
+                'belt': 'बेल्ट',
+                'shoes': 'शूज',
+                'socks': 'मोजे',
+                'cap': 'टोपी',
+                'pen': 'पेन',
+                'notebook': 'वही',
+                'soap': 'साबण',
+                'toothpaste': 'टूथपेस्ट',
+                'shampoo': 'शॅम्पू',
+                'towel': 'तोवाळी'
             };
             
-            materialDistributionHistory.push(distribution);
-            updateMaterialDistributionHistory();
+            // Check for custom materials
+            const customMaterials = JSON.parse(localStorage.getItem('customMaterials') || '{}');
+            if (customMaterials[materialType]) {
+                return customMaterials[materialType];
+            }
             
-            // Clear form
-            document.getElementById('materialDistributionForm').reset();
-            document.getElementById('selectedMaterialStudent').innerHTML = 'कृपया विद्यार्थी निवडा';
-            document.getElementById('sizeSection').style.display = 'none';
-            selectedMaterialStudentData = null;
-            
-            // Clear student highlighting
-            document.querySelectorAll('.student-item').forEach(item => {
-                item.style.backgroundColor = '';
-                item.style.border = '1px solid #ddd';
-            });
-            
-            alert('✅ साहित्य वितरण यशस्वीरित्या नोंदवले गेले!\\n\\nविद्यार्थी: ' + distribution.studentName + '\\nसाहित्य: ' + materialType + '\\nसंख्या: ' + quantity);
+            return materialNames[materialType] || materialType;
         }
 
         function updateMaterialDistributionHistory() {
