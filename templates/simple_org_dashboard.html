@@ -822,7 +822,7 @@
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="social-media-schools-tab" data-bs-toggle="tab" data-bs-target="#social-media-schools" type="button" role="tab">
+                    <button class="nav-link" id="social-media-{{ department.code }}-tab" data-bs-toggle="tab" data-bs-target="#social-media-{{ department.code }}" type="button" role="tab">
                         <i class="fas fa-share-alt"></i> सोशल मीडिया
                     </button>
                 </li>
@@ -4643,8 +4643,8 @@
                 
                 <!-- शाळा प्रशासन - ALWAYS VISIBLE -->
                 {% if department.code != 'SANTHA' %}
-                <div class="tab-pane show active" id="admin" role="tabpanel" style="display: block !important; visibility: visible !important; opacity: 1 !important;">
-                    <div class="container-fluid p-4" style="display: block !important; visibility: visible !important; opacity: 1 !important;">
+                <div class="tab-pane fade" id="admin" role="tabpanel">
+                    <div class="container-fluid p-4">
                         <!-- School Administration Header -->
                         <div class="row mb-4">
                             <div class="col-12">
@@ -4800,7 +4800,7 @@
             
             <!-- Social Media Tab for All Schools (except SANTHA & ADMIN) -->
             {% if department.code not in ['SANTHA', 'ADMIN'] %}
-            <div class="tab-pane fade" id="social-media-schools" role="tabpanel">
+            <div class="tab-pane fade" id="social-media-{{ department.code }}" role="tabpanel">
                 <div class="row">
                     <div class="col-12">
                         <div class="system-card p-4">
@@ -14746,8 +14746,10 @@ Save करायचा का?`;
         function forceSocialMediaContent() {
             // Force social media tab to show correct content
             document.addEventListener('click', function(e) {
-                if (e.target.id === 'social-media-schools-tab' || e.target.closest('#social-media-schools-tab')) {
-                    console.log('🔥 Social Media Tab Clicked - Force Loading Correct Content');
+                // Check for any social media tab (department-specific)
+                if (e.target.id && e.target.id.includes('social-media-') && e.target.id.includes('-tab')) {
+                    const deptCode = e.target.id.replace('social-media-', '').replace('-tab', '');
+                    console.log('🔥 Social Media Tab Clicked for', deptCode);
                     
                     setTimeout(() => {
                         // Hide all other tab panes
@@ -14755,13 +14757,13 @@ Save करायचा का?`;
                             pane.classList.remove('show', 'active');
                         });
                         
-                        // Force show social media content
-                        const socialMediaPane = document.getElementById('social-media-schools');
+                        // Force show social media content for this department
+                        const socialMediaPane = document.getElementById('social-media-' + deptCode);
                         if (socialMediaPane) {
                             socialMediaPane.classList.add('show', 'active');
                             socialMediaPane.style.display = 'block';
                             socialMediaPane.style.visibility = 'visible';
-                            console.log('✅ Social Media Content Loaded Successfully');
+                            console.log('✅ Social Media Content Loaded for', deptCode);
                         }
                         
                         // Remove active from all tabs
@@ -14770,7 +14772,7 @@ Save करायचा का?`;
                         });
                         
                         // Activate social media tab
-                        const socialMediaTab = document.getElementById('social-media-schools-tab');
+                        const socialMediaTab = document.getElementById('social-media-' + deptCode + '-tab');
                         if (socialMediaTab) {
                             socialMediaTab.classList.add('active');
                         }
@@ -14784,19 +14786,22 @@ Save करायचा का?`;
         
         // Debug console logs and force refresh
         document.addEventListener('DOMContentLoaded', function() {
-            console.log('🔍 Checking Social Media Tab Structure:');
-            const socialTab = document.getElementById('social-media-schools-tab');
-            const socialPane = document.getElementById('social-media-schools');
+            console.log('🔍 Checking Department-Specific Social Media Tab Structure:');
+            
+            // Find all social media tabs and panes
+            const socialTabs = document.querySelectorAll('[id*="social-media-"][id*="-tab"]');
+            const socialPanes = document.querySelectorAll('[id*="social-media-"]:not([id*="-tab"])');
             const adminPane = document.getElementById('admin');
             
-            console.log('Social Media Tab Button:', socialTab ? '✅ Found' : '❌ Missing');
-            console.log('Social Media Content Pane:', socialPane ? '✅ Found' : '❌ Missing');
-            console.log('Admin Content Pane:', adminPane ? '✅ Found' : '❌ Missing');
+            console.log('Social Media Tabs Found:', socialTabs.length);
+            console.log('Social Media Panes Found:', socialPanes.length);
+            console.log('Admin Pane:', adminPane ? '✅ Found' : '❌ Missing');
             
-            if (socialTab && socialPane) {
-                console.log('🎯 Social Media Target:', socialTab.getAttribute('data-bs-target'));
-                console.log('🎯 Social Media ID:', socialPane.id);
-            }
+            socialTabs.forEach(tab => {
+                const deptCode = tab.id.replace('social-media-', '').replace('-tab', '');
+                const targetPane = document.getElementById('social-media-' + deptCode);
+                console.log(`📍 ${deptCode} - Tab: ✅ | Pane: ${targetPane ? '✅' : '❌'} | Target: ${tab.getAttribute('data-bs-target')}`);
+            });
             
             // Browser cache notification
             const lastUpdate = localStorage.getItem('social-media-fix-timestamp');
