@@ -4414,45 +4414,45 @@
                 <!-- School Administration for non-SANTHA departments -->
                 {% if department.code != 'SANTHA' %}
                 <div class="tab-pane fade" id="admin" role="tabpanel">
-                    <div class="container-fluid p-2">
+                    <div class="container-fluid p-1">
                         <!-- School Administration Header -->
-                        <div class="row mb-2">
+                        <div class="row mb-1">
                             <div class="col-12">
-                                <h4><i class="fas fa-university text-primary me-2"></i>शाळा प्रशासन व्यवस्थापन</h4>
-                                <p class="text-muted mb-1">{{ department.marathi_name }} प्रशासकीय कार्ये आणि व्यवस्थापन</p>
+                                <h5><i class="fas fa-university text-primary me-2"></i>शाळा प्रशासन व्यवस्थापन</h5>
+                                <p class="text-muted mb-0 small">{{ department.marathi_name }} प्रशासकीय कार्ये आणि व्यवस्थापन</p>
                             </div>
                         </div>
 
                         <!-- Administrative Statistics -->
-                        <div class="row mb-2">
-                            <div class="col-md-3 mb-2">
-                                <div class="card text-center border-0 py-1" style="background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);">
-                                    <div class="card-body py-2">
-                                        <h4 class="text-primary mb-0">{% if department.code == 'SCSSV' %}25{% elif department.code == 'SCSHS' %}35{% elif department.code == 'JBS' %}20{% else %}15{% endif %}</h4>
+                        <div class="row mb-1">
+                            <div class="col-md-3 mb-1">
+                                <div class="card text-center border-0 py-0" style="background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);">
+                                    <div class="card-body py-1">
+                                        <h5 class="text-primary mb-0">{% if department.code == 'SCSSV' %}25{% elif department.code == 'SCSHS' %}35{% elif department.code == 'JBS' %}20{% else %}15{% endif %}</h5>
                                         <small class="text-muted">एकूण कर्मचारी</small>
                                     </div>
                                 </div>
                             </div>
-                            <div class="col-md-3 mb-2">
-                                <div class="card text-center border-0 py-1" style="background: linear-gradient(135deg, #e8f5e8 0%, #c8e6c9 100%);">
-                                    <div class="card-body py-2">
-                                        <h4 class="text-success mb-0">{% if department.code == 'SCSSV' %}450{% elif department.code == 'SCSHS' %}850{% elif department.code == 'JBS' %}300{% else %}200{% endif %}</h4>
+                            <div class="col-md-3 mb-1">
+                                <div class="card text-center border-0 py-0" style="background: linear-gradient(135deg, #e8f5e8 0%, #c8e6c9 100%);">
+                                    <div class="card-body py-1">
+                                        <h5 class="text-success mb-0">{% if department.code == 'SCSSV' %}450{% elif department.code == 'SCSHS' %}850{% elif department.code == 'JBS' %}300{% else %}200{% endif %}</h5>
                                         <small class="text-muted">एकूण विद्यार्थी</small>
                                     </div>
                                 </div>
                             </div>
-                            <div class="col-md-3 mb-2">
-                                <div class="card text-center border-0 py-1" style="background: linear-gradient(135deg, #fff8e1 0%, #ffecb3 100%);">
-                                    <div class="card-body py-2">
-                                        <h4 class="text-warning mb-0">{% if department.code == 'SCSSV' %}12{% elif department.code == 'SCSHS' %}18{% elif department.code == 'JBS' %}8{% else %}10{% endif %}</h4>
+                            <div class="col-md-3 mb-1">
+                                <div class="card text-center border-0 py-0" style="background: linear-gradient(135deg, #fff8e1 0%, #ffecb3 100%);">
+                                    <div class="card-body py-1">
+                                        <h5 class="text-warning mb-0">{% if department.code == 'SCSSV' %}12{% elif department.code == 'SCSHS' %}18{% elif department.code == 'JBS' %}8{% else %}10{% endif %}</h5>
                                         <small class="text-muted">वर्ग</small>
                                     </div>
                                 </div>
                             </div>
-                            <div class="col-md-3 mb-2">
-                                <div class="card text-center border-0 py-1" style="background: linear-gradient(135deg, #fce4ec 0%, #f8bbd9 100%);">
-                                    <div class="card-body py-2">
-                                        <h4 class="text-danger mb-0">5</h4>
+                            <div class="col-md-3 mb-1">
+                                <div class="card text-center border-0 py-0" style="background: linear-gradient(135deg, #fce4ec 0%, #f8bbd9 100%);">
+                                    <div class="card-body py-1">
+                                        <h5 class="text-danger mb-0">5</h5>
                                         <small class="text-muted">प्रलंबित कार्ये</small>
                                     </div>
                                 </div>
@@ -4461,23 +4461,23 @@
 
                         <!-- Administrative Sections -->
                         <div class="row">
-                            <div class="col-md-6 mb-2">
+                            <div class="col-md-6 mb-1">
                                 <div class="card h-100">
-                                    <div class="card-header bg-primary text-white py-2">
-                                        <h6 class="mb-0"><i class="fas fa-users me-2"></i>कर्मचारी व्यवस्थापन</h6>
+                                    <div class="card-header bg-primary text-white py-1">
+                                        <h6 class="mb-0 small"><i class="fas fa-users me-2"></i>कर्मचारी व्यवस्थापन</h6>
                                     </div>
-                                    <div class="card-body py-2">
+                                    <div class="card-body py-1">
                                         <div class="list-group list-group-flush">
-                                            <a href="#" class="list-group-item list-group-item-action py-2">
+                                            <a href="#" class="list-group-item list-group-item-action py-1 small">
                                                 <i class="fas fa-plus text-success me-2"></i>नवीन कर्मचारी नोंदणी
                                             </a>
-                                            <a href="#" class="list-group-item list-group-item-action py-2">
+                                            <a href="#" class="list-group-item list-group-item-action py-1 small">
                                                 <i class="fas fa-list text-primary me-2"></i>कर्मचारी यादी
                                             </a>
-                                            <a href="#" class="list-group-item list-group-item-action py-2">
+                                            <a href="#" class="list-group-item list-group-item-action py-1 small">
                                                 <i class="fas fa-calendar-check text-warning me-2"></i>उपस्थिती व्यवस्थापन
                                             </a>
-                                            <a href="#" class="list-group-item list-group-item-action py-2">
+                                            <a href="#" class="list-group-item list-group-item-action py-1 small">
                                                 <i class="fas fa-rupee-sign text-info me-2"></i>पगार व्यवस्थापन
                                             </a>
                                         </div>
@@ -4485,23 +4485,23 @@
                                 </div>
                             </div>
 
-                            <div class="col-md-6 mb-2">
+                            <div class="col-md-6 mb-1">
                                 <div class="card h-100">
-                                    <div class="card-header bg-success text-white py-2">
-                                        <h6 class="mb-0"><i class="fas fa-calendar me-2"></i>शैक्षणिक व्यवस्थापन</h6>
+                                    <div class="card-header bg-success text-white py-1">
+                                        <h6 class="mb-0 small"><i class="fas fa-calendar me-2"></i>शैक्षणिक व्यवस्थापन</h6>
                                     </div>
-                                    <div class="card-body py-2">
+                                    <div class="card-body py-1">
                                         <div class="list-group list-group-flush">
-                                            <a href="#" class="list-group-item list-group-item-action py-2">
+                                            <a href="#" class="list-group-item list-group-item-action py-1 small">
                                                 <i class="fas fa-clock text-primary me-2"></i>वेळापत्रक व्यवस्थापन
                                             </a>
-                                            <a href="#" class="list-group-item list-group-item-action py-2">
+                                            <a href="#" class="list-group-item list-group-item-action py-1 small">
                                                 <i class="fas fa-chalkboard-teacher text-success me-2"></i>शिक्षक वाटप
                                             </a>
-                                            <a href="#" class="list-group-item list-group-item-action py-2">
+                                            <a href="#" class="list-group-item list-group-item-action py-1 small">
                                                 <i class="fas fa-calendar-alt text-warning me-2"></i>परीक्षा वेळापत्रक
                                             </a>
-                                            <a href="#" class="list-group-item list-group-item-action py-2">
+                                            <a href="#" class="list-group-item list-group-item-action py-1 small">
                                                 <i class="fas fa-trophy text-info me-2"></i>क्रीडा कार्यक्रम
                                             </a>
                                         </div>
@@ -4511,23 +4511,23 @@
                         </div>
 
                         <div class="row">
-                            <div class="col-md-6 mb-2">
+                            <div class="col-md-6 mb-1">
                                 <div class="card h-100">
-                                    <div class="card-header bg-warning text-white py-2">
-                                        <h6 class="mb-0"><i class="fas fa-file-alt me-2"></i>प्रशासकीय कागदपत्रे</h6>
+                                    <div class="card-header bg-warning text-white py-1">
+                                        <h6 class="mb-0 small"><i class="fas fa-file-alt me-2"></i>प्रशासकीय कागदपत्रे</h6>
                                     </div>
-                                    <div class="card-body py-2">
+                                    <div class="card-body py-1">
                                         <div class="list-group list-group-flush">
-                                            <a href="#" class="list-group-item list-group-item-action py-2">
+                                            <a href="#" class="list-group-item list-group-item-action py-1 small">
                                                 <i class="fas fa-certificate text-primary me-2"></i>प्रमाणपत्रे जारी करा
                                             </a>
-                                            <a href="#" class="list-group-item list-group-item-action py-2">
+                                            <a href="#" class="list-group-item list-group-item-action py-1 small">
                                                 <i class="fas fa-id-card text-success me-2"></i>ओळखपत्र जारी करा
                                             </a>
-                                            <a href="#" class="list-group-item list-group-item-action py-2">
+                                            <a href="#" class="list-group-item list-group-item-action py-1 small">
                                                 <i class="fas fa-file-download text-warning me-2"></i>TC/LC जारी करा
                                             </a>
-                                            <a href="#" class="list-group-item list-group-item-action py-2">
+                                            <a href="#" class="list-group-item list-group-item-action py-1 small">
                                                 <i class="fas fa-archive text-info me-2"></i>कागदपत्र संग्रह
                                             </a>
                                         </div>
@@ -4535,28 +4535,28 @@
                                 </div>
                             </div>
 
-                            <div class="col-md-6 mb-2">
+                            <div class="col-md-6 mb-1">
                                 <div class="card h-100">
-                                    <div class="card-header bg-info text-white py-2">
-                                        <h6 class="mb-0"><i class="fas fa-bell me-2"></i>सूचना व्यवस्थापन</h6>
+                                    <div class="card-header bg-info text-white py-1">
+                                        <h6 class="mb-0 small"><i class="fas fa-bell me-2"></i>सूचना व्यवस्थापन</h6>
                                     </div>
-                                    <div class="card-body py-2">
+                                    <div class="card-body py-1">
                                         <div class="list-group list-group-flush">
                                             {% if department.code == 'ADMIN' %}
-                                            <button class="list-group-item list-group-item-action py-2" data-bs-toggle="modal" data-bs-target="#meetingAnnouncementModal">
+                                            <button class="list-group-item list-group-item-action py-1 small" data-bs-toggle="modal" data-bs-target="#meetingAnnouncementModal">
                                                 <i class="fas fa-calendar-plus text-success me-2"></i>मीटिंग घोषणा व्यवस्थापन
                                             </button>
                                             {% endif %}
-                                            <a href="#" class="list-group-item list-group-item-action py-2">
+                                            <a href="#" class="list-group-item list-group-item-action py-1 small">
                                                 <i class="fas fa-bullhorn text-primary me-2"></i>सार्वजनिक घोषणा
                                             </a>
-                                            <a href="#" class="list-group-item list-group-item-action py-2">
+                                            <a href="#" class="list-group-item list-group-item-action py-1 small">
                                                 <i class="fas fa-envelope text-success me-2"></i>पत्र व्यवस्थापन
                                             </a>
-                                            <a href="#" class="list-group-item list-group-item-action py-2">
+                                            <a href="#" class="list-group-item list-group-item-action py-1 small">
                                                 <i class="fas fa-mobile-alt text-warning me-2"></i>SMS सूचना
                                             </a>
-                                            <a href="#" class="list-group-item list-group-item-action py-2">
+                                            <a href="#" class="list-group-item list-group-item-action py-1 small">
                                                 <i class="fas fa-newspaper text-info me-2"></i>वृत्तपत्र प्रकाशन
                                             </a>
                                         </div>
