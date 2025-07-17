@@ -6,7 +6,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <meta name="cache-buster" content="20250716-1105-ADMIN-PRIORITY-NO-INTERFERENCE-9999">
+    <meta name="cache-buster" content="20250716-1025-FORCE-BROWSER-REFRESH-{{ range(1000, 9999) | random }}">
     <title>{{ department.marathi_name }} - Dashboard</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css?v=1726312" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css?v=1726312" rel="stylesheet">
@@ -17,18 +17,11 @@
     <!-- Force browser refresh -->
     <meta name="cache-buster" content="20250716-SCSSV-STOCK-TAB-VISIBILITY-FIXED-{{ range(1000, 9999) | random }}" />
     <script>
-        // शाळा प्रशासन TAB VISIBILITY GUARANTEE
-        console.log('✅ शाळा प्रशासन tab always visible');
-        
-        document.addEventListener('DOMContentLoaded', function() {
-            // Ensure admin tab is always visible
-            const adminTab = document.getElementById('admin');
-            if (adminTab) {
-                adminTab.classList.add('show', 'active');
-                adminTab.style.display = 'block';
-                console.log('✅ शाळा प्रशासन content loaded successfully');
-            }
-        });
+        // Force browser to reload everything - Clear all cache
+        localStorage.clear();
+        sessionStorage.clear();
+        console.log('🔄 Browser cache completely cleared');
+        console.log('✅ Fresh page load - all content should be visible now');
         
         // Verify SCSSV hostel tabs on page load
         document.addEventListener('DOMContentLoaded', function() {
@@ -63,75 +56,20 @@
                 console.log('❌ स्टॉक रेकॉर्ड Tab NOT Found');
             }
             
-            // Disable plus button functionality to prevent admin tab interference
-            console.log('⚠️ Plus button functionality disabled to protect admin tab visibility');
+            // Test plus button functionality
+            setTimeout(() => {
+                const plusButton = document.querySelector('button[onclick="openAddMaterialModal()"]');
+                if (plusButton) {
+                    console.log('✅ Plus button found with onclick:', plusButton.onclick);
+                } else {
+                    console.log('❌ Plus button not found');
+                }
+            }, 1000);
         });
         
         // Keep Bootstrap tabs working normally - just simple logging
         function debugTabSwitch(tabId) {
             console.log('Tab switching to:', tabId);
-        }
-        
-        // Special admin tab visibility fix - only when needed
-        document.addEventListener('DOMContentLoaded', function() {
-            // Fix admin tab content visibility after Bootstrap loads
-            setTimeout(() => {
-                const adminTab = document.getElementById('admin');
-                if (adminTab) {
-                    const adminContent = adminTab.querySelector('.container-fluid');
-                    if (adminContent) {
-                        adminContent.style.display = 'block';
-                        adminContent.style.visibility = 'visible';
-                        adminContent.style.opacity = '1';
-                    }
-                }
-            }, 500);
-        });
-
-        // Separate function for adding material to avoid inline JS issues
-        function addNewMaterial() {
-            try {
-                const marathiName = document.getElementById('newMaterialName').value.trim();
-                const englishValue = document.getElementById('newMaterialValue').value.trim();
-                const category = document.getElementById('materialCategory').value;
-                const requiresSize = document.getElementById('requiresSize').checked;
-                
-                if (!marathiName || !englishValue || !category) {
-                    alert('कृपया सर्व आवश्यक माहिती भरा!');
-                    return;
-                }
-                
-                // Check if material already exists
-                const materialSelect = document.getElementById('materialType');
-                const existingOptions = Array.from(materialSelect.options);
-                if (existingOptions.some(option => option.value === englishValue)) {
-                    alert('हे साहित्य आधीपासूनच उपलब्ध आहे!');
-                    return;
-                }
-                
-                // Save to localStorage
-                const customMaterials = JSON.parse(localStorage.getItem('customMaterials') || '{}');
-                customMaterials[englishValue] = marathiName;
-                localStorage.setItem('customMaterials', JSON.stringify(customMaterials));
-                
-                // Add new option to dropdown
-                const newOption = document.createElement('option');
-                newOption.value = englishValue;
-                newOption.textContent = marathiName;
-                materialSelect.appendChild(newOption);
-                
-                alert(marathiName + ' यशस्वीरित्या जोडले गेले!');
-                
-                // Close modal and clear form
-                const modal = bootstrap.Modal.getInstance(document.getElementById('addMaterialModal'));
-                modal.hide();
-                document.getElementById('addMaterialForm').reset();
-                
-                console.log('New material added:', marathiName);
-            } catch(e) {
-                console.error('Error adding material:', e);
-                alert('साहित्य जोडताना त्रुटी: ' + e.message);
-            }
         }
     </script>
     <style>
@@ -645,11 +583,6 @@
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="health-dept-tab" data-bs-toggle="tab" data-bs-target="#health-dept" type="button" role="tab">
-                            <i class="fas fa-heartbeat"></i><br><small>आरोग्य</small>
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
                         <button class="nav-link ultra-compact-tab" id="kumar-store-tab" data-bs-toggle="tab" data-bs-target="#kumar-store" type="button" role="tab">
                             <i class="fas fa-store"></i><br><small>कुमार वस्तू</small>
                         </button>
@@ -786,13 +719,11 @@
                     </button>
                 </li>
                 {% endif %}
-                {% if department.code != 'SCSHS' %}
                 <li class="nav-item" role="presentation">
                     <button class="nav-link" id="admin-tab" data-bs-toggle="tab" data-bs-target="#admin" type="button" role="tab">
                         <i class="fas fa-users"></i> शाळा प्रशासन
                     </button>
                 </li>
-                {% endif %}
                 <li class="nav-item" role="presentation">
                     <button class="nav-link" id="stock-tab" data-bs-toggle="tab" data-bs-target="#stock" type="button" role="tab">
                         <i class="fas fa-boxes"></i> स्टॉक रेकॉर्ड
@@ -2274,388 +2205,6 @@
                                         <li><i class="fas fa-check text-success me-2"></i>इंधन खर्च आणि मायलेज मॉनिटरिंग</li>
                                         <li><i class="fas fa-check text-success me-2"></i>देखभाल शेड्यूल आणि दुरुस्ती इतिहास</li>
                                         <li><i class="fas fa-check text-success me-2"></i>चालक आणि परवाना व्यवस्थापन</li>
-                                    </ul>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- Health Department Tab for SANTHA -->
-                <div class="tab-pane fade" id="health-dept" role="tabpanel">
-                    <div class="row">
-                        <div class="col-12">
-                            <div class="system-card p-4">
-                                <h4><i class="fas fa-heartbeat text-primary me-2"></i>आरोग्य विभाग व्यवस्थापन</h4>
-                                <p class="text-muted mb-4">संस्थेतील सर्व विभागांच्या विद्यार्थ्यांची आरोग्य तपासणी, आजार आणि मेडिसिन रेकॉर्ड व्यवस्थापन</p>
-                                
-                                <!-- Health Department Sub-tabs -->
-                                <ul class="nav nav-tabs mt-3" id="healthSubTabs" role="tablist">
-                                    <li class="nav-item" role="presentation">
-                                        <button class="nav-link active" id="health-checkup-tab" data-bs-toggle="tab" data-bs-target="#health-checkup" type="button" role="tab" style="font-size: 14px; padding: 8px 12px;">
-                                            <i class="fas fa-stethoscope"></i> आरोग्य तपासणी
-                                        </button>
-                                    </li>
-                                    <li class="nav-item" role="presentation">
-                                        <button class="nav-link" id="disease-records-tab" data-bs-toggle="tab" data-bs-target="#disease-records" type="button" role="tab" style="font-size: 14px; padding: 8px 12px;">
-                                            <i class="fas fa-virus"></i> आजार रेकॉर्ड
-                                        </button>
-                                    </li>
-                                    <li class="nav-item" role="presentation">
-                                        <button class="nav-link" id="medicine-records-tab" data-bs-toggle="tab" data-bs-target="#medicine-records" type="button" role="tab" style="font-size: 14px; padding: 8px 12px;">
-                                            <i class="fas fa-pills"></i> मेडिसिन रेकॉर्ड
-                                        </button>
-                                    </li>
-                                    <li class="nav-item" role="presentation">
-                                        <button class="nav-link" id="health-students-tab" data-bs-toggle="tab" data-bs-target="#health-students" type="button" role="tab" style="font-size: 14px; padding: 8px 12px;">
-                                            <i class="fas fa-users"></i> विद्यार्थी व्यवस्थापन
-                                        </button>
-                                    </li>
-                                    <li class="nav-item" role="presentation">
-                                        <button class="nav-link" id="health-reports-tab" data-bs-toggle="tab" data-bs-target="#health-reports" type="button" role="tab" style="font-size: 14px; padding: 8px 12px;">
-                                            <i class="fas fa-chart-line"></i> आरोग्य अहवाल
-                                        </button>
-                                    </li>
-                                </ul>
-                                
-                                <div class="tab-content mt-3" id="healthSubTabContent">
-                                    <!-- Health Checkup Tab -->
-                                    <div class="tab-pane fade show active" id="health-checkup" role="tabpanel">
-                                        <div class="row">
-                                            <div class="col-md-6">
-                                                <div class="list-group">
-                                                    <a href="#" class="list-group-item list-group-item-action" data-bs-toggle="modal" data-bs-target="#newCheckupModal">
-                                                        <i class="fas fa-plus-circle text-primary"></i> नवीन तपासणी नोंदवा
-                                                    </a>
-                                                    <a href="#" class="list-group-item list-group-item-action">
-                                                        <i class="fas fa-calendar-check text-success"></i> दैनिक तपासणी यादी
-                                                    </a>
-                                                    <a href="#" class="list-group-item list-group-item-action">
-                                                        <i class="fas fa-search text-info"></i> तपासणी शोधा
-                                                    </a>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-6">
-                                                <div class="list-group">
-                                                    <a href="#" class="list-group-item list-group-item-action">
-                                                        <i class="fas fa-eye text-warning"></i> दृष्टी तपासणी
-                                                    </a>
-                                                    <a href="#" class="list-group-item list-group-item-action">
-                                                        <i class="fas fa-tooth text-danger"></i> दंत तपासणी
-                                                    </a>
-                                                    <a href="#" class="list-group-item list-group-item-action">
-                                                        <i class="fas fa-file-medical-alt text-secondary"></i> तपासणी अहवाल
-                                                    </a>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        
-                                        <div class="row mt-4">
-                                            <div class="col-md-3">
-                                                <div class="text-center p-3" style="background: #e3f2fd; border-radius: 10px;">
-                                                    <h3 class="text-primary mb-1">245</h3>
-                                                    <small>एकूण तपासणी</small>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-3">
-                                                <div class="text-center p-3" style="background: #d4edda; border-radius: 10px;">
-                                                    <h3 class="text-success mb-1">185</h3>
-                                                    <small>निरोगी</small>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-3">
-                                                <div class="text-center p-3" style="background: #fff3cd; border-radius: 10px;">
-                                                    <h3 class="text-warning mb-1">35</h3>
-                                                    <small>लक्ष लावा</small>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-3">
-                                                <div class="text-center p-3" style="background: #f8d7da; border-radius: 10px;">
-                                                    <h3 class="text-danger mb-1">25</h3>
-                                                    <small>उपचार आवश्यक</small>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    
-                                    <!-- Disease Records Tab -->
-                                    <div class="tab-pane fade" id="disease-records" role="tabpanel">
-                                        <div class="row">
-                                            <div class="col-md-6">
-                                                <div class="list-group">
-                                                    <a href="#" class="list-group-item list-group-item-action" data-bs-toggle="modal" data-bs-target="#newDiseaseModal">
-                                                        <i class="fas fa-plus-circle text-primary"></i> नवीन आजार नोंदवा
-                                                    </a>
-                                                    <a href="#" class="list-group-item list-group-item-action">
-                                                        <i class="fas fa-virus text-danger"></i> जुनाट आजार
-                                                    </a>
-                                                    <a href="#" class="list-group-item list-group-item-action">
-                                                        <i class="fas fa-exclamation-triangle text-warning"></i> तीव्र आजार
-                                                    </a>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-6">
-                                                <div class="list-group">
-                                                    <a href="#" class="list-group-item list-group-item-action">
-                                                        <i class="fas fa-leaf text-success"></i> ऍलर्जी
-                                                    </a>
-                                                    <a href="#" class="list-group-item list-group-item-action">
-                                                        <i class="fas fa-search text-info"></i> आजार शोधा
-                                                    </a>
-                                                    <a href="#" class="list-group-item list-group-item-action">
-                                                        <i class="fas fa-chart-bar text-secondary"></i> आजार आकडेवारी
-                                                    </a>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        
-                                        <div class="row mt-4">
-                                            <div class="col-md-3">
-                                                <div class="text-center p-3" style="background: #f8d7da; border-radius: 10px;">
-                                                    <h3 class="text-danger mb-1">45</h3>
-                                                    <small>जुनाट आजार</small>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-3">
-                                                <div class="text-center p-3" style="background: #fff3cd; border-radius: 10px;">
-                                                    <h3 class="text-warning mb-1">25</h3>
-                                                    <small>तीव्र आजार</small>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-3">
-                                                <div class="text-center p-3" style="background: #e3f2fd; border-radius: 10px;">
-                                                    <h3 class="text-primary mb-1">15</h3>
-                                                    <small>ऍलर्जी</small>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-3">
-                                                <div class="text-center p-3" style="background: #d4edda; border-radius: 10px;">
-                                                    <h3 class="text-success mb-1">160</h3>
-                                                    <small>बरे झाले</small>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    
-                                    <!-- Medicine Records Tab -->
-                                    <div class="tab-pane fade" id="medicine-records" role="tabpanel">
-                                        <div class="row">
-                                            <div class="col-md-6">
-                                                <div class="list-group">
-                                                    <a href="#" class="list-group-item list-group-item-action" data-bs-toggle="modal" data-bs-target="#newMedicineModal">
-                                                        <i class="fas fa-plus-circle text-primary"></i> नवीन मेडिसिन नोंदवा
-                                                    </a>
-                                                    <a href="#" class="list-group-item list-group-item-action">
-                                                        <i class="fas fa-pills text-info"></i> सक्रिय मेडिसिन
-                                                    </a>
-                                                    <a href="#" class="list-group-item list-group-item-action">
-                                                        <i class="fas fa-clock text-warning"></i> मेडिसिन शेड्यूल
-                                                    </a>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-6">
-                                                <div class="list-group">
-                                                    <a href="#" class="list-group-item list-group-item-action">
-                                                        <i class="fas fa-exclamation-triangle text-danger"></i> साइड इफेक्ट्स
-                                                    </a>
-                                                    <a href="#" class="list-group-item list-group-item-action">
-                                                        <i class="fas fa-search text-success"></i> मेडिसिन शोधा
-                                                    </a>
-                                                    <a href="#" class="list-group-item list-group-item-action">
-                                                        <i class="fas fa-chart-pie text-secondary"></i> मेडिसिन अहवाल
-                                                    </a>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        
-                                        <div class="row mt-4">
-                                            <div class="col-md-3">
-                                                <div class="text-center p-3" style="background: #d4edda; border-radius: 10px;">
-                                                    <h3 class="text-success mb-1">85</h3>
-                                                    <small>सक्रिय मेडिसिन</small>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-3">
-                                                <div class="text-center p-3" style="background: #e3f2fd; border-radius: 10px;">
-                                                    <h3 class="text-primary mb-1">125</h3>
-                                                    <small>पूर्ण झाले</small>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-3">
-                                                <div class="text-center p-3" style="background: #fff3cd; border-radius: 10px;">
-                                                    <h3 class="text-warning mb-1">15</h3>
-                                                    <small>बंद केले</small>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-3">
-                                                <div class="text-center p-3" style="background: #f8d7da; border-radius: 10px;">
-                                                    <h3 class="text-danger mb-1">8</h3>
-                                                    <small>साइड इफेक्ट्स</small>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    
-                                    <!-- Health Students Tab -->
-                                    <div class="tab-pane fade" id="health-students" role="tabpanel">
-                                        <div class="row">
-                                            <div class="col-md-6">
-                                                <div class="list-group">
-                                                    <a href="#" class="list-group-item list-group-item-action" data-bs-toggle="modal" data-bs-target="#newHealthStudentModal">
-                                                        <i class="fas fa-plus-circle text-primary"></i> नवीन विद्यार्थी नोंदवा
-                                                    </a>
-                                                    <a href="#" class="list-group-item list-group-item-action">
-                                                        <i class="fas fa-search text-info"></i> विद्यार्थी शोधा
-                                                    </a>
-                                                    <a href="#" class="list-group-item list-group-item-action">
-                                                        <i class="fas fa-file-excel text-success"></i> Excel Upload
-                                                    </a>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-6">
-                                                <div class="list-group">
-                                                    <a href="#" class="list-group-item list-group-item-action">
-                                                        <i class="fas fa-users text-warning"></i> विभागवार यादी
-                                                    </a>
-                                                    <a href="#" class="list-group-item list-group-item-action">
-                                                        <i class="fas fa-graduation-cap text-danger"></i> वर्गवार यादी
-                                                    </a>
-                                                    <a href="#" class="list-group-item list-group-item-action">
-                                                        <i class="fas fa-download text-secondary"></i> Download करा
-                                                    </a>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        
-                                        <div class="row mt-4">
-                                            <div class="col-md-2">
-                                                <div class="text-center p-3" style="background: #e3f2fd; border-radius: 10px;">
-                                                    <h3 class="text-primary mb-1">125</h3>
-                                                    <small>SCSHS</small>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-2">
-                                                <div class="text-center p-3" style="background: #d4edda; border-radius: 10px;">
-                                                    <h3 class="text-success mb-1">85</h3>
-                                                    <small>SCSSV</small>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-2">
-                                                <div class="text-center p-3" style="background: #fff3cd; border-radius: 10px;">
-                                                    <h3 class="text-warning mb-1">95</h3>
-                                                    <small>JBS</small>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-2">
-                                                <div class="text-center p-3" style="background: #f8d7da; border-radius: 10px;">
-                                                    <h3 class="text-danger mb-1">75</h3>
-                                                    <small>MES</small>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-2">
-                                                <div class="text-center p-3" style="background: #e9ecef; border-radius: 10px;">
-                                                    <h3 class="text-secondary mb-1">65</h3>
-                                                    <small>TCS</small>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-2">
-                                                <div class="text-center p-3" style="background: #fce4ec; border-radius: 10px;">
-                                                    <h3 class="text-info mb-1">445</h3>
-                                                    <small>एकूण</small>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    
-                                    <!-- Health Reports Tab -->
-                                    <div class="tab-pane fade" id="health-reports" role="tabpanel">
-                                        <div class="row">
-                                            <div class="col-md-6">
-                                                <div class="list-group">
-                                                    <a href="#" class="list-group-item list-group-item-action">
-                                                        <i class="fas fa-chart-line text-primary"></i> दैनिक तपासणी अहवाल
-                                                    </a>
-                                                    <a href="#" class="list-group-item list-group-item-action">
-                                                        <i class="fas fa-chart-bar text-success"></i> आजार आकडेवारी
-                                                    </a>
-                                                    <a href="#" class="list-group-item list-group-item-action">
-                                                        <i class="fas fa-chart-pie text-info"></i> मेडिसिन वापर अहवाल
-                                                    </a>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-6">
-                                                <div class="list-group">
-                                                    <a href="#" class="list-group-item list-group-item-action">
-                                                        <i class="fas fa-file-pdf text-danger"></i> PDF अहवाल
-                                                    </a>
-                                                    <a href="#" class="list-group-item list-group-item-action">
-                                                        <i class="fas fa-file-excel text-warning"></i> Excel अहवाल
-                                                    </a>
-                                                    <a href="#" class="list-group-item list-group-item-action">
-                                                        <i class="fas fa-print text-secondary"></i> प्रिंट अहवाल
-                                                    </a>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        
-                                        <div class="row mt-4">
-                                            <div class="col-md-4">
-                                                <div class="text-center p-3 border rounded">
-                                                    <h5 class="text-primary mb-2">आजच्या अहवाल</h5>
-                                                    <p class="mb-1">तपासणी: 25</p>
-                                                    <p class="mb-1">नवीन आजार: 8</p>
-                                                    <p class="mb-1">मेडिसिन: 15</p>
-                                                    <button class="btn btn-primary btn-sm">
-                                                        <i class="fas fa-download"></i> Download
-                                                    </button>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-4">
-                                                <div class="text-center p-3 border rounded">
-                                                    <h5 class="text-success mb-2">मासिक अहवाल</h5>
-                                                    <p class="mb-1">तपासणी: 385</p>
-                                                    <p class="mb-1">नवीन आजार: 125</p>
-                                                    <p class="mb-1">मेडिसिन: 245</p>
-                                                    <button class="btn btn-success btn-sm">
-                                                        <i class="fas fa-download"></i> Download
-                                                    </button>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-4">
-                                                <div class="text-center p-3 border rounded">
-                                                    <h5 class="text-warning mb-2">वार्षिक अहवाल</h5>
-                                                    <p class="mb-1">तपासणी: 2,850</p>
-                                                    <p class="mb-1">नवीन आजार: 985</p>
-                                                    <p class="mb-1">मेडिसिन: 1,785</p>
-                                                    <button class="btn btn-warning btn-sm">
-                                                        <i class="fas fa-download"></i> Download
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                
-                                <div class="text-center mt-4">
-                                    <button class="btn btn-primary btn-lg me-3" data-bs-toggle="modal" data-bs-target="#newHealthStudentModal">
-                                        <i class="fas fa-plus me-2"></i>नवीन विद्यार्थी नोंदवा
-                                    </button>
-                                    <button class="btn btn-success btn-lg me-3" data-bs-toggle="modal" data-bs-target="#newCheckupModal">
-                                        <i class="fas fa-stethoscope me-2"></i>तपासणी नोंदवा
-                                    </button>
-                                    <button class="btn btn-info btn-lg">
-                                        <i class="fas fa-file-medical me-2"></i>आरोग्य अहवाल
-                                    </button>
-                                </div>
-                                
-                                <div class="mt-4">
-                                    <h6><i class="fas fa-info-circle text-info me-2"></i>आरोग्य विभाग वैशिष्ट्ये:</h6>
-                                    <ul class="list-unstyled ms-3">
-                                        <li><i class="fas fa-check text-success me-2"></i>सर्व विभागांच्या विद्यार्थ्यांची एकत्रित आरोग्य नोंदवही</li>
-                                        <li><i class="fas fa-check text-success me-2"></i>दैनिक आरोग्य तपासणी आणि ट्रॅकिंग</li>
-                                        <li><i class="fas fa-check text-success me-2"></i>जुनाट आणि तीव्र आजारांची संपूर्ण माहिती</li>
-                                        <li><i class="fas fa-check text-success me-2"></i>विद्यार्थ्यांच्या औषधांची संपूर्ण यादी</li>
-                                        <li><i class="fas fa-check text-success me-2"></i>आरोग्य अहवाल आणि आकडेवारी</li>
                                     </ul>
                                 </div>
                             </div>
@@ -4778,7 +4327,50 @@
                                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
                                     <i class="fas fa-times me-2"></i>रद्द करा
                                 </button>
-                                <button type="button" class="btn btn-success" onclick="addNewMaterial()">
+                                <button type="button" class="btn btn-success" onclick="
+                                    try {
+                                        const marathiName = document.getElementById('newMaterialName').value.trim();
+                                        const englishValue = document.getElementById('newMaterialValue').value.trim();
+                                        const category = document.getElementById('materialCategory').value;
+                                        const requiresSize = document.getElementById('requiresSize').checked;
+                                        
+                                        if (!marathiName || !englishValue || !category) {
+                                            alert('कृपया सर्व आवश्यक माहिती भरा!');
+                                            return;
+                                        }
+                                        
+                                        // Check if material already exists
+                                        const materialSelect = document.getElementById('materialType');
+                                        const existingOptions = Array.from(materialSelect.options);
+                                        if (existingOptions.some(option => option.value === englishValue)) {
+                                            alert('हे साहित्य आधीपासूनच उपलब्ध आहे!');
+                                            return;
+                                        }
+                                        
+                                        // Save to localStorage
+                                        const customMaterials = JSON.parse(localStorage.getItem('customMaterials') || '{}');
+                                        customMaterials[englishValue] = marathiName;
+                                        localStorage.setItem('customMaterials', JSON.stringify(customMaterials));
+                                        
+                                        // Add new option to dropdown
+                                        const newOption = document.createElement('option');
+                                        newOption.value = englishValue;
+                                        newOption.textContent = marathiName;
+                                        materialSelect.appendChild(newOption);
+                                        
+                                        alert(marathiName + ' यशस्वीरित्या जोडले गेले!');
+                                        
+                                        // Close modal and clear form
+                                        const modal = bootstrap.Modal.getInstance(document.getElementById('addMaterialModal'));
+                                        modal.hide();
+                                        document.getElementById('addMaterialForm').reset();
+                                        
+                                        console.log('New material added:', marathiName);
+                                    } catch(e) {
+                                        console.error('Error adding material:', e);
+                                        alert('साहित्य जोडताना त्रुटी: ' + e.message);
+                                    }
+                                ">
                                     <i class="fas fa-plus me-2"></i>साहित्य जोडा
                                 </button>
                             </div>
@@ -4787,10 +4379,10 @@
                 </div>
                 {% endif %}
                 
-                <!-- शाळा प्रशासन - ALWAYS VISIBLE -->
-                {% if department.code != 'SANTHA' and department.code != 'SCSHS' %}
-                <div class="tab-pane show active" id="admin" role="tabpanel" style="display: block !important; visibility: visible !important; opacity: 1 !important;">
-                    <div class="container-fluid p-4" style="display: block !important; visibility: visible !important; opacity: 1 !important;">
+                <!-- School Administration for non-SANTHA departments -->
+                {% if department.code != 'SANTHA' %}
+                <div class="tab-pane fade" id="admin" role="tabpanel">
+                    <div class="container-fluid p-4">
                         <!-- School Administration Header -->
                         <div class="row mb-4">
                             <div class="col-12">
@@ -5259,34 +4851,71 @@
         </div>
         {% endif %}
 
-        <!-- School Name Header Frame -->
-        {% if not (user.department == 'ADMIN' and user.role == 'admin' and not admin_access) %}
-        <div class="content-card p-3 mb-3" style="background: linear-gradient(135deg, #FF9933 0%, #FFFFFF 50%, #138808 100%); border-radius: 10px;">
-            <div class="text-center">
-                <h4 class="mb-1" style="color: #000; font-weight: bold;">{{ department.marathi_name }}</h4>
-                <h6 class="mb-0" style="color: #333;">{{ department.name }}</h6>
-            </div>
-        </div>
-        
         <!-- Department Specific Information (Not shown for Admin monitoring) -->
-        <div class="content-card p-2 mb-2">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <h6><i class="fas fa-info-circle"></i> विभाग माहिती</h6>
+        {% if not (user.department == 'ADMIN' and user.role == 'admin' and not admin_access) %}
+        <div class="content-card p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5><i class="fas fa-info-circle"></i> विभाग माहिती</h5>
+                <button class="btn btn-sm btn-outline-primary" onclick="showEditModal()" title="माहिती संपादित करा">
+                    <i class="fas fa-edit"></i> संपादित करा
+                </button>
             </div>
             <div class="row">
-                <div class="col-md-12">
-                    <small><strong>{{ department.marathi_name }}</strong> | {{ department.name }}</small>
+                <div class="col-md-6">
+                    <table class="table table-borderless">
+                        <tr>
+                            <td><strong>मराठी नाव:</strong></td>
+                            <td id="marathiName">{{ department.marathi_name }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>इंग्रजी नाव:</strong></td>
+                            <td id="englishName">{{ department.name }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>विवरण:</strong></td>
+                            <td id="deptDescription">{{ department.description or 'विवरण उपलब्ध नाही' }}</td>
+                        </tr>
+                        {% if department.established_year %}
+                        <tr>
+                            <td><strong>स्थापना वर्ष:</strong></td>
+                            <td>{{ department.established_year }}</td>
+                        </tr>
+                        {% endif %}
+                    </table>
+                </div>
+                <div class="col-md-6">
+                    {% if department.head_name or department.contact_number or department.email %}
+                    <table class="table table-borderless">
+                        <tr>
+                            <td><strong>मुख्याधिकारी:</strong></td>
+                            <td id="headName">{{ department.head_name or 'अद्यापित नाही' }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>संपर्क:</strong></td>
+                            <td id="contactNumber">{{ department.contact_number or 'अद्यापित नाही' }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>ईमेल:</strong></td>
+                            <td id="emailAddress">{{ department.email or 'अद्यापित नाही' }}</td>
+                        </tr>
+                    </table>
+                    {% endif %}
                 </div>
             </div>
         </div>
         {% endif %}
 
         <!-- User Information -->
-        <div class="content-card p-2">
-            <h6><i class="fas fa-user"></i> वापरकर्ता माहिती</h6>
+        <div class="content-card p-4">
+            <h5><i class="fas fa-user"></i> वापरकर्ता माहिती</h5>
             <div class="row">
-                <div class="col-md-12">
-                    <small><strong>{{ user.full_name }}</strong> ({{ user.username }}) - {{ user.department }}</small>
+                <div class="col-md-6">
+                    <p><strong>नाव:</strong> {{ user.full_name }}</p>
+                    <p><strong>युजरनेम:</strong> {{ user.username }}</p>
+                </div>
+                <div class="col-md-6">
+                    <p><strong>विभाग:</strong> {{ user.department }}</p>
+                    <p><strong>भूमिका:</strong> {{ user.role.title() }}</p>
                 </div>
             </div>
         </div>
@@ -10596,34 +10225,34 @@
                 {id: 21, name: "राहुल मेश्राम", class: "10", division: "अ", department: "SCSHS", rollNo: "021", mobile: "9876543230", fatherName: "दिनेश मेश्राम", village: "पुणे", year: "2023"},
                 {id: 22, name: "प्रिया गुप्ता", class: "10", division: "ब", department: "SCSHS", rollNo: "022", mobile: "9876543231", fatherName: "अमित गुप्ता", village: "मुंबई", year: "2023"},
                 
-                // SCSHS Students - 1960s consecutive years (Historical data)
-                {id: 101, name: "गोविंद राव", class: "10", division: "अ", department: "SCSHS", rollNo: "101", mobile: "N/A", fatherName: "रामचंद्र राव", village: "पुणे", year: "1960"},
-                {id: 102, name: "सुमित्रा देवी", class: "10", division: "ब", department: "SCSHS", rollNo: "102", mobile: "N/A", fatherName: "मधुसूदन देवी", village: "सातारा", year: "1961"},
-                {id: 103, name: "विष्णु पाटील", class: "10", division: "अ", department: "SCSHS", rollNo: "103", mobile: "N/A", fatherName: "लक्ष्मण पाटील", village: "कोल्हापूर", year: "1962"},
+                // SCSHS Students - 1965 (Historical data)
+                {id: 101, name: "गोविंद राव", class: "10", division: "अ", department: "SCSHS", rollNo: "101", mobile: "N/A", fatherName: "रामचंद्र राव", village: "पुणे", year: "1965"},
+                {id: 102, name: "सुमित्रा देवी", class: "10", division: "ब", department: "SCSHS", rollNo: "102", mobile: "N/A", fatherName: "मधुसूदन देवी", village: "सातारा", year: "1965"},
+                {id: 103, name: "विष्णु पाटील", class: "10", division: "अ", department: "SCSHS", rollNo: "103", mobile: "N/A", fatherName: "लक्ष्मण पाटील", village: "कोल्हापूर", year: "1965"},
                 
                 // SCSSV Students - Current (2024)
                 {id: 6, name: "अभिषेक सिंह", class: "10", division: "अ", department: "SCSSV", rollNo: "101", mobile: "9876543215", fatherName: "राजेंद्र सिंह", village: "पुणे", year: "2024"},
                 {id: 7, name: "अनिता राजपूत", class: "9", division: "ब", department: "SCSSV", rollNo: "102", mobile: "9876543216", fatherName: "महेंद्र राजपूत", village: "औरंगाबाद", year: "2024"},
                 
-                // SCSSV Students - 1963 consecutive year
-                {id: 201, name: "शंकर भोसले", class: "10", division: "अ", department: "SCSSV", rollNo: "201", mobile: "N/A", fatherName: "बालकृष्ण भोसले", village: "नागपूर", year: "1963"},
+                // SCSSV Students - 1980
+                {id: 201, name: "शंकर भोसले", class: "10", division: "अ", department: "SCSSV", rollNo: "201", mobile: "N/A", fatherName: "बालकृष्ण भोसले", village: "नागपूर", year: "1980"},
                 
                 // JBS Students - Current (2024)
                 {id: 10, name: "आदित्य शाह", class: "5", division: "अ", department: "JBS", rollNo: "201", mobile: "9876543219", fatherName: "विकास शाह", village: "पुणे", year: "2024"},
                 {id: 11, name: "काव्या मेहता", class: "4", division: "ब", department: "JBS", rollNo: "202", mobile: "9876543220", fatherName: "नितीन मेहता", village: "मुंबई", year: "2024"},
                 
-                // JBS Students - 1964 consecutive year
-                {id: 301, name: "सुरेश कुलकर्णी", class: "10", division: "अ", department: "JBS", rollNo: "301", mobile: "N/A", fatherName: "गणेश कुलकर्णी", village: "ठाणे", year: "1964"},
+                // JBS Students - 1995
+                {id: 301, name: "सुरेश कुलकर्णी", class: "10", division: "अ", department: "JBS", rollNo: "301", mobile: "N/A", fatherName: "गणेश कुलकर्णी", village: "ठाणे", year: "1995"},
                 
                 // MES Students - Current (2024)
                 {id: 15, name: "तन्वी अग्रवाल", class: "6", division: "अ", department: "MES", rollNo: "301", mobile: "9876543224", fatherName: "राहुल अग्रवाल", village: "पुणे", year: "2024"},
                 {id: 16, name: "आर्यन चौहान", class: "5", division: "ब", department: "MES", rollNo: "302", mobile: "9876543225", fatherName: "विनोद चौहान", village: "मुंबई", year: "2024"},
                 
-                // Additional historical data - consecutive years (1965-1969)
-                {id: 401, name: "रमेश वर्मा", class: "10", division: "अ", department: "SCSHS", rollNo: "401", mobile: "N/A", fatherName: "सुधाकर वर्मा", village: "नाशिक", year: "1965"},
-                {id: 402, name: "सविता जाधव", class: "10", division: "ब", department: "SCSHS", rollNo: "402", mobile: "N/A", fatherName: "विठ्ठल जाधव", village: "सोलापूर", year: "1966"},
-                {id: 403, name: "अशोक देशमुख", class: "10", division: "अ", department: "SCSHS", rollNo: "403", mobile: "N/A", fatherName: "नारायण देशमुख", village: "अहमदनगर", year: "1967"},
-                {id: 404, name: "मीरा शिंदे", class: "10", division: "ब", department: "SCSHS", rollNo: "404", mobile: "9123456789", fatherName: "बाळकृष्ण शिंदे", village: "संगली", year: "1968"}
+                // Additional historical data for demonstration
+                {id: 401, name: "रमेश वर्मा", class: "10", division: "अ", department: "SCSHS", rollNo: "401", mobile: "N/A", fatherName: "सुधाकर वर्मा", village: "नाशिक", year: "1970"},
+                {id: 402, name: "सविता जाधव", class: "10", division: "ब", department: "SCSHS", rollNo: "402", mobile: "N/A", fatherName: "विठ्ठल जाधव", village: "सोलापूर", year: "1975"},
+                {id: 403, name: "अशोक देशमुख", class: "10", division: "अ", department: "SCSHS", rollNo: "403", mobile: "N/A", fatherName: "नारायण देशमुख", village: "अहमदनगर", year: "1985"},
+                {id: 404, name: "मीरा शिंदे", class: "10", division: "ब", department: "SCSHS", rollNo: "404", mobile: "9123456789", fatherName: "बाळकृष्ण शिंदे", village: "संगली", year: "2000"}
             ];
         }
         
@@ -10983,30 +10612,29 @@
         function generateAlumniData() {
             // Comprehensive alumni data with job profiles, districts, and office locations
             return [
-                // 1960-1970 decade alumni
-                {name: 'गोविंद राव', department: 'SCSHS', class: '10th', passingYear: '1960', mobile: '9876543210', address: 'शार्दानगर', currentJob: 'रिटायर्ड टीचर', district: 'नांदेड', jobSector: 'शिक्षण', officeType: 'शाळा/महाविद्यालय', designation: 'मुख्याध्यापक'},
-                {name: 'सुमित्रा देवी', department: 'SCSHS', class: '10th', passingYear: '1961', mobile: '9876543211', address: 'सागरोली', currentJob: 'हाउसवाइफ', district: 'नांदेड', jobSector: '', officeType: '', designation: ''},
-                {name: 'राम शर्मा', department: 'SCSHS', class: '10th', passingYear: '1962', mobile: '9876543212', address: 'पुणे', currentJob: 'बिजनेसमन', district: 'पुणे', jobSector: 'व्यवसाय', officeType: 'मालकी', designation: 'मालक'},
-                {name: 'गीता पटेल', department: 'SCSSV', class: '12th', passingYear: '1963', mobile: '9876543213', address: 'मुंबई', currentJob: 'डॉक्टर', district: 'मुंबई', jobSector: 'आरोग्य सेवा', officeType: 'रुग्णालय', designation: 'वरिष्ठ डॉक्टर'},
-                {name: 'अजय कुमार', department: 'SCSHS', class: '10th', passingYear: '1964', mobile: '9876543214', address: 'दिल्ली', currentJob: 'इंजिनियर', district: 'दिल्ली', jobSector: 'इंजिनीअरिंग', officeType: 'सरकारी विभाग', designation: 'कार्यकारी अभियंता'},
-                {name: 'सुनीता शाह', department: 'JBS', class: '10th', passingYear: '1965', mobile: '9876543215', address: 'अहमदाबाद', currentJob: 'बैंक मैनेजर', district: 'गुजरात', jobSector: 'बँकिंग', officeType: 'बँक मुख्यालय', designation: 'असिस्टंट मैनेजर'},
-                {name: 'विकास जोशी', department: 'SCSHS', class: '12th', passingYear: '1966', mobile: '9876543216', address: 'नागपूर', currentJob: 'सॉफ्टवेयर इंजिनियर', district: 'नागपूर', jobSector: 'IT/सॉफ्टवेअर', officeType: 'IT कंपनी', designation: 'सीनियर डेवलपर'},
-                {name: 'प्रिया गुप्ता', department: 'MES', class: '10th', passingYear: '1967', mobile: '9876543217', address: 'चेन्नई', currentJob: 'नर्स', district: 'चेन्नई', jobSector: 'आरोग्य सेवा', officeType: 'रुग्णालय', designation: 'स्टाफ नर्स'},
-                {name: 'अमित सिंह', department: 'SCSSV', class: '12th', passingYear: '1968', mobile: '9876543218', address: 'कोल्हापूर', currentJob: 'पुलिस ऑफिसर', district: 'कोल्हापूर', jobSector: 'पोलिस', officeType: 'पोलिस स्टेशन', designation: 'पोलिस निरीक्षक'},
-                {name: 'आरती देशमुख', department: 'SCSHS', class: '10th', passingYear: '1969', mobile: '9876543219', address: 'सातारा', currentJob: 'प्रिंसिपल', district: 'सांगली', jobSector: 'शिक्षण', officeType: 'शाळा/महाविद्यालय', designation: 'मुख्याध्यापक'},
-                {name: 'राज ठाकरे', department: 'SCSHS', class: '12th', passingYear: '1970', mobile: '9876543220', address: 'औरंगाबाद', currentJob: 'आयएएस ऑफिसर', district: 'औरंगाबाद', jobSector: 'सरकारी सेवा', officeType: 'जिल्हाधिकारी कार्यालय', designation: 'सहाय्यक कलेक्टर'},
-                
-                // Recent decades (continuing consecutive pattern)
+                {name: 'गोविंद राव', department: 'SCSHS', class: '10th', passingYear: '1970', mobile: '9876543210', address: 'शार्दानगर', currentJob: 'रिटायर्ड टीचर', district: 'नांदेड', jobSector: 'शिक्षण', officeType: 'शाळा/महाविद्यालय', designation: 'मुख्याध्यापक'},
+                {name: 'सुमित्रा देवी', department: 'SCSHS', class: '10th', passingYear: '1970', mobile: '9876543211', address: 'सागरोली', currentJob: 'हाउसवाइफ', district: 'नांदेड', jobSector: '', officeType: '', designation: ''},
+                {name: 'राम शर्मा', department: 'SCSHS', class: '10th', passingYear: '1975', mobile: '9876543212', address: 'पुणे', currentJob: 'बिजनेसमन', district: 'पुणे', jobSector: 'व्यवसाय', officeType: 'मालकी', designation: 'मालक'},
+                {name: 'गीता पटेल', department: 'SCSSV', class: '12th', passingYear: '1980', mobile: '9876543213', address: 'मुंबई', currentJob: 'डॉक्टर', district: 'मुंबई', jobSector: 'आरोग्य सेवा', officeType: 'रुग्णालय', designation: 'वरिष्ठ डॉक्टर'},
+                {name: 'अजय कुमार', department: 'SCSHS', class: '10th', passingYear: '1985', mobile: '9876543214', address: 'दिल्ली', currentJob: 'इंजिनियर', district: 'दिल्ली', jobSector: 'इंजिनीअरिंग', officeType: 'सरकारी विभाग', designation: 'कार्यकारी अभियंता'},
+                {name: 'सुनीता शाह', department: 'JBS', class: '10th', passingYear: '1990', mobile: '9876543215', address: 'अहमदाबाद', currentJob: 'बैंक मैनेजर', district: 'गुजरात', jobSector: 'बँकिंग', officeType: 'बँक मुख्यालय', designation: 'असिस्टंट मैनेजर'},
+                {name: 'विकास जोशी', department: 'SCSHS', class: '12th', passingYear: '1995', mobile: '9876543216', address: 'नागपूर', currentJob: 'सॉफ्टवेयर इंजिनियर', district: 'नागपूर', jobSector: 'IT/सॉफ्टवेअर', officeType: 'IT कंपनी', designation: 'सीनियर डेवलपर'},
+                {name: 'प्रिया गुप्ता', department: 'MES', class: '10th', passingYear: '2000', mobile: '9876543217', address: 'चेन्नई', currentJob: 'नर्स', district: 'चेन्नई', jobSector: 'आरोग्य सेवा', officeType: 'रुग्णालय', designation: 'स्टाफ नर्स'},
+                {name: 'अमित सिंह', department: 'SCSSV', class: '12th', passingYear: '2005', mobile: '9876543218', address: 'कोल्हापूर', currentJob: 'पुलिस ऑफिसर', district: 'कोल्हापूर', jobSector: 'पोलिस', officeType: 'पोलिस स्टेशन', designation: 'पोलिस निरीक्षक'},
+                {name: 'आरती देशमुख', department: 'SCSHS', class: '10th', passingYear: '2010', mobile: '9876543219', address: 'सातारा', currentJob: 'प्रिंसिपल', district: 'सांगली', jobSector: 'शिक्षण', officeType: 'शाळा/महाविद्यालय', designation: 'मुख्याध्यापक'},
+                {name: 'राज ठाकरे', department: 'SCSHS', class: '12th', passingYear: '2015', mobile: '9876543220', address: 'औरंगाबाद', currentJob: 'आयएएस ऑफिसर', district: 'औरंगाबाद', jobSector: 'सरकारी सेवा', officeType: 'जिल्हाधिकारी कार्यालय', designation: 'सहाय्यक कलेक्टर'},
                 {name: 'पूजा शर्मा', department: 'MES', class: '10th', passingYear: '2020', mobile: '9876543221', address: 'सागरोली', currentJob: 'टीचर', district: 'नांदेड', jobSector: 'शिक्षण', officeType: 'शाळा/महाविद्यालय', designation: 'शिक्षक'},
-                {name: 'संजय पाटील', department: 'SCSHS', class: '12th', passingYear: '1971', mobile: '9876543222', address: 'मुंबई मंत्रालय', currentJob: 'सरकारी अधिकारी', district: 'मुंबई', jobSector: 'सरकारी सेवा', officeType: 'मंत्रालय', designation: 'अवर सचिव'},
-                {name: 'मीना देसाई', department: 'SCSSV', class: '12th', passingYear: '1972', mobile: '9876543223', address: 'मुंबई मंत्रालय', currentJob: 'सरकारी अधिकारी', district: 'मुंबई', jobSector: 'सरकारी सेवा', officeType: 'मंत्रालय', designation: 'सहाय्यक सचिव'},
-                {name: 'रोहित शाह', department: 'SCSHS', class: '10th', passingYear: '1973', mobile: '9876543224', address: 'मुंबई मंत्रालय', currentJob: 'मंत्रालय कर्मचारी', district: 'मुंबई', jobSector: 'सरकारी सेवा', officeType: 'मंत्रालय', designation: 'वरिष्ठ लिपिक'},
-                {name: 'काव्या गुप्ता', department: 'MES', class: '12th', passingYear: '1974', mobile: '9876543225', address: 'मुंबई मंत्रालय', currentJob: 'आयएएस ऑफिसर', district: 'मुंबई', jobSector: 'सरकारी सेवा', officeType: 'मंत्रालय', designation: 'संयुक्त सचिव'},
-                {name: 'अशोक जाधव', department: 'SCSHS', class: '10th', passingYear: '1975', mobile: '9876543226', address: 'मुंबई मंत्रालय', currentJob: 'अधिकारी', district: 'मुंबई', jobSector: 'सरकारी सेवा', officeType: 'मंत्रालय', designation: 'अधिकारी'},
-                {name: 'डॉ. विनोद कुमार', department: 'SCSSV', class: 'Graduation', passingYear: '1976', mobile: '9876543227', address: 'पुणे', currentJob: 'न्यायाधीश', district: 'पुणे', jobSector: 'न्यायपालिका', officeType: 'न्यायालय', designation: 'मुख्य न्यायाधीश'},
-                {name: 'कप्तान रमेश', department: 'SCSSV', class: '12th', passingYear: '1977', mobile: '9876543228', address: 'पुणे', currentJob: 'संरक्षण अधिकारी', district: 'पुणे', jobSector: 'संरक्षण सेवा', officeType: 'सैन्य तळ', designation: 'कप्तान'},
-                {name: 'सुष्मा जैन', department: 'JBS', class: '10th', passingYear: '1978', mobile: '9876543229', address: 'बेंगळुरू', currentJob: 'IT मैनेजर', district: 'बेंगळुरू', jobSector: 'IT/सॉफ्टवेअर', officeType: 'IT कंपनी', designation: 'प्रोजेक्ट मैनेजर'},
-                {name: 'डॉ. महेश चंद्र', department: 'SCSHS', class: 'Graduation', passingYear: '1979', mobile: '9876543230', address: 'अमरावती', currentJob: 'कृषी अधिकारी', district: 'अमरावती', jobSector: 'कृषी', officeType: 'कृषी विभाग', designation: 'कृषी अधिकारी'}
+                // Additional alumni with Mumbai mantralaya focus (as user requested)
+                {name: 'संजय पाटील', department: 'SCSHS', class: '12th', passingYear: '1990', mobile: '9876543222', address: 'मुंबई मंत्रालय', currentJob: 'सरकारी अधिकारी', district: 'मुंबई', jobSector: 'सरकारी सेवा', officeType: 'मंत्रालय', designation: 'अवर सचिव'},
+                {name: 'मीना देसाई', department: 'SCSSV', class: '12th', passingYear: '1995', mobile: '9876543223', address: 'मुंबई मंत्रालय', currentJob: 'सरकारी अधिकारी', district: 'मुंबई', jobSector: 'सरकारी सेवा', officeType: 'मंत्रालय', designation: 'सहाय्यक सचिव'},
+                {name: 'रोहित शाह', department: 'SCSHS', class: '10th', passingYear: '2000', mobile: '9876543224', address: 'मुंबई मंत्रालय', currentJob: 'मंत्रालय कर्मचारी', district: 'मुंबई', jobSector: 'सरकारी सेवा', officeType: 'मंत्रालय', designation: 'वरिष्ठ लिपिक'},
+                {name: 'काव्या गुप्ता', department: 'MES', class: '12th', passingYear: '2005', mobile: '9876543225', address: 'मुंबई मंत्रालय', currentJob: 'आयएएस ऑफिसर', district: 'मुंबई', jobSector: 'सरकारी सेवा', officeType: 'मंत्रालय', designation: 'संयुक्त सचिव'},
+                {name: 'अशोक जाधव', department: 'SCSHS', class: '10th', passingYear: '1985', mobile: '9876543226', address: 'मुंबई मंत्रालय', currentJob: 'अधिकारी', district: 'मुंबई', jobSector: 'सरकारी सेवा', officeType: 'मंत्रालय', designation: 'अधिकारी'},
+                // More diverse job profiles across different sectors
+                {name: 'डॉ. विनोद कुमार', department: 'SCSSV', class: 'Graduation', passingYear: '1980', mobile: '9876543227', address: 'पुणे', currentJob: 'न्यायाधीश', district: 'पुणे', jobSector: 'न्यायपालिका', officeType: 'न्यायालय', designation: 'मुख्य न्यायाधीश'},
+                {name: 'कप्तान रमेश', department: 'SCSSV', class: '12th', passingYear: '1992', mobile: '9876543228', address: 'पुणे', currentJob: 'संरक्षण अधिकारी', district: 'पुणे', jobSector: 'संरक्षण सेवा', officeType: 'सैन्य तळ', designation: 'कप्तान'},
+                {name: 'सुष्मा जैन', department: 'JBS', class: '10th', passingYear: '1998', mobile: '9876543229', address: 'बेंगळुरू', currentJob: 'IT मैनेजर', district: 'बेंगळुरू', jobSector: 'IT/सॉफ्टवेअर', officeType: 'IT कंपनी', designation: 'प्रोजेक्ट मैनेजर'},
+                {name: 'डॉ. महेश चंद्र', department: 'SCSHS', class: 'Graduation', passingYear: '1988', mobile: '9876543230', address: 'अमरावती', currentJob: 'कृषी अधिकारी', district: 'अमरावती', jobSector: 'कृषी', officeType: 'कृषी विभाग', designation: 'कृषी अधिकारी'}
             ];
         }
 
@@ -14446,9 +14074,18 @@ Save करायचा का?`;
                 `;
             });
             
-
-
-
-
-
-
+            printContent += `
+                        </tbody>
+                    </table>
+                    <p style="text-align: center; margin-top: 30px;">एकूण वितरण: ${materialDistributionHistory.length}</p>
+                </body>
+                </html>
+            `;
+            
+            printWindow.document.write(printContent);
+            printWindow.document.close();
+            printWindow.print();
+        }
+    </script>
+</body>
+</html>
