@@ -14347,7 +14347,77 @@ Save करायचा का?`;
             if (document.getElementById('studentResults')) {
                 document.getElementById('studentResults').innerHTML = '<div class="alert alert-info text-center"><i class="fas fa-info-circle"></i> विद्यार्थी शोधण्यासाठी टाइप करा</div>';
             }
+            
+            // Fix SCSSV Tab Switching Issues
+            initializeSCSSVTabFix();
         });
+        
+        // Enhanced Tab Switching Fix for SCSSV
+        function initializeSCSSVTabFix() {
+            try {
+                // Get all hostel sub-tabs
+                const hostelSubTabs = document.querySelectorAll('#hostelSubTabs .nav-link');
+                const hostelTabPanes = document.querySelectorAll('#hostelSubTabContent .tab-pane');
+                
+                console.log('🔧 SCSSV Tab Fix: Found', hostelSubTabs.length, 'tabs and', hostelTabPanes.length, 'panes');
+                
+                hostelSubTabs.forEach((tab, index) => {
+                    // Remove existing event listeners and add enhanced ones
+                    tab.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        
+                        const targetId = this.getAttribute('data-bs-target');
+                        console.log('🔧 Tab clicked:', targetId);
+                        
+                        // Force deactivate all tabs and panes
+                        hostelSubTabs.forEach(t => {
+                            t.classList.remove('active');
+                            t.setAttribute('aria-selected', 'false');
+                        });
+                        
+                        hostelTabPanes.forEach(p => {
+                            p.classList.remove('show', 'active');
+                        });
+                        
+                        // Force activate clicked tab
+                        this.classList.add('active');
+                        this.setAttribute('aria-selected', 'true');
+                        
+                        // Force activate target pane
+                        const targetPane = document.querySelector(targetId);
+                        if (targetPane) {
+                            targetPane.classList.add('show', 'active');
+                            console.log('✅ Tab switched to:', targetId);
+                        }
+                        
+                        // Additional force refresh for material distribution
+                        if (targetId === '#material-distribution') {
+                            setTimeout(() => {
+                                console.log('🔧 Material distribution tab force refresh');
+                                const materialPane = document.getElementById('material-distribution');
+                                if (materialPane) {
+                                    materialPane.style.display = 'block';
+                                    materialPane.style.visibility = 'visible';
+                                    materialPane.style.opacity = '1';
+                                }
+                            }, 100);
+                        }
+                    });
+                    
+                    // Add manual click handler as fallback
+                    tab.addEventListener('dblclick', function(e) {
+                        console.log('🔧 Double-click fallback triggered');
+                        this.click();
+                    });
+                });
+                
+                console.log('✅ SCSSV Tab switching fix applied successfully');
+                
+            } catch (error) {
+                console.error('❌ Error in SCSSV tab fix:', error);
+            }
+        }
 
         // Hide dropdown when clicking outside
         document.addEventListener('click', function(event) {
