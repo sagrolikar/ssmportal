@@ -13,3 +13,5 @@ xlsxwriter==3.2.0
 pillow
 qrcode
 sqlalchemy
+requests
+twilio

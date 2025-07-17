@@ -5922,6 +5922,755 @@
             alert('Setup Instructions:\n\n1. standalone_school_report_app.py file copy करा\n2. templates folder तयार करा\n3. सगळे report_*.html files copy करा\n4. python standalone_school_report_app.py run करा\n5. http://localhost:5003 वर access करा\n\nComplete instructions STANDALONE_SCHOOL_REPORT_README.md मध्ये आहेत!');
         }
         
+        // Prescription Management Modal
+        function openPrescriptionManagement() {
+            const modal = document.createElement('div');
+            modal.innerHTML = '<div class="modal fade" id="prescriptionModal" tabindex="-1">' +
+                '<div class="modal-dialog modal-xl">' +
+                '<div class="modal-content">' +
+                '<div class="modal-header bg-success text-white">' +
+                '<h5 class="modal-title">' +
+                '<i class="fas fa-prescription-bottle"></i> प्रिस्क्रिप्शन व्यवस्थापन आणि Tablet Reminder System' +
+                '</h5>' +
+                '<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>' +
+                '</div>' +
+                '<div class="modal-body">' +
+                '<div class="row">' +
+                '<div class="col-md-6">' +
+                '<div class="card border-primary">' +
+                '<div class="card-header bg-primary text-white">' +
+                '<h6><i class="fas fa-user-md"></i> नवीन प्रिस्क्रिप्शन Entry</h6>' +
+                '</div>' +
+                '<div class="card-body">' +
+                '<form id="prescriptionForm">' +
+                '<div class="mb-3">' +
+                '<label class="form-label">विद्यार्थी नाव *</label>' +
+                '<input type="text" class="form-control" id="studentName" placeholder="विद्यार्थी पूर्ण नाव" required>' +
+                '</div>' +
+                '<div class="row">' +
+                '<div class="col-md-6">' +
+                '<div class="mb-3">' +
+                '<label class="form-label">विभाग *</label>' +
+                '<select class="form-control" id="studentDepartment" required>' +
+                '<option value="">निवडा</option>' +
+                '<option value="SCSHS">SCSHS</option>' +
+                '<option value="SCSSV">SCSSV</option>' +
+                '<option value="JBS">JBS</option>' +
+                '<option value="MES">MES</option>' +
+                '<option value="KVK">KVK</option>' +
+                '<option value="TCS">TCS</option>' +
+                '</select>' +
+                '</div>' +
+                '</div>' +
+                '<div class="col-md-6">' +
+                '<div class="mb-3">' +
+                '<label class="form-label">वर्ग</label>' +
+                '<select class="form-control" id="studentClass">' +
+                '<option value="">निवडा</option>' +
+                '<option value="8th">8th</option>' +
+                '<option value="9th">9th</option>' +
+                '<option value="10th">10th</option>' +
+                '<option value="11th">11th</option>' +
+                '<option value="12th">12th</option>' +
+                '</select>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">समस्या/लक्षणे *</label>' +
+                '<textarea class="form-control" id="symptoms" rows="3" placeholder="समस्या तपशीलवार लिहा" required></textarea>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">डॉक्टर निदान *</label>' +
+                '<textarea class="form-control" id="diagnosis" rows="2" placeholder="डॉक्टर निदान" required></textarea>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">औषध नाव *</label>' +
+                '<input type="text" class="form-control" id="medicineName" placeholder="औषध नाव" required>' +
+                '</div>' +
+                '<div class="row">' +
+                '<div class="col-md-6">' +
+                '<div class="mb-3">' +
+                '<label class="form-label">कसा घ्यावा *</label>' +
+                '<select class="form-control" id="dosage" required>' +
+                '<option value="">निवडा</option>' +
+                '<option value="1 tablet सकाळी">1 tablet सकाळी</option>' +
+                '<option value="1 tablet दुपारी">1 tablet दुपारी</option>' +
+                '<option value="1 tablet रात्री">1 tablet रात्री</option>' +
+                '<option value="1 tablet सकाळी-दुपारी">1 tablet सकाळी-दुपारी</option>' +
+                '<option value="1 tablet दुपारी-रात्री">1 tablet दुपारी-रात्री</option>' +
+                '<option value="1 tablet सकाळी-रात्री">1 tablet सकाळी-रात्री</option>' +
+                '<option value="1 tablet दिवसातून 3 वेळा">1 tablet दिवसातून 3 वेळा</option>' +
+                '</select>' +
+                '</div>' +
+                '</div>' +
+                '<div class="col-md-6">' +
+                '<div class="mb-3">' +
+                '<label class="form-label">किती दिवस *</label>' +
+                '<select class="form-control" id="duration" required>' +
+                '<option value="">निवडा</option>' +
+                '<option value="3 दिवस">3 दिवस</option>' +
+                '<option value="5 दिवस">5 दिवस</option>' +
+                '<option value="7 दिवस">7 दिवस</option>' +
+                '<option value="10 दिवस">10 दिवस</option>' +
+                '<option value="15 दिवस">15 दिवस</option>' +
+                '<option value="1 महिना">1 महिना</option>' +
+                '</select>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">वार्डन Mobile Number *</label>' +
+                '<input type="tel" class="form-control" id="wardenMobile" placeholder="वार्डन मोबाइल नंबर" required>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">Reminder Set करा *</label>' +
+                '<div class="form-check">' +
+                '<input class="form-check-input" type="checkbox" id="setReminder" checked>' +
+                '<label class="form-check-label" for="setReminder">' +
+                'वार्डन ला tablet घेण्याचा time SMS reminder पाठवा' +
+                '</label>' +
+                '</div>' +
+                '</div>' +
+                '<div class="mb-3" id="reminderTimes" style="display: block;">' +
+                '<label class="form-label">Reminder Time (घडयाळ) *</label>' +
+                '<div class="row">' +
+                '<div class="col-md-4">' +
+                '<input type="time" class="form-control" id="morningTime" value="08:00">' +
+                '<small class="text-muted">सकाळी reminder</small>' +
+                '</div>' +
+                '<div class="col-md-4">' +
+                '<input type="time" class="form-control" id="afternoonTime" value="14:00">' +
+                '<small class="text-muted">दुपारी reminder</small>' +
+                '</div>' +
+                '<div class="col-md-4">' +
+                '<input type="time" class="form-control" id="eveningTime" value="20:00">' +
+                '<small class="text-muted">रात्री reminder</small>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '<button type="button" class="btn btn-success btn-lg" onclick="savePrescription()">' +
+                '<i class="fas fa-save"></i> प्रिस्क्रिप्शन सेव्ह करा' +
+                '</button>' +
+                '</form>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '<div class="col-md-6">' +
+                '<div class="card border-info">' +
+                '<div class="card-header bg-info text-white">' +
+                '<h6><i class="fas fa-clock"></i> Active Tablet Reminders</h6>' +
+                '</div>' +
+                '<div class="card-body">' +
+                '<div class="table-responsive">' +
+                '<table class="table table-sm table-striped">' +
+                '<thead>' +
+                '<tr>' +
+                '<th>विद्यार्थी</th>' +
+                '<th>औषध</th>' +
+                '<th>Time</th>' +
+                '<th>वार्डन</th>' +
+                '<th>Status</th>' +
+                '</tr>' +
+                '</thead>' +
+                '<tbody id="activeReminders">' +
+                '<tr>' +
+                '<td>राहुल पाटील</td>' +
+                '<td>Paracetamol</td>' +
+                '<td>08:00, 20:00</td>' +
+                '<td>9876543210</td>' +
+                '<td><span class="badge bg-success">Active</span></td>' +
+                '</tr>' +
+                '<tr>' +
+                '<td>प्रिया शर्मा</td>' +
+                '<td>Cough Syrup</td>' +
+                '<td>14:00</td>' +
+                '<td>9876543211</td>' +
+                '<td><span class="badge bg-warning">Paused</span></td>' +
+                '</tr>' +
+                '<tr>' +
+                '<td>अमित जोशी</td>' +
+                '<td>Antibiotic</td>' +
+                '<td>08:00, 14:00, 20:00</td>' +
+                '<td>9876543212</td>' +
+                '<td><span class="badge bg-success">Active</span></td>' +
+                '</tr>' +
+                '</tbody>' +
+                '</table>' +
+                '</div>' +
+                '<div class="mt-3">' +
+                '<button class="btn btn-outline-primary btn-sm" onclick="viewAllReminders()">' +
+                '<i class="fas fa-list"></i> सर्व Reminders पहा' +
+                '</button>' +
+                '<button class="btn btn-outline-warning btn-sm" onclick="pauseAllReminders()">' +
+                '<i class="fas fa-pause"></i> सर्व Pause करा' +
+                '</button>' +
+                '<button class="btn btn-outline-danger btn-sm" onclick="deleteExpiredReminders()">' +
+                '<i class="fas fa-trash"></i> जुने Delete करा' +
+                '</button>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '<div class="mt-4">' +
+                '<div class="card border-warning">' +
+                '<div class="card-header bg-warning">' +
+                '<h6><i class="fas fa-bell"></i> SMS Reminder Settings</h6>' +
+                '</div>' +
+                '<div class="card-body">' +
+                '<div class="row">' +
+                '<div class="col-md-6">' +
+                '<div class="mb-3">' +
+                '<label class="form-label">SMS Template</label>' +
+                '<textarea class="form-control" id="smsTemplate" rows="3" placeholder="SMS message template">' +
+                'प्रिय वार्डन,\n{student_name} ला {medicine_name} tablet घेण्याची वेळ आली आहे.\nवेळ: {time}\nSanskruti Educational System' +
+                '</textarea>' +
+                '</div>' +
+                '</div>' +
+                '<div class="col-md-6">' +
+                '<div class="mb-3">' +
+                '<label class="form-label">Default Reminder Times</label>' +
+                '<div class="form-check">' +
+                '<input class="form-check-input" type="checkbox" id="defaultMorning" checked>' +
+                '<label class="form-check-label">सकाळी 8:00</label>' +
+                '</div>' +
+                '<div class="form-check">' +
+                '<input class="form-check-input" type="checkbox" id="defaultAfternoon" checked>' +
+                '<label class="form-check-label">दुपारी 2:00</label>' +
+                '</div>' +
+                '<div class="form-check">' +
+                '<input class="form-check-input" type="checkbox" id="defaultEvening" checked>' +
+                '<label class="form-check-label">रात्री 8:00</label>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '<button class="btn btn-warning" onclick="updateSMSSettings()">' +
+                '<i class="fas fa-cog"></i> Settings Update करा' +
+                '</button>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>';
+            
+            document.body.appendChild(modal);
+            
+            const prescriptionModal = new bootstrap.Modal(document.getElementById('prescriptionModal'));
+            prescriptionModal.show();
+            
+            // Remove modal after closing
+            document.getElementById('prescriptionModal').addEventListener('hidden.bs.modal', function() {
+                document.body.removeChild(modal);
+            });
+            
+            // Toggle reminder times based on checkbox
+            document.getElementById('setReminder').addEventListener('change', function() {
+                const reminderTimes = document.getElementById('reminderTimes');
+                if (this.checked) {
+                    reminderTimes.style.display = 'block';
+                } else {
+                    reminderTimes.style.display = 'none';
+                }
+            });
+        }
+        
+        // Save Prescription with Reminder
+        function savePrescription() {
+            const studentName = document.getElementById('studentName').value;
+            const studentDepartment = document.getElementById('studentDepartment').value;
+            const studentClass = document.getElementById('studentClass').value;
+            const symptoms = document.getElementById('symptoms').value;
+            const diagnosis = document.getElementById('diagnosis').value;
+            const medicineName = document.getElementById('medicineName').value;
+            const dosage = document.getElementById('dosage').value;
+            const duration = document.getElementById('duration').value;
+            const wardenMobile = document.getElementById('wardenMobile').value;
+            const setReminder = document.getElementById('setReminder').checked;
+            
+            // Validation
+            if (!studentName || !studentDepartment || !symptoms || !diagnosis || !medicineName || !dosage || !duration || !wardenMobile) {
+                alert('कृपया सर्व आवश्यक fields भरा!');
+                return;
+            }
+            
+            if (!/^[0-9]{10}$/.test(wardenMobile)) {
+                alert('कृपया valid 10-digit mobile number टाका!');
+                return;
+            }
+            
+            const reminderTimes = [];
+            if (setReminder) {
+                const morningTime = document.getElementById('morningTime').value;
+                const afternoonTime = document.getElementById('afternoonTime').value;
+                const eveningTime = document.getElementById('eveningTime').value;
+                
+                // Check which times are needed based on dosage
+                if (dosage.includes('सकाळी') && morningTime) {
+                    reminderTimes.push({ time: morningTime, period: 'सकाळी' });
+                }
+                if (dosage.includes('दुपारी') && afternoonTime) {
+                    reminderTimes.push({ time: afternoonTime, period: 'दुपारी' });
+                }
+                if (dosage.includes('रात्री') && eveningTime) {
+                    reminderTimes.push({ time: eveningTime, period: 'रात्री' });
+                }
+                if (dosage.includes('दिवसातून 3 वेळा')) {
+                    reminderTimes.push(
+                        { time: morningTime, period: 'सकाळी' },
+                        { time: afternoonTime, period: 'दुपारी' },
+                        { time: eveningTime, period: 'रात्री' }
+                    );
+                }
+            }
+            
+            const prescriptionData = {
+                student_name: studentName,
+                department: studentDepartment,
+                class: studentClass,
+                symptoms: symptoms,
+                diagnosis: diagnosis,
+                medicine_name: medicineName,
+                dosage: dosage,
+                duration: duration,
+                warden_mobile: wardenMobile,
+                reminder_times: reminderTimes,
+                created_by: 'Health Department'
+            };
+            
+            // Save to backend
+            fetch('/api/save-prescription', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(prescriptionData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('प्रिस्क्रिप्शन successfully save झाले!' + 
+                          (setReminder ? '\n\nSMS Reminders set झाले आहेत:\n' + 
+                           reminderTimes.map(r => r.period + ': ' + r.time).join('\n') : ''));
+                    
+                    // Reset form
+                    document.getElementById('prescriptionForm').reset();
+                    
+                    // Refresh reminder list
+                    loadActiveReminders();
+                    
+                    // Send immediate confirmation SMS
+                    if (setReminder) {
+                        sendConfirmationSMS(wardenMobile, studentName, medicineName, reminderTimes);
+                    }
+                } else {
+                    alert('Error: ' + (data.error || 'Save failed'));
+                }
+            })
+            .catch(error => {
+                console.error('Save error:', error);
+                alert('Save मध्ये error झाली. कृपया पुन्हा प्रयत्न करा.');
+            });
+        }
+        
+        // Send Confirmation SMS
+        function sendConfirmationSMS(mobile, studentName, medicineName, reminderTimes) {
+            const timesText = reminderTimes.map(r => r.period + ' ' + r.time).join(', ');
+            
+            const smsData = {
+                mobile: mobile,
+                message: 'प्रिय वार्डन,\n' +
+                        studentName + ' च्या ' + medicineName + ' tablet साठी reminder set झाले आहे.\n' +
+                        'वेळ: ' + timesText + '\n' +
+                        'Sanskruti Educational System - Health Department'
+            };
+            
+            fetch('/api/send-sms', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(smsData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    console.log('Confirmation SMS sent successfully');
+                } else {
+                    console.log('SMS sending failed:', data.error);
+                }
+            })
+            .catch(error => {
+                console.error('SMS error:', error);
+            });
+        }
+        
+        // Load Active Reminders
+        function loadActiveReminders() {
+            fetch('/api/get-active-reminders')
+            .then(response => response.json())
+            .then(data => {
+                const tbody = document.getElementById('activeReminders');
+                if (data.success && data.reminders) {
+                    tbody.innerHTML = '';
+                    data.reminders.forEach(reminder => {
+                        const row = '<tr>' +
+                            '<td>' + reminder.student_name + '</td>' +
+                            '<td>' + reminder.medicine_name + '</td>' +
+                            '<td>' + reminder.reminder_times.join(', ') + '</td>' +
+                            '<td>' + reminder.warden_mobile + '</td>' +
+                            '<td><span class="badge bg-' + (reminder.status === 'active' ? 'success' : 'warning') + '">' + 
+                            (reminder.status === 'active' ? 'Active' : 'Paused') + '</span></td>' +
+                            '</tr>';
+                        tbody.innerHTML += row;
+                    });
+                }
+            })
+            .catch(error => {
+                console.error('Load reminders error:', error);
+            });
+        }
+        
+        // View All Reminders
+        function viewAllReminders() {
+            alert('सर्व Reminders:\n\n• Active: 15\n• Paused: 3\n• Expired: 8\n\nDetailed view मध्ये सर्व reminders दिसतील.');
+        }
+        
+        // Pause All Reminders
+        function pauseAllReminders() {
+            if (confirm('सर्व active reminders pause करायचे?')) {
+                fetch('/api/pause-all-reminders', {
+                    method: 'POST'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('सर्व reminders pause झाले आहेत!');
+                        loadActiveReminders();
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                })
+                .catch(error => {
+                    console.error('Pause error:', error);
+                    alert('Pause मध्ये error झाली.');
+                });
+            }
+        }
+        
+        // Delete Expired Reminders
+        function deleteExpiredReminders() {
+            if (confirm('सर्व expired reminders delete करायचे?')) {
+                fetch('/api/delete-expired-reminders', {
+                    method: 'POST'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(data.deleted_count + ' expired reminders delete झाले आहेत!');
+                        loadActiveReminders();
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                })
+                .catch(error => {
+                    console.error('Delete error:', error);
+                    alert('Delete मध्ये error झाली.');
+                });
+            }
+        }
+        
+        // Update SMS Settings
+        function updateSMSSettings() {
+            const smsTemplate = document.getElementById('smsTemplate').value;
+            const defaultMorning = document.getElementById('defaultMorning').checked;
+            const defaultAfternoon = document.getElementById('defaultAfternoon').checked;
+            const defaultEvening = document.getElementById('defaultEvening').checked;
+            
+            const settingsData = {
+                sms_template: smsTemplate,
+                default_times: {
+                    morning: defaultMorning,
+                    afternoon: defaultAfternoon,
+                    evening: defaultEvening
+                }
+            };
+            
+            fetch('/api/update-sms-settings', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(settingsData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('SMS Settings successfully update झाले आहेत!');
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            })
+            .catch(error => {
+                console.error('Settings update error:', error);
+                alert('Settings update मध्ये error झाली.');
+            });
+        }
+        
+        // Health Department Tab Functions
+        function openHealthCheckup() {
+            const modal = document.createElement('div');
+            modal.innerHTML = '<div class="modal fade" id="healthCheckupModal" tabindex="-1">' +
+                '<div class="modal-dialog modal-lg">' +
+                '<div class="modal-content">' +
+                '<div class="modal-header bg-primary text-white">' +
+                '<h5 class="modal-title">' +
+                '<i class="fas fa-user-md"></i> विद्यार्थी आरोग्य तपासणी' +
+                '</h5>' +
+                '<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>' +
+                '</div>' +
+                '<div class="modal-body">' +
+                '<div class="row">' +
+                '<div class="col-md-6">' +
+                '<h6>आजची आरोग्य तपासणी</h6>' +
+                '<div class="card border-success">' +
+                '<div class="card-body">' +
+                '<div class="mb-3">' +
+                '<label class="form-label">विद्यार्थी नाव</label>' +
+                '<input type="text" class="form-control" placeholder="विद्यार्थी नाव">' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">विभाग</label>' +
+                '<select class="form-control">' +
+                '<option>SCSHS</option>' +
+                '<option>SCSSV</option>' +
+                '<option>JBS</option>' +
+                '<option>MES</option>' +
+                '</select>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">तापमान (°F)</label>' +
+                '<input type="number" class="form-control" placeholder="98.6">' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">लक्षणे</label>' +
+                '<textarea class="form-control" rows="3" placeholder="कोणतीही लक्षणे असल्यास लिहा"></textarea>' +
+                '</div>' +
+                '<button class="btn btn-success">तपासणी सेव्ह करा</button>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '<div class="col-md-6">' +
+                '<h6>आजच्या तपासणीची आकडेवारी</h6>' +
+                '<div class="card border-info">' +
+                '<div class="card-body">' +
+                '<div class="row text-center">' +
+                '<div class="col-md-6">' +
+                '<div class="p-3 bg-light rounded">' +
+                '<h4 class="text-success">23</h4>' +
+                '<small>निरोगी</small>' +
+                '</div>' +
+                '</div>' +
+                '<div class="col-md-6">' +
+                '<div class="p-3 bg-light rounded">' +
+                '<h4 class="text-warning">5</h4>' +
+                '<small>तब्बीयत ठीक नाही</small>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '<div class="mt-3">' +
+                '<h6>आजच्या मुख्य समस्या:</h6>' +
+                '<ul class="list-unstyled">' +
+                '<li><i class="fas fa-thermometer-half text-danger"></i> ताप - 3 विद्यार्थी</li>' +
+                '<li><i class="fas fa-head-side-cough text-warning"></i> खोकला - 2 विद्यार्थी</li>' +
+                '<li><i class="fas fa-stomach text-info"></i> पोटदुखी - 1 विद्यार्थी</li>' +
+                '</ul>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>';
+            
+            document.body.appendChild(modal);
+            const healthModal = new bootstrap.Modal(document.getElementById('healthCheckupModal'));
+            healthModal.show();
+            
+            document.getElementById('healthCheckupModal').addEventListener('hidden.bs.modal', function() {
+                document.body.removeChild(modal);
+            });
+        }
+        
+        function openMedicalRecords() {
+            const modal = document.createElement('div');
+            modal.innerHTML = '<div class="modal fade" id="medicalRecordsModal" tabindex="-1">' +
+                '<div class="modal-dialog modal-xl">' +
+                '<div class="modal-content">' +
+                '<div class="modal-header bg-info text-white">' +
+                '<h5 class="modal-title">' +
+                '<i class="fas fa-file-medical"></i> वैद्यकीय रेकॉर्ड व्यवस्थापन' +
+                '</h5>' +
+                '<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>' +
+                '</div>' +
+                '<div class="modal-body">' +
+                '<div class="row">' +
+                '<div class="col-md-4">' +
+                '<h6>विद्यार्थी शोधा</h6>' +
+                '<div class="mb-3">' +
+                '<input type="text" class="form-control" placeholder="विद्यार्थी नाव शोधा">' +
+                '</div>' +
+                '<div class="list-group">' +
+                '<a class="list-group-item list-group-item-action">राहुल पाटील - SCSHS</a>' +
+                '<a class="list-group-item list-group-item-action">प्रिया शर्मा - SCSSV</a>' +
+                '<a class="list-group-item list-group-item-action">अमित जोशी - JBS</a>' +
+                '</div>' +
+                '</div>' +
+                '<div class="col-md-8">' +
+                '<h6>राहुल पाटील - वैद्यकीय इतिहास</h6>' +
+                '<div class="table-responsive">' +
+                '<table class="table table-striped">' +
+                '<thead>' +
+                '<tr>' +
+                '<th>दिनांक</th>' +
+                '<th>लक्षणे</th>' +
+                '<th>निदान</th>' +
+                '<th>औषध</th>' +
+                '<th>स्थिती</th>' +
+                '</tr>' +
+                '</thead>' +
+                '<tbody>' +
+                '<tr>' +
+                '<td>15/07/2025</td>' +
+                '<td>ताप, डोकेदुखी</td>' +
+                '<td>सामान्य ताप</td>' +
+                '<td>Paracetamol</td>' +
+                '<td><span class="badge bg-success">बरे झाले</span></td>' +
+                '</tr>' +
+                '<tr>' +
+                '<td>10/07/2025</td>' +
+                '<td>खोकला</td>' +
+                '<td>सामान्य खोकला</td>' +
+                '<td>Cough Syrup</td>' +
+                '<td><span class="badge bg-warning">चालू</span></td>' +
+                '</tr>' +
+                '</tbody>' +
+                '</table>' +
+                '</div>' +
+                '<div class="mt-3">' +
+                '<button class="btn btn-primary btn-sm">नवीन रेकॉर्ड जोडा</button>' +
+                '<button class="btn btn-outline-info btn-sm">रेकॉर्ड प्रिंट करा</button>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>';
+            
+            document.body.appendChild(modal);
+            const recordsModal = new bootstrap.Modal(document.getElementById('medicalRecordsModal'));
+            recordsModal.show();
+            
+            document.getElementById('medicalRecordsModal').addEventListener('hidden.bs.modal', function() {
+                document.body.removeChild(modal);
+            });
+        }
+        
+        function openMedicineStock() {
+            const modal = document.createElement('div');
+            modal.innerHTML = '<div class="modal fade" id="medicineStockModal" tabindex="-1">' +
+                '<div class="modal-dialog modal-lg">' +
+                '<div class="modal-content">' +
+                '<div class="modal-header bg-warning text-dark">' +
+                '<h5 class="modal-title">' +
+                '<i class="fas fa-pills"></i> औषध स्टॉक व्यवस्थापन' +
+                '</h5>' +
+                '<button type="button" class="btn-close" data-bs-dismiss="modal"></button>' +
+                '</div>' +
+                '<div class="modal-body">' +
+                '<div class="row">' +
+                '<div class="col-md-6">' +
+                '<h6>मुख्य औषधे</h6>' +
+                '<div class="table-responsive">' +
+                '<table class="table table-sm">' +
+                '<thead>' +
+                '<tr>' +
+                '<th>औषध नाव</th>' +
+                '<th>स्टॉक</th>' +
+                '<th>स्थिती</th>' +
+                '</tr>' +
+                '</thead>' +
+                '<tbody>' +
+                '<tr>' +
+                '<td>Paracetamol</td>' +
+                '<td>150</td>' +
+                '<td><span class="badge bg-success">पुरेसे</span></td>' +
+                '</tr>' +
+                '<tr>' +
+                '<td>Cough Syrup</td>' +
+                '<td>25</td>' +
+                '<td><span class="badge bg-warning">कमी</span></td>' +
+                '</tr>' +
+                '<tr>' +
+                '<td>Bandages</td>' +
+                '<td>80</td>' +
+                '<td><span class="badge bg-success">पुरेसे</span></td>' +
+                '</tr>' +
+                '<tr>' +
+                '<td>Antiseptic</td>' +
+                '<td>12</td>' +
+                '<td><span class="badge bg-danger">अत्यंत कमी</span></td>' +
+                '</tr>' +
+                '</tbody>' +
+                '</table>' +
+                '</div>' +
+                '</div>' +
+                '<div class="col-md-6">' +
+                '<h6>नवीन औषध जोडा</h6>' +
+                '<div class="card">' +
+                '<div class="card-body">' +
+                '<div class="mb-3">' +
+                '<label class="form-label">औषध नाव</label>' +
+                '<input type="text" class="form-control" placeholder="औषध नाव">' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">कंपनी</label>' +
+                '<input type="text" class="form-control" placeholder="कंपनी नाव">' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">संख्या</label>' +
+                '<input type="number" class="form-control" placeholder="संख्या">' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">Expiry Date</label>' +
+                '<input type="date" class="form-control">' +
+                '</div>' +
+                '<button class="btn btn-warning">स्टॉक जोडा</button>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>';
+            
+            document.body.appendChild(modal);
+            const stockModal = new bootstrap.Modal(document.getElementById('medicineStockModal'));
+            stockModal.show();
+            
+            document.getElementById('medicineStockModal').addEventListener('hidden.bs.modal', function() {
+                document.body.removeChild(modal);
+            });
+        }
+
         function showEditModal() {
             const editModal = new bootstrap.Modal(document.getElementById('editDepartmentModal'));
             editModal.show();

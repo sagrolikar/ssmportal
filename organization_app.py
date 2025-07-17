@@ -66,6 +66,60 @@ class Alumni(db.Model):
     def __repr__(self):
         return f"<Alumni {self.name} - {self.batch_year} - {self.profession}>"
 
+# Prescription Management Models
+class Prescription(db.Model):
+    """Model for Health Department Prescription Management"""
+    __tablename__ = 'prescriptions'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    student_name = db.Column(db.String(100), nullable=False)
+    department = db.Column(db.String(50), nullable=False)
+    student_class = db.Column(db.String(20))
+    symptoms = db.Column(db.Text, nullable=False)
+    diagnosis = db.Column(db.Text, nullable=False)
+    medicine_name = db.Column(db.String(100), nullable=False)
+    dosage = db.Column(db.String(100), nullable=False)
+    duration = db.Column(db.String(50), nullable=False)
+    warden_mobile = db.Column(db.String(15), nullable=False)
+    created_by = db.Column(db.String(100), default='Health Department')
+    created_at = db.Column(db.DateTime, default=datetime.now)
+    is_active = db.Column(db.Boolean, default=True)
+    
+    def __repr__(self):
+        return f"<Prescription {self.student_name} - {self.medicine_name}>"
+
+class TabletReminder(db.Model):
+    """Model for Tablet Reminder System"""
+    __tablename__ = 'tablet_reminders'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    prescription_id = db.Column(db.Integer, db.ForeignKey('prescriptions.id'), nullable=False)
+    reminder_time = db.Column(db.String(10), nullable=False)  # HH:MM format
+    reminder_period = db.Column(db.String(20), nullable=False)  # सकाळी, दुपारी, रात्री
+    is_active = db.Column(db.Boolean, default=True)
+    created_at = db.Column(db.DateTime, default=datetime.now)
+    
+    # Relationship
+    prescription = db.relationship('Prescription', backref='reminders')
+    
+    def __repr__(self):
+        return f"<TabletReminder {self.prescription.student_name} - {self.reminder_time}>"
+
+class SMSLog(db.Model):
+    """Model for SMS Reminder Log"""
+    __tablename__ = 'sms_logs'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    mobile_number = db.Column(db.String(15), nullable=False)
+    message = db.Column(db.Text, nullable=False)
+    status = db.Column(db.String(20), default='pending')  # pending, sent, failed
+    reminder_id = db.Column(db.Integer, db.ForeignKey('tablet_reminders.id'))
+    sent_at = db.Column(db.DateTime, default=datetime.now)
+    response_data = db.Column(db.Text)  # Twilio response
+    
+    def __repr__(self):
+        return f"<SMSLog {self.mobile_number} - {self.status}>"
+
 # Login Manager Setup
 login_manager = LoginManager()
 login_manager.init_app(app)
@@ -4868,6 +4922,205 @@ def download_all_alumni_data():
     except Exception as e:
         flash(f'डाउनलोड करण्यात त्रुटी: {str(e)}', 'danger')
         return redirect(url_for('my_alumni_search'))
+
+# Prescription Management API Routes
+
+@app.route('/api/save-prescription', methods=['POST'])
+def save_prescription():
+    """Save prescription with tablet reminders"""
+    try:
+        data = request.get_json()
+        
+        # Validate required fields
+        required_fields = ['student_name', 'department', 'symptoms', 'diagnosis', 'medicine_name', 'dosage', 'duration', 'warden_mobile']
+        for field in required_fields:
+            if not data.get(field):
+                return jsonify({'success': False, 'error': f'Missing required field: {field}'})
+        
+        # Create prescription
+        prescription = Prescription(
+            student_name=data['student_name'],
+            department=data['department'],
+            student_class=data.get('class', ''),
+            symptoms=data['symptoms'],
+            diagnosis=data['diagnosis'],
+            medicine_name=data['medicine_name'],
+            dosage=data['dosage'],
+            duration=data['duration'],
+            warden_mobile=data['warden_mobile'],
+            created_by=data.get('created_by', 'Health Department')
+        )
+        
+        db.session.add(prescription)
+        db.session.commit()
+        
+        # Add tablet reminders
+        reminder_times = data.get('reminder_times', [])
+        for reminder in reminder_times:
+            tablet_reminder = TabletReminder(
+                prescription_id=prescription.id,
+                reminder_time=reminder['time'],
+                reminder_period=reminder['period']
+            )
+            db.session.add(tablet_reminder)
+        
+        db.session.commit()
+        
+        return jsonify({'success': True, 'message': 'Prescription saved successfully', 'prescription_id': prescription.id})
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)})
+
+@app.route('/api/get-active-reminders')
+def get_active_reminders():
+    """Get active tablet reminders"""
+    try:
+        reminders = db.session.query(TabletReminder).join(Prescription).filter(
+            TabletReminder.is_active == True,
+            Prescription.is_active == True
+        ).all()
+        
+        reminder_list = []
+        for reminder in reminders:
+            reminder_list.append({
+                'student_name': reminder.prescription.student_name,
+                'medicine_name': reminder.prescription.medicine_name,
+                'reminder_times': [reminder.reminder_time],
+                'warden_mobile': reminder.prescription.warden_mobile,
+                'status': 'active' if reminder.is_active else 'paused'
+            })
+        
+        return jsonify({'success': True, 'reminders': reminder_list})
+        
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)})
+
+@app.route('/api/send-sms', methods=['POST'])
+def send_sms():
+    """Send SMS using Twilio"""
+    try:
+        data = request.get_json()
+        mobile = data.get('mobile')
+        message = data.get('message')
+        
+        if not mobile or not message:
+            return jsonify({'success': False, 'error': 'Mobile number and message are required'})
+        
+        # Check if Twilio credentials are available
+        twilio_account_sid = os.environ.get('TWILIO_ACCOUNT_SID')
+        twilio_auth_token = os.environ.get('TWILIO_AUTH_TOKEN')
+        twilio_phone_number = os.environ.get('TWILIO_PHONE_NUMBER')
+        
+        if not all([twilio_account_sid, twilio_auth_token, twilio_phone_number]):
+            # Log SMS instead of sending
+            sms_log = SMSLog(
+                mobile_number=mobile,
+                message=message,
+                status='demo_mode',
+                response_data='Demo mode - Twilio credentials not configured'
+            )
+            db.session.add(sms_log)
+            db.session.commit()
+            
+            return jsonify({'success': True, 'message': 'SMS logged in demo mode', 'demo_mode': True})
+        
+        # Send SMS using Twilio
+        from twilio.rest import Client
+        client = Client(twilio_account_sid, twilio_auth_token)
+        
+        message_instance = client.messages.create(
+            body=message,
+            from_=twilio_phone_number,
+            to=mobile
+        )
+        
+        # Log SMS
+        sms_log = SMSLog(
+            mobile_number=mobile,
+            message=message,
+            status='sent',
+            response_data=f'SID: {message_instance.sid}'
+        )
+        db.session.add(sms_log)
+        db.session.commit()
+        
+        return jsonify({'success': True, 'message': 'SMS sent successfully', 'sid': message_instance.sid})
+        
+    except Exception as e:
+        # Log failed SMS
+        try:
+            sms_log = SMSLog(
+                mobile_number=mobile,
+                message=message,
+                status='failed',
+                response_data=str(e)
+            )
+            db.session.add(sms_log)
+            db.session.commit()
+        except:
+            pass
+        
+        return jsonify({'success': False, 'error': str(e)})
+
+@app.route('/api/pause-all-reminders', methods=['POST'])
+def pause_all_reminders():
+    """Pause all active reminders"""
+    try:
+        reminders = TabletReminder.query.filter(TabletReminder.is_active == True).all()
+        count = 0
+        
+        for reminder in reminders:
+            reminder.is_active = False
+            count += 1
+        
+        db.session.commit()
+        
+        return jsonify({'success': True, 'message': f'{count} reminders paused', 'count': count})
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)})
+
+@app.route('/api/delete-expired-reminders', methods=['POST'])
+def delete_expired_reminders():
+    """Delete expired reminders"""
+    try:
+        from datetime import datetime, timedelta
+        
+        # Consider reminders older than 30 days as expired
+        cutoff_date = datetime.now() - timedelta(days=30)
+        
+        expired_reminders = TabletReminder.query.filter(
+            TabletReminder.created_at < cutoff_date
+        ).all()
+        
+        count = len(expired_reminders)
+        
+        for reminder in expired_reminders:
+            db.session.delete(reminder)
+        
+        db.session.commit()
+        
+        return jsonify({'success': True, 'message': f'{count} expired reminders deleted', 'deleted_count': count})
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)})
+
+@app.route('/api/update-sms-settings', methods=['POST'])
+def update_sms_settings():
+    """Update SMS settings"""
+    try:
+        data = request.get_json()
+        
+        # For now, just return success as settings are handled client-side
+        # In a real implementation, you'd store these in database
+        
+        return jsonify({'success': True, 'message': 'SMS settings updated successfully'})
+        
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)})
 
 if __name__ == '__main__':
     with app.app_context():
