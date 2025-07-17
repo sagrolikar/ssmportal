@@ -4701,12 +4701,38 @@
                                                                     
                                                                     <div class="mb-3">
                                                                         <label class="form-label">वर्ग:</label>
-                                                                        <input type="text" class="form-control" id="studentClass" placeholder="जसे: 8A, 9B, 10C" readonly>
+                                                                        <select class="form-control" id="studentClass">
+                                                                            <option value="">वर्ग निवडा</option>
+                                                                            <option value="8A">8वी A</option>
+                                                                            <option value="8B">8वी B</option>
+                                                                            <option value="9A">9वी A</option>
+                                                                            <option value="9B">9वी B</option>
+                                                                            <option value="10A">10वी A</option>
+                                                                            <option value="10B">10वी B</option>
+                                                                            <option value="11A">11वी A</option>
+                                                                            <option value="11B">11वी B</option>
+                                                                            <option value="12A">12वी A</option>
+                                                                            <option value="12B">12वी B</option>
+                                                                        </select>
                                                                     </div>
                                                                     
                                                                     <div class="mb-3">
                                                                         <label class="form-label">खोली क्रमांक:</label>
-                                                                        <input type="text" class="form-control" id="roomNumber" placeholder="जसे: 3, A1, B2" readonly>
+                                                                        <select class="form-control" id="roomNumber">
+                                                                            <option value="">खोली निवडा</option>
+                                                                            <option value="1">खोली 1</option>
+                                                                            <option value="2">खोली 2</option>
+                                                                            <option value="3">खोली 3</option>
+                                                                            <option value="4">खोली 4</option>
+                                                                            <option value="A1">खोली A1</option>
+                                                                            <option value="A2">खोली A2</option>
+                                                                            <option value="A3">खोली A3</option>
+                                                                            <option value="B1">खोली B1</option>
+                                                                            <option value="B2">खोली B2</option>
+                                                                            <option value="B3">खोली B3</option>
+                                                                            <option value="C1">खोली C1</option>
+                                                                            <option value="C2">खोली C2</option>
+                                                                        </select>
                                                                     </div>
                                                                     
                                                                     <div class="mb-3">
@@ -10108,8 +10134,19 @@
                 `;
                 
                 // Auto-fill class and room fields
-                document.getElementById('studentClass').value = className === '8th' ? '8A' : className;
-                document.getElementById('roomNumber').value = room;
+                const classSelect = document.getElementById('studentClass');
+                const roomSelect = document.getElementById('roomNumber');
+                
+                // Map class names for dropdown values
+                let mappedClass = className;
+                if (className === '8th') mappedClass = '8A';
+                else if (className === '9th') mappedClass = '9A';
+                else if (className === '10th') mappedClass = '10A';
+                else if (className === '11th') mappedClass = '11A';
+                else if (className === '12th') mappedClass = '12A';
+                
+                classSelect.value = mappedClass;
+                roomSelect.value = room;
                 
                 // Highlight selected student
                 document.querySelectorAll('#materialStudentResults .student-item').forEach(item => {
