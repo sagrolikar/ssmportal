@@ -14336,21 +14336,7 @@ Save करायचा का?`;
             alert('✅ विद्यार्थी डेटा Upload सिस्टम!\\n\\nSupported formats:\\n• Excel (.xlsx)\\n• CSV (.csv)\\n\\nRequired columns:\\n• ID, नाव, वर्ग, वस्तिगृह खोली\\n\\nDemo: 18 students pre-loaded!');
         }
 
-        // Initialize on page load
-        document.addEventListener('DOMContentLoaded', function() {
-            // Hide item dropdown initially
-            if (document.getElementById('itemDropdown')) {
-                document.getElementById('itemDropdown').style.display = 'none';
-            }
-            
-            // Load initial student search message
-            if (document.getElementById('studentResults')) {
-                document.getElementById('studentResults').innerHTML = '<div class="alert alert-info text-center"><i class="fas fa-info-circle"></i> विद्यार्थी शोधण्यासाठी टाइप करा</div>';
-            }
-            
-            // Fix SCSSV Tab Switching Issues
-            initializeSCSSVTabFix();
-        });
+
         
         // Enhanced Tab Switching Fix for SCSSV
         function initializeSCSSVTabFix() {
@@ -14418,6 +14404,89 @@ Save करायचा का?`;
                 console.error('❌ Error in SCSSV tab fix:', error);
             }
         }
+        
+        // Enhanced Department Tab Navigation Fix
+        function initializeDepartmentTabFix() {
+            try {
+                // Get all department tabs (accounts, education, admin, stock, etc.)
+                const departmentTabs = document.querySelectorAll('.nav-tabs .nav-link');
+                const departmentPanes = document.querySelectorAll('.tab-content .tab-pane');
+                
+                console.log('🔧 Department Tab Fix: Found', departmentTabs.length, 'tabs and', departmentPanes.length, 'panes');
+                
+                departmentTabs.forEach((tab, index) => {
+                    // Enhanced click handler to prevent green tab issues
+                    tab.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        
+                        const targetId = this.getAttribute('data-bs-target');
+                        console.log('🔧 Department tab clicked:', targetId);
+                        
+                        // Force deactivate ALL tabs first
+                        departmentTabs.forEach(t => {
+                            t.classList.remove('active');
+                            t.setAttribute('aria-selected', 'false');
+                            t.style.backgroundColor = ''; // Remove green background
+                            t.style.color = ''; // Reset text color
+                        });
+                        
+                        // Force deactivate ALL panes
+                        departmentPanes.forEach(p => {
+                            p.classList.remove('show', 'active');
+                        });
+                        
+                        // Add small delay for visual stability
+                        setTimeout(() => {
+                            // Force activate ONLY clicked tab
+                            this.classList.add('active');
+                            this.setAttribute('aria-selected', 'true');
+                            
+                            // Force activate ONLY target pane
+                            const targetPane = document.querySelector(targetId);
+                            if (targetPane) {
+                                targetPane.classList.add('show', 'active');
+                                console.log('✅ Department tab switched to:', targetId);
+                                
+                                // Special handling for education tab student reports
+                                if (targetId === '#education') {
+                                    // Prevent automatic redirect to student reports
+                                    console.log('🔧 Education tab activated without auto-redirect');
+                                }
+                            }
+                        }, 50);
+                    });
+                    
+                    // Double-click fallback for stuck tabs
+                    tab.addEventListener('dblclick', function(e) {
+                        console.log('🔧 Department tab double-click fallback');
+                        this.click();
+                    });
+                });
+                
+                console.log('✅ Department tab navigation fix applied successfully');
+                
+            } catch (error) {
+                console.error('❌ Error in department tab fix:', error);
+            }
+        }
+        
+        // Enhanced initialization including both fixes
+        document.addEventListener('DOMContentLoaded', function() {
+            // Hide item dropdown initially
+            if (document.getElementById('itemDropdown')) {
+                document.getElementById('itemDropdown').style.display = 'none';
+            }
+            
+            // Load initial student search message
+            if (document.getElementById('studentResults')) {
+                document.getElementById('studentResults').innerHTML = '<div class="alert alert-info text-center"><i class="fas fa-info-circle"></i> विद्यार्थी शोधण्यासाठी टाइप करा</div>';
+            }
+            
+            // Apply both tab fixes
+            initializeSCSSVTabFix();
+            initializeDepartmentTabFix();
+        });
 
         // Hide dropdown when clicking outside
         document.addEventListener('click', function(event) {
