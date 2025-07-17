@@ -809,30 +809,10 @@ def download_alumni_template():
     except Exception as e:
         return jsonify({'error': f'Template download error: {str(e)}'}), 500
 
-@app.route('/api/search-alumni', methods=['GET', 'POST'])
+@app.route('/api/search-alumni')
 def search_alumni():
-    """Search alumni data - including QR registered alumni - CRASH PREVENTION ENABLED"""
+    """Search alumni data - including QR registered alumni"""
     try:
-        # Get search parameters from both GET and POST requests
-        if request.method == 'POST':
-            search_params = {
-                'name': request.form.get('name', '').strip(),
-                'batch_year': request.form.get('batch_year', '').strip(),
-                'profession': request.form.get('profession', '').strip(),
-                'department': request.form.get('department', '').strip(),
-                'class_type': request.form.get('class_type', '').strip()
-            }
-        else:
-            search_params = {
-                'name': request.args.get('name', '').strip(),
-                'batch_year': request.args.get('batch_year', '').strip(),
-                'profession': request.args.get('profession', '').strip(),
-                'department': request.args.get('department', '').strip(),
-                'class_type': request.args.get('class_type', '').strip()
-            }
-        
-        print(f"🔍 Alumni search with parameters: {search_params}")
-        
         # Use local Alumni model (defined in this file)
         
         # Get database alumni
@@ -913,82 +893,30 @@ def search_alumni():
         {'name': 'डॉ. महेश चंद्र', 'department': 'SCSHS', 'class': 'Graduation', 'passingYear': '1988', 'mobile': '9876543230', 'address': 'अमरावती', 'currentJob': 'कृषी अधिकारी', 'district': 'अमरावती', 'jobSector': 'कृषी', 'officeType': 'कृषी विभाग', 'designation': 'कृषी अधिकारी'}
         ]
         
-        # Apply search filters with comprehensive crash prevention
-        filtered_alumni = []
-        
-        # Get search parameters
-        search_name = search_params.get('name', '').strip()
-        search_batch_year = search_params.get('batch_year', '').strip()
-        search_profession = search_params.get('profession', '').strip()
-        search_department = search_params.get('department', '').strip()
-        search_class_type = search_params.get('class_type', '').strip()
-        
-        print(f"🔍 Search filters: Name={search_name}, Year={search_batch_year}, Profession={search_profession}, Dept={search_department}, Class={search_class_type}")
-        
-        # Apply filters with comprehensive crash prevention
+        # Validate and clean alumni data
+        validated_data = []
         for alumni in all_alumni:
             try:
-                # Ensure alumni is a dictionary, not a list
-                if not isinstance(alumni, dict):
-                    print(f"⚠️ Skipping invalid alumni data: {type(alumni)} - {alumni}")
-                    continue
-                
-                # Get values safely with defaults
-                alumni_name = str(alumni.get('name', '')).strip()
-                alumni_year = str(alumni.get('passingYear', '')).strip()
-                alumni_profession = str(alumni.get('jobSector', '')).strip()
-                alumni_department = str(alumni.get('department', '')).strip()
-                alumni_class = str(alumni.get('class', '')).strip()
-                
-                # Case-insensitive name search
-                if search_name and search_name.lower() not in alumni_name.lower():
-                    continue
-                
-                # Batch year filter
-                if search_batch_year and alumni_year != search_batch_year:
-                    continue
-                
-                # Profession filter
-                if search_profession and search_profession.lower() not in alumni_profession.lower():
-                    continue
-                
-                # Department filter
-                if search_department and alumni_department != search_department:
-                    continue
-                
-                # Class type filter
-                if search_class_type and alumni_class != search_class_type:
-                    continue
-                
-                # Ensure all required fields exist with safe defaults
+                # Ensure all required fields exist
                 validated_alumni = {
-                    'name': alumni_name,
-                    'department': alumni_department,
-                    'class': alumni_class,
-                    'passingYear': alumni_year,
+                    'name': str(alumni.get('name', 'Unknown')),
+                    'department': str(alumni.get('department', 'Unknown')),
+                    'class': str(alumni.get('class', '')),
+                    'passingYear': str(alumni.get('passingYear', '')),
                     'mobile': str(alumni.get('mobile', '')),
                     'address': str(alumni.get('address', '')),
                     'currentJob': str(alumni.get('currentJob', '')),
                     'district': str(alumni.get('district', '')),
-                    'jobSector': alumni_profession,
+                    'jobSector': str(alumni.get('jobSector', '')),
                     'officeType': str(alumni.get('officeType', '')),
                     'designation': str(alumni.get('designation', ''))
                 }
-                
-                filtered_alumni.append(validated_alumni)
-                
-            except Exception as alumni_error:
-                print(f"⚠️ Error processing alumni: {alumni_error}")
-                continue
+                validated_data.append(validated_alumni)
+            except Exception as item_error:
+                print(f"Error validating alumni item: {item_error}")
+                continue  # Skip problematic items
         
-        print(f"✅ Found {len(filtered_alumni)} filtered alumni")
-        
-        return jsonify({
-            'results': filtered_alumni,
-            'total_results': len(filtered_alumni),
-            'search_params': search_params,
-            'status': 'success'
-        })
+        return jsonify(all_alumni)
         
     except Exception as e:
         print(f"❌ Error in alumni search API: {e}")
@@ -3840,251 +3768,6 @@ def update_demand_status_api(demand_id):
         print(f"Error updating demand status: {e}")
         return jsonify({'success': False, 'message': f'Status update मध्ये त्रुटी: {str(e)}'}), 500
 
-@app.route('/download-search-results')
-@login_required
-def download_search_results():
-    """Download alumni search results as Excel file"""
-    try:
-        # Get search parameters from query string
-        batch_year = request.args.get('batch_year', '')
-        class_type = request.args.get('class_type', '')
-        profession = request.args.get('profession', '')
-        district = request.args.get('district', '')
-        office_type = request.args.get('office_type', '')
-        name = request.args.get('name', '')
-        
-        # Get all alumni from database based on search criteria
-        alumni_results = Alumni.query
-        
-        if batch_year:
-            alumni_results = alumni_results.filter_by(batch_year=batch_year)
-        if class_type:
-            alumni_results = alumni_results.filter_by(class_type=class_type)
-        if profession:
-            alumni_results = alumni_results.filter_by(profession=profession)
-        if district:
-            alumni_results = alumni_results.filter_by(current_district=district)
-        if office_type:
-            alumni_results = alumni_results.filter_by(office_type=office_type)
-        if name:
-            alumni_results = alumni_results.filter(Alumni.name.contains(name))
-        
-        alumni_data = alumni_results.all()
-        
-        # If no results found, return error
-        if not alumni_data:
-            flash('शोध परिणामात कोणताही माजी विद्यार्थी सापडला नाही!', 'warning')
-            return redirect(url_for('alumni_search'))
-        
-        # Create Excel file
-        import xlsxwriter
-        from io import BytesIO
-        from datetime import datetime
-        
-        excel_buffer = BytesIO()
-        workbook = xlsxwriter.Workbook(excel_buffer)
-        worksheet = workbook.add_worksheet('शोध परिणाम')
-        
-        # Headers
-        headers = [
-            'क्रमांक', 'नाव', 'विभाग', 'वर्ग', 'पासिंग वर्ष', 'व्यवसाय', 
-            'सध्याचे पद', 'कार्यालय', 'मोबाईल', 'पत्ता', 'जिल्हा', 
-            'कार्यालय प्रकार', 'कार्य क्षेत्र', 'नोकरी'
-        ]
-        
-        # Header format with Indian colors
-        header_format = workbook.add_format({
-            'bold': True,
-            'bg_color': '#FF9933',
-            'font_color': 'white',
-            'align': 'center',
-            'valign': 'vcenter',
-            'border': 1,
-            'font_size': 12
-        })
-        
-        # Write headers
-        for col, header in enumerate(headers):
-            worksheet.write(0, col, header, header_format)
-            
-        # Data format
-        data_format = workbook.add_format({
-            'border': 1, 
-            'align': 'left',
-            'valign': 'vcenter',
-            'text_wrap': True
-        })
-        
-        # Write alumni data
-        for row, alumni in enumerate(alumni_data, start=1):
-            data = [
-                row,  # Serial number
-                alumni.name or '',
-                alumni.department or '',
-                alumni.class_type or '',
-                alumni.batch_year or '',
-                alumni.profession or '',
-                alumni.position or '',
-                alumni.office or '',
-                alumni.mobile or '',
-                alumni.address or '',
-                alumni.current_district or '',
-                alumni.office_type or '',
-                alumni.job_sector or '',
-                alumni.job or ''
-            ]
-            
-            for col, value in enumerate(data):
-                worksheet.write(row, col, value, data_format)
-        
-        # Auto-adjust column widths
-        column_widths = [8, 20, 15, 10, 12, 15, 20, 25, 15, 30, 15, 20, 15, 20]
-        for col, width in enumerate(column_widths):
-            worksheet.set_column(col, col, width)
-        
-        workbook.close()
-        excel_buffer.seek(0)
-        
-        # Create response with proper filename
-        from flask import Response
-        from urllib.parse import quote
-        
-        # Generate filename based on search criteria
-        filename_parts = ['माजी_विद्यार्थी']
-        if batch_year:
-            filename_parts.append(f'वर्ष_{batch_year}')
-        if class_type:
-            filename_parts.append(f'वर्ग_{class_type}')
-        if profession:
-            filename_parts.append(profession)
-        if name:
-            filename_parts.append(name)
-        
-        marathi_filename = f"{'_'.join(filename_parts)}_{datetime.now().strftime('%d_%m_%Y')}.xlsx"
-        english_filename = f"Alumni_Search_Results_{datetime.now().strftime('%d_%m_%Y')}.xlsx"
-        
-        # UTF-8 encoding for Marathi filename
-        encoded_filename = quote(marathi_filename.encode('utf-8'))
-        
-        return Response(
-            excel_buffer.getvalue(),
-            mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            headers={
-                'Content-Disposition': f'attachment; filename="{english_filename}"; filename*=UTF-8\'\'{encoded_filename}',
-                'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-            }
-        )
-        
-    except Exception as e:
-        print(f"Error in download search results: {e}")
-        flash('Excel download मध्ये त्रुटी आली!', 'danger')
-        return redirect(url_for('my_alumni_search'))
-
-@app.route('/download-all-alumni')
-@login_required
-def download_all_alumni():
-    """Download all registered alumni as Excel file"""
-    try:
-        # Get all alumni from database
-        all_alumni = Alumni.query.all()
-        
-        if not all_alumni:
-            flash('डेटाबेसमध्ये कोणतेही माजी विद्यार्थी नाहीत!', 'warning')
-            return redirect(url_for('my_alumni_search'))
-        
-        # Create Excel file
-        import xlsxwriter
-        from io import BytesIO
-        from datetime import datetime
-        
-        excel_buffer = BytesIO()
-        workbook = xlsxwriter.Workbook(excel_buffer)
-        worksheet = workbook.add_worksheet('सर्व माजी विद्यार्थी')
-        
-        # Headers
-        headers = [
-            'क्रमांक', 'नाव', 'विभाग', 'वर्ग', 'पासिंग वर्ष', 'व्यवसाय', 
-            'सध्याचे पद', 'कार्यालय', 'मोबाईल', 'पत्ता', 'जिल्हा', 
-            'सध्याचा विभाग', 'सध्याची नोकरी', 'नोंदणी दिनांक'
-        ]
-        
-        # Header format with Indian colors
-        header_format = workbook.add_format({
-            'bold': True,
-            'bg_color': '#FF9933',
-            'font_color': 'white',
-            'align': 'center',
-            'valign': 'vcenter',
-            'border': 1,
-            'font_size': 12
-        })
-        
-        # Write headers
-        for col, header in enumerate(headers):
-            worksheet.write(0, col, header, header_format)
-            
-        # Data format
-        data_format = workbook.add_format({
-            'border': 1, 
-            'align': 'left',
-            'valign': 'vcenter',
-            'text_wrap': True
-        })
-        
-        # Write all alumni data
-        for row, alumni in enumerate(all_alumni, start=1):
-            data = [
-                row,  # Serial number
-                alumni.name or '',
-                alumni.department or '',
-                alumni.class_type or '',
-                alumni.batch_year or '',
-                alumni.profession or '',
-                alumni.position or '',
-                alumni.office or '',
-                alumni.mobile or '',
-                alumni.address or '',
-                alumni.district or '',
-                alumni.current_dept or '',
-                alumni.current_job or '',
-                alumni.registration_date.strftime('%d-%m-%Y') if alumni.registration_date else ''
-            ]
-            
-            for col, value in enumerate(data):
-                worksheet.write(row, col, value, data_format)
-        
-        # Auto-adjust column widths
-        column_widths = [8, 20, 15, 10, 12, 15, 20, 25, 15, 30, 15, 20, 20, 15]
-        for col, width in enumerate(column_widths):
-            worksheet.set_column(col, col, width)
-        
-        workbook.close()
-        excel_buffer.seek(0)
-        
-        # Create response with proper filename
-        from flask import Response
-        from urllib.parse import quote
-        
-        marathi_filename = f"सर्व_माजी_विद्यार्थी_डेटा_{datetime.now().strftime('%d_%m_%Y')}.xlsx"
-        english_filename = f"All_Alumni_Data_{datetime.now().strftime('%d_%m_%Y')}.xlsx"
-        
-        # UTF-8 encoding for Marathi filename
-        encoded_filename = quote(marathi_filename.encode('utf-8'))
-        
-        return Response(
-            excel_buffer.getvalue(),
-            mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            headers={
-                'Content-Disposition': f'attachment; filename="{english_filename}"; filename*=UTF-8\'\'{encoded_filename}',
-                'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-            }
-        )
-        
-    except Exception as e:
-        print(f"Error in download all alumni: {e}")
-        flash('Excel download मध्ये त्रुटी आली!', 'danger')
-        return redirect(url_for('my_alumni_search'))
-
 # Stock Management API Routes
 @app.route('/api/upload-stock-excel', methods=['POST'])
 def upload_stock_excel():
@@ -4424,16 +4107,14 @@ def my_alumni_search():
             search_message = f"{profession} व्यवसायातील माजी विद्यार्थी"
         
         if batch_year:
-            # Convert both to strings for comparison
-            filtered_results = [a for a in filtered_results if str(a['passing_year']) == str(batch_year)]
+            filtered_results = [a for a in filtered_results if a['passing_year'] == batch_year]
             if profession:
                 search_message = f"{batch_year} बॅचमधील {profession} व्यवसायातील माजी विद्यार्थी"
             else:
                 search_message = f"{batch_year} बॅचमधील माजी विद्यार्थी"
         
         if class_type:
-            # Handle different class type formats
-            filtered_results = [a for a in filtered_results if (str(a['class']) == str(class_type) or str(a['class']).strip() == str(class_type).strip())]
+            filtered_results = [a for a in filtered_results if a['class'] == class_type]
             if batch_year and profession:
                 search_message = f"{batch_year} बॅचमधील {class_type} वर्गातील {profession} व्यवसायातील माजी विद्यार्थी"
             elif batch_year:
@@ -4469,27 +4150,6 @@ def my_alumni_search():
             search_message = "या फिल्टर साठी कोणतेही परिणाम सापडले नाहीत"
         elif not (district or office_type or profession or name or batch_year or class_type):
             search_message = "कृपया कमीत कमी एक फिल्टर निवडा"
-    else:
-        # GET request - show some demo results to display Excel download button
-        db_alumni = Alumni.query.limit(5).all()
-        if db_alumni:
-            search_results = []
-            for alumni in db_alumni:
-                alumni_record = {
-                    'name': alumni.name,
-                    'position': alumni.position or 'QR Registered',
-                    'mobile': alumni.mobile,
-                    'office': alumni.office or 'Not specified',
-                    'department': alumni.department or 'Unknown',
-                    'profession': alumni.profession,
-                    'district': alumni.district or 'Not specified',
-                    'address': alumni.address or 'Not specified',
-                    'current_dept': alumni.current_dept or 'Not specified',
-                    'passing_year': alumni.batch_year,
-                    'class': alumni.class_type or 'Not specified'
-                }
-                search_results.append(alumni_record)
-            search_message = f"नोंदणीकृत माजी विद्यार्थी ({len(search_results)} परिणाम)"
     
     return render_template('my_alumni_search.html', 
                          search_results=search_results,
