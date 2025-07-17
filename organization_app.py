@@ -4673,18 +4673,139 @@ def upload_hostel_students():
         return jsonify({
             'success': True,
             'message': f'Successfully processed {len(processed_students)} students',
-            'students_count': len(processed_students),
-            'data': processed_students[:5]  # Return first 5 for preview
+            'count': len(processed_students),
+            'students': processed_students[:5]  # Show first 5 for preview
         })
         
     except Exception as e:
+        # Clean up uploaded file if it exists
         if 'filepath' in locals() and os.path.exists(filepath):
             os.unlink(filepath)
-        return jsonify({'error': f'Upload processing failed: {str(e)}'}), 500
+        return jsonify({'error': f'Error processing file: {str(e)}'}), 500
+
+@app.route('/download-all-alumni-data')
+def download_all_alumni_data():
+    """Download all alumni data as Excel file"""
+    try:
+        import pandas as pd
+        from datetime import datetime
+        import tempfile
+        import os
+        
+        # Demo alumni data
+        demo_alumni = [
+            {'name': 'डॉ. सुरेश पाटील', 'position': 'रिटायर्ड डॉक्टर', 'mobile': '9876543101', 'office': 'नांदेड सरकारी रुग्णालय', 'department': 'SCSHS', 'profession': 'डॉक्टर', 'district': 'नांदेड', 'address': 'नांदेड', 'current_dept': 'रिटायर्ड', 'passing_year': '1965', 'class': '10th'},
+            {'name': 'गोविंद राव', 'position': 'रिटायर्ड शिक्षक', 'mobile': '9876543102', 'office': 'शार्दानगर हायस्कूल', 'department': 'SCSHS', 'profession': 'शिक्षक', 'district': 'नांदेड', 'address': 'शार्दानगर', 'current_dept': 'रिटायर्ड', 'passing_year': '1965', 'class': '10th'},
+            {'name': 'सुमित्रा देवी', 'position': 'गृहिणी', 'mobile': '9876543103', 'office': 'घर', 'department': 'SCSHS', 'profession': 'गृहिणी', 'district': 'नांदेड', 'address': 'सागरोली', 'current_dept': '', 'passing_year': '1965', 'class': '10th'},
+            {'name': 'डॉ. राज पाटील', 'position': 'कार्डिओलॉजिस्ट', 'mobile': '9876543301', 'office': 'मुंबई हार्ट हॉस्पिटल', 'department': 'SCSHS', 'profession': 'डॉक्टर', 'district': 'मुंबई', 'address': 'मुंबई', 'current_dept': 'कार्डिओलॉजी विभाग', 'passing_year': '1975', 'class': '10th'},
+            {'name': 'प्रा. मीना देसाई', 'position': 'मुख्याध्यापक', 'mobile': '9876543401', 'office': 'मुंबई हायस्कूल', 'department': 'JBS', 'profession': 'शिक्षक', 'district': 'मुंबई', 'address': 'मुंबई', 'current_dept': 'शिक्षण विभाग', 'passing_year': '1975', 'class': '10th'},
+            {'name': 'अॅड. राहुल शाह', 'position': 'सुप्रीम कोर्ट वकील', 'mobile': '9876543501', 'office': 'दिल्ली सुप्रीम कोर्ट', 'department': 'SCSHS', 'profession': 'वकील', 'district': 'दिल्ली', 'address': 'दिल्ली', 'current_dept': 'कायदा विभाग', 'passing_year': '1975', 'class': '12th'},
+            {'name': 'डॉ. सुनीता शर्मा', 'position': 'बाळरोग तज्ज्ञ', 'mobile': '9876543302', 'office': 'पुणे चिल्ड्रन हॉस्पिटल', 'department': 'SCSSV', 'profession': 'डॉक्टर', 'district': 'पुणे', 'address': 'पुणे', 'current_dept': 'बाळरोग विभाग', 'passing_year': '1980', 'class': '12th'},
+            {'name': 'इंजि. अमित गुप्ता', 'position': 'सिनियर इंजिनियर', 'mobile': '9876543601', 'office': 'टाटा कंसल्टन्सी', 'department': 'SCSHS', 'profession': 'इंजिनियर', 'district': 'मुंबई', 'address': 'मुंबई', 'current_dept': 'तांत्रिक विभाग', 'passing_year': '1985', 'class': '12th'},
+            {'name': 'संजय पाटील', 'position': 'अवर सचिव', 'mobile': '9876543222', 'office': 'मुंबई मंत्रालय', 'department': 'SCSHS', 'profession': 'सरकारी अधिकारी', 'district': 'मुंबई', 'address': 'मुंबई', 'current_dept': 'मंत्रालय', 'passing_year': '1985', 'class': '10th'},
+            {'name': 'प्रा. संजय कुमार', 'position': 'गणित शिक्षक', 'mobile': '9876543402', 'office': 'पुणे महाविद्यालय', 'department': 'SCSHS', 'profession': 'शिक्षक', 'district': 'पुणे', 'address': 'पुणे', 'current_dept': 'गणित विभाग', 'passing_year': '1990', 'class': '12th'},
+            {'name': 'मीना देसाई', 'position': 'सहाय्यक सचिव', 'mobile': '9876543223', 'office': 'मुंबई मंत्रालय', 'department': 'SCSSV', 'profession': 'सरकारी अधिकारी', 'district': 'मुंबई', 'address': 'मुंबई', 'current_dept': 'मंत्रालय', 'passing_year': '1995', 'class': '12th'},
+            {'name': 'सुमित्रा पाटील', 'position': 'बँक मॅनेजर', 'mobile': '9876543240', 'office': 'पुणे बँक ऑफ महाराष्ट्र', 'department': 'SCSHS', 'profession': 'बँकर', 'district': 'पुणे', 'address': 'पुणे', 'current_dept': 'बँकिंग विभाग', 'passing_year': '1995', 'class': '10th'},
+            {'name': 'डॉ. विकास जोशी', 'position': 'फिजिशियन', 'mobile': '9876543303', 'office': 'नांदेड सरकारी रुग्णालय', 'department': 'SCSHS', 'profession': 'डॉक्टर', 'district': 'नांदेड', 'address': 'नांदेड', 'current_dept': 'अंतर्गत औषध विभाग', 'passing_year': '2000', 'class': '12th'},
+            {'name': 'अॅड. प्रिया जाधव', 'position': 'सिनियर वकील', 'mobile': '9876543502', 'office': 'मुंबई हायकोर्ट', 'department': 'JBS', 'profession': 'वकील', 'district': 'मुंबई', 'address': 'मुंबई', 'current_dept': 'न्यायालय', 'passing_year': '2005', 'class': 'Graduation'},
+            {'name': 'इंजि. सुधीर देशमुख', 'position': 'प्रोजेक्ट मॅनेजर', 'mobile': '9876543602', 'office': 'इन्फोसिस', 'department': 'SCSSV', 'profession': 'इंजिनियर', 'district': 'बेंगळुरू', 'address': 'बेंगळुरू', 'current_dept': 'सॉफ्टवेअर विभाग', 'passing_year': '2005', 'class': 'Graduation'},
+            {'name': 'प्रा. अनिता पाटील', 'position': 'प्राध्यापक', 'mobile': '9876543403', 'office': 'औरंगाबाद विद्यापीठ', 'department': 'SCSSV', 'profession': 'शिक्षक', 'district': 'औरंगाबाद', 'address': 'औरंगाबाद', 'current_dept': 'भौतिकशास्त्र विभाग', 'passing_year': '2010', 'class': 'Graduation'},
+            {'name': 'काव्या गुप्ता', 'position': 'संयुक्त सचिव', 'mobile': '9876543225', 'office': 'मुंबई मंत्रालय', 'department': 'MES', 'profession': 'सरकारी अधिकारी', 'district': 'मुंबई', 'address': 'मुंबई', 'current_dept': 'मंत्रालय', 'passing_year': '2010', 'class': '12th'},
+            {'name': 'अनिल देशमुख', 'position': 'कॅशियर', 'mobile': '9876543241', 'office': 'पुणे SBI', 'department': 'JBS', 'profession': 'बँकर', 'district': 'पुणे', 'address': 'पुणे', 'current_dept': 'बँकिंग विभाग', 'passing_year': '2015', 'class': '12th'},
+            {'name': 'इन्स्पेक्टर विजय मोरे', 'position': 'पोलिस इन्स्पेक्टर', 'mobile': '9876543701', 'office': 'मुंबई पोलिस', 'department': 'SCSSV', 'profession': 'पोलिस', 'district': 'मुंबई', 'address': 'मुंबई', 'current_dept': 'पोलिस विभाग', 'passing_year': '2020', 'class': '12th'},
+            {'name': 'सब इन्स्पेक्टर रवी कुमार', 'position': 'सब इन्स्पेक्टर', 'mobile': '9876543702', 'office': 'पुणे पोलिस', 'department': 'SCSHS', 'profession': 'पोलिस', 'district': 'पुणे', 'address': 'पुणे', 'current_dept': 'पोलिस विभाग', 'passing_year': '2020', 'class': '10th'}
+        ]
+        
+        # Add database alumni
+        all_alumni = demo_alumni.copy()
+        try:
+            db_alumni = Alumni.query.all()
+            for alumni in db_alumni:
+                alumni_record = {
+                    'name': alumni.name,
+                    'position': alumni.position or 'QR Registered',
+                    'mobile': alumni.mobile,
+                    'office': alumni.office or 'Not specified',
+                    'department': alumni.department or 'Unknown',
+                    'profession': alumni.profession,
+                    'district': alumni.district or 'Not specified',
+                    'address': alumni.address or 'Not specified',
+                    'current_dept': alumni.current_dept or 'Not specified',
+                    'passing_year': alumni.batch_year,
+                    'class': alumni.class_type or 'Not specified'
+                }
+                all_alumni.append(alumni_record)
+        except Exception as e:
+            print(f"Database alumni fetch error: {e}")
+        
+        # Create Excel file
+        df = pd.DataFrame(all_alumni)
+        
+        # Rename columns to Marathi
+        df.columns = ['नाव', 'पद', 'मोबाइल', 'कार्यालय', 'विभाग', 'व्यवसाय', 'जिल्हा', 'पत्ता', 'सध्याचा विभाग', 'पासिंग वर्ष', 'वर्ग']
+        
+        # Create temporary Excel file
+        temp_fd, temp_path = tempfile.mkstemp(suffix='.xlsx')
+        
+        try:
+            # Write to Excel with UTF-8 BOM for proper Marathi display
+            with pd.ExcelWriter(temp_path, engine='openpyxl') as writer:
+                df.to_excel(writer, sheet_name='Alumni_Data', index=False, startrow=2)
+                
+                workbook = writer.book
+                worksheet = writer.sheets['Alumni_Data']
+                
+                # Add headers
+                worksheet['A1'] = 'संस्कृती संवर्धन मंडळ - संपूर्ण माजी विद्यार्थी डेटाबेस'
+                worksheet['A2'] = f'एकूण माजी विद्यार्थी: {len(all_alumni)} | डाउनलोड दिनांक: {datetime.now().strftime("%d/%m/%Y %H:%M")}'
+                
+                # Format headers
+                from openpyxl.styles import Font, Alignment
+                worksheet['A1'].font = Font(size=16, bold=True)
+                worksheet['A2'].font = Font(size=12, bold=True)
+                worksheet['A1'].alignment = Alignment(horizontal='center')
+                worksheet['A2'].alignment = Alignment(horizontal='center')
+                
+                # Auto-adjust column widths
+                for column in worksheet.columns:
+                    max_length = 0
+                    column_letter = column[0].column_letter
+                    for cell in column:
+                        try:
+                            if len(str(cell.value)) > max_length:
+                                max_length = len(str(cell.value))
+                        except:
+                            pass
+                    adjusted_width = min(max_length + 2, 50)
+                    worksheet.column_dimensions[column_letter].width = adjusted_width
+            
+            # Read the file and create response
+            with open(temp_path, 'rb') as f:
+                excel_data = f.read()
+            
+            # Clean up temporary file
+            os.close(temp_fd)
+            os.unlink(temp_path)
+            
+            # Create response
+            response = make_response(excel_data)
+            response.headers['Content-Type'] = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            response.headers['Content-Disposition'] = f'attachment; filename=Alumni_Complete_Database_{datetime.now().strftime("%Y%m%d")}.xlsx'
+            
+            return response
+            
+        except Exception as e:
+            os.close(temp_fd)
+            os.unlink(temp_path)
+            flash(f'Excel file तयार करण्यात त्रुटी: {str(e)}', 'danger')
+            return redirect(url_for('my_alumni_search'))
+            
+    except Exception as e:
+        flash(f'डाउनलोड करण्यात त्रुटी: {str(e)}', 'danger')
+        return redirect(url_for('my_alumni_search'))
 
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()
-        create_default_data()
-    
-    app.run(host='0.0.0.0', port=5000, debug=True)
+        create_demo_data()
+    app.run(debug=True, host='0.0.0.0', port=5000)

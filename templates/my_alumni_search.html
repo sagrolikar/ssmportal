@@ -206,9 +206,12 @@
                     <a href="/download-alumni-template" class="btn btn-info me-2">
                         <i class="fas fa-download"></i> Template Download
                     </a>
-                    <a href="/alumni-qr-generator" target="_blank" class="btn btn-danger">
+                    <a href="/alumni-qr-generator" target="_blank" class="btn btn-danger me-2">
                         <i class="fas fa-qrcode"></i> QR Code Generator
                     </a>
+                    <button onclick="downloadAllAlumniData()" class="btn btn-success">
+                        <i class="fas fa-download"></i> सर्व डेटा डाउनलोड
+                    </button>
                     <div id="uploadStatus" class="mt-2"></div>
                 </div>
             </div>
@@ -412,6 +415,11 @@
                 statusDiv.innerHTML = '<div class="alert alert-danger">Upload failed: ' + error.message + '</div>';
             });
         });
+
+        // Download all alumni data function
+        function downloadAllAlumniData() {
+            window.location.href = '/download-all-alumni-data';
+        }
     </script>
 </body>
 </html>
