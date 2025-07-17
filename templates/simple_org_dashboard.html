@@ -2119,6 +2119,9 @@
                                                             <button class="btn btn-success me-2" onclick="addGeneralMeeting()">
                                                                 <i class="fas fa-plus me-2"></i>नवीन मीटिंग जोडा
                                                             </button>
+                                                            <button class="btn btn-primary me-2" onclick="addCoordinationMeeting()">
+                                                                <i class="fas fa-handshake me-2"></i>समन्वय समिती मीटिंग
+                                                            </button>
                                                             <button class="btn btn-info me-2" onclick="viewGeneralMeetingHistory()">
                                                                 <i class="fas fa-history me-2"></i>मीटिंग इतिहास
                                                             </button>
@@ -2151,12 +2154,23 @@
                                                                         </td>
                                                                     </tr>
                                                                     <tr>
+                                                                        <td>18/07/2025</td>
+                                                                        <td>समन्वय समिती मीटिंग</td>
+                                                                        <td>15 सदस्य</td>
+                                                                        <td><span class="badge bg-primary">आगामी</span></td>
+                                                                        <td>
+                                                                            <button class="btn btn-sm btn-primary" onclick="editMeeting(2)">
+                                                                                <i class="fas fa-edit"></i>
+                                                                            </button>
+                                                                        </td>
+                                                                    </tr>
+                                                                    <tr>
                                                                         <td>20/07/2025</td>
                                                                         <td>नवीन भरती चर्चा</td>
                                                                         <td>8 सदस्य</td>
                                                                         <td><span class="badge bg-warning">आगामी</span></td>
                                                                         <td>
-                                                                            <button class="btn btn-sm btn-primary" onclick="editMeeting(2)">
+                                                                            <button class="btn btn-sm btn-primary" onclick="editMeeting(3)">
                                                                                 <i class="fas fa-edit"></i>
                                                                             </button>
                                                                         </td>
@@ -7058,6 +7072,17 @@
                 '</div>' +
                 '<div class="col-md-6">' +
                 '<div class="mb-3">' +
+                '<label class="form-label">मीटिंग प्रकार</label>' +
+                '<select class="form-control" id="meetingType" required>' +
+                '<option value="">निवडा</option>' +
+                '<option value="general">सामान्य समिती</option>' +
+                '<option value="coordination">समन्वय समिती</option>' +
+                '<option value="annual">वार्षिक सभा</option>' +
+                '<option value="emergency">आणीबाणी मीटिंग</option>' +
+                '<option value="review">पुनरावलोकन समिती</option>' +
+                '</select>' +
+                '</div>' +
+                '<div class="mb-3">' +
                 '<label class="form-label">मीटिंग विषय</label>' +
                 '<input type="text" class="form-control" id="meetingSubject" placeholder="मुख्य विषय" required>' +
                 '</div>' +
@@ -7108,6 +7133,7 @@
                 date: document.getElementById('meetingDate').value,
                 time: document.getElementById('meetingTime').value,
                 location: document.getElementById('meetingLocation').value,
+                type: document.getElementById('meetingType').value,
                 subject: document.getElementById('meetingSubject').value,
                 expectedMembers: document.getElementById('expectedMembers').value,
                 priority: document.getElementById('meetingPriority').value,
@@ -7116,7 +7142,7 @@
             };
             
             // Validate required fields
-            if (!formData.date || !formData.time || !formData.subject || !formData.expectedMembers) {
+            if (!formData.date || !formData.time || !formData.type || !formData.subject || !formData.expectedMembers) {
                 alert('कृपया सर्व आवश्यक फील्ड भरा');
                 return;
             }
@@ -7444,6 +7470,181 @@
         function filterMeetingsByType() {
             const filterType = document.getElementById('meetingTypeFilter').value;
             alert('मीटिंग filter करणे: ' + filterType);
+        }
+        
+        function addCoordinationMeeting() {
+            const modal = document.createElement('div');
+            modal.innerHTML = '<div class="modal fade" id="addCoordinationMeetingModal" tabindex="-1">' +
+                '<div class="modal-dialog modal-lg">' +
+                '<div class="modal-content">' +
+                '<div class="modal-header bg-primary text-white">' +
+                '<h5 class="modal-title">' +
+                '<i class="fas fa-handshake me-2"></i>समन्वय समिती मीटिंग' +
+                '</h5>' +
+                '<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>' +
+                '</div>' +
+                '<div class="modal-body">' +
+                '<form id="coordinationMeetingForm">' +
+                '<div class="row">' +
+                '<div class="col-md-6">' +
+                '<div class="mb-3">' +
+                '<label class="form-label">मीटिंग दिनांक</label>' +
+                '<input type="date" class="form-control" id="coordMeetingDate" required>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">वेळ</label>' +
+                '<input type="time" class="form-control" id="coordMeetingTime" required>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">स्थान</label>' +
+                '<input type="text" class="form-control" id="coordMeetingLocation" placeholder="मीटिंग स्थान" value="मुख्य सभाग्रह" required>' +
+                '</div>' +
+                '</div>' +
+                '<div class="col-md-6">' +
+                '<div class="mb-3">' +
+                '<label class="form-label">समन्वय विषय</label>' +
+                '<select class="form-control" id="coordMeetingTopic" required>' +
+                '<option value="">निवडा</option>' +
+                '<option value="department_coordination">विभागीय समन्वय</option>' +
+                '<option value="budget_coordination">बजेट समन्वय</option>' +
+                '<option value="activity_coordination">कार्यक्रम समन्वय</option>' +
+                '<option value="staff_coordination">कर्मचारी समन्वय</option>' +
+                '<option value="policy_coordination">धोरण समन्वय</option>' +
+                '<option value="inter_dept_coordination">आंतर-विभागीय समन्वय</option>' +
+                '</select>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">सदस्य संख्या</label>' +
+                '<input type="number" class="form-control" id="coordExpectedMembers" min="5" max="25" value="15" required>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">मीटिंग प्राधान्यता</label>' +
+                '<select class="form-control" id="coordMeetingPriority" required>' +
+                '<option value="">निवडा</option>' +
+                '<option value="high">उच्च</option>' +
+                '<option value="medium">मध्यम</option>' +
+                '<option value="low">कमी</option>' +
+                '</select>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">समन्वय विषयाचा विस्तार</label>' +
+                '<textarea class="form-control" id="coordMeetingDescription" rows="3" placeholder="समन्वय मीटिंग विषयाचा विस्तार..."></textarea>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">विभागांची नावे</label>' +
+                '<div class="row">' +
+                '<div class="col-md-6">' +
+                '<div class="form-check">' +
+                '<input class="form-check-input" type="checkbox" id="deptSCSHS" value="SCSHS" checked>' +
+                '<label class="form-check-label" for="deptSCSHS">SCSHS</label>' +
+                '</div>' +
+                '<div class="form-check">' +
+                '<input class="form-check-input" type="checkbox" id="deptSCSSV" value="SCSSV" checked>' +
+                '<label class="form-check-label" for="deptSCSSV">SCSSV</label>' +
+                '</div>' +
+                '<div class="form-check">' +
+                '<input class="form-check-input" type="checkbox" id="deptJBS" value="JBS" checked>' +
+                '<label class="form-check-label" for="deptJBS">JBS</label>' +
+                '</div>' +
+                '</div>' +
+                '<div class="col-md-6">' +
+                '<div class="form-check">' +
+                '<input class="form-check-input" type="checkbox" id="deptMES" value="MES" checked>' +
+                '<label class="form-check-label" for="deptMES">MES</label>' +
+                '</div>' +
+                '<div class="form-check">' +
+                '<input class="form-check-input" type="checkbox" id="deptSANTHA" value="SANTHA" checked>' +
+                '<label class="form-check-label" for="deptSANTHA">SANTHA</label>' +
+                '</div>' +
+                '<div class="form-check">' +
+                '<input class="form-check-input" type="checkbox" id="deptKVK" value="KVK">' +
+                '<label class="form-check-label" for="deptKVK">KVK</label>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">संयोजक नाव</label>' +
+                '<input type="text" class="form-control" id="coordMeetingCoordinator" placeholder="संयोजक नाव" required>' +
+                '</div>' +
+                '</form>' +
+                '</div>' +
+                '<div class="modal-footer">' +
+                '<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>' +
+                '<button type="button" class="btn btn-primary" onclick="saveCoordinationMeeting()">समन्वय मीटिंग जतन करा</button>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>';
+            
+            document.body.appendChild(modal);
+            const coordModal = new bootstrap.Modal(document.getElementById('addCoordinationMeetingModal'));
+            coordModal.show();
+            
+            document.getElementById('addCoordinationMeetingModal').addEventListener('hidden.bs.modal', function() {
+                document.body.removeChild(modal);
+            });
+        }
+        
+        function saveCoordinationMeeting() {
+            const selectedDepts = [];
+            const deptCheckboxes = ['deptSCSHS', 'deptSCSSV', 'deptJBS', 'deptMES', 'deptSANTHA', 'deptKVK'];
+            
+            deptCheckboxes.forEach(id => {
+                const checkbox = document.getElementById(id);
+                if (checkbox && checkbox.checked) {
+                    selectedDepts.push(checkbox.value);
+                }
+            });
+            
+            const formData = {
+                date: document.getElementById('coordMeetingDate').value,
+                time: document.getElementById('coordMeetingTime').value,
+                location: document.getElementById('coordMeetingLocation').value,
+                topic: document.getElementById('coordMeetingTopic').value,
+                expectedMembers: document.getElementById('coordExpectedMembers').value,
+                priority: document.getElementById('coordMeetingPriority').value,
+                description: document.getElementById('coordMeetingDescription').value,
+                coordinator: document.getElementById('coordMeetingCoordinator').value,
+                departments: selectedDepts.join(', '),
+                type: 'coordination'
+            };
+            
+            // Validate required fields
+            if (!formData.date || !formData.time || !formData.topic || !formData.coordinator) {
+                alert('कृपया सर्व आवश्यक फील्ड भरा');
+                return;
+            }
+            
+            if (selectedDepts.length === 0) {
+                alert('कृपया किमान एक विभाग निवडा');
+                return;
+            }
+            
+            // Save to localStorage for demo
+            let coordinationMeetings = JSON.parse(localStorage.getItem('coordinationMeetings') || '[]');
+            coordinationMeetings.push({
+                ...formData,
+                id: Date.now(),
+                status: 'scheduled',
+                createdAt: new Date().toISOString()
+            });
+            localStorage.setItem('coordinationMeetings', JSON.stringify(coordinationMeetings));
+            
+            alert('समन्वय समिती मीटिंग यशस्वीरित्या जतन झाली!\n' +
+                  'दिनांक: ' + formData.date + '\n' +
+                  'विषय: ' + document.getElementById('coordMeetingTopic').selectedOptions[0].text + '\n' +
+                  'विभाग: ' + selectedDepts.join(', ') + '\n' +
+                  'संयोजक: ' + formData.coordinator);
+            
+            // Close modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('addCoordinationMeetingModal'));
+            modal.hide();
+            
+            // Refresh meeting table
+            loadGeneralMeetings();
         }
 
         function showEditModal() {
