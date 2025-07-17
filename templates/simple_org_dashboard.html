@@ -808,7 +808,7 @@
             </div>
         
         <!-- Tab Content -->
-        <div class="tab-content mt-0 px-0">
+        <div class="tab-content mt-4">
                 {% if department.code == 'UDYAMITA' %}
                 <!-- Business Development Tab for UDYAMITA -->
                 <div class="tab-pane fade show active" id="business-development" role="tabpanel">
@@ -3384,14 +3384,13 @@
                 {% else %}
                 <!-- Regular School Departments (SCSHS, SCSSV, JBS, MES) Accounts Department -->
                 <div class="tab-pane fade show active" id="accounts" role="tabpanel">
-                    <div class="container-fluid px-0">
-                        <div class="row g-1">
+                    <div class="row">
                         <div class="col-md-6">
-                            <div class="list-group mb-1">
-                                <div class="list-group-item list-group-item-action text-center p-2" style="background: linear-gradient(135deg, #d4edda, #c3e6cb);">
-                                    <i class="fas fa-calculator fa-lg text-success mb-1"></i>
-                                    <h6 class="mb-1">{% if department.code == 'SCSSV' %}सैनिक विद्यालय{% elif department.code == 'SCSHS' %}उच्च माध्यमिक{% elif department.code == 'JBS' %}कनिष्ठ{% else %}MES{% endif %} फी सिस्टम</h6>
-                                    <p class="text-muted small mb-1">संपूर्ण शुल्क व्यवस्थापन प्रणाली</p>
+                            <div class="list-group mb-3">
+                                <div class="list-group-item list-group-item-action text-center" style="background: linear-gradient(135deg, #d4edda, #c3e6cb);">
+                                    <i class="fas fa-calculator fa-2x text-success mb-2"></i>
+                                    <h6>{% if department.code == 'SCSSV' %}सैनिक विद्यालय{% elif department.code == 'SCSHS' %}उच्च माध्यमिक{% elif department.code == 'JBS' %}कनिष्ठ{% else %}MES{% endif %} फी सिस्टम</h6>
+                                    <p class="text-muted small mb-2">संपूर्ण शुल्क व्यवस्थापन प्रणाली</p>
                                     <button class="btn btn-success btn-sm" onclick="openFeeSystem()">
                                         <i class="fas fa-calculator"></i> Fee Management Portal
                                     </button>
@@ -3400,16 +3399,16 @@
                         </div>
                         <div class="col-md-6">
                             <div class="list-group">
-                                <a href="#" class="list-group-item list-group-item-action py-2">
+                                <a href="#" class="list-group-item list-group-item-action">
                                     <i class="fas fa-rupee-sign text-primary"></i> शुल्क संकलन
                                 </a>
-                                <a href="#" class="list-group-item list-group-item-action py-2">
+                                <a href="#" class="list-group-item list-group-item-action">
                                     <i class="fas fa-receipt text-info"></i> पावती व्यवस्थापन
                                 </a>
-                                <a href="#" class="list-group-item list-group-item-action py-2">
+                                <a href="#" class="list-group-item list-group-item-action">
                                     <i class="fas fa-chart-line text-warning"></i> फी रिपोर्ट्स
                                 </a>
-                                <a href="#" class="list-group-item list-group-item-action py-2">
+                                <a href="#" class="list-group-item list-group-item-action">
                                     <i class="fas fa-credit-card text-success"></i> ऑनलाइन पेमेंट
                                 </a>
                             </div>
@@ -3417,77 +3416,77 @@
                     </div>
                     
                     <!-- Department Specific Stats -->
-                    <div class="row mt-2">
+                    <div class="row mt-4">
                         <div class="col-md-3">
-                            <div class="text-center p-1" style="background: #e3f2fd; border-radius: 5px;">
-                                <h6 class="text-primary mb-0">₹{% if department.code == 'SCSSV' %}12,50,000{% elif department.code == 'SCSHS' %}15,75,000{% elif department.code == 'JBS' %}8,25,000{% else %}6,50,000{% endif %}</h6>
+                            <div class="text-center p-3" style="background: #e3f2fd; border-radius: 10px;">
+                                <h4 class="text-primary mb-1">₹{% if department.code == 'SCSSV' %}12,50,000{% elif department.code == 'SCSHS' %}15,75,000{% elif department.code == 'JBS' %}8,25,000{% else %}6,50,000{% endif %}</h4>
                                 <small>एकूण शुल्क संकलन</small>
                             </div>
                         </div>
                         <div class="col-md-3">
-                            <div class="text-center p-1" style="background: #d4edda; border-radius: 5px;">
-                                <h6 class="text-success mb-0">{% if department.code == 'SCSSV' %}385{% elif department.code == 'SCSHS' %}520{% elif department.code == 'JBS' %}280{% else %}195{% endif %}</h6>
+                            <div class="text-center p-3" style="background: #d4edda; border-radius: 10px;">
+                                <h4 class="text-success mb-1">{% if department.code == 'SCSSV' %}385{% elif department.code == 'SCSHS' %}520{% elif department.code == 'JBS' %}280{% else %}195{% endif %}</h4>
                                 <small>एकूण विद्यार्थी</small>
                             </div>
                         </div>
                         <div class="col-md-3">
-                            <div class="text-center p-1" style="background: #fff3cd; border-radius: 5px;">
-                                <h6 class="text-warning mb-0">{% if department.code == 'SCSSV' %}25{% elif department.code == 'SCSHS' %}38{% elif department.code == 'JBS' %}18{% else %}12{% endif %}</h6>
+                            <div class="text-center p-3" style="background: #fff3cd; border-radius: 10px;">
+                                <h4 class="text-warning mb-1">{% if department.code == 'SCSSV' %}25{% elif department.code == 'SCSHS' %}38{% elif department.code == 'JBS' %}18{% else %}12{% endif %}</h4>
                                 <small>प्रलंबित पेमेंट</small>
                             </div>
                         </div>
                         <div class="col-md-3">
-                            <div class="text-center p-1" style="background: #f8d7da; border-radius: 5px;">
-                                <h6 class="text-danger mb-0">{% if department.code == 'SCSSV' %}92%{% elif department.code == 'SCSHS' %}95%{% elif department.code == 'JBS' %}89%{% else %}87%{% endif %}</h6>
+                            <div class="text-center p-3" style="background: #f8d7da; border-radius: 10px;">
+                                <h4 class="text-danger mb-1">{% if department.code == 'SCSSV' %}92%{% elif department.code == 'SCSHS' %}95%{% elif department.code == 'JBS' %}89%{% else %}87%{% endif %}</h4>
                                 <small>संकलन टक्केवारी</small>
                             </div>
                         </div>
                     </div>
                     
                     <!-- Quick Actions for School Accounts -->
-                    <div class="row mt-1">
+                    <div class="row mt-4">
                         <div class="col-12">
                             <div class="card">
-                                <div class="card-header bg-primary text-white py-1">
+                                <div class="card-header bg-primary text-white">
                                     <h6 class="mb-0"><i class="fas fa-tachometer-alt me-2"></i>{% if department.code == 'SCSSV' %}सैनिक विद्यालय{% elif department.code == 'SCSHS' %}उच्च माध्यमिक{% elif department.code == 'JBS' %}कनिष्ठ{% else %}MES{% endif %} लेखा डॅशबोर्ड</h6>
                                 </div>
-                                <div class="card-body p-2">
+                                <div class="card-body">
                                     <div class="row">
                                         <div class="col-md-4">
                                             <div class="list-group">
-                                                <a href="#" class="list-group-item list-group-item-action py-1">
+                                                <a href="#" class="list-group-item list-group-item-action">
                                                     <i class="fas fa-plus text-success"></i> नवीन विद्यार्थी नोंदणी
                                                 </a>
-                                                <a href="#" class="list-group-item list-group-item-action py-1">
+                                                <a href="#" class="list-group-item list-group-item-action">
                                                     <i class="fas fa-money-bill text-primary"></i> फी संकलन
                                                 </a>
-                                                <a href="#" class="list-group-item list-group-item-action py-1">
+                                                <a href="#" class="list-group-item list-group-item-action">
                                                     <i class="fas fa-search text-info"></i> विद्यार्थी शोध
                                                 </a>
                                             </div>
                                         </div>
                                         <div class="col-md-4">
                                             <div class="list-group">
-                                                <a href="#" class="list-group-item list-group-item-action py-1">
+                                                <a href="#" class="list-group-item list-group-item-action">
                                                     <i class="fas fa-file-invoice text-warning"></i> पावती प्रिंट
                                                 </a>
-                                                <a href="#" class="list-group-item list-group-item-action py-1">
+                                                <a href="#" class="list-group-item list-group-item-action">
                                                     <i class="fas fa-chart-bar text-secondary"></i> मासिक अहवाल
                                                 </a>
-                                                <a href="#" class="list-group-item list-group-item-action py-1">
+                                                <a href="#" class="list-group-item list-group-item-action">
                                                     <i class="fas fa-file-excel text-success"></i> Excel Export
                                                 </a>
                                             </div>
                                         </div>
                                         <div class="col-md-4">
                                             <div class="list-group">
-                                                <a href="#" class="list-group-item list-group-item-action py-1">
+                                                <a href="#" class="list-group-item list-group-item-action">
                                                     <i class="fas fa-cog text-dark"></i> फी प्रकार सेटिंग
                                                 </a>
-                                                <a href="#" class="list-group-item list-group-item-action py-1">
+                                                <a href="#" class="list-group-item list-group-item-action">
                                                     <i class="fas fa-database text-danger"></i> बॅकअप आणि रिस्टोअर
                                                 </a>
-                                                <a href="#" class="list-group-item list-group-item-action py-1">
+                                                <a href="#" class="list-group-item list-group-item-action">
                                                     <i class="fas fa-sms text-info"></i> SMS अलर्ट सेटिंग
                                                 </a>
                                             </div>
@@ -3496,7 +3495,6 @@
                                 </div>
                             </div>
                         </div>
-                    </div>
                     </div>
                 </div>
                 {% endif %}
@@ -4792,7 +4790,7 @@
                 <!-- शाळा प्रशासन - ALWAYS VISIBLE -->
                 {% if department.code != 'SANTHA' and department.code != 'SCSHS' %}
                 <div class="tab-pane show active" id="admin" role="tabpanel" style="display: block !important; visibility: visible !important; opacity: 1 !important;">
-                    <div class="container-fluid p-1" style="display: block !important; visibility: visible !important; opacity: 1 !important;">
+                    <div class="container-fluid p-4" style="display: block !important; visibility: visible !important; opacity: 1 !important;">
                         <!-- School Administration Header -->
                         <div class="row mb-4">
                             <div class="col-12">
@@ -5261,7 +5259,37 @@
         </div>
         {% endif %}
 
+        <!-- School Name Header Frame -->
+        {% if not (user.department == 'ADMIN' and user.role == 'admin' and not admin_access) %}
+        <div class="content-card p-3 mb-3" style="background: linear-gradient(135deg, #FF9933 0%, #FFFFFF 50%, #138808 100%); border-radius: 10px;">
+            <div class="text-center">
+                <h4 class="mb-1" style="color: #000; font-weight: bold;">{{ department.marathi_name }}</h4>
+                <h6 class="mb-0" style="color: #333;">{{ department.name }}</h6>
+            </div>
+        </div>
+        
+        <!-- Department Specific Information (Not shown for Admin monitoring) -->
+        <div class="content-card p-2 mb-2">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6><i class="fas fa-info-circle"></i> विभाग माहिती</h6>
+            </div>
+            <div class="row">
+                <div class="col-md-12">
+                    <small><strong>{{ department.marathi_name }}</strong> | {{ department.name }}</small>
+                </div>
+            </div>
+        </div>
+        {% endif %}
 
+        <!-- User Information -->
+        <div class="content-card p-2">
+            <h6><i class="fas fa-user"></i> वापरकर्ता माहिती</h6>
+            <div class="row">
+                <div class="col-md-12">
+                    <small><strong>{{ user.full_name }}</strong> ({{ user.username }}) - {{ user.department }}</small>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- Department Edit Modal -->
