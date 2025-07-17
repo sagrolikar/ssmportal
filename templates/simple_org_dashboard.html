@@ -786,11 +786,13 @@
                     </button>
                 </li>
                 {% endif %}
+                {% if department.code != 'SCSHS' %}
                 <li class="nav-item" role="presentation">
                     <button class="nav-link" id="admin-tab" data-bs-toggle="tab" data-bs-target="#admin" type="button" role="tab">
                         <i class="fas fa-users"></i> शाळा प्रशासन
                     </button>
                 </li>
+                {% endif %}
                 <li class="nav-item" role="presentation">
                     <button class="nav-link" id="stock-tab" data-bs-toggle="tab" data-bs-target="#stock" type="button" role="tab">
                         <i class="fas fa-boxes"></i> स्टॉक रेकॉर्ड
@@ -4786,7 +4788,7 @@
                 {% endif %}
                 
                 <!-- शाळा प्रशासन - ALWAYS VISIBLE -->
-                {% if department.code != 'SANTHA' %}
+                {% if department.code != 'SANTHA' and department.code != 'SCSHS' %}
                 <div class="tab-pane show active" id="admin" role="tabpanel" style="display: block !important; visibility: visible !important; opacity: 1 !important;">
                     <div class="container-fluid p-4" style="display: block !important; visibility: visible !important; opacity: 1 !important;">
                         <!-- School Administration Header -->
