@@ -4854,10 +4854,10 @@
                 </div>
                 {% endif %}
                 
-                <!-- शाळा प्रशासन - ALWAYS VISIBLE -->
+                <!-- शाळा प्रशासन TAB - Properly placed inside tab-content -->
                 {% if department.code != 'SANTHA' %}
-                <div class="tab-pane show active" id="admin" role="tabpanel" style="display: block !important; visibility: visible !important; opacity: 1 !important;">
-                    <div class="container-fluid p-4" style="display: block !important; visibility: visible !important; opacity: 1 !important;">
+                <div class="tab-pane fade" id="admin" role="tabpanel">
+                    <div class="container-fluid p-4">
                         <!-- School Administration Header -->
                         <div class="row mb-4">
                             <div class="col-12">
@@ -5378,7 +5378,11 @@
                 </div>
             </div>
         </div>
+        </div>
         {% endif %}
+        
+        </div>
+        <!-- End of tab-content -->
 
         <!-- User Information -->
         <div class="content-card p-4">
