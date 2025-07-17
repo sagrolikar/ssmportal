@@ -143,6 +143,7 @@ User feedback: Avoid creating multiple download packages repeatedly. User prefer
 
 Changelog:
 - June 13, 2025. Initial setup
+- July 17, 2025. Implemented SCSHS Coordination Committee Topic Submission System: Added comprehensive form in शाळा प्रशासन tab for departments to submit coordination topics to HR committee. Created CoordinationTopic database model with fields for subject, description, priority, submitter, department, and submission date. Implemented API endpoint /api/submit-coordination-topic for backend processing. Added JavaScript function submitCoordinationTopic() for form submission with validation and loading states. Form includes विषय (subject), विषयाचा विस्तार (description), प्राधान्यता (priority levels: उच्च/मध्यम/कमी), and सबमिट करणारा (submitter name). System automatically captures department information and submission date. Successfully integrated with existing HR department compilation and Excel download functionality. Database table created and system restarted for proper initialization.
 - June 15, 2025. Added online payment serial numbering feature - separate "ऑनलाइन पेमेंट क्र." column with 0001, 0002 format for bank statement reconciliation
 - June 15, 2025. Enhanced online payments report with individual fee type columns, filtered zero amounts, and proper Excel export format for bank reconciliation
 - June 16, 2025. Added user login tracking to all reports - "संकलनकर्ता" column shows which user (Table1/Table2/Table3/Admin) collected each fee
