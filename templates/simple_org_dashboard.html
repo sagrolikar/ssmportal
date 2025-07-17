@@ -5106,6 +5106,53 @@
                             </div>
                         </div>
 
+                        <!-- Coordination Committee Topic Submission -->
+                        <div class="row mb-3">
+                            <div class="col-12">
+                                <div class="card">
+                                    <div class="card-header bg-secondary text-white">
+                                        <h6 class="mb-0">
+                                            <i class="fas fa-handshake me-2"></i>समन्वय समिती विषय सबमिट करा
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <form id="coordinationTopicSubmissionForm">
+                                            <div class="row">
+                                                <div class="col-md-6">
+                                                    <div class="mb-3">
+                                                        <label class="form-label">विषय</label>
+                                                        <input type="text" class="form-control" id="deptTopicSubject" placeholder="विषय टाका" required>
+                                                    </div>
+                                                    <div class="mb-3">
+                                                        <label class="form-label">विषयाचा विस्तार</label>
+                                                        <textarea class="form-control" id="deptTopicDescription" rows="3" placeholder="विषयाचा विस्तार..."></textarea>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <div class="mb-3">
+                                                        <label class="form-label">प्राधान्यता</label>
+                                                        <select class="form-control" id="deptTopicPriority" required>
+                                                            <option value="">निवडा</option>
+                                                            <option value="high">उच्च</option>
+                                                            <option value="medium">मध्यम</option>
+                                                            <option value="low">कमी</option>
+                                                        </select>
+                                                    </div>
+                                                    <div class="mb-3">
+                                                        <label class="form-label">सबमिट करणारा</label>
+                                                        <input type="text" class="form-control" id="deptTopicSubmitter" placeholder="नाव" required>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <button type="button" class="btn btn-success w-100" onclick="submitCoordinationTopic()">
+                                                <i class="fas fa-paper-plane me-2"></i>समन्वय समिती मध्ये पाठवा
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
                         <!-- Administrative Sections -->
                         <div class="row">
                             <div class="col-md-6 mb-1">
@@ -16432,6 +16479,82 @@ Save करायचा का?`;
             printWindow.document.close();
             printWindow.print();
         }
+        // Submit coordination topic from departments
+        function submitCoordinationTopic() {
+            try {
+                const subject = document.getElementById('deptTopicSubject').value;
+                const description = document.getElementById('deptTopicDescription').value;
+                const priority = document.getElementById('deptTopicPriority').value;
+                const submitter = document.getElementById('deptTopicSubmitter').value;
+                
+                if (!subject || !priority || !submitter) {
+                    alert('कृपया सर्व आवश्यक फील्ड भरा!');
+                    return;
+                }
+                
+                const departmentName = '{% if department %}{{ department.name }}{% endif %}';
+                const departmentCode = '{% if department %}{{ department.code }}{% endif %}';
+                
+                const topicData = {
+                    subject: subject,
+                    description: description,
+                    priority: priority,
+                    submitter: submitter,
+                    department: departmentName,
+                    department_code: departmentCode,
+                    submission_date: new Date().toLocaleDateString('hi-IN')
+                };
+                
+                console.log('Submitting coordination topic:', topicData);
+                
+                // Show loading state
+                const submitBtn = document.querySelector('#coordinationTopicSubmissionForm button');
+                const originalText = submitBtn.innerHTML;
+                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>पाठवत आहे...';
+                submitBtn.disabled = true;
+                
+                // Send to server
+                fetch('/api/submit-coordination-topic', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(topicData)
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(`समन्वय समिती विषय यशस्वीरीत्या पाठवला गेला!\n\n` +
+                              `विषय: ${subject}\n` +
+                              `विभाग: ${departmentName}\n` +
+                              `प्राधान्यता: ${priority}\n` +
+                              `सबमिट करणारा: ${submitter}\n\n` +
+                              `HR विभाग यास लवकरच संकलित करेल.`);
+                        
+                        // Reset form
+                        document.getElementById('coordinationTopicSubmissionForm').reset();
+                        
+                        console.log('Coordination topic submitted successfully:', data);
+                    } else {
+                        alert('विषय पाठवताना त्रुटी: ' + (data.error || 'अज्ञात त्रुटी'));
+                    }
+                })
+                .catch(error => {
+                    console.error('Error submitting coordination topic:', error);
+                    alert('तांत्रिक त्रुटी: ' + error.message);
+                })
+                .finally(() => {
+                    // Reset button state
+                    submitBtn.innerHTML = originalText;
+                    submitBtn.disabled = false;
+                });
+                
+            } catch (error) {
+                console.error('Error in submitCoordinationTopic:', error);
+                alert('तांत्रिक त्रुटी: ' + error.message);
+            }
+        }
+        
     </script>
 </body>
 </html>

@@ -66,6 +66,25 @@ class Alumni(db.Model):
     def __repr__(self):
         return f"<Alumni {self.name} - {self.batch_year} - {self.profession}>"
 
+# Coordination Topic Model for HR Department
+class CoordinationTopic(db.Model):
+    """Model for Coordination Committee Topic Management"""
+    __tablename__ = 'coordination_topics'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    subject = db.Column(db.String(200), nullable=False)
+    description = db.Column(db.Text)
+    priority = db.Column(db.String(20), nullable=False)  # high, medium, low
+    submitter = db.Column(db.String(100), nullable=False)
+    department = db.Column(db.String(100), nullable=False)
+    department_code = db.Column(db.String(10), nullable=False)
+    submission_date = db.Column(db.DateTime, default=datetime.now)
+    status = db.Column(db.String(20), default='pending')  # pending, reviewed, approved, rejected
+    created_at = db.Column(db.DateTime, default=datetime.now)
+    
+    def __repr__(self):
+        return f"<CoordinationTopic {self.subject} - {self.department}>"
+
 # Prescription Management Models
 class Prescription(db.Model):
     """Model for Health Department Prescription Management"""
@@ -5121,6 +5140,49 @@ def update_sms_settings():
         
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
+
+@app.route('/api/submit-coordination-topic', methods=['POST'])
+def submit_coordination_topic():
+    """Submit coordination topic from departments to HR"""
+    try:
+        data = request.get_json()
+        
+        # Validation
+        required_fields = ['subject', 'priority', 'submitter', 'department', 'department_code']
+        for field in required_fields:
+            if not data.get(field):
+                return jsonify({
+                    'success': False,
+                    'error': f'आवश्यक फील्ड गहाळ: {field}'
+                })
+        
+        # Create new coordination topic
+        topic = CoordinationTopic(
+            subject=data['subject'],
+            description=data.get('description', ''),
+            priority=data['priority'],
+            submitter=data['submitter'],
+            department=data['department'],
+            department_code=data['department_code'],
+            submission_date=datetime.now(),
+            status='pending'
+        )
+        
+        db.session.add(topic)
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': 'समन्वय समिती विषय यशस्वीरीत्या सबमिट केला',
+            'topic_id': topic.id
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        })
 
 if __name__ == '__main__':
     with app.app_context():
