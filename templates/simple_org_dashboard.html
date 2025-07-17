@@ -6,7 +6,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <meta name="cache-buster" content="20250717-0955-STABLE-VERSION-{{ range(1000, 9999) | random }}">
+    <meta name="cache-buster" content="20250717-0648-ADMIN-TAB-VISIBILITY-FIXED-FORCE-REFRESH">
     <title>{{ department.marathi_name }} - Dashboard</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css?v=1726312" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css?v=1726312" rel="stylesheet">
@@ -688,7 +688,11 @@
                             <i class="fas fa-warehouse"></i><br><small>वेअर हाऊस साठा</small>
                         </button>
                     </li>
-
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link ultra-compact-tab" id="social-media-tab" data-bs-toggle="tab" data-bs-target="#social-media" type="button" role="tab">
+                            <i class="fas fa-share-alt"></i><br><small>सोशल मीडिया</small>
+                        </button>
+                    </li>
                     {% if department.code == 'SANTHA' %}
                     <li class="nav-item" role="presentation">
                         <a href="/my-alumni-search" class="nav-link ultra-compact-tab" style="background-color: #d4edda; border: 2px solid #28a745; text-decoration: none;">
@@ -819,11 +823,6 @@
                 <li class="nav-item" role="presentation">
                     <button class="nav-link" id="stock-tab" data-bs-toggle="tab" data-bs-target="#stock" type="button" role="tab">
                         <i class="fas fa-boxes"></i> स्टॉक रेकॉर्ड
-                    </button>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="social-media-{{ department.code }}-tab" data-bs-toggle="tab" data-bs-target="#social-media-{{ department.code }}" type="button" role="tab">
-                        <i class="fas fa-share-alt"></i> सोशल मीडिया
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
@@ -3134,8 +3133,208 @@
                         </div>
                     </div>
                 </div>
-                
-                <!-- Health Department Tab for SANTHA -->
+
+                <!-- Social Media Tab for SANTHA -->
+                <div class="tab-pane fade" id="social-media" role="tabpanel">
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="system-card p-4">
+                                <h4><i class="fas fa-share-alt text-primary me-2"></i>सोशल मीडिया व्यवस्थापन</h4>
+                                <p class="text-muted mb-4">सर्व विभागांच्या गतिविधींचे सोशल मीडिया Draft आणि Content Management</p>
+                                
+                                <!-- Content Creation Section -->
+                                <div class="row mb-4">
+                                    <div class="col-md-6">
+                                        <div class="card border-0" style="background: linear-gradient(135deg, #e3f2fd, #bbdefb);">
+                                            <div class="card-body">
+                                                <h5><i class="fas fa-edit text-primary me-2"></i>नवी Post तयार करा</h5>
+                                                <div class="mb-3">
+                                                    <label class="form-label">विभाग निवडा:</label>
+                                                    <select class="form-select" id="departmentSelect">
+                                                        <option value="">विभाग निवडा...</option>
+                                                        <option value="SCSHS">श्री छत्रपति शिवाजी हायस्कूल</option>
+                                                        <option value="SCSSV">श्री छत्रपति शाहू सैनिक विद्यालय</option>
+                                                        <option value="JBS">श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल</option>
+                                                        <option value="MES">मिलिनियम स्कूल</option>
+                                                        <option value="KVK">कृषी विज्ञान केंद्र</option>
+                                                        <option value="UDYAMITA">उद्यमिता विकास केंद्र</option>
+                                                        <option value="SANTHA">संथा विभाग</option>
+                                                    </select>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label">गतिविधी प्रकार:</label>
+                                                    <select class="form-select" id="activityType">
+                                                        <option value="">प्रकार निवडा...</option>
+                                                        <option value="academic">शैक्षणिक कार्यक्रम</option>
+                                                        <option value="cultural">सांस्कृतिक कार्यक्रम</option>
+                                                        <option value="sports">क्रीडा स्पर्धा</option>
+                                                        <option value="achievement">विद्यार्थी यश</option>
+                                                        <option value="social">सामाजिक कार्य</option>
+                                                        <option value="announcement">घोषणा</option>
+                                                        <option value="admission">प्रवेश माहिती</option>
+                                                        <option value="festival">सण उत्सव</option>
+                                                    </select>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label">शीर्षक:</label>
+                                                    <input type="text" class="form-control" id="postTitle" placeholder="Post चे शीर्षक लिहा...">
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label">विस्तार:</label>
+                                                    <textarea class="form-control" id="postContent" rows="4" placeholder="गतिविधीची माहिती विस्तारात लिहा..."></textarea>
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-md-6">
+                                                        <button class="btn btn-success w-100" onclick="saveAsDraft()">
+                                                            <i class="fas fa-save"></i> Draft म्हणून Save करा
+                                                        </button>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <button class="btn btn-primary w-100" onclick="previewPost()">
+                                                            <i class="fas fa-eye"></i> Preview पहा
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="col-md-6">
+                                        <div class="card border-0" style="background: linear-gradient(135deg, #fff3cd, #ffeaa7);">
+                                            <div class="card-body">
+                                                <h5><i class="fas fa-calendar-alt text-warning me-2"></i>आगामी कार्यक्रम</h5>
+                                                <div class="list-group">
+                                                    <div class="list-group-item d-flex justify-content-between">
+                                                        <div>
+                                                            <strong>वार्षिक खेळ स्पर्धा</strong><br>
+                                                            <small class="text-muted">SCSHS - 20 जुलै 2025</small>
+                                                        </div>
+                                                        <button class="btn btn-sm btn-outline-primary" onclick="createEventPost('sports', 'SCSHS')">
+                                                            <i class="fas fa-plus"></i> Post बनवा
+                                                        </button>
+                                                    </div>
+                                                    <div class="list-group-item d-flex justify-content-between">
+                                                        <div>
+                                                            <strong>कृषी प्रशिक्षण शिबिर</strong><br>
+                                                            <small class="text-muted">KVK - 25 जुलै 2025</small>
+                                                        </div>
+                                                        <button class="btn btn-sm btn-outline-primary" onclick="createEventPost('training', 'KVK')">
+                                                            <i class="fas fa-plus"></i> Post बनवा
+                                                        </button>
+                                                    </div>
+                                                    <div class="list-group-item d-flex justify-content-between">
+                                                        <div>
+                                                            <strong>उद्यमिता विकास कार्यशाळा</strong><br>
+                                                            <small class="text-muted">UDYAMITA - 30 जुलै 2025</small>
+                                                        </div>
+                                                        <button class="btn btn-sm btn-outline-primary" onclick="createEventPost('workshop', 'UDYAMITA')">
+                                                            <i class="fas fa-plus"></i> Post बनवा
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Draft Posts Section -->
+                                <div class="card">
+                                    <div class="card-header bg-info text-white">
+                                        <h5 class="mb-0"><i class="fas fa-folder-open me-2"></i>Draft Posts (विभागवार)</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row" id="draftPostsContainer">
+                                            <!-- SCSHS Drafts -->
+                                            <div class="col-md-4 mb-3">
+                                                <div class="border border-primary rounded p-3">
+                                                    <h6 class="text-primary"><i class="fas fa-graduation-cap me-2"></i>SCSHS</h6>
+                                                    <div class="draft-item mb-2" style="background: #f8f9fa; padding: 10px; border-radius: 5px;">
+                                                        <strong>वार्षिक खेळ स्पर्धा परिणाम</strong>
+                                                        <p class="small text-muted mb-1">आमच्या विद्यार्थ्यांनी उत्कृष्ट कामगिरी केली...</p>
+                                                        <div class="d-flex justify-content-between">
+                                                            <small class="text-muted">15 जुलै 2025</small>
+                                                            <div>
+                                                                <button class="btn btn-sm btn-outline-success" onclick="publishPost('scshs_1')">
+                                                                    <i class="fas fa-share"></i> Publish
+                                                                </button>
+                                                                <button class="btn btn-sm btn-outline-primary" onclick="editDraft('scshs_1')">
+                                                                    <i class="fas fa-edit"></i> Edit
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="draft-item mb-2" style="background: #f8f9fa; padding: 10px; border-radius: 5px;">
+                                                        <strong>नवीन शिक्षक नियुक्ती</strong>
+                                                        <p class="small text-muted mb-1">आमच्या शाळेत नवीन शिक्षकांची नियुक्ती...</p>
+                                                        <div class="d-flex justify-content-between">
+                                                            <small class="text-muted">12 जुलै 2025</small>
+                                                            <div>
+                                                                <button class="btn btn-sm btn-outline-success" onclick="publishPost('scshs_2')">
+                                                                    <i class="fas fa-share"></i> Publish
+                                                                </button>
+                                                                <button class="btn btn-sm btn-outline-primary" onclick="editDraft('scshs_2')">
+                                                                    <i class="fas fa-edit"></i> Edit
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            
+                                            <!-- SCSSV Drafts -->
+                                            <div class="col-md-4 mb-3">
+                                                <div class="border border-success rounded p-3">
+                                                    <h6 class="text-success"><i class="fas fa-shield-alt me-2"></i>SCSSV</h6>
+                                                    <div class="draft-item mb-2" style="background: #f8f9fa; padding: 10px; border-radius: 5px;">
+                                                        <strong>सैनिक प्रशिक्षण शिबिर</strong>
+                                                        <p class="small text-muted mb-1">आमच्या विद्यार्थ्यांचे सैनिक प्रशिक्षण...</p>
+                                                        <div class="d-flex justify-content-between">
+                                                            <small class="text-muted">14 जुलै 2025</small>
+                                                            <div>
+                                                                <button class="btn btn-sm btn-outline-success" onclick="publishPost('scssv_1')">
+                                                                    <i class="fas fa-share"></i> Publish
+                                                                </button>
+                                                                <button class="btn btn-sm btn-outline-primary" onclick="editDraft('scssv_1')">
+                                                                    <i class="fas fa-edit"></i> Edit
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="draft-item mb-2" style="background: #f8f9fa; padding: 10px; border-radius: 5px;">
+                                                        <strong>वस्तिगृह नवीन व्यवस्था</strong>
+                                                        <p class="small text-muted mb-1">वस्तिगृहातील नवीन सुविधा आणि नियम...</p>
+                                                        <div class="d-flex justify-content-between">
+                                                            <small class="text-muted">13 जुलै 2025</small>
+                                                            <div>
+                                                                <button class="btn btn-sm btn-outline-success" onclick="publishPost('scssv_2')">
+                                                                    <i class="fas fa-share"></i> Publish
+                                                                </button>
+                                                                <button class="btn btn-sm btn-outline-primary" onclick="editDraft('scssv_2')">
+                                                                    <i class="fas fa-edit"></i> Edit
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            
+                                            <!-- KVK Drafts -->
+                                            <div class="col-md-4 mb-3">
+                                                <div class="border border-warning rounded p-3">
+                                                    <h6 class="text-warning"><i class="fas fa-seedling me-2"></i>KVK</h6>
+                                                    <div class="draft-item mb-2" style="background: #f8f9fa; padding: 10px; border-radius: 5px;">
+                                                        <strong>नवीन कृषी तंत्रज्ञान</strong>
+                                                        <p class="small text-muted mb-1">आधुनिक कृषी उपकरणांचे प्रदर्शन...</p>
+                                                        <div class="d-flex justify-content-between">
+                                                            <small class="text-muted">16 जुलै 2025</small>
+                                                            <div>
+                                                                <button class="btn btn-sm btn-outline-success" onclick="publishPost('kvk_1')">
+                                                                    <i class="fas fa-share"></i> Publish
+                                                                </button>
+                                                                <button class="btn btn-sm btn-outline-primary" onclick="editDraft('kvk_1')">
+                                                                    <i class="fas fa-edit"></i> Edit
+                                                                </button>
+                                                            </div>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -3346,7 +3545,12 @@
                                 <!-- TCS Specific Education Sub-tabs -->
                                 <ul class="nav nav-pills mb-4 flex-wrap" role="tablist" style="font-size: 14px;">
                                     <li class="nav-item" role="presentation">
-                                        <button class="nav-link active" id="library-tab" data-bs-toggle="pill" data-bs-target="#library-content" type="button" role="tab" style="padding: 8px 12px;">
+                                        <button class="nav-link active" id="student-reports-tab" data-bs-toggle="pill" data-bs-target="#student-reports-content" type="button" role="tab" style="padding: 8px 12px;">
+                                            <i class="fas fa-robot"></i> AI परफॉर्मन्स
+                                        </button>
+                                    </li>
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link" id="library-tab" data-bs-toggle="pill" data-bs-target="#library-content" type="button" role="tab" style="padding: 8px 12px;">
                                             <i class="fas fa-laptop"></i> डिजिटल लायब्ररी
                                         </button>
                                     </li>
@@ -3365,7 +3569,12 @@
                                 <!-- Generic School Education Sub-tabs -->
                                 <ul class="nav nav-pills mb-4 flex-wrap" role="tablist" style="font-size: 14px;">
                                     <li class="nav-item" role="presentation">
-                                        <button class="nav-link active" id="library-tab" data-bs-toggle="pill" data-bs-target="#library-content" type="button" role="tab" style="padding: 8px 12px;">
+                                        <button class="nav-link active" id="student-reports-tab" data-bs-toggle="pill" data-bs-target="#student-reports-content" type="button" role="tab" style="padding: 8px 12px;">
+                                            <i class="fas fa-chart-line"></i> विद्यार्थी अहवाल
+                                        </button>
+                                    </li>
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link" id="library-tab" data-bs-toggle="pill" data-bs-target="#library-content" type="button" role="tab" style="padding: 8px 12px;">
                                             <i class="fas fa-book"></i> ग्रंथालय व्यवस्थापन
                                         </button>
                                     </li>
@@ -3384,8 +3593,39 @@
                                 
                                 <!-- Sub-tab content -->
                                 <div class="tab-content">
+                                    <!-- Student Reports Content -->
+                                    <div class="tab-pane fade show active" id="student-reports-content" role="tabpanel">
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <div class="list-group mb-3">
+                                                    <div class="list-group-item list-group-item-action text-center" style="background: linear-gradient(135deg, #f3e5f5, #e1bee7);">
+                                                        <i class="fas fa-chart-line fa-2x text-success mb-2"></i>
+                                                        <h6>Student Report Management</h6>
+                                                        <p class="text-muted small mb-2">विद्यार्थी कामगिरी आणि अहवाल</p>
+                                                        <button class="btn btn-success btn-sm" onclick="window.location.href='/school-reports'">
+                                                            <i class="fas fa-chart-line"></i> Student Report System उघडा
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="list-group">
+                                                    <a href="#" class="list-group-item list-group-item-action">
+                                                        <i class="fas fa-chart-pie text-warning"></i> कामगिरी विश्लेषण
+                                                    </a>
+                                                    <a href="#" class="list-group-item list-group-item-action">
+                                                        <i class="fas fa-file-alt text-info"></i> रिपोर्ट कार्ड
+                                                    </a>
+                                                    <a href="#" class="list-group-item list-group-item-action">
+                                                        <i class="fas fa-trophy text-warning"></i> गुण गणना
+                                                    </a>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
                                     <!-- Library Management Content -->
-                                    <div class="tab-pane fade show active" id="library-content" role="tabpanel">
+                                    <div class="tab-pane fade" id="library-content" role="tabpanel">
                                         <div class="row">
                                             <div class="col-12">
                                                 <h5><i class="fas fa-book text-primary me-2"></i>ग्रंथालय व्यवस्थापन</h5>
@@ -4602,8 +4842,8 @@
                 
                 <!-- शाळा प्रशासन - ALWAYS VISIBLE -->
                 {% if department.code != 'SANTHA' %}
-                <div class="tab-pane fade" id="admin" role="tabpanel">
-                    <div class="container-fluid p-4">
+                <div class="tab-pane show active" id="admin" role="tabpanel" style="display: block !important; visibility: visible !important; opacity: 1 !important;">
+                    <div class="container-fluid p-4" style="display: block !important; visibility: visible !important; opacity: 1 !important;">
                         <!-- School Administration Header -->
                         <div class="row mb-4">
                             <div class="col-12">
@@ -4756,252 +4996,6 @@
                     </div>
                 </div>
                 {% endif %}
-            
-            <!-- Social Media Tab for All Schools (except SANTHA & ADMIN) -->
-            {% if department.code not in ['SANTHA', 'ADMIN'] %}
-            <div class="tab-pane fade" id="social-media-{{ department.code }}" role="tabpanel">
-                <div class="row">
-                    <div class="col-12">
-                        <div class="system-card p-4">
-                            <div class="alert alert-success mb-3" style="background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%); border: 2px solid #155724;">
-                                <h5><i class="fas fa-check-circle text-success me-2"></i>✅ सोशल मीडिया सिस्टम सक्रिय!</h5>
-                                <p class="mb-0"><strong>{{ department.name }}</strong> विभागासाठी सोशल मीडिया व्यवस्थापन तयार आहे</p>
-                            </div>
-                            
-                            <h4><i class="fas fa-share-alt text-primary me-2"></i>{{ department.name }} सोशल मीडिया व्यवस्थापन</h4>
-                            <p class="text-muted mb-4">विद्यावृत्त, वार्षिक अहवाल आणि मासिक क्रियाकलाप व्यवस्थापन</p>
-                            
-                            <!-- Sub-tabs for Social Media -->
-                            <ul class="nav nav-pills mb-4" role="tablist">
-                                <li class="nav-item" role="presentation">
-                                    <button class="nav-link active" id="scholarship-tab" data-bs-toggle="pill" data-bs-target="#scholarship" type="button" role="tab">
-                                        <i class="fas fa-graduation-cap"></i> विद्यावृत्त
-                                    </button>
-                                </li>
-                                <li class="nav-item" role="presentation">
-                                    <button class="nav-link" id="annual-report-tab" data-bs-toggle="pill" data-bs-target="#annual-report" type="button" role="tab">
-                                        <i class="fas fa-file-alt"></i> वार्षिक अहवाल
-                                    </button>
-                                </li>
-                                <li class="nav-item" role="presentation">
-                                    <button class="nav-link" id="monthly-activities-tab" data-bs-toggle="pill" data-bs-target="#monthly-activities" type="button" role="tab">
-                                        <i class="fas fa-calendar"></i> मासिक क्रियाकलाप
-                                    </button>
-                                </li>
-                            </ul>
-                            
-                            <!-- Sub-tab content -->
-                            <div class="tab-content">
-                                <!-- Scholarship Tab -->
-                                <div class="tab-pane fade show active" id="scholarship" role="tabpanel">
-                                    <div class="row">
-                                        <div class="col-md-6 mb-4">
-                                            <div class="card border-success">
-                                                <div class="card-header bg-success text-white">
-                                                    <h6><i class="fas fa-award me-2"></i>विद्यावृत्त योजना</h6>
-                                                </div>
-                                                <div class="card-body">
-                                                    <div class="mb-3">
-                                                        <label class="form-label">योजनेचे नाव:</label>
-                                                        <input type="text" class="form-control" placeholder="उदा: मेधावी विद्यार्थी विद्यावृत्त">
-                                                    </div>
-                                                    <div class="mb-3">
-                                                        <label class="form-label">रक्कम:</label>
-                                                        <input type="number" class="form-control" placeholder="उदा: 5000">
-                                                    </div>
-                                                    <div class="mb-3">
-                                                        <label class="form-label">अर्ज शेवटची तारीख:</label>
-                                                        <input type="date" class="form-control">
-                                                    </div>
-                                                    <div class="mb-3">
-                                                        <label class="form-label">पात्रता:</label>
-                                                        <textarea class="form-control" rows="3" placeholder="पात्रता निकष लिहा..."></textarea>
-                                                    </div>
-                                                    <button class="btn btn-success">विद्यावृत्त जाहीर करा</button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        
-                                        <div class="col-md-6 mb-4">
-                                            <div class="card border-info">
-                                                <div class="card-header bg-info text-white">
-                                                    <h6><i class="fas fa-list me-2"></i>सध्याच्या विद्यावृत्त</h6>
-                                                </div>
-                                                <div class="card-body">
-                                                    <div class="list-group">
-                                                        <div class="list-group-item">
-                                                            <strong>मेधावी विद्यार्थी विद्यावृत्त</strong><br>
-                                                            <small class="text-muted">रक्कम: ₹5,000 | शेवटची तारीख: 31/12/2025</small>
-                                                        </div>
-                                                        <div class="list-group-item">
-                                                            <strong>आर्थिक सहाय्य योजना</strong><br>
-                                                            <small class="text-muted">रक्कम: ₹3,000 | शेवटची तारीख: 15/01/2026</small>
-                                                        </div>
-                                                        <div class="list-group-item">
-                                                            <strong>खेळ विद्यावृत्त</strong><br>
-                                                            <small class="text-muted">रक्कम: ₹7,500 | शेवटची तारीख: 28/02/2026</small>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                
-                                <!-- Annual Report Tab -->
-                                <div class="tab-pane fade" id="annual-report" role="tabpanel">
-                                    <div class="row">
-                                        <div class="col-md-8 mb-4">
-                                            <div class="card border-primary">
-                                                <div class="card-header bg-primary text-white">
-                                                    <h6><i class="fas fa-chart-bar me-2"></i>वार्षिक अहवाल 2024-25</h6>
-                                                </div>
-                                                <div class="card-body">
-                                                    <div class="row mb-3">
-                                                        <div class="col-md-4 text-center">
-                                                            <h3 class="text-primary">{{ "385" if department.code == "SCSSV" else "520" if department.code == "SCSHS" else "280" if department.code == "JBS" else "195" if department.code == "MES" else "450" }}</h3>
-                                                            <small>एकूण विद्यार्थी</small>
-                                                        </div>
-                                                        <div class="col-md-4 text-center">
-                                                            <h3 class="text-success">{{ "92%" if department.code == "SCSSV" else "88%" if department.code == "SCSHS" else "95%" if department.code == "JBS" else "90%" if department.code == "MES" else "87%" }}</h3>
-                                                            <small>उत्तीर्ण टक्केवारी</small>
-                                                        </div>
-                                                        <div class="col-md-4 text-center">
-                                                            <h3 class="text-warning">{{ "25" if department.code == "SCSSV" else "38" if department.code == "SCSHS" else "18" if department.code == "JBS" else "12" if department.code == "MES" else "32" }}</h3>
-                                                            <small>शिक्षक</small>
-                                                        </div>
-                                                    </div>
-                                                    
-                                                    <div class="mb-3">
-                                                        <h6>मुख्य उपलब्धी:</h6>
-                                                        <ul class="list-unstyled">
-                                                            <li><i class="fas fa-check text-success me-2"></i>राज्य स्तरीय क्रीडा स्पर्धेत प्रथम क्रमांक</li>
-                                                            <li><i class="fas fa-check text-success me-2"></i>100% विद्यार्थ्यांना विद्यावृत्त</li>
-                                                            <li><i class="fas fa-check text-success me-2"></i>डिजिटल वर्गखोली स्थापना</li>
-                                                            <li><i class="fas fa-check text-success me-2"></i>पर्यावरण संरक्षण प्रकल्प</li>
-                                                        </ul>
-                                                    </div>
-                                                    
-                                                    <button class="btn btn-primary me-2">अहवाल Download</button>
-                                                    <button class="btn btn-outline-primary">Print</button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        
-                                        <div class="col-md-4 mb-4">
-                                            <div class="card border-success">
-                                                <div class="card-header bg-success text-white">
-                                                    <h6><i class="fas fa-upload me-2"></i>नवीन अहवाल अपलोड</h6>
-                                                </div>
-                                                <div class="card-body">
-                                                    <div class="mb-3">
-                                                        <label class="form-label">शैक्षणिक वर्ष:</label>
-                                                        <select class="form-control">
-                                                            <option>2024-25</option>
-                                                            <option>2025-26</option>
-                                                        </select>
-                                                    </div>
-                                                    <div class="mb-3">
-                                                        <label class="form-label">अहवाल प्रकार:</label>
-                                                        <select class="form-control">
-                                                            <option>वार्षिक अहवाल</option>
-                                                            <option>अर्धवार्षिक अहवाल</option>
-                                                            <option>त्रैमासिक अहवाल</option>
-                                                        </select>
-                                                    </div>
-                                                    <div class="mb-3">
-                                                        <label class="form-label">फाइल Upload:</label>
-                                                        <input type="file" class="form-control" accept=".pdf,.doc,.docx">
-                                                    </div>
-                                                    <button class="btn btn-success w-100">Upload करा</button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                
-                                <!-- Monthly Activities Tab -->
-                                <div class="tab-pane fade" id="monthly-activities" role="tabpanel">
-                                    <div class="row">
-                                        <div class="col-md-6 mb-4">
-                                            <div class="card border-warning">
-                                                <div class="card-header bg-warning text-dark">
-                                                    <h6><i class="fas fa-plus me-2"></i>नवीन क्रियाकलाप जोडा</h6>
-                                                </div>
-                                                <div class="card-body">
-                                                    <div class="mb-3">
-                                                        <label class="form-label">क्रियाकलापाचे नाव:</label>
-                                                        <input type="text" class="form-control" placeholder="उदा: स्वच्छता मोहीम">
-                                                    </div>
-                                                    <div class="mb-3">
-                                                        <label class="form-label">दिनांक:</label>
-                                                        <input type="date" class="form-control">
-                                                    </div>
-                                                    <div class="mb-3">
-                                                        <label class="form-label">सहभागी:</label>
-                                                        <input type="number" class="form-control" placeholder="विद्यार्थी संख्या">
-                                                    </div>
-                                                    <div class="mb-3">
-                                                        <label class="form-label">वर्णन:</label>
-                                                        <textarea class="form-control" rows="3" placeholder="क्रियाकलापाचे तपशील..."></textarea>
-                                                    </div>
-                                                    <div class="mb-3">
-                                                        <label class="form-label">फोटो Upload:</label>
-                                                        <input type="file" class="form-control" accept="image/*" multiple>
-                                                    </div>
-                                                    <button class="btn btn-warning">क्रियाकलाप जोडा</button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        
-                                        <div class="col-md-6 mb-4">
-                                            <div class="card border-info">
-                                                <div class="card-header bg-info text-white">
-                                                    <h6><i class="fas fa-calendar-alt me-2"></i>या महिन्याचे क्रियाकलाप</h6>
-                                                </div>
-                                                <div class="card-body" style="max-height: 400px; overflow-y: auto;">
-                                                    <div class="timeline">
-                                                        <div class="timeline-item mb-3">
-                                                            <div class="timeline-marker bg-success"></div>
-                                                            <div class="timeline-content">
-                                                                <h6>स्वच्छता मोहीम</h6>
-                                                                <small class="text-muted">15 जानेवारी 2025 | 120 विद्यार्थी</small>
-                                                                <p class="mb-1">शाळा परिसर आणि आसपासच्या भागाची स्वच्छता</p>
-                                                                <span class="badge bg-success">पूर्ण</span>
-                                                            </div>
-                                                        </div>
-                                                        
-                                                        <div class="timeline-item mb-3">
-                                                            <div class="timeline-marker bg-warning"></div>
-                                                            <div class="timeline-content">
-                                                                <h6>वृक्षारोपण कार्यक्रम</h6>
-                                                                <small class="text-muted">22 जानेवारी 2025 | 85 विद्यार्थी</small>
-                                                                <p class="mb-1">शाळा परिसरात 50 झाडे लावली</p>
-                                                                <span class="badge bg-warning">प्रगतीत</span>
-                                                            </div>
-                                                        </div>
-                                                        
-                                                        <div class="timeline-item mb-3">
-                                                            <div class="timeline-marker bg-primary"></div>
-                                                            <div class="timeline-content">
-                                                                <h6>विज्ञान प्रदर्शन</h6>
-                                                                <small class="text-muted">30 जानेवारी 2025 | 200 विद्यार्थी</small>
-                                                                <p class="mb-1">इनोव्हेटिव्ह प्रकल्प प्रदर्शन</p>
-                                                                <span class="badge bg-primary">नियोजित</span>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            {% endif %}
             </div>
         </div>
 
@@ -14638,361 +14632,7 @@ Save करायचा का?`;
         
         // End of Material Distribution Functions
         
-        // Fix Multiple Active Tabs Issue
-        function fixTabSwitching() {
-            // Force single active tab management
-            document.addEventListener('click', function(e) {
-                if (e.target.matches('.nav-link[data-bs-toggle="tab"]') || e.target.closest('.nav-link[data-bs-toggle="tab"]')) {
-                    const clickedTab = e.target.matches('.nav-link') ? e.target : e.target.closest('.nav-link');
-                    
-                    // Find the parent nav-tabs container
-                    const tabContainer = clickedTab.closest('.nav-tabs');
-                    if (tabContainer) {
-                        // Remove active from ALL tabs in this container
-                        tabContainer.querySelectorAll('.nav-link').forEach(tab => {
-                            tab.classList.remove('active');
-                        });
-                        
-                        // Remove active from ALL tab panes in sibling tab-content
-                        const nextElement = tabContainer.nextElementSibling;
-                        if (nextElement && nextElement.classList.contains('tab-content')) {
-                            nextElement.querySelectorAll('.tab-pane').forEach(pane => {
-                                pane.classList.remove('show', 'active');
-                            });
-                        }
-                        
-                        // Add active to clicked tab after small delay
-                        setTimeout(() => {
-                            clickedTab.classList.add('active');
-                            const targetId = clickedTab.getAttribute('data-bs-target');
-                            if (targetId) {
-                                const targetPane = document.querySelector(targetId);
-                                if (targetPane) {
-                                    targetPane.classList.add('show', 'active');
-                                }
-                            }
-                        }, 50);
-                    }
-                }
-            });
-            
-            // Initialize first tab as active for each department
-            setTimeout(() => {
-                document.querySelectorAll('.nav-tabs').forEach(tabContainer => {
-                    const firstTab = tabContainer.querySelector('.nav-link:first-child');
-                    const firstPane = document.querySelector(firstTab?.getAttribute('data-bs-target'));
-                    
-                    if (firstTab && firstPane) {
-                        // Remove all active states first
-                        tabContainer.querySelectorAll('.nav-link').forEach(tab => {
-                            tab.classList.remove('active');
-                        });
-                        
-                        const tabContent = tabContainer.nextElementSibling;
-                        if (tabContent && tabContent.classList.contains('tab-content')) {
-                            tabContent.querySelectorAll('.tab-pane').forEach(pane => {
-                                pane.classList.remove('show', 'active');
-                            });
-                        }
-                        
-                        // Activate first tab
-                        firstTab.classList.add('active');
-                        firstPane.classList.add('show', 'active');
-                    }
-                });
-            }, 1000);
-        }
-        
-        // Initialize tab fixing on page load
-        document.addEventListener('DOMContentLoaded', fixTabSwitching);
-        
-        // EMERGENCY FIX: Restore original content visibility
-        document.addEventListener('DOMContentLoaded', function() {
-            console.log('🚨 EMERGENCY: Fixing tab content visibility');
-            
-            setTimeout(() => {
-                // Force all existing tab panes to be properly visible
-                const allPanes = document.querySelectorAll('.tab-pane');
-                console.log('Found tab panes:', allPanes.length);
-                
-                allPanes.forEach((pane, index) => {
-                    console.log(`Pane ${index}: ${pane.id}`);
-                    
-                    // Ensure each pane has basic visibility styles
-                    pane.style.minHeight = '200px';
-                    pane.style.overflow = 'visible';
-                    
-                    // Check if pane has content
-                    const hasContent = pane.innerHTML.trim().length > 50;
-                    console.log(`Pane ${pane.id} has content:`, hasContent);
-                    
-                    if (!hasContent) {
-                        console.warn(`⚠️ Pane ${pane.id} appears empty!`);
-                    }
-                });
-                
-                // Activate first tab properly
-                const firstTab = document.querySelector('.nav-link.active') || document.querySelector('.nav-link');
-                if (firstTab) {
-                    const targetId = firstTab.getAttribute('data-bs-target');
-                    if (targetId) {
-                        const targetPane = document.getElementById(targetId.replace('#', ''));
-                        if (targetPane) {
-                            // Clear all active states first
-                            document.querySelectorAll('.tab-pane').forEach(p => {
-                                p.classList.remove('show', 'active');
-                                p.style.display = 'none';
-                            });
-                            document.querySelectorAll('.nav-link').forEach(t => {
-                                t.classList.remove('active');
-                            });
-                            
-                            // Activate target
-                            firstTab.classList.add('active');
-                            targetPane.classList.add('show', 'active');
-                            targetPane.style.display = 'block';
-                            targetPane.style.visibility = 'visible';
-                            
-                            console.log('✅ Activated first tab:', targetId);
-                        }
-                    }
-                }
-                
-                console.log('🔧 Emergency content fix completed');
-            }, 500);
-        });
-        
-        // Social Media Tab Content Fix
-        function forceSocialMediaContent() {
-            // Force social media tab to show correct content
-            document.addEventListener('click', function(e) {
-                // Check for any social media tab (department-specific)
-                if (e.target.id && e.target.id.includes('social-media-') && e.target.id.includes('-tab')) {
-                    const deptCode = e.target.id.replace('social-media-', '').replace('-tab', '');
-                    console.log('🔥 Social Media Tab Clicked for', deptCode);
-                    
-                    setTimeout(() => {
-                        // Hide all other tab panes
-                        document.querySelectorAll('.tab-pane').forEach(pane => {
-                            pane.classList.remove('show', 'active');
-                        });
-                        
-                        // Force show social media content for this department
-                        const socialMediaPane = document.getElementById('social-media-' + deptCode);
-                        if (socialMediaPane) {
-                            socialMediaPane.classList.add('show', 'active');
-                            socialMediaPane.style.display = 'block';
-                            socialMediaPane.style.visibility = 'visible';
-                            console.log('✅ Social Media Content Loaded for', deptCode);
-                        }
-                        
-                        // Remove active from all tabs
-                        document.querySelectorAll('.nav-link').forEach(tab => {
-                            tab.classList.remove('active');
-                        });
-                        
-                        // Activate social media tab
-                        const socialMediaTab = document.getElementById('social-media-' + deptCode + '-tab');
-                        if (socialMediaTab) {
-                            socialMediaTab.classList.add('active');
-                        }
-                    }, 100);
-                }
-            });
-        }
-        
-        // Initialize social media fix
-        document.addEventListener('DOMContentLoaded', forceSocialMediaContent);
-        
-        // COMPLETE TAB FIX: All tabs working properly
-        document.addEventListener('DOMContentLoaded', function() {
-            console.log('🔧 Setting up ALL tab fixes...');
-            
-            // Fix all nav tabs
-            setTimeout(() => {
-                document.querySelectorAll('.nav-link[data-bs-toggle="tab"]').forEach(tab => {
-                    tab.addEventListener('click', function(e) {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        
-                        const targetId = this.getAttribute('data-bs-target');
-                        if (!targetId) return;
-                        
-                        const cleanTargetId = targetId.replace('#', '');
-                        console.log('🎯 Switching to tab:', cleanTargetId);
-                        
-                        // Hide all tab panes
-                        document.querySelectorAll('.tab-pane').forEach(pane => {
-                            pane.classList.remove('show', 'active');
-                            pane.style.display = 'none';
-                        });
-                        
-                        // Remove active from all nav links
-                        document.querySelectorAll('.nav-link').forEach(link => {
-                            link.classList.remove('active');
-                        });
-                        
-                        // Show target pane
-                        const targetPane = document.getElementById(cleanTargetId);
-                        if (targetPane) {
-                            targetPane.classList.add('show', 'active');
-                            targetPane.style.display = 'block';
-                            targetPane.style.visibility = 'visible';
-                            targetPane.style.opacity = '1';
-                            console.log('✅ Showed pane:', cleanTargetId);
-                            
-                            // Special handling for social media tabs
-                            if (cleanTargetId.includes('social-media-')) {
-                                const deptCode = cleanTargetId.replace('social-media-', '');
-                                console.log('📱 Social Media tab for department:', deptCode);
-                                
-                                // Check if sub-tabs are present
-                                setTimeout(() => {
-                                    const scholarshipTab = targetPane.querySelector('#scholarship-tab');
-                                    const annualTab = targetPane.querySelector('#annual-report-tab');
-                                    const monthlyTab = targetPane.querySelector('#monthly-activities-tab');
-                                    
-                                    if (scholarshipTab && annualTab && monthlyTab) {
-                                        console.log('✅ All social media sub-tabs found!');
-                                        // Make sure scholarship tab is active by default
-                                        scholarshipTab.classList.add('active');
-                                        const scholarshipPane = targetPane.querySelector('#scholarship');
-                                        if (scholarshipPane) {
-                                            scholarshipPane.classList.add('show', 'active');
-                                        }
-                                    }
-                                }, 100);
-                            }
-                        }
-                        
-                        // Activate clicked tab
-                        this.classList.add('active');
-                        console.log('✅ Activated tab button:', this.id);
-                    });
-                });
-                
-                console.log('🔧 All tab fixes applied successfully');
-            }, 300);
-        });
-        
-        // Debug console logs and force refresh
-        document.addEventListener('DOMContentLoaded', function() {
-            console.log('🔍 Checking Department-Specific Social Media Tab Structure:');
-            
-            // Find all social media tabs and panes
-            const socialTabs = document.querySelectorAll('[id*="social-media-"][id*="-tab"]');
-            const socialPanes = document.querySelectorAll('[id*="social-media-"]:not([id*="-tab"])');
-            const adminPane = document.getElementById('admin');
-            
-            console.log('Social Media Tabs Found:', socialTabs.length);
-            console.log('Social Media Panes Found:', socialPanes.length);
-            console.log('Admin Pane:', adminPane ? '✅ Found' : '❌ Missing');
-            
-            socialTabs.forEach(tab => {
-                const deptCode = tab.id.replace('social-media-', '').replace('-tab', '');
-                const targetPane = document.getElementById('social-media-' + deptCode);
-                console.log(`📍 ${deptCode} - Tab: ✅ | Pane: ${targetPane ? '✅' : '❌'} | Target: ${tab.getAttribute('data-bs-target')}`);
-            });
-            
-            // Force browser to show changes
-            console.log('🔄 CRITICAL: If tabs still showing wrong content, press Ctrl+Shift+R for hard refresh');
-            
-            // Auto-detect if cache needs clearing
-            const expectedTabExists = document.querySelector('[id*="social-media-"][id*="SCSHS-tab"], [id*="social-media-"][id*="JBS-tab"]');
-            if (!expectedTabExists) {
-                console.error('❌ Department-specific social media tabs not found! Cache issue detected.');
-                alert('कृपया Ctrl+Shift+R दाबून page refresh करा');
-            }
-        });
-        
     </script>
-    
-    <!-- Additional CSS for Social Media Timeline -->
-    <style>
-        /* Timeline styles for Social Media Tab */
-        .timeline {
-            position: relative;
-            padding-left: 30px;
-        }
-        
-        .timeline:before {
-            content: '';
-            position: absolute;
-            left: 15px;
-            top: 0;
-            bottom: 0;
-            width: 2px;
-            background: #e9ecef;
-        }
-        
-        .timeline-item {
-            position: relative;
-            margin-bottom: 20px;
-        }
-        
-        .timeline-marker {
-            position: absolute;
-            left: -15px;
-            top: 5px;
-            width: 12px;
-            height: 12px;
-            border-radius: 50%;
-            border: 2px solid #fff;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-        }
-        
-        .timeline-content {
-            background: #fff;
-            border-radius: 8px;
-            padding: 15px;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-            border: 1px solid #e9ecef;
-        }
-        
-        .timeline-content h6 {
-            margin-bottom: 5px;
-            color: #495057;
-            font-weight: 600;
-        }
-        
-        /* Nav pills styling for social media sub-tabs */
-        .nav-pills .nav-link {
-            border-radius: 25px;
-            margin-right: 10px;
-            transition: all 0.3s ease;
-        }
-        
-        .nav-pills .nav-link.active {
-            background-color: #007bff;
-            box-shadow: 0 4px 8px rgba(0, 123, 255, 0.3);
-        }
-        
-        /* Responsive timeline for mobile */
-        @media (max-width: 768px) {
-            .timeline {
-                padding-left: 20px;
-            }
-            
-            .timeline-marker {
-                left: -10px;
-                width: 8px;
-                height: 8px;
-            }
-        }
-        
-        /* Force single active tab styling */
-        .nav-tabs .nav-link:not(.active) {
-            background-color: transparent !important;
-            color: #6c757d !important;
-            border-bottom: 1px solid transparent !important;
-        }
-        
-        .nav-tabs .nav-link.active {
-            background-color: #007bff !important;
-            color: white !important;
-            border-bottom: 3px solid #0056b3 !important;
-        }
-    </style>
 </body>
 </html>
 
