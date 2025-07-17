@@ -4759,25 +4759,90 @@ def download_all_alumni_data():
                 worksheet['A1'] = 'संस्कृती संवर्धन मंडळ - संपूर्ण माजी विद्यार्थी डेटाबेस'
                 worksheet['A2'] = f'एकूण माजी विद्यार्थी: {len(all_alumni)} | डाउनलोड दिनांक: {datetime.now().strftime("%d/%m/%Y %H:%M")}'
                 
-                # Format headers
-                from openpyxl.styles import Font, Alignment
-                worksheet['A1'].font = Font(size=16, bold=True)
-                worksheet['A2'].font = Font(size=12, bold=True)
-                worksheet['A1'].alignment = Alignment(horizontal='center')
-                worksheet['A2'].alignment = Alignment(horizontal='center')
+                # Format headers with colors and professional styling
+                from openpyxl.styles import Font, Alignment, PatternFill, Border, Side
                 
-                # Auto-adjust column widths
-                for column in worksheet.columns:
-                    max_length = 0
-                    column_letter = column[0].column_letter
-                    for cell in column:
-                        try:
-                            if len(str(cell.value)) > max_length:
-                                max_length = len(str(cell.value))
-                        except:
-                            pass
-                    adjusted_width = min(max_length + 2, 50)
-                    worksheet.column_dimensions[column_letter].width = adjusted_width
+                # Main title formatting
+                worksheet['A1'].font = Font(size=16, bold=True, color="FFFFFF")
+                worksheet['A1'].fill = PatternFill(start_color="1F4E79", end_color="1F4E79", fill_type="solid")
+                worksheet['A1'].alignment = Alignment(horizontal='center', vertical='center')
+                
+                # Subtitle formatting
+                worksheet['A2'].font = Font(size=12, bold=True, color="FFFFFF")
+                worksheet['A2'].fill = PatternFill(start_color="5B9BD5", end_color="5B9BD5", fill_type="solid")
+                worksheet['A2'].alignment = Alignment(horizontal='center', vertical='center')
+                
+                # Merge cells for better appearance
+                worksheet.merge_cells('A1:K1')
+                worksheet.merge_cells('A2:K2')
+                
+                # Add borders and formatting to data headers (row 3)
+                border = Border(left=Side(style='thin'), right=Side(style='thin'), 
+                               top=Side(style='thin'), bottom=Side(style='thin'))
+                
+                # Format data column headers (row 3)
+                for col in range(1, 12):  # 11 columns
+                    cell = worksheet.cell(row=3, column=col)
+                    cell.font = Font(size=11, bold=True, color="FFFFFF")
+                    cell.fill = PatternFill(start_color="70AD47", end_color="70AD47", fill_type="solid")
+                    cell.alignment = Alignment(horizontal='center', vertical='center')
+                    cell.border = border
+                
+                # Add borders to all data cells
+                for row in range(4, len(all_alumni) + 4):
+                    for col in range(1, 12):
+                        cell = worksheet.cell(row=row, column=col)
+                        cell.border = border
+                        cell.alignment = Alignment(horizontal='left', vertical='center')
+                        # Alternating row colors for better readability
+                        if row % 2 == 0:
+                            cell.fill = PatternFill(start_color="F2F2F2", end_color="F2F2F2", fill_type="solid")
+                
+                # Set row heights for better appearance
+                worksheet.row_dimensions[1].height = 25
+                worksheet.row_dimensions[2].height = 20
+                worksheet.row_dimensions[3].height = 20
+                
+                # Set specific column widths for better print layout
+                column_widths = {
+                    'A': 18,  # नाव
+                    'B': 16,  # पद
+                    'C': 14,  # मोबाइल
+                    'D': 20,  # कार्यालय
+                    'E': 12,  # विभाग
+                    'F': 14,  # व्यवसाय
+                    'G': 12,  # जिल्हा
+                    'H': 16,  # पत्ता
+                    'I': 16,  # सध्याचा विभाग
+                    'J': 10,  # पासिंग वर्ष
+                    'K': 10   # वर्ग
+                }
+                
+                for column, width in column_widths.items():
+                    worksheet.column_dimensions[column].width = width
+                
+                # Set print area and page setup for A4 landscape
+                worksheet.page_setup.orientation = worksheet.ORIENTATION_LANDSCAPE
+                worksheet.page_setup.paperSize = worksheet.PAPERSIZE_A4
+                worksheet.page_setup.fitToPage = True
+                worksheet.page_setup.fitToHeight = False
+                worksheet.page_setup.fitToWidth = 1
+                
+                # Set margins for better print layout
+                worksheet.page_margins.left = 0.5
+                worksheet.page_margins.right = 0.5
+                worksheet.page_margins.top = 0.75
+                worksheet.page_margins.bottom = 0.75
+                worksheet.page_margins.header = 0.3
+                worksheet.page_margins.footer = 0.3
+                
+                # Add print settings
+                worksheet.print_options.horizontalCentered = True
+                worksheet.print_options.verticalCentered = False
+                
+                # Set print area (adjust based on data size)
+                if len(all_alumni) > 0:
+                    worksheet.print_area = f'A1:K{len(all_alumni) + 3}'
             
             # Read the file and create response
             with open(temp_path, 'rb') as f:
