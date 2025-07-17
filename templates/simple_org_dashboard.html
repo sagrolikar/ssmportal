@@ -597,6 +597,16 @@
                             <i class="fas fa-share-alt"></i><br><small>सोशल मीडिया</small>
                         </button>
                     </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link ultra-compact-tab" id="health-dept-tab" data-bs-toggle="tab" data-bs-target="#health-dept" type="button" role="tab">
+                            <i class="fas fa-stethoscope"></i><br><small>आरोग्य विभाग</small>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link ultra-compact-tab" id="health-dept-tab" data-bs-toggle="tab" data-bs-target="#health-dept" type="button" role="tab">
+                            <i class="fas fa-heartbeat"></i><br><small>आरोग्य विभाग</small>
+                        </button>
+                    </li>
                     {% if department.code == 'SANTHA' %}
                     <li class="nav-item" role="presentation">
                         <a href="/my-alumni-search" class="nav-link ultra-compact-tab" style="background-color: #d4edda; border: 2px solid #28a745; text-decoration: none;">
@@ -2859,6 +2869,271 @@
                                                             </div>
                                                         </div>
                                                     </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Health Department Tab for SANTHA -->
+                <div class="tab-pane fade" id="health-dept" role="tabpanel">
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="system-card p-4">
+                                <h4><i class="fas fa-heartbeat text-danger me-2"></i>आरोग्य विभाग व्यवस्थापन</h4>
+                                <p class="text-muted mb-4">सर्व विभागांच्या विद्यार्थ्यांचे आरोग्य तपासणी, प्रिस्क्रिप्शन डेटा, वैद्यकीय रेकॉर्ड आणि औषध डेटा व्यवस्थापन</p>
+                                
+                                <!-- Health Department Statistics -->
+                                <div class="row mb-4">
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #e3f2fd; border-radius: 10px;">
+                                            <h3 class="text-primary mb-1">1,248</h3>
+                                            <small>एकूण विद्यार्थी</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #d4edda; border-radius: 10px;">
+                                            <h3 class="text-success mb-1">156</h3>
+                                            <small>आज तपासणी</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #fff3cd; border-radius: 10px;">
+                                            <h3 class="text-warning mb-1">23</h3>
+                                            <small>प्रिस्क्रिप्शन</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #f8d7da; border-radius: 10px;">
+                                            <h3 class="text-danger mb-1">89</h3>
+                                            <small>औषध स्टॉक</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Health Department Navigation -->
+                                <div class="row mb-4">
+                                    <div class="col-md-3">
+                                        <div class="card border-primary">
+                                            <div class="card-body text-center">
+                                                <i class="fas fa-user-md fa-3x text-primary mb-3"></i>
+                                                <h5>आरोग्य तपासणी</h5>
+                                                <p class="text-muted">विद्यार्थ्यांच्या दैनिक आरोग्य तपासणी</p>
+                                                <button class="btn btn-primary btn-sm" onclick="openHealthCheckup()">
+                                                    <i class="fas fa-plus"></i> तपासणी सुरू करा
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="card border-success">
+                                            <div class="card-body text-center">
+                                                <i class="fas fa-prescription-bottle fa-3x text-success mb-3"></i>
+                                                <h5>प्रिस्क्रिप्शन</h5>
+                                                <p class="text-muted">डॉक्टर प्रिस्क्रिप्शन व्यवस्थापन</p>
+                                                <button class="btn btn-success btn-sm" onclick="openPrescriptionManagement()">
+                                                    <i class="fas fa-edit"></i> प्रिस्क्रिप्शन व्यवस्थापन
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="card border-info">
+                                            <div class="card-body text-center">
+                                                <i class="fas fa-file-medical fa-3x text-info mb-3"></i>
+                                                <h5>वैद्यकीय रेकॉर्ड</h5>
+                                                <p class="text-muted">विद्यार्थी वैद्यकीय इतिहास</p>
+                                                <button class="btn btn-info btn-sm" onclick="openMedicalRecords()">
+                                                    <i class="fas fa-folder-open"></i> रेकॉर्ड पहा
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="card border-warning">
+                                            <div class="card-body text-center">
+                                                <i class="fas fa-pills fa-3x text-warning mb-3"></i>
+                                                <h5>औषध स्टॉक</h5>
+                                                <p class="text-muted">औषध इन्व्हेंटरी व्यवस्थापन</p>
+                                                <button class="btn btn-warning btn-sm" onclick="openMedicineStock()">
+                                                    <i class="fas fa-warehouse"></i> स्टॉक व्यवस्थापन
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Department-wise Health Overview -->
+                                <div class="row mb-4">
+                                    <div class="col-12">
+                                        <div class="card">
+                                            <div class="card-header bg-primary text-white">
+                                                <h5 class="mb-0"><i class="fas fa-school me-2"></i>विभागवार आरोग्य स्थिती</h5>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="row">
+                                                    <div class="col-md-2">
+                                                        <div class="text-center p-3" style="background: #e8f5e8; border-radius: 8px;">
+                                                            <h6 class="text-success mb-1">SCSHS</h6>
+                                                            <div class="text-muted small">
+                                                                <i class="fas fa-users"></i> 485 विद्यार्थी<br>
+                                                                <i class="fas fa-check text-success"></i> 98% निरोगी
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-2">
+                                                        <div class="text-center p-3" style="background: #fff3cd; border-radius: 8px;">
+                                                            <h6 class="text-warning mb-1">SCSSV</h6>
+                                                            <div class="text-muted small">
+                                                                <i class="fas fa-users"></i> 298 विद्यार्थी<br>
+                                                                <i class="fas fa-exclamation-triangle text-warning"></i> 95% निरोगी
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-2">
+                                                        <div class="text-center p-3" style="background: #e3f2fd; border-radius: 8px;">
+                                                            <h6 class="text-primary mb-1">JBS</h6>
+                                                            <div class="text-muted small">
+                                                                <i class="fas fa-users"></i> 234 विद्यार्थी<br>
+                                                                <i class="fas fa-check text-success"></i> 99% निरोगी
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-2">
+                                                        <div class="text-center p-3" style="background: #f8d7da; border-radius: 8px;">
+                                                            <h6 class="text-danger mb-1">MES</h6>
+                                                            <div class="text-muted small">
+                                                                <i class="fas fa-users"></i> 145 विद्यार्थी<br>
+                                                                <i class="fas fa-heart text-danger"></i> 96% निरोगी
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-2">
+                                                        <div class="text-center p-3" style="background: #f3e5f5; border-radius: 8px;">
+                                                            <h6 class="text-purple mb-1">KVK</h6>
+                                                            <div class="text-muted small">
+                                                                <i class="fas fa-users"></i> 45 प्रशिक्षणार्थी<br>
+                                                                <i class="fas fa-check text-success"></i> 100% निरोगी
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-2">
+                                                        <div class="text-center p-3" style="background: #fff3cd; border-radius: 8px;">
+                                                            <h6 class="text-warning mb-1">TCS</h6>
+                                                            <div class="text-muted small">
+                                                                <i class="fas fa-users"></i> 41 विद्यार्थी<br>
+                                                                <i class="fas fa-check text-success"></i> 97% निरोगी
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Quick Actions -->
+                                <div class="row mb-4">
+                                    <div class="col-12">
+                                        <div class="card">
+                                            <div class="card-header bg-success text-white">
+                                                <h5 class="mb-0"><i class="fas fa-lightning-bolt me-2"></i>त्वरित कृती</h5>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="row">
+                                                    <div class="col-md-3">
+                                                        <button class="btn btn-outline-primary btn-block mb-2" onclick="emergencyAlert()">
+                                                            <i class="fas fa-ambulance"></i> आणीबाणी अलर्ट
+                                                        </button>
+                                                    </div>
+                                                    <div class="col-md-3">
+                                                        <button class="btn btn-outline-success btn-block mb-2" onclick="generateHealthReport()">
+                                                            <i class="fas fa-chart-line"></i> आरोग्य अहवाल
+                                                        </button>
+                                                    </div>
+                                                    <div class="col-md-3">
+                                                        <button class="btn btn-outline-warning btn-block mb-2" onclick="medicineOrderAlert()">
+                                                            <i class="fas fa-shopping-cart"></i> औषध ऑर्डर
+                                                        </button>
+                                                    </div>
+                                                    <div class="col-md-3">
+                                                        <button class="btn btn-outline-info btn-block mb-2" onclick="parentNotification()">
+                                                            <i class="fas fa-bell"></i> पालक सूचना
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Recent Health Activities -->
+                                <div class="row">
+                                    <div class="col-12">
+                                        <div class="card">
+                                            <div class="card-header bg-info text-white">
+                                                <h5 class="mb-0"><i class="fas fa-clock me-2"></i>अलीकडील आरोग्य गतिविधी</h5>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="table-responsive">
+                                                    <table class="table table-sm table-striped">
+                                                        <thead>
+                                                            <tr>
+                                                                <th>वेळ</th>
+                                                                <th>विद्यार्थी</th>
+                                                                <th>विभाग</th>
+                                                                <th>समस्या</th>
+                                                                <th>उपाय</th>
+                                                                <th>स्थिती</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            <tr>
+                                                                <td>14:30</td>
+                                                                <td>राहुल पाटील</td>
+                                                                <td>SCSHS</td>
+                                                                <td>पोट दुखणे</td>
+                                                                <td>ENO दिले</td>
+                                                                <td><span class="badge bg-success">बरे</span></td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td>13:45</td>
+                                                                <td>प्रिया शर्मा</td>
+                                                                <td>SCSSV</td>
+                                                                <td>डोकेदुखी</td>
+                                                                <td>Paracetamol दिले</td>
+                                                                <td><span class="badge bg-warning">उपचार</span></td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td>12:20</td>
+                                                                <td>अमित जोशी</td>
+                                                                <td>JBS</td>
+                                                                <td>खोकला</td>
+                                                                <td>Cough Syrup दिले</td>
+                                                                <td><span class="badge bg-primary">सुधारणा</span></td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td>11:15</td>
+                                                                <td>सुनीता देवी</td>
+                                                                <td>MES</td>
+                                                                <td>ताप</td>
+                                                                <td>पालकांना बोलावले</td>
+                                                                <td><span class="badge bg-danger">गंभीर</span></td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td>10:30</td>
+                                                                <td>विकास कुमार</td>
+                                                                <td>TCS</td>
+                                                                <td>पाय दुखणे</td>
+                                                                <td>Bandage केले</td>
+                                                                <td><span class="badge bg-success">बरे</span></td>
+                                                            </tr>
+                                                        </tbody>
+                                                    </table>
                                                 </div>
                                             </div>
                                         </div>
