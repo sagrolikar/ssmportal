@@ -14352,67 +14352,82 @@ Save करायचा का?`;
             initializeSCSSVTabFix();
         });
         
-        // Enhanced Tab Switching Fix for SCSSV
+        // Enhanced Tab Switching Fix for SCSSV - Fixed JavaScript Syntax
         function initializeSCSSVTabFix() {
             try {
-                // Get all hostel sub-tabs
-                const hostelSubTabs = document.querySelectorAll('#hostelSubTabs .nav-link');
-                const hostelTabPanes = document.querySelectorAll('#hostelSubTabContent .tab-pane');
-                
-                console.log('🔧 SCSSV Tab Fix: Found', hostelSubTabs.length, 'tabs and', hostelTabPanes.length, 'panes');
-                
-                hostelSubTabs.forEach((tab, index) => {
-                    // Remove existing event listeners and add enhanced ones
-                    tab.addEventListener('click', function(e) {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        
-                        const targetId = this.getAttribute('data-bs-target');
-                        console.log('🔧 Tab clicked:', targetId);
-                        
-                        // Force deactivate all tabs and panes
-                        hostelSubTabs.forEach(t => {
-                            t.classList.remove('active');
-                            t.setAttribute('aria-selected', 'false');
-                        });
-                        
-                        hostelTabPanes.forEach(p => {
-                            p.classList.remove('show', 'active');
-                        });
-                        
-                        // Force activate clicked tab
-                        this.classList.add('active');
-                        this.setAttribute('aria-selected', 'true');
-                        
-                        // Force activate target pane
-                        const targetPane = document.querySelector(targetId);
-                        if (targetPane) {
-                            targetPane.classList.add('show', 'active');
-                            console.log('✅ Tab switched to:', targetId);
-                        }
-                        
-                        // Additional force refresh for material distribution
-                        if (targetId === '#material-distribution') {
-                            setTimeout(() => {
-                                console.log('🔧 Material distribution tab force refresh');
-                                const materialPane = document.getElementById('material-distribution');
-                                if (materialPane) {
-                                    materialPane.style.display = 'block';
-                                    materialPane.style.visibility = 'visible';
-                                    materialPane.style.opacity = '1';
-                                }
-                            }, 100);
-                        }
-                    });
+                // Wait for DOM to be fully loaded before applying fixes
+                setTimeout(() => {
+                    // Get all hostel sub-tabs
+                    const hostelSubTabs = document.querySelectorAll('#hostelSubTabs .nav-link');
+                    const hostelTabPanes = document.querySelectorAll('#hostelSubTabContent .tab-pane');
                     
-                    // Add manual click handler as fallback
-                    tab.addEventListener('dblclick', function(e) {
-                        console.log('🔧 Double-click fallback triggered');
-                        this.click();
-                    });
-                });
-                
-                console.log('✅ SCSSV Tab switching fix applied successfully');
+                    console.log('🔧 SCSSV Tab Fix: Found', hostelSubTabs.length, 'tabs and', hostelTabPanes.length, 'panes');
+                    
+                    if (hostelSubTabs.length > 0) {
+                        hostelSubTabs.forEach((tab, index) => {
+                            // Remove existing event listeners and add enhanced ones
+                            tab.addEventListener('click', function(e) {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                
+                                const targetId = this.getAttribute('data-bs-target') || this.getAttribute('href');
+                                console.log('🔧 Tab clicked:', targetId);
+                                
+                                // Force deactivate all tabs
+                                hostelSubTabs.forEach(t => {
+                                    t.classList.remove('active');
+                                    t.setAttribute('aria-selected', 'false');
+                                    t.style.backgroundColor = '';
+                                    t.style.color = '';
+                                });
+                                
+                                // Force deactivate all panes
+                                hostelTabPanes.forEach(p => {
+                                    p.classList.remove('show', 'active');
+                                    p.style.display = 'none';
+                                });
+                                
+                                // Force activate clicked tab
+                                this.classList.add('active');
+                                this.setAttribute('aria-selected', 'true');
+                                this.style.backgroundColor = '#28a745';
+                                this.style.color = 'white';
+                                
+                                // Force activate target pane
+                                const targetPane = document.querySelector(targetId);
+                                if (targetPane) {
+                                    targetPane.classList.add('show', 'active');
+                                    targetPane.style.display = 'block';
+                                    targetPane.style.visibility = 'visible';
+                                    targetPane.style.opacity = '1';
+                                    console.log('✅ Tab switched to:', targetId);
+                                }
+                                
+                                // Additional force refresh for material distribution
+                                if (targetId === '#material-distribution') {
+                                    setTimeout(() => {
+                                        console.log('🔧 Material distribution tab force refresh');
+                                        const materialPane = document.getElementById('material-distribution');
+                                        if (materialPane) {
+                                            materialPane.style.display = 'block';
+                                            materialPane.style.visibility = 'visible';
+                                            materialPane.style.opacity = '1';
+                                        }
+                                    }, 100);
+                                }
+                            });
+                        });
+                        
+                        // Initialize first tab as active
+                        const firstTab = hostelSubTabs[0];
+                        if (firstTab) {
+                            firstTab.click();
+                        }
+                    }
+                    
+                    console.log('✅ SCSSV Tab switching fix applied successfully');
+                    
+                }, 500); // Wait 500ms for DOM elements to be ready
                 
             } catch (error) {
                 console.error('❌ Error in SCSSV tab fix:', error);
@@ -14613,8 +14628,7 @@ Save करायचा का?`;
                         <td>${item.room}</td>
                         <td>${item.material}${item.size ? ' - ' + item.size : ''}</td>
                         <td>${item.quantity}</td>
-                    </tr>
-                `;
+                    </tr>`;
             });
             
             printContent += `
