@@ -809,10 +809,30 @@ def download_alumni_template():
     except Exception as e:
         return jsonify({'error': f'Template download error: {str(e)}'}), 500
 
-@app.route('/api/search-alumni')
+@app.route('/api/search-alumni', methods=['GET', 'POST'])
 def search_alumni():
-    """Search alumni data - including QR registered alumni"""
+    """Search alumni data - including QR registered alumni - CRASH PREVENTION ENABLED"""
     try:
+        # Get search parameters from both GET and POST requests
+        if request.method == 'POST':
+            search_params = {
+                'name': request.form.get('name', '').strip(),
+                'batch_year': request.form.get('batch_year', '').strip(),
+                'profession': request.form.get('profession', '').strip(),
+                'department': request.form.get('department', '').strip(),
+                'class_type': request.form.get('class_type', '').strip()
+            }
+        else:
+            search_params = {
+                'name': request.args.get('name', '').strip(),
+                'batch_year': request.args.get('batch_year', '').strip(),
+                'profession': request.args.get('profession', '').strip(),
+                'department': request.args.get('department', '').strip(),
+                'class_type': request.args.get('class_type', '').strip()
+            }
+        
+        print(f"🔍 Alumni search with parameters: {search_params}")
+        
         # Use local Alumni model (defined in this file)
         
         # Get database alumni
@@ -893,30 +913,82 @@ def search_alumni():
         {'name': 'डॉ. महेश चंद्र', 'department': 'SCSHS', 'class': 'Graduation', 'passingYear': '1988', 'mobile': '9876543230', 'address': 'अमरावती', 'currentJob': 'कृषी अधिकारी', 'district': 'अमरावती', 'jobSector': 'कृषी', 'officeType': 'कृषी विभाग', 'designation': 'कृषी अधिकारी'}
         ]
         
-        # Validate and clean alumni data
-        validated_data = []
+        # Apply search filters with comprehensive crash prevention
+        filtered_alumni = []
+        
+        # Get search parameters
+        search_name = search_params.get('name', '').strip()
+        search_batch_year = search_params.get('batch_year', '').strip()
+        search_profession = search_params.get('profession', '').strip()
+        search_department = search_params.get('department', '').strip()
+        search_class_type = search_params.get('class_type', '').strip()
+        
+        print(f"🔍 Search filters: Name={search_name}, Year={search_batch_year}, Profession={search_profession}, Dept={search_department}, Class={search_class_type}")
+        
+        # Apply filters with comprehensive crash prevention
         for alumni in all_alumni:
             try:
-                # Ensure all required fields exist
+                # Ensure alumni is a dictionary, not a list
+                if not isinstance(alumni, dict):
+                    print(f"⚠️ Skipping invalid alumni data: {type(alumni)} - {alumni}")
+                    continue
+                
+                # Get values safely with defaults
+                alumni_name = str(alumni.get('name', '')).strip()
+                alumni_year = str(alumni.get('passingYear', '')).strip()
+                alumni_profession = str(alumni.get('jobSector', '')).strip()
+                alumni_department = str(alumni.get('department', '')).strip()
+                alumni_class = str(alumni.get('class', '')).strip()
+                
+                # Case-insensitive name search
+                if search_name and search_name.lower() not in alumni_name.lower():
+                    continue
+                
+                # Batch year filter
+                if search_batch_year and alumni_year != search_batch_year:
+                    continue
+                
+                # Profession filter
+                if search_profession and search_profession.lower() not in alumni_profession.lower():
+                    continue
+                
+                # Department filter
+                if search_department and alumni_department != search_department:
+                    continue
+                
+                # Class type filter
+                if search_class_type and alumni_class != search_class_type:
+                    continue
+                
+                # Ensure all required fields exist with safe defaults
                 validated_alumni = {
-                    'name': str(alumni.get('name', 'Unknown')),
-                    'department': str(alumni.get('department', 'Unknown')),
-                    'class': str(alumni.get('class', '')),
-                    'passingYear': str(alumni.get('passingYear', '')),
+                    'name': alumni_name,
+                    'department': alumni_department,
+                    'class': alumni_class,
+                    'passingYear': alumni_year,
                     'mobile': str(alumni.get('mobile', '')),
                     'address': str(alumni.get('address', '')),
                     'currentJob': str(alumni.get('currentJob', '')),
                     'district': str(alumni.get('district', '')),
-                    'jobSector': str(alumni.get('jobSector', '')),
+                    'jobSector': alumni_profession,
                     'officeType': str(alumni.get('officeType', '')),
                     'designation': str(alumni.get('designation', ''))
                 }
-                validated_data.append(validated_alumni)
-            except Exception as item_error:
-                print(f"Error validating alumni item: {item_error}")
-                continue  # Skip problematic items
+                
+                filtered_alumni.append(validated_alumni)
+                
+            except Exception as alumni_error:
+                print(f"⚠️ Error processing alumni: {alumni_error}")
+                continue
         
-        return jsonify(all_alumni)
+        print(f"✅ Found {len(filtered_alumni)} filtered alumni")
+        
+        return jsonify({
+            'results': filtered_alumni,
+            'total_results': len(filtered_alumni),
+            'search_params': search_params,
+            'status': 'success'
+        })
         
     except Exception as e:
         print(f"❌ Error in alumni search API: {e}")
