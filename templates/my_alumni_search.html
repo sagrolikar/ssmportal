@@ -479,6 +479,17 @@
                 statusDiv.innerHTML = '<div class="alert alert-danger">Upload failed: ' + error.message + '</div>';
             });
         });
+        
+        // Force browser cache clear - July 17, 2025 fix
+        if (window.location.hash !== '#refreshed') {
+            window.location.hash = '#refreshed';
+            window.location.reload();
+        }
+        
+        // Clear localStorage cache
+        localStorage.removeItem('alumni_search_cache');
+        
+        console.log('✅ Alumni Search Page Force Refreshed - Cache Cleared');
     </script>
 </body>
 </html>
