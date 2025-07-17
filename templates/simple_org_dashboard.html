@@ -4701,38 +4701,12 @@
                                                                     
                                                                     <div class="mb-3">
                                                                         <label class="form-label">वर्ग:</label>
-                                                                        <select class="form-control" id="studentClass">
-                                                                            <option value="">वर्ग निवडा</option>
-                                                                            <option value="8A">8वी A</option>
-                                                                            <option value="8B">8वी B</option>
-                                                                            <option value="9A">9वी A</option>
-                                                                            <option value="9B">9वी B</option>
-                                                                            <option value="10A">10वी A</option>
-                                                                            <option value="10B">10वी B</option>
-                                                                            <option value="11A">11वी A</option>
-                                                                            <option value="11B">11वी B</option>
-                                                                            <option value="12A">12वी A</option>
-                                                                            <option value="12B">12वी B</option>
-                                                                        </select>
+                                                                        <input type="text" class="form-control" id="studentClass" placeholder="जसे: 8A, 9B, 10C" readonly>
                                                                     </div>
                                                                     
                                                                     <div class="mb-3">
                                                                         <label class="form-label">खोली क्रमांक:</label>
-                                                                        <select class="form-control" id="roomNumber">
-                                                                            <option value="">खोली निवडा</option>
-                                                                            <option value="1">खोली 1</option>
-                                                                            <option value="2">खोली 2</option>
-                                                                            <option value="3">खोली 3</option>
-                                                                            <option value="4">खोली 4</option>
-                                                                            <option value="A1">खोली A1</option>
-                                                                            <option value="A2">खोली A2</option>
-                                                                            <option value="A3">खोली A3</option>
-                                                                            <option value="B1">खोली B1</option>
-                                                                            <option value="B2">खोली B2</option>
-                                                                            <option value="B3">खोली B3</option>
-                                                                            <option value="C1">खोली C1</option>
-                                                                            <option value="C2">खोली C2</option>
-                                                                        </select>
+                                                                        <input type="text" class="form-control" id="roomNumber" placeholder="जसे: 3, A1, B2" readonly>
                                                                     </div>
                                                                     
                                                                     <div class="mb-3">
@@ -10134,19 +10108,8 @@
                 `;
                 
                 // Auto-fill class and room fields
-                const classSelect = document.getElementById('studentClass');
-                const roomSelect = document.getElementById('roomNumber');
-                
-                // Map class names for dropdown values
-                let mappedClass = className;
-                if (className === '8th') mappedClass = '8A';
-                else if (className === '9th') mappedClass = '9A';
-                else if (className === '10th') mappedClass = '10A';
-                else if (className === '11th') mappedClass = '11A';
-                else if (className === '12th') mappedClass = '12A';
-                
-                classSelect.value = mappedClass;
-                roomSelect.value = room;
+                document.getElementById('studentClass').value = className === '8th' ? '8A' : className;
+                document.getElementById('roomNumber').value = room;
                 
                 // Highlight selected student
                 document.querySelectorAll('#materialStudentResults .student-item').forEach(item => {
@@ -14336,142 +14299,7 @@ Save करायचा का?`;
             alert('✅ विद्यार्थी डेटा Upload सिस्टम!\\n\\nSupported formats:\\n• Excel (.xlsx)\\n• CSV (.csv)\\n\\nRequired columns:\\n• ID, नाव, वर्ग, वस्तिगृह खोली\\n\\nDemo: 18 students pre-loaded!');
         }
 
-
-        
-        // Enhanced Tab Switching Fix for SCSSV
-        function initializeSCSSVTabFix() {
-            try {
-                // Get all hostel sub-tabs
-                const hostelSubTabs = document.querySelectorAll('#hostelSubTabs .nav-link');
-                const hostelTabPanes = document.querySelectorAll('#hostelSubTabContent .tab-pane');
-                
-                console.log('🔧 SCSSV Tab Fix: Found', hostelSubTabs.length, 'tabs and', hostelTabPanes.length, 'panes');
-                
-                hostelSubTabs.forEach((tab, index) => {
-                    // Remove existing event listeners and add enhanced ones
-                    tab.addEventListener('click', function(e) {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        
-                        const targetId = this.getAttribute('data-bs-target');
-                        console.log('🔧 Tab clicked:', targetId);
-                        
-                        // Force deactivate all tabs and panes
-                        hostelSubTabs.forEach(t => {
-                            t.classList.remove('active');
-                            t.setAttribute('aria-selected', 'false');
-                        });
-                        
-                        hostelTabPanes.forEach(p => {
-                            p.classList.remove('show', 'active');
-                        });
-                        
-                        // Force activate clicked tab
-                        this.classList.add('active');
-                        this.setAttribute('aria-selected', 'true');
-                        
-                        // Force activate target pane
-                        const targetPane = document.querySelector(targetId);
-                        if (targetPane) {
-                            targetPane.classList.add('show', 'active');
-                            console.log('✅ Tab switched to:', targetId);
-                        }
-                        
-                        // Additional force refresh for material distribution
-                        if (targetId === '#material-distribution') {
-                            setTimeout(() => {
-                                console.log('🔧 Material distribution tab force refresh');
-                                const materialPane = document.getElementById('material-distribution');
-                                if (materialPane) {
-                                    materialPane.style.display = 'block';
-                                    materialPane.style.visibility = 'visible';
-                                    materialPane.style.opacity = '1';
-                                }
-                            }, 100);
-                        }
-                    });
-                    
-                    // Add manual click handler as fallback
-                    tab.addEventListener('dblclick', function(e) {
-                        console.log('🔧 Double-click fallback triggered');
-                        this.click();
-                    });
-                });
-                
-                console.log('✅ SCSSV Tab switching fix applied successfully');
-                
-            } catch (error) {
-                console.error('❌ Error in SCSSV tab fix:', error);
-            }
-        }
-        
-        // Enhanced Department Tab Navigation Fix
-        function initializeDepartmentTabFix() {
-            try {
-                // Get all department tabs (accounts, education, admin, stock, etc.)
-                const departmentTabs = document.querySelectorAll('.nav-tabs .nav-link');
-                const departmentPanes = document.querySelectorAll('.tab-content .tab-pane');
-                
-                console.log('🔧 Department Tab Fix: Found', departmentTabs.length, 'tabs and', departmentPanes.length, 'panes');
-                
-                departmentTabs.forEach((tab, index) => {
-                    // Enhanced click handler to prevent green tab issues
-                    tab.addEventListener('click', function(e) {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        
-                        const targetId = this.getAttribute('data-bs-target');
-                        console.log('🔧 Department tab clicked:', targetId);
-                        
-                        // Force deactivate ALL tabs first
-                        departmentTabs.forEach(t => {
-                            t.classList.remove('active');
-                            t.setAttribute('aria-selected', 'false');
-                            t.style.backgroundColor = ''; // Remove green background
-                            t.style.color = ''; // Reset text color
-                        });
-                        
-                        // Force deactivate ALL panes
-                        departmentPanes.forEach(p => {
-                            p.classList.remove('show', 'active');
-                        });
-                        
-                        // Add small delay for visual stability
-                        setTimeout(() => {
-                            // Force activate ONLY clicked tab
-                            this.classList.add('active');
-                            this.setAttribute('aria-selected', 'true');
-                            
-                            // Force activate ONLY target pane
-                            const targetPane = document.querySelector(targetId);
-                            if (targetPane) {
-                                targetPane.classList.add('show', 'active');
-                                console.log('✅ Department tab switched to:', targetId);
-                                
-                                // Special handling for education tab student reports
-                                if (targetId === '#education') {
-                                    // Prevent automatic redirect to student reports
-                                    console.log('🔧 Education tab activated without auto-redirect');
-                                }
-                            }
-                        }, 50);
-                    });
-                    
-                    // Double-click fallback for stuck tabs
-                    tab.addEventListener('dblclick', function(e) {
-                        console.log('🔧 Department tab double-click fallback');
-                        this.click();
-                    });
-                });
-                
-                console.log('✅ Department tab navigation fix applied successfully');
-                
-            } catch (error) {
-                console.error('❌ Error in department tab fix:', error);
-            }
-        }
-        
-        // Enhanced initialization including both fixes
+        // Initialize on page load
         document.addEventListener('DOMContentLoaded', function() {
             // Hide item dropdown initially
             if (document.getElementById('itemDropdown')) {
@@ -14482,10 +14310,6 @@ Save करायचा का?`;
             if (document.getElementById('studentResults')) {
                 document.getElementById('studentResults').innerHTML = '<div class="alert alert-info text-center"><i class="fas fa-info-circle"></i> विद्यार्थी शोधण्यासाठी टाइप करा</div>';
             }
-            
-            // Apply both tab fixes
-            initializeSCSSVTabFix();
-            initializeDepartmentTabFix();
         });
 
         // Hide dropdown when clicking outside
