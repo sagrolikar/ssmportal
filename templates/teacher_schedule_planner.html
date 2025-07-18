@@ -325,33 +325,83 @@
             {name: "श्री धनंजय वकील", subject: "संगणक", dailyHours: 6, currentHours: 6, isOnLeave: false, isPresent: true, classes: ["5ड", "6ड", "7ड", "8ड", "9ड", "10ड"]}
         ];
         
-        // Class schedule data - shows which classes need coverage
-        const classSchedule = {
-            "5अ": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "संगीत"],
-            "5ब": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "कला"],
-            "5क": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "शारीरिक शिक्षण"],
-            "5ड": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "संगणक"],
-            "6अ": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "संगीत"],
-            "6ब": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "कला"],
-            "6क": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "शारीरिक शिक्षण"],
-            "6ड": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "संगणक"],
-            "7अ": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "सामाजिक विज्ञान"],
-            "7ब": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "कला"],
-            "7क": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "शारीरिक शिक्षण"],
-            "7ड": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "संगणक"],
-            "8अ": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "संगीत"],
-            "8ब": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "सामाजिक विज्ञान"],
-            "8क": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "शारीरिक शिक्षण"],
-            "8ड": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "संगणक"],
-            "9अ": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "सामाजिक विज्ञान"],
-            "9ब": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "सामाजिक विज्ञान"],
-            "9क": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "शारीरिक शिक्षण"],
-            "9ड": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "संगणक"],
-            "10अ": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "सामाजिक विज्ञान"],
-            "10ब": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "सामाजिक विज्ञान"],
-            "10क": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "सामाजिक विज्ञान"],
-            "10ड": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "संगणक"]
-        };
+        // Time schedule for the day
+        const timeSlots = [
+            {period: 1, time: "9:00-9:45", name: "पहिला तास"},
+            {period: 2, time: "9:45-10:30", name: "दुसरा तास"},
+            {period: 3, time: "10:30-11:15", name: "तिसरा तास"},
+            {period: 4, time: "11:30-12:15", name: "चौथा तास"},
+            {period: 5, time: "12:15-1:00", name: "पाचवा तास"},
+            {period: 6, time: "1:45-2:30", name: "सहावा तास"},
+            {period: 7, time: "2:30-3:15", name: "सातवा तास"}
+        ];
+        
+        // Enhanced teacher data with period-wise schedule
+        const enhancedTeachersData = [
+            {
+                name: "श्रीराम शिरगिरे", subject: "गणित", dailyHours: 6, currentHours: 6, isOnLeave: true, isPresent: false,
+                schedule: [
+                    {period: 1, class: "6अ", time: "9:00-9:45"},
+                    {period: 2, class: "7ब", time: "9:45-10:30"},
+                    {period: 3, class: "6अ", time: "10:30-11:15"},
+                    {period: 4, class: "7ब", time: "11:30-12:15"},
+                    {period: 5, class: "6अ", time: "12:15-1:00"},
+                    {period: 6, class: "7ब", time: "1:45-2:30"}
+                ]
+            },
+            {
+                name: "श्री पोषट्टी यलमलवार", subject: "इंग्रजी", dailyHours: 5, currentHours: 5, isOnLeave: true, isPresent: false,
+                schedule: [
+                    {period: 1, class: "8अ", time: "9:00-9:45"},
+                    {period: 2, class: "9क", time: "9:45-10:30"},
+                    {period: 4, class: "8अ", time: "11:30-12:15"},
+                    {period: 5, class: "9क", time: "12:15-1:00"},
+                    {period: 6, class: "8अ", time: "1:45-2:30"}
+                ]
+            },
+            {
+                name: "श्रीनिवास आंबटवार", subject: "विज्ञान", dailyHours: 7, currentHours: 7, isOnLeave: true, isPresent: false,
+                schedule: [
+                    {period: 1, class: "9अ", time: "9:00-9:45"},
+                    {period: 2, class: "10ब", time: "9:45-10:30"},
+                    {period: 3, class: "10क", time: "10:30-11:15"},
+                    {period: 4, class: "9अ", time: "11:30-12:15"},
+                    {period: 5, class: "10ब", time: "12:15-1:00"},
+                    {period: 6, class: "10क", time: "1:45-2:30"},
+                    {period: 7, class: "9अ", time: "2:30-3:15"}
+                ]
+            },
+            {
+                name: "मेहकर", subject: "सामाजिक विज्ञान", dailyHours: 4, currentHours: 4, isOnLeave: true, isPresent: false,
+                schedule: [
+                    {period: 2, class: "7अ", time: "9:45-10:30"},
+                    {period: 3, class: "8ब", time: "10:30-11:15"},
+                    {period: 5, class: "7अ", time: "12:15-1:00"},
+                    {period: 7, class: "8ब", time: "2:30-3:15"}
+                ]
+            },
+            {
+                name: "सो सारिका", subject: "मराठी", dailyHours: 5, currentHours: 5, isOnLeave: true, isPresent: false,
+                schedule: [
+                    {period: 1, class: "5अ", time: "9:00-9:45"},
+                    {period: 3, class: "6ब", time: "10:30-11:15"},
+                    {period: 4, class: "7क", time: "11:30-12:15"},
+                    {period: 6, class: "5अ", time: "1:45-2:30"},
+                    {period: 7, class: "6ब", time: "2:30-3:15"}
+                ]
+            }
+        ];
+        
+        // Merge enhanced data with existing teacher data structure
+        teachersData.forEach(teacher => {
+            const enhanced = enhancedTeachersData.find(t => t.name === teacher.name);
+            if (enhanced) {
+                teacher.schedule = enhanced.schedule;
+                teacher.classes = enhanced.schedule.map(s => s.class);
+                // Remove duplicates
+                teacher.classes = [...new Set(teacher.classes)];
+            }
+        });
         
         let selectedTeachers = [];
         let currentAssignments = [];
@@ -399,14 +449,37 @@
             
             div.className = statusClass;
             
-            const classDisplay = teacher.classes && teacher.classes.length > 0 ? 
+            // Display period-wise schedule if available
+            const scheduleDisplay = teacher.schedule && teacher.schedule.length > 0 ? 
                 `<div class="mt-2 p-2 bg-light rounded border">
-                    <strong class="text-primary"><i class="fas fa-chalkboard me-1"></i>प्रभावित वर्ग:</strong>
-                    <div class="d-flex flex-wrap gap-1 mt-1">
-                        ${teacher.classes.map(cls => `<span class="badge bg-warning text-dark">${cls}</span>`).join('')}
+                    <strong class="text-primary"><i class="fas fa-clock me-1"></i>आजचे वेळापत्रक:</strong>
+                    <div class="row g-1 mt-1">
+                        ${teacher.schedule.map(slot => 
+                            `<div class="col-6">
+                                <small class="badge bg-danger text-white d-block">
+                                    ${slot.time} | ${slot.class}
+                                </small>
+                            </div>`
+                        ).join('')}
+                    </div>
+                    <div class="mt-2">
+                        <strong class="text-warning"><i class="fas fa-exclamation-triangle me-1"></i>प्रभावित वर्ग:</strong>
+                        <div class="d-flex flex-wrap gap-1 mt-1">
+                            ${[...new Set(teacher.schedule.map(s => s.class))].map(cls => 
+                                `<span class="badge bg-warning text-dark">${cls}</span>`
+                            ).join('')}
+                        </div>
                     </div>
                 </div>` : 
-                '<div class="mt-2 p-2 bg-light rounded"><small class="text-muted">कोणतेही वर्ग नियुक्त नाहीत</small></div>';
+                (teacher.classes && teacher.classes.length > 0 ? 
+                    `<div class="mt-2 p-2 bg-light rounded border">
+                        <strong class="text-primary"><i class="fas fa-chalkboard me-1"></i>प्रभावित वर्ग:</strong>
+                        <div class="d-flex flex-wrap gap-1 mt-1">
+                            ${teacher.classes.map(cls => `<span class="badge bg-warning text-dark">${cls}</span>`).join('')}
+                        </div>
+                    </div>` : 
+                    '<div class="mt-2 p-2 bg-light rounded"><small class="text-muted">कोणतेही वर्ग नियुक्त नाहीत</small></div>'
+                );
 
             div.innerHTML = `
                 <input type="checkbox" class="form-check-input me-3" data-index="${index}" onchange="toggleTeacher(${index})" style="transform: scale(1.3);">
@@ -416,7 +489,7 @@
                         <i class="fas fa-book me-1"></i>विषय: ${teacher.subject} | 
                         <i class="fas fa-clock me-1"></i>तास: ${teacher.dailyHours}${!isOnLeave ? ` (सध्या: ${teacher.currentHours})` : ''}
                     </div>
-                    ${classDisplay}
+                    ${scheduleDisplay}
                 </div>
                 <span class="${badgeClass}" style="align-self: flex-start;">
                     ${statusText}
@@ -469,63 +542,126 @@
             const tempAvailableTeachers = [...availableTeachers]; // Create copy for manipulation
             
             selectedTeacherData.forEach(leaveTeacher => {
-                // Get classes that need coverage
-                const classesToCover = leaveTeacher.classes || [];
+                // Process period-wise schedule if available
+                const schedule = leaveTeacher.schedule || [];
                 
-                classesToCover.forEach(className => {
-                    // Find available teacher who can teach this subject or is versatile
-                    let assignedTeacher = null;
-                    
-                    // First priority: Find teacher who teaches same subject and has space
-                    for (let availableTeacher of tempAvailableTeachers) {
-                        if (availableTeacher.currentHours < 4 && 
-                            (availableTeacher.subject === leaveTeacher.subject || 
-                             availableTeacher.subject === 'प्रशासन')) {
-                            assignedTeacher = availableTeacher;
-                            break;
-                        }
-                    }
-                    
-                    // Second priority: Any available teacher with space
-                    if (!assignedTeacher) {
+                if (schedule.length > 0) {
+                    // Process each scheduled period
+                    schedule.forEach(slot => {
+                        let assignedTeacher = null;
+                        
+                        // First priority: Find teacher who teaches same subject and has space
                         for (let availableTeacher of tempAvailableTeachers) {
-                            if (availableTeacher.currentHours < 4) {
+                            if (availableTeacher.currentHours < 4 && 
+                                (availableTeacher.subject === leaveTeacher.subject || 
+                                 availableTeacher.subject === 'प्रशासन')) {
                                 assignedTeacher = availableTeacher;
                                 break;
                             }
                         }
-                    }
+                        
+                        // Second priority: Any available teacher with space
+                        if (!assignedTeacher) {
+                            for (let availableTeacher of tempAvailableTeachers) {
+                                if (availableTeacher.currentHours < 4) {
+                                    assignedTeacher = availableTeacher;
+                                    break;
+                                }
+                            }
+                        }
+                        
+                        if (assignedTeacher) {
+                            currentAssignments.push({
+                                assignedTo: assignedTeacher.name,
+                                originalTeacher: leaveTeacher.name,
+                                className: slot.class,
+                                subject: leaveTeacher.subject,
+                                originalSubject: assignedTeacher.subject,
+                                period: slot.period,
+                                time: slot.time,
+                                newTotalHours: assignedTeacher.currentHours + 1,
+                                hoursAssigned: 1,
+                                unassigned: false
+                            });
+                            
+                            // Update teacher's hours
+                            assignedTeacher.currentHours += 1;
+                            
+                            // Sort again to maintain order
+                            tempAvailableTeachers.sort((a, b) => a.currentHours - b.currentHours);
+                        } else {
+                            // No available teacher found
+                            currentAssignments.push({
+                                assignedTo: "कोणी उपलब्ध नाही",
+                                originalTeacher: leaveTeacher.name,
+                                className: slot.class,
+                                subject: leaveTeacher.subject,
+                                originalSubject: "N/A",
+                                period: slot.period,
+                                time: slot.time,
+                                newTotalHours: 0,
+                                hoursAssigned: 0,
+                                unassigned: true
+                            });
+                        }
+                    });
+                } else {
+                    // Fallback for teachers without detailed schedule
+                    const classesToCover = leaveTeacher.classes || [];
                     
-                    if (assignedTeacher) {
-                        currentAssignments.push({
-                            assignedTo: assignedTeacher.name,
-                            originalTeacher: leaveTeacher.name,
-                            className: className,
-                            subject: leaveTeacher.subject,
-                            originalSubject: assignedTeacher.subject,
-                            newTotalHours: assignedTeacher.currentHours + 1,
-                            period: "1 तास"
-                        });
+                    classesToCover.forEach(className => {
+                        let assignedTeacher = null;
                         
-                        // Update teacher's hours
-                        assignedTeacher.currentHours += 1;
+                        for (let availableTeacher of tempAvailableTeachers) {
+                            if (availableTeacher.currentHours < 4 && 
+                                (availableTeacher.subject === leaveTeacher.subject || 
+                                 availableTeacher.subject === 'प्रशासन')) {
+                                assignedTeacher = availableTeacher;
+                                break;
+                            }
+                        }
                         
-                        // Sort again to maintain order
-                        tempAvailableTeachers.sort((a, b) => a.currentHours - b.currentHours);
-                    } else {
-                        // No available teacher found
-                        currentAssignments.push({
-                            assignedTo: "कोणी उपलब्ध नाही",
-                            originalTeacher: leaveTeacher.name,
-                            className: className,
-                            subject: leaveTeacher.subject,
-                            originalSubject: "N/A",
-                            newTotalHours: 0,
-                            period: "1 तास",
-                            unassigned: true
-                        });
-                    }
-                });
+                        if (!assignedTeacher) {
+                            for (let availableTeacher of tempAvailableTeachers) {
+                                if (availableTeacher.currentHours < 4) {
+                                    assignedTeacher = availableTeacher;
+                                    break;
+                                }
+                            }
+                        }
+                        
+                        if (assignedTeacher) {
+                            currentAssignments.push({
+                                assignedTo: assignedTeacher.name,
+                                originalTeacher: leaveTeacher.name,
+                                className: className,
+                                subject: leaveTeacher.subject,
+                                originalSubject: assignedTeacher.subject,
+                                period: null,
+                                time: "वेळ अज्ञात",
+                                newTotalHours: assignedTeacher.currentHours + 1,
+                                hoursAssigned: 1,
+                                unassigned: false
+                            });
+                            
+                            assignedTeacher.currentHours += 1;
+                            tempAvailableTeachers.sort((a, b) => a.currentHours - b.currentHours);
+                        } else {
+                            currentAssignments.push({
+                                assignedTo: "कोणी उपलब्ध नाही",
+                                originalTeacher: leaveTeacher.name,
+                                className: className,
+                                subject: leaveTeacher.subject,
+                                originalSubject: "N/A",
+                                period: null,
+                                time: "वेळ अज्ञात",
+                                newTotalHours: 0,
+                                hoursAssigned: 0,
+                                unassigned: true
+                            });
+                        }
+                    });
+                }
             });
             
             // Hide no results message and show preview
@@ -554,21 +690,22 @@
                 return;
             }
             
-            // Show class-wise assignments
+            // Show period-wise detailed assignments
             currentAssignments.forEach(assignment => {
                 const div = document.createElement('div');
                 div.className = `assignment-item ${assignment.unassigned ? 'border-danger' : ''}`;
                 
                 if (assignment.unassigned) {
                     div.innerHTML = `
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="flex-grow-1">
                                 <strong class="text-danger"><i class="fas fa-exclamation-triangle me-2"></i>${assignment.className}</strong><br>
                                 <small class="text-muted">
                                     <i class="fas fa-book me-1"></i>${assignment.subject} | 
+                                    <i class="fas fa-clock me-1"></i>${assignment.time || 'N/A'} |
                                     <i class="fas fa-user-times me-1"></i>${assignment.originalTeacher}
                                 </small><br>
-                                <small class="text-danger">❌ कोणी उपलब्ध नाही</small>
+                                <small class="text-danger">❌ कोणी उपलब्ध नाही - ${assignment.period ? assignment.period + ' तास' : 'तास अज्ञात'}</small>
                             </div>
                             <span class="badge bg-danger">
                                 अनुपस्थित
@@ -577,14 +714,16 @@
                     `;
                 } else {
                     div.innerHTML = `
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="flex-grow-1">
                                 <strong class="text-primary"><i class="fas fa-chalkboard me-2"></i>${assignment.className}</strong><br>
                                 <small class="text-muted">
                                     <i class="fas fa-book me-1"></i>${assignment.subject} | 
+                                    <i class="fas fa-clock me-1"></i>${assignment.time || 'N/A'} |
                                     <i class="fas fa-user-check me-1"></i>${assignment.assignedTo}
                                 </small><br>
                                 <small class="text-success">
+                                    <strong>${assignment.period ? assignment.period + ' तास' : 'तास'}: </strong>
                                     ${assignment.originalTeacher} → ${assignment.assignedTo}
                                     ${assignment.originalSubject !== assignment.subject ? ` (${assignment.originalSubject} शिक्षक)` : ''}
                                 </small>
@@ -678,9 +817,9 @@
                 return;
             }
             
-            // Create CSV content with UTF-8 BOM for class-wise assignments
+            // Create CSV content with UTF-8 BOM for period-wise assignments
             let csvContent = '\uFEFF'; // UTF-8 BOM
-            csvContent += "वर्ग,विषय,मूळ_शिक्षक,नवीन_शिक्षक,शिक्षकाचा_विषय,स्थिती,दिनांक,वेळ\n";
+            csvContent += "तास_क्रमांक,वेळ,वर्ग,विषय,मूळ_शिक्षक,नवीन_शिक्षक,शिक्षकाचा_विषय,स्थिती,दिनांक,रिपोर्ट_वेळ\n";
             
             const today = new Date().toLocaleDateString('hi-IN');
             const currentTime = new Date().toLocaleTimeString('hi-IN');
@@ -689,8 +828,10 @@
                 const status = assignment.unassigned ? 'अनुपस्थित' : 'वाटप_केले';
                 const newTeacher = assignment.unassigned ? 'कोणी_उपलब्ध_नाही' : assignment.assignedTo;
                 const teacherSubject = assignment.unassigned ? 'N/A' : assignment.originalSubject;
+                const periodNum = assignment.period ? assignment.period : 'अज्ञात';
+                const timeSlot = assignment.time ? assignment.time : 'वेळ_अज्ञात';
                 
-                csvContent += `"${assignment.className}","${assignment.subject}","${assignment.originalTeacher}","${newTeacher}","${teacherSubject}","${status}","${today}","${currentTime}"\n`;
+                csvContent += `"${periodNum}","${timeSlot}","${assignment.className}","${assignment.subject}","${assignment.originalTeacher}","${newTeacher}","${teacherSubject}","${status}","${today}","${currentTime}"\n`;
             });
             
             // Add summary information
