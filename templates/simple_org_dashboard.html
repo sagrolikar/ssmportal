@@ -729,6 +729,13 @@
                     </button>
                 </li>
                 {% endif %}
+                {% if department.code == 'SCSHS' %}
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="skills-development-tab" data-bs-toggle="tab" data-bs-target="#skills-development" type="button" role="tab">
+                        <i class="fas fa-tools"></i> कौशल्य विकास
+                    </button>
+                </li>
+                {% endif %}
                 <li class="nav-item" role="presentation">
                     <button class="nav-link" id="admin-tab" data-bs-toggle="tab" data-bs-target="#admin" type="button" role="tab">
                         <i class="fas fa-users"></i> शाळा प्रशासन
@@ -3696,6 +3703,131 @@
                 </div>
                 {% endif %}
 
+                <!-- Skills Development Department - SCSHS Only -->
+                {% if department.code == 'SCSHS' %}
+                <div class="tab-pane fade" id="skills-development" role="tabpanel">
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="system-card p-4">
+                                <h4><i class="fas fa-tools text-warning me-2"></i>कौशल्य विकास व्यवस्थापन</h4>
+                                <p class="text-muted mb-4">चार नंतरचे कौशल्य कार्यक्रम, विद्यार्थी नोंदणी आणि फी व्यवस्थापन</p>
+                                
+                                <!-- Skills Statistics -->
+                                <div class="row mb-4">
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #e8f5e8; border-radius: 10px;">
+                                            <h3 class="text-success mb-1">12</h3>
+                                            <small>एकूण कौशल्य प्रकार</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #e3f2fd; border-radius: 10px;">
+                                            <h3 class="text-primary mb-1">185</h3>
+                                            <small>नोंदणी झालेले विद्यार्थी</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #fff3cd; border-radius: 10px;">
+                                            <h3 class="text-warning mb-1">₹2,85,000</h3>
+                                            <small>एकूण फी संकलन</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #f8d7da; border-radius: 10px;">
+                                            <h3 class="text-danger mb-1">15</h3>
+                                            <small>फी बाकी विद्यार्थी</small>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Skills Management Actions -->
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="list-group">
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillsEnrollment()">
+                                                <i class="fas fa-user-plus text-success"></i> नवीन विद्यार्थी नोंदणी
+                                            </a>
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillsStudents()">
+                                                <i class="fas fa-list text-primary"></i> कौशल्यवार विद्यार्थी यादी
+                                            </a>
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillsFeeCollection()">
+                                                <i class="fas fa-money-bill text-warning"></i> फी संकलन
+                                            </a>
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillsAttendance()">
+                                                <i class="fas fa-calendar-check text-info"></i> उपस्थिती व्यवस्थापन
+                                            </a>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="list-group">
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillsReports()">
+                                                <i class="fas fa-chart-bar text-secondary"></i> कौशल्य अहवाल
+                                            </a>
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillsCertificates()">
+                                                <i class="fas fa-certificate text-danger"></i> प्रमाणपत्र व्यवस्थापन
+                                            </a>
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="downloadSkillsData()">
+                                                <i class="fas fa-download text-dark"></i> Excel Download
+                                            </a>
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="uploadSkillsData()">
+                                                <i class="fas fa-upload text-success"></i> Excel Upload
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Skills Categories -->
+                                <div class="row mt-4">
+                                    <div class="col-12">
+                                        <h5><i class="fas fa-list text-primary me-2"></i>उपलब्ध कौशल्य कार्यक्रम</h5>
+                                        <div class="row">
+                                            <div class="col-md-4">
+                                                <div class="card mb-3" style="border-left: 4px solid #28a745;">
+                                                    <div class="card-body">
+                                                        <h6 class="card-title text-success">तंत्रज्ञान कौशल्य</h6>
+                                                        <ul class="list-unstyled mb-0">
+                                                            <li><i class="fas fa-laptop text-primary"></i> संगणक कोर्सेस (₹2000)</li>
+                                                            <li><i class="fas fa-language text-info"></i> स्पोकन इंग्लिश (₹2000)</li>
+                                                            <li><i class="fas fa-graduation-cap text-warning"></i> अटल कोर्सेस (₹1500)</li>
+                                                        </ul>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <div class="card mb-3" style="border-left: 4px solid #dc3545;">
+                                                    <div class="card-body">
+                                                        <h6 class="card-title text-danger">क्रीडा कौशल्य</h6>
+                                                        <ul class="list-unstyled mb-0">
+                                                            <li><i class="fas fa-running text-success"></i> क्रीडा बेसिक (₹1000)</li>
+                                                            <li><i class="fas fa-swimmer text-primary"></i> जलतरण (₹1800)</li>
+                                                            <li><i class="fas fa-futbol text-warning"></i> फुटबॉल (₹1200)</li>
+                                                            <li><i class="fas fa-volleyball-ball text-info"></i> हॉलीबॉल (₹1000)</li>
+                                                            <li><i class="fas fa-fist-raised text-danger"></i> कराटे (₹1500)</li>
+                                                        </ul>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <div class="card mb-3" style="border-left: 4px solid #ffc107;">
+                                                    <div class="card-body">
+                                                        <h6 class="card-title text-warning">कला कौशल्य</h6>
+                                                        <ul class="list-unstyled mb-0">
+                                                            <li><i class="fas fa-palette text-primary"></i> चित्रकला शिल्प (₹1200)</li>
+                                                            <li><i class="fas fa-music text-success"></i> संगीत गायन वादन (₹1500)</li>
+                                                            <li><i class="fas fa-theater-masks text-danger"></i> लोकनृत्य (₹1600)</li>
+                                                            <li><i class="fas fa-dumbbell text-info"></i> मल्लखांब योगा (₹1000)</li>
+                                                        </ul>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
 
                 <!-- Education Department -->
                 <div class="tab-pane fade" id="education" role="tabpanel">
@@ -17563,6 +17695,52 @@ Save करायचा का?`;
         
         function editWeeklySchedule() {
             alert('✅ संपादन मोड!\n\nतुम्ही आता वेळापत्रकात बदल करू शकता...');
+        }
+
+        // Skills Development Management Functions
+        function showSkillsEnrollment() {
+            alert('📝 नवीन विद्यार्थी नोंदणी\n\n• विद्यार्थी माहिती भरा\n• कौशल्य निवडा (संगणक, हॉटेल, स्विमिंग वगैरे)\n• फी भरा\n• नोंदणी पूर्ण करा');
+        }
+
+        function showSkillsStudents() {
+            const skillsData = `
+🎯 कौशल्यवार विद्यार्थी यादी:
+
+📱 संगणक कोर्सेस (₹2000): 25 विद्यार्थी
+🏨 हॉटेल मॅनेजमेंट (₹2500): 18 विद्यार्थी  
+🏊 स्विमिंग (₹1800): 22 विद्यार्थी
+⚽ फुटबॉल (₹1200): 35 विद्यार्थी
+🥋 कराटे (₹1500): 28 विद्यार्थी
+🎨 चित्रकला (₹1200): 20 विद्यार्थी
+🎵 संगीत (₹1500): 15 विद्यार्थी
+💃 नृत्य (₹1600): 22 विद्यार्थी
+
+एकूण: 185 विद्यार्थी नोंदणी`;
+            alert(skillsData);
+        }
+
+        function showSkillsFeeCollection() {
+            alert('💰 फी संकलन व्यवस्थापन\n\n• आजचे संकलन: ₹15,000\n• मासिक संकलन: ₹2,85,000\n• बाकी विद्यार्थी: 15\n• SMS पाठवा बाकीदारांना');
+        }
+
+        function showSkillsAttendance() {
+            alert('📅 उपस्थिती व्यवस्थापन\n\n• आजची उपस्थिती: 85%\n• साप्ताहिक सरासरी: 92%\n• कौशल्यवार उपस्थिती\n• अनुपस्थित विद्यार्थी यादी');
+        }
+
+        function showSkillsReports() {
+            alert('📊 कौशल्य अहवाल\n\n• मासिक प्रगती अहवाल\n• कौशल्यवार कामगिरी\n• फी संकलन अहवाल\n• Excel Export उपलब्ध');
+        }
+
+        function showSkillsCertificates() {
+            alert('🏆 प्रमाणपत्र व्यवस्थापन\n\n• कोर्स पूर्ण झालेल्या विद्यार्थ्यांना प्रमाणपत्र\n• डिजिटल सर्टिफिकेट\n• PDF डाऊनलोड\n• प्रिंट सुविधा');
+        }
+
+        function downloadSkillsData() {
+            alert('📥 Excel Download\n\n✅ कौशल्य विकास डेटा डाऊनलोड होत आहे...\n\n• विद्यार्थी यादी\n• फी रेकॉर्ड\n• उपस्थिती रेकॉर्ड\n• कामगिरी डेटा');
+        }
+
+        function uploadSkillsData() {
+            alert('📤 Excel Upload\n\n📋 नवीन विद्यार्थी डेटा upload करा:\n\n• Excel template डाऊनलोड करा\n• विद्यार्थी माहिती भरा\n• कौशल्य आणि फी माहिती द्या\n• File upload करा');
         }
         
     </script>
