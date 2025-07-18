@@ -16844,14 +16844,15 @@ Save करायचा का?`;
                 '<div class="col-md-8">' +
                 '<div class="p-3">' +
                 '<div class="d-flex justify-content-between align-items-center mb-3">' +
-                '<h6 class="text-success mb-0"><i class="fas fa-calendar-check me-2"></i>आजचा वेळापत्रक (१०वी-अ तुकडी)</h6>' +
+                '<h6 class="text-success mb-0"><i class="fas fa-calendar-check me-2"></i>साप्ताहिक वेळापत्रक</h6>' +
                 '<div>' +
-                '<select class="form-select form-select-sm me-2" style="width: auto; display: inline-block;">' +
-                '<option>८वी</option><option>९वी</option><option selected>१०वी</option><option>११वी</option><option>१२वी</option>' +
+                '<select class="form-select form-select-sm me-2" style="width: auto; display: inline-block;" onchange="loadClassSchedule()">' +
+                '<option>८वी-अ</option><option>८वी-ब</option><option>९वी-अ</option><option>९वी-ब</option><option selected>१०वी-अ</option><option>१०वी-ब</option><option>११वी-अ</option><option>११वी-ब</option><option>१२वी-अ</option><option>१२वी-ब</option>' +
                 '</select>' +
-                '<select class="form-select form-select-sm" style="width: auto; display: inline-block;">' +
-                '<option selected>अ</option><option>ब</option><option>क</option>' +
+                '<select class="form-select form-select-sm me-2" style="width: auto; display: inline-block;" onchange="loadDaySchedule()">' +
+                '<option value="monday" selected>सोमवार</option><option value="tuesday">मंगळवार</option><option value="wednesday">बुधवार</option><option value="thursday">गुरुवार</option><option value="friday">शुक्रवार</option><option value="saturday">शनिवार</option>' +
                 '</select>' +
+                '<button class="btn btn-outline-primary btn-sm" onclick="viewWeeklySchedule()"><i class="fas fa-table"></i> साप्ताहिक दृश्य</button>' +
                 '</div>' +
                 '</div>' +
                 
@@ -17137,6 +17138,197 @@ Save करायचा का?`;
             
             document.getElementById('assignedPeriods').textContent = '७';
             alert('✅ ऑटो असाइनमेंट पूर्ण!\n\nसर्व तासांमध्ये शिक्षक आणि विषय automatically assign केले आहेत.');
+        }
+        
+        function loadClassSchedule() {
+            // Update schedule based on selected class
+            alert('वर्ग बदलला - नवा वेळापत्रक लोड होत आहे...');
+        }
+        
+        function loadDaySchedule() {
+            // Update schedule based on selected day
+            alert('दिवस बदलला - त्या दिवसाचा वेळापत्रक लोड होत आहे...');
+        }
+        
+        function viewWeeklySchedule() {
+            const modal = document.createElement('div');
+            modal.innerHTML = '<div class="modal fade" id="weeklyScheduleModal" tabindex="-1">' +
+                '<div class="modal-dialog modal-fullscreen">' +
+                '<div class="modal-content">' +
+                '<div class="modal-header bg-success text-white">' +
+                '<h5 class="modal-title">' +
+                '<i class="fas fa-calendar-week me-2"></i>१०वी-अ तुकडी - साप्ताहिक वेळापत्रक' +
+                '</h5>' +
+                '<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>' +
+                '</div>' +
+                '<div class="modal-body p-0">' +
+                '<div class="table-responsive">' +
+                '<table class="table table-bordered table-sm mb-0" style="font-size: 0.75em;">' +
+                '<thead class="table-primary">' +
+                '<tr>' +
+                '<th rowspan="2" class="text-center align-middle" style="width: 80px;">तास</th>' +
+                '<th rowspan="2" class="text-center align-middle" style="width: 100px;">वेळ</th>' +
+                '<th colspan="6" class="text-center">आठवडा</th>' +
+                '</tr>' +
+                '<tr>' +
+                '<th class="text-center" style="background: #e3f2fd;">सोमवार</th>' +
+                '<th class="text-center" style="background: #f3e5f5;">मंगळवार</th>' +
+                '<th class="text-center" style="background: #e8f5e8;">बुधवार</th>' +
+                '<th class="text-center" style="background: #fff3e0;">गुरुवार</th>' +
+                '<th class="text-center" style="background: #fce4ec;">शुक्रवार</th>' +
+                '<th class="text-center" style="background: #f1f8e9;">शनिवार</th>' +
+                '</tr>' +
+                '</thead>' +
+                '<tbody>' +
+                '<tr>' +
+                '<td class="fw-bold text-center">१</td>' +
+                '<td class="text-center"><small>९:०० - ९:४५</small></td>' +
+                '<td style="background: #e3f2fd;"><strong>मराठी</strong><br><small>श्री दीपक सोनकांबळे</small></td>' +
+                '<td style="background: #f3e5f5;"><strong>गणित</strong><br><small>श्री अंजली जोशी</small></td>' +
+                '<td style="background: #e8f5e8;"><strong>इंग्रजी</strong><br><small>श्री गोविंद रामगिरीवार</small></td>' +
+                '<td style="background: #fff3e0;"><strong>विज्ञान</strong><br><small>श्री गंगाधर दुबकलोड</small></td>' +
+                '<td style="background: #fce4ec;"><strong>हिंदी</strong><br><small>श्री मनोहर भंडारे</small></td>' +
+                '<td style="background: #f1f8e9;"><strong>सामाजिक</strong><br><small>श्री लक्ष्मीकांत कांजाळकर</small></td>' +
+                '</tr>' +
+                '<tr>' +
+                '<td class="fw-bold text-center">२</td>' +
+                '<td class="text-center"><small>९:४५ - १०:३०</small></td>' +
+                '<td style="background: #e3f2fd;"><strong>गणित</strong><br><small>श्री अंजली जोशी</small></td>' +
+                '<td style="background: #f3e5f5;"><strong>इंग्रजी</strong><br><small>श्री गोविंद रामगिरीवार</small></td>' +
+                '<td style="background: #e8f5e8;"><strong>मराठी</strong><br><small>श्री दीपक सोनकांबळे</small></td>' +
+                '<td style="background: #fff3e0;"><strong>हिंदी</strong><br><small>श्री मनोहर भंडारे</small></td>' +
+                '<td style="background: #fce4ec;"><strong>विज्ञान</strong><br><small>श्री गंगाधर दुबकलोड</small></td>' +
+                '<td style="background: #f1f8e9;"><strong>इतिहास</strong><br><small>श्री नागोराव माचापुरे</small></td>' +
+                '</tr>' +
+                '<tr style="background: #fff3cd;">' +
+                '<td colspan="8" class="text-center fw-bold">विश्रांती (१०:३० - १०:४५)</td>' +
+                '</tr>' +
+                '<tr>' +
+                '<td class="fw-bold text-center">३</td>' +
+                '<td class="text-center"><small>१०:४५ - ११:३०</small></td>' +
+                '<td style="background: #e3f2fd;"><strong>विज्ञान</strong><br><small>श्री गंगाधर दुबकलोड</small></td>' +
+                '<td style="background: #f3e5f5;"><strong>सामाजिक</strong><br><small>श्री लक्ष्मीकांत कांजाळकर</small></td>' +
+                '<td style="background: #e8f5e8;"><strong>गणित</strong><br><small>श्री अंजली जोशी</small></td>' +
+                '<td style="background: #fff3e0;"><strong>मराठी</strong><br><small>श्री दीपक सोनकांबळे</small></td>' +
+                '<td style="background: #fce4ec;"><strong>इंग्रजी</strong><br><small>श्री गोविंद रामगिरीवार</small></td>' +
+                '<td style="background: #f1f8e9;"><strong>भूगोल</strong><br><small>श्री प्रभाकर गुंडपवार</small></td>' +
+                '</tr>' +
+                '<tr>' +
+                '<td class="fw-bold text-center">४</td>' +
+                '<td class="text-center"><small>११:३० - १२:१५</small></td>' +
+                '<td style="background: #e3f2fd;"><strong>हिंदी</strong><br><small>श्री मनोहर भंडारे</small></td>' +
+                '<td style="background: #f3e5f5;"><strong>मराठी</strong><br><small>श्री दीपक सोनकांबळे</small></td>' +
+                '<td style="background: #e8f5e8;"><strong>विज्ञान</strong><br><small>श्री गंगाधर दुबकलोड</small></td>' +
+                '<td style="background: #fff3e0;"><strong>इंग्रजी</strong><br><small>श्री गोविंद रामगिरीवार</small></td>' +
+                '<td style="background: #fce4ec;"><strong>गणित</strong><br><small>श्री अंजली जोशी</small></td>' +
+                '<td style="background: #f1f8e9;"><strong>कला</strong><br><small>श्री मालू वानोळे</small></td>' +
+                '</tr>' +
+                '<tr style="background: #d1ecf1;">' +
+                '<td colspan="8" class="text-center fw-bold">दुपारची विश्रांती (१२:१५ - १:००)</td>' +
+                '</tr>' +
+                '<tr>' +
+                '<td class="fw-bold text-center">५</td>' +
+                '<td class="text-center"><small>१:०० - १:४५</small></td>' +
+                '<td style="background: #e3f2fd;"><strong>सामाजिक</strong><br><small>श्री लक्ष्मीकांत कांजाळकर</small></td>' +
+                '<td style="background: #f3e5f5;"><strong>विज्ञान</strong><br><small>श्री गंगाधर दुबकलोड</small></td>' +
+                '<td style="background: #e8f5e8;"><strong>हिंदी</strong><br><small>श्री मनोहर भंडारे</small></td>' +
+                '<td style="background: #fff3e0;"><strong>गणित</strong><br><small>श्री अंजली जोशी</small></td>' +
+                '<td style="background: #fce4ec;"><strong>सामाजिक</strong><br><small>श्री लक्ष्मीकांत कांजाळकर</small></td>' +
+                '<td style="background: #f1f8e9;"><strong>क्रीडा</strong><br><small>श्री अशोक फुलेवार</small></td>' +
+                '</tr>' +
+                '<tr>' +
+                '<td class="fw-bold text-center">६</td>' +
+                '<td class="text-center"><small>१:४५ - २:३०</small></td>' +
+                '<td style="background: #e3f2fd;"><strong>इंग्रजी</strong><br><small>श्री गोविंद रामगिरीवार</small></td>' +
+                '<td style="background: #f3e5f5;"><strong>हिंदी</strong><br><small>श्री मनोहर भंडारे</small></td>' +
+                '<td style="background: #e8f5e8;"><strong>सामाजिक</strong><br><small>श्री लक्ष्मीकांत कांजाळकर</small></td>' +
+                '<td style="background: #fff3e0;"><strong>कला</strong><br><small>श्री मालू वानोळे</small></td>' +
+                '<td style="background: #fce4ec;"><strong>मराठी</strong><br><small>श्री दीपक सोनकांबळे</small></td>' +
+                '<td style="background: #f1f8e9;"><strong>संगीत</strong><br><small>श्री साईनाथ जोरगेलवार</small></td>' +
+                '</tr>' +
+                '<tr>' +
+                '<td class="fw-bold text-center">७</td>' +
+                '<td class="text-center"><small>२:३० - ३:१५</small></td>' +
+                '<td style="background: #e3f2fd;"><strong>कला</strong><br><small>श्री मालू वानोळे</small></td>' +
+                '<td style="background: #f3e5f5;"><strong>क्रीडा</strong><br><small>श्री अशोक फुलेवार</small></td>' +
+                '<td style="background: #e8f5e8;"><strong>संगीत</strong><br><small>श्री साईनाथ जोरगेलवार</small></td>' +
+                '<td style="background: #fff3e0;"><strong>क्रीडा</strong><br><small>श्री अशोक फुलेवार</small></td>' +
+                '<td style="background: #fce4ec;"><strong>कला</strong><br><small>श्री मालू वानोळे</small></td>' +
+                '<td style="background: #f1f8e9;"><strong>अध्ययन</strong><br><small>वर्ग शिक्षक</small></td>' +
+                '</tr>' +
+                '</tbody>' +
+                '</table>' +
+                '</div>' +
+                '<div class="p-3">' +
+                '<div class="row">' +
+                '<div class="col-md-6">' +
+                '<h6>शिक्षकांचे तास विभाजन:</h6>' +
+                '<div class="row text-center">' +
+                '<div class="col-3">' +
+                '<div class="card bg-primary text-white">' +
+                '<div class="card-body p-2">' +
+                '<h6>४२</h6>' +
+                '<small>एकूण तास</small>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '<div class="col-3">' +
+                '<div class="card bg-success text-white">' +
+                '<div class="card-body p-2">' +
+                '<h6>१५</h6>' +
+                '<small>शिक्षक</small>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '<div class="col-3">' +
+                '<div class="card bg-warning text-white">' +
+                '<div class="card-body p-2">' +
+                '<h6>११</h6>' +
+                '<small>विषय</small>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '<div class="col-3">' +
+                '<div class="card bg-info text-white">' +
+                '<div class="card-body p-2">' +
+                '<h6>६</h6>' +
+                '<small>दिवस</small>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '<div class="col-md-6">' +
+                '<button class="btn btn-success me-2" onclick="downloadWeeklySchedule()"><i class="fas fa-download"></i> साप्ताहिक डाऊनलोड</button>' +
+                '<button class="btn btn-primary me-2" onclick="printWeeklySchedule()"><i class="fas fa-print"></i> प्रिंट करा</button>' +
+                '<button class="btn btn-warning" onclick="editWeeklySchedule()"><i class="fas fa-edit"></i> संपादित करा</button>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>';
+            
+            document.body.appendChild(modal);
+            const weeklyModal = new bootstrap.Modal(document.getElementById('weeklyScheduleModal'));
+            weeklyModal.show();
+            
+            document.getElementById('weeklyScheduleModal').addEventListener('hidden.bs.modal', function() {
+                document.body.removeChild(modal);
+            });
+        }
+        
+        function downloadWeeklySchedule() {
+            alert('✅ साप्ताहिक वेळापत्रक डाऊनलोड!\n\n१०वी-अ तुकडीचे संपूर्ण साप्ताहिक वेळापत्रक Excel format मध्ये डाऊनलोड होत आहे...');
+        }
+        
+        function printWeeklySchedule() {
+            alert('✅ प्रिंट तयार!\n\nसाप्ताहिक वेळापत्रक प्रिंट करण्यासाठी तयार आहे...');
+        }
+        
+        function editWeeklySchedule() {
+            alert('✅ संपादन मोड!\n\nतुम्ही आता वेळापत्रकात बदल करू शकता...');
         }
         
     </script>
