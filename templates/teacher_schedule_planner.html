@@ -80,6 +80,12 @@
             border-color: #27ae60;
         }
         
+        .teacher-busy {
+            background: linear-gradient(135deg, #f8d7da 0%, #dc3545 100%);
+            border-color: #dc3545;
+            opacity: 0.7;
+        }
+        
         .teacher-info {
             flex: 1;
             margin-left: 15px;
@@ -111,6 +117,11 @@
         
         .badge-available {
             background: #27ae60;
+            color: white;
+        }
+        
+        .badge-busy {
+            background: #dc3545;
             color: white;
         }
         
@@ -240,20 +251,25 @@
             <div class="row">
                 <div class="col-lg-6">
                     <div class="teacher-card">
-                        <h4 class="text-danger mb-4">
-                            <i class="fas fa-user-times me-2"></i>रजेवर असलेले शिक्षक
+                        <h4 class="text-primary mb-4">
+                            <i class="fas fa-users me-2"></i>सर्व शिक्षक - रजेवरचे निवडा
                         </h4>
-                        <div id="leaveTeachers">
-                            <!-- Teachers on leave will be populated here -->
+                        <div id="allTeachers">
+                            <!-- All teachers with checkboxes will be populated here -->
                         </div>
                         <button class="generate-btn" id="generateButton" onclick="generateSchedule()" disabled>
-                            <i class="fas fa-cogs me-2"></i>तासांचे वाटप जनरेट करा
+                            <i class="fas fa-cogs me-2"></i>निवडलेल्या शिक्षकांचे तास वाटप करा
                         </button>
+                    </div>
+                </div>
+                
+                <div class="col-lg-6">
+                    <div class="teacher-card">
+                        <h4 class="text-success mb-4">
+                            <i class="fas fa-chart-line me-2"></i>तास वाटप परिणाम
+                        </h4>
                         
                         <div class="assignment-preview" id="previewSection" style="display: none;">
-                            <h5 class="text-primary mb-3">
-                                <i class="fas fa-chart-line me-2"></i>तासांचे वाटप पूर्वावलोकन
-                            </h5>
                             <div id="assignmentPreview"></div>
                             
                             <div class="action-buttons" id="actionButtons">
@@ -265,16 +281,10 @@
                                 </button>
                             </div>
                         </div>
-                    </div>
-                </div>
-                
-                <div class="col-lg-6">
-                    <div class="teacher-card">
-                        <h4 class="text-success mb-4">
-                            <i class="fas fa-user-check me-2"></i>उपलब्ध शिक्षक (4 पेक्षा कमी तास)
-                        </h4>
-                        <div id="availableTeachers">
-                            <!-- Available teachers will be populated here -->
+                        
+                        <div id="noResultsMessage" class="text-center text-muted py-4">
+                            <i class="fas fa-info-circle fa-2x mb-3"></i>
+                            <p>रजेवरचे शिक्षक निवडून तास वाटप करा</p>
                         </div>
                     </div>
                 </div>
@@ -326,36 +336,50 @@
         }
         
         function populateTeachers() {
-            const leaveContainer = document.getElementById('leaveTeachers');
-            const availableContainer = document.getElementById('availableTeachers');
-            
-            leaveContainer.innerHTML = '';
-            availableContainer.innerHTML = '';
+            const allTeachersContainer = document.getElementById('allTeachers');
+            allTeachersContainer.innerHTML = '';
             
             teachersData.forEach((teacher, index) => {
-                if (teacher.isOnLeave) {
-                    leaveContainer.appendChild(createTeacherElement(teacher, index, true));
-                } else if (teacher.currentHours < 4) {
-                    availableContainer.appendChild(createTeacherElement(teacher, index, false));
-                }
+                allTeachersContainer.appendChild(createTeacherElement(teacher, index));
             });
         }
         
-        function createTeacherElement(teacher, index, isOnLeave) {
+        function createTeacherElement(teacher, index) {
             const div = document.createElement('div');
-            div.className = `teacher-item ${isOnLeave ? 'teacher-on-leave' : 'teacher-available'}`;
+            const isOnLeave = teacher.isOnLeave;
+            const isAvailable = !teacher.isOnLeave && teacher.currentHours < 4;
+            
+            let statusClass = 'teacher-item';
+            let badgeClass = 'badge-custom';
+            let statusText = '';
+            
+            if (isOnLeave) {
+                statusClass += ' teacher-on-leave';
+                badgeClass += ' badge-leave';
+                statusText = 'रजेवर';
+            } else if (isAvailable) {
+                statusClass += ' teacher-available';
+                badgeClass += ' badge-available';
+                statusText = 'उपलब्ध';
+            } else {
+                statusClass += ' teacher-busy';
+                badgeClass += ' badge-busy';
+                statusText = 'व्यस्त';
+            }
+            
+            div.className = statusClass;
             
             div.innerHTML = `
-                ${isOnLeave ? `<input type="checkbox" class="form-check-input" data-index="${index}" onchange="toggleTeacher(${index})" style="transform: scale(1.2);">` : ''}
+                <input type="checkbox" class="form-check-input me-3" data-index="${index}" onchange="toggleTeacher(${index})" style="transform: scale(1.3);">
                 <div class="teacher-info">
                     <div class="teacher-name">${teacher.name}</div>
                     <div class="teacher-details">
                         <i class="fas fa-book me-1"></i>विषय: ${teacher.subject} | 
-                        <i class="fas fa-clock me-1"></i>${isOnLeave ? `तास: ${teacher.dailyHours}` : `सध्याचे तास: ${teacher.currentHours}/4`}
+                        <i class="fas fa-clock me-1"></i>तास: ${teacher.dailyHours}${!isOnLeave ? ` (सध्या: ${teacher.currentHours})` : ''}
                     </div>
                 </div>
-                <span class="badge-custom ${isOnLeave ? 'badge-leave' : 'badge-available'}">
-                    ${isOnLeave ? 'रजेवर' : 'उपलब्ध'}
+                <span class="${badgeClass}">
+                    ${statusText}
                 </span>
             `;
             
@@ -388,12 +412,17 @@
         
         function generateSchedule() {
             if (selectedTeachers.length === 0) {
-                alert('कृपया रजेवर असलेले शिक्षक निवडा');
+                alert('कृपया रजेवर जाणारे शिक्षक निवडा!');
                 return;
             }
             
             const selectedTeacherData = selectedTeachers.map(index => teachersData[index]);
             const availableTeachers = teachersData.filter(t => !t.isOnLeave && t.currentHours < 4);
+            
+            if (availableTeachers.length === 0) {
+                alert('❌ कोणतेही उपलब्ध शिक्षक नाहीत (सर्वांकडे 4+ तास आहेत)');
+                return;
+            }
             
             // Generate intelligent hour distribution
             currentAssignments = [];
@@ -427,14 +456,19 @@
                 });
             });
             
-            // Show preview
+            // Hide no results message and show preview
+            document.getElementById('noResultsMessage').style.display = 'none';
             showAssignmentPreview();
             
             // Show success message
             const totalHours = selectedTeacherData.reduce((sum, t) => sum + t.dailyHours, 0);
             const assignedHours = currentAssignments.reduce((sum, a) => sum + a.hoursAssigned, 0);
             
-            alert(`✅ नियोजन यशस्वी!\n\n📊 एकूण ${totalHours} तासांपैकी ${assignedHours} तास वाटप केले गेले.\n\n🎯 सर्व शिक्षकांना 4 तासांच्या मर्यादेत तास देण्यात आले.`);
+            if (assignedHours < totalHours) {
+                alert(`⚠️ अंशिक नियोजन!\n\n📊 एकूण ${totalHours} तासांपैकी ${assignedHours} तास वाटप केले गेले.\n\n❗ ${totalHours - assignedHours} तास अजूनही बाकी आहेत - उपलब्ध शिक्षकांकडे पुरेसे स्थान नाही.`);
+            } else {
+                alert(`✅ नियोजन यशस्वी!\n\n📊 एकूण ${totalHours} तास यशस्वीरित्या वाटप केले गेले.\n\n🎯 सर्व शिक्षकांना 4 तासांच्या मर्यादेत तास देण्यात आले.`);
+            }
         }
         
         function showAssignmentPreview() {
