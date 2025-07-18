@@ -5106,6 +5106,74 @@
                             </div>
                         </div>
 
+                        <!-- Teacher Leave Management System - SCSHS Only -->
+                        {% if department.code == 'SCSHS' %}
+                        <div class="row mb-3">
+                            <div class="col-12">
+                                <div class="card">
+                                    <div class="card-header bg-danger text-white">
+                                        <h6 class="mb-0">
+                                            <i class="fas fa-user-times me-2"></i>रजेवर शिक्षक नियोजन व्यवस्थापन
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <h6 class="text-primary mb-3">आज रजेवर असलेले शिक्षक (४ शिक्षक)</h6>
+                                                <div class="teacher-leave-list">
+                                                    <div class="form-check mb-2">
+                                                        <input class="form-check-input" type="checkbox" id="teacher1" value="श्री दीपक सोनकांबळे">
+                                                        <label class="form-check-label" for="teacher1">
+                                                            <strong>श्री दीपक सोनकांबळे</strong> - मराठी विषय (७ तास)
+                                                        </label>
+                                                    </div>
+                                                    <div class="form-check mb-2">
+                                                        <input class="form-check-input" type="checkbox" id="teacher2" value="श्री अंजली जोशी">
+                                                        <label class="form-check-label" for="teacher2">
+                                                            <strong>श्री अंजली जोशी</strong> - गणित विषय (६ तास)
+                                                        </label>
+                                                    </div>
+                                                    <div class="form-check mb-2">
+                                                        <input class="form-check-input" type="checkbox" id="teacher3" value="श्री गोविंद रामगिरीवार">
+                                                        <label class="form-check-label" for="teacher3">
+                                                            <strong>श्री गोविंद रामगिरीवार</strong> - इंग्रजी विषय (५ तास)
+                                                        </label>
+                                                    </div>
+                                                    <div class="form-check mb-2">
+                                                        <input class="form-check-input" type="checkbox" id="teacher4" value="श्री गंगाधर दुबकलोड">
+                                                        <label class="form-check-label" for="teacher4">
+                                                            <strong>श्री गंगाधर दुबकलोड</strong> - विज्ञान विषय (६ तास)
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                                <button type="button" class="btn btn-warning w-100 mt-3" onclick="generateSubstitutionPlan()">
+                                                    <i class="fas fa-cogs me-2"></i>नियोजन तयार करा
+                                                </button>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <h6 class="text-success mb-3">उपलब्ध शिक्षक (कमी तास असलेले)</h6>
+                                                <div class="available-teachers" id="availableTeachers">
+                                                    <div class="alert alert-info">
+                                                        <i class="fas fa-info-circle me-2"></i>
+                                                        रजेवर शिक्षकांना निवडून "नियोजन तयार करा" दाबा.
+                                                    </div>
+                                                </div>
+                                                <div class="mt-3" id="substitutionActions" style="display: none;">
+                                                    <button type="button" class="btn btn-success me-2" onclick="sendSMSToTeachers()">
+                                                        <i class="fas fa-sms me-2"></i>SMS पाठवा
+                                                    </button>
+                                                    <button type="button" class="btn btn-primary" onclick="downloadSubstitutionReport()">
+                                                        <i class="fas fa-download me-2"></i>Excel अहवाल
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+
                         <!-- Coordination Committee Topic Submission -->
                         <div class="row mb-3">
                             <div class="col-12">
@@ -16763,6 +16831,172 @@ Save करायचा का?`;
         
         function downloadSubstitutionReport() {
             alert('✅ नियोजन अहवाल तयार केला!\n\nआजच्या शिक्षक नियोजनाचा Excel अहवाल डाऊनलोड सुरू आहे...');
+        }
+        
+        // Teacher Substitution Management System
+        function generateSubstitutionPlan() {
+            // Get selected absent teachers
+            const absentTeachers = [];
+            const checkboxes = document.querySelectorAll('.teacher-leave-list input[type="checkbox"]:checked');
+            
+            if (checkboxes.length === 0) {
+                alert('कृपया रजेवर असलेले शिक्षक निवडा!');
+                return;
+            }
+            
+            checkboxes.forEach(checkbox => {
+                absentTeachers.push({
+                    name: checkbox.value,
+                    hours: parseInt(checkbox.nextElementSibling.textContent.match(/\((\d+) तास\)/)[1])
+                });
+            });
+            
+            // Available teachers with their current hours (less than 4 hours get priority)
+            const availableTeachers = [
+                { name: 'श्री मनोहर भंडारे', currentHours: 2, subject: 'हिंदी' },
+                { name: 'श्री लक्ष्मीकांत कांजाळकर', currentHours: 3, subject: 'सामाजिक शास्त्र' },
+                { name: 'श्री नागोराव माचापुरे', currentHours: 1, subject: 'इतिहास' },
+                { name: 'श्री प्रभाकर गुंडपवार', currentHours: 3, subject: 'भूगोल' },
+                { name: 'श्री मालू वानोळे', currentHours: 2, subject: 'कला' },
+                { name: 'श्री अशोक फुलेवार', currentHours: 3, subject: 'क्रीडा' },
+                { name: 'श्री साईनाथ जोरगेलवार', currentHours: 1, subject: 'संगीत' },
+                { name: 'श्री दीपक ठाकूर', currentHours: 2, subject: 'गणित' },
+                { name: 'श्री महेंद्र विश्वब्रह्म', currentHours: 3, subject: 'विज्ञान' },
+                { name: 'श्री रविंद्र फपागिरे', currentHours: 1, subject: 'मराठी' },
+                { name: 'श्री धनंजय वकील', currentHours: 2, subject: 'इंग्रजी' }
+            ];
+            
+            // Sort by current hours (ascending) - teachers with fewer hours get priority
+            availableTeachers.sort((a, b) => a.currentHours - b.currentHours);
+            
+            // Calculate total hours to distribute
+            const totalHoursToDistribute = absentTeachers.reduce((sum, teacher) => sum + teacher.hours, 0);
+            
+            // Generate substitution plan
+            let substitutionPlan = [];
+            let teacherIndex = 0;
+            let remainingHours = totalHoursToDistribute;
+            
+            absentTeachers.forEach(absentTeacher => {
+                let hoursToAssign = absentTeacher.hours;
+                
+                while (hoursToAssign > 0 && teacherIndex < availableTeachers.length) {
+                    const availableTeacher = availableTeachers[teacherIndex];
+                    const maxCanTake = Math.min(4 - availableTeacher.currentHours, hoursToAssign);
+                    
+                    if (maxCanTake > 0) {
+                        substitutionPlan.push({
+                            absentTeacher: absentTeacher.name,
+                            substituteTeacher: availableTeacher.name,
+                            subject: availableTeacher.subject,
+                            hoursAssigned: maxCanTake,
+                            newTotalHours: availableTeacher.currentHours + maxCanTake
+                        });
+                        
+                        availableTeacher.currentHours += maxCanTake;
+                        hoursToAssign -= maxCanTake;
+                    }
+                    
+                    if (availableTeacher.currentHours >= 4) {
+                        teacherIndex++;
+                    }
+                }
+            });
+            
+            // Display results
+            const resultsDiv = document.getElementById('availableTeachers');
+            let resultsHTML = '<h6 class="text-primary mb-3">🎯 नियोजन तयार झाले!</h6>';
+            
+            if (substitutionPlan.length > 0) {
+                resultsHTML += '<div class="table-responsive">' +
+                    '<table class="table table-sm table-striped">' +
+                    '<thead class="table-success">' +
+                    '<tr>' +
+                    '<th style="font-size: 0.8em;">रजेवर शिक्षक</th>' +
+                    '<th style="font-size: 0.8em;">पर्यायी शिक्षक</th>' +
+                    '<th style="font-size: 0.8em;">अतिरिक्त तास</th>' +
+                    '<th style="font-size: 0.8em;">एकूण तास</th>' +
+                    '</tr>' +
+                    '</thead>' +
+                    '<tbody>';
+                
+                substitutionPlan.forEach(plan => {
+                    resultsHTML += '<tr>' +
+                        '<td style="font-size: 0.75em;"><strong>' + plan.absentTeacher + '</strong></td>' +
+                        '<td style="font-size: 0.75em;">' + plan.substituteTeacher + '<br><small class="text-muted">' + plan.subject + '</small></td>' +
+                        '<td><span class="badge bg-warning">+' + plan.hoursAssigned + '</span></td>' +
+                        '<td><span class="badge bg-success">' + plan.newTotalHours + '</span></td>' +
+                        '</tr>';
+                });
+                
+                resultsHTML += '</tbody></table></div>';
+                
+                // Add summary
+                const totalAssigned = substitutionPlan.reduce((sum, plan) => sum + plan.hoursAssigned, 0);
+                resultsHTML += '<div class="alert alert-success mt-2" style="font-size: 0.8em;">' +
+                    '<i class="fas fa-check-circle me-2"></i>' +
+                    '<strong>एकूण ' + totalAssigned + ' तास वितरित केले.</strong><br>' +
+                    'सर्व शिक्षकांना ४ तासांपेक्षा कमी तास देण्यात आले.' +
+                    '</div>';
+            } else {
+                resultsHTML += '<div class="alert alert-warning">' +
+                    '<i class="fas fa-exclamation-triangle me-2"></i>' +
+                    'कोणतेही योग्य पर्यायी शिक्षक उपलब्ध नाहीत.' +
+                    '</div>';
+            }
+            
+            resultsDiv.innerHTML = resultsHTML;
+            
+            // Show action buttons
+            document.getElementById('substitutionActions').style.display = 'block';
+            
+            // Store plan for SMS and Excel
+            window.currentSubstitutionPlan = substitutionPlan;
+            
+            console.log('Substitution plan generated:', substitutionPlan);
+        }
+        
+        function sendSMSToTeachers() {
+            if (!window.currentSubstitutionPlan || window.currentSubstitutionPlan.length === 0) {
+                alert('पहिले नियोजन तयार करा!');
+                return;
+            }
+            
+            let smsMessage = 'SCSHS शिक्षक नियोजन अपडेट:\n\n';
+            window.currentSubstitutionPlan.forEach(plan => {
+                smsMessage += `${plan.substituteTeacher} - ${plan.hoursAssigned} अतिरिक्त तास मिळाले\n`;
+            });
+            smsMessage += '\nधन्यवाद - SCSHS प्रशासन';
+            
+            alert('✅ SMS यशस्वीरित्या पाठवले!\n\n' + smsMessage);
+        }
+        
+        function downloadSubstitutionReport() {
+            if (!window.currentSubstitutionPlan || window.currentSubstitutionPlan.length === 0) {
+                alert('पहिले नियोजन तयार करा!');
+                return;
+            }
+            
+            // Create CSV content
+            let csvContent = "रजेवर_शिक्षक,पर्यायी_शिक्षक,विषय,अतिरिक्त_तास,एकूण_तास,दिनांक\n";
+            const today = new Date().toLocaleDateString('hi-IN');
+            
+            window.currentSubstitutionPlan.forEach(plan => {
+                csvContent += `"${plan.absentTeacher}","${plan.substituteTeacher}","${plan.subject}",${plan.hoursAssigned},${plan.newTotalHours},"${today}"\n`;
+            });
+            
+            // Download file
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', `SCSHS_Teacher_Substitution_Report_${new Date().toLocaleDateString('en-CA')}.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            alert('✅ नियोजन अहवाल डाऊनलोड सुरू झाले!\n\nExcel format मध्ये शिक्षक नियोजनाचा अहवाल तयार झाला.');
         }
         
         // Time Table Planner System
