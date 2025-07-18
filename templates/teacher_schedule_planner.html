@@ -218,7 +218,7 @@
     </style>
 </head>
 <body>
-    <button class="btn back-btn" onclick="history.back()">
+    <button class="btn back-btn" onclick="goBackToEducation()">
         <i class="fas fa-arrow-left me-2"></i>परत जा
     </button>
 
@@ -866,6 +866,24 @@
             
             document.getElementById('onLeaveCount').textContent = onLeave;
             document.getElementById('availableCount').textContent = available;
+        }
+        
+        // Go back to education department
+        function goBackToEducation() {
+            // Try multiple fallback methods for better navigation
+            try {
+                if (window.history.length > 1 && document.referrer) {
+                    window.history.back();
+                } else if (document.referrer && document.referrer.includes('org-dashboard')) {
+                    window.location.href = document.referrer;
+                } else {
+                    // Direct navigation to SCSHS dashboard
+                    window.location.href = '/org-dashboard?dept=scshs';
+                }
+            } catch (error) {
+                // Ultimate fallback
+                window.location.href = '/';
+            }
         }
         
         // Initialize app when page loads
