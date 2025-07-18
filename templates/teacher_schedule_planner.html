@@ -872,13 +872,13 @@
         function goBackToEducation() {
             // Try multiple fallback methods for better navigation
             try {
-                if (window.history.length > 1 && document.referrer) {
+                if (window.history.length > 1 && document.referrer && !document.referrer.includes('teacher-schedule-planner')) {
                     window.history.back();
-                } else if (document.referrer && document.referrer.includes('org-dashboard')) {
+                } else if (document.referrer && document.referrer.includes('dashboard')) {
                     window.location.href = document.referrer;
                 } else {
-                    // Direct navigation to SCSHS dashboard
-                    window.location.href = '/org-dashboard?dept=scshs';
+                    // Direct navigation to main dashboard (SCSHS users will see their dashboard)
+                    window.location.href = '/dashboard';
                 }
             } catch (error) {
                 // Ultimate fallback
