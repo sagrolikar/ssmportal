@@ -5186,7 +5186,7 @@
                                     </div>
                                     <div class="card-body py-0">
                                         <div class="list-group list-group-flush">
-                                            <a href="#" class="list-group-item list-group-item-action py-0 px-2" style="font-size: 0.8em;">
+                                            <a href="#" class="list-group-item list-group-item-action py-0 px-2" style="font-size: 0.8em;" onclick="openTimeTablePlanner()">
                                                 <i class="fas fa-clock text-primary me-2"></i>वेळापत्रक व्यवस्थापन
                                             </a>
                                             <a href="#" class="list-group-item list-group-item-action py-0 px-2" style="font-size: 0.8em;" onclick="openTeacherSubstitutionModal()">
@@ -16763,6 +16763,380 @@ Save करायचा का?`;
         
         function downloadSubstitutionReport() {
             alert('✅ नियोजन अहवाल तयार केला!\n\nआजच्या शिक्षक नियोजनाचा Excel अहवाल डाऊनलोड सुरू आहे...');
+        }
+        
+        // Time Table Planner System
+        function openTimeTablePlanner() {
+            const subjects = ['मराठी', 'हिंदी', 'इंग्रजी', 'गणित', 'विज्ञान', 'सामाजिक शास्त्र', 'इतिहास', 'भूगोल', 'कला', 'क्रीडा', 'संगीत'];
+            const teachers = [
+                'श्री दीपक सोनकांबळे', 'श्री अंजली जोशी', 'श्री गोविंद रामगिरीवार', 'श्री गंगाधर दुबकलोड',
+                'श्री मनोहर भंडारे', 'श्री लक्ष्मीकांत कांजाळकर', 'श्री नागोराव माचापुरे', 'श्री प्रभाकर गुंडपवार',
+                'श्री मालू वानोळे', 'श्री अशोक फुलेवार', 'श्री साईनाथ जोरगेलवार', 'श्री दीपक ठाकूर',
+                'श्री महेंद्र विश्वब्रह्म', 'श्री रविंद्र फपागिरे', 'श्री धनंजय वकील'
+            ];
+            
+            const modal = document.createElement('div');
+            modal.innerHTML = '<div class="modal fade" id="timeTablePlannerModal" tabindex="-1">' +
+                '<div class="modal-dialog modal-fullscreen">' +
+                '<div class="modal-content">' +
+                '<div class="modal-header" style="background: linear-gradient(135deg, #4CAF50 0%, #2196F3 100%); color: white;">' +
+                '<h5 class="modal-title">' +
+                '<i class="fas fa-calendar-alt me-2"></i>शिक्षक वेळापत्रक नियोजक' +
+                '</h5>' +
+                '<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>' +
+                '</div>' +
+                '<div class="modal-body p-0" style="background: #f8f9fa;">' +
+                '<div class="row g-0 h-100">' +
+                
+                // Left Panel - Available Teachers
+                '<div class="col-md-4 border-end" style="background: white; min-height: 500px;">' +
+                '<div class="p-3">' +
+                '<h6 class="text-primary mb-3"><i class="fas fa-users me-2"></i>उपलब्ध शिक्षक (१५ शिक्षक आहेत)</h6>' +
+                '<div class="mb-3">' +
+                '<input type="text" class="form-control form-control-sm" placeholder="शिक्षक शोधा..." id="teacherSearch" onkeyup="filterTeachers()">' +
+                '</div>' +
+                '<div id="teacherList" style="max-height: 300px; overflow-y: auto;">';
+            
+            teachers.forEach((teacher, index) => {
+                const randomHours = Math.floor(Math.random() * 6) + 2; // 2-7 hours
+                const statusColor = randomHours < 4 ? 'danger' : randomHours < 6 ? 'warning' : 'success';
+                modal.innerHTML += '<div class="card mb-2 teacher-card" data-teacher="' + teacher + '">' +
+                    '<div class="card-body p-2">' +
+                    '<div class="d-flex justify-content-between align-items-center">' +
+                    '<div>' +
+                    '<small class="fw-bold">' + teacher + '</small><br>' +
+                    '<small class="text-muted">तास: ' + randomHours + '/७</small>' +
+                    '</div>' +
+                    '<span class="badge bg-' + statusColor + ' btn" style="cursor: pointer;" onclick="assignTeacher(\'' + teacher + '\')">' +
+                    'ADD' +
+                    '</span>' +
+                    '</div>' +
+                    '</div>' +
+                    '</div>';
+            });
+            
+            modal.innerHTML += '</div>' +
+                '<div class="mt-3">' +
+                '<div class="card bg-light">' +
+                '<div class="card-body p-2">' +
+                '<h6 class="mb-2">शिक्षकांची स्थिती</h6>' +
+                '<div class="row text-center">' +
+                '<div class="col-4">' +
+                '<span class="badge bg-success">५</span><br>' +
+                '<small>पूर्ण तास</small>' +
+                '</div>' +
+                '<div class="col-4">' +
+                '<span class="badge bg-warning">६</span><br>' +
+                '<small>मध्यम तास</small>' +
+                '</div>' +
+                '<div class="col-4">' +
+                '<span class="badge bg-danger">४</span><br>' +
+                '<small>कमी तास</small>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                
+                // Right Panel - Schedule Builder
+                '<div class="col-md-8">' +
+                '<div class="p-3">' +
+                '<div class="d-flex justify-content-between align-items-center mb-3">' +
+                '<h6 class="text-success mb-0"><i class="fas fa-calendar-check me-2"></i>आजचा वेळापत्रक (१०वी-अ तुकडी)</h6>' +
+                '<div>' +
+                '<select class="form-select form-select-sm me-2" style="width: auto; display: inline-block;">' +
+                '<option>८वी</option><option>९वी</option><option selected>१०वी</option><option>११वी</option><option>१२वी</option>' +
+                '</select>' +
+                '<select class="form-select form-select-sm" style="width: auto; display: inline-block;">' +
+                '<option selected>अ</option><option>ब</option><option>क</option>' +
+                '</select>' +
+                '</div>' +
+                '</div>' +
+                
+                '<div class="card">' +
+                '<div class="card-body p-0">' +
+                '<div class="table-responsive">' +
+                '<table class="table table-bordered mb-0" style="font-size: 0.85em;">' +
+                '<thead class="table-primary">' +
+                '<tr>' +
+                '<th style="width: 100px;">तास</th>' +
+                '<th>विषय</th>' +
+                '<th>शिक्षक</th>' +
+                '<th>वेळ</th>' +
+                '<th style="width: 80px;">कृती</th>' +
+                '</tr>' +
+                '</thead>' +
+                '<tbody id="scheduleTable">' +
+                '<tr id="period1">' +
+                '<td class="fw-bold text-primary">१ला तास</td>' +
+                '<td><select class="form-select form-select-sm subject-select">' +
+                '<option value="">विषय निवडा</option>';
+            
+            subjects.forEach(subject => {
+                modal.innerHTML += '<option value="' + subject + '">' + subject + '</option>';
+            });
+            
+            modal.innerHTML += '</select></td>' +
+                '<td><span class="text-muted" id="teacher1">शिक्षक निवडा</span></td>' +
+                '<td><small class="text-muted">९:०० - ९:४५</small></td>' +
+                '<td><button class="btn btn-outline-danger btn-sm" onclick="clearPeriod(1)">×</button></td>' +
+                '</tr>' +
+                
+                '<tr id="period2">' +
+                '<td class="fw-bold text-primary">२रा तास</td>' +
+                '<td><select class="form-select form-select-sm subject-select">' +
+                '<option value="">विषय निवडा</option>';
+            
+            subjects.forEach(subject => {
+                modal.innerHTML += '<option value="' + subject + '">' + subject + '</option>';
+            });
+            
+            modal.innerHTML += '</select></td>' +
+                '<td><span class="text-muted" id="teacher2">शिक्षक निवडा</span></td>' +
+                '<td><small class="text-muted">९:४५ - १०:३०</small></td>' +
+                '<td><button class="btn btn-outline-danger btn-sm" onclick="clearPeriod(2)">×</button></td>' +
+                '</tr>' +
+                
+                '<tr style="background: #fff3cd;">' +
+                '<td colspan="5" class="text-center"><strong>विश्रांती (१०:३० - १०:४५)</strong></td>' +
+                '</tr>' +
+                
+                '<tr id="period3">' +
+                '<td class="fw-bold text-primary">३रा तास</td>' +
+                '<td><select class="form-select form-select-sm subject-select">' +
+                '<option value="">विषय निवडा</option>';
+            
+            subjects.forEach(subject => {
+                modal.innerHTML += '<option value="' + subject + '">' + subject + '</option>';
+            });
+            
+            modal.innerHTML += '</select></td>' +
+                '<td><span class="text-muted" id="teacher3">शिक्षक निवडा</span></td>' +
+                '<td><small class="text-muted">१०:४५ - ११:३०</small></td>' +
+                '<td><button class="btn btn-outline-danger btn-sm" onclick="clearPeriod(3)">×</button></td>' +
+                '</tr>' +
+                
+                '<tr id="period4">' +
+                '<td class="fw-bold text-primary">४था तास</td>' +
+                '<td><select class="form-select form-select-sm subject-select">' +
+                '<option value="">विषय निवडा</option>';
+            
+            subjects.forEach(subject => {
+                modal.innerHTML += '<option value="' + subject + '">' + subject + '</option>';
+            });
+            
+            modal.innerHTML += '</select></td>' +
+                '<td><span class="text-muted" id="teacher4">शिक्षक निवडा</span></td>' +
+                '<td><small class="text-muted">११:३० - १२:१५</small></td>' +
+                '<td><button class="btn btn-outline-danger btn-sm" onclick="clearPeriod(4)">×</button></td>' +
+                '</tr>' +
+                
+                '<tr style="background: #d1ecf1;">' +
+                '<td colspan="5" class="text-center"><strong>दुपारची विश्रांती (१२:१५ - १:००)</strong></td>' +
+                '</tr>' +
+                
+                '<tr id="period5">' +
+                '<td class="fw-bold text-primary">५वा तास</td>' +
+                '<td><select class="form-select form-select-sm subject-select">' +
+                '<option value="">विषय निवडा</option>';
+            
+            subjects.forEach(subject => {
+                modal.innerHTML += '<option value="' + subject + '">' + subject + '</option>';
+            });
+            
+            modal.innerHTML += '</select></td>' +
+                '<td><span class="text-muted" id="teacher5">शिक्षक निवडा</span></td>' +
+                '<td><small class="text-muted">१:०० - १:४५</small></td>' +
+                '<td><button class="btn btn-outline-danger btn-sm" onclick="clearPeriod(5)">×</button></td>' +
+                '</tr>' +
+                
+                '<tr id="period6">' +
+                '<td class="fw-bold text-primary">६वा तास</td>' +
+                '<td><select class="form-select form-select-sm subject-select">' +
+                '<option value="">विषय निवडा</option>';
+            
+            subjects.forEach(subject => {
+                modal.innerHTML += '<option value="' + subject + '">' + subject + '</option>';
+            });
+            
+            modal.innerHTML += '</select></td>' +
+                '<td><span class="text-muted" id="teacher6">शिक्षक निवडा</span></td>' +
+                '<td><small class="text-muted">१:४५ - २:३०</small></td>' +
+                '<td><button class="btn btn-outline-danger btn-sm" onclick="clearPeriod(6)">×</button></td>' +
+                '</tr>' +
+                
+                '<tr id="period7">' +
+                '<td class="fw-bold text-primary">७वा तास</td>' +
+                '<td><select class="form-select form-select-sm subject-select">' +
+                '<option value="">विषय निवडा</option>';
+            
+            subjects.forEach(subject => {
+                modal.innerHTML += '<option value="' + subject + '">' + subject + '</option>';
+            });
+            
+            modal.innerHTML += '</select></td>' +
+                '<td><span class="text-muted" id="teacher7">शिक्षक निवडा</span></td>' +
+                '<td><small class="text-muted">२:३० - ३:१५</small></td>' +
+                '<td><button class="btn btn-outline-danger btn-sm" onclick="clearPeriod(7)">×</button></td>' +
+                '</tr>' +
+                
+                '</tbody>' +
+                '</table>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                
+                '<div class="mt-3">' +
+                '<div class="row">' +
+                '<div class="col-md-6">' +
+                '<div class="card bg-info text-white">' +
+                '<div class="card-body p-2 text-center">' +
+                '<h6 class="mb-1">आजचे वेळापत्रक</h6>' +
+                '<div class="row">' +
+                '<div class="col-6">' +
+                '<strong>७</strong><br><small>एकूण तास</small>' +
+                '</div>' +
+                '<div class="col-6">' +
+                '<strong id="assignedPeriods">०</strong><br><small>नियुक्त तास</small>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '<div class="col-md-6">' +
+                '<button class="btn btn-success me-2" onclick="saveTimeTable()">वेळापत्रक सेव्ह करा</button>' +
+                '<button class="btn btn-primary me-2" onclick="generateTimeTableReport()">अहवाल तयार करा</button>' +
+                '<button class="btn btn-warning" onclick="autoAssignTeachers()">ऑटो असाइन</button>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>';
+            
+            document.body.appendChild(modal);
+            const plannerModal = new bootstrap.Modal(document.getElementById('timeTablePlannerModal'));
+            plannerModal.show();
+            
+            document.getElementById('timeTablePlannerModal').addEventListener('hidden.bs.modal', function() {
+                document.body.removeChild(modal);
+            });
+            
+            // Store current assignment data
+            window.currentAssignment = {
+                selectedTeacher: null,
+                selectedPeriod: null
+            };
+        }
+        
+        function filterTeachers() {
+            const searchValue = document.getElementById('teacherSearch').value.toLowerCase();
+            const teacherCards = document.querySelectorAll('.teacher-card');
+            
+            teacherCards.forEach(card => {
+                const teacherName = card.getAttribute('data-teacher').toLowerCase();
+                if (teacherName.includes(searchValue)) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+        
+        function assignTeacher(teacherName) {
+            window.currentAssignment.selectedTeacher = teacherName;
+            
+            // Show which periods are available for assignment
+            alert('शिक्षक निवडला: ' + teacherName + '\n\nआता जो तास आवश्यक आहे त्या ओळीवर क्लिक करा.');
+            
+            // Add click handlers to teacher spans
+            for (let i = 1; i <= 7; i++) {
+                const teacherSpan = document.getElementById('teacher' + i);
+                if (teacherSpan.textContent === 'शिक्षक निवडा') {
+                    teacherSpan.style.cursor = 'pointer';
+                    teacherSpan.style.background = '#fff3cd';
+                    teacherSpan.onclick = function() {
+                        assignTeacherToPeriod(teacherName, i);
+                    };
+                }
+            }
+        }
+        
+        function assignTeacherToPeriod(teacherName, period) {
+            const teacherSpan = document.getElementById('teacher' + period);
+            teacherSpan.textContent = teacherName;
+            teacherSpan.className = 'text-success fw-bold';
+            teacherSpan.style.background = '';
+            teacherSpan.style.cursor = '';
+            teacherSpan.onclick = null;
+            
+            // Update assigned periods count
+            const assignedCount = document.querySelectorAll('[id^="teacher"]:not(:contains("शिक्षक निवडा"))').length;
+            document.getElementById('assignedPeriods').textContent = assignedCount;
+            
+            // Clear click handlers from all teacher spans
+            for (let i = 1; i <= 7; i++) {
+                const span = document.getElementById('teacher' + i);
+                span.style.background = '';
+                span.style.cursor = '';
+                span.onclick = null;
+            }
+        }
+        
+        function clearPeriod(period) {
+            const teacherSpan = document.getElementById('teacher' + period);
+            teacherSpan.textContent = 'शिक्षक निवडा';
+            teacherSpan.className = 'text-muted';
+            
+            const subjectSelect = document.querySelector('#period' + period + ' .subject-select');
+            subjectSelect.value = '';
+            
+            // Update assigned periods count
+            const assignedCount = Array.from(document.querySelectorAll('[id^="teacher"]')).filter(span => 
+                span.textContent !== 'शिक्षक निवडा'
+            ).length;
+            document.getElementById('assignedPeriods').textContent = assignedCount;
+        }
+        
+        function saveTimeTable() {
+            alert('✅ वेळापत्रक यशस्वीरित्या सेव्ह केले!\n\n१०वी-अ तुकडीचे आजचे वेळापत्रक डेटाबेसमध्ये जतन केले आहे.');
+        }
+        
+        function generateTimeTableReport() {
+            alert('✅ वेळापत्रक अहवाल तयार केला!\n\nआजच्या सर्व वर्गांचे वेळापत्रक Excel format मध्ये डाऊनलोड सुरू आहे...');
+        }
+        
+        function autoAssignTeachers() {
+            const teachers = [
+                'श्री दीपक सोनकांबळे', 'श्री अंजली जोशी', 'श्री गोविंद रामगिरीवार', 'श्री गंगाधर दुबकलोड',
+                'श्री मनोहर भंडारे', 'श्री लक्ष्मीकांत कांजाळकर', 'श्री नागोराव माचापुरे'
+            ];
+            
+            const subjects = ['मराठी', 'इंग्रजी', 'गणित', 'विज्ञान', 'सामाजिक शास्त्र', 'कला', 'क्रीडा'];
+            
+            for (let i = 1; i <= 7; i++) {
+                const teacherSpan = document.getElementById('teacher' + i);
+                const subjectSelect = document.querySelector('#period' + i + ' .subject-select');
+                
+                if (teacherSpan.textContent === 'शिक्षक निवडा') {
+                    const randomTeacher = teachers[Math.floor(Math.random() * teachers.length)];
+                    const randomSubject = subjects[i - 1]; // Sequential subjects
+                    
+                    teacherSpan.textContent = randomTeacher;
+                    teacherSpan.className = 'text-success fw-bold';
+                    subjectSelect.value = randomSubject;
+                }
+            }
+            
+            document.getElementById('assignedPeriods').textContent = '७';
+            alert('✅ ऑटो असाइनमेंट पूर्ण!\n\nसर्व तासांमध्ये शिक्षक आणि विषय automatically assign केले आहेत.');
         }
         
     </script>
