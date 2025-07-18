@@ -1,0 +1,399 @@
+=== शिक्षक डेटा (Teachers Data) ===
+[
+  {
+    "name": "श्रीराम शिरगिरे",
+    "subject": "गणित",
+    "dailyHours": 6,
+    "currentHours": 6,
+    "isOnLeave": true,
+    "isPresent": false
+  },
+  {
+    "name": "श्री पोषट्टी यलमलवार",
+    "subject": "इंग्रजी",
+    "dailyHours": 5,
+    "currentHours": 5,
+    "isOnLeave": true,
+    "isPresent": false
+  },
+  {
+    "name": "श्रीनिवास आंबटवार",
+    "subject": "विज्ञान",
+    "dailyHours": 7,
+    "currentHours": 7,
+    "isOnLeave": true,
+    "isPresent": false
+  },
+  {
+    "name": "मेहकर",
+    "subject": "सामाजिक विज्ञान",
+    "dailyHours": 4,
+    "currentHours": 4,
+    "isOnLeave": true,
+    "isPresent": false
+  },
+  {
+    "name": "सो सारिका",
+    "subject": "मराठी",
+    "dailyHours": 5,
+    "currentHours": 5,
+    "isOnLeave": true,
+    "isPresent": false
+  },
+  {
+    "name": "श्री संभाजी विभुते (उपमुख्याध्यापक)",
+    "subject": "प्रशासन",
+    "dailyHours": 8,
+    "currentHours": 3,
+    "isOnLeave": false,
+    "isPresent": true
+  },
+  {
+    "name": "श्री दीपक सोनकांबळे",
+    "subject": "भौतिकशास्त्र",
+    "dailyHours": 6,
+    "currentHours": 2,
+    "isOnLeave": false,
+    "isPresent": true
+  },
+  {
+    "name": "श्री अंजली जोशी",
+    "subject": "रसायनशास्त्र",
+    "dailyHours": 6,
+    "currentHours": 3,
+    "isOnLeave": false,
+    "isPresent": true
+  },
+  {
+    "name": "श्रीगोविंद रामगिरीवार",
+    "subject": "जीवशास्त्र",
+    "dailyHours": 5,
+    "currentHours": 2,
+    "isOnLeave": false,
+    "isPresent": true
+  },
+  {
+    "name": "श्री गंगाधर दुबकलोड",
+    "subject": "इतिहास",
+    "dailyHours": 6,
+    "currentHours": 3,
+    "isOnLeave": false,
+    "isPresent": true
+  },
+  {
+    "name": "श्री मनोहर भंडारे",
+    "subject": "भूगोल",
+    "dailyHours": 5,
+    "currentHours": 3,
+    "isOnLeave": false,
+    "isPresent": true
+  },
+  {
+    "name": "श्री लक्ष्मीकांत कांजाळकर",
+    "subject": "संस्कृत",
+    "dailyHours": 4,
+    "currentHours": 2,
+    "isOnLeave": false,
+    "isPresent": true
+  },
+  {
+    "name": "श्री नागोराव माचापुरे",
+    "subject": "हिंदी",
+    "dailyHours": 5,
+    "currentHours": 3,
+    "isOnLeave": false,
+    "isPresent": true
+  },
+  {
+    "name": "श्री प्रभाकर गुंडपवार",
+    "subject": "गणित",
+    "dailyHours": 7,
+    "currentHours": 7,
+    "isOnLeave": false,
+    "isPresent": true
+  },
+  {
+    "name": "श्री मालू वानोळे",
+    "subject": "इंग्रजी",
+    "dailyHours": 6,
+    "currentHours": 6,
+    "isOnLeave": false,
+    "isPresent": true
+  },
+  {
+    "name": "श्री अशोक फुलेवार",
+    "subject": "मराठी",
+    "dailyHours": 6,
+    "currentHours": 6,
+    "isOnLeave": false,
+    "isPresent": true
+  },
+  {
+    "name": "श्री साईनाथ जोरगेलवार",
+    "subject": "विज्ञान",
+    "dailyHours": 7,
+    "currentHours": 7,
+    "isOnLeave": false,
+    "isPresent": true
+  },
+  {
+    "name": "श्री दीपक ठाकूर",
+    "subject": "संगीत",
+    "dailyHours": 4,
+    "currentHours": 4,
+    "isOnLeave": false,
+    "isPresent": true
+  },
+  {
+    "name": "श्री महेंद्र विश्वब्रह्म",
+    "subject": "कला",
+    "dailyHours": 4,
+    "currentHours": 4,
+    "isOnLeave": false,
+    "isPresent": true
+  },
+  {
+    "name": "श्री रविंद्र फपागिरे",
+    "subject": "शारीरिक शिक्षण",
+    "dailyHours": 5,
+    "currentHours": 5,
+    "isOnLeave": false,
+    "isPresent": true
+  },
+  {
+    "name": "श्री धनंजय वकील",
+    "subject": "संगणक",
+    "dailyHours": 6,
+    "currentHours": 6,
+    "isOnLeave": false,
+    "isPresent": true
+  }
+]
+
+=== मुल्यांकन डेटा (Assessments Data) ===
+[
+  {
+    "title": "इयत्ता 8वी गणित मुल्यांकन",
+    "subject": "गणित",
+    "grade": "8वी"
+  },
+  {
+    "title": "इयत्ता 9वी इंग्रजी परीक्षा",
+    "subject": "इंग्रजी",
+    "grade": "9वी"
+  },
+  {
+    "title": "इयत्ता 10वी विज्ञान प्रयोग",
+    "subject": "विज्ञान",
+    "grade": "10वी"
+  }
+]
+
+=== SQL INSERT Statements ===
+-- शिक्षक टेबल (Teachers Table)
+CREATE TABLE IF NOT EXISTS teachers (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  subject VARCHAR(255) NOT NULL,
+  daily_hours INT NOT NULL DEFAULT 0,
+  current_hours INT NOT NULL DEFAULT 0,
+  is_on_leave BOOLEAN NOT NULL DEFAULT FALSE,
+  is_present BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+-- शिक्षक डेटा इन्सर्ट (Insert Teachers Data)
+INSERT INTO teachers (name, subject, daily_hours, current_hours, is_on_leave, is_present) VALUES ('श्रीराम शिरगिरे', 'गणित', 6, 6, true, false);
+INSERT INTO teachers (name, subject, daily_hours, current_hours, is_on_leave, is_present) VALUES ('श्री पोषट्टी यलमलवार', 'इंग्रजी', 5, 5, true, false);
+INSERT INTO teachers (name, subject, daily_hours, current_hours, is_on_leave, is_present) VALUES ('श्रीनिवास आंबटवार', 'विज्ञान', 7, 7, true, false);
+INSERT INTO teachers (name, subject, daily_hours, current_hours, is_on_leave, is_present) VALUES ('मेहकर', 'सामाजिक विज्ञान', 4, 4, true, false);
+INSERT INTO teachers (name, subject, daily_hours, current_hours, is_on_leave, is_present) VALUES ('सो सारिका', 'मराठी', 5, 5, true, false);
+INSERT INTO teachers (name, subject, daily_hours, current_hours, is_on_leave, is_present) VALUES ('श्री संभाजी विभुते (उपमुख्याध्यापक)', 'प्रशासन', 8, 3, false, true);
+INSERT INTO teachers (name, subject, daily_hours, current_hours, is_on_leave, is_present) VALUES ('श्री दीपक सोनकांबळे', 'भौतिकशास्त्र', 6, 2, false, true);
+INSERT INTO teachers (name, subject, daily_hours, current_hours, is_on_leave, is_present) VALUES ('श्री अंजली जोशी', 'रसायनशास्त्र', 6, 3, false, true);
+INSERT INTO teachers (name, subject, daily_hours, current_hours, is_on_leave, is_present) VALUES ('श्रीगोविंद रामगिरीवार', 'जीवशास्त्र', 5, 2, false, true);
+INSERT INTO teachers (name, subject, daily_hours, current_hours, is_on_leave, is_present) VALUES ('श्री गंगाधर दुबकलोड', 'इतिहास', 6, 3, false, true);
+INSERT INTO teachers (name, subject, daily_hours, current_hours, is_on_leave, is_present) VALUES ('श्री मनोहर भंडारे', 'भूगोल', 5, 3, false, true);
+INSERT INTO teachers (name, subject, daily_hours, current_hours, is_on_leave, is_present) VALUES ('श्री लक्ष्मीकांत कांजाळकर', 'संस्कृत', 4, 2, false, true);
+INSERT INTO teachers (name, subject, daily_hours, current_hours, is_on_leave, is_present) VALUES ('श्री नागोराव माचापुरे', 'हिंदी', 5, 3, false, true);
+INSERT INTO teachers (name, subject, daily_hours, current_hours, is_on_leave, is_present) VALUES ('श्री प्रभाकर गुंडपवार', 'गणित', 7, 7, false, true);
+INSERT INTO teachers (name, subject, daily_hours, current_hours, is_on_leave, is_present) VALUES ('श्री मालू वानोळे', 'इंग्रजी', 6, 6, false, true);
+INSERT INTO teachers (name, subject, daily_hours, current_hours, is_on_leave, is_present) VALUES ('श्री अशोक फुलेवार', 'मराठी', 6, 6, false, true);
+INSERT INTO teachers (name, subject, daily_hours, current_hours, is_on_leave, is_present) VALUES ('श्री साईनाथ जोरगेलवार', 'विज्ञान', 7, 7, false, true);
+INSERT INTO teachers (name, subject, daily_hours, current_hours, is_on_leave, is_present) VALUES ('श्री दीपक ठाकूर', 'संगीत', 4, 4, false, true);
+INSERT INTO teachers (name, subject, daily_hours, current_hours, is_on_leave, is_present) VALUES ('श्री महेंद्र विश्वब्रह्म', 'कला', 4, 4, false, true);
+INSERT INTO teachers (name, subject, daily_hours, current_hours, is_on_leave, is_present) VALUES ('श्री रविंद्र फपागिरे', 'शारीरिक शिक्षण', 5, 5, false, true);
+INSERT INTO teachers (name, subject, daily_hours, current_hours, is_on_leave, is_present) VALUES ('श्री धनंजय वकील', 'संगणक', 6, 6, false, true);
+
+=== PHP Array Export ===
+<?php
+$teachers = [
+    [
+        'name' => 'श्रीराम शिरगिरे',
+        'subject' => 'गणित',
+        'daily_hours' => 6,
+        'current_hours' => 6,
+        'is_on_leave' => true,
+        'is_present' => false
+    ],
+    [
+        'name' => 'श्री पोषट्टी यलमलवार',
+        'subject' => 'इंग्रजी',
+        'daily_hours' => 5,
+        'current_hours' => 5,
+        'is_on_leave' => true,
+        'is_present' => false
+    ],
+    [
+        'name' => 'श्रीनिवास आंबटवार',
+        'subject' => 'विज्ञान',
+        'daily_hours' => 7,
+        'current_hours' => 7,
+        'is_on_leave' => true,
+        'is_present' => false
+    ],
+    [
+        'name' => 'मेहकर',
+        'subject' => 'सामाजिक विज्ञान',
+        'daily_hours' => 4,
+        'current_hours' => 4,
+        'is_on_leave' => true,
+        'is_present' => false
+    ],
+    [
+        'name' => 'सो सारिका',
+        'subject' => 'मराठी',
+        'daily_hours' => 5,
+        'current_hours' => 5,
+        'is_on_leave' => true,
+        'is_present' => false
+    ],
+    [
+        'name' => 'श्री संभाजी विभुते (उपमुख्याध्यापक)',
+        'subject' => 'प्रशासन',
+        'daily_hours' => 8,
+        'current_hours' => 3,
+        'is_on_leave' => false,
+        'is_present' => true
+    ],
+    [
+        'name' => 'श्री दीपक सोनकांबळे',
+        'subject' => 'भौतिकशास्त्र',
+        'daily_hours' => 6,
+        'current_hours' => 2,
+        'is_on_leave' => false,
+        'is_present' => true
+    ],
+    [
+        'name' => 'श्री अंजली जोशी',
+        'subject' => 'रसायनशास्त्र',
+        'daily_hours' => 6,
+        'current_hours' => 3,
+        'is_on_leave' => false,
+        'is_present' => true
+    ],
+    [
+        'name' => 'श्रीगोविंद रामगिरीवार',
+        'subject' => 'जीवशास्त्र',
+        'daily_hours' => 5,
+        'current_hours' => 2,
+        'is_on_leave' => false,
+        'is_present' => true
+    ],
+    [
+        'name' => 'श्री गंगाधर दुबकलोड',
+        'subject' => 'इतिहास',
+        'daily_hours' => 6,
+        'current_hours' => 3,
+        'is_on_leave' => false,
+        'is_present' => true
+    ],
+    [
+        'name' => 'श्री मनोहर भंडारे',
+        'subject' => 'भूगोल',
+        'daily_hours' => 5,
+        'current_hours' => 3,
+        'is_on_leave' => false,
+        'is_present' => true
+    ],
+    [
+        'name' => 'श्री लक्ष्मीकांत कांजाळकर',
+        'subject' => 'संस्कृत',
+        'daily_hours' => 4,
+        'current_hours' => 2,
+        'is_on_leave' => false,
+        'is_present' => true
+    ],
+    [
+        'name' => 'श्री नागोराव माचापुरे',
+        'subject' => 'हिंदी',
+        'daily_hours' => 5,
+        'current_hours' => 3,
+        'is_on_leave' => false,
+        'is_present' => true
+    ],
+    [
+        'name' => 'श्री प्रभाकर गुंडपवार',
+        'subject' => 'गणित',
+        'daily_hours' => 7,
+        'current_hours' => 7,
+        'is_on_leave' => false,
+        'is_present' => true
+    ],
+    [
+        'name' => 'श्री मालू वानोळे',
+        'subject' => 'इंग्रजी',
+        'daily_hours' => 6,
+        'current_hours' => 6,
+        'is_on_leave' => false,
+        'is_present' => true
+    ],
+    [
+        'name' => 'श्री अशोक फुलेवार',
+        'subject' => 'मराठी',
+        'daily_hours' => 6,
+        'current_hours' => 6,
+        'is_on_leave' => false,
+        'is_present' => true
+    ],
+    [
+        'name' => 'श्री साईनाथ जोरगेलवार',
+        'subject' => 'विज्ञान',
+        'daily_hours' => 7,
+        'current_hours' => 7,
+        'is_on_leave' => false,
+        'is_present' => true
+    ],
+    [
+        'name' => 'श्री दीपक ठाकूर',
+        'subject' => 'संगीत',
+        'daily_hours' => 4,
+        'current_hours' => 4,
+        'is_on_leave' => false,
+        'is_present' => true
+    ],
+    [
+        'name' => 'श्री महेंद्र विश्वब्रह्म',
+        'subject' => 'कला',
+        'daily_hours' => 4,
+        'current_hours' => 4,
+        'is_on_leave' => false,
+        'is_present' => true
+    ],
+    [
+        'name' => 'श्री रविंद्र फपागिरे',
+        'subject' => 'शारीरिक शिक्षण',
+        'daily_hours' => 5,
+        'current_hours' => 5,
+        'is_on_leave' => false,
+        'is_present' => true
+    ],
+    [
+        'name' => 'श्री धनंजय वकील',
+        'subject' => 'संगणक',
+        'daily_hours' => 6,
+        'current_hours' => 6,
+        'is_on_leave' => false,
+        'is_present' => true
+    ]
+];
+?>

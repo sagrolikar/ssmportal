@@ -2473,6 +2473,11 @@ def performance_analysis():
     }
     return render_template('performance_analysis.html', data=analysis_data)
 
+@app.route('/teacher-schedule-planner')
+def teacher_schedule_planner():
+    """Teacher Schedule Planner for SCSHS"""
+    return render_template('teacher_schedule_planner.html')
+
 @app.route('/school-reports/report-cards')
 def report_cards():
     """Report Card Generation"""

@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>शिक्षक नियोजन प्रणाली - SCSHS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px 0;
+        }
+        
+        .main-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+        }
+        
+        .header-section {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #e9ecef;
+        }
+        
+        .header-section h1 {
+            color: #2c3e50;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .status-bar {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            margin-bottom: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .teacher-card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            border: 1px solid #e9ecef;
+            transition: all 0.3s ease;
+        }
+        
+        .teacher-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+        
+        .teacher-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+        }
+        
+        .teacher-on-leave {
+            background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%);
+            border-color: #f39c12;
+        }
+        
+        .teacher-available {
+            background: linear-gradient(135deg, #d4edda 0%, #00b894 100%);
+            border-color: #27ae60;
+        }
+        
+        .teacher-info {
+            flex: 1;
+            margin-left: 15px;
+        }
+        
+        .teacher-name {
+            font-weight: bold;
+            font-size: 1.1em;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+        
+        .teacher-details {
+            color: #7f8c8d;
+            font-size: 0.9em;
+        }
+        
+        .badge-custom {
+            padding: 8px 15px;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 0.8em;
+        }
+        
+        .badge-leave {
+            background: #e67e22;
+            color: white;
+        }
+        
+        .badge-available {
+            background: #27ae60;
+            color: white;
+        }
+        
+        .generate-btn {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+            border: none;
+            color: white;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 1.1em;
+            transition: all 0.3s ease;
+            width: 100%;
+            margin-top: 20px;
+        }
+        
+        .generate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(231, 76, 60, 0.4);
+        }
+        
+        .generate-btn:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+        }
+        
+        .assignment-preview {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            border-left: 5px solid #3498db;
+        }
+        
+        .assignment-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid #2ecc71;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .back-btn {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: rgba(52, 152, 219, 0.9);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 25px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+        
+        .back-btn:hover {
+            background: rgba(41, 128, 185, 1);
+            transform: scale(1.05);
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .action-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        
+        .sms-btn {
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+            color: white;
+        }
+        
+        .excel-btn {
+            background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+            color: white;
+        }
+        
+        .sms-btn:hover, .excel-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+    </style>
+</head>
+<body>
+    <button class="btn back-btn" onclick="history.back()">
+        <i class="fas fa-arrow-left me-2"></i>परत जा
+    </button>
+
+    <div class="container">
+        <div class="main-container">
+            <div class="header-section">
+                <h1><i class="fas fa-graduation-cap text-primary me-3"></i>श्री छत्रपती शिवाजी हायस्कूल</h1>
+                <h4 class="text-muted">शिक्षक नियोजन प्रणाली</h4>
+            </div>
+            
+            <div class="status-bar">
+                <div class="row text-center">
+                    <div class="col-md-3">
+                        <strong>आजचा दिनांक:</strong><br>
+                        <span id="currentDate"></span>
+                    </div>
+                    <div class="col-md-3">
+                        <strong>एकूण शिक्षक:</strong><br>
+                        <span id="totalTeachers">21</span>
+                    </div>
+                    <div class="col-md-3">
+                        <strong>रजेवर:</strong><br>
+                        <span id="onLeaveCount">5</span>
+                    </div>
+                    <div class="col-md-3">
+                        <strong>उपलब्ध (कमी तास):</strong><br>
+                        <span id="availableCount">8</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-lg-6">
+                    <div class="teacher-card">
+                        <h4 class="text-danger mb-4">
+                            <i class="fas fa-user-times me-2"></i>रजेवर असलेले शिक्षक
+                        </h4>
+                        <div id="leaveTeachers">
+                            <!-- Teachers on leave will be populated here -->
+                        </div>
+                        <button class="generate-btn" id="generateButton" onclick="generateSchedule()" disabled>
+                            <i class="fas fa-cogs me-2"></i>तासांचे वाटप जनरेट करा
+                        </button>
+                        
+                        <div class="assignment-preview" id="previewSection" style="display: none;">
+                            <h5 class="text-primary mb-3">
+                                <i class="fas fa-chart-line me-2"></i>तासांचे वाटप पूर्वावलोकन
+                            </h5>
+                            <div id="assignmentPreview"></div>
+                            
+                            <div class="action-buttons" id="actionButtons">
+                                <button class="action-btn sms-btn" onclick="sendSMSNotifications()">
+                                    <i class="fas fa-sms me-2"></i>SMS पाठवा
+                                </button>
+                                <button class="action-btn excel-btn" onclick="downloadExcelReport()">
+                                    <i class="fas fa-download me-2"></i>Excel अहवाल
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-lg-6">
+                    <div class="teacher-card">
+                        <h4 class="text-success mb-4">
+                            <i class="fas fa-user-check me-2"></i>उपलब्ध शिक्षक (4 पेक्षा कमी तास)
+                        </h4>
+                        <div id="availableTeachers">
+                            <!-- Available teachers will be populated here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // शिक्षक डेटा (Enhanced with your provided data)
+        const teachersData = [
+            {name: "श्रीराम शिरगिरे", subject: "गणित", dailyHours: 6, currentHours: 6, isOnLeave: true, isPresent: false},
+            {name: "श्री पोषट्टी यलमलवार", subject: "इंग्रजी", dailyHours: 5, currentHours: 5, isOnLeave: true, isPresent: false},
+            {name: "श्रीनिवास आंबटवार", subject: "विज्ञान", dailyHours: 7, currentHours: 7, isOnLeave: true, isPresent: false},
+            {name: "मेहकर", subject: "सामाजिक विज्ञान", dailyHours: 4, currentHours: 4, isOnLeave: true, isPresent: false},
+            {name: "सो सारिका", subject: "मराठी", dailyHours: 5, currentHours: 5, isOnLeave: true, isPresent: false},
+            
+            // Available teachers with less than 4 hours
+            {name: "श्री संभाजी विभुते (उपमुख्याध्यापक)", subject: "प्रशासन", dailyHours: 8, currentHours: 3, isOnLeave: false, isPresent: true},
+            {name: "श्री दीपक सोनकांबळे", subject: "भौतिकशास्त्र", dailyHours: 6, currentHours: 2, isOnLeave: false, isPresent: true},
+            {name: "श्री अंजली जोशी", subject: "रसायनशास्त्र", dailyHours: 6, currentHours: 3, isOnLeave: false, isPresent: true},
+            {name: "श्रीगोविंद रामगिरीवार", subject: "जीवशास्त्र", dailyHours: 5, currentHours: 2, isOnLeave: false, isPresent: true},
+            {name: "श्री गंगाधर दुबकलोड", subject: "इतिहास", dailyHours: 6, currentHours: 3, isOnLeave: false, isPresent: true},
+            {name: "श्री मनोहर भंडारे", subject: "भूगोल", dailyHours: 5, currentHours: 3, isOnLeave: false, isPresent: true},
+            {name: "श्री लक्ष्मीकांत कांजाळकर", subject: "संस्कृत", dailyHours: 4, currentHours: 2, isOnLeave: false, isPresent: true},
+            {name: "श्री नागोराव माचापुरे", subject: "हिंदी", dailyHours: 5, currentHours: 3, isOnLeave: false, isPresent: true},
+            
+            // Fully occupied teachers (4+ hours)
+            {name: "श्री प्रभाकर गुंडपवार", subject: "गणित", dailyHours: 7, currentHours: 7, isOnLeave: false, isPresent: true},
+            {name: "श्री मालू वानोळे", subject: "इंग्रजी", dailyHours: 6, currentHours: 6, isOnLeave: false, isPresent: true},
+            {name: "श्री अशोक फुलेवार", subject: "मराठी", dailyHours: 6, currentHours: 6, isOnLeave: false, isPresent: true},
+            {name: "श्री साईनाथ जोरगेलवार", subject: "विज्ञान", dailyHours: 7, currentHours: 7, isOnLeave: false, isPresent: true},
+            {name: "श्री दीपक ठाकूर", subject: "संगीत", dailyHours: 4, currentHours: 4, isOnLeave: false, isPresent: true},
+            {name: "श्री महेंद्र विश्वब्रह्म", subject: "कला", dailyHours: 4, currentHours: 4, isOnLeave: false, isPresent: true},
+            {name: "श्री रविंद्र फपागिरे", subject: "शारीरिक शिक्षण", dailyHours: 5, currentHours: 5, isOnLeave: false, isPresent: true},
+            {name: "श्री धनंजय वकील", subject: "संगणक", dailyHours: 6, currentHours: 6, isOnLeave: false, isPresent: true}
+        ];
+        
+        let selectedTeachers = [];
+        let currentAssignments = [];
+        
+        // Initialize the application
+        function initApp() {
+            // Set current date
+            document.getElementById('currentDate').textContent = new Date().toLocaleDateString('hi-IN');
+            
+            populateTeachers();
+            updateCounts();
+        }
+        
+        function populateTeachers() {
+            const leaveContainer = document.getElementById('leaveTeachers');
+            const availableContainer = document.getElementById('availableTeachers');
+            
+            leaveContainer.innerHTML = '';
+            availableContainer.innerHTML = '';
+            
+            teachersData.forEach((teacher, index) => {
+                if (teacher.isOnLeave) {
+                    leaveContainer.appendChild(createTeacherElement(teacher, index, true));
+                } else if (teacher.currentHours < 4) {
+                    availableContainer.appendChild(createTeacherElement(teacher, index, false));
+                }
+            });
+        }
+        
+        function createTeacherElement(teacher, index, isOnLeave) {
+            const div = document.createElement('div');
+            div.className = `teacher-item ${isOnLeave ? 'teacher-on-leave' : 'teacher-available'}`;
+            
+            div.innerHTML = `
+                ${isOnLeave ? `<input type="checkbox" class="form-check-input" data-index="${index}" onchange="toggleTeacher(${index})" style="transform: scale(1.2);">` : ''}
+                <div class="teacher-info">
+                    <div class="teacher-name">${teacher.name}</div>
+                    <div class="teacher-details">
+                        <i class="fas fa-book me-1"></i>विषय: ${teacher.subject} | 
+                        <i class="fas fa-clock me-1"></i>${isOnLeave ? `तास: ${teacher.dailyHours}` : `सध्याचे तास: ${teacher.currentHours}/4`}
+                    </div>
+                </div>
+                <span class="badge-custom ${isOnLeave ? 'badge-leave' : 'badge-available'}">
+                    ${isOnLeave ? 'रजेवर' : 'उपलब्ध'}
+                </span>
+            `;
+            
+            return div;
+        }
+        
+        function toggleTeacher(index) {
+            const checkbox = document.querySelector(`input[data-index="${index}"]`);
+            if (checkbox.checked) {
+                selectedTeachers.push(index);
+            } else {
+                selectedTeachers = selectedTeachers.filter(i => i !== index);
+            }
+            
+            updateGenerateButton();
+        }
+        
+        function updateGenerateButton() {
+            const button = document.getElementById('generateButton');
+            button.disabled = selectedTeachers.length === 0;
+            
+            if (selectedTeachers.length > 0) {
+                button.innerHTML = `<i class="fas fa-cogs me-2"></i>तासांचे वाटप जनरेट करा (${selectedTeachers.length} निवडले)`;
+                button.disabled = false;
+            } else {
+                button.innerHTML = `<i class="fas fa-cogs me-2"></i>तासांचे वाटप जनरेट करा`;
+                button.disabled = true;
+            }
+        }
+        
+        function generateSchedule() {
+            if (selectedTeachers.length === 0) {
+                alert('कृपया रजेवर असलेले शिक्षक निवडा');
+                return;
+            }
+            
+            const selectedTeacherData = selectedTeachers.map(index => teachersData[index]);
+            const availableTeachers = teachersData.filter(t => !t.isOnLeave && t.currentHours < 4);
+            
+            // Generate intelligent hour distribution
+            currentAssignments = [];
+            const tempAvailableTeachers = [...availableTeachers]; // Create copy for manipulation
+            
+            selectedTeacherData.forEach(leaveTeacher => {
+                let remainingHours = leaveTeacher.dailyHours;
+                
+                // Sort available teachers by current hours (ascending) - least loaded first
+                tempAvailableTeachers.sort((a, b) => a.currentHours - b.currentHours);
+                
+                tempAvailableTeachers.forEach(availableTeacher => {
+                    if (remainingHours > 0 && availableTeacher.currentHours < 4) {
+                        // Calculate how many hours this teacher can take
+                        const maxCanTake = Math.min(4 - availableTeacher.currentHours, remainingHours);
+                        
+                        if (maxCanTake > 0) {
+                            currentAssignments.push({
+                                assignedTo: availableTeacher.name,
+                                originalTeacher: leaveTeacher.name,
+                                hoursAssigned: maxCanTake,
+                                subject: leaveTeacher.subject,
+                                newTotalHours: availableTeacher.currentHours + maxCanTake
+                            });
+                            
+                            // Update teacher's hours
+                            availableTeacher.currentHours += maxCanTake;
+                            remainingHours -= maxCanTake;
+                        }
+                    }
+                });
+            });
+            
+            // Show preview
+            showAssignmentPreview();
+            
+            // Show success message
+            const totalHours = selectedTeacherData.reduce((sum, t) => sum + t.dailyHours, 0);
+            const assignedHours = currentAssignments.reduce((sum, a) => sum + a.hoursAssigned, 0);
+            
+            alert(`✅ नियोजन यशस्वी!\n\n📊 एकूण ${totalHours} तासांपैकी ${assignedHours} तास वाटप केले गेले.\n\n🎯 सर्व शिक्षकांना 4 तासांच्या मर्यादेत तास देण्यात आले.`);
+        }
+        
+        function showAssignmentPreview() {
+            const previewSection = document.getElementById('previewSection');
+            const previewContainer = document.getElementById('assignmentPreview');
+            
+            previewContainer.innerHTML = '';
+            
+            if (currentAssignments.length === 0) {
+                previewContainer.innerHTML = '<p class="text-muted">कोणतेही वाटप उपलब्ध नाही</p>';
+                return;
+            }
+            
+            // Group assignments by teacher
+            const groupedAssignments = {};
+            currentAssignments.forEach(assignment => {
+                if (!groupedAssignments[assignment.assignedTo]) {
+                    groupedAssignments[assignment.assignedTo] = [];
+                }
+                groupedAssignments[assignment.assignedTo].push(assignment);
+            });
+            
+            Object.keys(groupedAssignments).forEach(teacherName => {
+                const assignments = groupedAssignments[teacherName];
+                const totalExtraHours = assignments.reduce((sum, a) => sum + a.hoursAssigned, 0);
+                const newTotal = assignments[0].newTotalHours;
+                
+                const div = document.createElement('div');
+                div.className = 'assignment-item';
+                div.innerHTML = `
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong><i class="fas fa-user text-primary me-2"></i>${teacherName}</strong><br>
+                            <small class="text-muted">
+                                <i class="fas fa-plus-circle text-success me-1"></i>अतिरिक्त तास: +${totalExtraHours}
+                                <span class="mx-2">|</span>
+                                <i class="fas fa-clock text-info me-1"></i>एकूण तास: ${newTotal}
+                            </small><br>
+                            <small class="text-secondary">
+                                ${assignments.map(a => `${a.subject} (${a.hoursAssigned} तास)`).join(', ')}
+                            </small>
+                        </div>
+                        <span class="badge bg-success">
+                            +${totalExtraHours}
+                        </span>
+                    </div>
+                `;
+                previewContainer.appendChild(div);
+            });
+            
+            previewSection.style.display = 'block';
+        }
+        
+        function sendSMSNotifications() {
+            if (currentAssignments.length === 0) {
+                alert('पहिले तासांचे वाटप जनरेट करा!');
+                return;
+            }
+            
+            let smsMessage = 'SCSHS शिक्षक नियोजन अपडेट:\n\n';
+            
+            // Group by teacher for SMS
+            const groupedSMS = {};
+            currentAssignments.forEach(assignment => {
+                if (!groupedSMS[assignment.assignedTo]) {
+                    groupedSMS[assignment.assignedTo] = {
+                        totalHours: 0,
+                        subjects: []
+                    };
+                }
+                groupedSMS[assignment.assignedTo].totalHours += assignment.hoursAssigned;
+                groupedSMS[assignment.assignedTo].subjects.push(`${assignment.subject} (${assignment.hoursAssigned} तास)`);
+            });
+            
+            Object.keys(groupedSMS).forEach(teacher => {
+                const data = groupedSMS[teacher];
+                smsMessage += `${teacher}: +${data.totalHours} तास\n`;
+                smsMessage += `विषय: ${data.subjects.join(', ')}\n\n`;
+            });
+            
+            smsMessage += 'धन्यवाद - SCSHS प्रशासन';
+            
+            // Simulate SMS sending
+            setTimeout(() => {
+                alert('✅ SMS यशस्वीरित्या पाठवले!\n\n' + smsMessage);
+            }, 1000);
+            
+            // Show loading state
+            const smsBtn = event.target;
+            const originalText = smsBtn.innerHTML;
+            smsBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>पाठवत आहे...';
+            smsBtn.disabled = true;
+            
+            setTimeout(() => {
+                smsBtn.innerHTML = originalText;
+                smsBtn.disabled = false;
+            }, 1000);
+        }
+        
+        function downloadExcelReport() {
+            if (currentAssignments.length === 0) {
+                alert('पहिले तासांचे वाटप जनरेट करा!');
+                return;
+            }
+            
+            // Create CSV content with UTF-8 BOM
+            let csvContent = '\uFEFF'; // UTF-8 BOM
+            csvContent += "शिक्षकाचे_नाव,मूळ_शिक्षक,विषय,अतिरिक्त_तास,नवीन_एकूण_तास,दिनांक\n";
+            
+            const today = new Date().toLocaleDateString('hi-IN');
+            
+            currentAssignments.forEach(assignment => {
+                csvContent += `"${assignment.assignedTo}","${assignment.originalTeacher}","${assignment.subject}",${assignment.hoursAssigned},${assignment.newTotalHours},"${today}"\n`;
+            });
+            
+            // Download file
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', `SCSHS_Teacher_Schedule_Report_${new Date().toLocaleDateString('en-CA')}.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            // Show success message
+            alert('✅ नियोजन अहवाल डाऊनलोड सुरू झाले!\n\nExcel format मध्ये शिक्षक नियोजनाचा संपूर्ण अहवाल तयार झाला.');
+        }
+        
+        function updateCounts() {
+            const onLeave = teachersData.filter(t => t.isOnLeave).length;
+            const available = teachersData.filter(t => !t.isOnLeave && t.currentHours < 4).length;
+            
+            document.getElementById('onLeaveCount').textContent = onLeave;
+            document.getElementById('availableCount').textContent = available;
+        }
+        
+        // Initialize app when page loads
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
