@@ -253,7 +253,7 @@
             <div class="row">
                 <div class="col-lg-6">
                     <div class="teacher-card">
-                        <h4 class="text-primary mb-4">
+                        <h4 class="text-primary mb-4" id="tableHeader">
                             <i class="fas fa-table me-2"></i>अचूक शिक्षक निवड तक्ता
                         </h4>
                         
@@ -465,32 +465,50 @@
             updateCounts();
         }
         
-        // Populate teacher selection table
+        // Populate teacher selection table - Only show teachers on leave
         function populateTeacherTable() {
             const tableBody = document.getElementById('teacherSelectionTable');
             tableBody.innerHTML = '';
             
-            teachersData.forEach((teacher, index) => {
-                // Only show teachers who are on leave
-                if (!teacher.isOnLeave) return;
+            // Filter and show only teachers who are on leave
+            const teachersOnLeave = teachersData.filter(teacher => teacher.isOnLeave);
+            
+            if (teachersOnLeave.length === 0) {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td colspan="4" class="text-center text-muted py-3">
+                        <i class="fas fa-info-circle me-2"></i>आज कोणतेही शिक्षक रजेवर नाहीत
+                    </td>
+                `;
+                tableBody.appendChild(row);
+                return;
+            }
+            
+            teachersOnLeave.forEach((teacher, filteredIndex) => {
+                // Find original index for proper tracking
+                const originalIndex = teachersData.findIndex(t => t.name === teacher.name);
                 
                 const row = document.createElement('tr');
                 row.className = 'table-warning';
                 
-                // Create class-division badges
-                const classBadges = teacher.classes ? 
-                    teacher.classes.map(cls => `<span class="badge bg-secondary me-1">${cls}</span>`).join('') :
-                    '<span class="badge bg-light text-dark">कोणतेही वर्ग नाहीत</span>';
+                // Create class-division badges with affected classes highlight
+                const classBadges = teacher.classes && teacher.classes.length > 0 ? 
+                    teacher.classes.map(cls => `<span class="badge bg-danger me-1" title="प्रभावित वर्ग">${cls}</span>`).join('') :
+                    '<span class="badge bg-light text-dark">वर्ग नियोजित नाही</span>';
                 
                 row.innerHTML = `
                     <td class="text-center">
                         <input type="checkbox" class="form-check-input" 
-                               id="teacher_${index}" 
-                               onchange="toggleTeacherSelection(${index})">
+                               id="teacher_${originalIndex}" 
+                               onchange="toggleTeacherSelection(${originalIndex})"
+                               data-teacher-name="${teacher.name}">
                     </td>
                     <td>
                         <strong class="text-danger">${teacher.name}</strong>
-                        <br><small class="text-muted">🔴 रजेवर - ${teacher.dailyHours} तास</small>
+                        <br><small class="text-muted">🔴 रजेवर - ${teacher.dailyHours} तास
+                        ${teacher.classes && teacher.classes.length > 0 ? 
+                            `<br><span class="text-warning">⚠️ ${teacher.classes.length} वर्ग प्रभावित</span>` : 
+                            ''}</small>
                     </td>
                     <td>
                         <span class="badge bg-primary">${teacher.subject}</span>
@@ -503,9 +521,16 @@
                 // Add data attributes for filtering
                 row.setAttribute('data-subject', teacher.subject);
                 row.setAttribute('data-classes', teacher.classes ? teacher.classes.join(',') : '');
+                row.setAttribute('data-teacher-index', originalIndex);
                 
                 tableBody.appendChild(row);
             });
+            
+            // Update the header to show count
+            const tableHeader = document.getElementById('tableHeader');
+            if (tableHeader && !tableHeader.innerHTML.includes('रजेवर')) {
+                tableHeader.innerHTML = `<i class="fas fa-table me-2"></i>अचूक शिक्षक निवड तक्ता <span class="badge bg-warning text-dark">${teachersOnLeave.length} रजेवर</span>`;
+            }
         }
         
         // Toggle teacher selection
@@ -530,11 +555,13 @@
             document.getElementById('selectedCount').textContent = selectedTeachers.length;
         }
         
-        // Filter table by class and subject
+        // Filter table by class and subject (only for teachers on leave)
         function filterTable() {
             const classFilter = document.getElementById('classFilter').value;
             const subjectFilter = document.getElementById('subjectFilter').value;
-            const rows = document.querySelectorAll('#teacherSelectionTable tr');
+            const rows = document.querySelectorAll('#teacherSelectionTable tr[data-subject]'); // Only rows with teacher data
+            
+            let visibleCount = 0;
             
             rows.forEach(row => {
                 const subject = row.getAttribute('data-subject');
@@ -547,13 +574,37 @@
                     showRow = false;
                 }
                 
-                // Filter by class
-                if (classFilter && classes && !classes.includes(classFilter)) {
+                // Filter by class - check if any of teacher's classes match filter
+                if (classFilter && classes) {
+                    const teacherClasses = classes.split(',');
+                    const hasMatchingClass = teacherClasses.some(cls => cls.includes(classFilter));
+                    if (!hasMatchingClass) {
+                        showRow = false;
+                    }
+                } else if (classFilter && !classes) {
+                    // If class filter is applied but teacher has no classes, hide
                     showRow = false;
                 }
                 
                 row.style.display = showRow ? '' : 'none';
+                if (showRow) visibleCount++;
             });
+            
+            // Update filter status
+            const filterStatus = document.getElementById('filterStatus');
+            if (!filterStatus) {
+                const statusDiv = document.createElement('div');
+                statusDiv.id = 'filterStatus';
+                statusDiv.className = 'text-center mb-2';
+                document.querySelector('.table-responsive').parentNode.insertBefore(statusDiv, document.querySelector('.table-responsive'));
+            }
+            
+            if (classFilter || subjectFilter) {
+                document.getElementById('filterStatus').innerHTML = 
+                    `<small class="text-info"><i class="fas fa-filter me-1"></i>फिल्टर लागू: ${visibleCount} शिक्षक दिसत आहेत</small>`;
+            } else {
+                document.getElementById('filterStatus').innerHTML = '';
+            }
         }
         
         function populateTeachers() {
