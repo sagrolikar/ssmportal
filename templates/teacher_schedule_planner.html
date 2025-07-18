@@ -294,34 +294,62 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        // शिक्षक डेटा (Enhanced with your provided data)
+        // शिक्षक डेटा (Enhanced with class assignments)
         const teachersData = [
-            {name: "श्रीराम शिरगिरे", subject: "गणित", dailyHours: 6, currentHours: 6, isOnLeave: true, isPresent: false},
-            {name: "श्री पोषट्टी यलमलवार", subject: "इंग्रजी", dailyHours: 5, currentHours: 5, isOnLeave: true, isPresent: false},
-            {name: "श्रीनिवास आंबटवार", subject: "विज्ञान", dailyHours: 7, currentHours: 7, isOnLeave: true, isPresent: false},
-            {name: "मेहकर", subject: "सामाजिक विज्ञान", dailyHours: 4, currentHours: 4, isOnLeave: true, isPresent: false},
-            {name: "सो सारिका", subject: "मराठी", dailyHours: 5, currentHours: 5, isOnLeave: true, isPresent: false},
+            {name: "श्रीराम शिरगिरे", subject: "गणित", dailyHours: 6, currentHours: 6, isOnLeave: true, isPresent: false, classes: ["6अ", "7ब"]},
+            {name: "श्री पोषट्टी यलमलवार", subject: "इंग्रजी", dailyHours: 5, currentHours: 5, isOnLeave: true, isPresent: false, classes: ["8अ", "9क"]},
+            {name: "श्रीनिवास आंबटवार", subject: "विज्ञान", dailyHours: 7, currentHours: 7, isOnLeave: true, isPresent: false, classes: ["9अ", "10ब", "10क"]},
+            {name: "मेहकर", subject: "सामाजिक विज्ञान", dailyHours: 4, currentHours: 4, isOnLeave: true, isPresent: false, classes: ["7अ", "8ब"]},
+            {name: "सो सारिका", subject: "मराठी", dailyHours: 5, currentHours: 5, isOnLeave: true, isPresent: false, classes: ["5अ", "6ब", "7क"]},
             
             // Available teachers with less than 4 hours
-            {name: "श्री संभाजी विभुते (उपमुख्याध्यापक)", subject: "प्रशासन", dailyHours: 8, currentHours: 3, isOnLeave: false, isPresent: true},
-            {name: "श्री दीपक सोनकांबळे", subject: "भौतिकशास्त्र", dailyHours: 6, currentHours: 2, isOnLeave: false, isPresent: true},
-            {name: "श्री अंजली जोशी", subject: "रसायनशास्त्र", dailyHours: 6, currentHours: 3, isOnLeave: false, isPresent: true},
-            {name: "श्रीगोविंद रामगिरीवार", subject: "जीवशास्त्र", dailyHours: 5, currentHours: 2, isOnLeave: false, isPresent: true},
-            {name: "श्री गंगाधर दुबकलोड", subject: "इतिहास", dailyHours: 6, currentHours: 3, isOnLeave: false, isPresent: true},
-            {name: "श्री मनोहर भंडारे", subject: "भूगोल", dailyHours: 5, currentHours: 3, isOnLeave: false, isPresent: true},
-            {name: "श्री लक्ष्मीकांत कांजाळकर", subject: "संस्कृत", dailyHours: 4, currentHours: 2, isOnLeave: false, isPresent: true},
-            {name: "श्री नागोराव माचापुरे", subject: "हिंदी", dailyHours: 5, currentHours: 3, isOnLeave: false, isPresent: true},
+            {name: "श्री संभाजी विभुते (उपमुख्याध्यापक)", subject: "प्रशासन", dailyHours: 8, currentHours: 3, isOnLeave: false, isPresent: true, classes: []},
+            {name: "श्री दीपक सोनकांबळे", subject: "भौतिकशास्त्र", dailyHours: 6, currentHours: 2, isOnLeave: false, isPresent: true, classes: []},
+            {name: "श्री अंजली जोशी", subject: "रसायनशास्त्र", dailyHours: 6, currentHours: 3, isOnLeave: false, isPresent: true, classes: []},
+            {name: "श्रीगोविंद रामगिरीवार", subject: "जीवशास्त्र", dailyHours: 5, currentHours: 2, isOnLeave: false, isPresent: true, classes: []},
+            {name: "श्री गंगाधर दुबकलोड", subject: "इतिहास", dailyHours: 6, currentHours: 3, isOnLeave: false, isPresent: true, classes: []},
+            {name: "श्री मनोहर भंडारे", subject: "भूगोल", dailyHours: 5, currentHours: 3, isOnLeave: false, isPresent: true, classes: []},
+            {name: "श्री लक्ष्मीकांत कांजाळकर", subject: "संस्कृत", dailyHours: 4, currentHours: 2, isOnLeave: false, isPresent: true, classes: []},
+            {name: "श्री नागोराव माचापुरे", subject: "हिंदी", dailyHours: 5, currentHours: 3, isOnLeave: false, isPresent: true, classes: []},
             
             // Fully occupied teachers (4+ hours)
-            {name: "श्री प्रभाकर गुंडपवार", subject: "गणित", dailyHours: 7, currentHours: 7, isOnLeave: false, isPresent: true},
-            {name: "श्री मालू वानोळे", subject: "इंग्रजी", dailyHours: 6, currentHours: 6, isOnLeave: false, isPresent: true},
-            {name: "श्री अशोक फुलेवार", subject: "मराठी", dailyHours: 6, currentHours: 6, isOnLeave: false, isPresent: true},
-            {name: "श्री साईनाथ जोरगेलवार", subject: "विज्ञान", dailyHours: 7, currentHours: 7, isOnLeave: false, isPresent: true},
-            {name: "श्री दीपक ठाकूर", subject: "संगीत", dailyHours: 4, currentHours: 4, isOnLeave: false, isPresent: true},
-            {name: "श्री महेंद्र विश्वब्रह्म", subject: "कला", dailyHours: 4, currentHours: 4, isOnLeave: false, isPresent: true},
-            {name: "श्री रविंद्र फपागिरे", subject: "शारीरिक शिक्षण", dailyHours: 5, currentHours: 5, isOnLeave: false, isPresent: true},
-            {name: "श्री धनंजय वकील", subject: "संगणक", dailyHours: 6, currentHours: 6, isOnLeave: false, isPresent: true}
+            {name: "श्री प्रभाकर गुंडपवार", subject: "गणित", dailyHours: 7, currentHours: 7, isOnLeave: false, isPresent: true, classes: ["5ब", "6क", "8क", "9ब", "10अ"]},
+            {name: "श्री मालू वानोळे", subject: "इंग्रजी", dailyHours: 6, currentHours: 6, isOnLeave: false, isPresent: true, classes: ["5क", "6ड", "7ड", "8ड", "9ड", "10ड"]},
+            {name: "श्री अशोक फुलेवार", subject: "मराठी", dailyHours: 6, currentHours: 6, isOnLeave: false, isPresent: true, classes: ["8क", "9अ", "10अ", "10ब"]},
+            {name: "श्री साईनाथ जोरगेलवार", subject: "विज्ञान", dailyHours: 7, currentHours: 7, isOnLeave: false, isPresent: true, classes: ["5अ", "6अ", "7अ", "8अ"]},
+            {name: "श्री दीपक ठाकूर", subject: "संगीत", dailyHours: 4, currentHours: 4, isOnLeave: false, isPresent: true, classes: ["5अ", "6अ", "7अ", "8अ"]},
+            {name: "श्री महेंद्र विश्वब्रह्म", subject: "कला", dailyHours: 4, currentHours: 4, isOnLeave: false, isPresent: true, classes: ["5ब", "6ब", "7ब", "8ब"]},
+            {name: "श्री रविंद्र फपागिरे", subject: "शारीरिक शिक्षण", dailyHours: 5, currentHours: 5, isOnLeave: false, isPresent: true, classes: ["5क", "6क", "7क", "8क", "9क"]},
+            {name: "श्री धनंजय वकील", subject: "संगणक", dailyHours: 6, currentHours: 6, isOnLeave: false, isPresent: true, classes: ["5ड", "6ड", "7ड", "8ड", "9ड", "10ड"]}
         ];
+        
+        // Class schedule data - shows which classes need coverage
+        const classSchedule = {
+            "5अ": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "संगीत"],
+            "5ब": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "कला"],
+            "5क": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "शारीरिक शिक्षण"],
+            "5ड": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "संगणक"],
+            "6अ": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "संगीत"],
+            "6ब": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "कला"],
+            "6क": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "शारीरिक शिक्षण"],
+            "6ड": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "संगणक"],
+            "7अ": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "सामाजिक विज्ञान"],
+            "7ब": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "कला"],
+            "7क": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "शारीरिक शिक्षण"],
+            "7ड": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "संगणक"],
+            "8अ": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "संगीत"],
+            "8ब": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "सामाजिक विज्ञान"],
+            "8क": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "शारीरिक शिक्षण"],
+            "8ड": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "संगणक"],
+            "9अ": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "सामाजिक विज्ञान"],
+            "9ब": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "सामाजिक विज्ञान"],
+            "9क": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "शारीरिक शिक्षण"],
+            "9ड": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "संगणक"],
+            "10अ": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "सामाजिक विज्ञान"],
+            "10ब": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "सामाजिक विज्ञान"],
+            "10क": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "सामाजिक विज्ञान"],
+            "10ड": ["मराठी", "गणित", "इंग्रजी", "विज्ञान", "संगणक"]
+        };
         
         let selectedTeachers = [];
         let currentAssignments = [];
@@ -376,6 +404,7 @@
                     <div class="teacher-details">
                         <i class="fas fa-book me-1"></i>विषय: ${teacher.subject} | 
                         <i class="fas fa-clock me-1"></i>तास: ${teacher.dailyHours}${!isOnLeave ? ` (सध्या: ${teacher.currentHours})` : ''}
+                        ${teacher.classes && teacher.classes.length > 0 ? `<br><i class="fas fa-chalkboard me-1"></i>वर्ग: ${teacher.classes.join(', ')}` : ''}
                     </div>
                 </div>
                 <span class="${badgeClass}">
@@ -429,29 +458,61 @@
             const tempAvailableTeachers = [...availableTeachers]; // Create copy for manipulation
             
             selectedTeacherData.forEach(leaveTeacher => {
-                let remainingHours = leaveTeacher.dailyHours;
+                // Get classes that need coverage
+                const classesToCover = leaveTeacher.classes || [];
                 
-                // Sort available teachers by current hours (ascending) - least loaded first
-                tempAvailableTeachers.sort((a, b) => a.currentHours - b.currentHours);
-                
-                tempAvailableTeachers.forEach(availableTeacher => {
-                    if (remainingHours > 0 && availableTeacher.currentHours < 4) {
-                        // Calculate how many hours this teacher can take
-                        const maxCanTake = Math.min(4 - availableTeacher.currentHours, remainingHours);
-                        
-                        if (maxCanTake > 0) {
-                            currentAssignments.push({
-                                assignedTo: availableTeacher.name,
-                                originalTeacher: leaveTeacher.name,
-                                hoursAssigned: maxCanTake,
-                                subject: leaveTeacher.subject,
-                                newTotalHours: availableTeacher.currentHours + maxCanTake
-                            });
-                            
-                            // Update teacher's hours
-                            availableTeacher.currentHours += maxCanTake;
-                            remainingHours -= maxCanTake;
+                classesToCover.forEach(className => {
+                    // Find available teacher who can teach this subject or is versatile
+                    let assignedTeacher = null;
+                    
+                    // First priority: Find teacher who teaches same subject and has space
+                    for (let availableTeacher of tempAvailableTeachers) {
+                        if (availableTeacher.currentHours < 4 && 
+                            (availableTeacher.subject === leaveTeacher.subject || 
+                             availableTeacher.subject === 'प्रशासन')) {
+                            assignedTeacher = availableTeacher;
+                            break;
                         }
+                    }
+                    
+                    // Second priority: Any available teacher with space
+                    if (!assignedTeacher) {
+                        for (let availableTeacher of tempAvailableTeachers) {
+                            if (availableTeacher.currentHours < 4) {
+                                assignedTeacher = availableTeacher;
+                                break;
+                            }
+                        }
+                    }
+                    
+                    if (assignedTeacher) {
+                        currentAssignments.push({
+                            assignedTo: assignedTeacher.name,
+                            originalTeacher: leaveTeacher.name,
+                            className: className,
+                            subject: leaveTeacher.subject,
+                            originalSubject: assignedTeacher.subject,
+                            newTotalHours: assignedTeacher.currentHours + 1,
+                            period: "1 तास"
+                        });
+                        
+                        // Update teacher's hours
+                        assignedTeacher.currentHours += 1;
+                        
+                        // Sort again to maintain order
+                        tempAvailableTeachers.sort((a, b) => a.currentHours - b.currentHours);
+                    } else {
+                        // No available teacher found
+                        currentAssignments.push({
+                            assignedTo: "कोणी उपलब्ध नाही",
+                            originalTeacher: leaveTeacher.name,
+                            className: className,
+                            subject: leaveTeacher.subject,
+                            originalSubject: "N/A",
+                            newTotalHours: 0,
+                            period: "1 तास",
+                            unassigned: true
+                        });
                     }
                 });
             });
@@ -482,42 +543,74 @@
                 return;
             }
             
-            // Group assignments by teacher
-            const groupedAssignments = {};
+            // Show class-wise assignments
             currentAssignments.forEach(assignment => {
-                if (!groupedAssignments[assignment.assignedTo]) {
-                    groupedAssignments[assignment.assignedTo] = [];
-                }
-                groupedAssignments[assignment.assignedTo].push(assignment);
-            });
-            
-            Object.keys(groupedAssignments).forEach(teacherName => {
-                const assignments = groupedAssignments[teacherName];
-                const totalExtraHours = assignments.reduce((sum, a) => sum + a.hoursAssigned, 0);
-                const newTotal = assignments[0].newTotalHours;
-                
                 const div = document.createElement('div');
-                div.className = 'assignment-item';
-                div.innerHTML = `
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <strong><i class="fas fa-user text-primary me-2"></i>${teacherName}</strong><br>
-                            <small class="text-muted">
-                                <i class="fas fa-plus-circle text-success me-1"></i>अतिरिक्त तास: +${totalExtraHours}
-                                <span class="mx-2">|</span>
-                                <i class="fas fa-clock text-info me-1"></i>एकूण तास: ${newTotal}
-                            </small><br>
-                            <small class="text-secondary">
-                                ${assignments.map(a => `${a.subject} (${a.hoursAssigned} तास)`).join(', ')}
-                            </small>
+                div.className = `assignment-item ${assignment.unassigned ? 'border-danger' : ''}`;
+                
+                if (assignment.unassigned) {
+                    div.innerHTML = `
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong class="text-danger"><i class="fas fa-exclamation-triangle me-2"></i>${assignment.className}</strong><br>
+                                <small class="text-muted">
+                                    <i class="fas fa-book me-1"></i>${assignment.subject} | 
+                                    <i class="fas fa-user-times me-1"></i>${assignment.originalTeacher}
+                                </small><br>
+                                <small class="text-danger">❌ कोणी उपलब्ध नाही</small>
+                            </div>
+                            <span class="badge bg-danger">
+                                अनुपस्थित
+                            </span>
                         </div>
-                        <span class="badge bg-success">
-                            +${totalExtraHours}
-                        </span>
-                    </div>
-                `;
+                    `;
+                } else {
+                    div.innerHTML = `
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong class="text-primary"><i class="fas fa-chalkboard me-2"></i>${assignment.className}</strong><br>
+                                <small class="text-muted">
+                                    <i class="fas fa-book me-1"></i>${assignment.subject} | 
+                                    <i class="fas fa-user-check me-1"></i>${assignment.assignedTo}
+                                </small><br>
+                                <small class="text-success">
+                                    ${assignment.originalTeacher} → ${assignment.assignedTo}
+                                    ${assignment.originalSubject !== assignment.subject ? ` (${assignment.originalSubject} शिक्षक)` : ''}
+                                </small>
+                            </div>
+                            <span class="badge bg-success">
+                                ✓ वाटप
+                            </span>
+                        </div>
+                    `;
+                }
                 previewContainer.appendChild(div);
             });
+            
+            // Show summary statistics
+            const totalAssignments = currentAssignments.length;
+            const successfulAssignments = currentAssignments.filter(a => !a.unassigned).length;
+            const unassignedCount = totalAssignments - successfulAssignments;
+            
+            const summaryDiv = document.createElement('div');
+            summaryDiv.className = 'assignment-item bg-light border-primary';
+            summaryDiv.innerHTML = `
+                <div class="text-center">
+                    <h6 class="text-primary mb-2">📊 वाटप सारांश</h6>
+                    <div class="row text-center">
+                        <div class="col-4">
+                            <small class="text-success"><strong>${successfulAssignments}</strong><br>यशस्वी</small>
+                        </div>
+                        <div class="col-4">
+                            <small class="text-danger"><strong>${unassignedCount}</strong><br>अनुपस्थित</small>
+                        </div>
+                        <div class="col-4">
+                            <small class="text-primary"><strong>${totalAssignments}</strong><br>एकूण</small>
+                        </div>
+                    </div>
+                </div>
+            `;
+            previewContainer.appendChild(summaryDiv);
             
             previewSection.style.display = 'block';
         }
@@ -574,29 +667,45 @@
                 return;
             }
             
-            // Create CSV content with UTF-8 BOM
+            // Create CSV content with UTF-8 BOM for class-wise assignments
             let csvContent = '\uFEFF'; // UTF-8 BOM
-            csvContent += "शिक्षकाचे_नाव,मूळ_शिक्षक,विषय,अतिरिक्त_तास,नवीन_एकूण_तास,दिनांक\n";
+            csvContent += "वर्ग,विषय,मूळ_शिक्षक,नवीन_शिक्षक,शिक्षकाचा_विषय,स्थिती,दिनांक,वेळ\n";
             
             const today = new Date().toLocaleDateString('hi-IN');
+            const currentTime = new Date().toLocaleTimeString('hi-IN');
             
             currentAssignments.forEach(assignment => {
-                csvContent += `"${assignment.assignedTo}","${assignment.originalTeacher}","${assignment.subject}",${assignment.hoursAssigned},${assignment.newTotalHours},"${today}"\n`;
+                const status = assignment.unassigned ? 'अनुपस्थित' : 'वाटप_केले';
+                const newTeacher = assignment.unassigned ? 'कोणी_उपलब्ध_नाही' : assignment.assignedTo;
+                const teacherSubject = assignment.unassigned ? 'N/A' : assignment.originalSubject;
+                
+                csvContent += `"${assignment.className}","${assignment.subject}","${assignment.originalTeacher}","${newTeacher}","${teacherSubject}","${status}","${today}","${currentTime}"\n`;
             });
+            
+            // Add summary information
+            const successfulCount = currentAssignments.filter(a => !a.unassigned).length;
+            const unassignedCount = currentAssignments.length - successfulCount;
+            
+            csvContent += "\n\n📊 सारांश\n";
+            csvContent += "विवरण,संख्या\n";
+            csvContent += `"एकूण_वर्ग",${currentAssignments.length}\n`;
+            csvContent += `"यशस्वी_वाटप",${successfulCount}\n`;
+            csvContent += `"अनुपस्थित_वर्ग",${unassignedCount}\n`;
+            csvContent += `"वाटप_टक्केवारी","${((successfulCount/currentAssignments.length)*100).toFixed(1)}%"\n`;
             
             // Download file
             const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
             const link = document.createElement('a');
             const url = URL.createObjectURL(blob);
             link.setAttribute('href', url);
-            link.setAttribute('download', `SCSHS_Teacher_Schedule_Report_${new Date().toLocaleDateString('en-CA')}.csv`);
+            link.setAttribute('download', `SCSHS_Class_Assignment_Report_${new Date().toLocaleDateString('en-CA')}.csv`);
             link.style.visibility = 'hidden';
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
             
             // Show success message
-            alert('✅ नियोजन अहवाल डाऊनलोड सुरू झाले!\n\nExcel format मध्ये शिक्षक नियोजनाचा संपूर्ण अहवाल तयार झाला.');
+            alert(`✅ वर्गवार नियोजन अहवाल डाऊनलोड झाले!\n\n📊 ${currentAssignments.length} वर्गांचे वाटप\n✅ ${successfulCount} यशस्वी वाटप\n❌ ${unassignedCount} अनुपस्थित वर्ग`);
         }
         
         function updateCounts() {
