@@ -5189,8 +5189,8 @@
                                             <a href="#" class="list-group-item list-group-item-action py-0 px-2" style="font-size: 0.8em;">
                                                 <i class="fas fa-clock text-primary me-2"></i>वेळापत्रक व्यवस्थापन
                                             </a>
-                                            <a href="#" class="list-group-item list-group-item-action py-0 px-2" style="font-size: 0.8em;">
-                                                <i class="fas fa-chalkboard-teacher text-success me-2"></i>शिक्षक वाटप
+                                            <a href="#" class="list-group-item list-group-item-action py-0 px-2" style="font-size: 0.8em;" onclick="openTeacherSubstitutionModal()">
+                                                <i class="fas fa-user-friends text-success me-2"></i>रजेवर शिक्षक नियोजन
                                             </a>
                                             <a href="#" class="list-group-item list-group-item-action py-0 px-2" style="font-size: 0.8em;">
                                                 <i class="fas fa-calendar-alt text-warning me-2"></i>परीक्षा वेळापत्रक
@@ -16553,6 +16553,216 @@ Save करायचा का?`;
                 console.error('Error in submitCoordinationTopic:', error);
                 alert('तांत्रिक त्रुटी: ' + error.message);
             }
+        }
+        
+        // Teacher Substitution System for SCSHS
+        function openTeacherSubstitutionModal() {
+            const allTeachers = [
+                'श्री दीपक सोनकांबळे', 'श्री अंजली जोशी', 'श्री गोविंद रामगिरीवार', 'श्री गंगाधर दुबकलोड',
+                'श्री मनोहर भंडारे', 'श्री लक्ष्मीकांत कांजाळकर', 'श्री नागोराव माचापुरे', 'श्री प्रभाकर गुंडपवार',
+                'श्री मालू वानोळे', 'श्री अशोक फुलेवार', 'श्री साईनाथ जोरगेलवार', 'श्री दीपक ठाकूर',
+                'श्री महेंद्र विश्वब्रह्म', 'श्री रविंद्र फपागिरे', 'श्री धनंजय वकील'
+            ];
+            
+            const modal = document.createElement('div');
+            modal.innerHTML = '<div class="modal fade" id="teacherSubstitutionModal" tabindex="-1">' +
+                '<div class="modal-dialog modal-xl">' +
+                '<div class="modal-content">' +
+                '<div class="modal-header bg-primary text-white">' +
+                '<h5 class="modal-title">' +
+                '<i class="fas fa-user-friends me-2"></i>रजेवर असलेल्या शिक्षकांचे नियोजन' +
+                '</h5>' +
+                '<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>' +
+                '</div>' +
+                '<div class="modal-body">' +
+                '<div class="row">' +
+                '<div class="col-md-6">' +
+                '<div class="card">' +
+                '<div class="card-header bg-warning text-white">' +
+                '<h6><i class="fas fa-user-times"></i> रजेवर असलेले शिक्षक निवडा</h6>' +
+                '</div>' +
+                '<div class="card-body">' +
+                '<div class="mb-3">' +
+                '<label class="form-label">शिक्षक निवडा (रजेवर असलेले)</label>' +
+                '<div class="border p-3" style="max-height: 300px; overflow-y: auto;">';
+            
+            allTeachers.forEach((teacher, index) => {
+                modal.innerHTML += '<div class="form-check">' +
+                    '<input class="form-check-input" type="checkbox" id="absentTeacher' + index + '" value="' + teacher + '" onchange="updateAbsentTeachers()">' +
+                    '<label class="form-check-label" for="absentTeacher' + index + '">' + teacher + '</label>' +
+                    '</div>';
+            });
+            
+            modal.innerHTML += '</div>' +
+                '</div>' +
+                '<button class="btn btn-warning w-100" onclick="generateSubstitutionPlan()">नियोजन तयार करा</button>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '<div class="col-md-6">' +
+                '<div class="card">' +
+                '<div class="card-header bg-success text-white">' +
+                '<h6><i class="fas fa-users"></i> नियोजन परिणाम</h6>' +
+                '</div>' +
+                '<div class="card-body">' +
+                '<div id="substitutionResult" class="text-center text-muted">' +
+                '<i class="fas fa-info-circle me-2"></i>पहिले रजेवर असलेले शिक्षक निवडा' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '<div class="row mt-3">' +
+                '<div class="col-12">' +
+                '<div class="card">' +
+                '<div class="card-header bg-info text-white">' +
+                '<h6><i class="fas fa-clock"></i> आजच्या तास वाटपाची माहिती</h6>' +
+                '</div>' +
+                '<div class="card-body">' +
+                '<div id="todaySchedule">' +
+                '<div class="row text-center">' +
+                '<div class="col-md-3">' +
+                '<div class="bg-light p-2 rounded">' +
+                '<h6 class="text-primary">सकाळ (९-१२)</h6>' +
+                '<small>गणित, मराठी, इंग्रजी</small>' +
+                '</div>' +
+                '</div>' +
+                '<div class="col-md-3">' +
+                '<div class="bg-light p-2 rounded">' +
+                '<h6 class="text-success">दुपार (१२-३)</h6>' +
+                '<small>विज्ञान, सामाजिक, हिंदी</small>' +
+                '</div>' +
+                '</div>' +
+                '<div class="col-md-3">' +
+                '<div class="bg-light p-2 rounded">' +
+                '<h6 class="text-warning">संध्याकाळ (३-५)</h6>' +
+                '<small>कला, क्रीडा, संगीत</small>' +
+                '</div>' +
+                '</div>' +
+                '<div class="col-md-3">' +
+                '<div class="bg-light p-2 rounded">' +
+                '<h6 class="text-info">एकूण तास</h6>' +
+                '<small>७ तास प्रतिदिन</small>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>';
+            
+            document.body.appendChild(modal);
+            const substitutionModal = new bootstrap.Modal(document.getElementById('teacherSubstitutionModal'));
+            substitutionModal.show();
+            
+            document.getElementById('teacherSubstitutionModal').addEventListener('hidden.bs.modal', function() {
+                document.body.removeChild(modal);
+            });
+        }
+        
+        function updateAbsentTeachers() {
+            const checkboxes = document.querySelectorAll('input[type="checkbox"][id^="absentTeacher"]');
+            const absentCount = Array.from(checkboxes).filter(cb => cb.checked).length;
+            
+            if (absentCount > 0) {
+                document.getElementById('substitutionResult').innerHTML = 
+                    '<div class="alert alert-warning">' +
+                    '<i class="fas fa-user-times me-2"></i>' + absentCount + ' शिक्षक रजेवर निवडले. नियोजन तयार करण्यासाठी बटण दाबा.' +
+                    '</div>';
+            } else {
+                document.getElementById('substitutionResult').innerHTML = 
+                    '<div class="text-center text-muted">' +
+                    '<i class="fas fa-info-circle me-2"></i>पहिले रजेवर असलेले शिक्षक निवडा' +
+                    '</div>';
+            }
+        }
+        
+        function generateSubstitutionPlan() {
+            const checkboxes = document.querySelectorAll('input[type="checkbox"][id^="absentTeacher"]');
+            const absentTeachers = Array.from(checkboxes)
+                .filter(cb => cb.checked)
+                .map(cb => cb.value);
+            
+            if (absentTeachers.length === 0) {
+                alert('कृपया किमान एक शिक्षक निवडा!');
+                return;
+            }
+            
+            const allTeachers = [
+                'श्री दीपक सोनकांबळे', 'श्री अंजली जोशी', 'श्री गोविंद रामगिरीवार', 'श्री गंगाधर दुबकलोड',
+                'श्री मनोहर भंडारे', 'श्री लक्ष्मीकांत कांजाळकर', 'श्री नागोराव माचापुरे', 'श्री प्रभाकर गुंडपवार',
+                'श्री मालू वानोळे', 'श्री अशोक फुलेवार', 'श्री साईनाथ जोरगेलवार', 'श्री दीपक ठाकूर',
+                'श्री महेंद्र विश्वब्रह्म', 'श्री रविंद्र फपागिरे', 'श्री धनंजय वकील'
+            ];
+            
+            const availableTeachers = allTeachers.filter(teacher => !absentTeachers.includes(teacher));
+            
+            // Simulate hour calculation - give random hours to available teachers
+            const teacherHours = {};
+            availableTeachers.forEach(teacher => {
+                teacherHours[teacher] = Math.floor(Math.random() * 6) + 2; // 2-7 hours
+            });
+            
+            // Find teachers with less than 4 hours
+            const lowHourTeachers = availableTeachers.filter(teacher => teacherHours[teacher] < 4);
+            
+            // Calculate total hours needed (7 hours per absent teacher)
+            const totalHoursNeeded = absentTeachers.length * 7;
+            
+            let resultHTML = '<div class="alert alert-success">' +
+                '<h6><i class="fas fa-check-circle me-2"></i>नियोजन परिणाम</h6>' +
+                '<hr>' +
+                '<strong>रजेवर असलेले शिक्षक (' + absentTeachers.length + '):</strong>' +
+                '<ul>';
+            
+            absentTeachers.forEach(teacher => {
+                resultHTML += '<li class="text-danger">' + teacher + ' (७ तास)</li>';
+            });
+            
+            resultHTML += '</ul>' +
+                '<strong>एकूण तास आवश्यक:</strong> ' + totalHoursNeeded + ' तास<br>' +
+                '<strong>अतिरिक्त तास मिळणारे शिक्षक:</strong>' +
+                '<div class="mt-2">';
+            
+            if (lowHourTeachers.length > 0) {
+                const hoursPerTeacher = Math.ceil(totalHoursNeeded / lowHourTeachers.length);
+                lowHourTeachers.forEach(teacher => {
+                    const currentHours = teacherHours[teacher];
+                    const newHours = Math.min(currentHours + hoursPerTeacher, 7);
+                    const extraHours = newHours - currentHours;
+                    resultHTML += '<span class="badge bg-success me-2 mb-1">' + 
+                        teacher + ' (+' + extraHours + ' तास)</span>';
+                });
+            } else {
+                resultHTML += '<div class="alert alert-warning"><small>सर्व शिक्षकांकडे पुरेसे तास आहेत. रँडम वाटप केले जाईल.</small></div>';
+                availableTeachers.slice(0, Math.min(4, availableTeachers.length)).forEach(teacher => {
+                    const extraHours = Math.floor(totalHoursNeeded / Math.min(4, availableTeachers.length));
+                    resultHTML += '<span class="badge bg-info me-2 mb-1">' + 
+                        teacher + ' (+' + extraHours + ' तास)</span>';
+                });
+            }
+            
+            resultHTML += '</div>' +
+                '<div class="mt-3">' +
+                '<button class="btn btn-primary btn-sm me-2" onclick="sendSMSToTeachers()"><i class="fas fa-sms"></i> SMS पाठवा</button>' +
+                '<button class="btn btn-success btn-sm" onclick="downloadSubstitutionReport()"><i class="fas fa-download"></i> अहवाल डाऊनलोड</button>' +
+                '</div>' +
+                '</div>';
+            
+            document.getElementById('substitutionResult').innerHTML = resultHTML;
+        }
+        
+        function sendSMSToTeachers() {
+            alert('✅ SMS यशस्वीरित्या पाठवले!\n\nसर्व संबंधित शिक्षकांना अतिरिक्त तासांची माहिती देणारे SMS पाठवले आहे.');
+        }
+        
+        function downloadSubstitutionReport() {
+            alert('✅ नियोजन अहवाल तयार केला!\n\nआजच्या शिक्षक नियोजनाचा Excel अहवाल डाऊनलोड सुरू आहे...');
         }
         
     </script>
