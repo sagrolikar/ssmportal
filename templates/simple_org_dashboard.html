@@ -8607,6 +8607,154 @@
         function loadMeetingAnnouncementsOnOpen() {
             loadAllMeetingAnnouncements();
         }
+        
+        // Auto-recovery system for localStorage persistence issue
+        function initializeTeacherStorage() {
+            console.log('🔧 Initializing teacher storage system...');
+            
+            try {
+                // Check if localStorage is working
+                if (typeof(Storage) === "undefined") {
+                    console.error('❌ localStorage not supported in this browser');
+                    return;
+                }
+                
+                // Test write and read
+                const testKey = 'storage_test';
+                const testValue = 'test_data_' + new Date().getTime();
+                localStorage.setItem(testKey, testValue);
+                const readValue = localStorage.getItem(testKey);
+                
+                if (readValue === testValue) {
+                    console.log('✅ localStorage working properly');
+                    localStorage.removeItem(testKey);
+                } else {
+                    console.error('❌ localStorage read/write test failed');
+                    return;
+                }
+                
+                // Check for existing teacher data and consolidate
+                const sources = [
+                    'teacherLogins',
+                    'SCSHS_teacherData', 
+                    'teacherLogins_timestamped'
+                ];
+                
+                let masterTeachers = [];
+                let primarySource = null;
+                
+                for (const source of sources) {
+                    try {
+                        const data = localStorage.getItem(source);
+                        if (data && data !== 'undefined') {
+                            let teachers = [];
+                            
+                            if (source === 'teacherLogins_timestamped') {
+                                const parsed = JSON.parse(data);
+                                teachers = parsed.data || [];
+                            } else {
+                                teachers = JSON.parse(data);
+                            }
+                            
+                            if (Array.isArray(teachers) && teachers.length > 0) {
+                                if (teachers.length > masterTeachers.length) {
+                                    masterTeachers = teachers;
+                                    primarySource = source;
+                                }
+                                console.log('📋 Found', teachers.length, 'teachers in', source);
+                            }
+                        }
+                    } catch (error) {
+                        console.warn('⚠️ Error reading from', source, ':', error);
+                    }
+                }
+                
+                // Reconstruct from individual storage if needed
+                if (masterTeachers.length === 0) {
+                    console.log('🔄 Attempting individual teacher reconstruction...');
+                    const teacherCount = parseInt(localStorage.getItem('teacherCount') || '0');
+                    
+                    for (let i = 0; i < localStorage.length; i++) {
+                        const key = localStorage.key(i);
+                        if (key && key.startsWith('teacher_T')) {
+                            try {
+                                const teacherData = localStorage.getItem(key);
+                                if (teacherData) {
+                                    const teacher = JSON.parse(teacherData);
+                                    masterTeachers.push(teacher);
+                                }
+                            } catch (error) {
+                                console.warn('⚠️ Error reconstructing teacher from', key, ':', error);
+                            }
+                        }
+                    }
+                    
+                    if (masterTeachers.length > 0) {
+                        primarySource = 'individual reconstruction';
+                    }
+                }
+                
+                // Save consolidated data
+                if (masterTeachers.length > 0) {
+                    console.log('✅ Consolidated', masterTeachers.length, 'teachers from', primarySource);
+                    
+                    // Save to multiple locations
+                    const dataString = JSON.stringify(masterTeachers);
+                    localStorage.setItem('teacherLogins', dataString);
+                    localStorage.setItem('SCSHS_teacherData', dataString);
+                    localStorage.setItem('teacherCount', masterTeachers.length.toString());
+                    
+                    // Update individual storage
+                    masterTeachers.forEach((teacher) => {
+                        localStorage.setItem('teacher_' + teacher.id, JSON.stringify(teacher));
+                    });
+                    
+                    console.log('💾 Teacher data saved to multiple storage locations');
+                } else {
+                    console.log('📝 No existing teacher data found - ready for new entries');
+                }
+                
+            } catch (error) {
+                console.error('❌ Teacher storage initialization failed:', error);
+            }
+        }
+        
+        // Debug function to check storage status
+        function debugTeacherStorage() {
+            console.log('=== TEACHER STORAGE DEBUG ===');
+            
+            const keys = ['teacherLogins', 'SCSHS_teacherData', 'teacherLogins_timestamped', 'teacherCount'];
+            
+            keys.forEach(key => {
+                const data = localStorage.getItem(key);
+                if (data) {
+                    console.log(key + ':', data.substring(0, 100) + (data.length > 100 ? '...' : ''));
+                } else {
+                    console.log(key + ': null');
+                }
+            });
+            
+            // Individual teachers
+            let individualCount = 0;
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                if (key && key.startsWith('teacher_T')) {
+                    individualCount++;
+                }
+            }
+            console.log('Individual teacher entries:', individualCount);
+            
+            console.log('=== END DEBUG ===');
+        }
+        
+        // Call initialization when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(initializeTeacherStorage, 1000);
+        });
+        
+        // Global function accessible from console
+        window.debugTeacherStorage = debugTeacherStorage;
+        window.initializeTeacherStorage = initializeTeacherStorage;
     </script>
     
     <!-- New Construction Project Modal -->
@@ -18389,33 +18537,47 @@ Save करायचा का?`;
                 // Add to array
                 teacherLogins.push(newTeacher);
 
-                // Multiple save attempts with verification
+                // Multiple storage methods for persistence
                 let saveSuccess = false;
-                for (let attempt = 1; attempt <= 3; attempt++) {
-                    try {
-                        // Save to localStorage
-                        const dataToSave = JSON.stringify(teacherLogins);
-                        localStorage.setItem('teacherLogins', dataToSave);
-                        
-                        // Immediate verification
-                        const verifyData = localStorage.getItem('teacherLogins');
-                        if (verifyData) {
-                            const parsedData = JSON.parse(verifyData);
-                            if (parsedData.length === teacherLogins.length && 
-                                parsedData.find(t => t.id === newTeacher.id)) {
-                                saveSuccess = true;
-                                console.log('✅ Teacher saved successfully on attempt:', attempt);
-                                break;
-                            }
+                const dataToSave = JSON.stringify(teacherLogins);
+                
+                try {
+                    // Method 1: Standard localStorage
+                    localStorage.setItem('teacherLogins', dataToSave);
+                    
+                    // Method 2: Backup with different key
+                    localStorage.setItem('SCSHS_teacherData', dataToSave);
+                    
+                    // Method 3: Session storage as secondary
+                    sessionStorage.setItem('teacherLogins_session', dataToSave);
+                    
+                    // Method 4: Store with timestamp for tracking
+                    const timestampedData = {
+                        data: teacherLogins,
+                        timestamp: new Date().getTime(),
+                        lastSave: new Date().toLocaleString('hi-IN')
+                    };
+                    localStorage.setItem('teacherLogins_timestamped', JSON.stringify(timestampedData));
+                    
+                    // Method 5: Individual teacher storage for reliability
+                    teacherLogins.forEach((teacher, index) => {
+                        localStorage.setItem('teacher_' + teacher.id, JSON.stringify(teacher));
+                    });
+                    localStorage.setItem('teacherCount', teacherLogins.length.toString());
+                    
+                    // Verification
+                    const verifyData = localStorage.getItem('teacherLogins');
+                    if (verifyData) {
+                        const parsedData = JSON.parse(verifyData);
+                        if (parsedData.length === teacherLogins.length && 
+                            parsedData.find(t => t.id === newTeacher.id)) {
+                            saveSuccess = true;
+                            console.log('✅ Teacher saved with multiple storage methods');
                         }
-                    } catch (saveError) {
-                        console.warn('Save attempt', attempt, 'failed:', saveError);
-                        if (attempt === 3) {
-                            throw saveError;
-                        }
-                        // Wait before retry - using setTimeout instead of await
-                        setTimeout(() => {}, 100);
                     }
+                } catch (saveError) {
+                    console.error('Storage save failed:', saveError);
+                    throw saveError;
                 }
 
                 if (!saveSuccess) {
@@ -18456,31 +18618,110 @@ Save करायचा का?`;
         }
 
         function showAllTeacherLogins() {
-            // Enhanced localStorage loading with error handling
+            // Enhanced multi-source localStorage loading with recovery
             let teacherLogins = [];
+            let loadSource = 'Not found';
+            
             try {
-                const storedData = localStorage.getItem('teacherLogins');
-                console.log('Raw localStorage data:', storedData);
+                // Method 1: Try main localStorage key
+                let storedData = localStorage.getItem('teacherLogins');
+                console.log('Method 1 - Main localStorage:', storedData);
                 
                 if (storedData && storedData !== 'undefined' && storedData !== 'null') {
                     teacherLogins = JSON.parse(storedData);
-                    if (!Array.isArray(teacherLogins)) {
-                        teacherLogins = [];
+                    if (Array.isArray(teacherLogins) && teacherLogins.length > 0) {
+                        loadSource = 'Main localStorage';
                     }
                 }
+                
+                // Method 2: Try backup key if main failed
+                if (teacherLogins.length === 0) {
+                    const backupData = localStorage.getItem('SCSHS_teacherData');
+                    console.log('Method 2 - Backup localStorage:', backupData);
+                    
+                    if (backupData && backupData !== 'undefined') {
+                        teacherLogins = JSON.parse(backupData);
+                        if (Array.isArray(teacherLogins) && teacherLogins.length > 0) {
+                            loadSource = 'Backup localStorage';
+                            // Restore to main key
+                            localStorage.setItem('teacherLogins', backupData);
+                        }
+                    }
+                }
+                
+                // Method 3: Try timestamped data
+                if (teacherLogins.length === 0) {
+                    const timestampedData = localStorage.getItem('teacherLogins_timestamped');
+                    console.log('Method 3 - Timestamped localStorage:', timestampedData);
+                    
+                    if (timestampedData) {
+                        const parsed = JSON.parse(timestampedData);
+                        if (parsed.data && Array.isArray(parsed.data) && parsed.data.length > 0) {
+                            teacherLogins = parsed.data;
+                            loadSource = 'Timestamped localStorage (' + parsed.lastSave + ')';
+                            // Restore to main key
+                            localStorage.setItem('teacherLogins', JSON.stringify(teacherLogins));
+                        }
+                    }
+                }
+                
+                // Method 4: Reconstruct from individual teacher storage
+                if (teacherLogins.length === 0) {
+                    console.log('Method 4 - Individual teacher reconstruction');
+                    const teacherCount = parseInt(localStorage.getItem('teacherCount') || '0');
+                    
+                    if (teacherCount > 0) {
+                        for (let i = 0; i < localStorage.length; i++) {
+                            const key = localStorage.key(i);
+                            if (key && key.startsWith('teacher_T')) {
+                                const teacherData = localStorage.getItem(key);
+                                if (teacherData) {
+                                    const teacher = JSON.parse(teacherData);
+                                    teacherLogins.push(teacher);
+                                }
+                            }
+                        }
+                        
+                        if (teacherLogins.length > 0) {
+                            loadSource = 'Individual reconstruction (' + teacherLogins.length + ' teachers)';
+                            // Restore to main key
+                            localStorage.setItem('teacherLogins', JSON.stringify(teacherLogins));
+                        }
+                    }
+                }
+                
+                // Ensure array format
+                if (!Array.isArray(teacherLogins)) {
+                    teacherLogins = [];
+                }
+                
             } catch (error) {
-                console.error('Error loading teacher logins:', error);
+                console.error('Error in multi-source loading:', error);
                 teacherLogins = [];
+                loadSource = 'Error: ' + error.message;
             }
             
-            console.log('Loaded teachers:', teacherLogins);
+            console.log('Loaded teachers count:', teacherLogins.length);
+            console.log('Load source:', loadSource);
+            console.log('Teachers data:', teacherLogins);
             
             if (teacherLogins.length === 0) {
-                alert('📝 अजूनही कोणतेही शिक्षक Login तयार केले नाही.\n\n🚀 शिक्षक तयार करण्यासाठी:\n• "नवीन शिक्षक Login तयार करा" button वापरा\n• सर्व आवश्यक माहिती भरा\n• Username unique ठेवा\n• Password कमीत कमी 6 characters चा द्या');
+                let noDataMessage = '📝 कोणतेही शिक्षक Login सापडले नाही.\n\n';
+                noDataMessage += '🔍 Data Source Check: ' + loadSource + '\n\n';
+                noDataMessage += '🚀 नवीन शिक्षक तयार करण्यासाठी:\n';
+                noDataMessage += '• "नवीन शिक्षक Login तयार करा" वापरा\n';
+                noDataMessage += '• सर्व आवश्यक माहिती भरा\n';
+                noDataMessage += '• Username unique ठेवा\n';
+                noDataMessage += '• Password कमीत कमी 6 characters चा द्या\n\n';
+                noDataMessage += '🔧 Storage Debug:\n';
+                noDataMessage += 'Browser localStorage available: ' + (typeof(Storage) !== "undefined" ? 'YES' : 'NO');
+                
+                alert(noDataMessage);
                 return;
             }
 
-            let loginsList = '📋 सर्व शिक्षक Login यादी (Total: ' + teacherLogins.length + '):\n\n';
+            let loginsList = '📋 सर्व शिक्षक Login यादी (Total: ' + teacherLogins.length + '):\n';
+            loginsList += '🔍 Data Source: ' + loadSource + '\n\n';
             teacherLogins.forEach((teacher, index) => {
                 loginsList += '🔢 ' + (index + 1) + '. ' + (teacher.name || 'N/A') + '\n';
                 loginsList += '   🎯 वर्ग: ' + (teacher.class || 'N/A') + '\n';
