@@ -742,6 +742,12 @@
                         <i class="fas fa-share-alt"></i> सोशल मीडिया
                     </button>
                 </li>
+                {% elif department.code == 'JBS' %}
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="social-media-jbs-tab" data-bs-toggle="tab" data-bs-target="#social-media-jbs" type="button" role="tab">
+                        <i class="fas fa-share-alt"></i> सोशल मीडिया
+                    </button>
+                </li>
                 {% endif %}
                 {% if department.code == 'SCSHS' %}
                 <li class="nav-item" role="presentation">
@@ -5456,6 +5462,92 @@
                                         </div>
                                         <div class="text-center">
                                             <button class="btn btn-outline-info" onclick="viewAllPostsSCSSV()">
+                                                <i class="fas fa-eye"></i> सर्व पोस्ट पहा
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- JBS Social Media Management Tab -->
+                {% if department.code == 'JBS' %}
+                <div class="tab-pane fade" id="social-media-jbs" role="tabpanel">
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="system-card p-4">
+                                <h4><i class="fas fa-share-alt text-primary me-2"></i>जुनियर बेसिक स्कूल - सोशल मीडिया व्यवस्थापन</h4>
+                                <p class="text-muted mb-4">सोशल मीडिया पोस्ट तयार करा आणि व्यवस्थापित करा - सर्व पोस्ट मुख्य संस्थेच्या सोशल मीडिया टॅबमध्ये दिसतील</p>
+                                
+                                <!-- Post Type Cards -->
+                                <div class="row">
+                                    <div class="col-md-3">
+                                        <div class="card text-center mb-3" style="border-left: 4px solid #28a745; cursor: pointer;" onclick="showVidyaVratJBS()">
+                                            <div class="card-body">
+                                                <i class="fas fa-book-open fa-2x text-success mb-2"></i>
+                                                <h6 class="card-title">विद्या व्रत</h6>
+                                                <p class="text-muted small">शैक्षणिक गतिविधी</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="card text-center mb-3" style="border-left: 4px solid #007bff; cursor: pointer;" onclick="showRegularActivityJBS()">
+                                            <div class="card-body">
+                                                <i class="fas fa-calendar-alt fa-2x text-primary mb-2"></i>
+                                                <h6 class="card-title">रेग्युलर ऍक्टिव्हिटी</h6>
+                                                <p class="text-muted small">दैनंदिन गतिविधी</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="card text-center mb-3" style="border-left: 4px solid #ffc107; cursor: pointer;" onclick="showOtherProgramsJBS()">
+                                            <div class="card-body">
+                                                <i class="fas fa-star fa-2x text-warning mb-2"></i>
+                                                <h6 class="card-title">इतर कार्यक्रम</h6>
+                                                <p class="text-muted small">विशेष कार्यक्रम</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="card text-center mb-3" style="border-left: 4px solid #dc3545; cursor: pointer;" onclick="showReportsJBS()">
+                                            <div class="card-body">
+                                                <i class="fas fa-file-alt fa-2x text-danger mb-2"></i>
+                                                <h6 class="card-title">अहवाल</h6>
+                                                <p class="text-muted small">मासिक अहवाल</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Recent Posts Section -->
+                                <div class="card mt-4">
+                                    <div class="card-header bg-info text-white">
+                                        <h5 class="mb-0"><i class="fas fa-clock me-2"></i>अलीकडील सोशल मीडिया पोस्ट</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <div class="border rounded p-3 mb-3">
+                                                    <span class="badge bg-success mb-2">विद्या व्रत</span>
+                                                    <h6>JBS शैक्षणिक स्पर्धा 2025</h6>
+                                                    <p class="text-muted small">आजच्या शैक्षणिक स्पर्धेत लहान विद्यार्थ्यांनी उत्कृष्ट कामगिरी केली...</p>
+                                                    <small class="text-muted">📅 19 जुलै 2025 | 👥 250 views</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="border rounded p-3 mb-3">
+                                                    <span class="badge bg-primary mb-2">रेग्युलर ऍक्टिव्हिटी</span>
+                                                    <h6>सकाळची प्रार्थना सभा</h6>
+                                                    <p class="text-muted small">आजच्या सकाळच्या प्रार्थना सभेत विद्यार्थ्यांनी उत्साहाने सहभाग घेतला...</p>
+                                                    <small class="text-muted">📅 18 जुलै 2025 | 👥 200 views</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="text-center">
+                                            <button class="btn btn-outline-info" onclick="viewAllPostsJBS()">
                                                 <i class="fas fa-eye"></i> सर्व पोस्ट पहा
                                             </button>
                                         </div>
@@ -19773,6 +19865,437 @@ Check browser console for detailed logs.`);
                 }
             }, 1500);
         });
+
+        // JBS Social Media Functions
+        function showVidyaVratJBS() {
+            const modal = document.createElement('div');
+            modal.innerHTML = '<div class="modal fade" id="vidyaVratJBSModal" tabindex="-1">' +
+                '<div class="modal-dialog modal-lg">' +
+                '<div class="modal-content">' +
+                '<div class="modal-header bg-success text-white">' +
+                '<h5 class="modal-title">' +
+                '<i class="fas fa-book-open me-2"></i>विद्या व्रत - शैक्षणिक गतिविधी (JBS)' +
+                '</h5>' +
+                '<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>' +
+                '</div>' +
+                '<div class="modal-body">' +
+                '<form id="vidyaVratJBSForm">' +
+                '<div class="mb-3">' +
+                '<label class="form-label">महिना निवडा *</label>' +
+                '<select class="form-select" id="vidyaVratMonthJBS" required>' +
+                '<option value="">महिना निवडा</option>' +
+                '<option value="जानेवारी">जानेवारी</option>' +
+                '<option value="फेब्रुवारी">फेब्रुवारी</option>' +
+                '<option value="मार्च">मार्च</option>' +
+                '<option value="एप्रिल">एप्रिल</option>' +
+                '<option value="मे">मे</option>' +
+                '<option value="जून">जून</option>' +
+                '<option value="जुलै">जुलै</option>' +
+                '<option value="ऑगस्ट">ऑगस्ट</option>' +
+                '<option value="सप्टेंबर">सप्टेंबर</option>' +
+                '<option value="ऑक्टोबर">ऑक्टोबर</option>' +
+                '<option value="नोव्हेंबर">नोव्हेंबर</option>' +
+                '<option value="डिसेंबर">डिसेंबर</option>' +
+                '</select>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">गतिविधीचे नाव *</label>' +
+                '<input type="text" class="form-control" id="vidyaVratActivityJBS" placeholder="उदा: JBS शैक्षणिक स्पर्धा, बालसभा" required>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">तपशीलवार माहिती *</label>' +
+                '<textarea class="form-control" id="vidyaVratDescriptionJBS" rows="4" placeholder="गतिविधीचे संपूर्ण वर्णन द्या (कमाल 200 शब्द)" required maxlength="200"></textarea>' +
+                '<div class="form-text">शिल्लक: <span id="vidyaVratCharCountJBS">200</span> अक्षरे</div>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">फोटो अपलोड करा</label>' +
+                '<input type="file" class="form-control" id="vidyaVratPhotosJBS" multiple accept="image/*">' +
+                '<small class="form-text text-muted">अनेक फोटो निवडू शकता</small>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">व्हिडिओ अपलोड करा</label>' +
+                '<input type="file" class="form-control" id="vidyaVratVideoJBS" accept="video/*">' +
+                '</div>' +
+                '</form>' +
+                '</div>' +
+                '<div class="modal-footer">' +
+                '<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>' +
+                '<button type="button" class="btn btn-success" onclick="submitVidyaVratJBS()">सबमिट करा</button>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>';
+            document.body.appendChild(modal);
+            const vidyaVratModal = new bootstrap.Modal(document.getElementById('vidyaVratJBSModal'));
+            vidyaVratModal.show();
+            
+            // Character count for description
+            document.getElementById('vidyaVratDescriptionJBS').addEventListener('input', function() {
+                const remaining = 200 - this.value.length;
+                document.getElementById('vidyaVratCharCountJBS').textContent = remaining;
+            });
+        }
+
+        function showRegularActivityJBS() {
+            const modal = document.createElement('div');
+            modal.innerHTML = '<div class="modal fade" id="regularActivityJBSModal" tabindex="-1">' +
+                '<div class="modal-dialog modal-lg">' +
+                '<div class="modal-content">' +
+                '<div class="modal-header bg-primary text-white">' +
+                '<h5 class="modal-title">' +
+                '<i class="fas fa-calendar-alt me-2"></i>रेग्युलर ऍक्टिव्हिटी - दैनंदिन गतिविधी (JBS)' +
+                '</h5>' +
+                '<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>' +
+                '</div>' +
+                '<div class="modal-body">' +
+                '<form id="regularActivityJBSForm">' +
+                '<div class="mb-3">' +
+                '<label class="form-label">महिना निवडा *</label>' +
+                '<select class="form-select" id="regularActivityMonthJBS" required>' +
+                '<option value="">महिना निवडा</option>' +
+                '<option value="जानेवारी">जानेवारी</option>' +
+                '<option value="फेब्रुवारी">फेब्रुवारी</option>' +
+                '<option value="मार्च">मार्च</option>' +
+                '<option value="एप्रिल">एप्रिल</option>' +
+                '<option value="मे">मे</option>' +
+                '<option value="जून">जून</option>' +
+                '<option value="जुलै">जुलै</option>' +
+                '<option value="ऑगस्ट">ऑगस्ट</option>' +
+                '<option value="सप्टेंबर">सप्टेंबर</option>' +
+                '<option value="ऑक्टोबर">ऑक्टोबर</option>' +
+                '<option value="नोव्हेंबर">नोव्हेंबर</option>' +
+                '<option value="डिसेंबर">डिसेंबर</option>' +
+                '</select>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">गतिविधीचे नाव *</label>' +
+                '<input type="text" class="form-control" id="regularActivityNameJBS" placeholder="उदा: सकाळची प्रार्थना सभा, खेळ तास" required>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">तपशीलवार माहिती *</label>' +
+                '<textarea class="form-control" id="regularActivityDescriptionJBS" rows="4" placeholder="गतिविधीचे संपूर्ण वर्णन द्या (कमाल 200 शब्द)" required maxlength="200"></textarea>' +
+                '<div class="form-text">शिल्लक: <span id="regularActivityCharCountJBS">200</span> अक्षरे</div>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">फोटो अपलोड करा</label>' +
+                '<input type="file" class="form-control" id="regularActivityPhotosJBS" multiple accept="image/*">' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">व्हिडिओ अपलोड करा</label>' +
+                '<input type="file" class="form-control" id="regularActivityVideoJBS" accept="video/*">' +
+                '</div>' +
+                '</form>' +
+                '</div>' +
+                '<div class="modal-footer">' +
+                '<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>' +
+                '<button type="button" class="btn btn-primary" onclick="submitRegularActivityJBS()">सबमिट करा</button>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>';
+            document.body.appendChild(modal);
+            const regularActivityModal = new bootstrap.Modal(document.getElementById('regularActivityJBSModal'));
+            regularActivityModal.show();
+            
+            // Character count for description
+            document.getElementById('regularActivityDescriptionJBS').addEventListener('input', function() {
+                const remaining = 200 - this.value.length;
+                document.getElementById('regularActivityCharCountJBS').textContent = remaining;
+            });
+        }
+
+        function showOtherProgramsJBS() {
+            const modal = document.createElement('div');
+            modal.innerHTML = '<div class="modal fade" id="otherProgramsJBSModal" tabindex="-1">' +
+                '<div class="modal-dialog modal-lg">' +
+                '<div class="modal-content">' +
+                '<div class="modal-header bg-warning text-white">' +
+                '<h5 class="modal-title">' +
+                '<i class="fas fa-star me-2"></i>इतर कार्यक्रम - विशेष कार्यक्रम (JBS)' +
+                '</h5>' +
+                '<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>' +
+                '</div>' +
+                '<div class="modal-body">' +
+                '<form id="otherProgramsJBSForm">' +
+                '<div class="mb-3">' +
+                '<label class="form-label">महिना निवडा *</label>' +
+                '<select class="form-select" id="otherProgramsMonthJBS" required>' +
+                '<option value="">महिना निवडा</option>' +
+                '<option value="जानेवारी">जानेवारी</option>' +
+                '<option value="फेब्रुवारी">फेब्रुवारी</option>' +
+                '<option value="मार्च">मार्च</option>' +
+                '<option value="एप्रिल">एप्रिल</option>' +
+                '<option value="मे">मे</option>' +
+                '<option value="जून">जून</option>' +
+                '<option value="जुलै">जुलै</option>' +
+                '<option value="ऑगस्ट">ऑगस्ट</option>' +
+                '<option value="सप्टेंबर">सप्टेंबर</option>' +
+                '<option value="ऑक्टोबर">ऑक्टोबर</option>' +
+                '<option value="नोव्हेंबर">नोव्हेंबर</option>' +
+                '<option value="डिसेंबर">डिसेंबर</option>' +
+                '</select>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">कार्यक्रमाचे नाव *</label>' +
+                '<input type="text" class="form-control" id="otherProgramsNameJBS" placeholder="उदा: वार्षिकोत्सव, पुरस्कार वितरण" required>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">तपशीलवार माहिती *</label>' +
+                '<textarea class="form-control" id="otherProgramsDescriptionJBS" rows="4" placeholder="कार्यक्रमाचे संपूर्ण वर्णन द्या (कमाल 200 शब्द)" required maxlength="200"></textarea>' +
+                '<div class="form-text">शिल्लक: <span id="otherProgramsCharCountJBS">200</span> अक्षरे</div>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">फोटो अपलोड करा</label>' +
+                '<input type="file" class="form-control" id="otherProgramsPhotosJBS" multiple accept="image/*">' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">व्हिडिओ अपलोड करा</label>' +
+                '<input type="file" class="form-control" id="otherProgramsVideoJBS" accept="video/*">' +
+                '</div>' +
+                '</form>' +
+                '</div>' +
+                '<div class="modal-footer">' +
+                '<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>' +
+                '<button type="button" class="btn btn-warning" onclick="submitOtherProgramsJBS()">सबमिट करा</button>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>';
+            document.body.appendChild(modal);
+            const otherProgramsModal = new bootstrap.Modal(document.getElementById('otherProgramsJBSModal'));
+            otherProgramsModal.show();
+            
+            // Character count for description
+            document.getElementById('otherProgramsDescriptionJBS').addEventListener('input', function() {
+                const remaining = 200 - this.value.length;
+                document.getElementById('otherProgramsCharCountJBS').textContent = remaining;
+            });
+        }
+
+        function showReportsJBS() {
+            const modal = document.createElement('div');
+            modal.innerHTML = '<div class="modal fade" id="reportsJBSModal" tabindex="-1">' +
+                '<div class="modal-dialog modal-lg">' +
+                '<div class="modal-content">' +
+                '<div class="modal-header bg-danger text-white">' +
+                '<h5 class="modal-title">' +
+                '<i class="fas fa-file-alt me-2"></i>अहवाल - मासिक अहवाल (JBS)' +
+                '</h5>' +
+                '<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>' +
+                '</div>' +
+                '<div class="modal-body">' +
+                '<form id="reportsJBSForm">' +
+                '<div class="mb-3">' +
+                '<label class="form-label">महिना निवडा *</label>' +
+                '<select class="form-select" id="reportsMonthJBS" required>' +
+                '<option value="">महिना निवडा</option>' +
+                '<option value="जानेवारी">जानेवारी</option>' +
+                '<option value="फेब्रुवारी">फेब्रुवारी</option>' +
+                '<option value="मार्च">मार्च</option>' +
+                '<option value="एप्रिल">एप्रिल</option>' +
+                '<option value="मे">मे</option>' +
+                '<option value="जून">जून</option>' +
+                '<option value="जुलै">जुलै</option>' +
+                '<option value="ऑगस्ट">ऑगस्ट</option>' +
+                '<option value="सप्टेंबर">सप्टेंबर</option>' +
+                '<option value="ऑक्टोबर">ऑक्टोबर</option>' +
+                '<option value="नोव्हेंबर">नोव्हेंबर</option>' +
+                '<option value="डिसेंबर">डिसेंबर</option>' +
+                '</select>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">अहवालाचे नाव *</label>' +
+                '<input type="text" class="form-control" id="reportsNameJBS" placeholder="उदा: मासिक शैक्षणिक अहवाल, गतिविधी रिपोर्ट" required>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">तपशीलवार माहिती *</label>' +
+                '<textarea class="form-control" id="reportsDescriptionJBS" rows="4" placeholder="अहवालाचे संपूर्ण वर्णन द्या (कमाल 200 शब्द)" required maxlength="200"></textarea>' +
+                '<div class="form-text">शिल्लक: <span id="reportsCharCountJBS">200</span> अक्षरे</div>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">फोटो अपलोड करा</label>' +
+                '<input type="file" class="form-control" id="reportsPhotosJBS" multiple accept="image/*">' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">व्हिडिओ अपलोड करा</label>' +
+                '<input type="file" class="form-control" id="reportsVideoJBS" accept="video/*">' +
+                '</div>' +
+                '</form>' +
+                '</div>' +
+                '<div class="modal-footer">' +
+                '<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>' +
+                '<button type="button" class="btn btn-danger" onclick="submitReportsJBS()">सबमिट करा</button>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>';
+            document.body.appendChild(modal);
+            const reportsModal = new bootstrap.Modal(document.getElementById('reportsJBSModal'));
+            reportsModal.show();
+            
+            // Character count for description
+            document.getElementById('reportsDescriptionJBS').addEventListener('input', function() {
+                const remaining = 200 - this.value.length;
+                document.getElementById('reportsCharCountJBS').textContent = remaining;
+            });
+        }
+
+        function viewAllPostsJBS() {
+            alert('JBS च्या सर्व सोशल मीडिया पोस्ट्स लवकरच उपलब्ध होतील!');
+        }
+
+        // Submit functions for JBS
+        function submitVidyaVratJBS() {
+            const form = document.getElementById('vidyaVratJBSForm');
+            if (!form.checkValidity()) {
+                alert('कृपया सर्व आवश्यक क्षेत्रे भरा!');
+                return;
+            }
+
+            const formData = {
+                month: document.getElementById('vidyaVratMonthJBS').value,
+                activity: document.getElementById('vidyaVratActivityJBS').value,
+                description: document.getElementById('vidyaVratDescriptionJBS').value,
+                category: 'विद्या व्रत',
+                department: 'JBS'
+            };
+
+            // Submit to social media API
+            fetch('/api/submit-social-media', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(formData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('✅ JBS विद्या व्रत पोस्ट यशस्वीरित्या सबमिट केली!');
+                    bootstrap.Modal.getInstance(document.getElementById('vidyaVratJBSModal')).hide();
+                } else {
+                    alert('❌ त्रुटी: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('❌ सबमिट करताना त्रुटी झाली!');
+            });
+        }
+
+        function submitRegularActivityJBS() {
+            const form = document.getElementById('regularActivityJBSForm');
+            if (!form.checkValidity()) {
+                alert('कृपया सर्व आवश्यक क्षेत्रे भरा!');
+                return;
+            }
+
+            const formData = {
+                month: document.getElementById('regularActivityMonthJBS').value,
+                activity: document.getElementById('regularActivityNameJBS').value,
+                description: document.getElementById('regularActivityDescriptionJBS').value,
+                category: 'रेग्युलर ऍक्टिव्हिटी',
+                department: 'JBS'
+            };
+
+            // Submit to social media API
+            fetch('/api/submit-social-media', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(formData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('✅ JBS रेग्युलर ऍक्टिव्हिटी पोस्ट यशस्वीरित्या सबमिट केली!');
+                    bootstrap.Modal.getInstance(document.getElementById('regularActivityJBSModal')).hide();
+                } else {
+                    alert('❌ त्रुटी: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('❌ सबमिट करताना त्रुटी झाली!');
+            });
+        }
+
+        function submitOtherProgramsJBS() {
+            const form = document.getElementById('otherProgramsJBSForm');
+            if (!form.checkValidity()) {
+                alert('कृपया सर्व आवश्यक क्षेत्रे भरा!');
+                return;
+            }
+
+            const formData = {
+                month: document.getElementById('otherProgramsMonthJBS').value,
+                activity: document.getElementById('otherProgramsNameJBS').value,
+                description: document.getElementById('otherProgramsDescriptionJBS').value,
+                category: 'इतर कार्यक्रम',
+                department: 'JBS'
+            };
+
+            // Submit to social media API
+            fetch('/api/submit-social-media', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(formData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('✅ JBS इतर कार्यक्रम पोस्ट यशस्वीरित्या सबमिट केली!');
+                    bootstrap.Modal.getInstance(document.getElementById('otherProgramsJBSModal')).hide();
+                } else {
+                    alert('❌ त्रुटी: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('❌ सबमिट करताना त्रुटी झाली!');
+            });
+        }
+
+        function submitReportsJBS() {
+            const form = document.getElementById('reportsJBSForm');
+            if (!form.checkValidity()) {
+                alert('कृपया सर्व आवश्यक क्षेत्रे भरा!');
+                return;
+            }
+
+            const formData = {
+                month: document.getElementById('reportsMonthJBS').value,
+                activity: document.getElementById('reportsNameJBS').value,
+                description: document.getElementById('reportsDescriptionJBS').value,
+                category: 'अहवाल',
+                department: 'JBS'
+            };
+
+            // Submit to social media API
+            fetch('/api/submit-social-media', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(formData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('✅ JBS अहवाल पोस्ट यशस्वीरित्या सबमिट केली!');
+                    bootstrap.Modal.getInstance(document.getElementById('reportsJBSModal')).hide();
+                } else {
+                    alert('❌ त्रुटी: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('❌ सबमिट करताना त्रुटी झाली!');
+            });
+        }
         
     </script>
 </body>
