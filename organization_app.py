@@ -1344,7 +1344,7 @@ def tcs_direct_access():
         tcs_user = TempUser('tcs_user', tcs_data)
         login_user(tcs_user)
         
-        return redirect(url_for('department_dashboard', dept_code='TCS'))
+        return redirect(url_for('dashboard'))
         
     except Exception as e:
         print(f"TCS direct access error: {e}")
