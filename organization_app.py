@@ -1250,6 +1250,20 @@ def create_default_data():
             'established_year': 1995
         },
         {
+            'code': 'UDYAMITA',
+            'name': 'Udyamita Development Center',
+            'marathi_name': 'उद्यमिता विकास केंद्र',
+            'description': 'Entrepreneurship Development and Training Center',
+            'established_year': 2000
+        },
+        {
+            'code': 'TCS',
+            'name': 'The Concept School',
+            'marathi_name': 'द कन्सेप्ट स्कूल',
+            'description': 'Innovative Technology-based Education Institution',
+            'established_year': 2010
+        },
+        {
             'code': 'ADMIN',
             'name': 'Administration Department',
             'marathi_name': 'प्रशासन विभाग',
@@ -1296,6 +1310,46 @@ def create_default_data():
     
     db.session.commit()
     print("Default organization data created successfully!")
+
+@app.route('/tcs-direct')
+def tcs_direct_access():
+    """Direct access to TCS (The Concept School) Dashboard"""
+    try:
+        # Auto-login as TCS user
+        from flask_login import UserMixin, login_user
+        
+        class TempUser(UserMixin):
+            def __init__(self, username, data):
+                self.id = username
+                self.username = username
+                self.department = data['department']
+                self.full_name = data['full_name']
+                self.role = data['role']
+            
+            @property
+            def is_active(self):
+                return True
+            
+            @property
+            def is_authenticated(self):
+                return True
+        
+        # Create TCS user data
+        tcs_data = {
+            'department': 'TCS',
+            'full_name': 'द कन्सेप्ट स्कूल संयोजक',
+            'role': 'user'
+        }
+        
+        tcs_user = TempUser('tcs_user', tcs_data)
+        login_user(tcs_user)
+        
+        return redirect(url_for('department_dashboard', dept_code='TCS'))
+        
+    except Exception as e:
+        print(f"TCS direct access error: {e}")
+        flash('तांत्रिक त्रुटी झाली. कृपया पुन्हा प्रयत्न करा.', 'error')
+        return redirect(url_for('index'))
 
 @app.route('/kvk-direct')
 def kvk_direct_access():
