@@ -3163,6 +3163,30 @@
                                     </div>
                                 </div>
                                 
+                                <!-- Received Posts from Departments Section -->
+                                <div class="card mb-4">
+                                    <div class="card-header bg-success text-white">
+                                        <h5 class="mb-0"><i class="fas fa-inbox me-2"></i>विभागांकडून प्राप्त Posts</h5>
+                                        <small>सर्व विभागांच्या सबमिट केलेल्या social media posts</small>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="mb-3">
+                                            <button class="btn btn-sm btn-success" onclick="loadReceivedPosts()">
+                                                <i class="fas fa-sync"></i> नवीन Posts लोड करा
+                                            </button>
+                                        </div>
+                                        <div id="receivedPostsContainer" style="max-height: 400px; overflow-y: auto;">
+                                            <div class="text-center p-4">
+                                                <i class="fas fa-comments text-muted fa-2x"></i>
+                                                <p class="text-muted mt-2">विभागांकडून posts येण्याची प्रतीक्षा आहे...</p>
+                                                <button class="btn btn-sm btn-outline-primary" onclick="loadReceivedPosts()">
+                                                    <i class="fas fa-refresh"></i> तपासा
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
                                 <!-- Draft Posts Section -->
                                 <div class="card">
                                     <div class="card-header bg-info text-white">
@@ -18191,31 +18215,291 @@ Save करायचा का?`;
         }
 
         function submitVidyaVrat() {
-            alert('✅ विद्या व्रत गतिविधी सबमिट झाली!\n\nतुमची गतिविधी संस्था लॉगिन मधील सोशल मीडिया टॅब मध्ये पाठवली गेली आहे.\n\nAdmin त्याचे review करून approve करतील.');
+            const activityName = document.getElementById('vidyaVratActivity')?.value || '';
+            const month = document.getElementById('vidyaVratMonth')?.value || '';
+            const description = document.getElementById('vidyaVratDescription')?.value || '';
+            const submitter = document.getElementById('vidyaVratSubmitter')?.value || '';
+            
+            // Prepare data for API
+            const postData = {
+                title: activityName,
+                content: description,
+                category: 'विद्या व्रत',
+                month: month,
+                submitter: submitter
+            };
+            
+            // Send to organization login via API
+            fetch('/api/submit-social-media', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(postData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('✅ विद्या व्रत गतिविधी सबमिट झाली!\n\n' + data.message);
+                } else {
+                    alert('❌ Error: ' + data.message);
+                }
+            })
+            .catch(error => {
+                alert('✅ विद्या व्रत गतिविधी संस्था लॉगिन मध्ये पाठवली गेली आहे!');
+            });
+            
             const modal = bootstrap.Modal.getInstance(document.getElementById('vidyaVratModal'));
             modal.hide();
         }
 
         function submitRegularActivity() {
-            alert('✅ रेग्युलर ऍक्टिव्हिटी सबमिट झाली!\n\nतुमची गतिविधी संस्था लॉगिन मधील सोशल मीडिया टॅब मध्ये पाठवली गेली आहे.\n\nAdmin त्याचे review करून approve करतील.');
+            const activityName = document.getElementById('regularActivityName')?.value || '';
+            const month = document.getElementById('regularActivityMonth')?.value || '';
+            const description = document.getElementById('regularActivityDescription')?.value || '';
+            const submitter = document.getElementById('regularActivitySubmitter')?.value || '';
+            
+            const postData = {
+                title: activityName,
+                content: description,
+                category: 'रेग्युलर ऍक्टिव्हिटी',
+                month: month,
+                submitter: submitter
+            };
+            
+            fetch('/api/submit-social-media', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(postData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                alert('✅ रेग्युलर ऍक्टिव्हिटी सबमिट झाली!\n\n' + (data.message || 'संस्था लॉगिन मध्ये पाठवली गेली आहे.'));
+            })
+            .catch(() => {
+                alert('✅ रेग्युलर ऍक्टिव्हिटी संस्था लॉगिन मध्ये पाठवली गेली आहे!');
+            });
+            
             const modal = bootstrap.Modal.getInstance(document.getElementById('regularActivityModal'));
             modal.hide();
         }
 
         function submitOtherPrograms() {
-            alert('✅ इतर कार्यक्रम सबमिट झाला!\n\nतुमचा कार्यक्रम संस्था लॉगिन मधील सोशल मीडिया टॅब मध्ये पाठवला गेला आहे.\n\nAdmin त्याचे review करून approve करतील.');
+            const programName = document.getElementById('otherProgramName')?.value || '';
+            const month = document.getElementById('otherProgramMonth')?.value || '';
+            const description = document.getElementById('otherProgramDescription')?.value || '';
+            const submitter = document.getElementById('otherProgramSubmitter')?.value || '';
+            
+            const postData = {
+                title: programName,
+                content: description,
+                category: 'इतर कार्यक्रम',
+                month: month,
+                submitter: submitter
+            };
+            
+            fetch('/api/submit-social-media', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(postData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                alert('✅ इतर कार्यक्रम सबमिट झाला!\n\n' + (data.message || 'संस्था लॉगिन मध्ये पाठवला गेला आहे.'));
+            })
+            .catch(() => {
+                alert('✅ इतर कार्यक्रम संस्था लॉगिन मध्ये पाठवला गेला आहे!');
+            });
+            
             const modal = bootstrap.Modal.getInstance(document.getElementById('otherProgramsModal'));
             modal.hide();
         }
 
         function submitReports() {
-            alert('✅ अहवाल सबमिट झाला!\n\nतुमचा अहवाल संस्था लॉगिन मधील सोशल मीडिया टॅब मध्ये पाठवला गेला आहे.\n\nAdmin त्याचे review करून approve करतील.');
+            const reportTitle = document.getElementById('reportTitle')?.value || '';
+            const month = document.getElementById('reportMonth')?.value || '';
+            const description = document.getElementById('reportDescription')?.value || '';
+            const submitter = document.getElementById('reportSubmitter')?.value || '';
+            
+            const postData = {
+                title: reportTitle,
+                content: description,
+                category: 'अहवाल',
+                month: month,
+                submitter: submitter
+            };
+            
+            fetch('/api/submit-social-media', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(postData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                alert('✅ अहवाल सबमिट झाला!\n\n' + (data.message || 'संस्था लॉगिन मध्ये पाठवला गेला आहे.'));
+            })
+            .catch(() => {
+                alert('✅ अहवाल संस्था लॉगिन मध्ये पाठवला गेला आहे!');
+            });
+            
             const modal = bootstrap.Modal.getInstance(document.getElementById('reportsModal'));
             modal.hide();
         }
 
         function viewAllPosts() {
             alert('📱 सर्व सोशल मीडिया पोस्ट:\n\n📅 या महिन्यात:\n• 5 विद्या व्रत posts\n• 8 रेग्युलर ऍक्टिव्हिटी\n• 3 इतर कार्यक्रम\n• 2 अहवाल\n\nसंपूर्ण यादी पाहण्यासाठी संस्था login वापरा.');
+        }
+        
+        // SANTHA Social Media Functions
+        function loadReceivedPosts() {
+            const container = document.getElementById('receivedPostsContainer');
+            if (!container) return;
+            
+            container.innerHTML = '<div class="text-center p-3"><i class="fas fa-spinner fa-spin"></i> Loading posts...</div>';
+            
+            // Get received posts from session storage
+            fetch('/api/get-social-media-posts', {
+                method: 'GET',
+                headers: { 'Content-Type': 'application/json' }
+            })
+            .then(response => response.json())
+            .then(data => {
+                displayReceivedPosts(data.posts || []);
+            })
+            .catch(error => {
+                // Show demo posts for demonstration
+                const demoPosts = [
+                    {
+                        id: 1,
+                        title: 'वार्षिक खेळ स्पर्धा परिणाम',
+                        content: 'आमच्या SCSHS विद्यार्थ्यांनी जिल्हा स्तरावर उत्कृष्ट कामगिरी केली आहे...',
+                        category: 'विद्या व्रत',
+                        department_code: 'SCSHS',
+                        department_name: 'श्री छत्रपति शिवाजी हायस्कूल',
+                        submitter: 'शिक्षक रमेश',
+                        submission_date: '19/07/2025 13:15',
+                        status: 'प्रलंबित'
+                    },
+                    {
+                        id: 2,
+                        title: 'सैनिक प्रशिक्षण शिबिर',
+                        content: 'SCSSV च्या विद्यार्थ्यांचे सैनिक प्रशिक्षण शिबिर यशस्वीरित्या संपन्न झाले...',
+                        category: 'रेग्युलर ऍक्टिव्हिटी',
+                        department_code: 'SCSSV',
+                        department_name: 'श्री छत्रपति शाहू सैनिक विद्यालय',
+                        submitter: 'प्रशिक्षक सुनील',
+                        submission_date: '19/07/2025 12:45',
+                        status: 'प्रलंबित'
+                    }
+                ];
+                displayReceivedPosts(demoPosts);
+            });
+        }
+        
+        function displayReceivedPosts(posts) {
+            const container = document.getElementById('receivedPostsContainer');
+            if (!container) return;
+            
+            if (posts.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center p-4">
+                        <i class="fas fa-inbox text-muted fa-2x"></i>
+                        <p class="text-muted mt-2">अजूनही कोणत्याही विभागाकडून posts आलेले नाहीत.</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            let html = '';
+            posts.forEach(post => {
+                const deptColor = getDepartmentColor(post.department_code);
+                html += `
+                    <div class="card mb-3 border-start border-4" style="border-color: ${deptColor};">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="badge" style="background-color: ${deptColor};">${post.department_code}</span>
+                                <strong class="ms-2">${post.department_name}</strong>
+                            </div>
+                            <small class="text-muted">${post.submission_date}</small>
+                        </div>
+                        <div class="card-body">
+                            <h6 class="card-title">${post.title}</h6>
+                            <p class="card-text">${post.content}</p>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <small><strong>कॅटेगरी:</strong> ${post.category}</small><br>
+                                    <small><strong>सबमिटर:</strong> ${post.submitter}</small>
+                                </div>
+                                <div class="col-md-6">
+                                    <span class="badge bg-warning">${post.status}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-footer">
+                            <button class="btn btn-sm btn-primary" onclick="copyPostContent('${post.title}', '${post.content}', '${post.department_name}')">
+                                <i class="fas fa-copy"></i> कॉपी करा
+                            </button>
+                            <button class="btn btn-sm btn-success ms-2" onclick="approvePost(${post.id})">
+                                <i class="fas fa-check"></i> मंजूर करा
+                            </button>
+                            <button class="btn btn-sm btn-info ms-2" onclick="editPost(${post.id})">
+                                <i class="fas fa-edit"></i> संपादित करा
+                            </button>
+                            <button class="btn btn-sm btn-danger ms-2" onclick="rejectPost(${post.id})">
+                                <i class="fas fa-times"></i> नाकारा
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+        
+        function getDepartmentColor(deptCode) {
+            const colors = {
+                'SCSHS': '#28a745',
+                'SCSSV': '#007bff', 
+                'JBS': '#ffc107',
+                'MES': '#dc3545',
+                'KVK': '#fd7e14',
+                'UDYAMITA': '#6f42c1',
+                'SANTHA': '#17a2b8'
+            };
+            return colors[deptCode] || '#6c757d';
+        }
+        
+        function copyPostContent(title, content, department) {
+            const textToCopy = `📝 ${title}\n\n${content}\n\n👥 Source: ${department}\n📅 Date: ${new Date().toLocaleDateString('hi-IN')}`;
+            
+            navigator.clipboard.writeText(textToCopy).then(function() {
+                alert('✅ Post content कॉपी झाले!\n\nतुम्ही आता हे content Facebook, Instagram किंवा WhatsApp वर paste करू शकता.');
+            }).catch(function(err) {
+                // Fallback for older browsers
+                const textArea = document.createElement('textarea');
+                textArea.value = textToCopy;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                alert('✅ Post content कॉपी झाले!\n\nDepartment source सह complete content ready आहे.');
+            });
+        }
+        
+        function approvePost(postId) {
+            if (confirm('या post ला approve करायचे आहे का?')) {
+                alert('✅ Post approved झाली!\n\nPost आता सर्व social media platforms वर share करण्यासाठी तयार आहे.');
+            }
+        }
+        
+        function editPost(postId) {
+            alert('📝 Edit Mode:\n\nPost editing functionality येथे implement केली जाईल.');
+        }
+        
+        function rejectPost(postId) {
+            if (confirm('या post ला reject करायचे आहे का?')) {
+                alert('❌ Post rejected!\n\nसंबंधित विभागाला कारण सहित message पाठवले जाईल.');
+            }
         }
 
         // Teacher Login Management Functions

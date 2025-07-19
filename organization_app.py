@@ -5302,6 +5302,68 @@ def submit_coordination_topic():
             'error': str(e)
         })
 
+@app.route('/api/submit-social-media', methods=['POST'])
+def submit_social_media():
+    """Handle social media post submission from departments"""
+    try:
+        data = request.get_json()
+        
+        # Get current user's department from session
+        current_department = session.get('department', 'Unknown')
+        department_name = session.get('department_name', current_department)
+        
+        # Create social media post object
+        new_post = {
+            'id': len(session.get('social_media_posts', [])) + 1,
+            'title': data.get('title', data.get('activity_name', 'No Title')),
+            'content': data.get('content', data.get('description', 'No Content')),
+            'category': data.get('category', 'Unknown'),
+            'month': data.get('month', datetime.now().strftime('%B')),
+            'department_code': current_department,
+            'department_name': department_name,
+            'submitter': data.get('submitter', 'Unknown'),
+            'submission_date': datetime.now().strftime('%d/%m/%Y %H:%M'),
+            'status': 'प्रलंबित',
+            'photos': data.get('photos', []),
+            'videos': data.get('videos', [])
+        }
+        
+        # Store in session for organization admin to review
+        if 'social_media_posts' not in session:
+            session['social_media_posts'] = []
+        
+        session['social_media_posts'].append(new_post)
+        session.modified = True
+        
+        return jsonify({
+            'success': True,
+            'message': f'सोशल मीडिया पोस्ट यशस्वीरित्या संस्था लॉगिन मध्ये पाठवली गेली!',
+            'post': new_post
+        })
+        
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'message': f'Error: {str(e)}'
+        })
+
+@app.route('/api/get-social-media-posts', methods=['GET'])
+def get_social_media_posts():
+    """Get all submitted social media posts from session"""
+    try:
+        posts = session.get('social_media_posts', [])
+        return jsonify({
+            'success': True,
+            'posts': posts,
+            'count': len(posts)
+        })
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'posts': [],
+            'error': str(e)
+        })
+
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()
