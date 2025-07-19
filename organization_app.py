@@ -1371,30 +1371,10 @@ def start_fee_app():
 # School Report System Routes
 @app.route('/school-reports')
 def school_reports_dashboard():
-    """School Report System Dashboard - Teacher Authentication Required"""
-    # Get teacher credentials from URL parameters
-    teacher_username = request.args.get('teacherUsername', '')
-    teacher_password = request.args.get('teacherPassword', '')
-    
-    # Simple demo authentication - in production use proper authentication
-    valid_teachers = {
-        'admin': {'password': 'admin123', 'class': 'All', 'name': 'Admin'},
-        'raj_8th': {'password': 'raj123', 'class': '8th', 'name': 'Raj Sir'},
-        'priya_9th': {'password': 'priya123', 'class': '9th', 'name': 'Priya Madam'},
-        'amit_10th': {'password': 'amit123', 'class': '10th', 'name': 'Amit Sir'}
-    }
-    
-    # Check authentication
-    if not teacher_username or not teacher_password:
-        return '<h1>Access Denied</h1><p>Teacher credentials required. Please use proper login.</p>'
-    
-    if teacher_username not in valid_teachers or valid_teachers[teacher_username]['password'] != teacher_password:
-        return '<h1>Invalid Credentials</h1><p>Username या password चुकीचे आहे.</p>'
-    
-    # Get teacher info
-    teacher_info = valid_teachers[teacher_username]
-    teacher_class = teacher_info['class']
-    teacher_name = teacher_info['name']
+    """School Report System Dashboard - Simple Access"""
+    # Default values for demo
+    teacher_class = 'All'
+    teacher_name = 'Demo Teacher'
     
     # Sample statistics for dashboard - filtered by teacher class if provided
     if teacher_class:
