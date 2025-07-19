@@ -3203,6 +3203,9 @@
                                                 <button class="btn btn-sm btn-info ms-1" onclick="testPhotoViewer()">
                                                     <i class="fas fa-image"></i> Photo Test
                                                 </button>
+                                                <button class="btn btn-sm btn-warning ms-1" onclick="debugFilter()">
+                                                    <i class="fas fa-bug"></i> Debug
+                                                </button>
                                             </div>
                                         </div>
                                         <div id="receivedPostsContainer" style="max-height: 500px; overflow-y: auto;">
@@ -18543,16 +18546,27 @@ Save करायचा का?`;
             const departmentFilter = document.getElementById('departmentFilter').value;
             const categoryFilter = document.getElementById('categoryFilter').value;
             
-            let filteredPosts = allPostsData;
+            console.log('🔍 Filter Applied:', { department: departmentFilter, category: categoryFilter });
+            console.log('📊 Total Posts Available:', allPostsData.length);
+            
+            let filteredPosts = [...allPostsData]; // Create copy of array
             
             // Filter by department
-            if (departmentFilter) {
-                filteredPosts = filteredPosts.filter(post => post.department_code === departmentFilter);
+            if (departmentFilter && departmentFilter !== '') {
+                filteredPosts = filteredPosts.filter(post => {
+                    console.log(`Checking post: ${post.title} - Department: ${post.department_code} vs Filter: ${departmentFilter}`);
+                    return post.department_code === departmentFilter;
+                });
+                console.log(`📋 After department filter (${departmentFilter}):`, filteredPosts.length);
             }
             
             // Filter by category
-            if (categoryFilter) {
-                filteredPosts = filteredPosts.filter(post => post.category === categoryFilter);
+            if (categoryFilter && categoryFilter !== '') {
+                filteredPosts = filteredPosts.filter(post => {
+                    console.log(`Checking post: ${post.title} - Category: ${post.category} vs Filter: ${categoryFilter}`);
+                    return post.category === categoryFilter;
+                });
+                console.log(`📋 After category filter (${categoryFilter}):`, filteredPosts.length);
             }
             
             // Display filtered results
@@ -18565,6 +18579,7 @@ Save करायचा का?`;
                     <div class="text-center p-4">
                         <i class="fas fa-filter text-warning fa-2x"></i>
                         <p class="text-muted mt-2">निवडलेल्या फिल्टर नुसार कोणते posts सापडले नाहीत.</p>
+                        <p class="small text-info">विभाग: ${departmentFilter || 'सर्व'} | कॅटेगरी: ${categoryFilter || 'सर्व'}</p>
                         <button class="btn btn-sm btn-outline-primary" onclick="clearFilters()">
                             <i class="fas fa-times"></i> फिल्टर काढा
                         </button>
@@ -18578,6 +18593,37 @@ Save करायचा का?`;
             document.getElementById('departmentFilter').value = '';
             document.getElementById('categoryFilter').value = '';
             displayReceivedPosts(allPostsData);
+        }
+
+        // Debug function
+        function debugFilter() {
+            const departmentFilter = document.getElementById('departmentFilter').value;
+            const categoryFilter = document.getElementById('categoryFilter').value;
+            
+            console.log('🐛 DEBUG INFO:');
+            console.log('Selected Department:', departmentFilter);
+            console.log('Selected Category:', categoryFilter);
+            console.log('Total Posts:', allPostsData.length);
+            
+            allPostsData.forEach((post, index) => {
+                console.log(`Post ${index + 1}:`, {
+                    title: post.title,
+                    department_code: post.department_code,
+                    department_name: post.department_name,
+                    category: post.category
+                });
+            });
+            
+            alert(`🐛 Debug Info (Check Console):
+            
+Selected Department: ${departmentFilter || 'None'}
+Selected Category: ${categoryFilter || 'None'}
+Total Posts Available: ${allPostsData.length}
+
+Posts by Department:
+${allPostsData.map(p => `${p.department_code}: ${p.title}`).join('\n')}
+
+Check browser console for detailed logs.`);
         }
 
         // SANTHA Social Media Functions
@@ -18659,6 +18705,30 @@ Save करायचा का?`;
                         submission_date: '19/07/2025 09:15',
                         status: 'प्रलंबित',
                         photos: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgdmlld0JveD0iMCAwIDEwMCAxMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIxMDAiIGhlaWdodD0iMTAwIiBmaWxsPSIjNmY0MmMxIi8+Cjx0ZXh0IHg9IjUwIiB5PSI1NSIgZm9udC1mYW1pbHk9IkFyaWFsIiBmb250LXNpemU9IjEwIiBmaWxsPSJ3aGl0ZSIgdGV4dC1hbmNob3I9Im1pZGRsZSI+VWR5YW1pdGE8L3RleHQ+Cjwvc3ZnPg=='
+                    },
+                    {
+                        id: 6,
+                        title: 'MES वार्षिक दिन साजरा',
+                        content: 'मिलिनियम एज्युकेशनल स्कूल मध्ये वार्षिक दिन मोठ्या उत्साहात साजरा केला गेला. पालकांचा उत्तम प्रतिसाद मिळाला.',
+                        category: 'इतर कार्यक्रम',
+                        department_code: 'MES',
+                        department_name: 'मिलिनियम एज्युकेशनल स्कूल',
+                        submitter: 'प्राचार्य सुमित्रा वर्मा',
+                        submission_date: '19/07/2025 08:30',
+                        status: 'प्रलंबित',
+                        photos: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgdmlld0JveD0iMCAwIDEwMCAxMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIxMDAiIGhlaWdodD0iMTAwIiBmaWxsPSIjZGMyNjI2Ii8+Cjx0ZXh0IHg9IjUwIiB5PSI1NSIgZm9udC1mYW1pbHk9IkFyaWFsIiBmb250LXNpemU9IjEyIiBmaWxsPSJ3aGl0ZSIgdGV4dC1hbmNob3I9Im1pZGRsZSI+TUVTPC90ZXh0Pgo8L3N2Zz4='
+                    },
+                    {
+                        id: 7,
+                        title: 'TCS नवाचार प्रकल्प',
+                        content: 'द कन्सेप्ट स्कूल मध्ये AI आधारित शिकवणी पद्धतीचा यशस्वी प्रयोग केला गेला. स्मार्ट क्लासरूम तयार केले.',
+                        category: 'विद्या व्रत',
+                        department_code: 'TCS',
+                        department_name: 'द कन्सेप्ट स्कूल',
+                        submitter: 'टेक हेड प्रदीप कुमार',
+                        submission_date: '19/07/2025 07:45',
+                        status: 'प्रलंबित',
+                        photos: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgdmlld0JveD0iMCAwIDEwMCAxMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIxMDAiIGhlaWdodD0iMTAwIiBmaWxsPSIjMzMzNTNkIi8+Cjx0ZXh0IHg9IjUwIiB5PSI1NSIgZm9udC1mYW1pbHk9IkFyaWFsIiBmb250LXNpemU9IjEyIiBmaWxsPSJ3aGl0ZSIgdGV4dC1hbmNob3I9Im1pZGRsZSI+VENTPC90ZXh0Pgo8L3N2Zz4='
                     }
                 ];
                 displayReceivedPosts(allPostsData);
