@@ -5329,9 +5329,9 @@ def submit_social_media():
     try:
         data = request.get_json()
         
-        # Get current user's department from session
-        current_department = session.get('department', 'Unknown')
-        department_name = session.get('department_name', current_department)
+        # Get current user's department from session or request data
+        current_department = data.get('department_code') or session.get('department', 'Unknown')
+        department_name = data.get('department_name') or session.get('department_name', current_department)
         
         # Create new social media post in database
         new_post = SocialMediaPost(
