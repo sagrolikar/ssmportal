@@ -425,8 +425,20 @@
                             <i class="fas fa-music text-info"></i>
                         {% elif department.code == 'ADMIN' %}
                             <i class="fas fa-cogs text-danger"></i>
+                        {% elif department.code == 'TCS' %}
+                            <i class="fas fa-lightbulb text-warning"></i>
+                        {% elif department.code == 'KVK' %}
+                            <i class="fas fa-seedling text-success"></i>
+                        {% elif department.code == 'UDYAMITA' %}
+                            <i class="fas fa-rocket text-primary"></i>
+                        {% elif department.code == 'MES' %}
+                            <i class="fas fa-star text-info"></i>
                         {% endif %}
-                        {{ department.marathi_name }}
+                        {% if department.code == 'TCS' %}
+                            The Concept School - Innovation Center
+                        {% else %}
+                            {{ department.marathi_name }}
+                        {% endif %}
                     </h2>
                     <h5 class="text-muted">{{ department.name }}</h5>
                     <p class="text-muted mb-0">{{ department.description }}</p>
@@ -697,40 +709,40 @@
                 </li>
                 
                 {% elif department.code == 'TCS' %}
-                <!-- TCS: The Concept School Tabs -->
+                <!-- TCS: The Concept School Tabs (English Interface) -->
                 <li class="nav-item" role="presentation">
                     <button class="nav-link active" id="accounts-tab" data-bs-toggle="tab" data-bs-target="#accounts" type="button" role="tab">
-                        <i class="fas fa-calculator"></i> लेखा विभाग
+                        <i class="fas fa-calculator"></i> Accounts Department
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
                     <button class="nav-link" id="education-tab" data-bs-toggle="tab" data-bs-target="#education" type="button" role="tab">
-                        <i class="fas fa-graduation-cap"></i> शिक्षण विभाग
+                        <i class="fas fa-graduation-cap"></i> Education Department
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
                     <button class="nav-link" id="concept-innovation-tab" data-bs-toggle="tab" data-bs-target="#concept-innovation" type="button" role="tab">
-                        <i class="fas fa-lightbulb"></i> नवाचार विभाग
+                        <i class="fas fa-lightbulb"></i> Innovation Department
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
                     <button class="nav-link" id="admin-tab" data-bs-toggle="tab" data-bs-target="#admin" type="button" role="tab">
-                        <i class="fas fa-users"></i> शाळा प्रशासन
+                        <i class="fas fa-users"></i> School Administration
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
                     <button class="nav-link" id="stock-tab" data-bs-toggle="tab" data-bs-target="#stock" type="button" role="tab">
-                        <i class="fas fa-boxes"></i> स्टॉक रेकॉर्ड
+                        <i class="fas fa-boxes"></i> Stock Record
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
                     <button class="nav-link" id="social-media-tcs-tab" data-bs-toggle="tab" data-bs-target="#social-media-tcs" type="button" role="tab">
-                        <i class="fas fa-share-alt"></i> सोशल मीडिया
+                        <i class="fas fa-share-alt"></i> Social Media
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
                     <button class="nav-link" id="super-admin-tab" data-bs-toggle="tab" data-bs-target="#super-admin" type="button" role="tab">
-                        <i class="fas fa-cogs"></i> एडमिन
+                        <i class="fas fa-cogs"></i> Admin
                     </button>
                 </li>
                 
@@ -4565,38 +4577,38 @@
                     
                     <!-- TCS Innovation Tab Content -->
                     {% if department.code == 'TCS' %}
-                    <!-- Concept Innovation Tab -->
+                    <!-- Concept Innovation Tab (English Interface) -->
                     <div class="tab-pane fade" id="concept-innovation" role="tabpanel">
                         <div class="row">
                             <div class="col-12">
                                 <div class="system-card p-4">
-                                    <h4><i class="fas fa-lightbulb text-warning me-2"></i>नवाचार विभाग - कन्सेप्ट स्कूल</h4>
-                                    <p class="text-muted mb-4">स्मार्ट शिक्षण पद्धती आणि नवीन तंत्रज्ञान आधारित शिक्षण</p>
+                                    <h4><i class="fas fa-lightbulb text-warning me-2"></i>Innovation Department - The Concept School</h4>
+                                    <p class="text-muted mb-4">Smart Learning Methods and New Technology-Based Education</p>
                                     
                                     <div class="row">
                                         <div class="col-md-6">
                                             <div class="list-group">
                                                 <a href="#" class="list-group-item list-group-item-action">
-                                                    <i class="fas fa-tablet-alt text-primary"></i> डिजिटल क्लासरूम सेटअप
+                                                    <i class="fas fa-tablet-alt text-primary"></i> Digital Classroom Setup
                                                 </a>
                                                 <a href="#" class="list-group-item list-group-item-action">
-                                                    <i class="fas fa-brain text-success"></i> स्मार्ट लर्निंग मेथड्स
+                                                    <i class="fas fa-brain text-success"></i> Smart Learning Methods
                                                 </a>
                                                 <a href="#" class="list-group-item list-group-item-action">
-                                                    <i class="fas fa-robot text-info"></i> AI आधारित शिक्षण साधने
+                                                    <i class="fas fa-robot text-info"></i> AI-Based Learning Tools
                                                 </a>
                                             </div>
                                         </div>
                                         <div class="col-md-6">
                                             <div class="list-group">
                                                 <a href="#" class="list-group-item list-group-item-action">
-                                                    <i class="fas fa-microscope text-warning"></i> सायन्स लॅब इनोव्हेशन
+                                                    <i class="fas fa-microscope text-warning"></i> Science Lab Innovation
                                                 </a>
                                                 <a href="#" class="list-group-item list-group-item-action">
-                                                    <i class="fas fa-code text-danger"></i> प्रोग्रामिंग आणि कोडिंग क्लासेस
+                                                    <i class="fas fa-code text-danger"></i> Programming & Coding Classes
                                                 </a>
                                                 <a href="#" class="list-group-item list-group-item-action">
-                                                    <i class="fas fa-chart-line text-secondary"></i> इनोव्हेशन परफॉर्मन्स रिपोर्ट
+                                                    <i class="fas fa-chart-line text-secondary"></i> Innovation Performance Reports
                                                 </a>
                                             </div>
                                         </div>
@@ -4606,25 +4618,25 @@
                                         <div class="col-md-3">
                                             <div class="text-center p-3" style="background: #fff3cd; border-radius: 10px;">
                                                 <h3 class="text-warning mb-1">12</h3>
-                                                <small>स्मार्ट क्लासरूम</small>
+                                                <small>Smart Classrooms</small>
                                             </div>
                                         </div>
                                         <div class="col-md-3">
                                             <div class="text-center p-3" style="background: #d4edda; border-radius: 10px;">
                                                 <h3 class="text-success mb-1">450</h3>
-                                                <small>विद्यार्थी</small>
+                                                <small>Students</small>
                                             </div>
                                         </div>
                                         <div class="col-md-3">
                                             <div class="text-center p-3" style="background: #e3f2fd; border-radius: 10px;">
                                                 <h3 class="text-primary mb-1">25</h3>
-                                                <small>टेक शिक्षक</small>
+                                                <small>Tech Teachers</small>
                                             </div>
                                         </div>
                                         <div class="col-md-3">
                                             <div class="text-center p-3" style="background: #f8d7da; border-radius: 10px;">
                                                 <h3 class="text-danger mb-1">5</h3>
-                                                <small>इनोव्हेशन प्रोजेक्ट्स</small>
+                                                <small>Innovation Projects</small>
                                             </div>
                                         </div>
                                     </div>
@@ -5580,14 +5592,14 @@
                 </div>
                 {% endif %}
 
-                <!-- TCS Social Media Management Tab -->
+                <!-- TCS Social Media Management Tab (English Interface) -->
                 {% if department.code == 'TCS' %}
                 <div class="tab-pane fade" id="social-media-tcs" role="tabpanel">
                     <div class="row">
                         <div class="col-12">
                             <div class="system-card p-4">
-                                <h4><i class="fas fa-share-alt text-primary me-2"></i>द कन्सेप्ट स्कूल - सोशल मीडिया व्यवस्थापन</h4>
-                                <p class="text-muted mb-4">सोशल मीडिया पोस्ट तयार करा आणि व्यवस्थापित करा - सर्व पोस्ट मुख्य संस्थेच्या सोशल मीडिया टॅबमध्ये दिसतील</p>
+                                <h4><i class="fas fa-share-alt text-primary me-2"></i>The Concept School - Social Media Management</h4>
+                                <p class="text-muted mb-4">Create and manage social media posts - All posts will appear in the main organization's social media tab</p>
                                 
                                 <!-- Post Type Cards -->
                                 <div class="row">
@@ -5595,8 +5607,8 @@
                                         <div class="card text-center mb-3" style="border-left: 4px solid #28a745; cursor: pointer;" onclick="showVidyaVratTCS()">
                                             <div class="card-body">
                                                 <i class="fas fa-book-open fa-2x text-success mb-2"></i>
-                                                <h6 class="card-title">विद्या व्रत</h6>
-                                                <p class="text-muted small">शैक्षणिक गतिविधी</p>
+                                                <h6 class="card-title">Educational Activities</h6>
+                                                <p class="text-muted small">Academic events</p>
                                             </div>
                                         </div>
                                     </div>
@@ -5604,8 +5616,8 @@
                                         <div class="card text-center mb-3" style="border-left: 4px solid #007bff; cursor: pointer;" onclick="showRegularActivityTCS()">
                                             <div class="card-body">
                                                 <i class="fas fa-calendar-alt fa-2x text-primary mb-2"></i>
-                                                <h6 class="card-title">रेग्युलर ऍक्टिव्हिटी</h6>
-                                                <p class="text-muted small">दैनंदिन गतिविधी</p>
+                                                <h6 class="card-title">Regular Activities</h6>
+                                                <p class="text-muted small">Daily activities</p>
                                             </div>
                                         </div>
                                     </div>
@@ -5613,8 +5625,8 @@
                                         <div class="card text-center mb-3" style="border-left: 4px solid #ffc107; cursor: pointer;" onclick="showOtherProgramsTCS()">
                                             <div class="card-body">
                                                 <i class="fas fa-star fa-2x text-warning mb-2"></i>
-                                                <h6 class="card-title">इतर कार्यक्रम</h6>
-                                                <p class="text-muted small">विशेष कार्यक्रम</p>
+                                                <h6 class="card-title">Special Programs</h6>
+                                                <p class="text-muted small">Special events</p>
                                             </div>
                                         </div>
                                     </div>
@@ -5622,8 +5634,8 @@
                                         <div class="card text-center mb-3" style="border-left: 4px solid #dc3545; cursor: pointer;" onclick="showReportsTCS()">
                                             <div class="card-body">
                                                 <i class="fas fa-file-alt fa-2x text-danger mb-2"></i>
-                                                <h6 class="card-title">अहवाल</h6>
-                                                <p class="text-muted small">मासिक अहवाल</p>
+                                                <h6 class="card-title">Reports</h6>
+                                                <p class="text-muted small">Monthly reports</p>
                                             </div>
                                         </div>
                                     </div>
@@ -5632,30 +5644,30 @@
                                 <!-- Recent Posts Section -->
                                 <div class="card mt-4">
                                     <div class="card-header bg-info text-white">
-                                        <h5 class="mb-0"><i class="fas fa-clock me-2"></i>अलीकडील सोशल मीडिया पोस्ट</h5>
+                                        <h5 class="mb-0"><i class="fas fa-clock me-2"></i>Recent Social Media Posts</h5>
                                     </div>
                                     <div class="card-body">
                                         <div class="row">
                                             <div class="col-md-6">
                                                 <div class="border rounded p-3 mb-3">
-                                                    <span class="badge bg-success mb-2">विद्या व्रत</span>
-                                                    <h6>TCS स्मार्ट क्लासरूम प्रोजेक्ट 2025</h6>
-                                                    <p class="text-muted small">स्मार्ट क्लासरूममध्ये विद्यार्थ्यांनी AI तंत्रज्ञानाचा वापर करून शिकवणी घेतली...</p>
-                                                    <small class="text-muted">📅 19 जुलै 2025 | 👥 280 views</small>
+                                                    <span class="badge bg-success mb-2">Educational Activity</span>
+                                                    <h6>TCS Smart Classroom Project 2025</h6>
+                                                    <p class="text-muted small">Students learned using AI technology in smart classrooms...</p>
+                                                    <small class="text-muted">📅 July 19, 2025 | 👥 280 views</small>
                                                 </div>
                                             </div>
                                             <div class="col-md-6">
                                                 <div class="border rounded p-3 mb-3">
-                                                    <span class="badge bg-primary mb-2">रेग्युलर ऍक्टिव्हिटी</span>
-                                                    <h6>डिजिटल शिक्षण सत्र</h6>
-                                                    <p class="text-muted small">आजच्या डिजिटल शिक्षण सत्रात विद्यार्थ्यांनी इनोव्हेटिव्ह टेक्नोलॉजी समजली...</p>
-                                                    <small class="text-muted">📅 18 जुलै 2025 | 👥 220 views</small>
+                                                    <span class="badge bg-primary mb-2">Regular Activity</span>
+                                                    <h6>Digital Learning Session</h6>
+                                                    <p class="text-muted small">Today's digital learning session helped students understand innovative technology...</p>
+                                                    <small class="text-muted">📅 July 18, 2025 | 👥 220 views</small>
                                                 </div>
                                             </div>
                                         </div>
                                         <div class="text-center">
                                             <button class="btn btn-outline-info" onclick="viewAllPostsTCS()">
-                                                <i class="fas fa-eye"></i> सर्व पोस्ट पहा
+                                                <i class="fas fa-eye"></i> View All Posts
                                             </button>
                                         </div>
                                     </div>
@@ -21119,24 +21131,24 @@ Check browser console for detailed logs.`);
             });
         }
         
-        // TCS Social Media Functions
+        // TCS Social Media Functions (English Interface)
         function showVidyaVratTCS() { 
-            document.getElementById('mesVidyaVratActivity').setAttribute('placeholder', 'TCS शैक्षणिक गतिविधीचे नाव');
+            document.getElementById('mesVidyaVratActivity').setAttribute('placeholder', 'TCS Educational Activity Name');
             showVidyaVratMES(); 
         }
         function showRegularActivityTCS() { 
-            document.getElementById('mesRegularActivityActivity').setAttribute('placeholder', 'TCS दैनंदिन गतिविधीचे नाव');
+            document.getElementById('mesRegularActivityActivity').setAttribute('placeholder', 'TCS Regular Activity Name');
             showRegularActivityMES(); 
         }
         function showOtherProgramsTCS() { 
-            document.getElementById('mesOtherProgramsActivity').setAttribute('placeholder', 'TCS विशेष कार्यक्रमाचे नाव');
+            document.getElementById('mesOtherProgramsActivity').setAttribute('placeholder', 'TCS Special Program Name');
             showOtherProgramsMES(); 
         }
         function showReportsTCS() { 
-            document.getElementById('mesReportsActivity').setAttribute('placeholder', 'TCS मासिक अहवालाचे नाव');
+            document.getElementById('mesReportsActivity').setAttribute('placeholder', 'TCS Monthly Report Name');
             showReportsMES(); 
         }
-        function viewAllPostsTCS() { alert('सर्व TCS सोशल मीडिया पोस्ट मुख्य संस्थेच्या सोशल मीडिया टॅबमध्ये उपलब्ध आहेत.'); }
+        function viewAllPostsTCS() { alert('All TCS social media posts are available in the main organization social media tab.'); }
 
         // KVK Social Media Functions  
         function showVidyaVratKVK() { showVidyaVratMES(); }
