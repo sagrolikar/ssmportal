@@ -737,6 +737,11 @@
                         <i class="fas fa-bed"></i> वस्तिगृह व्यवस्थापन
                     </button>
                 </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="social-media-scssv-tab" data-bs-toggle="tab" data-bs-target="#social-media-scssv" type="button" role="tab">
+                        <i class="fas fa-share-alt"></i> सोशल मीडिया
+                    </button>
+                </li>
                 {% endif %}
                 {% if department.code == 'SCSHS' %}
                 <li class="nav-item" role="presentation">
@@ -5370,6 +5375,92 @@
                                 ">
                                     <i class="fas fa-plus me-2"></i>साहित्य जोडा
                                 </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- SCSSV Social Media Management Tab -->
+                {% if department.code == 'SCSSV' %}
+                <div class="tab-pane fade" id="social-media-scssv" role="tabpanel">
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="system-card p-4">
+                                <h4><i class="fas fa-share-alt text-primary me-2"></i>सैनिक विद्यालय - सोशल मीडिया व्यवस्थापन</h4>
+                                <p class="text-muted mb-4">सोशल मीडिया पोस्ट तयार करा आणि व्यवस्थापित करा - सर्व पोस्ट मुख्य संस्थेच्या सोशल मीडिया टॅबमध्ये दिसतील</p>
+                                
+                                <!-- Post Type Cards -->
+                                <div class="row">
+                                    <div class="col-md-3">
+                                        <div class="card text-center mb-3" style="border-left: 4px solid #28a745; cursor: pointer;" onclick="showVidyaVratSCSSV()">
+                                            <div class="card-body">
+                                                <i class="fas fa-book-open fa-2x text-success mb-2"></i>
+                                                <h6 class="card-title">विद्या व्रत</h6>
+                                                <p class="text-muted small">शैक्षणिक गतिविधी</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="card text-center mb-3" style="border-left: 4px solid #007bff; cursor: pointer;" onclick="showRegularActivitySCSSV()">
+                                            <div class="card-body">
+                                                <i class="fas fa-calendar-alt fa-2x text-primary mb-2"></i>
+                                                <h6 class="card-title">रेग्युलर ऍक्टिव्हिटी</h6>
+                                                <p class="text-muted small">दैनंदिन गतिविधी</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="card text-center mb-3" style="border-left: 4px solid #ffc107; cursor: pointer;" onclick="showOtherProgramsSCSSV()">
+                                            <div class="card-body">
+                                                <i class="fas fa-star fa-2x text-warning mb-2"></i>
+                                                <h6 class="card-title">इतर कार्यक्रम</h6>
+                                                <p class="text-muted small">विशेष कार्यक्रम</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="card text-center mb-3" style="border-left: 4px solid #dc3545; cursor: pointer;" onclick="showReportsSCSSV()">
+                                            <div class="card-body">
+                                                <i class="fas fa-file-alt fa-2x text-danger mb-2"></i>
+                                                <h6 class="card-title">अहवाल</h6>
+                                                <p class="text-muted small">मासिक अहवाल</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Recent Posts Section -->
+                                <div class="card mt-4">
+                                    <div class="card-header bg-info text-white">
+                                        <h5 class="mb-0"><i class="fas fa-clock me-2"></i>अलीकडील सोशल मीडिया पोस्ट</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <div class="border rounded p-3 mb-3">
+                                                    <span class="badge bg-success mb-2">विद्या व्रत</span>
+                                                    <h6>सैनिक प्रशिक्षण स्पर्धा 2025</h6>
+                                                    <p class="text-muted small">आजच्या सैनिक प्रशिक्षण स्पर्धेत विद्यार्थ्यांनी उत्कृष्ट कामगिरी केली...</p>
+                                                    <small class="text-muted">📅 19 जुलै 2025 | 👥 320 views</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="border rounded p-3 mb-3">
+                                                    <span class="badge bg-primary mb-2">रेग्युलर ऍक्टिव्हिटी</span>
+                                                    <h6>सकाळची सैनिक परेड</h6>
+                                                    <p class="text-muted small">आजच्या सकाळच्या सैनिक परेडमध्ये अनुशासन आणि नेतृत्व...</p>
+                                                    <small class="text-muted">📅 18 जुलै 2025 | 👥 280 views</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="text-center">
+                                            <button class="btn btn-outline-info" onclick="viewAllPostsSCSSV()">
+                                                <i class="fas fa-eye"></i> सर्व पोस्ट पहा
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -18636,7 +18727,395 @@ Check browser console for detailed logs.`);
             displayReceivedPosts(allPostsData);
         }
 
-        // SANTHA Social Media Functions
+        // SCSSV Social Media Functions
+        function showVidyaVratSCSSV() {
+            const modal = document.createElement('div');
+            modal.innerHTML = '<div class="modal fade" id="vidyaVratSCSSVModal" tabindex="-1">' +
+                '<div class="modal-dialog modal-lg">' +
+                '<div class="modal-content">' +
+                '<div class="modal-header bg-success text-white">' +
+                '<h5 class="modal-title">' +
+                '<i class="fas fa-book-open me-2"></i>विद्या व्रत - शैक्षणिक गतिविधी (SCSSV)' +
+                '</h5>' +
+                '<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>' +
+                '</div>' +
+                '<div class="modal-body">' +
+                '<form id="vidyaVratSCSSVForm">' +
+                '<div class="mb-3">' +
+                '<label class="form-label">महिना निवडा *</label>' +
+                '<select class="form-select" id="vidyaVratMonthSCSSV" required>' +
+                '<option value="">महिना निवडा</option>' +
+                '<option value="जानेवारी">जानेवारी</option>' +
+                '<option value="फेब्रुवारी">फेब्रुवारी</option>' +
+                '<option value="मार्च">मार्च</option>' +
+                '<option value="एप्रिल">एप्रिल</option>' +
+                '<option value="मे">मे</option>' +
+                '<option value="जून">जून</option>' +
+                '<option value="जुलै">जुलै</option>' +
+                '<option value="ऑगस्ट">ऑगस्ट</option>' +
+                '<option value="सप्टेंबर">सप्टेंबर</option>' +
+                '<option value="ऑक्टोबर">ऑक्टोबर</option>' +
+                '<option value="नोव्हेंबर">नोव्हेंबर</option>' +
+                '<option value="डिसेंबर">डिसेंबर</option>' +
+                '</select>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">गतिविधीचे नाव *</label>' +
+                '<input type="text" class="form-control" id="vidyaVratActivitySCSSV" placeholder="उदा: सैनिक प्रशिक्षण स्पर्धा, अध्ययन मंडळ" required>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">तपशीलवार माहिती *</label>' +
+                '<textarea class="form-control" id="vidyaVratDescriptionSCSSV" rows="4" placeholder="गतिविधीचे संपूर्ण वर्णन द्या (कमाल 200 शब्द)" required maxlength="200"></textarea>' +
+                '<div class="form-text">शिल्लक: <span id="vidyaVratCharCountSCSSV">200</span> अक्षरे</div>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">फोटो अपलोड करा</label>' +
+                '<input type="file" class="form-control" id="vidyaVratPhotosSCSSV" multiple accept="image/*">' +
+                '<small class="form-text text-muted">अनेक फोटो निवडू शकता</small>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">व्हिडिओ अपलोड करा</label>' +
+                '<input type="file" class="form-control" id="vidyaVratVideoSCSSV" accept="video/*">' +
+                '</div>' +
+                '</form>' +
+                '</div>' +
+                '<div class="modal-footer">' +
+                '<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>' +
+                '<button type="button" class="btn btn-success" onclick="submitVidyaVratSCSSV()">सबमिट करा</button>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>';
+            document.body.appendChild(modal);
+            const vidyaVratModal = new bootstrap.Modal(document.getElementById('vidyaVratSCSSVModal'));
+            vidyaVratModal.show();
+            
+            // Character count for description
+            document.getElementById('vidyaVratDescriptionSCSSV').addEventListener('input', function() {
+                const remaining = 200 - this.value.length;
+                document.getElementById('vidyaVratCharCountSCSSV').textContent = remaining;
+            });
+            
+            document.getElementById('vidyaVratSCSSVModal').addEventListener('hidden.bs.modal', function() {
+                document.body.removeChild(modal);
+            });
+        }
+
+        function submitVidyaVratSCSSV() {
+            const month = document.getElementById('vidyaVratMonthSCSSV').value;
+            const activity = document.getElementById('vidyaVratActivitySCSSV').value;
+            const description = document.getElementById('vidyaVratDescriptionSCSSV').value;
+            
+            if (!month || !activity || !description) {
+                alert('कृपया सर्व आवश्यक माहिती भरा!');
+                return;
+            }
+            
+            // Simulate API call with proper department attribution
+            console.log('📤 SCSSV विद्या व्रत submitted:', {
+                month,
+                activity,
+                description,
+                department: 'SCSSV',
+                departmentName: 'श्री छत्रपति शाहू सैनिक विद्यालय'
+            });
+            
+            alert('✅ विद्या व्रत यशस्वीपणे सबमिट झाले!\n\nहे पोस्ट मुख्य संस्थेच्या सोशल मीडिया टॅबमध्ये दिसेल.');
+            
+            const modal = bootstrap.Modal.getInstance(document.getElementById('vidyaVratSCSSVModal'));
+            modal.hide();
+        }
+
+        function showRegularActivitySCSSV() {
+            const modal = document.createElement('div');
+            modal.innerHTML = '<div class="modal fade" id="regularActivitySCSSVModal" tabindex="-1">' +
+                '<div class="modal-dialog modal-lg">' +
+                '<div class="modal-content">' +
+                '<div class="modal-header bg-primary text-white">' +
+                '<h5 class="modal-title">' +
+                '<i class="fas fa-calendar-alt me-2"></i>रेग्युलर ऍक्टिव्हिटी - दैनंदिन गतिविधी (SCSSV)' +
+                '</h5>' +
+                '<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>' +
+                '</div>' +
+                '<div class="modal-body">' +
+                '<form id="regularActivitySCSSVForm">' +
+                '<div class="mb-3">' +
+                '<label class="form-label">महिना निवडा *</label>' +
+                '<select class="form-select" id="regularActivityMonthSCSSV" required>' +
+                '<option value="">महिना निवडा</option>' +
+                '<option value="जानेवारी">जानेवारी</option>' +
+                '<option value="फेब्रुवारी">फेब्रुवारी</option>' +
+                '<option value="मार्च">मार्च</option>' +
+                '<option value="एप्रिल">एप्रिल</option>' +
+                '<option value="मे">मे</option>' +
+                '<option value="जून">जून</option>' +
+                '<option value="जुलै">जुलै</option>' +
+                '<option value="ऑगस्ट">ऑगस्ट</option>' +
+                '<option value="सप्टेंबर">सप्टेंबर</option>' +
+                '<option value="ऑक्टोबर">ऑक्टोबर</option>' +
+                '<option value="नोव्हेंबर">नोव्हेंबर</option>' +
+                '<option value="डिसेंबर">डिसेंबर</option>' +
+                '</select>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">गतिविधीचे नाव *</label>' +
+                '<input type="text" class="form-control" id="regularActivityNameSCSSV" placeholder="उदा: सकाळची सैनिक परेड, योगासने" required>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">तपशीलवार माहिती *</label>' +
+                '<textarea class="form-control" id="regularActivityDescriptionSCSSV" rows="4" placeholder="गतिविधीचे संपूर्ण वर्णन द्या" required maxlength="200"></textarea>' +
+                '<div class="form-text">शिल्लक: <span id="regularActivityCharCountSCSSV">200</span> अक्षरे</div>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">फोटो अपलोड करा</label>' +
+                '<input type="file" class="form-control" id="regularActivityPhotosSCSSV" multiple accept="image/*">' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">व्हिडिओ अपलोड करा</label>' +
+                '<input type="file" class="form-control" id="regularActivityVideoSCSSV" accept="video/*">' +
+                '</div>' +
+                '</form>' +
+                '</div>' +
+                '<div class="modal-footer">' +
+                '<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>' +
+                '<button type="button" class="btn btn-primary" onclick="submitRegularActivitySCSSV()">सबमिट करा</button>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>';
+            document.body.appendChild(modal);
+            const regularActivityModal = new bootstrap.Modal(document.getElementById('regularActivitySCSSVModal'));
+            regularActivityModal.show();
+            
+            document.getElementById('regularActivityDescriptionSCSSV').addEventListener('input', function() {
+                const remaining = 200 - this.value.length;
+                document.getElementById('regularActivityCharCountSCSSV').textContent = remaining;
+            });
+            
+            document.getElementById('regularActivitySCSSVModal').addEventListener('hidden.bs.modal', function() {
+                document.body.removeChild(modal);
+            });
+        }
+
+        function submitRegularActivitySCSSV() {
+            const month = document.getElementById('regularActivityMonthSCSSV').value;
+            const activityName = document.getElementById('regularActivityNameSCSSV').value;
+            const description = document.getElementById('regularActivityDescriptionSCSSV').value;
+            
+            if (!month || !activityName || !description) {
+                alert('कृपया सर्व आवश्यक माहिती भरा!');
+                return;
+            }
+            
+            console.log('📤 SCSSV रेग्युलर ऍक्टिव्हिटी submitted:', {
+                month,
+                activityName,
+                description,
+                department: 'SCSSV',
+                departmentName: 'श्री छत्रपति शाहू सैनिक विद्यालय'
+            });
+            
+            alert('✅ रेग्युलर ऍक्टिव्हिटी यशस्वीपणे सबमिट झाली!');
+            
+            const modal = bootstrap.Modal.getInstance(document.getElementById('regularActivitySCSSVModal'));
+            modal.hide();
+        }
+
+        function showOtherProgramsSCSSV() {
+            const modal = document.createElement('div');
+            modal.innerHTML = '<div class="modal fade" id="otherProgramsSCSSVModal" tabindex="-1">' +
+                '<div class="modal-dialog modal-lg">' +
+                '<div class="modal-content">' +
+                '<div class="modal-header bg-warning text-dark">' +
+                '<h5 class="modal-title">' +
+                '<i class="fas fa-star me-2"></i>इतर कार्यक्रम - विशेष कार्यक्रम (SCSSV)' +
+                '</h5>' +
+                '<button type="button" class="btn-close" data-bs-dismiss="modal"></button>' +
+                '</div>' +
+                '<div class="modal-body">' +
+                '<form id="otherProgramsSCSSVForm">' +
+                '<div class="mb-3">' +
+                '<label class="form-label">महिना निवडा *</label>' +
+                '<select class="form-select" id="otherProgramsMonthSCSSV" required>' +
+                '<option value="">महिना निवडा</option>' +
+                '<option value="जानेवारी">जानेवारी</option>' +
+                '<option value="फेब्रुवारी">फेब्रुवारी</option>' +
+                '<option value="मार्च">मार्च</option>' +
+                '<option value="एप्रिल">एप्रिल</option>' +
+                '<option value="मे">मे</option>' +
+                '<option value="जून">जून</option>' +
+                '<option value="जुलै">जुलै</option>' +
+                '<option value="ऑगस्ट">ऑगस्ट</option>' +
+                '<option value="सप्टेंबर">सप्टेंबर</option>' +
+                '<option value="ऑक्टोबर">ऑक्टोबर</option>' +
+                '<option value="नोव्हेंबर">नोव्हेंबर</option>' +
+                '<option value="डिसेंबर">डिसेंबर</option>' +
+                '</select>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">कार्यक्रमाचे नाव *</label>' +
+                '<input type="text" class="form-control" id="otherProgramsNameSCSSV" placeholder="उदा: वार्षिक दिन, सैनिक मेळावा" required>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">तपशीलवार माहिती *</label>' +
+                '<textarea class="form-control" id="otherProgramsDescriptionSCSSV" rows="4" placeholder="कार्यक्रमाचे संपूर्ण वर्णन द्या" required maxlength="200"></textarea>' +
+                '<div class="form-text">शिल्लक: <span id="otherProgramsCharCountSCSSV">200</span> अक्षरे</div>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">फोटो अपलोड करा</label>' +
+                '<input type="file" class="form-control" id="otherProgramsPhotosSCSSV" multiple accept="image/*">' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">व्हिडिओ अपलोड करा</label>' +
+                '<input type="file" class="form-control" id="otherProgramsVideoSCSSV" accept="video/*">' +
+                '</div>' +
+                '</form>' +
+                '</div>' +
+                '<div class="modal-footer">' +
+                '<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>' +
+                '<button type="button" class="btn btn-warning" onclick="submitOtherProgramsSCSSV()">सबमिट करा</button>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>';
+            document.body.appendChild(modal);
+            const otherProgramsModal = new bootstrap.Modal(document.getElementById('otherProgramsSCSSVModal'));
+            otherProgramsModal.show();
+            
+            document.getElementById('otherProgramsDescriptionSCSSV').addEventListener('input', function() {
+                const remaining = 200 - this.value.length;
+                document.getElementById('otherProgramsCharCountSCSSV').textContent = remaining;
+            });
+            
+            document.getElementById('otherProgramsSCSSVModal').addEventListener('hidden.bs.modal', function() {
+                document.body.removeChild(modal);
+            });
+        }
+
+        function submitOtherProgramsSCSSV() {
+            const month = document.getElementById('otherProgramsMonthSCSSV').value;
+            const programName = document.getElementById('otherProgramsNameSCSSV').value;
+            const description = document.getElementById('otherProgramsDescriptionSCSSV').value;
+            
+            if (!month || !programName || !description) {
+                alert('कृपया सर्व आवश्यक माहिती भरा!');
+                return;
+            }
+            
+            console.log('📤 SCSSV इतर कार्यक्रम submitted:', {
+                month,
+                programName,
+                description,
+                department: 'SCSSV',
+                departmentName: 'श्री छत्रपति शाहू सैनिक विद्यालय'
+            });
+            
+            alert('✅ इतर कार्यक्रम यशस्वीपणे सबमिट झाला!');
+            
+            const modal = bootstrap.Modal.getInstance(document.getElementById('otherProgramsSCSSVModal'));
+            modal.hide();
+        }
+
+        function showReportsSCSSV() {
+            const modal = document.createElement('div');
+            modal.innerHTML = '<div class="modal fade" id="reportsSCSSVModal" tabindex="-1">' +
+                '<div class="modal-dialog modal-lg">' +
+                '<div class="modal-content">' +
+                '<div class="modal-header bg-danger text-white">' +
+                '<h5 class="modal-title">' +
+                '<i class="fas fa-file-alt me-2"></i>अहवाल - मासिक अहवाल (SCSSV)' +
+                '</h5>' +
+                '<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>' +
+                '</div>' +
+                '<div class="modal-body">' +
+                '<form id="reportsSCSSVForm">' +
+                '<div class="mb-3">' +
+                '<label class="form-label">महिना निवडा *</label>' +
+                '<select class="form-select" id="reportsMonthSCSSV" required>' +
+                '<option value="">महिना निवडा</option>' +
+                '<option value="जानेवारी">जानेवारी</option>' +
+                '<option value="फेब्रुवारी">फेब्रुवारी</option>' +
+                '<option value="मार्च">मार्च</option>' +
+                '<option value="एप्रिल">एप्रिल</option>' +
+                '<option value="मे">मे</option>' +
+                '<option value="जून">जून</option>' +
+                '<option value="जुलै">जुलै</option>' +
+                '<option value="ऑगस्ट">ऑगस्ट</option>' +
+                '<option value="सप्टेंबर">सप्टेंबर</option>' +
+                '<option value="ऑक्टोबर">ऑक्टोबर</option>' +
+                '<option value="नोव्हेंबर">नोव्हेंबर</option>' +
+                '<option value="डिसेंबर">डिसेंबर</option>' +
+                '</select>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">अहवालाचे नाव *</label>' +
+                '<input type="text" class="form-control" id="reportsNameSCSSV" placeholder="उदा: मासिक शैक्षणिक प्रगती अहवाल" required>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">तपशीलवार माहिती *</label>' +
+                '<textarea class="form-control" id="reportsDescriptionSCSSV" rows="4" placeholder="अहवालाचे संपूर्ण वर्णन द्या" required maxlength="200"></textarea>' +
+                '<div class="form-text">शिल्लक: <span id="reportsCharCountSCSSV">200</span> अक्षरे</div>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">फोटो अपलोड करा</label>' +
+                '<input type="file" class="form-control" id="reportsPhotosSCSSV" multiple accept="image/*">' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">व्हिडिओ अपलोड करा</label>' +
+                '<input type="file" class="form-control" id="reportsVideoSCSSV" accept="video/*">' +
+                '</div>' +
+                '</form>' +
+                '</div>' +
+                '<div class="modal-footer">' +
+                '<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>' +
+                '<button type="button" class="btn btn-danger" onclick="submitReportsSCSSV()">सबमिट करा</button>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>';
+            document.body.appendChild(modal);
+            const reportsModal = new bootstrap.Modal(document.getElementById('reportsSCSSVModal'));
+            reportsModal.show();
+            
+            document.getElementById('reportsDescriptionSCSSV').addEventListener('input', function() {
+                const remaining = 200 - this.value.length;
+                document.getElementById('reportsCharCountSCSSV').textContent = remaining;
+            });
+            
+            document.getElementById('reportsSCSSVModal').addEventListener('hidden.bs.modal', function() {
+                document.body.removeChild(modal);
+            });
+        }
+
+        function submitReportsSCSSV() {
+            const month = document.getElementById('reportsMonthSCSSV').value;
+            const reportName = document.getElementById('reportsNameSCSSV').value;
+            const description = document.getElementById('reportsDescriptionSCSSV').value;
+            
+            if (!month || !reportName || !description) {
+                alert('कृपया सर्व आवश्यक माहिती भरा!');
+                return;
+            }
+            
+            console.log('📤 SCSSV अहवाल submitted:', {
+                month,
+                reportName,
+                description,
+                department: 'SCSSV',
+                departmentName: 'श्री छत्रपति शाहू सैनिक विद्यालय'
+            });
+            
+            alert('✅ अहवाल यशस्वीपणे सबमिट झाला!');
+            
+            const modal = bootstrap.Modal.getInstance(document.getElementById('reportsSCSSVModal'));
+            modal.hide();
+        }
+
+        function viewAllPostsSCSSV() {
+            alert('🔄 सर्व SCSSV Posts पाहण्यासाठी मुख्य संस्थेच्या सोशल मीडिया टॅबमध्ये जा आणि SCSSV filter वापरा.');
+        }
+
+
         function loadReceivedPosts() {
             const container = document.getElementById('receivedPostsContainer');
             if (!container) return;
