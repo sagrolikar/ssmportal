@@ -720,7 +720,7 @@
                 </li>
                 
                 {% else %}
-                <!-- School Departments: Full Education System -->
+                <!-- Standard Education System Tabs - Common for ALL Schools -->
                 <li class="nav-item" role="presentation">
                     <button class="nav-link active" id="accounts-tab" data-bs-toggle="tab" data-bs-target="#accounts" type="button" role="tab">
                         <i class="fas fa-calculator"></i> लेखा विभाग
@@ -731,30 +731,6 @@
                         <i class="fas fa-graduation-cap"></i> शिक्षण विभाग
                     </button>
                 </li>
-                {% if department.code == 'SCSSV' %}
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="hostel-management-tab" data-bs-toggle="tab" data-bs-target="#hostel-management" type="button" role="tab">
-                        <i class="fas fa-bed"></i> वस्तिगृह व्यवस्थापन
-                    </button>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="social-media-scssv-tab" data-bs-toggle="tab" data-bs-target="#social-media-scssv" type="button" role="tab">
-                        <i class="fas fa-share-alt"></i> सोशल मीडिया
-                    </button>
-                </li>
-                {% endif %}
-                {% if department.code == 'SCSHS' %}
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="skills-development-tab" data-bs-toggle="tab" data-bs-target="#skills-development" type="button" role="tab">
-                        <i class="fas fa-tools"></i> कौशल्य विकास
-                    </button>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="social-media-tab" data-bs-toggle="tab" data-bs-target="#social-media" type="button" role="tab">
-                        <i class="fas fa-share-alt"></i> सोशल मीडिया
-                    </button>
-                </li>
-                {% endif %}
                 <li class="nav-item" role="presentation">
                     <button class="nav-link" id="admin-tab" data-bs-toggle="tab" data-bs-target="#admin" type="button" role="tab">
                         <i class="fas fa-users"></i> शाळा प्रशासन
@@ -770,6 +746,52 @@
                         <i class="fas fa-cogs"></i> एडमिन
                     </button>
                 </li>
+                <!-- Department-Specific Special Tabs -->
+                {% if department.code == 'SCSSV' %}
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="hostel-management-tab" data-bs-toggle="tab" data-bs-target="#hostel-management" type="button" role="tab">
+                        <i class="fas fa-bed"></i> वस्तिगृह व्यवस्थापन
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="social-media-scssv-tab" data-bs-toggle="tab" data-bs-target="#social-media-scssv" type="button" role="tab">
+                        <i class="fas fa-share-alt"></i> सोशल मीडिया
+                    </button>
+                </li>
+                {% elif department.code == 'SCSHS' %}
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="skills-development-tab" data-bs-toggle="tab" data-bs-target="#skills-development" type="button" role="tab">
+                        <i class="fas fa-tools"></i> कौशल्य विकास
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="social-media-tab" data-bs-toggle="tab" data-bs-target="#social-media" type="button" role="tab">
+                        <i class="fas fa-share-alt"></i> सोशल मीडिया
+                    </button>
+                </li>
+                {% elif department.code == 'JBS' %}
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="junior-activities-tab" data-bs-toggle="tab" data-bs-target="#junior-activities" type="button" role="tab">
+                        <i class="fas fa-child"></i> जुनियर क्रियाकलाप
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="social-media-jbs-tab" data-bs-toggle="tab" data-bs-target="#social-media-jbs" type="button" role="tab">
+                        <i class="fas fa-share-alt"></i> सोशल मीडिया
+                    </button>
+                </li>
+                {% elif department.code == 'MES' %}
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="modern-education-tab" data-bs-toggle="tab" data-bs-target="#modern-education" type="button" role="tab">
+                        <i class="fas fa-star"></i> आधुनिक शिक्षण
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="social-media-mes-tab" data-bs-toggle="tab" data-bs-target="#social-media-mes" type="button" role="tab">
+                        <i class="fas fa-share-alt"></i> सोशल मीडिया
+                    </button>
+                </li>
+                {% endif %}
                 {% endif %}
                 </ul>
             </div>
