@@ -402,23 +402,3 @@ class Alumni(db.Model):
     
     def __repr__(self):
         return f"<Alumni {self.name} - {self.batch_year} - {self.profession}>"
-
-
-class TeacherLogin(db.Model):
-    """Model for SCSHS teacher login credentials - permanent database storage"""
-    __tablename__ = 'teacher_logins'
-    
-    id = db.Column(db.String(50), primary_key=True)  # T001, T002 format
-    name = db.Column(db.String(100), nullable=False)  # Teacher name
-    assigned_class = db.Column(db.String(20), nullable=False)  # 8th, 9th, 10th, 11th, 12th
-    username = db.Column(db.String(100), unique=True, nullable=False)  # Unique username
-    password = db.Column(db.String(100), nullable=False)  # Password (plain text for display)
-    subject = db.Column(db.String(100), nullable=True)  # Subject taught
-    mobile_number = db.Column(db.String(15), nullable=True)  # Contact number
-    department = db.Column(db.String(50), default='SCSHS')  # Department
-    is_active = db.Column(db.Boolean, default=True)  # Active status
-    created_at = db.Column(db.DateTime, default=datetime.now)
-    created_by = db.Column(db.String(100), nullable=True)  # Created by which admin
-    
-    def __repr__(self):
-        return f'<TeacherLogin {self.username} - {self.assigned_class}>'

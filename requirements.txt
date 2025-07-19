@@ -15,7 +15,3 @@ qrcode
 sqlalchemy
 requests
 twilio
-flask-dance
-flask-login
-oauthlib
-pyjwt
