@@ -6,7 +6,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <meta name="cache-buster" content="20250719-ZERO-GAP-3-FRAME-SYSTEM-{{ range(1000, 9999) | random }}">
+    <meta name="cache-buster" content="20250719-TEACHER-STORAGE-PERSISTENCE-FIXED-{{ range(1000, 9999) | random }}">
     <title>{{ department.marathi_name }} - Dashboard</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css?v=1726312" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css?v=1726312" rel="stylesheet">
@@ -15,22 +15,13 @@
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
     <!-- Force browser refresh -->
-    <meta name="cache-buster" content="20250719-UNIVERSAL-COMPACT-SYSTEM-APPLIED-{{ range(1000, 9999) | random }}" />
+    <meta name="cache-buster" content="20250719-HEALTH-DEPT-SINGLE-TAB-ONLY-{{ range(1000, 9999) | random }}" />
     <script>
         // Force browser to reload everything - Clear all cache
         localStorage.clear();
         sessionStorage.clear();
         console.log('🔄 Browser cache completely cleared');
-        console.log('✅ UNIVERSAL COMPACT SYSTEM ACTIVE - Changes should be visible now');
-        
-        // Force CSS reload for universal compact system
-        const cssElements = document.querySelectorAll('link[rel="stylesheet"]');
-        cssElements.forEach(css => {
-            const newCss = css.cloneNode();
-            newCss.href = css.href + '?v=' + Date.now();
-            css.parentNode.insertBefore(newCss, css.nextSibling);
-            css.remove();
-        });
+        console.log('✅ Fresh page load - all content should be visible now');
         
         // Verify SCSSV hostel tabs on page load
         document.addEventListener('DOMContentLoaded', function() {
@@ -100,14 +91,11 @@
             font-family: 'Noto Sans Devanagari', sans-serif;
             background: linear-gradient(135deg, #FF9933 0%, #FFFFFF 50%, #138808 100%);
             min-height: 100vh;
-            margin: 0;
-            padding: 0;
         }
         
         .navbar-custom {
             background: linear-gradient(135deg, #FF9933, #138808);
             box-shadow: 0 4px 20px rgba(0,0,0,0.1);
-            padding: 0.3rem 0;
         }
         
         .content-card {
@@ -137,114 +125,29 @@
         }
         
         /* Enhanced Tab Content Boxes */
-        /* UNIVERSAL COMPACT CONTENT - SAME FOR ALL TABS */
         .tab-content {
             background: rgba(255,255,255,0.98);
-            border-radius: 2px;
-            padding: 1px !important;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.08);
             border: 1px solid rgba(255,153,51,0.2);
-            margin-top: 0px !important;
-            margin-bottom: 0px !important;
+            margin-top: 10px;
         }
         
         .tab-pane {
-            border-radius: 2px;
+            border-radius: 8px;
             background: rgba(255,255,255,0.95);
-            padding: 0px !important;
-            margin: 0px !important;
-            box-shadow: inset 0 1px 2px rgba(0,0,0,0.05);
+            padding: 15px;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
         }
         
-        /* FORCE COMPACT SIZE FOR ALL CARDS */
-        .card {
-            margin-bottom: 2px !important;
-        }
-        
-        .card-body {
-            padding: 1px !important;
-            margin: 0px !important;
-        }
-        
-        .card-header {
-            padding: 1px !important;
-            margin: 0px !important;
-        }
-        
-        /* EXTREME COMPACT 3-FRAME LAYOUT */
-        .row {
-            margin-bottom: 0px !important;
-            margin-top: 0px !important;
-        }
-        
-        .mb-1, .mb-2, .mb-3, .mb-4, .mb-5 {
-            margin-bottom: 1px !important;
-        }
-        
-        .mt-1, .mt-2, .mt-3, .mt-4, .mt-5 {
-            margin-top: 1px !important;
-        }
-        
-        .p-1, .p-2, .p-3, .p-4, .p-5 {
-            padding: 1px !important;
-        }
-        
-        /* ZERO GAP 3-FRAME SYSTEM */
-        .container, .container-fluid {
-            padding: 0px !important;
-            margin: 0px !important;
-        }
-        
-        /* REMOVE ALL SPACING BETWEEN FRAMES */
-        body {
-            margin: 0px !important;
-            padding: 0px !important;
-        }
-        
-        /* NAVBAR ZERO MARGIN */
-        .navbar {
-            margin-bottom: 0px !important;
-            margin-top: 0px !important;
-            padding: 1px 5px !important;
-        }
-        
-        /* CARDS ZERO GAP */
-        .card {
-            margin-bottom: 0px !important;
-            margin-top: 0px !important;
-        }
-        
-        /* FORCE COMPACT BUTTONS */
-        .btn {
-            padding: 2px 4px !important;
-            font-size: 11px !important;
-        }
-        
-        /* ULTRA COMPACT NAVIGATION TABS */
-        .nav-link {
-            padding: 2px 4px !important;
-            font-size: 10px !important;
-            margin: 0px !important;
-            border: none !important;
-        }
-        
-        /* FORCE COMPACT FORMS */
-        .form-control, .form-select {
-            padding: 2px 4px !important;
-            font-size: 12px !important;
-        }
-        
-        /* UNIVERSAL COMPACT SYSTEM CARD */
         .system-card {
             background: rgba(255,255,255,0.95);
-            border-radius: 3px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
             border: none;
             transition: all 0.3s ease;
             height: 100%;
-            margin-bottom: 1px !important;
-            margin-top: 0px !important;
-            padding: 1px !important;
         }
         
         .system-card:hover {
@@ -268,35 +171,28 @@
             color: white;
         }
         
-        /* UNIVERSAL COMPACT TAB SYSTEM - ALL TABS SAME SIZE */
+        /* Enhanced Tab Styling - Attractive Borders & Layout */
         .nav-tabs {
-            border-bottom: 1px solid #FF9933;
-            margin-bottom: 0px !important;
-            margin-top: 0px !important;
+            border-bottom: 3px solid #FF9933;
+            margin-bottom: 20px;
             background: linear-gradient(135deg, rgba(255,153,51,0.1), rgba(19,136,8,0.1));
-            padding: 0px !important;
-            border-radius: 4px;
-            overflow-x: auto;
-            white-space: nowrap;
-            display: flex;
-            flex-wrap: nowrap;
+            padding: 8px;
+            border-radius: 12px;
         }
         
         .nav-tabs .nav-link {
-            padding: 6px 8px;
-            font-size: 11px;
-            border: 1px solid transparent;
-            border-radius: 6px;
-            margin-right: 2px;
-            margin-bottom: 2px;
+            padding: 12px 16px;
+            font-size: 14px;
+            border: 2px solid transparent;
+            border-radius: 10px;
+            margin-right: 4px;
+            margin-bottom: 4px;
             font-weight: 600;
             transition: all 0.3s ease;
             background: rgba(255,255,255,0.9);
             color: #333;
             position: relative;
             overflow: hidden;
-            flex-shrink: 0;
-            white-space: nowrap;
         }
         
         .nav-tabs .nav-link:hover {
@@ -315,8 +211,8 @@
         }
         
         .nav-tabs .nav-link i {
-            font-size: 12px;
-            margin-right: 4px;
+            font-size: 16px;
+            margin-right: 8px;
             display: inline-block;
             transition: transform 0.3s ease;
         }
@@ -355,19 +251,18 @@
         
         /* Ultra-compact tabs for SANTHA department with enhanced styling */
         .ultra-compact-tab {
-            padding: 4px 6px !important;
-            font-size: 9px !important;
-            min-width: 45px !important;
-            max-width: 55px !important;
+            padding: 8px 10px !important;
+            font-size: 11px !important;
+            min-width: 65px !important;
+            max-width: 75px !important;
             text-align: center !important;
-            line-height: 1.1 !important;
-            margin-right: 1px !important;
-            border: 1px solid transparent !important;
-            border-radius: 8px !important;
+            line-height: 1.2 !important;
+            margin-right: 2px !important;
+            border: 2px solid transparent !important;
+            border-radius: 12px !important;
             background: rgba(255,255,255,0.95) !important;
             transition: all 0.3s ease !important;
             box-shadow: 0 2px 6px rgba(0,0,0,0.1) !important;
-            flex-shrink: 0 !important;
         }
         
         .ultra-compact-tab:hover {
@@ -386,9 +281,9 @@
         }
         
         .ultra-compact-tab i {
-            font-size: 12px !important;
+            font-size: 16px !important;
             display: block !important;
-            margin: 0 auto 1px auto !important;
+            margin: 0 auto 3px auto !important;
             transition: transform 0.3s ease !important;
         }
         
@@ -397,13 +292,12 @@
         }
         
         .ultra-compact-tab small {
-            font-size: 7px !important;
+            font-size: 10px !important;
             font-weight: 600 !important;
             display: block !important;
             white-space: nowrap !important;
             overflow: hidden !important;
             text-overflow: ellipsis !important;
-            line-height: 1 !important;
         }
         
         /* Compact Tab Classes for Different Departments */
@@ -474,19 +368,18 @@
             }
             
             .ultra-compact-tab {
-                padding: 3px 4px !important;
-                font-size: 8px !important;
-                min-width: 40px !important;
-                max-width: 50px !important;
-                height: 35px !important;
+                padding: 6px 8px !important;
+                font-size: 10px !important;
+                min-width: 55px !important;
+                max-width: 60px !important;
             }
             
             .ultra-compact-tab i {
-                font-size: 10px !important;
+                font-size: 14px !important;
             }
             
             .ultra-compact-tab small {
-                font-size: 7px !important;
+                font-size: 9px !important;
             }
             
             .compact-tab {
@@ -515,9 +408,9 @@
         </div>
     </nav>
 
-    <div class="container-fluid px-1">
+    <div class="container">
         <!-- Department Header -->
-        <div class="content-card p-1 mb-1">
+        <div class="content-card p-4 mb-4">
             <div class="row align-items-center">
                 <div class="col-md-8">
                     <h2>
@@ -827,7 +720,7 @@
                 </li>
                 
                 {% else %}
-                <!-- Standard Education System Tabs - Common for ALL Schools -->
+                <!-- School Departments: Full Education System -->
                 <li class="nav-item" role="presentation">
                     <button class="nav-link active" id="accounts-tab" data-bs-toggle="tab" data-bs-target="#accounts" type="button" role="tab">
                         <i class="fas fa-calculator"></i> लेखा विभाग
@@ -838,6 +731,30 @@
                         <i class="fas fa-graduation-cap"></i> शिक्षण विभाग
                     </button>
                 </li>
+                {% if department.code == 'SCSSV' %}
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="hostel-management-tab" data-bs-toggle="tab" data-bs-target="#hostel-management" type="button" role="tab">
+                        <i class="fas fa-bed"></i> वस्तिगृह व्यवस्थापन
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="social-media-scssv-tab" data-bs-toggle="tab" data-bs-target="#social-media-scssv" type="button" role="tab">
+                        <i class="fas fa-share-alt"></i> सोशल मीडिया
+                    </button>
+                </li>
+                {% endif %}
+                {% if department.code == 'SCSHS' %}
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="skills-development-tab" data-bs-toggle="tab" data-bs-target="#skills-development" type="button" role="tab">
+                        <i class="fas fa-tools"></i> कौशल्य विकास
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="social-media-tab" data-bs-toggle="tab" data-bs-target="#social-media" type="button" role="tab">
+                        <i class="fas fa-share-alt"></i> सोशल मीडिया
+                    </button>
+                </li>
+                {% endif %}
                 <li class="nav-item" role="presentation">
                     <button class="nav-link" id="admin-tab" data-bs-toggle="tab" data-bs-target="#admin" type="button" role="tab">
                         <i class="fas fa-users"></i> शाळा प्रशासन
@@ -853,52 +770,6 @@
                         <i class="fas fa-cogs"></i> एडमिन
                     </button>
                 </li>
-                <!-- Department-Specific Special Tabs -->
-                {% if department.code == 'SCSSV' %}
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="hostel-management-tab" data-bs-toggle="tab" data-bs-target="#hostel-management" type="button" role="tab">
-                        <i class="fas fa-bed"></i> वस्तिगृह व्यवस्थापन
-                    </button>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="social-media-scssv-tab" data-bs-toggle="tab" data-bs-target="#social-media-scssv" type="button" role="tab">
-                        <i class="fas fa-share-alt"></i> सोशल मीडिया
-                    </button>
-                </li>
-                {% elif department.code == 'SCSHS' %}
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="skills-development-tab" data-bs-toggle="tab" data-bs-target="#skills-development" type="button" role="tab">
-                        <i class="fas fa-tools"></i> कौशल्य विकास
-                    </button>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="social-media-tab" data-bs-toggle="tab" data-bs-target="#social-media" type="button" role="tab">
-                        <i class="fas fa-share-alt"></i> सोशल मीडिया
-                    </button>
-                </li>
-                {% elif department.code == 'JBS' %}
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="junior-activities-tab" data-bs-toggle="tab" data-bs-target="#junior-activities" type="button" role="tab">
-                        <i class="fas fa-child"></i> जुनियर क्रियाकलाप
-                    </button>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="social-media-jbs-tab" data-bs-toggle="tab" data-bs-target="#social-media-jbs" type="button" role="tab">
-                        <i class="fas fa-share-alt"></i> सोशल मीडिया
-                    </button>
-                </li>
-                {% elif department.code == 'MES' %}
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="modern-education-tab" data-bs-toggle="tab" data-bs-target="#modern-education" type="button" role="tab">
-                        <i class="fas fa-star"></i> आधुनिक शिक्षण
-                    </button>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="social-media-mes-tab" data-bs-toggle="tab" data-bs-target="#social-media-mes" type="button" role="tab">
-                        <i class="fas fa-share-alt"></i> सोशल मीडिया
-                    </button>
-                </li>
-                {% endif %}
                 {% endif %}
                 </ul>
             </div>
@@ -3198,19 +3069,19 @@
                 <div class="tab-pane fade" id="social-media" role="tabpanel">
                     <div class="row">
                         <div class="col-12">
-                            <div class="system-card p-2">
+                            <div class="system-card p-4">
                                 <h4><i class="fas fa-share-alt text-primary me-2"></i>सोशल मीडिया व्यवस्थापन</h4>
-                                <p class="text-muted mb-2">सर्व विभागांच्या गतिविधींचे सोशल मीडिया Draft आणि Content Management</p>
+                                <p class="text-muted mb-4">सर्व विभागांच्या गतिविधींचे सोशल मीडिया Draft आणि Content Management</p>
                                 
                                 <!-- Content Creation Section -->
-                                <div class="row mb-2">
+                                <div class="row mb-4">
                                     <div class="col-md-6">
                                         <div class="card border-0" style="background: linear-gradient(135deg, #e3f2fd, #bbdefb);">
-                                            <div class="card-body p-2">
-                                                <h6><i class="fas fa-edit text-primary me-2"></i>नवी Post तयार करा</h6>
-                                                <div class="mb-2">
+                                            <div class="card-body">
+                                                <h5><i class="fas fa-edit text-primary me-2"></i>नवी Post तयार करा</h5>
+                                                <div class="mb-3">
                                                     <label class="form-label">विभाग निवडा:</label>
-                                                    <select class="form-select form-select-sm" id="departmentSelect">
+                                                    <select class="form-select" id="departmentSelect">
                                                         <option value="">विभाग निवडा...</option>
                                                         <option value="SCSHS">श्री छत्रपति शिवाजी हायस्कूल</option>
                                                         <option value="SCSSV">श्री छत्रपति शाहू सैनिक विद्यालय</option>
@@ -3221,9 +3092,9 @@
                                                         <option value="SANTHA">संथा विभाग</option>
                                                     </select>
                                                 </div>
-                                                <div class="mb-2">
+                                                <div class="mb-3">
                                                     <label class="form-label">गतिविधी प्रकार:</label>
-                                                    <select class="form-select form-select-sm" id="activityType">
+                                                    <select class="form-select" id="activityType">
                                                         <option value="">प्रकार निवडा...</option>
                                                         <option value="academic">शैक्षणिक कार्यक्रम</option>
                                                         <option value="cultural">सांस्कृतिक कार्यक्रम</option>
@@ -3235,23 +3106,23 @@
                                                         <option value="festival">सण उत्सव</option>
                                                     </select>
                                                 </div>
-                                                <div class="mb-2">
+                                                <div class="mb-3">
                                                     <label class="form-label">शीर्षक:</label>
-                                                    <input type="text" class="form-control form-control-sm" id="postTitle" placeholder="Post चे शीर्षक लिहा...">
+                                                    <input type="text" class="form-control" id="postTitle" placeholder="Post चे शीर्षक लिहा...">
                                                 </div>
-                                                <div class="mb-2">
+                                                <div class="mb-3">
                                                     <label class="form-label">विस्तार:</label>
-                                                    <textarea class="form-control form-control-sm" id="postContent" rows="3" placeholder="गतिविधीची माहिती विस्तारात लिहा..."></textarea>
+                                                    <textarea class="form-control" id="postContent" rows="4" placeholder="गतिविधीची माहिती विस्तारात लिहा..."></textarea>
                                                 </div>
                                                 <div class="row">
                                                     <div class="col-md-6">
-                                                        <button class="btn btn-success btn-sm w-100" onclick="saveAsDraft()">
-                                                            <i class="fas fa-save"></i> Draft Save
+                                                        <button class="btn btn-success w-100" onclick="saveAsDraft()">
+                                                            <i class="fas fa-save"></i> Draft म्हणून Save करा
                                                         </button>
                                                     </div>
                                                     <div class="col-md-6">
-                                                        <button class="btn btn-primary btn-sm w-100" onclick="previewPost()">
-                                                            <i class="fas fa-eye"></i> Preview
+                                                        <button class="btn btn-primary w-100" onclick="previewPost()">
+                                                            <i class="fas fa-eye"></i> Preview पहा
                                                         </button>
                                                     </div>
                                                 </div>
@@ -3261,8 +3132,8 @@
                                     
                                     <div class="col-md-6">
                                         <div class="card border-0" style="background: linear-gradient(135deg, #fff3cd, #ffeaa7);">
-                                            <div class="card-body p-2">
-                                                <h6><i class="fas fa-calendar-alt text-warning me-2"></i>आगामी कार्यक्रम</h6>
+                                            <div class="card-body">
+                                                <h5><i class="fas fa-calendar-alt text-warning me-2"></i>आगामी कार्यक्रम</h5>
                                                 <div class="list-group">
                                                     <div class="list-group-item d-flex justify-content-between">
                                                         <div>
@@ -3298,16 +3169,16 @@
                                 </div>
                                 
                                 <!-- Received Posts from Departments Section -->
-                                <div class="card mb-1">
-                                    <div class="card-header bg-success text-white p-1">
-                                        <h6 class="mb-0"><i class="fas fa-inbox me-2"></i>विभागांकडून प्राप्त Posts</h6>
+                                <div class="card mb-4">
+                                    <div class="card-header bg-success text-white">
+                                        <h5 class="mb-0"><i class="fas fa-inbox me-2"></i>विभागांकडून प्राप्त Posts</h5>
                                         <small>सर्व विभागांच्या सबमिट केलेल्या social media posts</small>
                                     </div>
-                                    <div class="card-body p-2">
-                                        <div class="row mb-1">
+                                    <div class="card-body">
+                                        <div class="row mb-3">
                                             <div class="col-md-4">
                                                 <label class="form-label">विभाग निवडा:</label>
-                                                <select class="form-select form-select-sm" id="departmentFilter" onchange="filterPostsByDepartment()">
+                                                <select class="form-select" id="departmentFilter" onchange="filterPostsByDepartment()">
                                                     <option value="">सर्व विभाग</option>
                                                     <option value="SCSHS">श्री छत्रपति शिवाजी हायस्कूल</option>
                                                     <option value="SCSSV">श्री छत्रपति शाहू सैनिक विद्यालय</option>
@@ -3321,7 +3192,7 @@
                                             </div>
                                             <div class="col-md-4">
                                                 <label class="form-label">कॅटेगरी निवडा:</label>
-                                                <select class="form-select form-select-sm" id="categoryFilter" onchange="filterPostsByDepartment()">
+                                                <select class="form-select" id="categoryFilter" onchange="filterPostsByDepartment()">
                                                     <option value="">सर्व कॅटेगरी</option>
                                                     <option value="विद्या व्रत">विद्या व्रत</option>
                                                     <option value="रेग्युलर ऍक्टिव्हिटी">रेग्युलर ऍक्टिव्हिटी</option>
@@ -3331,11 +3202,11 @@
                                             </div>
                                             <div class="col-md-4">
                                                 <label class="form-label">Actions:</label><br>
-                                                <button class="btn btn-xs btn-success" onclick="loadReceivedPosts()">
-                                                    <i class="fas fa-sync"></i> रीफ्रेश
+                                                <button class="btn btn-sm btn-success" onclick="loadReceivedPosts()">
+                                                    <i class="fas fa-sync"></i> रीफ्रेश (फिल्टर apply)
                                                 </button>
-                                                <button class="btn btn-xs btn-info ms-1" onclick="testPhotoViewer()">
-                                                    <i class="fas fa-image"></i> Test
+                                                <button class="btn btn-sm btn-info ms-1" onclick="testPhotoViewer()">
+                                                    <i class="fas fa-image"></i> Photo Test
                                                 </button>
                                                 <button class="btn btn-sm btn-warning ms-1" onclick="debugFilter()">
                                                     <i class="fas fa-bug"></i> Debug
@@ -3356,25 +3227,25 @@
                                 
                                 <!-- Draft Posts Section -->
                                 <div class="card">
-                                    <div class="card-header bg-info text-white p-1">
-                                        <h6 class="mb-0"><i class="fas fa-folder-open me-2"></i>Draft Posts (विभागवार)</h6>
+                                    <div class="card-header bg-info text-white">
+                                        <h5 class="mb-0"><i class="fas fa-folder-open me-2"></i>Draft Posts (विभागवार)</h5>
                                     </div>
-                                    <div class="card-body p-2">
+                                    <div class="card-body">
                                         <div class="row" id="draftPostsContainer">
                                             <!-- SCSHS Drafts -->
-                                            <div class="col-md-4 mb-2">
-                                                <div class="border border-primary rounded p-2">
+                                            <div class="col-md-4 mb-3">
+                                                <div class="border border-primary rounded p-3">
                                                     <h6 class="text-primary"><i class="fas fa-graduation-cap me-2"></i>SCSHS</h6>
-                                                    <div class="draft-item mb-1" style="background: #f8f9fa; padding: 5px; border-radius: 3px;">
+                                                    <div class="draft-item mb-2" style="background: #f8f9fa; padding: 10px; border-radius: 5px;">
                                                         <strong>वार्षिक खेळ स्पर्धा परिणाम</strong>
                                                         <p class="small text-muted mb-1">आमच्या विद्यार्थ्यांनी उत्कृष्ट कामगिरी केली...</p>
                                                         <div class="d-flex justify-content-between">
                                                             <small class="text-muted">15 जुलै 2025</small>
                                                             <div>
-                                                                <button class="btn btn-xs btn-outline-success" onclick="publishPost('scshs_1')">
+                                                                <button class="btn btn-sm btn-outline-success" onclick="publishPost('scshs_1')">
                                                                     <i class="fas fa-share"></i> Publish
                                                                 </button>
-                                                                <button class="btn btn-xs btn-outline-primary" onclick="editDraft('scshs_1')">
+                                                                <button class="btn btn-sm btn-outline-primary" onclick="editDraft('scshs_1')">
                                                                     <i class="fas fa-edit"></i> Edit
                                                                 </button>
                                                             </div>
@@ -3399,8 +3270,8 @@
                                             </div>
                                             
                                             <!-- SCSSV Drafts -->
-                                            <div class="col-md-4 mb-2">
-                                                <div class="border border-success rounded p-2">
+                                            <div class="col-md-4 mb-3">
+                                                <div class="border border-success rounded p-3">
                                                     <h6 class="text-success"><i class="fas fa-shield-alt me-2"></i>SCSSV</h6>
                                                     <div class="draft-item mb-2" style="background: #f8f9fa; padding: 10px; border-radius: 5px;">
                                                         <strong>सैनिक प्रशिक्षण शिबिर</strong>
