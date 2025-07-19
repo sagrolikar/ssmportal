@@ -6,7 +6,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <meta name="cache-buster" content="20250719-HEALTH-DEPT-DUPLICATE-TAB-REMOVED-{{ range(1000, 9999) | random }}">
+    <meta name="cache-buster" content="20250719-TEACHER-LOGIN-SYNTAX-FIXED-{{ range(1000, 9999) | random }}">
     <title>{{ department.marathi_name }} - Dashboard</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css?v=1726312" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css?v=1726312" rel="stylesheet">
@@ -18353,7 +18353,7 @@ Save करायचा का?`;
             teacherLogins.push(newTeacher);
             localStorage.setItem('teacherLogins', JSON.stringify(teacherLogins));
 
-            alert(`✅ शिक्षक Login यशस्वीपणे तयार झाले!\n\n👤 नाव: ${teacherName}\n🎯 वर्ग: ${teacherClass}\n🔑 Username: ${teacherUsername}\n🔐 Password: ${teacherPassword}\n\nहे Login credentials शिक्षण विभागात वापरता येतील.`);
+            alert('✅ शिक्षक Login यशस्वीपणे तयार झाले!\n\n👤 नाव: ' + teacherName + '\n🎯 वर्ग: ' + teacherClass + '\n🔑 Username: ' + teacherUsername + '\n🔐 Password: ' + teacherPassword + '\n\nहे Login credentials शिक्षण विभागात वापरता येतील.');
             
             const modal = bootstrap.Modal.getInstance(document.getElementById('createTeacherLoginModal'));
             modal.hide();
@@ -18369,16 +18369,16 @@ Save करायचा का?`;
 
             let loginsList = '📋 सर्व शिक्षक Login यादी:\n\n';
             teacherLogins.forEach((teacher, index) => {
-                loginsList += `${index + 1}. ${teacher.name}\n`;
-                loginsList += `   🎯 वर्ग: ${teacher.class}\n`;
-                loginsList += `   👤 Username: ${teacher.username}\n`;
-                loginsList += `   🔐 Password: ${teacher.password}\n`;
-                loginsList += `   📚 विषय: ${teacher.subject}\n`;
-                loginsList += `   📅 तयार केली: ${teacher.createdDate}\n`;
-                loginsList += `   ✅ स्थिती: ${teacher.status}\n\n`;
+                loginsList += (index + 1) + '. ' + teacher.name + '\n';
+                loginsList += '   🎯 वर्ग: ' + teacher.class + '\n';
+                loginsList += '   👤 Username: ' + teacher.username + '\n';
+                loginsList += '   🔐 Password: ' + teacher.password + '\n';
+                loginsList += '   📚 विषय: ' + teacher.subject + '\n';
+                loginsList += '   📅 तयार केली: ' + teacher.createdDate + '\n';
+                loginsList += '   ✅ स्थिती: ' + teacher.status + '\n\n';
             });
 
-            loginsList += `\n💡 शिक्षक हे credentials शिक्षण विभागात login करण्यासाठी वापरू शकतात.\nफक्त त्यांच्या वर्गातील विद्यार्थ्यांचे काम करता येईल.`;
+            loginsList += '\n💡 शिक्षक हे credentials शिक्षण विभागात login करण्यासाठी वापरू शकतात.\nफक्त त्यांच्या वर्गातील विद्यार्थ्यांचे काम करता येईल.';
 
             alert(loginsList);
         }
@@ -18403,10 +18403,10 @@ Save करायचा का?`;
             let classWiseList = '📚 वर्गनिहाय शिक्षक यादी:\n\n';
             
             Object.keys(classesList).sort().forEach(className => {
-                classWiseList += `🎯 ${className} वर्ग:\n`;
+                classWiseList += '🎯 ' + className + ' वर्ग:\n';
                 classesList[className].forEach((teacher, index) => {
-                    classWiseList += `   ${index + 1}. ${teacher.name} (${teacher.username})\n`;
-                    classWiseList += `      📚 विषय: ${teacher.subject}\n`;
+                    classWiseList += '   ' + (index + 1) + '. ' + teacher.name + ' (' + teacher.username + ')\n';
+                    classWiseList += '      📚 विषय: ' + teacher.subject + '\n';
                 });
                 classWiseList += '\n';
             });
@@ -18422,7 +18422,7 @@ Save करायचा का?`;
                 return;
             }
 
-            alert(`📊 शिक्षक Login Excel Export:\n\n✅ ${teacherLogins.length} शिक्षकांचे Login credentials Excel मध्ये export होत आहेत.\n\nफाइलमध्ये समाविष्ट माहिती:\n• शिक्षकाचे नाव\n• वर्ग\n• Username & Password\n• विषय\n• मोबाईल नंबर\n• तयार केल्याची तारीख\n\n💾 डाउनलोड सुरू होत आहे...`);
+            alert('📊 शिक्षक Login Excel Export:\n\n✅ ' + teacherLogins.length + ' शिक्षकांचे Login credentials Excel मध्ये export होत आहेत.\n\nफाइलमध्ये समाविष्ट माहिती:\n• शिक्षकाचे नाव\n• वर्ग\n• Username & Password\n• विषय\n• मोबाईल नंबर\n• तयार केल्याची तारीख\n\n💾 डाउनलोड सुरू होत आहे...');
         }
         
     </script>
