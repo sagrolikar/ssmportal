@@ -17914,7 +17914,7 @@ Save करायचा का?`;
                                     <div class="col-md-6">
                                         <div class="mb-3">
                                             <label class="form-label">महिना निवडा</label>
-                                            <select class="form-select" required>
+                                            <select class="form-select" id="vidyaVratMonth" required>
                                                 <option value="">महिना निवडा</option>
                                                 <option value="जानेवारी">जानेवारी</option>
                                                 <option value="फेब्रुवारी">फेब्रुवारी</option>
@@ -17934,14 +17934,18 @@ Save करायचा का?`;
                                     <div class="col-md-6">
                                         <div class="mb-3">
                                             <label class="form-label">गतिविधीचे नाव</label>
-                                            <input type="text" class="form-control" placeholder="उदा: गणित स्पर्धा, विज्ञान प्रयोग" required>
+                                            <input type="text" class="form-control" id="vidyaVratActivity" placeholder="उदा: गणित स्पर्धा, विज्ञान प्रयोग" required>
                                         </div>
                                     </div>
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">सविस्तर माहिती (200 शब्दात)</label>
-                                    <textarea class="form-control" rows="5" placeholder="गतिविधीचा सविस्तर तपशील लिहा..." maxlength="1000" required></textarea>
+                                    <textarea class="form-control" id="vidyaVratDescription" rows="5" placeholder="गतिविधीचा सविस्तर तपशील लिहा..." maxlength="1000" required></textarea>
                                     <div class="form-text">कमाल 200 शब्द</div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">सबमिट करणारा</label>
+                                    <input type="text" class="form-control" id="vidyaVratSubmitter" placeholder="उदा: शिक्षक राज" required>
                                 </div>
                                 <div class="row">
                                     <div class="col-md-6">
