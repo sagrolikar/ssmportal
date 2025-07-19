@@ -21132,23 +21132,426 @@ Check browser console for detailed logs.`);
         }
         
         // TCS Social Media Functions (English Interface)
-        function showVidyaVratTCS() { 
-            document.getElementById('mesVidyaVratActivity').setAttribute('placeholder', 'TCS Educational Activity Name');
-            showVidyaVratMES(); 
+        function showVidyaVratTCS() {
+            const modal = document.createElement('div');
+            modal.innerHTML = 
+                '<div class="modal fade" id="vidyaVratTCSModal" tabindex="-1">' +
+                '<div class="modal-dialog modal-lg">' +
+                '<div class="modal-content">' +
+                '<div class="modal-header bg-success text-white">' +
+                '<h5 class="modal-title"><i class="fas fa-book-open me-2"></i>TCS Educational Activities</h5>' +
+                '<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>' +
+                '</div>' +
+                '<div class="modal-body">' +
+                '<form id="tcsVidyaVratForm">' +
+                '<div class="mb-3">' +
+                '<label class="form-label"><strong>Month</strong></label>' +
+                '<select class="form-control" id="tcsVidyaVratMonth" required>' +
+                '<option value="">Select Month</option>' +
+                '<option value="जानेवारी">January</option>' +
+                '<option value="फेब्रुवारी">February</option>' +
+                '<option value="मार्च">March</option>' +
+                '<option value="एप्रिल">April</option>' +
+                '<option value="मे">May</option>' +
+                '<option value="जून">June</option>' +
+                '<option value="जुलै">July</option>' +
+                '<option value="ऑगस्ट">August</option>' +
+                '</select>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label"><strong>Activity Name</strong></label>' +
+                '<input type="text" class="form-control" id="tcsVidyaVratActivity" placeholder="Smart Classroom Project, AI Learning Session" required>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label"><strong>Activity Description (Max 200 words)</strong></label>' +
+                '<textarea class="form-control" rows="4" id="tcsVidyaVratDescription" placeholder="Detailed description of educational activity..." maxlength="200" required></textarea>' +
+                '<small class="form-text text-muted">Characters remaining: <span id="tcsVidyaVratCount">200</span></small>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label"><strong>Upload Photos (Multiple files allowed)</strong></label>' +
+                '<input type="file" class="form-control" id="tcsVidyaVratPhotos" multiple accept="image/*">' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label"><strong>Upload Videos</strong></label>' +
+                '<input type="file" class="form-control" id="tcsVidyaVratVideos" accept="video/*">' +
+                '</div>' +
+                '</form>' +
+                '</div>' +
+                '<div class="modal-footer">' +
+                '<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>' +
+                '<button type="button" class="btn btn-success" onclick="submitVidyaVratTCS()">Submit Post</button>' +
+                '</div>' +
+                '</div></div></div>';
+            
+            document.body.appendChild(modal);
+            
+            const vidyaVratTCSModal = new bootstrap.Modal(document.getElementById('vidyaVratTCSModal'));
+            vidyaVratTCSModal.show();
+            
+            // Character counter
+            document.getElementById('tcsVidyaVratDescription').addEventListener('input', function() {
+                const remaining = 200 - this.value.length;
+                document.getElementById('tcsVidyaVratCount').textContent = remaining;
+            });
+            
+            document.getElementById('vidyaVratTCSModal').addEventListener('hidden.bs.modal', function() {
+                document.body.removeChild(modal);
+            });
         }
-        function showRegularActivityTCS() { 
-            document.getElementById('mesRegularActivityActivity').setAttribute('placeholder', 'TCS Regular Activity Name');
-            showRegularActivityMES(); 
+        
+        function showRegularActivityTCS() {
+            const modal = document.createElement('div');
+            modal.innerHTML = 
+                '<div class="modal fade" id="regularActivityTCSModal" tabindex="-1">' +
+                '<div class="modal-dialog modal-lg">' +
+                '<div class="modal-content">' +
+                '<div class="modal-header bg-primary text-white">' +
+                '<h5 class="modal-title"><i class="fas fa-calendar-alt me-2"></i>TCS Regular Activities</h5>' +
+                '<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>' +
+                '</div>' +
+                '<div class="modal-body">' +
+                '<form id="tcsRegularActivityForm">' +
+                '<div class="mb-3">' +
+                '<label class="form-label"><strong>Month</strong></label>' +
+                '<select class="form-control" id="tcsRegularActivityMonth" required>' +
+                '<option value="">Select Month</option>' +
+                '<option value="जानेवारी">January</option>' +
+                '<option value="फेब्रुवारी">February</option>' +
+                '<option value="मार्च">March</option>' +
+                '<option value="एप्रिल">April</option>' +
+                '<option value="मे">May</option>' +
+                '<option value="जून">June</option>' +
+                '<option value="जुलै">July</option>' +
+                '<option value="ऑगस्ट">August</option>' +
+                '</select>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label"><strong>Activity Name</strong></label>' +
+                '<input type="text" class="form-control" id="tcsRegularActivityActivity" placeholder="Morning Assembly, Digital Learning Session" required>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label"><strong>Activity Description (Max 200 words)</strong></label>' +
+                '<textarea class="form-control" rows="4" id="tcsRegularActivityDescription" placeholder="Detailed description of regular activity..." maxlength="200" required></textarea>' +
+                '<small class="form-text text-muted">Characters remaining: <span id="tcsRegularActivityCount">200</span></small>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label"><strong>Upload Photos (Multiple files allowed)</strong></label>' +
+                '<input type="file" class="form-control" id="tcsRegularActivityPhotos" multiple accept="image/*">' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label"><strong>Upload Videos</strong></label>' +
+                '<input type="file" class="form-control" id="tcsRegularActivityVideos" accept="video/*">' +
+                '</div>' +
+                '</form>' +
+                '</div>' +
+                '<div class="modal-footer">' +
+                '<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>' +
+                '<button type="button" class="btn btn-primary" onclick="submitRegularActivityTCS()">Submit Post</button>' +
+                '</div>' +
+                '</div></div></div>';
+            
+            document.body.appendChild(modal);
+            
+            const regularActivityTCSModal = new bootstrap.Modal(document.getElementById('regularActivityTCSModal'));
+            regularActivityTCSModal.show();
+            
+            // Character counter
+            document.getElementById('tcsRegularActivityDescription').addEventListener('input', function() {
+                const remaining = 200 - this.value.length;
+                document.getElementById('tcsRegularActivityCount').textContent = remaining;
+            });
+            
+            document.getElementById('regularActivityTCSModal').addEventListener('hidden.bs.modal', function() {
+                document.body.removeChild(modal);
+            });
         }
-        function showOtherProgramsTCS() { 
-            document.getElementById('mesOtherProgramsActivity').setAttribute('placeholder', 'TCS Special Program Name');
-            showOtherProgramsMES(); 
+        
+        function showOtherProgramsTCS() {
+            const modal = document.createElement('div');
+            modal.innerHTML = 
+                '<div class="modal fade" id="otherProgramsTCSModal" tabindex="-1">' +
+                '<div class="modal-dialog modal-lg">' +
+                '<div class="modal-content">' +
+                '<div class="modal-header bg-warning text-dark">' +
+                '<h5 class="modal-title"><i class="fas fa-star me-2"></i>TCS Special Programs</h5>' +
+                '<button type="button" class="btn-close" data-bs-dismiss="modal"></button>' +
+                '</div>' +
+                '<div class="modal-body">' +
+                '<form id="tcsOtherProgramsForm">' +
+                '<div class="mb-3">' +
+                '<label class="form-label"><strong>Month</strong></label>' +
+                '<select class="form-control" id="tcsOtherProgramsMonth" required>' +
+                '<option value="">Select Month</option>' +
+                '<option value="जानेवारी">January</option>' +
+                '<option value="फेब्रुवारी">February</option>' +
+                '<option value="मार्च">March</option>' +
+                '<option value="एप्रिल">April</option>' +
+                '<option value="मे">May</option>' +
+                '<option value="जून">June</option>' +
+                '<option value="जुलै">July</option>' +
+                '<option value="ऑगस्ट">August</option>' +
+                '</select>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label"><strong>Program Name</strong></label>' +
+                '<input type="text" class="form-control" id="tcsOtherProgramsActivity" placeholder="Innovation Fair, Science Exhibition" required>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label"><strong>Program Description (Max 200 words)</strong></label>' +
+                '<textarea class="form-control" rows="4" id="tcsOtherProgramsDescription" placeholder="Detailed description of special program..." maxlength="200" required></textarea>' +
+                '<small class="form-text text-muted">Characters remaining: <span id="tcsOtherProgramsCount">200</span></small>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label"><strong>Upload Photos (Multiple files allowed)</strong></label>' +
+                '<input type="file" class="form-control" id="tcsOtherProgramsPhotos" multiple accept="image/*">' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label"><strong>Upload Videos</strong></label>' +
+                '<input type="file" class="form-control" id="tcsOtherProgramsVideos" accept="video/*">' +
+                '</div>' +
+                '</form>' +
+                '</div>' +
+                '<div class="modal-footer">' +
+                '<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>' +
+                '<button type="button" class="btn btn-warning" onclick="submitOtherProgramsTCS()">Submit Post</button>' +
+                '</div>' +
+                '</div></div></div>';
+            
+            document.body.appendChild(modal);
+            
+            const otherProgramsTCSModal = new bootstrap.Modal(document.getElementById('otherProgramsTCSModal'));
+            otherProgramsTCSModal.show();
+            
+            // Character counter
+            document.getElementById('tcsOtherProgramsDescription').addEventListener('input', function() {
+                const remaining = 200 - this.value.length;
+                document.getElementById('tcsOtherProgramsCount').textContent = remaining;
+            });
+            
+            document.getElementById('otherProgramsTCSModal').addEventListener('hidden.bs.modal', function() {
+                document.body.removeChild(modal);
+            });
         }
-        function showReportsTCS() { 
-            document.getElementById('mesReportsActivity').setAttribute('placeholder', 'TCS Monthly Report Name');
-            showReportsMES(); 
+        
+        function showReportsTCS() {
+            const modal = document.createElement('div');
+            modal.innerHTML = 
+                '<div class="modal fade" id="reportsTCSModal" tabindex="-1">' +
+                '<div class="modal-dialog modal-lg">' +
+                '<div class="modal-content">' +
+                '<div class="modal-header bg-danger text-white">' +
+                '<h5 class="modal-title"><i class="fas fa-file-alt me-2"></i>TCS Reports</h5>' +
+                '<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>' +
+                '</div>' +
+                '<div class="modal-body">' +
+                '<form id="tcsReportsForm">' +
+                '<div class="mb-3">' +
+                '<label class="form-label"><strong>Month</strong></label>' +
+                '<select class="form-control" id="tcsReportsMonth" required>' +
+                '<option value="">Select Month</option>' +
+                '<option value="जानेवारी">January</option>' +
+                '<option value="फेब्रुवारी">February</option>' +
+                '<option value="मार्च">March</option>' +
+                '<option value="एप्रिल">April</option>' +
+                '<option value="मे">May</option>' +
+                '<option value="जून">June</option>' +
+                '<option value="जुलै">July</option>' +
+                '<option value="ऑगस्ट">August</option>' +
+                '</select>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label"><strong>Report Title</strong></label>' +
+                '<input type="text" class="form-control" id="tcsReportsActivity" placeholder="Monthly Academic Report, Performance Analysis" required>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label"><strong>Report Description (Max 200 words)</strong></label>' +
+                '<textarea class="form-control" rows="4" id="tcsReportsDescription" placeholder="Detailed description of report..." maxlength="200" required></textarea>' +
+                '<small class="form-text text-muted">Characters remaining: <span id="tcsReportsCount">200</span></small>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label"><strong>Upload Photos (Multiple files allowed)</strong></label>' +
+                '<input type="file" class="form-control" id="tcsReportsPhotos" multiple accept="image/*">' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label"><strong>Upload Videos</strong></label>' +
+                '<input type="file" class="form-control" id="tcsReportsVideos" accept="video/*">' +
+                '</div>' +
+                '</form>' +
+                '</div>' +
+                '<div class="modal-footer">' +
+                '<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>' +
+                '<button type="button" class="btn btn-danger" onclick="submitReportsTCS()">Submit Post</button>' +
+                '</div>' +
+                '</div></div></div>';
+            
+            document.body.appendChild(modal);
+            
+            const reportsTCSModal = new bootstrap.Modal(document.getElementById('reportsTCSModal'));
+            reportsTCSModal.show();
+            
+            // Character counter
+            document.getElementById('tcsReportsDescription').addEventListener('input', function() {
+                const remaining = 200 - this.value.length;
+                document.getElementById('tcsReportsCount').textContent = remaining;
+            });
+            
+            document.getElementById('reportsTCSModal').addEventListener('hidden.bs.modal', function() {
+                document.body.removeChild(modal);
+            });
         }
-        function viewAllPostsTCS() { alert('All TCS social media posts are available in the main organization social media tab.'); }
+        
+        function viewAllPostsTCS() { 
+            alert('All TCS social media posts are available in the main organization social media tab.'); 
+        }
+
+        // TCS Submit Functions (English Interface)
+        function submitVidyaVratTCS() {
+            const formData = {
+                month: document.getElementById('tcsVidyaVratMonth').value,
+                activity: document.getElementById('tcsVidyaVratActivity').value,
+                description: document.getElementById('tcsVidyaVratDescription').value,
+                category: 'Educational Activities',
+                department: 'TCS'
+            };
+
+            if (!formData.month || !formData.activity || !formData.description) {
+                alert('Please fill all required fields!');
+                return;
+            }
+
+            // Submit to social media API
+            fetch('/api/submit-social-media', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(formData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('✅ TCS Educational Activity post submitted successfully!');
+                    bootstrap.Modal.getInstance(document.getElementById('vidyaVratTCSModal')).hide();
+                } else {
+                    alert('❌ Error: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('❌ Error occurred during submission!');
+            });
+        }
+
+        function submitRegularActivityTCS() {
+            const formData = {
+                month: document.getElementById('tcsRegularActivityMonth').value,
+                activity: document.getElementById('tcsRegularActivityActivity').value,
+                description: document.getElementById('tcsRegularActivityDescription').value,
+                category: 'Regular Activities',
+                department: 'TCS'
+            };
+
+            if (!formData.month || !formData.activity || !formData.description) {
+                alert('Please fill all required fields!');
+                return;
+            }
+
+            // Submit to social media API
+            fetch('/api/submit-social-media', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(formData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('✅ TCS Regular Activity post submitted successfully!');
+                    bootstrap.Modal.getInstance(document.getElementById('regularActivityTCSModal')).hide();
+                } else {
+                    alert('❌ Error: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('❌ Error occurred during submission!');
+            });
+        }
+
+        function submitOtherProgramsTCS() {
+            const formData = {
+                month: document.getElementById('tcsOtherProgramsMonth').value,
+                activity: document.getElementById('tcsOtherProgramsActivity').value,
+                description: document.getElementById('tcsOtherProgramsDescription').value,
+                category: 'Special Programs',
+                department: 'TCS'
+            };
+
+            if (!formData.month || !formData.activity || !formData.description) {
+                alert('Please fill all required fields!');
+                return;
+            }
+
+            // Submit to social media API
+            fetch('/api/submit-social-media', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(formData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('✅ TCS Special Program post submitted successfully!');
+                    bootstrap.Modal.getInstance(document.getElementById('otherProgramsTCSModal')).hide();
+                } else {
+                    alert('❌ Error: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('❌ Error occurred during submission!');
+            });
+        }
+
+        function submitReportsTCS() {
+            const formData = {
+                month: document.getElementById('tcsReportsMonth').value,
+                activity: document.getElementById('tcsReportsActivity').value,
+                description: document.getElementById('tcsReportsDescription').value,
+                category: 'Reports',
+                department: 'TCS'
+            };
+
+            if (!formData.month || !formData.activity || !formData.description) {
+                alert('Please fill all required fields!');
+                return;
+            }
+
+            // Submit to social media API
+            fetch('/api/submit-social-media', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(formData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('✅ TCS Report post submitted successfully!');
+                    bootstrap.Modal.getInstance(document.getElementById('reportsTCSModal')).hide();
+                } else {
+                    alert('❌ Error: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('❌ Error occurred during submission!');
+            });
+        }
 
         // KVK Social Media Functions  
         function showVidyaVratKVK() { showVidyaVratMES(); }
