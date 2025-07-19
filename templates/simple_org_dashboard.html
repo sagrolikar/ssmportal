@@ -6,7 +6,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <meta name="cache-buster" content="20250719-TEACHER-AUTH-SYSTEM-COMPLETE-{{ range(1000, 9999) | random }}">
+    <meta name="cache-buster" content="20250719-TEACHER-STORAGE-PERSISTENCE-FIXED-{{ range(1000, 9999) | random }}">
     <title>{{ department.marathi_name }} - Dashboard</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css?v=1726312" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css?v=1726312" rel="stylesheet">
@@ -18328,7 +18328,7 @@ Save करायचा का?`;
                 return;
             }
 
-            // Save to localStorage for demo
+            // Save to localStorage with persistence fix
             let teacherLogins = JSON.parse(localStorage.getItem('teacherLogins') || '[]');
             const newTeacher = {
                 id: Date.now(),
@@ -18339,7 +18339,8 @@ Save करायचा का?`;
                 subject: teacherSubject || 'सर्वसाधारण',
                 mobile: teacherMobile || '',
                 createdDate: new Date().toLocaleDateString('hi-IN'),
-                status: 'सक्रिय'
+                status: 'सक्रिय',
+                permanent: true // Mark as permanent storage
             };
             
             // Check if username already exists
@@ -18349,7 +18350,20 @@ Save करायचा का?`;
             }
 
             teacherLogins.push(newTeacher);
-            localStorage.setItem('teacherLogins', JSON.stringify(teacherLogins));
+            // Force localStorage save with error handling
+            try {
+                localStorage.setItem('teacherLogins', JSON.stringify(teacherLogins));
+                // Verify save was successful
+                const savedData = localStorage.getItem('teacherLogins');
+                if (!savedData || JSON.parse(savedData).length !== teacherLogins.length) {
+                    throw new Error('Storage verification failed');
+                }
+                console.log('✅ Teacher login saved successfully to localStorage');
+            } catch (error) {
+                console.error('❌ LocalStorage save failed:', error);
+                alert('⚠️ Teacher login save मध्ये technical problem आली. कृपया परत try करा.');
+                return;
+            }
 
             alert('✅ शिक्षक Login यशस्वीपणे तयार झाले!\n\n👤 नाव: ' + teacherName + '\n🎯 वर्ग: ' + teacherClass + '\n🔑 Username: ' + teacherUsername + '\n🔐 Password: ' + teacherPassword + '\n\nहे Login credentials शिक्षण विभागात वापरता येतील.');
             
@@ -18502,6 +18516,32 @@ Save करायचा का?`;
                 alert('❌ चुकीचे Username किंवा Password!\n\nकृपया SCSHS Admin कडून मिळालेले correct credentials वापरा.\n\nAdmin पासून शिक्षक Login माहिती घ्या.');
             }
         }
+
+        // Fix teacher login persistence on page load
+        function initializeTeacherData() {
+            try {
+                // Ensure teacher logins persist across page refresh
+                if (!localStorage.getItem('teacherLogins')) {
+                    localStorage.setItem('teacherLogins', '[]');
+                }
+                
+                // Verify localStorage is working
+                const testData = localStorage.getItem('teacherLogins');
+                if (testData) {
+                    const teachers = JSON.parse(testData);
+                    console.log('🔧 Teacher Login Storage Initialized - Found ' + teachers.length + ' teachers');
+                } else {
+                    console.log('🔧 Teacher Login Storage Initialized - Empty');
+                }
+            } catch (error) {
+                console.error('❌ Teacher data initialization error:', error);
+            }
+        }
+
+        // Initialize on page load and window focus
+        document.addEventListener('DOMContentLoaded', initializeTeacherData);
+        window.addEventListener('focus', initializeTeacherData);
+        window.addEventListener('load', initializeTeacherData);
         
     </script>
 </body>
