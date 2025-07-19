@@ -18662,6 +18662,61 @@ Save करायचा का?`;
             }
         }
 
+        function showPhotoModal(photoSrc) {
+            console.log('📸 Opening photo modal for:', photoSrc);
+            
+            const modal = document.createElement('div');
+            modal.className = 'modal fade show';
+            modal.style.display = 'block';
+            modal.style.backgroundColor = 'rgba(0,0,0,0.8)';
+            modal.style.zIndex = '9999';
+            
+            modal.innerHTML = `
+                <div class="modal-dialog modal-lg modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header bg-primary text-white">
+                            <h5 class="modal-title"><i class="fas fa-image me-2"></i>📸 फोटो पूर्ण आकार</h5>
+                            <button type="button" class="btn-close btn-close-white" onclick="this.closest('.modal').remove()"></button>
+                        </div>
+                        <div class="modal-body text-center p-4">
+                            <img src="${photoSrc}" class="img-fluid border rounded shadow" style="max-height: 60vh; max-width: 100%;">
+                        </div>
+                        <div class="modal-footer">
+                            <button class="btn btn-success" onclick="downloadPhoto('${photoSrc}')">
+                                <i class="fas fa-download me-2"></i>डाऊनलोड करा
+                            </button>
+                            <button class="btn btn-secondary" onclick="this.closest('.modal').remove()">
+                                <i class="fas fa-times me-2"></i>बंद करा
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(modal);
+        }
+        
+        function downloadPhoto(photoSrc) {
+            console.log('⬇️ Downloading photo:', photoSrc);
+            
+            try {
+                const a = document.createElement('a');
+                a.href = photoSrc;
+                a.download = `social_media_photo_${new Date().getTime()}.png`;
+                a.style.display = 'none';
+                
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                
+                alert('✅ फोटो यशस्वीरित्या डाऊनलोड झाला!');
+                
+            } catch (error) {
+                console.error('❌ Download error:', error);
+                alert('❌ फोटो डाऊनलोड करण्यात त्रुटी झाली.');
+            }
+        }
+
         // Teacher Login Management Functions
         function showCreateTeacherLoginModal() {
             const modal = document.createElement('div');
@@ -18985,23 +19040,23 @@ Save करायचा का?`;
         // Initialize on page load and window focus
         document.addEventListener('DOMContentLoaded', function() {
             initializeTeacherData();
-            // Auto-load social media posts for SANTHA users
-            setTimeout(function() {
-                if (document.getElementById('receivedPostsContainer')) {
-                    loadReceivedPosts();
-                }
-            }, 1000);
+            // Force load social media posts immediately
+            if (document.getElementById('receivedPostsContainer')) {
+                console.log('🔄 Loading social media posts...');
+                loadReceivedPosts();
+            }
         });
         
         window.addEventListener('focus', initializeTeacherData);
         window.addEventListener('load', function() {
             initializeTeacherData();
-            // Auto-load social media posts when page loads
+            // Force load posts again on window load
             setTimeout(function() {
                 if (document.getElementById('receivedPostsContainer')) {
+                    console.log('🔄 Window load - Loading posts again...');
                     loadReceivedPosts();
                 }
-            }, 1500);
+            }, 500);
         });
         
     </script>
