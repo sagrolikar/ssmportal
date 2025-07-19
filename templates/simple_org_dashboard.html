@@ -4032,7 +4032,7 @@
                                                         <i class="fas fa-chart-line fa-2x text-success mb-2"></i>
                                                         <h6>Student Report Management</h6>
                                                         <p class="text-muted small mb-2">विद्यार्थी कामगिरी आणि अहवाल</p>
-                                                        <button class="btn btn-success btn-sm" onclick="window.location.href='/school-reports'">
+                                                        <button class="btn btn-success btn-sm" onclick="openTeacherLogin()">
                                                             <i class="fas fa-chart-line"></i> Student Report System उघडा
                                                         </button>
                                                     </div>
@@ -18839,7 +18839,19 @@ Save करायचा का?`;
             alert('📊 शिक्षक Login Excel Export:\n\n✅ ' + teacherLogins.length + ' शिक्षकांचे Login credentials Excel मध्ये export होत आहेत.\n\nफाइलमध्ये समाविष्ट माहिती:\n• शिक्षकाचे नाव\n• वर्ग\n• Username & Password\n• विषय\n• मोबाईल नंबर\n• तयार केल्याची तारीख\n\n💾 डाउनलोड सुरू होत आहे...');
         }
 
-        // Teacher Authentication for Student Report System - Global Function
+        // Simple Teacher Login Function
+        function openTeacherLogin() {
+            const username = prompt('शिक्षक Username टाका:\n(SCSHS Admin कडून मिळालेला)');
+            if (!username) return;
+            
+            const password = prompt('Password टाका:');
+            if (!password) return;
+            
+            // Directly open school reports with credentials
+            window.open('/school-reports?teacherUsername=' + username + '&teacherPassword=' + password, '_blank');
+        }
+
+        // Teacher Authentication for Student Report System - Global Function  
         window.showTeacherLoginModal = function() {
             const modal = document.createElement('div');
             modal.className = 'modal fade';
