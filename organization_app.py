@@ -5342,8 +5342,8 @@ def submit_social_media():
             department_code=current_department,
             department_name=department_name,
             submitter=data.get('submitter', 'Unknown'),
-            photos='',  # Empty for now, can be implemented later
-            videos=''   # Empty for now, can be implemented later
+            photos='',
+            videos=''
         )
         
         # Save to database
@@ -5363,6 +5363,46 @@ def submit_social_media():
             'success': False,
             'message': f'Error: {str(e)}'
         })
+
+@app.route('/api/upload-social-media-photo', methods=['POST'])
+def upload_social_media_photo():
+    """Upload photo for social media post"""
+    try:
+        if 'photo' not in request.files:
+            return jsonify({'success': False, 'message': 'कोणता फोटो निवडला नाही'})
+        
+        file = request.files['photo']
+        if file.filename == '':
+            return jsonify({'success': False, 'message': 'फोटो फाइल रिकामी आहे'})
+        
+        if file:
+            import os
+            from datetime import datetime
+            
+            # Create uploads directory if it doesn't exist
+            uploads_dir = os.path.join(app.root_path, 'static', 'uploads', 'social_media')
+            os.makedirs(uploads_dir, exist_ok=True)
+            
+            # Generate unique filename
+            timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+            filename = f"social_media_{timestamp}_{file.filename}"
+            
+            # Save file
+            filepath = os.path.join(uploads_dir, filename)
+            file.save(filepath)
+            
+            # Return relative path for storage
+            relative_path = f"static/uploads/social_media/{filename}"
+            
+            return jsonify({
+                'success': True,
+                'message': 'फोटो यशस्वीरित्या अपलोड झाला!',
+                'file_path': relative_path,
+                'filename': filename
+            })
+            
+    except Exception as e:
+        return jsonify({'success': False, 'message': f'फोटो अपलोड करण्यात त्रुटी: {str(e)}'})
 
 @app.route('/api/get-social-media-posts', methods=['GET'])
 def get_social_media_posts():

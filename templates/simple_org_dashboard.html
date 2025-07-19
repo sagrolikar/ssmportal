@@ -17951,7 +17951,8 @@ Save करायचा का?`;
                                     <div class="col-md-6">
                                         <div class="mb-3">
                                             <label class="form-label">फोटो अपलोड करा</label>
-                                            <input type="file" class="form-control" accept="image/*" multiple>
+                                            <input type="file" class="form-control" id="vidyaVratPhotos" accept="image/*" multiple onchange="handlePhotoUpload(this)">
+                                            <div id="photoPreview" class="mt-2"></div>
                                         </div>
                                     </div>
                                     <div class="col-md-6">
@@ -18381,6 +18382,109 @@ Save करायचा का?`;
         function viewAllPosts() {
             alert('📱 सर्व सोशल मीडिया पोस्ट:\n\n📅 या महिन्यात:\n• 5 विद्या व्रत posts\n• 8 रेग्युलर ऍक्टिव्हिटी\n• 3 इतर कार्यक्रम\n• 2 अहवाल\n\nसंपूर्ण यादी पाहण्यासाठी संस्था login वापरा.');
         }
+
+        // Photo modal functions
+        function showPhotoModal(photoUrl) {
+            // Create modal if it doesn't exist
+            let photoModal = document.getElementById('photoViewModal');
+            if (!photoModal) {
+                const modalHTML = `
+                    <div class="modal fade" id="photoViewModal" tabindex="-1" aria-labelledby="photoViewModalLabel" aria-hidden="true">
+                        <div class="modal-dialog modal-lg modal-dialog-centered">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h5 class="modal-title" id="photoViewModalLabel">📸 फोटो पहा</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                </div>
+                                <div class="modal-body text-center">
+                                    <img id="modalPhotoImage" src="" class="img-fluid rounded" style="max-height: 500px;">
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-primary" onclick="downloadPhoto()">
+                                        <i class="fas fa-download"></i> Download
+                                    </button>
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                document.body.insertAdjacentHTML('beforeend', modalHTML);
+                photoModal = document.getElementById('photoViewModal');
+            }
+            
+            // Set photo in modal
+            document.getElementById('modalPhotoImage').src = photoUrl;
+            document.getElementById('modalPhotoImage').setAttribute('data-photo-url', photoUrl);
+            
+            // Show modal
+            const modal = new bootstrap.Modal(photoModal);
+            modal.show();
+        }
+
+        function downloadPhoto() {
+            const photoUrl = document.getElementById('modalPhotoImage').getAttribute('data-photo-url');
+            if (photoUrl) {
+                const link = document.createElement('a');
+                link.href = photoUrl;
+                link.download = 'social_media_photo_' + Date.now() + '.jpg';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            }
+        }
+
+        // Photo upload handling function
+        function handlePhotoUpload(input) {
+            const previewDiv = input.parentElement.querySelector('#photoPreview');
+            if (!previewDiv) return;
+            
+            previewDiv.innerHTML = '';
+            
+            if (input.files && input.files.length > 0) {
+                for (let i = 0; i < input.files.length; i++) {
+                    const file = input.files[i];
+                    const reader = new FileReader();
+                    
+                    reader.onload = function(e) {
+                        const imgContainer = document.createElement('div');
+                        imgContainer.style.display = 'inline-block';
+                        imgContainer.style.margin = '5px';
+                        imgContainer.style.position = 'relative';
+                        
+                        const img = document.createElement('img');
+                        img.src = e.target.result;
+                        img.style.width = '80px';
+                        img.style.height = '60px';
+                        img.style.objectFit = 'cover';
+                        img.style.border = '1px solid #ddd';
+                        img.style.borderRadius = '4px';
+                        img.title = file.name;
+                        
+                        const fileName = document.createElement('small');
+                        fileName.textContent = file.name.length > 10 ? file.name.substring(0, 10) + '...' : file.name;
+                        fileName.style.display = 'block';
+                        fileName.style.textAlign = 'center';
+                        fileName.style.fontSize = '10px';
+                        fileName.style.color = '#666';
+                        
+                        imgContainer.appendChild(img);
+                        imgContainer.appendChild(fileName);
+                        previewDiv.appendChild(imgContainer);
+                    };
+                    
+                    reader.readAsDataURL(file);
+                }
+                
+                // Show success message
+                const successMsg = document.createElement('div');
+                successMsg.className = 'alert alert-success mt-2';
+                successMsg.style.fontSize = '12px';
+                successMsg.style.padding = '5px 10px';
+                successMsg.innerHTML = `<i class="fas fa-check"></i> ${input.files.length} फोटो अपलोड झाले! Submit करताना ते संस्था लॉगिन मध्ये दाखवले जातील.`;
+                previewDiv.appendChild(successMsg);
+            }
+        }
         
         function getDepartmentName(code) {
             const deptMap = {
@@ -18481,6 +18585,17 @@ Save करायचा का?`;
                                     <span class="badge bg-warning">${post.status}</span>
                                 </div>
                             </div>
+                            ${post.photos ? `
+                                <div class="mt-3">
+                                    <small><strong>📸 फोटो:</strong></small>
+                                    <div class="d-flex flex-wrap gap-2 mt-1">
+                                        ${post.photos.split(',').map(photo => `
+                                            <img src="${photo.trim()}" class="img-thumbnail" style="width: 80px; height: 60px; object-fit: cover; cursor: pointer;" 
+                                                 onclick="showPhotoModal('${photo.trim()}')" title="फोटो पाहण्यासाठी क्लिक करा">
+                                        `).join('')}
+                                    </div>
+                                </div>
+                            ` : ''}
                         </div>
                         <div class="card-footer">
                             <button class="btn btn-sm btn-primary" onclick="copyPostContent(\`${post.title}\`, \`${post.content}\`, \`${post.department_name}\`)">
