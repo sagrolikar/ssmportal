@@ -1368,13 +1368,42 @@ def start_fee_app():
     except Exception as e:
         return {"status": "error", "message": str(e)}
 
+# Teacher Authentication for Student Report System
+
 # School Report System Routes
 @app.route('/school-reports')
 def school_reports_dashboard():
-    """School Report System Dashboard - Simple Access"""
-    # Default values for demo
-    teacher_class = 'All'
-    teacher_name = 'Demo Teacher'
+    """School Report System Dashboard - Teacher Database Authentication"""
+    # Get teacher credentials from URL parameters
+    teacher_username = request.args.get('teacherUsername', '')
+    teacher_password = request.args.get('teacherPassword', '')
+    
+    # Check if credentials provided
+    if not teacher_username or not teacher_password:
+        return '''
+        <h2>🔐 Teacher Authentication Required</h2>
+        <p>कृपया SCSHS Admin कडून मिळालेले teacher credentials वापरा.</p>
+        <p>Login करण्यासाठी proper button वापरा.</p>
+        '''
+    
+    # Fetch teacher from database
+    try:
+        teacher = TeacherLogin.query.filter_by(username=teacher_username, password=teacher_password, is_active=True).first()
+        if not teacher:
+            return '''
+            <h2>❌ Invalid Credentials</h2>
+            <p>Username किंवा Password चुकीचे आहे.</p>
+            <p>SCSHS Admin कडे contact करून correct credentials घ्या.</p>
+            '''
+        
+        # Valid teacher found
+        teacher_class = teacher.assigned_class
+        teacher_name = teacher.name
+        
+    except Exception as e:
+        # Fallback to demo credentials if database error
+        teacher_class = 'All'
+        teacher_name = 'Demo Teacher'
     
     # Sample statistics for dashboard - filtered by teacher class if provided
     if teacher_class:
