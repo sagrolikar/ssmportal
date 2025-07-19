@@ -176,23 +176,29 @@
             border-bottom: 3px solid #FF9933;
             margin-bottom: 20px;
             background: linear-gradient(135deg, rgba(255,153,51,0.1), rgba(19,136,8,0.1));
-            padding: 8px;
+            padding: 4px;
             border-radius: 12px;
+            overflow-x: auto;
+            white-space: nowrap;
+            display: flex;
+            flex-wrap: nowrap;
         }
         
         .nav-tabs .nav-link {
-            padding: 12px 16px;
-            font-size: 14px;
-            border: 2px solid transparent;
-            border-radius: 10px;
-            margin-right: 4px;
-            margin-bottom: 4px;
+            padding: 6px 8px;
+            font-size: 11px;
+            border: 1px solid transparent;
+            border-radius: 6px;
+            margin-right: 2px;
+            margin-bottom: 2px;
             font-weight: 600;
             transition: all 0.3s ease;
             background: rgba(255,255,255,0.9);
             color: #333;
             position: relative;
             overflow: hidden;
+            flex-shrink: 0;
+            white-space: nowrap;
         }
         
         .nav-tabs .nav-link:hover {
@@ -211,8 +217,8 @@
         }
         
         .nav-tabs .nav-link i {
-            font-size: 16px;
-            margin-right: 8px;
+            font-size: 12px;
+            margin-right: 4px;
             display: inline-block;
             transition: transform 0.3s ease;
         }
@@ -251,18 +257,19 @@
         
         /* Ultra-compact tabs for SANTHA department with enhanced styling */
         .ultra-compact-tab {
-            padding: 8px 10px !important;
-            font-size: 11px !important;
-            min-width: 65px !important;
-            max-width: 75px !important;
+            padding: 4px 6px !important;
+            font-size: 9px !important;
+            min-width: 45px !important;
+            max-width: 55px !important;
             text-align: center !important;
-            line-height: 1.2 !important;
-            margin-right: 2px !important;
-            border: 2px solid transparent !important;
-            border-radius: 12px !important;
+            line-height: 1.1 !important;
+            margin-right: 1px !important;
+            border: 1px solid transparent !important;
+            border-radius: 8px !important;
             background: rgba(255,255,255,0.95) !important;
             transition: all 0.3s ease !important;
             box-shadow: 0 2px 6px rgba(0,0,0,0.1) !important;
+            flex-shrink: 0 !important;
         }
         
         .ultra-compact-tab:hover {
@@ -281,9 +288,9 @@
         }
         
         .ultra-compact-tab i {
-            font-size: 16px !important;
+            font-size: 12px !important;
             display: block !important;
-            margin: 0 auto 3px auto !important;
+            margin: 0 auto 1px auto !important;
             transition: transform 0.3s ease !important;
         }
         
@@ -292,12 +299,13 @@
         }
         
         .ultra-compact-tab small {
-            font-size: 10px !important;
+            font-size: 7px !important;
             font-weight: 600 !important;
             display: block !important;
             white-space: nowrap !important;
             overflow: hidden !important;
             text-overflow: ellipsis !important;
+            line-height: 1 !important;
         }
         
         /* Compact Tab Classes for Different Departments */
@@ -368,18 +376,19 @@
             }
             
             .ultra-compact-tab {
-                padding: 6px 8px !important;
-                font-size: 10px !important;
-                min-width: 55px !important;
-                max-width: 60px !important;
+                padding: 3px 4px !important;
+                font-size: 8px !important;
+                min-width: 40px !important;
+                max-width: 50px !important;
+                height: 35px !important;
             }
             
             .ultra-compact-tab i {
-                font-size: 14px !important;
+                font-size: 10px !important;
             }
             
             .ultra-compact-tab small {
-                font-size: 9px !important;
+                font-size: 7px !important;
             }
             
             .compact-tab {
@@ -408,9 +417,9 @@
         </div>
     </nav>
 
-    <div class="container">
+    <div class="container-fluid px-3">
         <!-- Department Header -->
-        <div class="content-card p-4 mb-4">
+        <div class="content-card p-3 mb-3">
             <div class="row align-items-center">
                 <div class="col-md-8">
                     <h2>
