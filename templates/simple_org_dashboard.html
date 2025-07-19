@@ -3170,13 +3170,40 @@
                                         <small>सर्व विभागांच्या सबमिट केलेल्या social media posts</small>
                                     </div>
                                     <div class="card-body">
-                                        <div class="mb-3">
-                                            <button class="btn btn-sm btn-success" onclick="loadReceivedPosts()">
-                                                <i class="fas fa-sync"></i> नवीन Posts लोड करा
-                                            </button>
-                                            <button class="btn btn-sm btn-info ms-2" onclick="testPhotoViewer()">
-                                                <i class="fas fa-image"></i> Photo Viewer Test
-                                            </button>
+                                        <div class="row mb-3">
+                                            <div class="col-md-4">
+                                                <label class="form-label">विभाग निवडा:</label>
+                                                <select class="form-select" id="departmentFilter" onchange="filterPostsByDepartment()">
+                                                    <option value="">सर्व विभाग</option>
+                                                    <option value="SCSHS">श्री छत्रपति शिवाजी हायस्कूल</option>
+                                                    <option value="SCSSV">श्री छत्रपति शाहू सैनिक विद्यालय</option>
+                                                    <option value="JBS">श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल</option>
+                                                    <option value="MES">मिलिनियम एज्युकेशनल स्कूल</option>
+                                                    <option value="TCS">द कन्सेप्ट स्कूल</option>
+                                                    <option value="KVK">कृषी विज्ञान केंद्र</option>
+                                                    <option value="UDYAMITA">उद्यमिता विकास केंद्र</option>
+                                                    <option value="SANTHA">संथा विभाग</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label">कॅटेगरी निवडा:</label>
+                                                <select class="form-select" id="categoryFilter" onchange="filterPostsByDepartment()">
+                                                    <option value="">सर्व कॅटेगरी</option>
+                                                    <option value="विद्या व्रत">विद्या व्रत</option>
+                                                    <option value="रेग्युलर ऍक्टिव्हिटी">रेग्युलर ऍक्टिव्हिटी</option>
+                                                    <option value="इतर कार्यक्रम">इतर कार्यक्रम</option>
+                                                    <option value="अहवाल">अहवाल</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label">Actions:</label><br>
+                                                <button class="btn btn-sm btn-success" onclick="loadReceivedPosts()">
+                                                    <i class="fas fa-sync"></i> रीफ्रेश
+                                                </button>
+                                                <button class="btn btn-sm btn-info ms-1" onclick="testPhotoViewer()">
+                                                    <i class="fas fa-image"></i> Photo Test
+                                                </button>
+                                            </div>
                                         </div>
                                         <div id="receivedPostsContainer" style="max-height: 500px; overflow-y: auto;">
                                             <div class="text-center p-4" id="loadingMessage">
@@ -18508,6 +18535,51 @@ Save करायचा का?`;
             showPhotoModal(testPhotoUrl);
         }
 
+        // Global variable to store all posts
+        let allPostsData = [];
+
+        // Filter function for department and category
+        function filterPostsByDepartment() {
+            const departmentFilter = document.getElementById('departmentFilter').value;
+            const categoryFilter = document.getElementById('categoryFilter').value;
+            
+            let filteredPosts = allPostsData;
+            
+            // Filter by department
+            if (departmentFilter) {
+                filteredPosts = filteredPosts.filter(post => post.department_code === departmentFilter);
+            }
+            
+            // Filter by category
+            if (categoryFilter) {
+                filteredPosts = filteredPosts.filter(post => post.category === categoryFilter);
+            }
+            
+            // Display filtered results
+            displayReceivedPosts(filteredPosts);
+            
+            // Show filter status
+            const container = document.getElementById('receivedPostsContainer');
+            if (filteredPosts.length === 0 && (departmentFilter || categoryFilter)) {
+                container.innerHTML = `
+                    <div class="text-center p-4">
+                        <i class="fas fa-filter text-warning fa-2x"></i>
+                        <p class="text-muted mt-2">निवडलेल्या फिल्टर नुसार कोणते posts सापडले नाहीत.</p>
+                        <button class="btn btn-sm btn-outline-primary" onclick="clearFilters()">
+                            <i class="fas fa-times"></i> फिल्टर काढा
+                        </button>
+                    </div>
+                `;
+            }
+        }
+
+        // Clear all filters
+        function clearFilters() {
+            document.getElementById('departmentFilter').value = '';
+            document.getElementById('categoryFilter').value = '';
+            displayReceivedPosts(allPostsData);
+        }
+
         // SANTHA Social Media Functions
         function loadReceivedPosts() {
             const container = document.getElementById('receivedPostsContainer');
@@ -18522,11 +18594,12 @@ Save करायचा का?`;
             })
             .then(response => response.json())
             .then(data => {
-                displayReceivedPosts(data.posts || []);
+                allPostsData = data.posts || [];
+                displayReceivedPosts(allPostsData);
             })
             .catch(error => {
                 // Show demo posts for demonstration
-                const demoPosts = [
+                allPostsData = [
                     {
                         id: 1,
                         title: 'वार्षिक खेळ स्पर्धा परिणाम',
@@ -18588,7 +18661,7 @@ Save करायचा का?`;
                         photos: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgdmlld0JveD0iMCAwIDEwMCAxMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIxMDAiIGhlaWdodD0iMTAwIiBmaWxsPSIjNmY0MmMxIi8+Cjx0ZXh0IHg9IjUwIiB5PSI1NSIgZm9udC1mYW1pbHk9IkFyaWFsIiBmb250LXNpemU9IjEwIiBmaWxsPSJ3aGl0ZSIgdGV4dC1hbmNob3I9Im1pZGRsZSI+VWR5YW1pdGE8L3RleHQ+Cjwvc3ZnPg=='
                     }
                 ];
-                displayReceivedPosts(demoPosts);
+                displayReceivedPosts(allPostsData);
             });
         }
         
