@@ -85,6 +85,27 @@ class CoordinationTopic(db.Model):
     def __repr__(self):
         return f"<CoordinationTopic {self.subject} - {self.department}>"
 
+class SocialMediaPost(db.Model):
+    """Model for Social Media Posts submitted by departments"""
+    __tablename__ = 'social_media_posts'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(200), nullable=False)
+    content = db.Column(db.Text, nullable=False)
+    category = db.Column(db.String(100), nullable=False)
+    month = db.Column(db.String(50))
+    department_code = db.Column(db.String(10), nullable=False)
+    department_name = db.Column(db.String(100), nullable=False)
+    submitter = db.Column(db.String(100), nullable=False)
+    submission_date = db.Column(db.DateTime, default=datetime.now)
+    status = db.Column(db.String(20), default='प्रलंबित')  # प्रलंबित, मंजूर, नाकारलेले
+    photos = db.Column(db.Text)  # JSON array of photo paths
+    videos = db.Column(db.Text)  # JSON array of video paths
+    created_at = db.Column(db.DateTime, default=datetime.now)
+    
+    def __repr__(self):
+        return f"<SocialMediaPost {self.title} - {self.department_code}>"
+
 # Prescription Management Models
 class Prescription(db.Model):
     """Model for Health Department Prescription Management"""
@@ -5312,36 +5333,32 @@ def submit_social_media():
         current_department = session.get('department', 'Unknown')
         department_name = session.get('department_name', current_department)
         
-        # Create social media post object
-        new_post = {
-            'id': len(session.get('social_media_posts', [])) + 1,
-            'title': data.get('title', data.get('activity_name', 'No Title')),
-            'content': data.get('content', data.get('description', 'No Content')),
-            'category': data.get('category', 'Unknown'),
-            'month': data.get('month', datetime.now().strftime('%B')),
-            'department_code': current_department,
-            'department_name': department_name,
-            'submitter': data.get('submitter', 'Unknown'),
-            'submission_date': datetime.now().strftime('%d/%m/%Y %H:%M'),
-            'status': 'प्रलंबित',
-            'photos': data.get('photos', []),
-            'videos': data.get('videos', [])
-        }
+        # Create new social media post in database
+        new_post = SocialMediaPost(
+            title=data.get('title', data.get('activity_name', 'No Title')),
+            content=data.get('content', data.get('description', 'No Content')),
+            category=data.get('category', 'Unknown'),
+            month=data.get('month', datetime.now().strftime('%B')),
+            department_code=current_department,
+            department_name=department_name,
+            submitter=data.get('submitter', 'Unknown'),
+            photos='',  # Empty for now, can be implemented later
+            videos=''   # Empty for now, can be implemented later
+        )
         
-        # Store in session for organization admin to review
-        if 'social_media_posts' not in session:
-            session['social_media_posts'] = []
-        
-        session['social_media_posts'].append(new_post)
-        session.modified = True
+        # Save to database
+        db.session.add(new_post)
+        db.session.commit()
         
         return jsonify({
             'success': True,
             'message': f'सोशल मीडिया पोस्ट यशस्वीरित्या संस्था लॉगिन मध्ये पाठवली गेली!',
-            'post': new_post
+            'post_id': new_post.id,
+            'department': department_name
         })
         
     except Exception as e:
+        db.session.rollback()
         return jsonify({
             'success': False,
             'message': f'Error: {str(e)}'
@@ -5349,14 +5366,34 @@ def submit_social_media():
 
 @app.route('/api/get-social-media-posts', methods=['GET'])
 def get_social_media_posts():
-    """Get all submitted social media posts from session"""
+    """Get all submitted social media posts from database"""
     try:
-        posts = session.get('social_media_posts', [])
-        return jsonify({
-            'success': True,
-            'posts': posts,
-            'count': len(posts)
-        })
+        with app.app_context():
+            # Get all posts from database
+            posts_query = SocialMediaPost.query.order_by(SocialMediaPost.submission_date.desc()).all()
+            
+            posts = []
+            for post in posts_query:
+                posts.append({
+                    'id': post.id,
+                    'title': post.title,
+                    'content': post.content,
+                    'category': post.category,
+                    'month': post.month,
+                    'department_code': post.department_code,
+                    'department_name': post.department_name,
+                    'submitter': post.submitter,
+                    'submission_date': post.submission_date.strftime('%d/%m/%Y %H:%M'),
+                    'status': post.status,
+                    'photos': post.photos or '',
+                    'videos': post.videos or ''
+                })
+            
+            return jsonify({
+                'success': True,
+                'posts': posts,
+                'count': len(posts)
+            })
     except Exception as e:
         return jsonify({
             'success': False,
