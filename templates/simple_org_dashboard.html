@@ -3204,16 +3204,16 @@
                                 </div>
                                 
                                 <!-- Received Posts from Departments Section -->
-                                <div class="card mb-4">
-                                    <div class="card-header bg-success text-white">
-                                        <h5 class="mb-0"><i class="fas fa-inbox me-2"></i>विभागांकडून प्राप्त Posts</h5>
+                                <div class="card mb-1">
+                                    <div class="card-header bg-success text-white p-1">
+                                        <h6 class="mb-0"><i class="fas fa-inbox me-2"></i>विभागांकडून प्राप्त Posts</h6>
                                         <small>सर्व विभागांच्या सबमिट केलेल्या social media posts</small>
                                     </div>
-                                    <div class="card-body">
-                                        <div class="row mb-3">
+                                    <div class="card-body p-2">
+                                        <div class="row mb-1">
                                             <div class="col-md-4">
                                                 <label class="form-label">विभाग निवडा:</label>
-                                                <select class="form-select" id="departmentFilter" onchange="filterPostsByDepartment()">
+                                                <select class="form-select form-select-sm" id="departmentFilter" onchange="filterPostsByDepartment()">
                                                     <option value="">सर्व विभाग</option>
                                                     <option value="SCSHS">श्री छत्रपति शिवाजी हायस्कूल</option>
                                                     <option value="SCSSV">श्री छत्रपति शाहू सैनिक विद्यालय</option>
@@ -3227,7 +3227,7 @@
                                             </div>
                                             <div class="col-md-4">
                                                 <label class="form-label">कॅटेगरी निवडा:</label>
-                                                <select class="form-select" id="categoryFilter" onchange="filterPostsByDepartment()">
+                                                <select class="form-select form-select-sm" id="categoryFilter" onchange="filterPostsByDepartment()">
                                                     <option value="">सर्व कॅटेगरी</option>
                                                     <option value="विद्या व्रत">विद्या व्रत</option>
                                                     <option value="रेग्युलर ऍक्टिव्हिटी">रेग्युलर ऍक्टिव्हिटी</option>
@@ -3237,11 +3237,11 @@
                                             </div>
                                             <div class="col-md-4">
                                                 <label class="form-label">Actions:</label><br>
-                                                <button class="btn btn-sm btn-success" onclick="loadReceivedPosts()">
-                                                    <i class="fas fa-sync"></i> रीफ्रेश (फिल्टर apply)
+                                                <button class="btn btn-xs btn-success" onclick="loadReceivedPosts()">
+                                                    <i class="fas fa-sync"></i> रीफ्रेश
                                                 </button>
-                                                <button class="btn btn-sm btn-info ms-1" onclick="testPhotoViewer()">
-                                                    <i class="fas fa-image"></i> Photo Test
+                                                <button class="btn btn-xs btn-info ms-1" onclick="testPhotoViewer()">
+                                                    <i class="fas fa-image"></i> Test
                                                 </button>
                                                 <button class="btn btn-sm btn-warning ms-1" onclick="debugFilter()">
                                                     <i class="fas fa-bug"></i> Debug
@@ -3262,25 +3262,25 @@
                                 
                                 <!-- Draft Posts Section -->
                                 <div class="card">
-                                    <div class="card-header bg-info text-white">
-                                        <h5 class="mb-0"><i class="fas fa-folder-open me-2"></i>Draft Posts (विभागवार)</h5>
+                                    <div class="card-header bg-info text-white p-1">
+                                        <h6 class="mb-0"><i class="fas fa-folder-open me-2"></i>Draft Posts (विभागवार)</h6>
                                     </div>
-                                    <div class="card-body">
+                                    <div class="card-body p-2">
                                         <div class="row" id="draftPostsContainer">
                                             <!-- SCSHS Drafts -->
-                                            <div class="col-md-4 mb-3">
-                                                <div class="border border-primary rounded p-3">
+                                            <div class="col-md-4 mb-2">
+                                                <div class="border border-primary rounded p-2">
                                                     <h6 class="text-primary"><i class="fas fa-graduation-cap me-2"></i>SCSHS</h6>
-                                                    <div class="draft-item mb-2" style="background: #f8f9fa; padding: 10px; border-radius: 5px;">
+                                                    <div class="draft-item mb-1" style="background: #f8f9fa; padding: 5px; border-radius: 3px;">
                                                         <strong>वार्षिक खेळ स्पर्धा परिणाम</strong>
                                                         <p class="small text-muted mb-1">आमच्या विद्यार्थ्यांनी उत्कृष्ट कामगिरी केली...</p>
                                                         <div class="d-flex justify-content-between">
                                                             <small class="text-muted">15 जुलै 2025</small>
                                                             <div>
-                                                                <button class="btn btn-sm btn-outline-success" onclick="publishPost('scshs_1')">
+                                                                <button class="btn btn-xs btn-outline-success" onclick="publishPost('scshs_1')">
                                                                     <i class="fas fa-share"></i> Publish
                                                                 </button>
-                                                                <button class="btn btn-sm btn-outline-primary" onclick="editDraft('scshs_1')">
+                                                                <button class="btn btn-xs btn-outline-primary" onclick="editDraft('scshs_1')">
                                                                     <i class="fas fa-edit"></i> Edit
                                                                 </button>
                                                             </div>
@@ -3305,8 +3305,8 @@
                                             </div>
                                             
                                             <!-- SCSSV Drafts -->
-                                            <div class="col-md-4 mb-3">
-                                                <div class="border border-success rounded p-3">
+                                            <div class="col-md-4 mb-2">
+                                                <div class="border border-success rounded p-2">
                                                     <h6 class="text-success"><i class="fas fa-shield-alt me-2"></i>SCSSV</h6>
                                                     <div class="draft-item mb-2" style="background: #f8f9fa; padding: 10px; border-radius: 5px;">
                                                         <strong>सैनिक प्रशिक्षण शिबिर</strong>
