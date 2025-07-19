@@ -658,6 +658,11 @@
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
+                    <button class="nav-link compact-tab" id="social-media-udyamita-tab" data-bs-toggle="tab" data-bs-target="#social-media-udyamita" type="button" role="tab">
+                        <i class="fas fa-share-alt me-1"></i> सोशल मीडिया
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
                     <button class="nav-link compact-tab" id="super-admin-tab" data-bs-toggle="tab" data-bs-target="#super-admin" type="button" role="tab">
                         <i class="fas fa-cogs me-1"></i> एडमिन
                     </button>
@@ -678,6 +683,11 @@
                 <li class="nav-item" role="presentation">
                     <button class="nav-link" id="stock-tab" data-bs-toggle="tab" data-bs-target="#stock" type="button" role="tab">
                         <i class="fas fa-boxes"></i> स्टॉक रेकॉर्ड
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="social-media-kvk-tab" data-bs-toggle="tab" data-bs-target="#social-media-kvk" type="button" role="tab">
+                        <i class="fas fa-share-alt"></i> सोशल मीडिया
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
@@ -714,6 +724,11 @@
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="social-media-tcs-tab" data-bs-toggle="tab" data-bs-target="#social-media-tcs" type="button" role="tab">
+                        <i class="fas fa-share-alt"></i> सोशल मीडिया
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
                     <button class="nav-link" id="super-admin-tab" data-bs-toggle="tab" data-bs-target="#super-admin" type="button" role="tab">
                         <i class="fas fa-cogs"></i> एडमिन
                     </button>
@@ -745,6 +760,12 @@
                 {% elif department.code == 'JBS' %}
                 <li class="nav-item" role="presentation">
                     <button class="nav-link" id="social-media-jbs-tab" data-bs-toggle="tab" data-bs-target="#social-media-jbs" type="button" role="tab">
+                        <i class="fas fa-share-alt"></i> सोशल मीडिया
+                    </button>
+                </li>
+                {% elif department.code == 'MES' %}
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="social-media-mes-tab" data-bs-toggle="tab" data-bs-target="#social-media-mes" type="button" role="tab">
                         <i class="fas fa-share-alt"></i> सोशल मीडिया
                     </button>
                 </li>
@@ -5548,6 +5569,350 @@
                                         </div>
                                         <div class="text-center">
                                             <button class="btn btn-outline-info" onclick="viewAllPostsJBS()">
+                                                <i class="fas fa-eye"></i> सर्व पोस्ट पहा
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- TCS Social Media Management Tab -->
+                {% if department.code == 'TCS' %}
+                <div class="tab-pane fade" id="social-media-tcs" role="tabpanel">
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="system-card p-4">
+                                <h4><i class="fas fa-share-alt text-primary me-2"></i>द कन्सेप्ट स्कूल - सोशल मीडिया व्यवस्थापन</h4>
+                                <p class="text-muted mb-4">सोशल मीडिया पोस्ट तयार करा आणि व्यवस्थापित करा - सर्व पोस्ट मुख्य संस्थेच्या सोशल मीडिया टॅबमध्ये दिसतील</p>
+                                
+                                <!-- Post Type Cards -->
+                                <div class="row">
+                                    <div class="col-md-3">
+                                        <div class="card text-center mb-3" style="border-left: 4px solid #28a745; cursor: pointer;" onclick="showVidyaVratTCS()">
+                                            <div class="card-body">
+                                                <i class="fas fa-book-open fa-2x text-success mb-2"></i>
+                                                <h6 class="card-title">विद्या व्रत</h6>
+                                                <p class="text-muted small">शैक्षणिक गतिविधी</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="card text-center mb-3" style="border-left: 4px solid #007bff; cursor: pointer;" onclick="showRegularActivityTCS()">
+                                            <div class="card-body">
+                                                <i class="fas fa-calendar-alt fa-2x text-primary mb-2"></i>
+                                                <h6 class="card-title">रेग्युलर ऍक्टिव्हिटी</h6>
+                                                <p class="text-muted small">दैनंदिन गतिविधी</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="card text-center mb-3" style="border-left: 4px solid #ffc107; cursor: pointer;" onclick="showOtherProgramsTCS()">
+                                            <div class="card-body">
+                                                <i class="fas fa-star fa-2x text-warning mb-2"></i>
+                                                <h6 class="card-title">इतर कार्यक्रम</h6>
+                                                <p class="text-muted small">विशेष कार्यक्रम</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="card text-center mb-3" style="border-left: 4px solid #dc3545; cursor: pointer;" onclick="showReportsTCS()">
+                                            <div class="card-body">
+                                                <i class="fas fa-file-alt fa-2x text-danger mb-2"></i>
+                                                <h6 class="card-title">अहवाल</h6>
+                                                <p class="text-muted small">मासिक अहवाल</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Recent Posts Section -->
+                                <div class="card mt-4">
+                                    <div class="card-header bg-info text-white">
+                                        <h5 class="mb-0"><i class="fas fa-clock me-2"></i>अलीकडील सोशल मीडिया पोस्ट</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <div class="border rounded p-3 mb-3">
+                                                    <span class="badge bg-success mb-2">विद्या व्रत</span>
+                                                    <h6>TCS स्मार्ट क्लासरूम प्रोजेक्ट 2025</h6>
+                                                    <p class="text-muted small">स्मार्ट क्लासरूममध्ये विद्यार्थ्यांनी AI तंत्रज्ञानाचा वापर करून शिकवणी घेतली...</p>
+                                                    <small class="text-muted">📅 19 जुलै 2025 | 👥 280 views</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="border rounded p-3 mb-3">
+                                                    <span class="badge bg-primary mb-2">रेग्युलर ऍक्टिव्हिटी</span>
+                                                    <h6>डिजिटल शिक्षण सत्र</h6>
+                                                    <p class="text-muted small">आजच्या डिजिटल शिक्षण सत्रात विद्यार्थ्यांनी इनोव्हेटिव्ह टेक्नोलॉजी समजली...</p>
+                                                    <small class="text-muted">📅 18 जुलै 2025 | 👥 220 views</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="text-center">
+                                            <button class="btn btn-outline-info" onclick="viewAllPostsTCS()">
+                                                <i class="fas fa-eye"></i> सर्व पोस्ट पहा
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- MES Social Media Management Tab -->
+                {% if department.code == 'MES' %}
+                <div class="tab-pane fade" id="social-media-mes" role="tabpanel">
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="system-card p-4">
+                                <h4><i class="fas fa-share-alt text-primary me-2"></i>सरदार मेस - सोशल मीडिया व्यवस्थापन</h4>
+                                <p class="text-muted mb-4">सोशल मीडिया पोस्ट तयार करा आणि व्यवस्थापित करा - सर्व पोस्ट मुख्य संस्थेच्या सोशल मीडिया टॅबमध्ये दिसतील</p>
+                                
+                                <!-- Post Type Cards -->
+                                <div class="row">
+                                    <div class="col-md-3">
+                                        <div class="card text-center mb-3" style="border-left: 4px solid #28a745; cursor: pointer;" onclick="showVidyaVratMES()">
+                                            <div class="card-body">
+                                                <i class="fas fa-book-open fa-2x text-success mb-2"></i>
+                                                <h6 class="card-title">विद्या व्रत</h6>
+                                                <p class="text-muted small">शैक्षणिक गतिविधी</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="card text-center mb-3" style="border-left: 4px solid #007bff; cursor: pointer;" onclick="showRegularActivityMES()">
+                                            <div class="card-body">
+                                                <i class="fas fa-calendar-alt fa-2x text-primary mb-2"></i>
+                                                <h6 class="card-title">रेग्युलर ऍक्टिव्हिटी</h6>
+                                                <p class="text-muted small">दैनंदिन गतिविधी</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="card text-center mb-3" style="border-left: 4px solid #ffc107; cursor: pointer;" onclick="showOtherProgramsMES()">
+                                            <div class="card-body">
+                                                <i class="fas fa-star fa-2x text-warning mb-2"></i>
+                                                <h6 class="card-title">इतर कार्यक्रम</h6>
+                                                <p class="text-muted small">विशेष कार्यक्रम</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="card text-center mb-3" style="border-left: 4px solid #dc3545; cursor: pointer;" onclick="showReportsMES()">
+                                            <div class="card-body">
+                                                <i class="fas fa-file-alt fa-2x text-danger mb-2"></i>
+                                                <h6 class="card-title">अहवाल</h6>
+                                                <p class="text-muted small">मासिक अहवाल</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Recent Posts Section -->
+                                <div class="card mt-4">
+                                    <div class="card-header bg-info text-white">
+                                        <h5 class="mb-0"><i class="fas fa-clock me-2"></i>अलीकडील सोशल मीडिया पोस्ट</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <div class="border rounded p-3 mb-3">
+                                                    <span class="badge bg-success mb-2">विद्या व्रत</span>
+                                                    <h6>MES शैक्षणिक कार्यक्रम 2025</h6>
+                                                    <p class="text-muted small">आजच्या शैक्षणिक कार्यक्रमात मेस विद्यार्थ्यांनी उत्कृष्ट सहभाग घेतला...</p>
+                                                    <small class="text-muted">📅 19 जुलै 2025 | 👥 180 views</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="border rounded p-3 mb-3">
+                                                    <span class="badge bg-primary mb-2">रेग्युलर ऍक्टिव्हिटी</span>
+                                                    <h6>दैनिक भोजन सेवा</h6>
+                                                    <p class="text-muted small">आजच्या भोजन सेवेत विद्यार्थ्यांनी पौष्टिक आहार घेतला...</p>
+                                                    <small class="text-muted">📅 18 जुलै 2025 | 👥 150 views</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="text-center">
+                                            <button class="btn btn-outline-info" onclick="viewAllPostsMES()">
+                                                <i class="fas fa-eye"></i> सर्व पोस्ट पहा
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- KVK Social Media Management Tab -->
+                {% if department.code == 'KVK' %}
+                <div class="tab-pane fade" id="social-media-kvk" role="tabpanel">
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="system-card p-4">
+                                <h4><i class="fas fa-share-alt text-primary me-2"></i>कृषी विज्ञान केंद्र - सोशल मीडिया व्यवस्थापन</h4>
+                                <p class="text-muted mb-4">सोशल मीडिया पोस्ट तयार करा आणि व्यवस्थापित करा - सर्व पोस्ट मुख्य संस्थेच्या सोशल मीडिया टॅबमध्ये दिसतील</p>
+                                
+                                <!-- Post Type Cards -->
+                                <div class="row">
+                                    <div class="col-md-3">
+                                        <div class="card text-center mb-3" style="border-left: 4px solid #28a745; cursor: pointer;" onclick="showVidyaVratKVK()">
+                                            <div class="card-body">
+                                                <i class="fas fa-book-open fa-2x text-success mb-2"></i>
+                                                <h6 class="card-title">विद्या व्रत</h6>
+                                                <p class="text-muted small">शैक्षणिक गतिविधी</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="card text-center mb-3" style="border-left: 4px solid #007bff; cursor: pointer;" onclick="showRegularActivityKVK()">
+                                            <div class="card-body">
+                                                <i class="fas fa-calendar-alt fa-2x text-primary mb-2"></i>
+                                                <h6 class="card-title">रेग्युलर ऍक्टिव्हिटी</h6>
+                                                <p class="text-muted small">दैनंदिन गतिविधी</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="card text-center mb-3" style="border-left: 4px solid #ffc107; cursor: pointer;" onclick="showOtherProgramsKVK()">
+                                            <div class="card-body">
+                                                <i class="fas fa-star fa-2x text-warning mb-2"></i>
+                                                <h6 class="card-title">इतर कार्यक्रम</h6>
+                                                <p class="text-muted small">विशेष कार्यक्रम</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="card text-center mb-3" style="border-left: 4px solid #dc3545; cursor: pointer;" onclick="showReportsKVK()">
+                                            <div class="card-body">
+                                                <i class="fas fa-file-alt fa-2x text-danger mb-2"></i>
+                                                <h6 class="card-title">अहवाल</h6>
+                                                <p class="text-muted small">मासिक अहवाल</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Recent Posts Section -->
+                                <div class="card mt-4">
+                                    <div class="card-header bg-info text-white">
+                                        <h5 class="mb-0"><i class="fas fa-clock me-2"></i>अलीकडील सोशल मीडिया पोस्ट</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <div class="border rounded p-3 mb-3">
+                                                    <span class="badge bg-success mb-2">विद्या व्रत</span>
+                                                    <h6>कृषी तंत्रज्ञान प्रशिक्षण 2025</h6>
+                                                    <p class="text-muted small">आधुनिक कृषी तंत्रज्ञानावर शेतकरी प्रशिक्षण कार्यक्रम यशस्वीरीत्या संपन्न...</p>
+                                                    <small class="text-muted">📅 19 जुलै 2025 | 👥 320 views</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="border rounded p-3 mb-3">
+                                                    <span class="badge bg-primary mb-2">रेग्युलर ऍक्टिव्हिटी</span>
+                                                    <h6>बी-बियाणे संशोधन कार्यक्रम</h6>
+                                                    <p class="text-muted small">आजच्या संशोधन कार्यक्रमात नवीन जातीचे बियाणे विकसित केले...</p>
+                                                    <small class="text-muted">📅 18 जुलै 2025 | 👥 250 views</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="text-center">
+                                            <button class="btn btn-outline-info" onclick="viewAllPostsKVK()">
+                                                <i class="fas fa-eye"></i> सर्व पोस्ट पहा
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- UDYAMITA Social Media Management Tab -->
+                {% if department.code == 'UDYAMITA' %}
+                <div class="tab-pane fade" id="social-media-udyamita" role="tabpanel">
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="system-card p-4">
+                                <h4><i class="fas fa-share-alt text-primary me-2"></i>उद्यमिता विकास केंद्र - सोशल मीडिया व्यवस्थापन</h4>
+                                <p class="text-muted mb-4">सोशल मीडिया पोस्ट तयार करा आणि व्यवस्थापित करा - सर्व पोस्ट मुख्य संस्थेच्या सोशल मीडिया टॅबमध्ये दिसतील</p>
+                                
+                                <!-- Post Type Cards -->
+                                <div class="row">
+                                    <div class="col-md-3">
+                                        <div class="card text-center mb-3" style="border-left: 4px solid #28a745; cursor: pointer;" onclick="showVidyaVratUDYAMITA()">
+                                            <div class="card-body">
+                                                <i class="fas fa-book-open fa-2x text-success mb-2"></i>
+                                                <h6 class="card-title">विद्या व्रत</h6>
+                                                <p class="text-muted small">शैक्षणिक गतिविधी</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="card text-center mb-3" style="border-left: 4px solid #007bff; cursor: pointer;" onclick="showRegularActivityUDYAMITA()">
+                                            <div class="card-body">
+                                                <i class="fas fa-calendar-alt fa-2x text-primary mb-2"></i>
+                                                <h6 class="card-title">रेग्युलर ऍक्टिव्हिटी</h6>
+                                                <p class="text-muted small">दैनंदिन गतिविधी</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="card text-center mb-3" style="border-left: 4px solid #ffc107; cursor: pointer;" onclick="showOtherProgramsUDYAMITA()">
+                                            <div class="card-body">
+                                                <i class="fas fa-star fa-2x text-warning mb-2"></i>
+                                                <h6 class="card-title">इतर कार्यक्रम</h6>
+                                                <p class="text-muted small">विशेष कार्यक्रम</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="card text-center mb-3" style="border-left: 4px solid #dc3545; cursor: pointer;" onclick="showReportsUDYAMITA()">
+                                            <div class="card-body">
+                                                <i class="fas fa-file-alt fa-2x text-danger mb-2"></i>
+                                                <h6 class="card-title">अहवाल</h6>
+                                                <p class="text-muted small">मासिक अहवाल</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Recent Posts Section -->
+                                <div class="card mt-4">
+                                    <div class="card-header bg-info text-white">
+                                        <h5 class="mb-0"><i class="fas fa-clock me-2"></i>अलीकडील सोशल मीडिया पोस्ट</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <div class="border rounded p-3 mb-3">
+                                                    <span class="badge bg-success mb-2">विद्या व्रत</span>
+                                                    <h6>उद्यमिता प्रशिक्षण कार्यक्रम 2025</h6>
+                                                    <p class="text-muted small">नवीन उद्यमींसाठी व्यवसाय विकास प्रशिक्षण कार्यक्रम यशस्वीरीत्या संपन्न...</p>
+                                                    <small class="text-muted">📅 19 जुलै 2025 | 👥 180 views</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="border rounded p-3 mb-3">
+                                                    <span class="badge bg-primary mb-2">रेग्युलर ऍक्टिव्हिटी</span>
+                                                    <h6>बॅच नियोजन सत्र</h6>
+                                                    <p class="text-muted small">आजच्या बॅच नियोजन सत्रात नवीन प्रशिक्षणार्थ्यांचे नोंदणी प्रक्रिया पूर्ण...</p>
+                                                    <small class="text-muted">📅 18 जुलै 2025 | 👥 150 views</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="text-center">
+                                            <button class="btn btn-outline-info" onclick="viewAllPostsUDYAMITA()">
                                                 <i class="fas fa-eye"></i> सर्व पोस्ट पहा
                                             </button>
                                         </div>
@@ -19866,6 +20231,463 @@ Check browser console for detailed logs.`);
             }, 1500);
         });
 
+        // MES Social Media Functions
+        function showVidyaVratMES() {
+            const modal = document.createElement('div');
+            modal.innerHTML = 
+                '<div class="modal fade" id="vidyaVratMESModal" tabindex="-1">' +
+                '<div class="modal-dialog modal-lg">' +
+                '<div class="modal-content">' +
+                '<div class="modal-header bg-success text-white">' +
+                '<h5 class="modal-title"><i class="fas fa-book-open me-2"></i>सरदार मेस - विद्या व्रत पोस्ट</h5>' +
+                '<button type="button" class="btn-close" data-bs-dismiss="modal"></button>' +
+                '</div>' +
+                '<div class="modal-body">' +
+                '<form>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">महिना निवडा</label>' +
+                '<select class="form-control" id="mesVidyaVratMonth" required>' +
+                '<option value="">महिना निवडा</option>' +
+                '<option value="जानेवारी">जानेवारी</option>' +
+                '<option value="फेब्रुवारी">फेब्रुवारी</option>' +
+                '<option value="मार्च">मार्च</option>' +
+                '<option value="एप्रिल">एप्रिल</option>' +
+                '<option value="मे">मे</option>' +
+                '<option value="जून">जून</option>' +
+                '<option value="जुलै">जुलै</option>' +
+                '<option value="ऑगस्ट">ऑगस्ट</option>' +
+                '<option value="सप्टेंबर">सप्टेंबर</option>' +
+                '<option value="ऑक्टोबर">ऑक्टोबर</option>' +
+                '<option value="नोव्हेंबर">नोव्हेंबर</option>' +
+                '<option value="डिसेंबर">डिसेंबर</option>' +
+                '</select>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">गतिविधीचे नाव</label>' +
+                '<input type="text" class="form-control" id="mesVidyaVratActivity" placeholder="शैक्षणिक गतिविधीचे नाव" required>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">गतिविधीचा विस्तार (200 शब्द)</label>' +
+                '<textarea class="form-control" id="mesVidyaVratDescription" rows="4" maxlength="200" placeholder="गतिविधीचा विस्तार..."></textarea>' +
+                '<small class="text-muted">उरलेले शब्द: <span id="mesVidyaVratWordCount">200</span></small>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">फोटो अपलोड करा</label>' +
+                '<input type="file" class="form-control" id="mesVidyaVratPhoto" multiple accept="image/*">' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">व्हिडिओ अपलोड करा</label>' +
+                '<input type="file" class="form-control" id="mesVidyaVratVideo" accept="video/*">' +
+                '</div>' +
+                '</form>' +
+                '</div>' +
+                '<div class="modal-footer">' +
+                '<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>' +
+                '<button type="button" class="btn btn-success" onclick="submitVidyaVratMES()">सबमिट करा</button>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>';
+            
+            document.body.appendChild(modal);
+            const vidyaVratMESModal = new bootstrap.Modal(document.getElementById('vidyaVratMESModal'));
+            vidyaVratMESModal.show();
+            
+            document.getElementById('mesVidyaVratDescription').addEventListener('input', function() {
+                const remaining = 200 - this.value.length;
+                document.getElementById('mesVidyaVratWordCount').textContent = remaining;
+            });
+            
+            document.getElementById('vidyaVratMESModal').addEventListener('hidden.bs.modal', function() {
+                document.body.removeChild(modal);
+            });
+        }
+
+        function showRegularActivityMES() {
+            const modal = document.createElement('div');
+            modal.innerHTML = 
+                '<div class="modal fade" id="regularActivityMESModal" tabindex="-1">' +
+                '<div class="modal-dialog modal-lg">' +
+                '<div class="modal-content">' +
+                '<div class="modal-header bg-primary text-white">' +
+                '<h5 class="modal-title"><i class="fas fa-calendar-alt me-2"></i>सरदार मेस - रेग्युलर ऍक्टिव्हिटी पोस्ट</h5>' +
+                '<button type="button" class="btn-close" data-bs-dismiss="modal"></button>' +
+                '</div>' +
+                '<div class="modal-body">' +
+                '<form>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">महिना निवडा</label>' +
+                '<select class="form-control" id="mesRegularActivityMonth" required>' +
+                '<option value="">महिना निवडा</option>' +
+                '<option value="जानेवारी">जानेवारी</option>' +
+                '<option value="फेब्रुवारी">फेब्रुवारी</option>' +
+                '<option value="मार्च">मार्च</option>' +
+                '<option value="एप्रिल">एप्रिल</option>' +
+                '<option value="मे">मे</option>' +
+                '<option value="जून">जून</option>' +
+                '<option value="जुलै">जुलै</option>' +
+                '<option value="ऑगस्ट">ऑगस्ट</option>' +
+                '<option value="सप्टेंबर">सप्टेंबर</option>' +
+                '<option value="ऑक्टोबर">ऑक्टोबर</option>' +
+                '<option value="नोव्हेंबर">नोव्हेंबर</option>' +
+                '<option value="डिसेंबर">डिसेंबर</option>' +
+                '</select>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">गतिविधीचे नाव</label>' +
+                '<input type="text" class="form-control" id="mesRegularActivityActivity" placeholder="दैनंदिन गतिविधीचे नाव" required>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">गतिविधीचा विस्तार (200 शब्द)</label>' +
+                '<textarea class="form-control" id="mesRegularActivityDescription" rows="4" maxlength="200" placeholder="गतिविधीचा विस्तार..."></textarea>' +
+                '<small class="text-muted">उरलेले शब्द: <span id="mesRegularActivityWordCount">200</span></small>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">फोटो अपलोड करा</label>' +
+                '<input type="file" class="form-control" id="mesRegularActivityPhoto" multiple accept="image/*">' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">व्हिडिओ अपलोड करा</label>' +
+                '<input type="file" class="form-control" id="mesRegularActivityVideo" accept="video/*">' +
+                '</div>' +
+                '</form>' +
+                '</div>' +
+                '<div class="modal-footer">' +
+                '<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>' +
+                '<button type="button" class="btn btn-primary" onclick="submitRegularActivityMES()">सबमिट करा</button>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>';
+            
+            document.body.appendChild(modal);
+            const regularActivityMESModal = new bootstrap.Modal(document.getElementById('regularActivityMESModal'));
+            regularActivityMESModal.show();
+            
+            document.getElementById('mesRegularActivityDescription').addEventListener('input', function() {
+                const remaining = 200 - this.value.length;
+                document.getElementById('mesRegularActivityWordCount').textContent = remaining;
+            });
+            
+            document.getElementById('regularActivityMESModal').addEventListener('hidden.bs.modal', function() {
+                document.body.removeChild(modal);
+            });
+        }
+
+        function showOtherProgramsMES() {
+            const modal = document.createElement('div');
+            modal.innerHTML = 
+                '<div class="modal fade" id="otherProgramsMESModal" tabindex="-1">' +
+                '<div class="modal-dialog modal-lg">' +
+                '<div class="modal-content">' +
+                '<div class="modal-header bg-warning text-dark">' +
+                '<h5 class="modal-title"><i class="fas fa-star me-2"></i>सरदार मेस - इतर कार्यक्रम पोस्ट</h5>' +
+                '<button type="button" class="btn-close" data-bs-dismiss="modal"></button>' +
+                '</div>' +
+                '<div class="modal-body">' +
+                '<form>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">महिना निवडा</label>' +
+                '<select class="form-control" id="mesOtherProgramsMonth" required>' +
+                '<option value="">महिना निवडा</option>' +
+                '<option value="जानेवारी">जानेवारी</option>' +
+                '<option value="फेब्रुवारी">फेब्रुवारी</option>' +
+                '<option value="मार्च">मार्च</option>' +
+                '<option value="एप्रिल">एप्रिल</option>' +
+                '<option value="मे">मे</option>' +
+                '<option value="जून">जून</option>' +
+                '<option value="जुलै">जुलै</option>' +
+                '<option value="ऑगस्ट">ऑगस्ट</option>' +
+                '<option value="सप्टेंबर">सप्टेंबर</option>' +
+                '<option value="ऑक्टोबर">ऑक्टोबर</option>' +
+                '<option value="नोव्हेंबर">नोव्हेंबर</option>' +
+                '<option value="डिसेंबर">डिसेंबर</option>' +
+                '</select>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">कार्यक्रमाचे नाव</label>' +
+                '<input type="text" class="form-control" id="mesOtherProgramsActivity" placeholder="विशेष कार्यक्रमाचे नाव" required>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">कार्यक्रमाचा विस्तार (200 शब्द)</label>' +
+                '<textarea class="form-control" id="mesOtherProgramsDescription" rows="4" maxlength="200" placeholder="कार्यक्रमाचा विस्तार..."></textarea>' +
+                '<small class="text-muted">उरलेले शब्द: <span id="mesOtherProgramsWordCount">200</span></small>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">फोटो अपलोड करा</label>' +
+                '<input type="file" class="form-control" id="mesOtherProgramsPhoto" multiple accept="image/*">' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">व्हिडिओ अपलोड करा</label>' +
+                '<input type="file" class="form-control" id="mesOtherProgramsVideo" accept="video/*">' +
+                '</div>' +
+                '</form>' +
+                '</div>' +
+                '<div class="modal-footer">' +
+                '<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>' +
+                '<button type="button" class="btn btn-warning" onclick="submitOtherProgramsMES()">सबमिट करा</button>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>';
+            
+            document.body.appendChild(modal);
+            const otherProgramsMESModal = new bootstrap.Modal(document.getElementById('otherProgramsMESModal'));
+            otherProgramsMESModal.show();
+            
+            document.getElementById('mesOtherProgramsDescription').addEventListener('input', function() {
+                const remaining = 200 - this.value.length;
+                document.getElementById('mesOtherProgramsWordCount').textContent = remaining;
+            });
+            
+            document.getElementById('otherProgramsMESModal').addEventListener('hidden.bs.modal', function() {
+                document.body.removeChild(modal);
+            });
+        }
+
+        function showReportsMES() {
+            const modal = document.createElement('div');
+            modal.innerHTML = 
+                '<div class="modal fade" id="reportsMESModal" tabindex="-1">' +
+                '<div class="modal-dialog modal-lg">' +
+                '<div class="modal-content">' +
+                '<div class="modal-header bg-danger text-white">' +
+                '<h5 class="modal-title"><i class="fas fa-file-alt me-2"></i>सरदार मेस - अहवाल पोस्ट</h5>' +
+                '<button type="button" class="btn-close" data-bs-dismiss="modal"></button>' +
+                '</div>' +
+                '<div class="modal-body">' +
+                '<form>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">महिना निवडा</label>' +
+                '<select class="form-control" id="mesReportsMonth" required>' +
+                '<option value="">महिना निवडा</option>' +
+                '<option value="जानेवारी">जानेवारी</option>' +
+                '<option value="फेब्रुवारी">फेब्रुवारी</option>' +
+                '<option value="मार्च">मार्च</option>' +
+                '<option value="एप्रिल">एप्रिल</option>' +
+                '<option value="मे">मे</option>' +
+                '<option value="जून">जून</option>' +
+                '<option value="जुलै">जुलै</option>' +
+                '<option value="ऑगस्ट">ऑगस्ट</option>' +
+                '<option value="सप्टेंबर">सप्टेंबर</option>' +
+                '<option value="ऑक्टोबर">ऑक्टोबर</option>' +
+                '<option value="नोव्हेंबर">नोव्हेंबर</option>' +
+                '<option value="डिसेंबर">डिसेंबर</option>' +
+                '</select>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">अहवालाचे नाव</label>' +
+                '<input type="text" class="form-control" id="mesReportsActivity" placeholder="मासिक अहवालाचे नाव" required>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">अहवालाचा विस्तार (200 शब्द)</label>' +
+                '<textarea class="form-control" id="mesReportsDescription" rows="4" maxlength="200" placeholder="अहवालाचा विस्तार..."></textarea>' +
+                '<small class="text-muted">उरलेले शब्द: <span id="mesReportsWordCount">200</span></small>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">फोटो अपलोड करा</label>' +
+                '<input type="file" class="form-control" id="mesReportsPhoto" multiple accept="image/*">' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">व्हिडिओ अपलोड करा</label>' +
+                '<input type="file" class="form-control" id="mesReportsVideo" accept="video/*">' +
+                '</div>' +
+                '</form>' +
+                '</div>' +
+                '<div class="modal-footer">' +
+                '<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>' +
+                '<button type="button" class="btn btn-danger" onclick="submitReportsMES()">सबमिट करा</button>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>';
+            
+            document.body.appendChild(modal);
+            const reportsMESModal = new bootstrap.Modal(document.getElementById('reportsMESModal'));
+            reportsMESModal.show();
+            
+            document.getElementById('mesReportsDescription').addEventListener('input', function() {
+                const remaining = 200 - this.value.length;
+                document.getElementById('mesReportsWordCount').textContent = remaining;
+            });
+            
+            document.getElementById('reportsMESModal').addEventListener('hidden.bs.modal', function() {
+                document.body.removeChild(modal);
+            });
+        }
+
+        function submitVidyaVratMES() {
+            const month = document.getElementById('mesVidyaVratMonth').value;
+            const activity = document.getElementById('mesVidyaVratActivity').value;
+            const description = document.getElementById('mesVidyaVratDescription').value;
+            
+            if (!month || !activity) {
+                alert('कृपया सर्व आवश्यक फील्ड भरा');
+                return;
+            }
+            
+            const postData = {
+                department: 'MES',
+                departmentName: 'सरदार मेस',
+                category: 'vidyavratt', 
+                month: month,
+                title: activity,
+                content: description,
+                submittedBy: getCurrentUser(),
+                submissionDate: new Date().toLocaleDateString('mr-IN'),
+                id: Date.now()
+            };
+            
+            fetch('/api/submit-social-media-post', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(postData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('विद्या व्रत पोस्ट यशस्वीरित्या सबमिट झाली!\nहे सर्व पोस्ट संस्थेच्या मुख्य सोशल मीडिया टॅबमध्ये दिसतील.');
+                    bootstrap.Modal.getInstance(document.getElementById('vidyaVratMESModal')).hide();
+                } else {
+                    alert('पोस्ट सबमिट करताना समस्या आली. पुन्हा प्रयत्न करा.');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('पोस्ट सबमिट करताना तांत्रिक समस्या आली.');
+            });
+        }
+
+        function submitRegularActivityMES() {
+            const month = document.getElementById('mesRegularActivityMonth').value;
+            const activity = document.getElementById('mesRegularActivityActivity').value;
+            const description = document.getElementById('mesRegularActivityDescription').value;
+            
+            if (!month || !activity) {
+                alert('कृपया सर्व आवश्यक फील्ड भरा');
+                return;
+            }
+            
+            const postData = {
+                department: 'MES',
+                departmentName: 'सरदार मेस',
+                category: 'regular_activity',
+                month: month,
+                title: activity,
+                content: description,
+                submittedBy: getCurrentUser(),
+                submissionDate: new Date().toLocaleDateString('mr-IN'),
+                id: Date.now()
+            };
+            
+            fetch('/api/submit-social-media-post', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(postData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('रेग्युलर ऍक्टिव्हिटी पोस्ट यशस्वीरित्या सबमिट झाली!\nहे सर्व पोस्ट संस्थेच्या मुख्य सोशल मीडिया टॅबमध्ये दिसतील.');
+                    bootstrap.Modal.getInstance(document.getElementById('regularActivityMESModal')).hide();
+                } else {
+                    alert('पोस्ट सबमिट करताना समस्या आली. पुन्हा प्रयत्न करा.');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('पोस्ट सबमिट करताना तांत्रिक समस्या आली.');
+            });
+        }
+
+        function submitOtherProgramsMES() {
+            const month = document.getElementById('mesOtherProgramsMonth').value;
+            const activity = document.getElementById('mesOtherProgramsActivity').value;
+            const description = document.getElementById('mesOtherProgramsDescription').value;
+            
+            if (!month || !activity) {
+                alert('कृपया सर्व आवश्यक फील्ड भरा');
+                return;
+            }
+            
+            const postData = {
+                department: 'MES',
+                departmentName: 'सरदार मेस',
+                category: 'other_programs',
+                month: month,
+                title: activity,
+                content: description,
+                submittedBy: getCurrentUser(),
+                submissionDate: new Date().toLocaleDateString('mr-IN'),
+                id: Date.now()
+            };
+            
+            fetch('/api/submit-social-media-post', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(postData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('इतर कार्यक्रम पोस्ट यशस्वीरित्या सबमिट झाली!\nहे सर्व पोस्ट संस्थेच्या मुख्य सोशल मीडिया टॅबमध्ये दिसतील.');
+                    bootstrap.Modal.getInstance(document.getElementById('otherProgramsMESModal')).hide();
+                } else {
+                    alert('पोस्ट सबमिट करताना समस्या आली. पुन्हा प्रयत्न करा.');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('पोस्ट सबमिट करताना तांत्रिक समस्या आली.');
+            });
+        }
+
+        function submitReportsMES() {
+            const month = document.getElementById('mesReportsMonth').value;
+            const activity = document.getElementById('mesReportsActivity').value;
+            const description = document.getElementById('mesReportsDescription').value;
+            
+            if (!month || !activity) {
+                alert('कृपया सर्व आवश्यक फील्ड भरा');
+                return;
+            }
+            
+            const postData = {
+                department: 'MES',
+                departmentName: 'सरदार मेस',
+                category: 'reports',
+                month: month,
+                title: activity,
+                content: description,
+                submittedBy: getCurrentUser(),
+                submissionDate: new Date().toLocaleDateString('mr-IN'),
+                id: Date.now()
+            };
+            
+            fetch('/api/submit-social-media-post', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(postData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('अहवाल पोस्ट यशस्वीरित्या सबमिट झाली!\nहे सर्व पोस्ट संस्थेच्या मुख्य सोशल मीडिया टॅबमध्ये दिसतील.');
+                    bootstrap.Modal.getInstance(document.getElementById('reportsMESModal')).hide();
+                } else {
+                    alert('पोस्ट सबमिट करताना समस्या आली. पुन्हा प्रयत्न करा.');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('पोस्ट सबमिट करताना तांत्रिक समस्या आली.');
+            });
+        }
+
+        function viewAllPostsMES() {
+            alert('सर्व MES सोशल मीडिया पोस्ट मुख्य संस्थेच्या सोशल मीडिया टॅबमध्ये उपलब्ध आहेत.');
+        }
+
         // JBS Social Media Functions
         function showVidyaVratJBS() {
             const modal = document.createElement('div');
@@ -20297,6 +21119,39 @@ Check browser console for detailed logs.`);
             });
         }
         
+        // TCS Social Media Functions
+        function showVidyaVratTCS() { 
+            document.getElementById('mesVidyaVratActivity').setAttribute('placeholder', 'TCS शैक्षणिक गतिविधीचे नाव');
+            showVidyaVratMES(); 
+        }
+        function showRegularActivityTCS() { 
+            document.getElementById('mesRegularActivityActivity').setAttribute('placeholder', 'TCS दैनंदिन गतिविधीचे नाव');
+            showRegularActivityMES(); 
+        }
+        function showOtherProgramsTCS() { 
+            document.getElementById('mesOtherProgramsActivity').setAttribute('placeholder', 'TCS विशेष कार्यक्रमाचे नाव');
+            showOtherProgramsMES(); 
+        }
+        function showReportsTCS() { 
+            document.getElementById('mesReportsActivity').setAttribute('placeholder', 'TCS मासिक अहवालाचे नाव');
+            showReportsMES(); 
+        }
+        function viewAllPostsTCS() { alert('सर्व TCS सोशल मीडिया पोस्ट मुख्य संस्थेच्या सोशल मीडिया टॅबमध्ये उपलब्ध आहेत.'); }
+
+        // KVK Social Media Functions  
+        function showVidyaVratKVK() { showVidyaVratMES(); }
+        function showRegularActivityKVK() { showRegularActivityMES(); }
+        function showOtherProgramsKVK() { showOtherProgramsMES(); }
+        function showReportsKVK() { showReportsMES(); }
+        function viewAllPostsKVK() { alert('सर्व KVK सोशल मीडिया पोस्ट मुख्य संस्थेच्या सोशल मीडिया टॅबमध्ये उपलब्ध आहेत.'); }
+
+        // UDYAMITA Social Media Functions
+        function showVidyaVratUDYAMITA() { showVidyaVratMES(); }
+        function showRegularActivityUDYAMITA() { showRegularActivityMES(); }
+        function showOtherProgramsUDYAMITA() { showOtherProgramsMES(); }
+        function showReportsUDYAMITA() { showReportsMES(); }
+        function viewAllPostsUDYAMITA() { alert('सर्व UDYAMITA सोशल मीडिया पोस्ट मुख्य संस्थेच्या सोशल मीडिया टॅबमध्ये उपलब्ध आहेत.'); }
+
     </script>
 </body>
 </html>
