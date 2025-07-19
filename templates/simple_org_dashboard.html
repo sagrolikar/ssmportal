@@ -5276,7 +5276,7 @@
                                         
                                         if (!marathiName || !englishValue || !category) {
                                             alert('कृपया सर्व आवश्यक माहिती भरा!');
-                                            return;
+                                            return false;
                                         }
                                         
                                         // Check if material already exists
@@ -5284,7 +5284,7 @@
                                         const existingOptions = Array.from(materialSelect.options);
                                         if (existingOptions.some(option => option.value === englishValue)) {
                                             alert('हे साहित्य आधीपासूनच उपलब्ध आहे!');
-                                            return;
+                                            return false;
                                         }
                                         
                                         // Save to localStorage
@@ -5310,7 +5310,7 @@
                                         console.error('Error adding material:', e);
                                         alert('साहित्य जोडताना त्रुटी: ' + e.message);
                                     }
-                                ">
+                                " type="submit">
                                     <i class="fas fa-plus me-2"></i>साहित्य जोडा
                                 </button>
                             </div>
