@@ -1351,21 +1351,47 @@ def start_fee_app():
 # School Report System Routes
 @app.route('/school-reports')
 def school_reports_dashboard():
-    """School Report System Dashboard - Fully Integrated"""
-    # Sample statistics for dashboard
-    stats = {
-        'total_students': 156,
-        'total_subjects': 8,
-        'total_exams': 12,
-        'total_results': 1248
-    }
+    """School Report System Dashboard - Fully Integrated with Teacher Class Filtering"""
+    # Get teacher class from URL parameters
+    teacher_class = request.args.get('teacherClass', '')
+    teacher_name = request.args.get('teacherName', '')
+    
+    # Sample statistics for dashboard - filtered by teacher class if provided
+    if teacher_class:
+        # Class-specific stats for teacher
+        stats = {
+            'total_students': 25,  # Students in teacher's class only
+            'total_subjects': 8,
+            'total_exams': 12,
+            'total_results': 200,  # Results for teacher's class only
+            'teacher_class': teacher_class,
+            'teacher_name': teacher_name,
+            'class_filter_active': True
+        }
+    else:
+        # General stats for admin/full access
+        stats = {
+            'total_students': 156,
+            'total_subjects': 8,
+            'total_exams': 12,
+            'total_results': 1248,
+            'teacher_class': None,
+            'teacher_name': None,
+            'class_filter_active': False
+        }
+    
     return render_template('report_dashboard.html', 
                          stats=stats)
 
 @app.route('/school-reports/students')
 def school_report_students():
-    """Student Performance Report Page"""
-    students = [
+    """Student Performance Report Page with Class Filtering"""
+    # Get teacher class filter from URL parameters
+    teacher_class = request.args.get('teacherClass', '')
+    teacher_name = request.args.get('teacherName', '')
+    
+    # All students data
+    all_students = [
         {'id': 1, 'name': 'राहुल शर्मा', 'standard': '10th', 'division': 'अ', 'roll_number': '001', 'admission_number': 'ADM001', 'father_name': 'श्री राम शर्मा', 'mobile_number': '9876543210',
          'subjects': {'मराठी': 85, 'गणित': 92, 'विज्ञान': 88, 'इंग्रजी': 76, 'इतिहास': 82}},
         {'id': 2, 'name': 'प्रिया पाटील', 'standard': '10th', 'division': 'अ', 'roll_number': '002', 'admission_number': 'ADM002', 'father_name': 'श्री सुनील पाटील', 'mobile_number': '9876543211',
@@ -1375,8 +1401,16 @@ def school_report_students():
         {'id': 4, 'name': 'सुनीता जोशी', 'standard': '9th', 'division': 'अ', 'roll_number': '004', 'admission_number': 'ADM004', 'father_name': 'श्री विनोद जोशी', 'mobile_number': '9876543213',
          'subjects': {'मराठी': 88, 'गणित': 79, 'विज्ञान': 91, 'इंग्रजी': 82, 'इतिहास': 85}},
         {'id': 5, 'name': 'विकास मोरे', 'standard': '8th', 'division': 'ब', 'roll_number': '005', 'admission_number': 'ADM005', 'father_name': 'श्री अनिल मोरे', 'mobile_number': '9876543214',
-         'subjects': {'मराठी': 84, 'गणित': 87, 'विज्ञान': 80, 'इंग्रजी': 75, 'इतिहास': 78}}
+         'subjects': {'मराठी': 84, 'गणित': 87, 'विज्ञान': 80, 'इंग्रजी': 75, 'इतिहास': 78}},
+        {'id': 6, 'name': 'अनिता कुमार', 'standard': '8th', 'division': 'अ', 'roll_number': '006', 'admission_number': 'ADM006', 'father_name': 'श्री सुरेश कुमार', 'mobile_number': '9876543215',
+         'subjects': {'मराठी': 82, 'गणित': 88, 'विज्ञान': 85, 'इंग्रजी': 79, 'इतिहास': 83}}
     ]
+    
+    # Filter students by teacher's class if specified
+    if teacher_class:
+        filtered_students = [s for s in all_students if s['standard'] == teacher_class]
+    else:
+        filtered_students = all_students
     
     # Convert dictionaries to objects with attributes
     class StudentObj:
@@ -1384,8 +1418,18 @@ def school_report_students():
             for key, value in data.items():
                 setattr(self, key, value)
     
-    student_objects = [StudentObj(s) for s in students]
-    return render_template('report_students.html', students=student_objects)
+    student_objects = [StudentObj(s) for s in filtered_students]
+    
+    # Pass teacher info to template
+    context = {
+        'students': student_objects,
+        'teacher_class': teacher_class,
+        'teacher_name': teacher_name,
+        'class_filter_active': bool(teacher_class),
+        'total_students': len(student_objects)
+    }
+    
+    return render_template('report_students.html', **context)
 
 @app.route('/school-reports/subjects')  
 def school_report_subjects():
@@ -1451,17 +1495,41 @@ def exam_schedule():
 
 @app.route('/school-reports/result-entry')
 def result_entry():
-    """Result Entry Page with Tabs"""
-    students = [
+    """Result Entry Page with Tabs - Class Filtered for Teachers"""
+    # Get teacher class filter from URL parameters
+    teacher_class = request.args.get('teacherClass', '')
+    teacher_name = request.args.get('teacherName', '')
+    
+    # All students data
+    all_students = [
         {'id': 1, 'name': 'राहुल शर्मा', 'roll': '001', 'standard': '10th', 'division': 'अ'},
         {'id': 2, 'name': 'प्रिया पटेल', 'roll': '002', 'standard': '10th', 'division': 'अ'},
         {'id': 3, 'name': 'अमित कुमार', 'roll': '003', 'standard': '10th', 'division': 'ब'},
         {'id': 4, 'name': 'सुनीता देशमुख', 'roll': '004', 'standard': '9th', 'division': 'अ'},
-        {'id': 5, 'name': 'विकास मोरे', 'roll': '005', 'standard': '9th', 'division': 'ब'}
+        {'id': 5, 'name': 'विकास मोरे', 'roll': '005', 'standard': '9th', 'division': 'ब'},
+        {'id': 6, 'name': 'अनिता कुमार', 'roll': '006', 'standard': '8th', 'division': 'अ'},
+        {'id': 7, 'name': 'संजय जोशी', 'roll': '007', 'standard': '8th', 'division': 'ब'}
     ]
     
+    # Filter students by teacher's class if specified
+    if teacher_class:
+        filtered_students = [s for s in all_students if s['standard'] == teacher_class]
+    else:
+        filtered_students = all_students
+    
     subjects = ['मराठी', 'गणित', 'विज्ञान', 'इंग्रजी', 'इतिहास', 'भूगोल']
-    return render_template('result_entry_tabs.html', students=students, subjects=subjects)
+    
+    # Pass teacher info and filtered data to template
+    context = {
+        'students': filtered_students,
+        'subjects': subjects,
+        'teacher_class': teacher_class,
+        'teacher_name': teacher_name,
+        'class_filter_active': bool(teacher_class),
+        'total_students': len(filtered_students)
+    }
+    
+    return render_template('result_entry_tabs.html', **context)
 
 @app.route('/api/get-all-students')
 def get_all_students_api():
