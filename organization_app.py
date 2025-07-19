@@ -66,6 +66,26 @@ class Alumni(db.Model):
     def __repr__(self):
         return f"<Alumni {self.name} - {self.batch_year} - {self.profession}>"
 
+# Teacher Login Model for SCSHS Department
+class TeacherLogin(db.Model):
+    """Model for SCSHS teacher login credentials - permanent database storage"""
+    __tablename__ = 'teacher_logins'
+    
+    id = db.Column(db.String(50), primary_key=True)  # T001, T002 format
+    name = db.Column(db.String(100), nullable=False)  # Teacher name
+    assigned_class = db.Column(db.String(20), nullable=False)  # 8th, 9th, 10th, 11th, 12th
+    username = db.Column(db.String(100), unique=True, nullable=False)  # Unique username
+    password = db.Column(db.String(100), nullable=False)  # Password (plain text for display)
+    subject = db.Column(db.String(100), nullable=True)  # Subject taught
+    mobile_number = db.Column(db.String(15), nullable=True)  # Contact number
+    department = db.Column(db.String(50), default='SCSHS')  # Department
+    is_active = db.Column(db.Boolean, default=True)  # Active status
+    created_at = db.Column(db.DateTime, default=datetime.now)
+    created_by = db.Column(db.String(100), nullable=True)  # Created by which admin
+    
+    def __repr__(self):
+        return f'<TeacherLogin {self.username} - {self.assigned_class}>'
+
 # Coordination Topic Model for HR Department
 class CoordinationTopic(db.Model):
     """Model for Coordination Committee Topic Management"""
@@ -5301,6 +5321,164 @@ def submit_coordination_topic():
             'success': False,
             'error': str(e)
         })
+
+
+# Teacher Login Management APIs - Database Based (Permanent Storage Solution)
+@app.route('/api/create-teacher-login', methods=['POST'])
+def create_teacher_login():
+    """Create new teacher login in database - permanent storage solution"""
+    try:
+        data = request.get_json()
+        
+        # Validate required fields
+        required_fields = ['name', 'class', 'username', 'password']
+        for field in required_fields:
+            if not data.get(field):
+                return jsonify({
+                    'success': False,
+                    'message': f'{field} आवश्यक आहे!'
+                }), 400
+        
+        # Check if username already exists
+        existing_teacher = TeacherLogin.query.filter_by(username=data['username']).first()
+        if existing_teacher:
+            return jsonify({
+                'success': False,
+                'message': 'हे Username आधीच वापरले आहे! कृपया दुसरे Username निवडा.'
+            }), 400
+        
+        # Generate unique teacher ID
+        teacher_count = TeacherLogin.query.count()
+        teacher_id = f"T{teacher_count + 1:03d}"
+        
+        # Create new teacher login
+        teacher = TeacherLogin(
+            id=teacher_id,
+            name=data['name'],
+            assigned_class=data['class'],
+            username=data['username'],
+            password=data['password'],
+            subject=data.get('subject', ''),
+            mobile_number=data.get('mobile', ''),
+            created_by='SCSHS Admin'
+        )
+        
+        db.session.add(teacher)
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': f'✅ {data["name"]} चे Teacher Login database मध्ये permanently save केले!',
+            'teacher_id': teacher_id,
+            'storage_type': 'PostgreSQL Database (Permanent)',
+            'teacher_data': {
+                'id': teacher_id,
+                'name': data['name'],
+                'class': data['class'],
+                'username': data['username'],
+                'password': data['password'],
+                'subject': data.get('subject', ''),
+                'mobile': data.get('mobile', '')
+            }
+        })
+        
+    except Exception as e:
+        print(f"Database Error creating teacher login: {e}")
+        db.session.rollback()
+        return jsonify({
+            'success': False,
+            'message': f'Database error: {str(e)}. Teacher login save करता आले नाही.'
+        }), 500
+
+
+@app.route('/api/get-all-teacher-logins')
+def get_all_teacher_logins():
+    """Get all teacher logins from database - permanent storage"""
+    try:
+        teachers = TeacherLogin.query.filter_by(is_active=True).order_by(TeacherLogin.created_at.desc()).all()
+        
+        teacher_list = []
+        for teacher in teachers:
+            teacher_list.append({
+                'id': teacher.id,
+                'name': teacher.name,
+                'class': teacher.assigned_class,
+                'username': teacher.username,
+                'password': teacher.password,
+                'subject': teacher.subject or '',
+                'mobile': teacher.mobile_number or '',
+                'created_at': teacher.created_at.strftime('%Y-%m-%d %H:%M'),
+                'created_by': teacher.created_by or 'SCSHS Admin'
+            })
+        
+        return jsonify({
+            'success': True,
+            'teachers': teacher_list,
+            'total_count': len(teacher_list),
+            'data_source': 'PostgreSQL Database (Permanent Storage)',
+            'message': f'{len(teacher_list)} teacher logins database मधून आणले'
+        })
+        
+    except Exception as e:
+        print(f"Database Error fetching teacher logins: {e}")
+        return jsonify({
+            'success': False,
+            'message': f'Database error: {str(e)}. Teacher logins fetch करता आले नाही.',
+            'teachers': []
+        }), 500
+
+
+@app.route('/api/verify-teacher-login', methods=['POST'])
+def verify_teacher_login():
+    """Verify teacher login credentials for authentication"""
+    try:
+        data = request.get_json()
+        username = data.get('username', '')
+        password = data.get('password', '')
+        
+        if not username or not password:
+            return jsonify({
+                'success': False,
+                'message': 'Username आणि Password दोन्ही आवश्यक आहेत!'
+            }), 400
+        
+        # Find teacher in database
+        teacher = TeacherLogin.query.filter_by(
+            username=username, 
+            password=password, 
+            is_active=True
+        ).first()
+        
+        if teacher:
+            return jsonify({
+                'success': True,
+                'message': f'✅ Welcome {teacher.name}!',
+                'authenticated': True,
+                'teacher_data': {
+                    'id': teacher.id,
+                    'name': teacher.name,
+                    'class': teacher.assigned_class,
+                    'username': teacher.username,
+                    'subject': teacher.subject or '',
+                    'mobile': teacher.mobile_number or '',
+                    'department': teacher.department
+                }
+            })
+        else:
+            return jsonify({
+                'success': False,
+                'message': '❌ चुकीचे Username किंवा Password!',
+                'authenticated': False
+            }), 401
+        
+    except Exception as e:
+        print(f"Database Error verifying teacher login: {e}")
+        return jsonify({
+            'success': False,
+            'message': f'Database error: {str(e)}. Login verify करता आले नाही.',
+            'authenticated': False
+        }), 500
+
 
 if __name__ == '__main__':
     with app.app_context():

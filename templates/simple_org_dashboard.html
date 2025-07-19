@@ -18463,7 +18463,7 @@ Save करायचा का?`;
             document.getElementById('teacherPassword').value = password;
         }
 
-        function createTeacherLogin() {
+        async function createTeacherLogin() {
             const teacherName = document.getElementById('teacherName').value.trim();
             const teacherClass = document.getElementById('teacherClass').value;
             const teacherUsername = document.getElementById('teacherUsername').value.trim();
@@ -18489,20 +18489,83 @@ Save करायचा का?`;
                 return;
             }
 
-            // Clear any existing localStorage issues
+            // Database-based approach - permanent storage solution
             try {
-                localStorage.removeItem('teacherLogins-backup');
+                // Show loading state
+                const submitButton = document.querySelector('[onclick="createTeacherLogin()"]');
+                const originalText = submitButton.innerHTML;
+                submitButton.innerHTML = '⏳ Database मध्ये Save करत आहे...';
+                submitButton.disabled = true;
                 
-                // Load existing teachers with multiple fallback methods
-                let teacherLogins = [];
-                try {
-                    const existingData = localStorage.getItem('teacherLogins');
-                    if (existingData && existingData !== 'undefined') {
-                        teacherLogins = JSON.parse(existingData);
+                // Send to database API
+                const response = await fetch('/api/create-teacher-login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        name: teacherName,
+                        class: teacherClass,
+                        username: teacherUsername,
+                        password: teacherPassword,
+                        subject: teacherSubject,
+                        mobile: teacherMobile
+                    })
+                });
+                
+                const result = await response.json();
+                
+                // Reset button
+                submitButton.innerHTML = originalText;
+                submitButton.disabled = false;
+                
+                if (result.success) {
+                    // Success with database confirmation
+                    let successMessage = `✅ Teacher Login PERMANENTLY Database मध्ये Save केले!\n\n`;
+                    successMessage += `👤 Teacher: ${teacherName}\n`;
+                    successMessage += `🎯 वर्ग: ${teacherClass}\n`;
+                    successMessage += `🔑 Username: ${teacherUsername}\n`;
+                    successMessage += `🔒 Password: ${teacherPassword}\n`;
+                    successMessage += `📚 Subject: ${teacherSubject}\n`;
+                    successMessage += `📱 Mobile: ${teacherMobile}\n`;
+                    successMessage += `🆔 Teacher ID: ${result.teacher_id}\n\n`;
+                    successMessage += `💾 Storage: ${result.storage_type || 'PostgreSQL Database'}\n`;
+                    successMessage += `🔄 Browser refresh केल्यानंतरही data PERMANENT राहिल!\n`;
+                    successMessage += `✨ localStorage problems पूर्णपणे सोडवले!`;
+                    
+                    alert(successMessage);
+                    
+                    // Clear form
+                    document.getElementById('teacherName').value = '';
+                    document.getElementById('teacherClass').value = '';
+                    document.getElementById('teacherUsername').value = '';
+                    document.getElementById('teacherPassword').value = '';
+                    document.getElementById('teacherSubject').value = '';
+                    document.getElementById('teacherMobile').value = '';
+                    
+                    // Close modal
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('createTeacherLoginModal'));
+                    if (modal) {
+                        modal.hide();
                     }
-                } catch (parseError) {
-                    console.warn('Parse error, starting fresh:', parseError);
-                    teacherLogins = [];
+                    
+                    console.log('✅ Teacher login permanently saved to database:', result.teacher_data);
+                    
+                } else {
+                    // Database error
+                    alert('❌ Database Error!\n\n' + result.message + '\n\nकृपया:\n1. Username unique ठेवा\n2. सर्व fields properly भरा\n3. परत try करा');
+                }
+                
+            } catch (error) {
+                console.error('API Error creating teacher login:', error);
+                
+                // Reset button on error
+                const submitButton = document.querySelector('[onclick="createTeacherLogin()"]');
+                submitButton.innerHTML = '<i class="fas fa-save"></i> शिक्षक Login तयार करा';
+                submitButton.disabled = false;
+                
+                alert('❌ Network/Database Connection Error!\n\n' + error.message + '\n\nकृपया:\n1. Internet connection check करा\n2. परत try करा\n3. Admin ला संपर्क करा');
+            }
                 }
 
                 // Ensure teacherLogins is an array
@@ -18617,88 +18680,75 @@ Save करायचा का?`;
             }
         }
 
-        function showAllTeacherLogins() {
-            // Enhanced multi-source localStorage loading with recovery
-            let teacherLogins = [];
-            let loadSource = 'Not found';
-            
+        async function showAllTeacherLogins() {
+            // Database-based teacher login viewing - permanent storage
             try {
-                // Method 1: Try main localStorage key
-                let storedData = localStorage.getItem('teacherLogins');
-                console.log('Method 1 - Main localStorage:', storedData);
+                // Show loading message
+                const loadingMessage = 'ग Database मधून Teacher Logins आणत आहे...';
                 
-                if (storedData && storedData !== 'undefined' && storedData !== 'null') {
-                    teacherLogins = JSON.parse(storedData);
-                    if (Array.isArray(teacherLogins) && teacherLogins.length > 0) {
-                        loadSource = 'Main localStorage';
-                    }
-                }
+                // Fetch from database API
+                const response = await fetch('/api/get-all-teacher-logins');
+                const result = await response.json();
                 
-                // Method 2: Try backup key if main failed
-                if (teacherLogins.length === 0) {
-                    const backupData = localStorage.getItem('SCSHS_teacherData');
-                    console.log('Method 2 - Backup localStorage:', backupData);
+                if (result.success && result.teachers) {
+                    const teacherLogins = result.teachers;
                     
-                    if (backupData && backupData !== 'undefined') {
-                        teacherLogins = JSON.parse(backupData);
-                        if (Array.isArray(teacherLogins) && teacherLogins.length > 0) {
-                            loadSource = 'Backup localStorage';
-                            // Restore to main key
-                            localStorage.setItem('teacherLogins', backupData);
-                        }
-                    }
-                }
-                
-                // Method 3: Try timestamped data
-                if (teacherLogins.length === 0) {
-                    const timestampedData = localStorage.getItem('teacherLogins_timestamped');
-                    console.log('Method 3 - Timestamped localStorage:', timestampedData);
-                    
-                    if (timestampedData) {
-                        const parsed = JSON.parse(timestampedData);
-                        if (parsed.data && Array.isArray(parsed.data) && parsed.data.length > 0) {
-                            teacherLogins = parsed.data;
-                            loadSource = 'Timestamped localStorage (' + parsed.lastSave + ')';
-                            // Restore to main key
-                            localStorage.setItem('teacherLogins', JSON.stringify(teacherLogins));
-                        }
-                    }
-                }
-                
-                // Method 4: Reconstruct from individual teacher storage
-                if (teacherLogins.length === 0) {
-                    console.log('Method 4 - Individual teacher reconstruction');
-                    const teacherCount = parseInt(localStorage.getItem('teacherCount') || '0');
-                    
-                    if (teacherCount > 0) {
-                        for (let i = 0; i < localStorage.length; i++) {
-                            const key = localStorage.key(i);
-                            if (key && key.startsWith('teacher_T')) {
-                                const teacherData = localStorage.getItem(key);
-                                if (teacherData) {
-                                    const teacher = JSON.parse(teacherData);
-                                    teacherLogins.push(teacher);
-                                }
-                            }
-                        }
+                    if (teacherLogins.length === 0) {
+                        let noDataMessage = '📝 अजूनही कोणतेही Teacher Logins तयार केले नाही.\n\n';
+                        noDataMessage += '🔍 Data Source: ' + (result.data_source || 'Database') + '\n\n';
+                        noDataMessage += '🚀 नवीन Teacher तयार करण्यासाठी:\n';
+                        noDataMessage += '• "नवीन शिक्षक Login तयार करा" वापरा\n';
+                        noDataMessage += '• सर्व आवश्यक माहिती भरा\n';
+                        noDataMessage += '• Username unique ठेवा\n';
+                        noDataMessage += '• Password कमीत कमी 6 characters चा द्या\n\n';
+                        noDataMessage += '💾 Database Status: Connected & Working';
                         
-                        if (teacherLogins.length > 0) {
-                            loadSource = 'Individual reconstruction (' + teacherLogins.length + ' teachers)';
-                            // Restore to main key
-                            localStorage.setItem('teacherLogins', JSON.stringify(teacherLogins));
-                        }
+                        alert(noDataMessage);
+                        return;
                     }
-                }
-                
-                // Ensure array format
-                if (!Array.isArray(teacherLogins)) {
-                    teacherLogins = [];
+                    
+                    // Show teachers with database confirmation
+                    let loginsList = '📋 सर्व Teacher Logins (Total: ' + teacherLogins.length + ')\n';
+                    loginsList += '🔍 Data Source: ' + (result.data_source || 'Database') + '\n';
+                    loginsList += '💾 Storage: PERMANENT (Browser refresh safe)\n\n';
+                    
+                    teacherLogins.forEach((teacher, index) => {
+                        loginsList += '🔢 ' + (index + 1) + '. ' + (teacher.name || 'N/A') + '\n';
+                        loginsList += '   🎯 वर्ग: ' + (teacher.class || 'N/A') + '\n';
+                        loginsList += '   👤 Username: ' + (teacher.username || 'N/A') + '\n';
+                        loginsList += '   🔒 Password: ' + (teacher.password || 'N/A') + '\n';
+                        loginsList += '   📚 Subject: ' + (teacher.subject || 'N/A') + '\n';
+                        loginsList += '   📱 Mobile: ' + (teacher.mobile || 'N/A') + '\n';
+                        loginsList += '   🆔 ID: ' + (teacher.id || 'N/A') + '\n';
+                        loginsList += '   📅 Created: ' + (teacher.created_at || 'N/A') + '\n';
+                        loginsList += '   👤 By: ' + (teacher.created_by || 'N/A') + '\n\n';
+                    });
+                    
+                    loginsList += '✅ Total Teachers: ' + teacherLogins.length + '\n';
+                    loginsList += '✅ localStorage Problems Solved!\n';
+                    loginsList += '✅ Browser refresh केल्यानंतरही data राहिल!';
+                    
+                    alert(loginsList);
+                    
+                    console.log('✅ Teacher logins loaded from database:', teacherLogins);
+                    
+                } else {
+                    // Database error
+                    let errorMessage = '❌ Database Error!\n\n';
+                    errorMessage += result.message || 'Teacher logins आणता आले नाही';
+                    errorMessage += '\n\nकृपया:\n1. Internet connection check करा\n2. परत try करा\n3. Admin ला संपर्क करा';
+                    
+                    alert(errorMessage);
                 }
                 
             } catch (error) {
-                console.error('Error in multi-source loading:', error);
-                teacherLogins = [];
-                loadSource = 'Error: ' + error.message;
+                console.error('API Error fetching teacher logins:', error);
+                
+                let networkErrorMessage = '❌ Network/Database Connection Error!\n\n';
+                networkErrorMessage += error.message + '\n\n';
+                networkErrorMessage += 'कृपया:\n1. Internet connection check करा\n2. Browser refresh करा\n3. परत try करा\n4. Admin ला संपर्क करा';
+                
+                alert(networkErrorMessage);
             }
             
             console.log('Loaded teachers count:', teacherLogins.length);
@@ -18836,7 +18886,7 @@ Save करायचा का?`;
             });
         }
 
-        function authenticateTeacher() {
+        async function authenticateTeacher() {
             const username = document.getElementById('teacherAuthUsername').value;
             const password = document.getElementById('teacherAuthPassword').value;
 
@@ -18845,27 +18895,68 @@ Save करायचा का?`;
                 return;
             }
 
-            const teacherLogins = JSON.parse(localStorage.getItem('teacherLogins') || '[]');
-            const teacher = teacherLogins.find(t => t.username === username && t.password === password);
+            // Database-based authentication - permanent storage solution
+            try {
+                // Show loading state
+                const submitButton = document.querySelector('[onclick="authenticateTeacher()"]');
+                const originalText = submitButton.innerHTML;
+                submitButton.innerHTML = '⏳ Database Authentication...';
+                submitButton.disabled = true;
+                
+                // Send to database API
+                const response = await fetch('/api/verify-teacher-login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        username: username,
+                        password: password
+                    })
+                });
+                
+                const result = await response.json();
+                
+                // Reset button
+                submitButton.innerHTML = originalText;
+                submitButton.disabled = false;
+                
+                if (result.success && result.authenticated) {
+                    const teacher = result.teacher_data;
+                    
+                    // Store teacher session
+                    localStorage.setItem('currentTeacher', JSON.stringify(teacher));
+                    
+                    // Close modal
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('teacherAuthModal'));
+                    modal.hide();
 
-            if (teacher) {
-                // Store teacher session
-                localStorage.setItem('currentTeacher', JSON.stringify(teacher));
+                    // Show success and redirect
+                    alert('✅ Database Authentication Successful!\n\n🎯 नाव: ' + teacher.name + '\n📚 वर्ग: ' + teacher.class + '\n📖 विषय: ' + (teacher.subject || 'N/A') + '\n📱 Mobile: ' + (teacher.mobile || 'N/A') + '\n🏫 Department: ' + teacher.department + '\n\n💾 Verified from: PostgreSQL Database\n🚀 Student Report System उघडत आहे...\n\n⚠️ फक्त ' + teacher.class + ' वर्गातील विद्यार्थ्यांची माहिती दिसेल.');
+                    
+                    // Redirect to student report with teacher class filter
+                    setTimeout(function() {
+                        window.open('/school-reports?teacherClass=' + teacher.class + '&teacherName=' + teacher.name, '_blank');
+                    }, 3000);
+                    
+                    console.log('✅ Teacher authenticated from database:', teacher);
+                    
+                } else {
+                    // Authentication failed
+                    alert('❌ Database Authentication Failed!\n\n' + result.message + 
+                          '\n\nकृपया check करा:\n• Username correctly typed आहे का?\n• Password correct आहे का?\n• Case sensitivity check करा\n\n💡 SCSHS Admin कडून credentials confirm करा');
+                }
                 
-                // Close modal
-                const modal = bootstrap.Modal.getInstance(document.getElementById('teacherAuthModal'));
-                modal.hide();
-
-                // Show success and redirect
-                alert('✅ शिक्षक Login यशस्वी!\n\n🎯 नाव: ' + teacher.name + '\n📚 वर्ग: ' + teacher.class + '\n📖 विषय: ' + teacher.subject + '\n\n🚀 Student Report System उघडत आहे...\n\n⚠️ फक्त ' + teacher.class + ' वर्गातील विद्यार्थ्यांची माहिती दिसेल.');
+            } catch (error) {
+                console.error('API Error during authentication:', error);
                 
-                // Redirect to student report with teacher class filter
-                setTimeout(function() {
-                    window.open('/school-reports?teacherClass=' + teacher.class + '&teacherName=' + teacher.name, '_blank');
-                }, 2000);
+                // Reset button on error
+                const submitButton = document.querySelector('[onclick="authenticateTeacher()"]');
+                submitButton.innerHTML = '<i class="fas fa-sign-in-alt"></i> Login करा';
+                submitButton.disabled = false;
                 
-            } else {
-                alert('❌ चुकीचे Username किंवा Password!\n\nकृपया SCSHS Admin कडून मिळालेले correct credentials वापरा.\n\nAdmin पासून शिक्षक Login माहिती घ्या.');
+                alert('❌ Network/Database Connection Error!\n\n' + error.message + 
+                      '\n\nकृपया:\n1. Internet connection check करा\n2. परत try करा\n3. Admin ला संपर्क करा');
             }
         }
 
