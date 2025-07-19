@@ -1368,15 +1368,13 @@ def start_fee_app():
     except Exception as e:
         return {"status": "error", "message": str(e)}
 
-# Teacher Authentication for Student Report System
-
 # School Report System Routes
 @app.route('/school-reports')
 def school_reports_dashboard():
-    """School Report System Dashboard - Simple Direct Access"""
-    # Simple demo values - teachers can access all data
-    teacher_class = 'All Classes'
-    teacher_name = 'Demo Teacher'
+    """School Report System Dashboard - Fully Integrated with Teacher Class Filtering"""
+    # Get teacher class from URL parameters
+    teacher_class = request.args.get('teacherClass', '')
+    teacher_name = request.args.get('teacherName', '')
     
     # Sample statistics for dashboard - filtered by teacher class if provided
     if teacher_class:
