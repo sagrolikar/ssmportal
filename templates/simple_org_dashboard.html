@@ -389,7 +389,7 @@
         }
     </style>
 </head>
-<body>
+<body data-department-code="{{ department.code }}">
     <!-- Navigation -->
     <nav class="navbar navbar-expand-lg navbar-custom mb-4">
         <div class="container">
@@ -18220,13 +18220,20 @@ Save करायचा का?`;
             const description = document.getElementById('vidyaVratDescription')?.value || '';
             const submitter = document.getElementById('vidyaVratSubmitter')?.value || '';
             
+            // Get current department from page context
+            const departmentElement = document.querySelector('[data-department-code]');
+            const departmentCode = departmentElement ? departmentElement.getAttribute('data-department-code') : 'SCSHS';
+            const departmentName = getDepartmentName(departmentCode);
+            
             // Prepare data for API
             const postData = {
                 title: activityName,
                 content: description,
                 category: 'विद्या व्रत',
                 month: month,
-                submitter: submitter
+                submitter: submitter,
+                department_code: departmentCode,
+                department_name: departmentName
             };
             
             // Send to organization login via API
@@ -18259,12 +18266,19 @@ Save करायचा का?`;
             const description = document.getElementById('regularActivityDescription')?.value || '';
             const submitter = document.getElementById('regularActivitySubmitter')?.value || '';
             
+            // Get current department from page context
+            const departmentElement = document.querySelector('[data-department-code]');
+            const departmentCode = departmentElement ? departmentElement.getAttribute('data-department-code') : 'SCSHS';
+            const departmentName = getDepartmentName(departmentCode);
+            
             const postData = {
                 title: activityName,
                 content: description,
                 category: 'रेग्युलर ऍक्टिव्हिटी',
                 month: month,
-                submitter: submitter
+                submitter: submitter,
+                department_code: departmentCode,
+                department_name: departmentName
             };
             
             fetch('/api/submit-social-media', {
@@ -18290,12 +18304,19 @@ Save करायचा का?`;
             const description = document.getElementById('otherProgramDescription')?.value || '';
             const submitter = document.getElementById('otherProgramSubmitter')?.value || '';
             
+            // Get current department from page context
+            const departmentElement = document.querySelector('[data-department-code]');
+            const departmentCode = departmentElement ? departmentElement.getAttribute('data-department-code') : 'SCSHS';
+            const departmentName = getDepartmentName(departmentCode);
+            
             const postData = {
                 title: programName,
                 content: description,
                 category: 'इतर कार्यक्रम',
                 month: month,
-                submitter: submitter
+                submitter: submitter,
+                department_code: departmentCode,
+                department_name: departmentName
             };
             
             fetch('/api/submit-social-media', {
@@ -18321,12 +18342,19 @@ Save करायचा का?`;
             const description = document.getElementById('reportDescription')?.value || '';
             const submitter = document.getElementById('reportSubmitter')?.value || '';
             
+            // Get current department from page context
+            const departmentElement = document.querySelector('[data-department-code]');
+            const departmentCode = departmentElement ? departmentElement.getAttribute('data-department-code') : 'SCSHS';
+            const departmentName = getDepartmentName(departmentCode);
+            
             const postData = {
                 title: reportTitle,
                 content: description,
                 category: 'अहवाल',
                 month: month,
-                submitter: submitter
+                submitter: submitter,
+                department_code: departmentCode,
+                department_name: departmentName
             };
             
             fetch('/api/submit-social-media', {
@@ -18348,6 +18376,21 @@ Save करायचा का?`;
 
         function viewAllPosts() {
             alert('📱 सर्व सोशल मीडिया पोस्ट:\n\n📅 या महिन्यात:\n• 5 विद्या व्रत posts\n• 8 रेग्युलर ऍक्टिव्हिटी\n• 3 इतर कार्यक्रम\n• 2 अहवाल\n\nसंपूर्ण यादी पाहण्यासाठी संस्था login वापरा.');
+        }
+        
+        function getDepartmentName(code) {
+            const deptMap = {
+                'SCSHS': 'श्री छत्रपति शिवाजी हायस्कूल',
+                'SCSSV': 'श्री छत्रपति शाहू सैनिक विद्यालय',
+                'JBS': 'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल',
+                'MES': 'मिलिनियम एज्युकेशनल स्कूल',
+                'TCS': 'द कन्सेप्ट स्कूल',
+                'KVK': 'कृषी विज्ञान केंद्र',
+                'UDYAMITA': 'उद्यमिता विकास केंद्र',
+                'SANTHA': 'संथा विभाग',
+                'ADMIN': 'प्रशासन विभाग'
+            };
+            return deptMap[code] || code;
         }
         
         // SANTHA Social Media Functions
