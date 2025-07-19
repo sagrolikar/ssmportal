@@ -1095,7 +1095,89 @@ def create_event():
     
     return jsonify({'success': True, 'message': 'कार्यक्रम यशस्वीरित्या तयार केला गेला!'})
 
+@app.route('/api/submit-social-media-post', methods=['POST'])
+@login_required
+def submit_social_media_post():
+    """Submit social media post from departments"""
+    try:
+        data = request.get_json()
+        
+        # Create new social media post
+        post = SocialMediaPost(
+            title=data.get('title', data.get('activity', data.get('activityName', data.get('programName', data.get('reportName', 'Untitled'))))),
+            content=data.get('description', ''),
+            category=data.get('category', 'सामान्य'),
+            month=data.get('month', ''),
+            department_code=data.get('department', current_user.department),
+            department_name=data.get('departmentName', get_department_name(current_user.department)),
+            submitter=data.get('submitter', current_user.username),
+            photos=data.get('photos', ''),
+            videos=data.get('videos', '')
+        )
+        
+        db.session.add(post)
+        db.session.commit()
+        
+        print(f"✅ Social Media Post Saved: {post.title} from {post.department_code}")
+        
+        return jsonify({
+            'success': True,
+            'message': 'सोशल मीडिया पोस्ट यशस्वीपणे सबमिट झाली!',
+            'post_id': post.id
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"❌ Error saving social media post: {str(e)}")
+        return jsonify({'error': f'Error: {str(e)}'}), 500
 
+@app.route('/api/get-social-media-posts', methods=['GET'])
+@login_required
+def get_social_media_posts():
+    """Get all social media posts for organization admin"""
+    try:
+        posts = SocialMediaPost.query.order_by(SocialMediaPost.submission_date.desc()).all()
+        
+        posts_data = []
+        for post in posts:
+            posts_data.append({
+                'id': post.id,
+                'title': post.title,
+                'content': post.content,
+                'category': post.category,
+                'month': post.month,
+                'department_code': post.department_code,
+                'department_name': post.department_name,
+                'submitter': post.submitter,
+                'submission_date': post.submission_date.strftime('%d/%m/%Y %H:%M'),
+                'status': post.status,
+                'photos': post.photos,
+                'videos': post.videos
+            })
+        
+        return jsonify({
+            'success': True,
+            'posts': posts_data
+        })
+        
+    except Exception as e:
+        print(f"❌ Error fetching social media posts: {str(e)}")
+        return jsonify({'error': f'Error: {str(e)}'}), 500
+
+def get_department_name(dept_code):
+    """Helper function to get department name from code"""
+    dept_names = {
+        'SCSHS': 'श्री छत्रपति शिवाजी हायस्कूल',
+        'SCSSV': 'श्री छत्रपति शाहू सैनिक विद्यालय',
+        'JBS': 'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल',
+        'MES': 'मिलिनियम एज्युकेशनल स्कूल',
+        'SANTHA': 'सांस्कृतिक विभाग',
+        'KVK': 'कृषी विज्ञान केंद्र',
+        'UDYAMITA': 'उद्यमिता विकास केंद्र',
+        'TCS': 'द कन्सेप्ट स्कूल',
+        'ADMIN': 'प्रशासन विभाग'
+    }
+    return dept_names.get(dept_code, dept_code)
 
 # Import fee management app functionality
 import sys
@@ -5403,43 +5485,6 @@ def upload_social_media_photo():
             
     except Exception as e:
         return jsonify({'success': False, 'message': f'फोटो अपलोड करण्यात त्रुटी: {str(e)}'})
-
-@app.route('/api/get-social-media-posts', methods=['GET'])
-def get_social_media_posts():
-    """Get all submitted social media posts from database"""
-    try:
-        with app.app_context():
-            # Get all posts from database
-            posts_query = SocialMediaPost.query.order_by(SocialMediaPost.submission_date.desc()).all()
-            
-            posts = []
-            for post in posts_query:
-                posts.append({
-                    'id': post.id,
-                    'title': post.title,
-                    'content': post.content,
-                    'category': post.category,
-                    'month': post.month,
-                    'department_code': post.department_code,
-                    'department_name': post.department_name,
-                    'submitter': post.submitter,
-                    'submission_date': post.submission_date.strftime('%d/%m/%Y %H:%M'),
-                    'status': post.status,
-                    'photos': post.photos or '',
-                    'videos': post.videos or ''
-                })
-            
-            return jsonify({
-                'success': True,
-                'posts': posts,
-                'count': len(posts)
-            })
-    except Exception as e:
-        return jsonify({
-            'success': False,
-            'posts': [],
-            'error': str(e)
-        })
 
 if __name__ == '__main__':
     with app.app_context():

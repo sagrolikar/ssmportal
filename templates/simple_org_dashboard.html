@@ -18811,19 +18811,39 @@ Check browser console for detailed logs.`);
                 return;
             }
             
-            // Simulate API call with proper department attribution
-            console.log('📤 SCSSV विद्या व्रत submitted:', {
-                month,
-                activity,
-                description,
+            // Submit to database via API
+            const postData = {
+                title: activity,
+                activity: activity,
+                description: description,
+                category: 'विद्या व्रत',
+                month: month,
                 department: 'SCSSV',
-                departmentName: 'श्री छत्रपति शाहू सैनिक विद्यालय'
+                departmentName: 'श्री छत्रपति शाहू सैनिक विद्यालय',
+                submitter: 'SCSSV User'
+            };
+            
+            fetch('/api/submit-social-media-post', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(postData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('✅ विद्या व्रत यशस्वीपणे सबमिट झाले!\n\nहे पोस्ट मुख्य संस्थेच्या सोशल मीडिया टॅबमध्ये दिसेल.');
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('vidyaVratSCSSVModal'));
+                    modal.hide();
+                } else {
+                    alert('❌ Error: ' + (data.error || 'Unknown error'));
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('❌ सबमिट करताना error आली. कृपया परत try करा.');
             });
-            
-            alert('✅ विद्या व्रत यशस्वीपणे सबमिट झाले!\n\nहे पोस्ट मुख्य संस्थेच्या सोशल मीडिया टॅबमध्ये दिसेल.');
-            
-            const modal = bootstrap.Modal.getInstance(document.getElementById('vidyaVratSCSSVModal'));
-            modal.hide();
         }
 
         function showRegularActivitySCSSV() {
@@ -18907,18 +18927,38 @@ Check browser console for detailed logs.`);
                 return;
             }
             
-            console.log('📤 SCSSV रेग्युलर ऍक्टिव्हिटी submitted:', {
-                month,
-                activityName,
-                description,
+            const postData = {
+                title: activityName,
+                activityName: activityName,
+                description: description,
+                category: 'रेग्युलर ऍक्टिव्हिटी',
+                month: month,
                 department: 'SCSSV',
-                departmentName: 'श्री छत्रपति शाहू सैनिक विद्यालय'
+                departmentName: 'श्री छत्रपति शाहू सैनिक विद्यालय',
+                submitter: 'SCSSV User'
+            };
+            
+            fetch('/api/submit-social-media-post', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(postData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('✅ रेग्युलर ऍक्टिव्हिटी यशस्वीपणे सबमिट झाली!');
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('regularActivitySCSSVModal'));
+                    modal.hide();
+                } else {
+                    alert('❌ Error: ' + (data.error || 'Unknown error'));
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('❌ सबमिट करताना error आली. कृपया परत try करा.');
             });
-            
-            alert('✅ रेग्युलर ऍक्टिव्हिटी यशस्वीपणे सबमिट झाली!');
-            
-            const modal = bootstrap.Modal.getInstance(document.getElementById('regularActivitySCSSVModal'));
-            modal.hide();
         }
 
         function showOtherProgramsSCSSV() {
@@ -19002,18 +19042,38 @@ Check browser console for detailed logs.`);
                 return;
             }
             
-            console.log('📤 SCSSV इतर कार्यक्रम submitted:', {
-                month,
-                programName,
-                description,
+            const postData = {
+                title: programName,
+                programName: programName,
+                description: description,
+                category: 'इतर कार्यक्रम',
+                month: month,
                 department: 'SCSSV',
-                departmentName: 'श्री छत्रपति शाहू सैनिक विद्यालय'
+                departmentName: 'श्री छत्रपति शाहू सैनिक विद्यालय',
+                submitter: 'SCSSV User'
+            };
+            
+            fetch('/api/submit-social-media-post', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(postData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('✅ इतर कार्यक्रम यशस्वीपणे सबमिट झाला!');
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('otherProgramsSCSSVModal'));
+                    modal.hide();
+                } else {
+                    alert('❌ Error: ' + (data.error || 'Unknown error'));
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('❌ सबमिट करताना error आली. कृपया परत try करा.');
             });
-            
-            alert('✅ इतर कार्यक्रम यशस्वीपणे सबमिट झाला!');
-            
-            const modal = bootstrap.Modal.getInstance(document.getElementById('otherProgramsSCSSVModal'));
-            modal.hide();
         }
 
         function showReportsSCSSV() {
@@ -19097,18 +19157,38 @@ Check browser console for detailed logs.`);
                 return;
             }
             
-            console.log('📤 SCSSV अहवाल submitted:', {
-                month,
-                reportName,
-                description,
+            const postData = {
+                title: reportName,
+                reportName: reportName,
+                description: description,
+                category: 'अहवाल',
+                month: month,
                 department: 'SCSSV',
-                departmentName: 'श्री छत्रपति शाहू सैनिक विद्यालय'
+                departmentName: 'श्री छत्रपति शाहू सैनिक विद्यालय',
+                submitter: 'SCSSV User'
+            };
+            
+            fetch('/api/submit-social-media-post', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(postData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('✅ अहवाल यशस्वीपणे सबमिट झाला!');
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('reportsSCSSVModal'));
+                    modal.hide();
+                } else {
+                    alert('❌ Error: ' + (data.error || 'Unknown error'));
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('❌ सबमिट करताना error आली. कृपया परत try करा.');
             });
-            
-            alert('✅ अहवाल यशस्वीपणे सबमिट झाला!');
-            
-            const modal = bootstrap.Modal.getInstance(document.getElementById('reportsSCSSVModal'));
-            modal.hide();
         }
 
         function viewAllPostsSCSSV() {
