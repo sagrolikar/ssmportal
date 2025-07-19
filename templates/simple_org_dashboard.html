@@ -18839,8 +18839,8 @@ Save करायचा का?`;
             alert('📊 शिक्षक Login Excel Export:\n\n✅ ' + teacherLogins.length + ' शिक्षकांचे Login credentials Excel मध्ये export होत आहेत.\n\nफाइलमध्ये समाविष्ट माहिती:\n• शिक्षकाचे नाव\n• वर्ग\n• Username & Password\n• विषय\n• मोबाईल नंबर\n• तयार केल्याची तारीख\n\n💾 डाउनलोड सुरू होत आहे...');
         }
 
-        // Simple Teacher Login Function
-        function openTeacherLogin() {
+        // Simple Teacher Login Function - Global
+        window.openTeacherLogin = function() {
             const username = prompt('शिक्षक Username टाका:\n(SCSHS Admin कडून मिळालेला)');
             if (!username) return;
             
