@@ -3198,13 +3198,16 @@
                                             <div class="col-md-4">
                                                 <label class="form-label">Actions:</label><br>
                                                 <button class="btn btn-sm btn-success" onclick="loadReceivedPosts()">
-                                                    <i class="fas fa-sync"></i> रीफ्रेश
+                                                    <i class="fas fa-sync"></i> रीफ्रेश (फिल्टर apply)
                                                 </button>
                                                 <button class="btn btn-sm btn-info ms-1" onclick="testPhotoViewer()">
                                                     <i class="fas fa-image"></i> Photo Test
                                                 </button>
                                                 <button class="btn btn-sm btn-warning ms-1" onclick="debugFilter()">
                                                     <i class="fas fa-bug"></i> Debug
+                                                </button>
+                                                <button class="btn btn-sm btn-secondary ms-1" onclick="loadAllPosts()">
+                                                    <i class="fas fa-list"></i> सर्व Posts
                                                 </button>
                                             </div>
                                         </div>
@@ -18626,12 +18629,26 @@ ${allPostsData.map(p => `${p.department_code}: ${p.title}`).join('\n')}
 Check browser console for detailed logs.`);
         }
 
+        // Load all posts without filter
+        function loadAllPosts() {
+            clearFilters();
+            console.log('📋 Loading all posts without filter');
+            displayReceivedPosts(allPostsData);
+        }
+
         // SANTHA Social Media Functions
         function loadReceivedPosts() {
             const container = document.getElementById('receivedPostsContainer');
             if (!container) return;
             
             container.innerHTML = '<div class="text-center p-3"><i class="fas fa-spinner fa-spin"></i> Loading posts...</div>';
+            
+            // Check if posts already loaded, apply current filter
+            if (allPostsData && allPostsData.length > 0) {
+                console.log('📋 Posts already loaded, applying current filter...');
+                filterPostsByDepartment();
+                return;
+            }
             
             // Get received posts from session storage
             fetch('/api/get-social-media-posts', {
@@ -18641,11 +18658,13 @@ Check browser console for detailed logs.`);
             .then(response => response.json())
             .then(data => {
                 allPostsData = data.posts || [];
-                displayReceivedPosts(allPostsData);
+                console.log('📡 API Posts loaded:', allPostsData.length);
+                filterPostsByDepartment(); // Apply current filter instead of showing all
             })
             .catch(error => {
-                // Show demo posts for demonstration
-                allPostsData = [
+                // Only load demo posts if not already loaded
+                if (!allPostsData || allPostsData.length === 0) {
+                    allPostsData = [
                     {
                         id: 1,
                         title: 'वार्षिक खेळ स्पर्धा परिणाम',
@@ -18731,7 +18750,9 @@ Check browser console for detailed logs.`);
                         photos: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgdmlld0JveD0iMCAwIDEwMCAxMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIxMDAiIGhlaWdodD0iMTAwIiBmaWxsPSIjMzMzNTNkIi8+Cjx0ZXh0IHg9IjUwIiB5PSI1NSIgZm9udC1mYW1pbHk9IkFyaWFsIiBmb250LXNpemU9IjEyIiBmaWxsPSJ3aGl0ZSIgdGV4dC1hbmNob3I9Im1pZGRsZSI+VENTPC90ZXh0Pgo8L3N2Zz4='
                     }
                 ];
-                displayReceivedPosts(allPostsData);
+                console.log('📚 Demo posts loaded:', allPostsData.length);
+                }
+                filterPostsByDepartment(); // Apply current filter instead of showing all
             });
         }
         
