@@ -112,9 +112,18 @@
             </a>
             
             <div class="navbar-nav ms-auto">
+                {% if teacher_class %}
+                <span class="navbar-text text-white me-3">
+                    <i class="fas fa-user-tie"></i> {{ teacher_name }} | {{ teacher_class }}
+                </span>
+                <a href="{{ url_for('school_reports_dashboard', teacherClass=teacher_class, teacherName=teacher_name) }}" class="btn btn-outline-light">
+                    <i class="fas fa-arrow-left"></i> परत
+                </a>
+                {% else %}
                 <a href="/school-reports" class="btn btn-outline-light">
                     <i class="fas fa-arrow-left"></i> परत
                 </a>
+                {% endif %}
             </div>
         </div>
     </nav>
@@ -127,8 +136,15 @@
                     <h2>
                         <i class="fas fa-pencil-alt text-primary"></i>
                         परिणाम नोंदणी प्रणाली
+                        {% if class_filter_active %}
+                        <span class="badge bg-success">{{ teacher_class }} class only</span>
+                        {% endif %}
                     </h2>
+                    {% if class_filter_active %}
+                    <p class="text-muted mb-0">{{ teacher_name }} साठी {{ teacher_class }} वर्गातील {{ total_students }} विद्यार्थ्यांचे परीक्षा परिणाम नोंदवा</p>
+                    {% else %}
                     <p class="text-muted mb-0">विद्यार्थ्यांचे परीक्षा परिणाम नोंदवा</p>
+                    {% endif %}
                 </div>
             </div>
         </div>
@@ -177,9 +193,13 @@
                         </div>
                         <div class="col-md-3">
                             <select class="form-select" id="firstTermClass">
+                                {% if teacher_class %}
+                                <option selected>{{ teacher_class }}</option>
+                                {% else %}
                                 <option>10th</option>
                                 <option>9th</option>
                                 <option>8th</option>
+                                {% endif %}
                             </select>
                         </div>
                         <div class="col-md-3">
@@ -241,9 +261,13 @@
                         </div>
                         <div class="col-md-3">
                             <select class="form-select" id="secondTermClass">
+                                {% if teacher_class %}
+                                <option selected>{{ teacher_class }}</option>
+                                {% else %}
                                 <option>10th</option>
                                 <option>9th</option>
                                 <option>8th</option>
+                                {% endif %}
                             </select>
                         </div>
                         <div class="col-md-3">
@@ -319,9 +343,13 @@
                             <div class="col-md-2">
                                 <label class="form-label">वर्ग:</label>
                                 <select class="form-select" id="ghatakClass">
+                                    {% if teacher_class %}
+                                    <option value="{{ teacher_class }}" selected>{{ teacher_class }}</option>
+                                    {% else %}
                                     <option value="10th">10th</option>
                                     <option value="9th">9th</option>
                                     <option value="8th">8th</option>
+                                    {% endif %}
                                 </select>
                             </div>
                             <div class="col-md-2">

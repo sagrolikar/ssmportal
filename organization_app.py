@@ -1533,9 +1533,12 @@ def result_entry():
 
 @app.route('/api/get-all-students')
 def get_all_students_api():
-    """Get all students for student management"""
+    """Get all students for student management with teacher class filtering"""
     import json
     import os
+    
+    # Get teacher class filter from query parameters
+    teacher_class_filter = request.args.get('teacherClass', '')
     
     # Load from temp file if available
     temp_file = os.path.join('temp_uploads', 'latest_upload.json')
@@ -1547,11 +1550,17 @@ def get_all_students_api():
             # Convert to format expected by frontend
             students = []
             for student in uploaded_students:
+                student_std = student.get('standard', '')
+                
+                # Filter by teacher class if specified
+                if teacher_class_filter and student_std != teacher_class_filter:
+                    continue
+                    
                 students.append({
                     'id': student.get('roll_no', ''),
                     'name': student.get('marathi_name', student.get('english_name', '')),
                     'roll_number': student.get('roll_no', ''),
-                    'standard': student.get('standard', ''),
+                    'standard': student_std,
                     'division': 'अ',  # Default division
                     'admission_number': f"ADM{student.get('roll_no', '')}",
                     'father_name': 'N/A',
@@ -1562,14 +1571,50 @@ def get_all_students_api():
         except Exception as e:
             print(f"Error loading students: {e}")
     
-    # Return demo data if no uploaded data
+    # Return filtered demo data
     demo_students = [
-        {
-            'id': 1, 'name': 'राज पाटील', 'roll_number': '001', 'standard': '8th',
-            'division': 'अ', 'admission_number': 'ADM001', 'father_name': 'रमेश पाटील', 'mobile_number': '9876543210'
-        }
+        {'id': 1, 'name': 'राहुल शर्मा', 'roll': '001', 'standard': '10th', 'division': 'अ'},
+        {'id': 2, 'name': 'प्रिया पटेल', 'roll': '002', 'standard': '10th', 'division': 'अ'},
+        {'id': 3, 'name': 'अमित कुमार', 'roll': '003', 'standard': '10th', 'division': 'ब'},
+        {'id': 4, 'name': 'सुनीता देशमुख', 'roll': '004', 'standard': '9th', 'division': 'अ'},
+        {'id': 5, 'name': 'विकास मोरे', 'roll': '005', 'standard': '9th', 'division': 'ब'},
+        {'id': 6, 'name': 'अनिता कुमार', 'roll': '006', 'standard': '8th', 'division': 'अ'},
+        {'id': 7, 'name': 'संजय जोशी', 'roll': '007', 'standard': '8th', 'division': 'ब'}
     ]
+    
+    # Filter demo data by teacher class if specified
+    if teacher_class_filter:
+        demo_students = [s for s in demo_students if s['standard'] == teacher_class_filter]
+    
     return jsonify(demo_students)
+
+@app.route('/api/get-students')
+def get_students_api():
+    """Get students by standard and division for result entry - with teacher class filtering"""
+    standard = request.args.get('standard', '')
+    division = request.args.get('division', '')
+    teacher_class_filter = request.args.get('teacherClass', '')
+    
+    # If teacher class filter is active, only show that class
+    if teacher_class_filter and standard != teacher_class_filter:
+        return jsonify([])  # Empty array for non-teacher classes
+    
+    # Demo students data for result entry
+    all_students = [
+        {'id': 1, 'name': 'राहुल शर्मा', 'roll': '001', 'standard': '10th', 'division': 'अ'},
+        {'id': 2, 'name': 'प्रिया पटेल', 'roll': '002', 'standard': '10th', 'division': 'अ'},
+        {'id': 3, 'name': 'अमित कुमार', 'roll': '003', 'standard': '10th', 'division': 'ब'},
+        {'id': 4, 'name': 'सुनीता देशमुख', 'roll': '004', 'standard': '9th', 'division': 'अ'},
+        {'id': 5, 'name': 'विकास मोरे', 'roll': '005', 'standard': '9th', 'division': 'ब'},
+        {'id': 6, 'name': 'अनिता कुमार', 'roll': '006', 'standard': '8th', 'division': 'अ'},
+        {'id': 7, 'name': 'संजय जोशी', 'roll': '007', 'standard': '8th', 'division': 'ब'}
+    ]
+    
+    # Filter by standard and division
+    filtered_students = [s for s in all_students 
+                        if s['standard'] == standard and s['division'] == division]
+    
+    return jsonify(filtered_students)
 
 @app.route('/school-reports/download-excel')
 def download_students_excel():
