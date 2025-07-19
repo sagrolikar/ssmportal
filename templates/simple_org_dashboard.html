@@ -3174,6 +3174,9 @@
                                             <button class="btn btn-sm btn-success" onclick="loadReceivedPosts()">
                                                 <i class="fas fa-sync"></i> नवीन Posts लोड करा
                                             </button>
+                                            <button class="btn btn-sm btn-primary ms-2" onclick="forceLoadDemoPosts()">
+                                                <i class="fas fa-eye"></i> Demo Posts पहा
+                                            </button>
                                         </div>
                                         <div id="receivedPostsContainer" style="max-height: 400px; overflow-y: auto;">
                                             <div class="text-center p-4">
@@ -18504,11 +18507,15 @@ Save करायचा का?`;
         // SANTHA Social Media Functions
         function loadReceivedPosts() {
             const container = document.getElementById('receivedPostsContainer');
-            if (!container) return;
+            if (!container) {
+                console.log('❌ receivedPostsContainer not found');
+                return;
+            }
             
+            console.log('🔄 Loading social media posts...');
             container.innerHTML = '<div class="text-center p-3"><i class="fas fa-spinner fa-spin"></i> Loading posts...</div>';
             
-            // Force show demo posts with photos for testing
+            // Force show demo posts with photos immediately
             const demoPosts = [
                     {
                         id: 1,
@@ -18535,7 +18542,14 @@ Save करायचा का?`;
                         photos: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgdmlld0JveD0iMCAwIDEwMCAxMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIxMDAiIGhlaWdodD0iMTAwIiBmaWxsPSIjMDA3YmZmIi8+Cjx0ZXh0IHg9IjUwIiB5PSI1NSIgZm9udC1mYW1pbHk9IkFyaWFsIiBmb250LXNpemU9IjEyIiBmaWxsPSJ3aGl0ZSIgdGV4dC1hbmNob3I9Im1pZGRsZSI+U2FpbmlrIFByYXNoaWtzaGFuPC90ZXh0Pgo8L3N2Zz4='
                     }
                 ];
+                
+                console.log('📝 Displaying demo posts:', demoPosts.length);
                 displayReceivedPosts(demoPosts);
+        }
+        
+        function forceLoadDemoPosts() {
+            console.log('🔄 Force loading demo posts...');
+            loadReceivedPosts();
         }
         
         function displayReceivedPosts(posts) {
@@ -18697,23 +18711,47 @@ Save करायचा का?`;
         }
         
         function downloadPhoto(photoSrc) {
-            console.log('⬇️ Downloading photo:', photoSrc);
+            console.log('⬇️ Attempting to download photo:', photoSrc);
             
             try {
-                const a = document.createElement('a');
-                a.href = photoSrc;
-                a.download = `social_media_photo_${new Date().getTime()}.png`;
-                a.style.display = 'none';
+                // For SVG data URLs, convert to downloadable format
+                if (photoSrc.startsWith('data:image/svg+xml;base64,')) {
+                    // Decode base64 SVG
+                    const svgData = atob(photoSrc.split(',')[1]);
+                    const blob = new Blob([svgData], { type: 'image/svg+xml' });
+                    const url = URL.createObjectURL(blob);
+                    
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `social_media_photo_${new Date().getTime()}.svg`;
+                    a.style.display = 'none';
+                    
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    
+                    // Clean up object URL
+                    setTimeout(() => URL.revokeObjectURL(url), 100);
+                    
+                } else {
+                    // Regular image download
+                    const a = document.createElement('a');
+                    a.href = photoSrc;
+                    a.download = `social_media_photo_${new Date().getTime()}.png`;
+                    a.style.display = 'none';
+                    
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                }
                 
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                
+                // Success message
                 alert('✅ फोटो यशस्वीरित्या डाऊनलोड झाला!');
+                console.log('✅ Photo download successful');
                 
             } catch (error) {
                 console.error('❌ Download error:', error);
-                alert('❌ फोटो डाऊनलोड करण्यात त्रुटी झाली.');
+                alert('❌ फोटो डाऊनलोड करण्यात त्रुटी झाली. कृपया पुन्हा प्रयत्न करा.');
             }
         }
 
@@ -19040,23 +19078,41 @@ Save करायचा का?`;
         // Initialize on page load and window focus
         document.addEventListener('DOMContentLoaded', function() {
             initializeTeacherData();
-            // Force load social media posts immediately
-            if (document.getElementById('receivedPostsContainer')) {
-                console.log('🔄 Loading social media posts...');
-                loadReceivedPosts();
-            }
+            
+            // Force load social media posts with multiple attempts
+            setTimeout(function() {
+                if (document.getElementById('receivedPostsContainer')) {
+                    console.log('🔄 DOMContentLoaded - Loading posts...');
+                    loadReceivedPosts();
+                }
+            }, 100);
+            
+            setTimeout(function() {
+                if (document.getElementById('receivedPostsContainer')) {
+                    console.log('🔄 Second attempt - Loading posts...');
+                    loadReceivedPosts();
+                }
+            }, 1000);
         });
         
         window.addEventListener('focus', initializeTeacherData);
         window.addEventListener('load', function() {
             initializeTeacherData();
-            // Force load posts again on window load
+            
+            // Multiple attempts to ensure posts load
             setTimeout(function() {
                 if (document.getElementById('receivedPostsContainer')) {
-                    console.log('🔄 Window load - Loading posts again...');
+                    console.log('🔄 Window load - Loading posts...');
                     loadReceivedPosts();
                 }
-            }, 500);
+            }, 200);
+            
+            setTimeout(function() {
+                if (document.getElementById('receivedPostsContainer')) {
+                    console.log('🔄 Final attempt - Loading posts...');
+                    loadReceivedPosts();
+                }
+            }, 2000);
         });
         
     </script>
