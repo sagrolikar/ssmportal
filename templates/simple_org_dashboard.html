@@ -18529,7 +18529,8 @@ Save करायचा का?`;
                         department_name: 'श्री छत्रपति शिवाजी हायस्कूल',
                         submitter: 'शिक्षक रमेश',
                         submission_date: '19/07/2025 13:15',
-                        status: 'प्रलंबित'
+                        status: 'प्रलंबित',
+                        photos: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgdmlld0JveD0iMCAwIDEwMCAxMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIxMDAiIGhlaWdodD0iMTAwIiBmaWxsPSIjZmY5OTMzIi8+Cjx0ZXh0IHg9IjUwIiB5PSI1NSIgZm9udC1mYW1pbHk9IkFyaWFsIiBmb250LXNpemU9IjE0IiBmaWxsPSJ3aGl0ZSIgdGV4dC1hbmNob3I9Im1pZGRsZSI+S2hlbCBTcGFyZGhhPC90ZXh0Pgo8L3N2Zz4=,data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgdmlld0JveD0iMCAwIDEwMCAxMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIxMDAiIGhlaWdodD0iMTAwIiBmaWxsPSIjMTM4ODA4Ii8+Cjx0ZXh0IHg9IjUwIiB5PSI1NSIgZm9udC1mYW1pbHk9IkFyaWFsIiBmb250LXNpemU9IjE0IiBmaWxsPSJ3aGl0ZSIgdGV4dC1hbmNob3I9Im1pZGRsZSI+VHJvcGh5PC90ZXh0Pgo8L3N2Zz4='
                     },
                     {
                         id: 2,
@@ -18540,7 +18541,8 @@ Save करायचा का?`;
                         department_name: 'श्री छत्रपति शाहू सैनिक विद्यालय',
                         submitter: 'प्रशिक्षक सुनील',
                         submission_date: '19/07/2025 12:45',
-                        status: 'प्रलंबित'
+                        status: 'प्रलंबित',
+                        photos: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgdmlld0JveD0iMCAwIDEwMCAxMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIxMDAiIGhlaWdodD0iMTAwIiBmaWxsPSIjMDA3YmZmIi8+Cjx0ZXh0IHg9IjUwIiB5PSI1NSIgZm9udC1mYW1pbHk9IkFyaWFsIiBmb250LXNpemU9IjEyIiBmaWxsPSJ3aGl0ZSIgdGV4dC1hbmNob3I9Im1pZGRsZSI+U2FpbmlrIFByYXNoaWtzaGFuPC90ZXh0Pgo8L3N2Zz4='
                     }
                 ];
                 displayReceivedPosts(demoPosts);
@@ -18985,9 +18987,26 @@ Save करायचा का?`;
         }
 
         // Initialize on page load and window focus
-        document.addEventListener('DOMContentLoaded', initializeTeacherData);
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeTeacherData();
+            // Auto-load social media posts for SANTHA users
+            setTimeout(function() {
+                if (document.getElementById('receivedPostsContainer')) {
+                    loadReceivedPosts();
+                }
+            }, 1000);
+        });
+        
         window.addEventListener('focus', initializeTeacherData);
-        window.addEventListener('load', initializeTeacherData);
+        window.addEventListener('load', function() {
+            initializeTeacherData();
+            // Auto-load social media posts when page loads
+            setTimeout(function() {
+                if (document.getElementById('receivedPostsContainer')) {
+                    loadReceivedPosts();
+                }
+            }, 1500);
+        });
         
     </script>
 </body>
