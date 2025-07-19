@@ -128,30 +128,71 @@
         }
         
         /* Enhanced Tab Content Boxes */
+        /* UNIVERSAL COMPACT CONTENT - SAME FOR ALL TABS */
         .tab-content {
             background: rgba(255,255,255,0.98);
-            border-radius: 8px;
-            padding: 5px;
-            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+            border-radius: 4px;
+            padding: 2px !important;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
             border: 1px solid rgba(255,153,51,0.2);
-            margin-top: 3px;
+            margin-top: 1px !important;
         }
         
         .tab-pane {
-            border-radius: 6px;
+            border-radius: 4px;
             background: rgba(255,255,255,0.95);
-            padding: 5px;
+            padding: 2px !important;
             box-shadow: inset 0 1px 2px rgba(0,0,0,0.05);
         }
         
+        /* FORCE COMPACT SIZE FOR ALL CARDS */
+        .card {
+            margin-bottom: 2px !important;
+        }
+        
+        .card-body {
+            padding: 2px !important;
+        }
+        
+        .card-header {
+            padding: 2px !important;
+        }
+        
+        /* UNIVERSAL COMPACT LAYOUT FORCE */
+        .row {
+            margin-bottom: 2px !important;
+        }
+        
+        .mb-1, .mb-2, .mb-3, .mb-4, .mb-5 {
+            margin-bottom: 2px !important;
+        }
+        
+        .p-1, .p-2, .p-3, .p-4, .p-5 {
+            padding: 2px !important;
+        }
+        
+        /* FORCE COMPACT BUTTONS */
+        .btn {
+            padding: 2px 4px !important;
+            font-size: 12px !important;
+        }
+        
+        /* FORCE COMPACT FORMS */
+        .form-control, .form-select {
+            padding: 2px 4px !important;
+            font-size: 12px !important;
+        }
+        
+        /* UNIVERSAL COMPACT SYSTEM CARD */
         .system-card {
             background: rgba(255,255,255,0.95);
-            border-radius: 10px;
-            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+            border-radius: 4px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
             border: none;
             transition: all 0.3s ease;
             height: 100%;
-            margin-bottom: 5px;
+            margin-bottom: 2px !important;
+            padding: 2px !important;
         }
         
         .system-card:hover {
@@ -175,13 +216,13 @@
             color: white;
         }
         
-        /* Enhanced Tab Styling - Attractive Borders & Layout */
+        /* UNIVERSAL COMPACT TAB SYSTEM - ALL TABS SAME SIZE */
         .nav-tabs {
-            border-bottom: 3px solid #FF9933;
-            margin-bottom: 5px;
+            border-bottom: 2px solid #FF9933;
+            margin-bottom: 2px;
             background: linear-gradient(135deg, rgba(255,153,51,0.1), rgba(19,136,8,0.1));
-            padding: 2px;
-            border-radius: 8px;
+            padding: 1px;
+            border-radius: 6px;
             overflow-x: auto;
             white-space: nowrap;
             display: flex;
