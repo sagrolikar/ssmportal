@@ -1164,6 +1164,42 @@ def get_social_media_posts():
         print(f"❌ Error fetching social media posts: {str(e)}")
         return jsonify({'error': f'Error: {str(e)}'}), 500
 
+@app.route('/api/delete-social-media-post', methods=['POST'])
+@login_required
+def delete_social_media_post():
+    """Delete a social media post completely"""
+    try:
+        data = request.get_json()
+        post_id = data.get('post_id')
+        
+        if not post_id:
+            return jsonify({'success': False, 'error': 'Post ID required'}), 400
+        
+        # Find and delete the post
+        post = SocialMediaPost.query.get(post_id)
+        if not post:
+            return jsonify({'success': False, 'error': 'Post not found'}), 404
+        
+        # Store post title for logging
+        post_title = post.title
+        post_department = post.department_name
+        
+        # Delete the post
+        db.session.delete(post)
+        db.session.commit()
+        
+        print(f"✅ Social Media Post Deleted: '{post_title}' from {post_department}")
+        
+        return jsonify({
+            'success': True,
+            'message': f'पोस्ट "{post_title}" यशस्वीपणे डिलीट केली गेली!'
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"❌ Error deleting social media post: {str(e)}")
+        return jsonify({'success': False, 'error': f'Delete error: {str(e)}'}), 500
+
 def get_department_name(dept_code):
     """Helper function to get department name from code"""
     dept_names = {

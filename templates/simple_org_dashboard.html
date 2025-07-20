@@ -19847,6 +19847,9 @@ Check browser console for detailed logs.`);
                             <button class="btn btn-sm btn-danger ms-2" onclick="rejectPost(${post.id})">
                                 <i class="fas fa-times"></i> नाकारा
                             </button>
+                            <button class="btn btn-sm btn-dark ms-2" onclick="deletePost(${post.id})">
+                                <i class="fas fa-trash"></i> डिलीट करा
+                            </button>
                         </div>
                     </div>
                 `;
@@ -19898,6 +19901,35 @@ Check browser console for detailed logs.`);
         function rejectPost(postId) {
             if (confirm('या post ला reject करायचे आहे का?')) {
                 alert('❌ Post rejected!\n\nसंबंधित विभागाला कारण सहित message पाठवले जाईल.');
+            }
+        }
+        
+        function deletePost(postId) {
+            if (confirm('⚠️ हा post पूर्णपणे डिलीट करायचा आहे का?\n\nलक्षात ठेवा: हे action reverse होऊ शकत नाही!')) {
+                // Send delete request to backend
+                fetch('/api/delete-social-media-post', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        post_id: postId
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('✅ Post successfully deleted!\n\nPost पूर्णपणे काढून टाकला गेला.');
+                        // Refresh posts list
+                        loadSocialMediaPosts();
+                    } else {
+                        alert('❌ Error: Post delete करताना समस्या आली.\n\nकृपया पुन्हा प्रयत्न करा.');
+                    }
+                })
+                .catch(error => {
+                    console.error('Delete error:', error);
+                    alert('❌ Network error: Post delete करताना connection problem आली.');
+                });
             }
         }
 
