@@ -5669,24 +5669,7 @@ def upload_social_media_photo():
 @app.route('/utkarsh-direct')
 def utkarsh_direct():
     """Direct access to Utkarsh Agro Company Food Processing Unit"""
-    from flask_login import UserMixin
-    
-    class TempUser(UserMixin):
-        def __init__(self):
-            self.id = 'utkarsh_user'
-            self.username = 'utkarsh_user'
-            self.department = 'UTKARSH'
-            self.full_name = 'उत्कर्ष ऍग्रो कंपनी व्यवस्थापक'
-            self.role = 'user'
-        
-        @property
-        def is_active(self):
-            return True
-    
-    user = TempUser()
-    login_user(user)
-    flash('उत्कर्ष ऍग्रो कंपनी फूड प्रोसेसिंग युनिट मध्ये स्वागत आहे!', 'success')
-    return redirect(url_for('dashboard'))
+    return render_template('utkarsh_dashboard.html')
 
 # Removed duplicate route - keeping main utkarsh-direct route above
 
