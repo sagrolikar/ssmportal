@@ -109,7 +109,7 @@
                         <li><i class="fas fa-check text-success"></i> फळांचे रस</li>
                         <li><i class="fas fa-check text-success"></i> स्टॉक व्यवस्थापन</li>
                     </ul>
-                    <button class="btn btn-utkarsh w-100" onclick="openFoodProcessing()">
+                    <button type="button" class="btn btn-utkarsh w-100" id="foodProcessingBtn">
                         <i class="fas fa-cogs"></i> उत्पादन व्यवस्थापन
                     </button>
                 </div>
@@ -132,7 +132,7 @@
                         <li><i class="fas fa-check text-success"></i> SMS नोटिफिकेशन</li>
                         <li><i class="fas fa-check text-success"></i> मेनू व्यवस्थापन</li>
                     </ul>
-                    <button class="btn btn-utkarsh w-100" onclick="openCanteenBilling()">
+                    <button type="button" class="btn btn-utkarsh w-100" id="canteenBillingBtn">
                         <i class="fas fa-receipt"></i> कॅन्टीन बिलिंग
                     </button>
                 </div>
@@ -155,7 +155,7 @@
                         <li><i class="fas fa-check text-success"></i> ग्राहक व्यवस्थापन</li>
                         <li><i class="fas fa-check text-success"></i> अकाउंटिंग</li>
                     </ul>
-                    <button class="btn btn-utkarsh w-100" onclick="openProductSelling()">
+                    <button type="button" class="btn btn-utkarsh w-100" id="productSellingBtn">
                         <i class="fas fa-chart-line"></i> विक्री व्यवस्थापन
                     </button>
                 </div>
@@ -713,41 +713,53 @@ UTKARSH AGRO COMPANY - दैनिक अहवाल
             alert('बिल क्लियर केले!');
         }
 
-        // Initialize dashboard with button activation
+        // Initialize dashboard with direct button activation
         document.addEventListener('DOMContentLoaded', function() {
             console.log('🚀 UTKARSH Agro Company Dashboard Loaded Successfully!');
             
-            // Force activate all buttons
+            // Direct button event listeners
             setTimeout(function() {
-                // Enable main action buttons
-                const mainButtons = document.querySelectorAll('.btn');
-                mainButtons.forEach(btn => {
-                    btn.disabled = false;
-                    btn.removeAttribute('disabled');
-                    btn.style.pointerEvents = 'auto';
-                    btn.style.cursor = 'pointer';
-                });
-                
-                // Specifically enable food processing, canteen, and selling buttons
-                const foodBtn = document.querySelector('button[onclick="openFoodProcessing()"]');
-                const canteenBtn = document.querySelector('button[onclick="openCanteenBilling()"]');
-                const sellingBtn = document.querySelector('button[onclick="openProductSelling()"]');
-                
+                // Food Processing Button
+                const foodBtn = document.getElementById('foodProcessingBtn');
                 if (foodBtn) {
-                    foodBtn.onclick = function() { openFoodProcessing(); };
+                    foodBtn.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        console.log('फूड प्रोसेसिंग button clicked!');
+                        openFoodProcessing();
+                    });
                     foodBtn.disabled = false;
-                }
-                if (canteenBtn) {
-                    canteenBtn.onclick = function() { openCanteenBilling(); };
-                    canteenBtn.disabled = false;
-                }
-                if (sellingBtn) {
-                    sellingBtn.onclick = function() { openProductSelling(); };
-                    sellingBtn.disabled = false;
+                    foodBtn.style.pointerEvents = 'auto';
+                    console.log('✅ Food Processing button activated');
                 }
                 
-                console.log('✅ All buttons activated and ready!');
-            }, 500);
+                // Canteen Billing Button
+                const canteenBtn = document.getElementById('canteenBillingBtn');
+                if (canteenBtn) {
+                    canteenBtn.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        console.log('कॅन्टीन बिलिंग button clicked!');
+                        openCanteenBilling();
+                    });
+                    canteenBtn.disabled = false;
+                    canteenBtn.style.pointerEvents = 'auto';
+                    console.log('✅ Canteen Billing button activated');
+                }
+                
+                // Product Selling Button
+                const sellingBtn = document.getElementById('productSellingBtn');
+                if (sellingBtn) {
+                    sellingBtn.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        console.log('प्रॉडक्ट सेलिंग button clicked!');
+                        openProductSelling();
+                    });
+                    sellingBtn.disabled = false;
+                    sellingBtn.style.pointerEvents = 'auto';
+                    console.log('✅ Product Selling button activated');
+                }
+                
+                console.log('✅ All main buttons activated with direct event listeners!');
+            }, 100);
             
             // Load saved sales data
             const savedSales = JSON.parse(localStorage.getItem('utkarshSales') || '[]');
