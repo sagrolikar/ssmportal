@@ -297,7 +297,10 @@
                             </div>
                             <div class="mt-3">
                                 <input type="text" class="form-control mb-2" placeholder="कर्मचारी नाव" id="employeeName">
-                                <button class="btn btn-primary" onclick="generateBill()">बिल तयार करा</button>
+                                <div class="d-flex gap-2">
+                                    <button class="btn btn-primary flex-fill" onclick="generateBill()">बिल तयार करा</button>
+                                    <button class="btn btn-warning" onclick="clearCurrentBill()">Clear बिल</button>
+                                </div>
                             </div>
                         </div>
                         <div class="col-md-6">
@@ -430,18 +433,56 @@
         function addToBill(item, price) {
             const quantity = parseInt(prompt(`${item} किती प्रमाणात?`) || '1');
             if (quantity > 0) {
-                currentBill.push({item, price, quantity, total: price * quantity});
+                // Check if item already exists in current bill
+                const existingItem = currentBill.find(billItem => billItem.item === item);
+                if (existingItem) {
+                    existingItem.quantity += quantity;
+                    existingItem.total = existingItem.price * existingItem.quantity;
+                } else {
+                    currentBill.push({item, price, quantity, total: price * quantity});
+                }
                 updateBillDisplay();
+                displayCurrentBill();
             }
         }
 
         function updateBillDisplay() {
             const total = currentBill.reduce((sum, item) => sum + item.total, 0);
             console.log('सध्याचे बिल:', currentBill, 'एकूण:', total);
+            
+            // Update the bill display in real-time
+            displayCurrentBill();
+        }
+
+        function displayCurrentBill() {
+            const billDisplay = document.getElementById('currentBillDisplay');
+            if (!billDisplay) {
+                // Create bill display element if it doesn't exist
+                const billContainer = document.querySelector('#canteenModal .modal-body .row .col-md-6:first-child .mt-3');
+                const newBillDisplay = document.createElement('div');
+                newBillDisplay.id = 'currentBillDisplay';
+                newBillDisplay.className = 'alert alert-warning mt-2';
+                newBillDisplay.innerHTML = '<h6>सध्याचे बिल:</h6>';
+                billContainer.appendChild(newBillDisplay);
+            }
+            
+            const billDisplay = document.getElementById('currentBillDisplay');
+            if (currentBill.length === 0) {
+                billDisplay.innerHTML = '<h6>सध्याचे बिल:</h6><p>कोणतेही items नाहीत</p>';
+            } else {
+                let billHtml = '<h6>सध्याचे बिल:</h6>';
+                let total = 0;
+                currentBill.forEach(item => {
+                    billHtml += `<p>${item.item}: ${item.quantity} × ₹${item.price} = ₹${item.total}</p>`;
+                    total += item.total;
+                });
+                billHtml += `<strong>एकूण: ₹${total}</strong>`;
+                billDisplay.innerHTML = billHtml;
+            }
         }
 
         function generateBill() {
-            const employeeName = document.getElementById('employeeName').value;
+            const employeeName = document.getElementById('employeeName').value.trim();
             if (!employeeName) {
                 alert('कर्मचारी नाव भरा!');
                 return;
@@ -452,8 +493,13 @@
                 return;
             }
 
-            const total = currentBill.reduce((sum, item) => sum + item.total, 0);
-            const billText = currentBill.map(item => `${item.item}: ₹${item.total}`).join(', ');
+            // Recalculate total to ensure accuracy
+            let total = 0;
+            const billText = currentBill.map(item => {
+                const itemTotal = item.price * item.quantity;
+                total += itemTotal;
+                return `${item.item}: ${item.quantity} × ₹${item.price} = ₹${itemTotal}`;
+            }).join(', ');
             
             // Add to today's bills display
             const billsDiv = document.getElementById('todayBills');
@@ -468,11 +514,38 @@
             `;
             billsDiv.appendChild(newBill);
 
-            alert(`${employeeName} चे बिल तयार केले!\nएकूण: ₹${total}`);
+            // Update daily revenue
+            updateDailyRevenue(total);
+
+            alert(`✅ ${employeeName} चे बिल तयार केले!\n\n${billText}\n\n💰 एकूण: ₹${total}`);
             
             // Reset current bill
             currentBill = [];
             document.getElementById('employeeName').value = '';
+            displayCurrentBill();
+        }
+
+        function updateDailyRevenue(billAmount) {
+            // Get current revenue from localStorage
+            let dailyRevenue = parseInt(localStorage.getItem('utkarshDailyRevenue') || '1240');
+            let customerCount = parseInt(localStorage.getItem('utkarshCustomerCount') || '28');
+            
+            // Add new bill amount
+            dailyRevenue += billAmount;
+            customerCount += 1;
+            
+            // Save to localStorage
+            localStorage.setItem('utkarshDailyRevenue', dailyRevenue.toString());
+            localStorage.setItem('utkarshCustomerCount', customerCount.toString());
+            
+            // Update display
+            const revenueAlert = document.querySelector('#canteenModal .alert-info');
+            if (revenueAlert) {
+                revenueAlert.innerHTML = `
+                    <strong>आजचे एकूण उत्पन्न: ₹${dailyRevenue}</strong><br>
+                    एकूण ग्राहक: ${customerCount}
+                `;
+            }
         }
 
         // Product Selling Functions
@@ -580,6 +653,13 @@ UTKARSH AGRO COMPANY - दैनिक अहवाल
             window.location.href = '/';
         }
 
+        // Clear current bill function
+        function clearCurrentBill() {
+            currentBill = [];
+            displayCurrentBill();
+            alert('बिल क्लियर केले!');
+        }
+
         // Initialize dashboard
         document.addEventListener('DOMContentLoaded', function() {
             console.log('🚀 UTKARSH Agro Company Dashboard Loaded Successfully!');
@@ -587,6 +667,11 @@ UTKARSH AGRO COMPANY - दैनिक अहवाल
             // Load saved sales data
             const savedSales = JSON.parse(localStorage.getItem('utkarshSales') || '[]');
             console.log('आज पर्यंतची विक्री:', savedSales.length, 'items');
+            
+            // Initialize daily revenue display
+            const dailyRevenue = localStorage.getItem('utkarshDailyRevenue') || '1240';
+            const customerCount = localStorage.getItem('utkarshCustomerCount') || '28';
+            console.log('आजचे उत्पन्न:', dailyRevenue, 'ग्राहक:', customerCount);
         });
     </script>
 </body>
