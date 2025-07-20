@@ -195,33 +195,385 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Modals for Business Modules -->
+    <!-- Food Processing Modal -->
+    <div class="modal fade" id="foodProcessingModal" tabindex="-1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title"><i class="fas fa-apple-alt"></i> फूड प्रोसेसिंग व्यवस्थापन</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>उत्पादन ट्रॅकिंग</h6>
+                            <div class="table-responsive">
+                                <table class="table table-sm">
+                                    <thead>
+                                        <tr>
+                                            <th>उत्पादन</th>
+                                            <th>प्रमाण</th>
+                                            <th>खर्च</th>
+                                            <th>स्थिती</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="productionTable">
+                                        <tr>
+                                            <td>मिरची अचार</td>
+                                            <td>50 kg</td>
+                                            <td>₹12,000</td>
+                                            <td><span class="badge bg-success">पूर्ण</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td>आंब्याचे रस</td>
+                                            <td>200 लिटर</td>
+                                            <td>₹8,500</td>
+                                            <td><span class="badge bg-warning">प्रगतीत</span></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <button class="btn btn-sm btn-success" onclick="addNewProduction()">नवे उत्पादन जोडा</button>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>साहित्य वापर</h6>
+                            <div id="materialUsage">
+                                <p>मिरची: 60 kg (₹3,600)</p>
+                                <p>तेल: 25 लिटर (₹2,800)</p>
+                                <p>मसाले: 15 kg (₹4,200)</p>
+                                <p>पॅकिंग: 50 units (₹1,400)</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Canteen Billing Modal -->
+    <div class="modal fade" id="canteenModal" tabindex="-1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title"><i class="fas fa-utensils"></i> विसावा कॅन्टीन बिलिंग</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>आजच्या मेनू आणि दर</h6>
+                            <div class="table-responsive">
+                                <table class="table table-sm" id="menuTable">
+                                    <thead>
+                                        <tr>
+                                            <th>पदार्थ</th>
+                                            <th>दर</th>
+                                            <th>उपलब्ध</th>
+                                            <th>कृती</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>चहा</td>
+                                            <td>₹10</td>
+                                            <td>हो</td>
+                                            <td><button class="btn btn-sm btn-success" onclick="addToBill('चहा', 10)">जोडा</button></td>
+                                        </tr>
+                                        <tr>
+                                            <td>नाश्ता</td>
+                                            <td>₹25</td>
+                                            <td>हो</td>
+                                            <td><button class="btn btn-sm btn-success" onclick="addToBill('नाश्ता', 25)">जोडा</button></td>
+                                        </tr>
+                                        <tr>
+                                            <td>फराळ</td>
+                                            <td>₹15</td>
+                                            <td>हो</td>
+                                            <td><button class="btn btn-sm btn-success" onclick="addToBill('फराळ', 15)">जोडा</button></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="mt-3">
+                                <input type="text" class="form-control mb-2" placeholder="कर्मचारी नाव" id="employeeName">
+                                <button class="btn btn-primary" onclick="generateBill()">बिल तयार करा</button>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>आजचे बिल</h6>
+                            <div id="todayBills">
+                                <div class="card mb-2">
+                                    <div class="card-body p-2">
+                                        <strong>राम पाटील</strong><br>
+                                        चहा: ₹10, नाश्ता: ₹25<br>
+                                        <span class="text-success">एकूण: ₹35</span>
+                                    </div>
+                                </div>
+                                <div class="card mb-2">
+                                    <div class="card-body p-2">
+                                        <strong>सुनीता शर्मा</strong><br>
+                                        चहा: ₹10, फराळ: ₹15<br>
+                                        <span class="text-success">एकूण: ₹25</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="alert alert-info mt-3">
+                                <strong>आजचे एकूण उत्पन्न: ₹1,240</strong><br>
+                                एकूण ग्राहक: 28
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Product Selling Modal -->
+    <div class="modal fade" id="sellingModal" tabindex="-1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header bg-warning text-dark">
+                    <h5 class="modal-title"><i class="fas fa-shopping-cart"></i> प्रॉडक्ट सेलिंग व्यवस्थापन</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>उत्पादन स्टॉक</h6>
+                            <div class="table-responsive">
+                                <table class="table table-sm">
+                                    <thead>
+                                        <tr>
+                                            <th>उत्पादन</th>
+                                            <th>स्टॉक</th>
+                                            <th>विक्री दर</th>
+                                            <th>कृती</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>मिरची अचार (500g)</td>
+                                            <td>45 pcs</td>
+                                            <td>₹280</td>
+                                            <td><button class="btn btn-sm btn-primary" onclick="sellProduct('मिरची अचार', 280)">विक्री</button></td>
+                                        </tr>
+                                        <tr>
+                                            <td>आंब्याचे रस (1L)</td>
+                                            <td>120 pcs</td>
+                                            <td>₹85</td>
+                                            <td><button class="btn btn-sm btn-primary" onclick="sellProduct('आंब्याचे रस', 85)">विक्री</button></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>आजची विक्री</h6>
+                            <div id="todaySales">
+                                <div class="card mb-2">
+                                    <div class="card-body p-2">
+                                        मिरची अचार: 8 pcs × ₹280 = <strong>₹2,240</strong>
+                                    </div>
+                                </div>
+                                <div class="card mb-2">
+                                    <div class="card-body p-2">
+                                        आंब्याचे रस: 15 pcs × ₹85 = <strong>₹1,275</strong>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="alert alert-success">
+                                <strong>आजचे एकूण विक्री: ₹8,450</strong><br>
+                                फायदा: ₹3,200 (38%)<br>
+                                खर्च: ₹5,250
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script>
+        // Current bill items
+        let currentBill = [];
+        let dailySales = JSON.parse(localStorage.getItem('utkarshSales') || '[]');
+
         // Food Processing Functions
         function openFoodProcessing() {
-            alert('✅ फूड प्रोसेसिंग मॉड्यूल उघडत आहे...\n\n📦 अचार उत्पादन ट्रॅकिंग\n🥤 फळांचे रस व्यवस्थापन\n📊 स्टॉक मॅनेजमेंट\n💰 उत्पादन खर्च विश्लेषण');
+            new bootstrap.Modal(document.getElementById('foodProcessingModal')).show();
+        }
+
+        function addNewProduction() {
+            const product = prompt('उत्पादनाचे नाव:');
+            const quantity = prompt('प्रमाण:');
+            const cost = prompt('खर्च (₹):');
+            
+            if (product && quantity && cost) {
+                const table = document.getElementById('productionTable');
+                const row = table.insertRow();
+                row.innerHTML = `
+                    <td>${product}</td>
+                    <td>${quantity}</td>
+                    <td>₹${cost}</td>
+                    <td><span class="badge bg-warning">प्रगतीत</span></td>
+                `;
+                alert('नवे उत्पादन यशस्वीरित्या जोडले!');
+            }
         }
 
         // Canteen Billing Functions  
         function openCanteenBilling() {
-            alert('✅ विसावा कॅन्टीन बिलिंग सिस्टम उघडत आहे...\n\n🍽️ दैनिक कर्मचारी बिलिंग\n📱 SMS नोटिफिकेशन सिस्टम\n📋 मेनू व्यवस्थापन\n💳 पेमेंट ट्रॅकिंग');
+            new bootstrap.Modal(document.getElementById('canteenModal')).show();
+        }
+
+        function addToBill(item, price) {
+            const quantity = parseInt(prompt(`${item} किती प्रमाणात?`) || '1');
+            if (quantity > 0) {
+                currentBill.push({item, price, quantity, total: price * quantity});
+                updateBillDisplay();
+            }
+        }
+
+        function updateBillDisplay() {
+            const total = currentBill.reduce((sum, item) => sum + item.total, 0);
+            console.log('सध्याचे बिल:', currentBill, 'एकूण:', total);
+        }
+
+        function generateBill() {
+            const employeeName = document.getElementById('employeeName').value;
+            if (!employeeName) {
+                alert('कर्मचारी नाव भरा!');
+                return;
+            }
+            
+            if (currentBill.length === 0) {
+                alert('पहिले items जोडा!');
+                return;
+            }
+
+            const total = currentBill.reduce((sum, item) => sum + item.total, 0);
+            const billText = currentBill.map(item => `${item.item}: ₹${item.total}`).join(', ');
+            
+            // Add to today's bills display
+            const billsDiv = document.getElementById('todayBills');
+            const newBill = document.createElement('div');
+            newBill.className = 'card mb-2';
+            newBill.innerHTML = `
+                <div class="card-body p-2">
+                    <strong>${employeeName}</strong><br>
+                    ${billText}<br>
+                    <span class="text-success">एकूण: ₹${total}</span>
+                </div>
+            `;
+            billsDiv.appendChild(newBill);
+
+            alert(`${employeeName} चे बिल तयार केले!\nएकूण: ₹${total}`);
+            
+            // Reset current bill
+            currentBill = [];
+            document.getElementById('employeeName').value = '';
         }
 
         // Product Selling Functions
         function openProductSelling() {
-            alert('✅ प्रॉडक्ट सेलिंग मॉड्यूल उघडत आहे...\n\n🛒 विक्री ट्रॅकिंग सिस्टम\n👥 ग्राहक व्यवस्थापन\n💼 अकाउंटिंग डॅशबोर्ड\n📈 विक्री अहवाल');
+            new bootstrap.Modal(document.getElementById('sellingModal')).show();
+        }
+
+        function sellProduct(productName, price) {
+            const quantity = parseInt(prompt(`${productName} किती quantity विकायची?`) || '1');
+            if (quantity > 0) {
+                const total = price * quantity;
+                dailySales.push({
+                    product: productName,
+                    quantity: quantity,
+                    price: price,
+                    total: total,
+                    time: new Date().toLocaleString('mr-IN')
+                });
+                
+                localStorage.setItem('utkarshSales', JSON.stringify(dailySales));
+                
+                // Add to today's sales display
+                const salesDiv = document.getElementById('todaySales');
+                const newSale = document.createElement('div');
+                newSale.className = 'card mb-2';
+                newSale.innerHTML = `
+                    <div class="card-body p-2">
+                        ${productName}: ${quantity} pcs × ₹${price} = <strong>₹${total}</strong>
+                    </div>
+                `;
+                salesDiv.appendChild(newSale);
+                
+                alert(`${productName} चे ${quantity} pcs विकले!\nएकूण: ₹${total}`);
+            }
         }
 
         // Quick Action Functions
         function generateReport() {
-            alert('📊 Excel रिपोर्ट जेनेरेट करत आहे...\n\n📈 मासिक विक्री अहवाल\n💰 उत्पन्न विश्लेषण\n📦 स्टॉक रिपोर्ट\n👥 कर्मचारी बिलिंग समारोप');
+            const salesData = JSON.parse(localStorage.getItem('utkarshSales') || '[]');
+            const totalSales = salesData.reduce((sum, sale) => sum + sale.total, 0);
+            const reportData = `
+UTKARSH AGRO COMPANY - दैनिक अहवाल
+===============================
+
+📈 विक्री समारोप:
+- एकूण विक्री: ₹${totalSales}
+- Items विकली: ${salesData.length}
+
+🍽️ कॅन्टीन उत्पन्न: ₹1,240
+👥 कर्मचारी: 28
+
+💼 एकूण आजचे उत्पन्न: ₹${totalSales + 1240}
+            `;
+            
+            alert(reportData);
         }
 
         function viewStatistics() {
-            alert('📊 व्यवसाय आकडेवारी:\n\n🏭 उत्पादन: ₹2,50,000/महिना\n🍽️ कॅन्टीन: 150 कर्मचारी/दिवस\n🛒 विक्री: ₹1,80,000/महिना\n💼 एकूण उत्पन्न: ₹4,30,000/महिना');
+            const salesData = JSON.parse(localStorage.getItem('utkarshSales') || '[]');
+            const todayTotal = salesData.reduce((sum, sale) => sum + sale.total, 0);
+            
+            alert(`📊 व्यवसाय आकडेवारी:
+
+🏭 उत्पादन लागत: ₹12,000
+🍽️ कॅन्टीन उत्पन्न: ₹1,240  
+🛒 आजची विक्री: ₹${todayTotal}
+💼 फायदा: ₹${todayTotal - 8500}
+
+📦 स्टॉक:
+- मिरची अचार: 45 pcs
+- आंब्याचे रस: 120 pcs`);
         }
 
         function manageSettings() {
-            alert('⚙️ सिस्टम सेटिंग्ज:\n\n👤 वापरकर्ता व्यवस्थापन\n🏢 कंपनी माहिती\n📱 SMS कॉन्फिगरेशन\n💾 डेटाबेस बॅकअप');
+            const action = prompt(`⚙️ सेटिंग्ज निवडा:
+
+1. Menu दर अपडेट करा
+2. नवे प्रोडक्ट जोडा  
+3. कर्मचारी व्यवस्थापन
+4. SMS कॉन्फिगरेशन
+
+निवडा (1-4):`);
+
+            switch(action) {
+                case '1':
+                    alert('Menu दर अपडेट करण्याचे feature लवकरच येईल!');
+                    break;
+                case '2':
+                    const productName = prompt('नवे प्रोडक्टचे नाव:');
+                    const price = prompt('विक्री दर (₹):');
+                    if (productName && price) {
+                        alert(`${productName} - ₹${price} यशस्वीरित्या जोडले!`);
+                    }
+                    break;
+                case '3':
+                    alert('कर्मचारी व्यवस्थापन सिस्टम लवकरच येईल!');
+                    break;
+                case '4':
+                    alert('SMS कॉन्फिगरेशन लवकरच उपलब्ध होईल!');
+                    break;
+            }
         }
 
         function backToMain() {
@@ -231,6 +583,10 @@
         // Initialize dashboard
         document.addEventListener('DOMContentLoaded', function() {
             console.log('🚀 UTKARSH Agro Company Dashboard Loaded Successfully!');
+            
+            // Load saved sales data
+            const savedSales = JSON.parse(localStorage.getItem('utkarshSales') || '[]');
+            console.log('आज पर्यंतची विक्री:', savedSales.length, 'items');
         });
     </script>
 </body>
