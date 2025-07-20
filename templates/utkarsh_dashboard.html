@@ -85,8 +85,20 @@
 <body>
     <div class="main-header">
         <div class="container">
-            <h1><i class="fas fa-industry"></i> उत्कर्ष ऍग्रो कंपनी फूड प्रोसेसिंग युनिट</h1>
-            <p class="mb-0">संपूर्ण बिजनेस व्यवस्थापन प्रणाली</p>
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1><i class="fas fa-industry"></i> उत्कर्ष ऍग्रो कंपनी फूड प्रोसेसिंग युनिट</h1>
+                    <p class="mb-0">संपूर्ण बिजनेस व्यवस्थापन प्रणाली</p>
+                </div>
+                <div class="col-md-4 text-end">
+                    <button type="button" class="btn btn-success btn-lg me-2" onclick="openExcelDownload()" style="pointer-events: auto !important;">
+                        <i class="fas fa-file-excel"></i> Excel डाउनलोड
+                    </button>
+                    <button type="button" class="btn btn-outline-light btn-lg" onclick="backToMain()" style="pointer-events: auto !important;">
+                        <i class="fas fa-home"></i> मुख्य पान
+                    </button>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -167,24 +179,24 @@
             <div class="col-12">
                 <div class="business-card">
                     <h3 class="module-title text-center">त्वरित कृती</h3>
-                    <div class="row">
+                    <div class="row g-2">
                         <div class="col-md-3">
-                            <button class="btn btn-outline-success w-100 mb-2" onclick="openExcelDownload()">
+                            <button class="btn btn-success w-100 mb-2" onclick="openExcelDownload()" style="pointer-events: auto !important;">
                                 <i class="fas fa-file-excel"></i> Excel डाउनलोड
                             </button>
                         </div>
                         <div class="col-md-3">
-                            <button class="btn btn-outline-primary w-100 mb-2" onclick="viewStatistics()">
+                            <button class="btn btn-outline-primary w-100 mb-2" onclick="viewStatistics()" style="pointer-events: auto !important;">
                                 <i class="fas fa-chart-bar"></i> आकडेवारी
                             </button>
                         </div>
                         <div class="col-md-3">
-                            <button class="btn btn-outline-info w-100 mb-2" onclick="manageSettings()">
+                            <button class="btn btn-outline-info w-100 mb-2" onclick="manageSettings()" style="pointer-events: auto !important;">
                                 <i class="fas fa-cog"></i> सेटिंग्ज
                             </button>
                         </div>
                         <div class="col-md-3">
-                            <button class="btn btn-outline-danger w-100 mb-2" onclick="backToMain()">
+                            <button class="btn btn-outline-danger w-100 mb-2" onclick="backToMain()" style="pointer-events: auto !important;">
                                 <i class="fas fa-home"></i> मुख्य पृष्ठ
                             </button>
                         </div>
