@@ -277,6 +277,8 @@
                         <i class="fas fa-hand-holding-usd dept-icon" style="color: #6f42c1;"></i>
                     {% elif dept.code == 'GUESTHOUSE' %}
                         <i class="fas fa-bed dept-icon" style="color: #8B4513;"></i>
+                    {% elif dept.code == 'VEDA' %}
+                        <i class="fas fa-atom dept-icon" style="color: #FF6B35;"></i>
                     {% elif dept.code == 'ADMIN' %}
                         <i class="fas fa-user-shield dept-icon"></i>
                     {% elif dept.code == 'MES' %}
@@ -291,6 +293,8 @@
                         <small class="text-muted">फूड प्रोसेसिंग | विसावा कॅन्टीन | प्रॉडक्ट सेलिंग</small>
                         {% elif dept.code == 'GUESTHOUSE' %}
                         <small class="text-muted">खोली व्यवस्थापन | भोजन व्यवस्था | ऑनलाइन बुकिंग</small>
+                        {% elif dept.code == 'VEDA' %}
+                        <small class="text-muted">अवकाश विज्ञान | भौतिक शास्त्र | रसायनशास्त्र | जीवशास्त्र</small>
                         {% else %}
                         {{ dept.name or 'Business Management System' }}
                         {% endif %}
@@ -334,6 +338,15 @@
                     </div>
                     <a href="/guesthouse-direct" class="login-btn">
                         <i class="fas fa-bed"></i> गेस्ट हाऊस डॅशबोर्ड
+                    </a>
+                    {% elif dept.code == 'VEDA' %}
+                    <div class="text-center mb-2">
+                        <div class="badge bg-success me-1">250+ विद्यार्थी</div>
+                        <div class="badge bg-primary me-1">15 उपकरणे</div>
+                        <div class="badge bg-warning">5 प्रयोगशाळा</div>
+                    </div>
+                    <a href="/veda-direct" class="login-btn">
+                        <i class="fas fa-atom"></i> वेदायन डॅशबोर्ड
                     </a>
                     {% else %}
                     <a href="/login" class="login-btn">

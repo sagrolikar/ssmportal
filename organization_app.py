@@ -5705,6 +5705,11 @@ def guest_booking():
     """Public guest booking page"""
     return render_template('guesthouse_dashboard.html')
 
+@app.route('/veda-direct')
+def veda_direct():
+    """Direct route to Vedayan Science Center dashboard"""
+    return render_template('veda_dashboard.html')
+
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()
