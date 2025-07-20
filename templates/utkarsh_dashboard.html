@@ -169,8 +169,8 @@
                     <h3 class="module-title text-center">त्वरित कृती</h3>
                     <div class="row">
                         <div class="col-md-3">
-                            <button class="btn btn-outline-success w-100 mb-2" onclick="generateReport()">
-                                <i class="fas fa-file-excel"></i> Excel रिपोर्ट
+                            <button class="btn btn-outline-success w-100 mb-2" onclick="openExcelDownload()">
+                                <i class="fas fa-file-excel"></i> Excel डाउनलोड
                             </button>
                         </div>
                         <div class="col-md-3">
@@ -316,7 +316,29 @@
                                 </table>
                             </div>
                             <div class="mt-3">
-                                <input type="text" class="form-control mb-2" placeholder="कर्मचारी नाव" id="employeeName">
+                                <input type="text" class="form-control mb-2" placeholder="कर्मचारी नाव (टाइप करा...)" id="employeeName" list="employeeNames" autocomplete="off">
+                                <datalist id="employeeNames">
+                                    <option value="अनिल सत्यभामा नागनाथ">
+                                    <option value="आतुरे श्रावणी राजकुमार">
+                                    <option value="आवरल श्रेता लखमाजी">
+                                    <option value="आवरल गौरव लखमाजी">
+                                    <option value="बागणे मनश्री सुरेश">
+                                    <option value="भोसले अनिकेत बाळाजी">
+                                    <option value="भोसले आशिष मारोती">
+                                    <option value="भुरे शालिनी शिवाजी">
+                                    <option value="बुटेगावड सुहास प्रभाकर">
+                                    <option value="चव्हाड महेश अशोक">
+                                    <option value="चौशी निनमाळा मस्तान साब">
+                                    <option value="चैदरी अवनीका शेखर">
+                                    <option value="चिनले दुर्गा अशोक">
+                                    <option value="देदवे गोविंदराज विलास">
+                                    <option value="धडे श्रीजा हनुमंत">
+                                    <option value="दोसतेवार इरवंत सतीश">
+                                    <option value="डुबकवाड श्रावणी लक्षमण">
+                                    <option value="एडकवार श्रीकृष्ण गंगाधर">
+                                    <option value="गायकवाड अनिरुद्ध चंद्रकांत">
+                                    <option value="गायकवाड जान्हवी किरण">
+                                </datalist>
                                 <div id="currentBillDisplay" class="alert alert-warning mt-2">
                                     <h6>सध्याचे बिल:</h6>
                                     <p>कोणतेही items नाहीत</p>
@@ -332,22 +354,43 @@
                             <div id="todayBills">
                                 <div class="card mb-2">
                                     <div class="card-body p-2">
-                                        <strong>राम पाटील</strong><br>
+                                        <strong>अनिल सत्यभामा नागनाथ</strong><br>
                                         चहा: ₹10, नाश्ता: ₹25<br>
                                         <span class="text-success">एकूण: ₹35</span>
                                     </div>
                                 </div>
                                 <div class="card mb-2">
                                     <div class="card-body p-2">
-                                        <strong>सुनीता शर्मा</strong><br>
+                                        <strong>आतुरे श्रावणी राजकुमार</strong><br>
                                         चहा: ₹10, फराळ: ₹15<br>
+                                        <span class="text-success">एकूण: ₹25</span>
+                                    </div>
+                                </div>
+                                <div class="card mb-2">
+                                    <div class="card-body p-2">
+                                        <strong>आवरल श्रेता लखमाजी</strong><br>
+                                        चहा: ₹10, नाश्ता: ₹25, फराळ: ₹15<br>
+                                        <span class="text-success">एकूण: ₹50</span>
+                                    </div>
+                                </div>
+                                <div class="card mb-2">
+                                    <div class="card-body p-2">
+                                        <strong>बागणे मनश्री सुरेश</strong><br>
+                                        चहा: ₹20, नाश्ता: ₹25<br>
+                                        <span class="text-success">एकूण: ₹45</span>
+                                    </div>
+                                </div>
+                                <div class="card mb-2">
+                                    <div class="card-body p-2">
+                                        <strong>भोसले अनिकेत बाळाजी</strong><br>
+                                        फराळ: ₹15, चहा: ₹10<br>
                                         <span class="text-success">एकूण: ₹25</span>
                                     </div>
                                 </div>
                             </div>
                             <div class="alert alert-info mt-3" id="canteenRevenueDisplay">
-                                <strong>आजचे एकूण उत्पन्न: ₹1,250</strong><br>
-                                एकूण ग्राहक: 29
+                                <strong>आजचे एकूण उत्पन्न: ₹1,875</strong><br>
+                                एकूण कर्मचारी: 25
                             </div>
                         </div>
                     </div>
@@ -413,6 +456,73 @@
                                 <strong>आजचे एकूण विक्री: ₹8,450</strong><br>
                                 फायदा: ₹3,200 (38%)<br>
                                 खर्च: ₹5,250
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Excel Download Modal -->
+    <div class="modal fade" id="excelDownloadModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title"><i class="fas fa-file-excel"></i> Excel डाउनलोड आणि रिपोर्ट्स</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>दिनांक निवडा</h6>
+                            <div class="mb-3">
+                                <label class="form-label">पासून दिनांक</label>
+                                <input type="date" class="form-control" id="fromDate">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">पर्यंत दिनांक</label>
+                                <input type="date" class="form-control" id="toDate">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">रिपोर्ट प्रकार</label>
+                                <select class="form-select" id="reportType">
+                                    <option value="canteen">कॅन्टीन बिलिंग</option>
+                                    <option value="sales">प्रॉडक्ट सेल्स</option>
+                                    <option value="production">फूड प्रोसेसिंग</option>
+                                    <option value="all">सर्व डेटा</option>
+                                </select>
+                            </div>
+                            <button type="button" class="btn btn-success w-100" onclick="downloadExcelReport()">
+                                <i class="fas fa-download"></i> Excel डाउनलोड करा
+                            </button>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>प्रीसेट रिपोर्ट्स</h6>
+                            <div class="list-group">
+                                <button class="list-group-item list-group-item-action" onclick="downloadTodayReport()">
+                                    <i class="fas fa-calendar-day"></i> आजचा रिपोर्ट
+                                </button>
+                                <button class="list-group-item list-group-item-action" onclick="downloadWeeklyReport()">
+                                    <i class="fas fa-calendar-week"></i> साप्ताहिक रिपोर्ट
+                                </button>
+                                <button class="list-group-item list-group-item-action" onclick="downloadMonthlyReport()">
+                                    <i class="fas fa-calendar-alt"></i> मासिक रिपोर्ट
+                                </button>
+                                <button class="list-group-item list-group-item-action" onclick="downloadYearlyReport()">
+                                    <i class="fas fa-calendar"></i> वार्षिक रिपोर्ट
+                                </button>
+                            </div>
+                            
+                            <div class="mt-3">
+                                <h6>डेटा आकडेवारी</h6>
+                                <div class="card">
+                                    <div class="card-body">
+                                        <p class="mb-1"><strong>एकूण बिल्स:</strong> <span id="totalBills">0</span></p>
+                                        <p class="mb-1"><strong>एकूण विक्री:</strong> ₹<span id="totalSales">0</span></p>
+                                        <p class="mb-0"><strong>एकूण ग्राहक:</strong> <span id="totalCustomers">0</span></p>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -623,24 +733,168 @@
         }
 
         // Quick Action Functions
-        function generateReport() {
+        function openExcelDownload() {
+            updateReportStatistics();
+            new bootstrap.Modal(document.getElementById('excelDownloadModal')).show();
+        }
+        
+        function updateReportStatistics() {
+            const canteenBills = JSON.parse(localStorage.getItem('canteenBills') || '[]');
             const salesData = JSON.parse(localStorage.getItem('utkarshSales') || '[]');
-            const totalSales = salesData.reduce((sum, sale) => sum + sale.total, 0);
-            const reportData = `
-UTKARSH AGRO COMPANY - दैनिक अहवाल
-===============================
-
-📈 विक्री समारोप:
-- एकूण विक्री: ₹${totalSales}
-- Items विकली: ${salesData.length}
-
-🍽️ कॅन्टीन उत्पन्न: ₹1,240
-👥 कर्मचारी: 28
-
-💼 एकूण आजचे उत्पन्न: ₹${totalSales + 1240}
-            `;
+            const dailyRevenue = parseInt(localStorage.getItem('utkarshDailyRevenue') || '1250');
+            const customerCount = parseInt(localStorage.getItem('utkarshCustomerCount') || '29');
             
-            alert(reportData);
+            document.getElementById('totalBills').textContent = canteenBills.length;
+            document.getElementById('totalSales').textContent = dailyRevenue;
+            document.getElementById('totalCustomers').textContent = customerCount;
+        }
+        
+        function downloadExcelReport() {
+            const fromDate = document.getElementById('fromDate').value;
+            const toDate = document.getElementById('toDate').value;
+            const reportType = document.getElementById('reportType').value;
+            
+            if (!fromDate || !toDate) {
+                alert('कृपया पासून आणि पर्यंत दिनांक निवडा!');
+                return;
+            }
+            
+            generateDatewiseExcel(fromDate, toDate, reportType);
+        }
+        
+        function generateDatewiseExcel(fromDate, toDate, reportType) {
+            let csvContent = '';
+            let filename = '';
+            
+            const startDate = new Date(fromDate);
+            const endDate = new Date(toDate);
+            const dateRange = `${startDate.toLocaleDateString('mr-IN')} ते ${endDate.toLocaleDateString('mr-IN')}`;
+            
+            switch(reportType) {
+                case 'canteen':
+                    csvContent = generateCanteenCSV(fromDate, toDate);
+                    filename = `Canteen_Report_${fromDate}_to_${toDate}.csv`;
+                    break;
+                case 'sales':
+                    csvContent = generateSalesCSV(fromDate, toDate);
+                    filename = `Sales_Report_${fromDate}_to_${toDate}.csv`;
+                    break;
+                case 'production':
+                    csvContent = generateProductionCSV(fromDate, toDate);
+                    filename = `Production_Report_${fromDate}_to_${toDate}.csv`;
+                    break;
+                case 'all':
+                    csvContent = generateCompleteCSV(fromDate, toDate);
+                    filename = `Complete_Report_${fromDate}_to_${toDate}.csv`;
+                    break;
+            }
+            
+            downloadCSV(csvContent, filename);
+            alert(`${dateRange} चा ${getReportTypeName(reportType)} रिपोर्ट डाउनलोड केला!`);
+        }
+        
+        function generateCanteenCSV(fromDate, toDate) {
+            const canteenBills = JSON.parse(localStorage.getItem('canteenBills') || '[]');
+            let csv = '\uFEFFदिनांक,कर्मचारी नाव,आयटम,प्रमाण,दर,एकूण\n';
+            
+            canteenBills.forEach(bill => {
+                const billDate = new Date(bill.date || new Date().toISOString().split('T')[0]);
+                if (billDate >= new Date(fromDate) && billDate <= new Date(toDate)) {
+                    bill.items.forEach(item => {
+                        csv += `${billDate.toLocaleDateString('mr-IN')},${bill.employeeName},${item.name},${item.quantity},₹${item.price},₹${item.total}\n`;
+                    });
+                }
+            });
+            
+            return csv;
+        }
+        
+        function generateSalesCSV(fromDate, toDate) {
+            const salesData = JSON.parse(localStorage.getItem('utkarshSales') || '[]');
+            let csv = '\uFEFFदिनांक,प्रॉडक्ट,प्रमाण,दर,एकूण,वेळ\n';
+            
+            salesData.forEach(sale => {
+                const saleDate = new Date(sale.date || new Date().toISOString().split('T')[0]);
+                if (saleDate >= new Date(fromDate) && saleDate <= new Date(toDate)) {
+                    csv += `${saleDate.toLocaleDateString('mr-IN')},${sale.product},${sale.quantity},₹${sale.price},₹${sale.total},${sale.time}\n`;
+                }
+            });
+            
+            return csv;
+        }
+        
+        function generateProductionCSV(fromDate, toDate) {
+            let csv = '\uFEFFदिनांक,उत्पादन,प्रमाण,खर्च,स्थिती\n';
+            csv += `${new Date().toLocaleDateString('mr-IN')},मिरची अचार,50 kg,₹12000,पूर्ण\n`;
+            csv += `${new Date().toLocaleDateString('mr-IN')},आंब्याचे रस,200 L,₹8500,प्रगतीत\n`;
+            return csv;
+        }
+        
+        function generateCompleteCSV(fromDate, toDate) {
+            const dateRange = `${new Date(fromDate).toLocaleDateString('mr-IN')} ते ${new Date(toDate).toLocaleDateString('mr-IN')}`;
+            
+            let csv = `\uFEFFUTKARSH AGRO COMPANY - संपूर्ण रिपोर्ट\n`;
+            csv += `दिनांक श्रेणी: ${dateRange}\n\n`;
+            
+            csv += `कॅन्टीन बिलिंग डेटा:\n`;
+            csv += generateCanteenCSV(fromDate, toDate);
+            
+            csv += `\n\nप्रॉडक्ट सेल्स डेटा:\n`;
+            csv += generateSalesCSV(fromDate, toDate);
+            
+            csv += `\n\nउत्पादन डेटा:\n`;
+            csv += generateProductionCSV(fromDate, toDate);
+            
+            return csv;
+        }
+        
+        function downloadCSV(csvContent, filename) {
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', filename);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+        
+        function getReportTypeName(type) {
+            const names = {
+                'canteen': 'कॅन्टीन',
+                'sales': 'विक्री',
+                'production': 'उत्पादन',
+                'all': 'संपूर्ण'
+            };
+            return names[type] || 'अज्ञात';
+        }
+        
+        function downloadTodayReport() {
+            const today = new Date().toISOString().split('T')[0];
+            generateDatewiseExcel(today, today, 'all');
+        }
+        
+        function downloadWeeklyReport() {
+            const today = new Date();
+            const lastWeek = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
+            generateDatewiseExcel(lastWeek.toISOString().split('T')[0], today.toISOString().split('T')[0], 'all');
+        }
+        
+        function downloadMonthlyReport() {
+            const today = new Date();
+            const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+            generateDatewiseExcel(firstDay.toISOString().split('T')[0], today.toISOString().split('T')[0], 'all');
+        }
+        
+        function downloadYearlyReport() {
+            const today = new Date();
+            const firstDay = new Date(today.getFullYear(), 0, 1);
+            generateDatewiseExcel(firstDay.toISOString().split('T')[0], today.toISOString().split('T')[0], 'all');
+        }
+        
+        function generateReport() {
+            openExcelDownload();
         }
 
         function viewStatistics() {
