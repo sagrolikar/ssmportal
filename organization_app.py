@@ -417,7 +417,9 @@ def login():
             'kvk_admin': {'password': 'agriculture@123', 'department': 'KVK', 'full_name': 'कृषी विज्ञान केंद्र व्यवस्थापक', 'role': 'admin'},
             'udyamita_user': {'password': 'business@123', 'department': 'UDYAMITA', 'full_name': 'उद्यमिता विकास संयोजक', 'role': 'user'},
             'tcs_user': {'password': 'concept@123', 'department': 'TCS', 'full_name': 'कन्सेप्ट स्कूल संयोजक', 'role': 'user'},
-            'tcs_admin': {'password': 'tcs@123', 'department': 'TCS', 'full_name': 'कन्सेप्ट स्कूल व्यवस्थापक', 'role': 'admin'}
+            'tcs_admin': {'password': 'tcs@123', 'department': 'TCS', 'full_name': 'कन्सेप्ट स्कूल व्यवस्थापक', 'role': 'admin'},
+            'utkarsh_user': {'password': 'agro@123', 'department': 'UTKARSH', 'full_name': 'उत्कर्ष ऍग्रो कंपनी व्यवस्थापक', 'role': 'user'},
+            'utkarsh_admin': {'password': 'utkarsh@123', 'department': 'UTKARSH', 'full_name': 'उत्कर्ष ऍग्रो कंपनी संचालक', 'role': 'admin'}
         }
         
         if username in demo_users and demo_users[username]['password'] == password:
