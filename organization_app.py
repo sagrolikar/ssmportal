@@ -382,6 +382,11 @@ def index():
             FakeAnnouncement('स्टॉक रेकॉर्ड अपडेट', 'सर्व विभागांनी आपले स्टॉक रेकॉर्ड अपडेट करावेत. Excel फाइल द्वारे डेटा अपलोड करा.')
         ]
     
+    # Debug: Print departments being passed to template
+    print(f"DEBUG: Passing {len(departments)} departments to template:")
+    for dept in departments:
+        print(f"  - {dept.code}: {dept.marathi_name}")
+    
     return render_template('organization_index.html', 
                          departments=departments,
                          announcements=recent_announcements)
