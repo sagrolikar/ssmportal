@@ -282,13 +282,13 @@
                     {% endif %}
                     
                     <div class="dept-title">{{ dept.marathi_name }}</div>
-                    {% if dept.code == 'UTKARSH' %}
                     <div class="dept-subtitle">
+                        {% if dept.code == 'UTKARSH' %}
                         <small class="text-muted">फूड प्रोसेसिंग | विसावा कॅन्टीन | प्रॉडक्ट सेलिंग</small>
+                        {% else %}
+                        {{ dept.name or 'Business Management System' }}
+                        {% endif %}
                     </div>
-                    {% else %}
-                    <div class="dept-subtitle">{{ dept.name }}</div>
-                    {% endif %}
                     
                     {% if dept.code == 'KVK' %}
                     <a href="/kvk-direct" class="login-btn">
