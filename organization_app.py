@@ -1517,7 +1517,7 @@ def udyamita_direct_access():
         flash('Login error occurred', 'error')
         return redirect('/login')
 
-@app.route('/utkarsh-direct')
+@app.route('/utkarsh-auto-login')
 def utkarsh_direct_access():
     """Direct access to Utkarsh Agro Company Dashboard"""
     try:
@@ -5687,6 +5687,8 @@ def utkarsh_direct():
     login_user(user)
     flash('उत्कर्ष ऍग्रो कंपनी फूड प्रोसेसिंग युनिट मध्ये स्वागत आहे!', 'success')
     return redirect(url_for('dashboard'))
+
+# Removed duplicate route - keeping main utkarsh-direct route above
 
 if __name__ == '__main__':
     with app.app_context():
