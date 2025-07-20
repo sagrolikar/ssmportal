@@ -1501,6 +1501,46 @@ def udyamita_direct_access():
         flash('Login error occurred', 'error')
         return redirect('/login')
 
+@app.route('/utkarsh-direct')
+def utkarsh_direct_access():
+    """Direct access to Utkarsh Agro Company Dashboard"""
+    try:
+        # Auto-login as UTKARSH user
+        from flask_login import UserMixin, login_user
+        
+        class TempUser(UserMixin):
+            def __init__(self, username, data):
+                self.id = username
+                self.username = username
+                self.department = data['department']
+                self.full_name = data['full_name']
+                self.role = data['role']
+            
+            @property
+            def is_active(self):
+                return True
+            
+            @property
+            def is_authenticated(self):
+                return True
+        
+        # Create UTKARSH user data
+        utkarsh_data = {
+            'department': 'UTKARSH', 
+            'full_name': 'उत्कर्ष ऍग्रो कंपनी व्यवस्थापक', 
+            'role': 'user'
+        }
+        
+        user = TempUser('utkarsh_user', utkarsh_data)
+        login_user(user)
+        
+        flash('उत्कर्ष ऍग्रो कंपनी फूड प्रोसेसिंग युनिटमध्ये स्वागत!', 'success')
+        return redirect('/dashboard')
+    
+    except Exception as e:
+        flash('Login error occurred', 'error')
+        return redirect('/login')
+
 # Fee Management Integration - Integrated Routes
 @app.route('/fee-portal')
 def fee_portal():
