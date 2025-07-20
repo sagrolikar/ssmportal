@@ -296,7 +296,10 @@
                 <div class="modal-body">
                     <div class="row">
                         <div class="col-md-6">
-                            <h6>आजच्या मेनू आणि दर</h6>
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h6>आजच्या मेनू आणि दर</h6>
+                                <button type="button" class="btn btn-sm btn-primary" onclick="openMenuSettings()">मेनू सेटिंग्ज</button>
+                            </div>
                             <div class="table-responsive">
                                 <table class="table table-sm" id="menuTable">
                                     <thead>
@@ -307,25 +310,8 @@
                                             <th>कृती</th>
                                         </tr>
                                     </thead>
-                                    <tbody>
-                                        <tr>
-                                            <td>चहा</td>
-                                            <td>₹10</td>
-                                            <td>हो</td>
-                                            <td><button type="button" class="btn btn-sm btn-success" onclick="addToBill('चहा', 10)" style="pointer-events: auto !important;">जोडा</button></td>
-                                        </tr>
-                                        <tr>
-                                            <td>नाश्ता</td>
-                                            <td>₹25</td>
-                                            <td>हो</td>
-                                            <td><button type="button" class="btn btn-sm btn-success" onclick="addToBill('नाश्ता', 25)" style="pointer-events: auto !important;">जोडा</button></td>
-                                        </tr>
-                                        <tr>
-                                            <td>फराळ</td>
-                                            <td>₹15</td>
-                                            <td>हो</td>
-                                            <td><button type="button" class="btn btn-sm btn-success" onclick="addToBill('फराळ', 15)" style="pointer-events: auto !important;">जोडा</button></td>
-                                        </tr>
+                                    <tbody id="menuTableBody">
+                                        <!-- Menu items will be loaded dynamically -->
                                     </tbody>
                                 </table>
                             </div>
@@ -435,10 +421,51 @@
         </div>
     </div>
 
+    <!-- Menu Settings Modal -->
+    <div class="modal fade" id="menuSettingsModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title"><i class="fas fa-cog"></i> मेनू आणि दर सेटिंग्ज</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>नवा मेनू जोडा</h6>
+                            <div class="mb-3">
+                                <label class="form-label">पदार्थाचे नाव</label>
+                                <input type="text" class="form-control" id="newItemName" placeholder="उदा: पोहे">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">दर (₹)</label>
+                                <input type="number" class="form-control" id="newItemPrice" placeholder="उदा: 20">
+                            </div>
+                            <button type="button" class="btn btn-success" onclick="addNewMenuItem()">मेनू जोडा</button>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>सध्याचे मेनू</h6>
+                            <div id="currentMenuList" class="list-group">
+                                <!-- Current menu items will be displayed here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script>
         // Current bill items - Initialize global variables
         let currentBill = [];
         let dailySales = JSON.parse(localStorage.getItem('utkarshSales') || '[]');
+        
+        // Default menu items
+        let canteenMenu = JSON.parse(localStorage.getItem('canteenMenu') || JSON.stringify([
+            { name: 'चहा', price: 10, available: true },
+            { name: 'नाश्ता', price: 25, available: true },
+            { name: 'फराळ', price: 15, available: true }
+        ]));
 
         // Food Processing Functions
         function openFoodProcessing() {
@@ -698,7 +725,123 @@ UTKARSH AGRO COMPANY - दैनिक अहवाल
 
         // Canteen Billing Functions  
         function openCanteenBilling() {
+            loadCanteenMenu();
             new bootstrap.Modal(document.getElementById('canteenModal')).show();
+        }
+        
+        function loadCanteenMenu() {
+            const tbody = document.getElementById('menuTableBody');
+            tbody.innerHTML = '';
+            
+            canteenMenu.forEach(item => {
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td>${item.name}</td>
+                    <td>₹${item.price}</td>
+                    <td>${item.available ? 'हो' : 'नाही'}</td>
+                    <td>
+                        <button type="button" class="btn btn-sm btn-success" 
+                                onclick="addToBill('${item.name}', ${item.price})" 
+                                ${!item.available ? 'disabled' : ''} style="pointer-events: auto !important;">जोडा</button>
+                    </td>
+                `;
+            });
+        }
+        
+        function openMenuSettings() {
+            loadCurrentMenuList();
+            new bootstrap.Modal(document.getElementById('menuSettingsModal')).show();
+        }
+        
+        function loadCurrentMenuList() {
+            const menuList = document.getElementById('currentMenuList');
+            menuList.innerHTML = '';
+            
+            canteenMenu.forEach((item, index) => {
+                const listItem = document.createElement('div');
+                listItem.className = 'list-group-item d-flex justify-content-between align-items-center';
+                listItem.innerHTML = `
+                    <div>
+                        <strong>${item.name}</strong> - ₹${item.price}
+                        <br><small class="text-muted">${item.available ? 'उपलब्ध' : 'अनुपलब्ध'}</small>
+                    </div>
+                    <div>
+                        <button class="btn btn-sm btn-warning me-1" onclick="editMenuItem(${index})">बदला</button>
+                        <button class="btn btn-sm btn-${item.available ? 'secondary' : 'success'}" 
+                                onclick="toggleMenuAvailability(${index})">
+                            ${item.available ? 'बंद करा' : 'चालू करा'}
+                        </button>
+                        <button class="btn btn-sm btn-danger ms-1" onclick="deleteMenuItem(${index})">काढा</button>
+                    </div>
+                `;
+                menuList.appendChild(listItem);
+            });
+        }
+        
+        function addNewMenuItem() {
+            const name = document.getElementById('newItemName').value.trim();
+            const price = parseInt(document.getElementById('newItemPrice').value);
+            
+            if (!name || !price || price <= 0) {
+                alert('कृपया योग्य नाव आणि दर भरा!');
+                return;
+            }
+            
+            if (canteenMenu.find(item => item.name === name)) {
+                alert('हा पदार्थ आधीच मेनूमध्ये आहे!');
+                return;
+            }
+            
+            canteenMenu.push({
+                name: name,
+                price: price,
+                available: true
+            });
+            
+            localStorage.setItem('canteenMenu', JSON.stringify(canteenMenu));
+            
+            document.getElementById('newItemName').value = '';
+            document.getElementById('newItemPrice').value = '';
+            
+            loadCurrentMenuList();
+            loadCanteenMenu();
+            
+            alert(`नवा मेनू "${name}" यशस्वीरित्या जोडला!`);
+        }
+        
+        function editMenuItem(index) {
+            const item = canteenMenu[index];
+            const newName = prompt('नवे नाव:', item.name);
+            const newPrice = parseInt(prompt('नवा दर:', item.price));
+            
+            if (newName && newPrice && newPrice > 0) {
+                canteenMenu[index].name = newName;
+                canteenMenu[index].price = newPrice;
+                
+                localStorage.setItem('canteenMenu', JSON.stringify(canteenMenu));
+                loadCurrentMenuList();
+                loadCanteenMenu();
+                
+                alert('मेनू यशस्वीरित्या बदलला!');
+            }
+        }
+        
+        function toggleMenuAvailability(index) {
+            canteenMenu[index].available = !canteenMenu[index].available;
+            localStorage.setItem('canteenMenu', JSON.stringify(canteenMenu));
+            loadCurrentMenuList();
+            loadCanteenMenu();
+        }
+        
+        function deleteMenuItem(index) {
+            const item = canteenMenu[index];
+            if (confirm(`"${item.name}" मेनूतून काढायचे का?`)) {
+                canteenMenu.splice(index, 1);
+                localStorage.setItem('canteenMenu', JSON.stringify(canteenMenu));
+                loadCurrentMenuList();
+                loadCanteenMenu();
+                alert('मेनू काढला!');
+            }
         }
 
         function addToBill(item, price) {
