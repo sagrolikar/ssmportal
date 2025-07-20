@@ -268,7 +268,13 @@
                     {% endif %}
                     
                     <div class="dept-title">{{ dept.marathi_name }}</div>
+                    {% if dept.code == 'UTKARSH' %}
+                    <div class="dept-subtitle">
+                        <small class="text-muted">फूड प्रोसेसिंग | विसावा कॅन्टीन | प्रॉडक्ट सेलिंग</small>
+                    </div>
+                    {% else %}
                     <div class="dept-subtitle">{{ dept.name }}</div>
+                    {% endif %}
                     
                     {% if dept.code == 'KVK' %}
                     <a href="/kvk-direct" class="login-btn">
@@ -283,6 +289,22 @@
                         <i class="fas fa-lightbulb"></i> TCS डॅशबोर्ड
                     </a>
                     {% elif dept.code == 'UTKARSH' %}
+                    <div class="mb-2">
+                        <div class="row text-center">
+                            <div class="col-4">
+                                <small class="text-success"><strong>25</strong></small>
+                                <br><small>उत्पादने</small>
+                            </div>
+                            <div class="col-4">
+                                <small class="text-primary"><strong>₹50K</strong></small>
+                                <br><small>मासिक विक्री</small>
+                            </div>
+                            <div class="col-4">
+                                <small class="text-warning"><strong>150</strong></small>
+                                <br><small>दैनिक बिल</small>
+                            </div>
+                        </div>
+                    </div>
                     <a href="/utkarsh-direct" class="login-btn">
                         <i class="fas fa-industry"></i> उत्कर्ष डॅशबोर्ड
                     </a>
