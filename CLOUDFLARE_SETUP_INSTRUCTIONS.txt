@@ -1,0 +1,61 @@
+
+# AUTOMATED CLOUDFLARE SETUP FOR SSMPORTAL.NET
+
+## Phase 1: Account Creation (5 minutes)
+1. Go to: https://cloudflare.com
+2. Click "Sign Up" (FREE Plan)
+3. Enter email and create password
+4. Verify email
+
+## Phase 2: Add Domain (3 minutes)
+1. Login to Cloudflare dashboard
+2. Click "Add a Site"
+3. Enter: ssmportal.net
+4. Select: Free Plan (₹0 cost)
+5. Click "Continue"
+
+## Phase 3: DNS Auto-Scan (Automatic)
+Cloudflare will scan and show:
+- Current A record: @ → 34.111.179.208 (Name.com parking)
+- Current nameservers: ns1cny.name.com, etc.
+
+## Phase 4: Update DNS Records (2 minutes)
+REQUIRED CHANGES:
+
+1. A Record Update:
+   - Type: A
+   - Name: @ (or root)
+   - Content: 35.214.83.156
+   - TTL: Auto (or 300)
+   - Proxy: ON (orange cloud)
+
+2. CNAME Record Addition:
+   - Type: CNAME
+   - Name: www
+   - Content: sanskruti-educational-system-martandmayank12.replit.app
+   - TTL: Auto (or 300)
+   - Proxy: ON (orange cloud)
+
+## Phase 5: Nameserver Update (3 minutes)
+Cloudflare will provide nameservers like:
+- alice.ns.cloudflare.com
+- bob.ns.cloudflare.com
+
+Update at Name.com:
+1. Login to name.com
+2. Domain management for ssmportal.net
+3. Replace existing nameservers with Cloudflare nameservers
+4. Save changes
+
+## Expected Timeline:
+- Setup: 15 minutes
+- Propagation: 30 minutes - 2 hours
+- SSL: Automatic
+- Result: https://www.ssmportal.net LIVE!
+
+## Verification:
+After 2 hours, test:
+- https://ssmportal.net
+- https://www.ssmportal.net
+Both should show SSM Management System
+        

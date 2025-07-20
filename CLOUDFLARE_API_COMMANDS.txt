@@ -1,0 +1,20 @@
+
+# CLOUDFLARE API COMMANDS (After getting API token)
+
+# 1. Get Zone ID
+curl -X GET "https://api.cloudflare.com/client/v4/zones?name=ssmportal.net" \
+     -H "Authorization: Bearer YOUR_API_TOKEN" \
+     -H "Content-Type: application/json"
+
+# 2. Update A Record
+curl -X POST "https://api.cloudflare.com/client/v4/zones/ZONE_ID/dns_records" \
+     -H "Authorization: Bearer YOUR_API_TOKEN" \
+     -H "Content-Type: application/json" \
+     --data '{"type":"A","name":"@","content":"35.214.83.156","ttl":300,"proxied":true}'
+
+# 3. Add CNAME Record  
+curl -X POST "https://api.cloudflare.com/client/v4/zones/ZONE_ID/dns_records" \
+     -H "Authorization: Bearer YOUR_API_TOKEN" \
+     -H "Content-Type: application/json" \
+     --data '{"type":"CNAME","name":"www","content":"sanskruti-educational-system-martandmayank12.replit.app","ttl":300,"proxied":true}'
+        
