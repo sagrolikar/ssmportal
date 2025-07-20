@@ -401,8 +401,26 @@
                                 </div>
                             </div>
                             <div class="alert alert-info mt-3" id="canteenRevenueDisplay">
-                                <strong>आजचे एकूण उत्पन्न: ₹1,875</strong><br>
-                                एकूण कर्मचारी: 25
+                                <div class="row text-center">
+                                    <div class="col-6">
+                                        <strong>चहा: <span id="teaCount">45</span> कप</strong><br>
+                                        <small>₹<span id="teaRevenue">450</span></small>
+                                    </div>
+                                    <div class="col-6">
+                                        <strong>नाश्ता: <span id="breakfastCount">32</span> प्लेट</strong><br>
+                                        <small>₹<span id="breakfastRevenue">800</span></small>
+                                    </div>
+                                </div>
+                                <div class="row text-center mt-2">
+                                    <div class="col-6">
+                                        <strong>फराळ: <span id="snacksCount">28</span> प्लेट</strong><br>
+                                        <small>₹<span id="snacksRevenue">420</span></small>
+                                    </div>
+                                    <div class="col-6">
+                                        <strong>एकूण: ₹<span id="totalDailyRevenue">1,670</span></strong><br>
+                                        <small><span id="totalCustomersServed">105</span> कर्मचारी</small>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -676,8 +694,24 @@
             `;
             billsDiv.appendChild(newBill);
 
+            // Store bill in localStorage for Excel download
+            const billData = {
+                employeeName: employeeName,
+                items: currentBill,
+                total: total,
+                date: new Date().toISOString().split('T')[0],
+                time: new Date().toLocaleTimeString('hi-IN')
+            };
+            
+            let savedBills = JSON.parse(localStorage.getItem('canteenBills') || '[]');
+            savedBills.push(billData);
+            localStorage.setItem('canteenBills', JSON.stringify(savedBills));
+
             // Update daily revenue
             updateDailyRevenue(total);
+            
+            // Update daily statistics
+            updateDailyStatistics();
 
             alert(`✅ ${employeeName} चे बिल तयार केले!\n\n${billText}\n\n💰 एकूण: ₹${total}`);
             
@@ -958,6 +992,64 @@
         function backToMain() {
             window.location.href = '/';
         }
+        
+        // Update daily statistics function
+        function updateDailyStatistics() {
+            const bills = JSON.parse(localStorage.getItem('canteenBills') || '[]');
+            
+            let teaCount = 0, breakfastCount = 0, snacksCount = 0;
+            let teaRevenue = 0, breakfastRevenue = 0, snacksRevenue = 0;
+            
+            bills.forEach(bill => {
+                if (bill.items) {
+                    bill.items.forEach(item => {
+                        if (item.item === 'चहा') {
+                            teaCount += item.quantity || 1;
+                            teaRevenue += item.total || item.price;
+                        } else if (item.item === 'नाश्ता') {
+                            breakfastCount += item.quantity || 1;
+                            breakfastRevenue += item.total || item.price;
+                        } else if (item.item === 'फराळ') {
+                            snacksCount += item.quantity || 1;
+                            snacksRevenue += item.total || item.price;
+                        }
+                    });
+                }
+            });
+            
+            const totalRevenue = teaRevenue + breakfastRevenue + snacksRevenue;
+            const totalCustomers = bills.length;
+            
+            // Update display elements if they exist
+            const teaCountEl = document.getElementById('teaCount');
+            const breakfastCountEl = document.getElementById('breakfastCount');
+            const snacksCountEl = document.getElementById('snacksCount');
+            const teaRevenueEl = document.getElementById('teaRevenue');
+            const breakfastRevenueEl = document.getElementById('breakfastRevenue');
+            const snacksRevenueEl = document.getElementById('snacksRevenue');
+            const totalRevenueEl = document.getElementById('totalDailyRevenue');
+            const customersEl = document.getElementById('totalCustomersServed');
+            
+            if (teaCountEl) teaCountEl.textContent = teaCount;
+            if (breakfastCountEl) breakfastCountEl.textContent = breakfastCount;
+            if (snacksCountEl) snacksCountEl.textContent = snacksCount;
+            if (teaRevenueEl) teaRevenueEl.textContent = teaRevenue;
+            if (breakfastRevenueEl) breakfastRevenueEl.textContent = breakfastRevenue;
+            if (snacksRevenueEl) snacksRevenueEl.textContent = snacksRevenue;
+            if (totalRevenueEl) totalRevenueEl.textContent = totalRevenue;
+            if (customersEl) customersEl.textContent = totalCustomers;
+            
+            console.log('📊 Daily Statistics Updated:', {
+                teaCount, breakfastCount, snacksCount,
+                teaRevenue, breakfastRevenue, snacksRevenue,
+                totalRevenue, totalCustomers
+            });
+        }
+        
+        // Initialize statistics on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(updateDailyStatistics, 500);
+        });
 
         // Clear current bill function
         function clearCurrentBill() {
