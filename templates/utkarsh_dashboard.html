@@ -109,7 +109,7 @@
                         <li><i class="fas fa-check text-success"></i> फळांचे रस</li>
                         <li><i class="fas fa-check text-success"></i> स्टॉक व्यवस्थापन</li>
                     </ul>
-                    <button type="button" class="btn btn-utkarsh w-100" onclick="alert('🏭 फूड प्रोसेसिंग डॅशबोर्ड\\n\\n📊 उत्पादन ट्रॅकिंग:\\n• मिरची अचार: 50 kg (₹12,000)\\n• आंब्याचे रस: 200 लिटर (₹8,500)\\n\\n📦 साहित्य वापर:\\n• मिरची: 60 kg (₹3,600)\\n• तेल: 25 लिटर (₹2,800)\\n• मसाले: 15 kg (₹4,200)\\n\\n💰 एकूण खर्च: ₹20,500\\n✅ सिस्टम active आहे!')">
+                    <button type="button" class="btn btn-utkarsh w-100" onclick="openFoodProcessing()">
                         <i class="fas fa-cogs"></i> उत्पादन व्यवस्थापन
                     </button>
                 </div>
@@ -132,7 +132,7 @@
                         <li><i class="fas fa-check text-success"></i> SMS नोटिफिकेशन</li>
                         <li><i class="fas fa-check text-success"></i> मेनू व्यवस्थापन</li>
                     </ul>
-                    <button type="button" class="btn btn-utkarsh w-100" onclick="showCanteenMenu()">
+                    <button type="button" class="btn btn-utkarsh w-100" onclick="openCanteenBilling()">
                         <i class="fas fa-receipt"></i> कॅन्टीन बिलिंग
                     </button>
                 </div>
@@ -155,7 +155,7 @@
                         <li><i class="fas fa-check text-success"></i> ग्राहक व्यवस्थापन</li>
                         <li><i class="fas fa-check text-success"></i> अकाउंटिंग</li>
                     </ul>
-                    <button type="button" class="btn btn-utkarsh w-100" onclick="alert('🛒 प्रॉडक्ट सेलिंग डॅशबोर्ड\\n\\n📦 स्टॉक स्थिती:\\n• मिरची अचार (500g): 45 pcs - ₹280 each\\n• आंब्याचे रस (1L): 120 pcs - ₹85 each\\n\\n📈 आजची विक्री:\\n• अचार: 8 pcs × ₹280 = ₹2,240\\n• रस: 15 pcs × ₹85 = ₹1,275\\n\\n💰 एकूण विक्री: ₹8,450\\n💵 फायदा: ₹3,200 (38%)\\n✅ सिस्टम active आहे!')">
+                    <button type="button" class="btn btn-utkarsh w-100" onclick="openProductSelling()">
                         <i class="fas fa-chart-line"></i> विक्री व्यवस्थापन
                     </button>
                 </div>
@@ -331,6 +331,10 @@
                             </div>
                             <div class="mt-3">
                                 <input type="text" class="form-control mb-2" placeholder="कर्मचारी नाव" id="employeeName">
+                                <div id="currentBillDisplay" class="alert alert-warning mt-2">
+                                    <h6>सध्याचे बिल:</h6>
+                                    <p>कोणतेही items नाहीत</p>
+                                </div>
                                 <div class="d-flex gap-2">
                                     <button type="button" class="btn btn-primary flex-fill" onclick="generateBill()" style="pointer-events: auto !important;">बिल तयार करा</button>
                                     <button type="button" class="btn btn-warning" onclick="clearCurrentBill()" style="pointer-events: auto !important;">Clear बिल</button>
@@ -432,7 +436,7 @@
     </div>
 
     <script>
-        // Current bill items
+        // Current bill items - Initialize global variables
         let currentBill = [];
         let dailySales = JSON.parse(localStorage.getItem('utkarshSales') || '[]');
 
@@ -669,39 +673,93 @@ UTKARSH AGRO COMPANY - दैनिक अहवाल
             alert('बिल क्लियर केले!');
         }
 
-        // Simple working functions
-        function showCanteenMenu() {
-            let employeeName = prompt('कर्मचारी नाव भरा:');
-            if (!employeeName) return;
+        // Food Processing Functions
+        function openFoodProcessing() {
+            new bootstrap.Modal(document.getElementById('foodProcessingModal')).show();
+        }
+
+        function addNewProduction() {
+            const product = prompt('उत्पादनाचे नाव:');
+            const quantity = prompt('प्रमाण:');
+            const cost = prompt('खर्च (₹):');
             
-            let bill = '';
-            let total = 0;
-            
-            let qty1 = prompt('चहा (₹10) किती quantity?');
-            if (qty1 && parseInt(qty1) > 0) {
-                let amt1 = parseInt(qty1) * 10;
-                bill += `चहा: ${qty1} × ₹10 = ₹${amt1}\n`;
-                total += amt1;
+            if (product && quantity && cost) {
+                const table = document.getElementById('productionTable');
+                const row = table.insertRow();
+                row.innerHTML = `
+                    <td>${product}</td>
+                    <td>${quantity}</td>
+                    <td>₹${cost}</td>
+                    <td><span class="badge bg-warning">प्रगतीत</span></td>
+                `;
+                alert('नवे उत्पादन यशस्वीरित्या जोडले!');
             }
-            
-            let qty2 = prompt('नाश्ता (₹25) किती quantity?');
-            if (qty2 && parseInt(qty2) > 0) {
-                let amt2 = parseInt(qty2) * 25;
-                bill += `नाश्ता: ${qty2} × ₹25 = ₹${amt2}\n`;
-                total += amt2;
+        }
+
+        // Canteen Billing Functions  
+        function openCanteenBilling() {
+            new bootstrap.Modal(document.getElementById('canteenModal')).show();
+        }
+
+        function addToBill(item, price) {
+            const quantity = parseInt(prompt(`${item} किती प्रमाणात?`) || '1');
+            if (quantity > 0) {
+                const existingItem = currentBill.find(billItem => billItem.item === item);
+                if (existingItem) {
+                    existingItem.quantity += quantity;
+                    existingItem.total = existingItem.price * existingItem.quantity;
+                } else {
+                    currentBill.push({item, price, quantity, total: price * quantity});
+                }
+                updateBillDisplay();
+                displayCurrentBill();
             }
+        }
+
+        function updateBillDisplay() {
+            const billDisplay = document.getElementById('currentBillDisplay');
+            if (!billDisplay) return;
             
-            let qty3 = prompt('फराळ (₹15) किती quantity?');
-            if (qty3 && parseInt(qty3) > 0) {
-                let amt3 = parseInt(qty3) * 15;
-                bill += `फराळ: ${qty3} × ₹15 = ₹${amt3}\n`;
-                total += amt3;
-            }
-            
-            if (total > 0) {
-                alert(`✅ ${employeeName} चे बिल तयार केले!\n\n${bill}\n💰 एकूण: ₹${total}\n\n📱 SMS पाठवले गेले!`);
+            if (currentBill.length === 0) {
+                billDisplay.innerHTML = '<h6>सध्याचे बिल:</h6><p>कोणतेही items नाहीत</p>';
             } else {
-                alert('कोणतेही items निवडले नाहीत!');
+                let billHtml = '<h6>सध्याचे बिल:</h6>';
+                let grandTotal = 0;
+                currentBill.forEach(item => {
+                    billHtml += `<p>${item.item}: ${item.quantity} × ₹${item.price} = ₹${item.total}</p>`;
+                    grandTotal += item.total;
+                });
+                billHtml += `<strong>एकूण: ₹${grandTotal}</strong>`;
+                billDisplay.innerHTML = billHtml;
+            }
+        }
+
+        function displayCurrentBill() {
+            updateBillDisplay();
+        }
+
+        // Product Selling Functions
+        function openProductSelling() {
+            new bootstrap.Modal(document.getElementById('productSellingModal')).show();
+        }
+
+        function addSaleEntry() {
+            const product = prompt('प्रॉडक्ट नाव:');
+            const quantity = parseInt(prompt('प्रमाण:'));
+            const price = parseInt(prompt('दर (₹):'));
+            
+            if (product && quantity && price) {
+                const total = quantity * price;
+                const table = document.getElementById('salesTable');
+                const row = table.insertRow();
+                row.innerHTML = `
+                    <td>${product}</td>
+                    <td>${quantity}</td>
+                    <td>₹${price}</td>
+                    <td>₹${total}</td>
+                    <td><span class="badge bg-success">विकले</span></td>
+                `;
+                alert(`विक्री नोंद केली! एकूण: ₹${total}`);
             }
         }
 
