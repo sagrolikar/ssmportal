@@ -402,3 +402,91 @@ class Alumni(db.Model):
     
     def __repr__(self):
         return f"<Alumni {self.name} - {self.batch_year} - {self.profession}>"
+
+# Utkarsh Food Processing Business Models
+class UtkarshProduction(db.Model):
+    """Model for food processing production tracking"""
+    __tablename__ = 'utkarsh_production'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    product_type = db.Column(db.String(50), nullable=False)  # pickle, juice, household
+    product_name = db.Column(db.String(100), nullable=False)
+    production_date = db.Column(db.Date, nullable=False)
+    quantity = db.Column(db.Float, nullable=False)  # kg/liter
+    rate_per_unit = db.Column(db.Float, nullable=False)
+    total_cost = db.Column(db.Float, nullable=False)
+    notes = db.Column(db.Text, nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.now)
+    
+    def __repr__(self):
+        return f"<UtkarshProduction {self.product_name} - {self.quantity} units>"
+
+class UtkarshCanteenBill(db.Model):
+    """Model for Visava Canteen daily employee billing"""
+    __tablename__ = 'utkarsh_canteen_bills'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    employee_name = db.Column(db.String(100), nullable=False)
+    department = db.Column(db.String(50), nullable=False)
+    mobile_number = db.Column(db.String(15), nullable=True)
+    bill_date = db.Column(db.Date, nullable=False, default=datetime.now().date)
+    
+    # Food items count
+    tea_count = db.Column(db.Integer, default=0)
+    coffee_count = db.Column(db.Integer, default=0) 
+    breakfast_count = db.Column(db.Integer, default=0)
+    lunch_count = db.Column(db.Integer, default=0)
+    
+    # Calculated amounts (₹5, ₹8, ₹15, ₹25)
+    tea_amount = db.Column(db.Float, default=0.0)
+    coffee_amount = db.Column(db.Float, default=0.0)
+    breakfast_amount = db.Column(db.Float, default=0.0)
+    lunch_amount = db.Column(db.Float, default=0.0)
+    
+    total_amount = db.Column(db.Float, nullable=False)
+    sms_sent = db.Column(db.Boolean, default=False)
+    created_at = db.Column(db.DateTime, default=datetime.now)
+    
+    def calculate_amounts(self):
+        """Calculate amounts based on fixed rates"""
+        self.tea_amount = self.tea_count * 5
+        self.coffee_amount = self.coffee_count * 8
+        self.breakfast_amount = self.breakfast_count * 15
+        self.lunch_amount = self.lunch_count * 25
+        self.total_amount = self.tea_amount + self.coffee_amount + self.breakfast_amount + self.lunch_amount
+    
+    def __repr__(self):
+        return f"<UtkarshCanteenBill {self.employee_name} - ₹{self.total_amount}>"
+
+class UtkarshCustomer(db.Model):
+    """Model for product selling customer management"""
+    __tablename__ = 'utkarsh_customers'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+    mobile_number = db.Column(db.String(15), nullable=True)
+    address = db.Column(db.Text, nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.now)
+    
+    # Relationships
+    sales = db.relationship('UtkarshSale', backref='customer', lazy=True)
+    
+    def __repr__(self):
+        return f"<UtkarshCustomer {self.name}>"
+
+class UtkarshSale(db.Model):
+    """Model for product sales tracking"""
+    __tablename__ = 'utkarsh_sales'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    customer_id = db.Column(db.Integer, db.ForeignKey('utkarsh_customers.id'), nullable=False)
+    product_name = db.Column(db.String(100), nullable=False)
+    quantity_sold = db.Column(db.Float, nullable=False)
+    rate_per_unit = db.Column(db.Float, nullable=False)
+    total_amount = db.Column(db.Float, nullable=False)
+    sale_location = db.Column(db.String(100), nullable=True)
+    sale_date = db.Column(db.Date, nullable=False, default=datetime.now().date)
+    created_at = db.Column(db.DateTime, default=datetime.now)
+    
+    def __repr__(self):
+        return f"<UtkarshSale {self.product_name} - ₹{self.total_amount}>"

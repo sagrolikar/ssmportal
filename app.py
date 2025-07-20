@@ -35,7 +35,7 @@ app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 db.init_app(app)
 
 # Import models
-from models import Student, FeeType, FeePayment, Receipt, User, PurchaseOrder, PurchaseItem, PurchaseBill, StockItem
+from models import Student, FeeType, FeePayment, Receipt, User, PurchaseOrder, PurchaseItem, PurchaseBill, StockItem, UtkarshProduction, UtkarshCanteenBill, UtkarshCustomer, UtkarshSale
 
 # Initialize Flask-Login
 login_manager = LoginManager()
@@ -4274,6 +4274,57 @@ def get_demand_details(demand_id):
         
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
+
+# UTKARSH Business Management Routes
+@app.route('/utkarsh-direct')
+def utkarsh_direct():
+    """Direct access to UTKARSH business management dashboard"""
+    try:
+        # Get basic statistics
+        total_products = UtkarshProduction.query.count()
+        total_sales = UtkarshSale.query.count()
+        total_canteen_bills = UtkarshCanteenBill.query.count()
+        total_customers = UtkarshCustomer.query.count()
+        
+        # Get recent production data
+        recent_productions = UtkarshProduction.query.order_by(UtkarshProduction.created_at.desc()).limit(5).all()
+        
+        # Get recent canteen bills
+        recent_bills = UtkarshCanteenBill.query.order_by(UtkarshCanteenBill.created_at.desc()).limit(5).all()
+        
+        # Get recent sales
+        recent_sales = UtkarshSale.query.join(UtkarshCustomer).order_by(UtkarshSale.created_at.desc()).limit(5).all()
+        
+        # Calculate totals
+        total_production_cost = db.session.query(db.func.sum(UtkarshProduction.total_cost)).scalar() or 0
+        total_sales_amount = db.session.query(db.func.sum(UtkarshSale.total_amount)).scalar() or 0
+        total_canteen_amount = db.session.query(db.func.sum(UtkarshCanteenBill.total_amount)).scalar() or 0
+        
+        return render_template('utkarsh_dashboard.html',
+                               total_products=total_products,
+                               total_sales=total_sales,
+                               total_canteen_bills=total_canteen_bills,
+                               total_customers=total_customers,
+                               recent_productions=recent_productions,
+                               recent_bills=recent_bills,
+                               recent_sales=recent_sales,
+                               total_production_cost=total_production_cost,
+                               total_sales_amount=total_sales_amount,
+                               total_canteen_amount=total_canteen_amount)
+                               
+    except Exception as e:
+        print(f"Error in utkarsh dashboard: {e}")
+        return render_template('utkarsh_dashboard.html',
+                               total_products=0,
+                               total_sales=0,
+                               total_canteen_bills=0,
+                               total_customers=0,
+                               recent_productions=[],
+                               recent_bills=[],
+                               recent_sales=[],
+                               total_production_cost=0,
+                               total_sales_amount=0,
+                               total_canteen_amount=0)
 
 # Create tables and default data
 with app.app_context():
