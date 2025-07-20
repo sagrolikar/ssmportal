@@ -344,10 +344,26 @@ def add_header(response):
 def index():
     """Main organization homepage"""
     try:
-        # Get departments directly from database
-        departments = Department.query.filter_by(is_active=True).all()
-        # Debug info available if needed
+        # Get departments directly from database using org_departments table
+        from sqlalchemy import text
+        result = db.session.execute(text("SELECT code, name, marathi_name, color, icon FROM org_departments WHERE is_active = true"))
+        db_departments = result.fetchall()
+        
+        if db_departments:
+            class DbDept:
+                def __init__(self, code, name, marathi_name, color, icon):
+                    self.code = code
+                    self.name = name
+                    self.marathi_name = marathi_name
+                    self.color = color or '#007BFF'
+                    self.icon = icon or 'fas fa-building'
+            
+            departments = [DbDept(dept.code, dept.name, dept.marathi_name, dept.color, dept.icon) for dept in db_departments]
+        else:
+            departments = []
+            
     except Exception as e:
+        print(f"Database error: {e}")
         # Database error handling - fallback to hardcoded departments
         departments = []
     
@@ -370,8 +386,8 @@ def index():
             FakeDept('KVK', 'कृषी विज्ञान केंद्र', '#28A745', 'Krishi Vigyan Kendra'),
             FakeDept('UDYAMITA', 'उद्यमिता विकास केंद्र', '#6C757D', 'Entrepreneurship Development Center'),
             FakeDept('UTKARSH', 'उत्कर्ष ऍग्रो कंपनी फूड प्रोसेसिंग युनिट', '#28A745', 'Utkarsh Agro Company Food Processing Unit'),
-            FakeDept('NIDHI', 'निधी संकलन विभाग', '#6f42c1', 'Fund Collection Department'),
-            FakeDept('ADMIN', 'प्रशासन विभाग', '#A0153E', 'Administration Department')
+            FakeDept('ADMIN', 'प्रशासन विभाग', '#A0153E', 'Administration Department'),
+            FakeDept('NIDHI', 'निधी संकलन विभाग', '#6f42c1', 'Fund Collection Department')
         ]
     
     # Get recent announcements for homepage
