@@ -344,22 +344,23 @@ def index():
     # If no departments found, use fallback
     if not departments:
         class FakeDept:
-            def __init__(self, code, marathi_name, color):
+            def __init__(self, code, marathi_name, color, name=None):
                 self.code = code
                 self.marathi_name = marathi_name
                 self.color = color
+                self.name = name or code
         
         departments = [
-            FakeDept('SCSHS', 'श्री छत्रपति शिवाजी हायस्कूल', '#FF6B35'),
-            FakeDept('SCSSV', 'श्री छत्रपति शाहू सैनिक विद्यालय', '#004E89'),
-            FakeDept('JBS', 'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल', '#009639'),
-            FakeDept('MES', 'मिलिनियम स्कूल', '#17A2B8'),
-            FakeDept('TCS', 'कन्सेप्ट स्कूल', '#FD7E14'),
-            FakeDept('SANTHA', 'संस्कृती संवर्धन मंडळ - संथा', '#7209B7'),
-            FakeDept('KVK', 'कृषी विज्ञान केंद्र', '#28A745'),
-            FakeDept('UDYAMITA', 'उद्यमिता विकास केंद्र', '#6C757D'),
-            FakeDept('UTKARSH', 'उत्कर्ष ऍग्रो कंपनी फूड प्रोसेसिंग युनिट', '#28A745'),
-            FakeDept('ADMIN', 'प्रशासन विभाग', '#A0153E')
+            FakeDept('SCSHS', 'श्री छत्रपति शिवाजी हायस्कूल', '#FF6B35', 'Sanskruti Cultural Social High School'),
+            FakeDept('SCSSV', 'श्री छत्रपति शाहू सैनिक विद्यालय', '#004E89', 'Sanskruti Cultural Sainik Vidyalaya'),
+            FakeDept('JBS', 'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल', '#009639', 'Junior Basic School'),
+            FakeDept('MES', 'मिलिनियम स्कूल', '#17A2B8', 'Millennium School'),
+            FakeDept('TCS', 'कन्सेप्ट स्कूल', '#FD7E14', 'The Concept School'),
+            FakeDept('SANTHA', 'संस्कृती संवर्धन मंडळ - संथा', '#7209B7', 'Santha Cultural Department'),
+            FakeDept('KVK', 'कृषी विज्ञान केंद्र', '#28A745', 'Krishi Vigyan Kendra'),
+            FakeDept('UDYAMITA', 'उद्यमिता विकास केंद्र', '#6C757D', 'Entrepreneurship Development Center'),
+            FakeDept('UTKARSH', 'उत्कर्ष ऍग्रो कंपनी फूड प्रोसेसिंग युनिट', '#28A745', 'Utkarsh Agro Company Food Processing Unit'),
+            FakeDept('ADMIN', 'प्रशासन विभाग', '#A0153E', 'Administration Department')
         ]
     
     # Get recent announcements for homepage
