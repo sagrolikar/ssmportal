@@ -212,40 +212,21 @@
         });
     </script>
     
-    <!-- Emergency Button Activation Script -->
+    <!-- Clean Script -->
     <script>
-        // Emergency activation for all buttons
-        function activateAllButtons() {
-            console.log('🔧 Emergency button activation started...');
-            const buttons = document.querySelectorAll('button, .btn');
-            buttons.forEach((btn, index) => {
-                btn.disabled = false;
-                btn.removeAttribute('disabled');
-                btn.style.pointerEvents = 'auto';
-                btn.style.cursor = 'pointer';
-                btn.style.opacity = '1';
-                
-                // Force click handlers
-                if (btn.textContent.includes('फूड प्रोसेसिंग')) {
-                    btn.onclick = () => openFoodProcessing();
-                }
-                if (btn.textContent.includes('विसावा कॅन्टीन')) {
-                    btn.onclick = () => openCanteenBilling();
-                }
-                if (btn.textContent.includes('प्रॉडक्ट सेलिंग')) {
-                    btn.onclick = () => openProductSelling();
-                }
-            });
-            console.log(`✅ ${buttons.length} buttons activated!`);
-        }
+        console.log('✅ UTKARSH System Loading...');
         
-        // Run activation multiple times
-        setTimeout(activateAllButtons, 100);
-        setTimeout(activateAllButtons, 500);
-        setTimeout(activateAllButtons, 1000);
-        
-        // Manual activation function for testing
-        window.forceActivate = activateAllButtons;
+        // Simple activation
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(function() {
+                const allBtns = document.querySelectorAll('button');
+                allBtns.forEach(btn => {
+                    btn.disabled = false;
+                    btn.style.pointerEvents = 'auto';
+                });
+                console.log('✅ Buttons ready!');
+            }, 500);
+        });
     </script>
     
     <!-- Modals for Business Modules -->
@@ -507,32 +488,7 @@
             displayCurrentBill();
         }
 
-        function displayCurrentBill() {
-            const billDisplay = document.getElementById('currentBillDisplay');
-            if (!billDisplay) {
-                // Create bill display element if it doesn't exist
-                const billContainer = document.querySelector('#canteenModal .modal-body .row .col-md-6:first-child .mt-3');
-                const newBillDisplay = document.createElement('div');
-                newBillDisplay.id = 'currentBillDisplay';
-                newBillDisplay.className = 'alert alert-warning mt-2';
-                newBillDisplay.innerHTML = '<h6>सध्याचे बिल:</h6>';
-                billContainer.appendChild(newBillDisplay);
-            }
-            
-            const billDisplay = document.getElementById('currentBillDisplay');
-            if (currentBill.length === 0) {
-                billDisplay.innerHTML = '<h6>सध्याचे बिल:</h6><p>कोणतेही items नाहीत</p>';
-            } else {
-                let billHtml = '<h6>सध्याचे बिल:</h6>';
-                let total = 0;
-                currentBill.forEach(item => {
-                    billHtml += `<p>${item.item}: ${item.quantity} × ₹${item.price} = ₹${item.total}</p>`;
-                    total += item.total;
-                });
-                billHtml += `<strong>एकूण: ₹${total}</strong>`;
-                billDisplay.innerHTML = billHtml;
-            }
-        }
+        // Removed duplicate function
 
         function generateBill() {
             const employeeName = document.getElementById('employeeName').value.trim();
@@ -713,28 +669,33 @@ UTKARSH AGRO COMPANY - दैनिक अहवाल
             alert('बिल क्लियर केले!');
         }
 
-        // Canteen billing function
+        // Simple working functions
         function showCanteenMenu() {
-            const employeeName = prompt('कर्मचारी नाव भरा:');
+            let employeeName = prompt('कर्मचारी नाव भरा:');
             if (!employeeName) return;
             
             let bill = '';
             let total = 0;
             
-            // Menu items
-            const items = [
-                {name: 'चहा', price: 10},
-                {name: 'नाश्ता', price: 25}, 
-                {name: 'फराळ', price: 15}
-            ];
+            let qty1 = prompt('चहा (₹10) किती quantity?');
+            if (qty1 && parseInt(qty1) > 0) {
+                let amt1 = parseInt(qty1) * 10;
+                bill += `चहा: ${qty1} × ₹10 = ₹${amt1}\n`;
+                total += amt1;
+            }
             
-            for (let item of items) {
-                const qty = prompt(`${item.name} (₹${item.price}) किती quantity?`);
-                if (qty && parseInt(qty) > 0) {
-                    const amount = parseInt(qty) * item.price;
-                    bill += `${item.name}: ${qty} × ₹${item.price} = ₹${amount}\n`;
-                    total += amount;
-                }
+            let qty2 = prompt('नाश्ता (₹25) किती quantity?');
+            if (qty2 && parseInt(qty2) > 0) {
+                let amt2 = parseInt(qty2) * 25;
+                bill += `नाश्ता: ${qty2} × ₹25 = ₹${amt2}\n`;
+                total += amt2;
+            }
+            
+            let qty3 = prompt('फराळ (₹15) किती quantity?');
+            if (qty3 && parseInt(qty3) > 0) {
+                let amt3 = parseInt(qty3) * 15;
+                bill += `फराळ: ${qty3} × ₹15 = ₹${amt3}\n`;
+                total += amt3;
             }
             
             if (total > 0) {
@@ -744,63 +705,8 @@ UTKARSH AGRO COMPANY - दैनिक अहवाल
             }
         }
 
-        // Initialize dashboard with direct button activation
-        document.addEventListener('DOMContentLoaded', function() {
-            console.log('🚀 UTKARSH Agro Company Dashboard Loaded Successfully!');
-            
-            // Direct button event listeners
-            setTimeout(function() {
-                // Food Processing Button
-                const foodBtn = document.getElementById('foodProcessingBtn');
-                if (foodBtn) {
-                    foodBtn.addEventListener('click', function(e) {
-                        e.preventDefault();
-                        console.log('फूड प्रोसेसिंग button clicked!');
-                        openFoodProcessing();
-                    });
-                    foodBtn.disabled = false;
-                    foodBtn.style.pointerEvents = 'auto';
-                    console.log('✅ Food Processing button activated');
-                }
-                
-                // Canteen Billing Button
-                const canteenBtn = document.getElementById('canteenBillingBtn');
-                if (canteenBtn) {
-                    canteenBtn.addEventListener('click', function(e) {
-                        e.preventDefault();
-                        console.log('कॅन्टीन बिलिंग button clicked!');
-                        openCanteenBilling();
-                    });
-                    canteenBtn.disabled = false;
-                    canteenBtn.style.pointerEvents = 'auto';
-                    console.log('✅ Canteen Billing button activated');
-                }
-                
-                // Product Selling Button
-                const sellingBtn = document.getElementById('productSellingBtn');
-                if (sellingBtn) {
-                    sellingBtn.addEventListener('click', function(e) {
-                        e.preventDefault();
-                        console.log('प्रॉडक्ट सेलिंग button clicked!');
-                        openProductSelling();
-                    });
-                    sellingBtn.disabled = false;
-                    sellingBtn.style.pointerEvents = 'auto';
-                    console.log('✅ Product Selling button activated');
-                }
-                
-                console.log('✅ All main buttons activated with direct event listeners!');
-            }, 100);
-            
-            // Load saved sales data
-            const savedSales = JSON.parse(localStorage.getItem('utkarshSales') || '[]');
-            console.log('आज पर्यंतची विक्री:', savedSales.length, 'items');
-            
-            // Initialize daily revenue display
-            const dailyRevenue = localStorage.getItem('utkarshDailyRevenue') || '1240';
-            const customerCount = localStorage.getItem('utkarshCustomerCount') || '28';
-            console.log('आजचे उत्पन्न:', dailyRevenue, 'ग्राहक:', customerCount);
-        });
+        // Clean initialization
+        console.log('🚀 UTKARSH Dashboard Ready!');
     </script>
 </body>
 </html>
