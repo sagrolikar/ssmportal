@@ -346,7 +346,7 @@ def index():
     try:
         # Get departments directly from database using org_departments table
         from sqlalchemy import text
-        result = db.session.execute(text("SELECT code, name, marathi_name, color, icon FROM org_departments WHERE is_active = true"))
+        result = db.session.execute(text("SELECT code, name, marathi_name, color, icon FROM org_departments WHERE is_active = true ORDER BY code"))
         db_departments = result.fetchall()
         
         if db_departments:
