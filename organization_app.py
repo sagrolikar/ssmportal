@@ -370,6 +370,7 @@ def index():
             FakeDept('KVK', 'कृषी विज्ञान केंद्र', '#28A745', 'Krishi Vigyan Kendra'),
             FakeDept('UDYAMITA', 'उद्यमिता विकास केंद्र', '#6C757D', 'Entrepreneurship Development Center'),
             FakeDept('UTKARSH', 'उत्कर्ष ऍग्रो कंपनी फूड प्रोसेसिंग युनिट', '#28A745', 'Utkarsh Agro Company Food Processing Unit'),
+            FakeDept('NIDHI', 'निधी संकलन विभाग', '#6f42c1', 'Fund Collection Department'),
             FakeDept('ADMIN', 'प्रशासन विभाग', '#A0153E', 'Administration Department')
         ]
     
@@ -5672,6 +5673,11 @@ def utkarsh_direct():
     return render_template('utkarsh_dashboard.html')
 
 # Removed duplicate route - keeping main utkarsh-direct route above
+
+@app.route('/nidhi-direct')
+def nidhi_direct():
+    """Direct route to Nidhi Sankalan dashboard"""
+    return render_template('nidhi_dashboard.html')
 
 if __name__ == '__main__':
     with app.app_context():
