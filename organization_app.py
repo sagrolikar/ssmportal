@@ -1169,36 +1169,64 @@ def get_social_media_posts():
 def delete_social_media_post():
     """Delete a social media post completely"""
     try:
+        # Get JSON data with validation
+        if not request.is_json:
+            return jsonify({'success': False, 'error': 'Content-Type must be application/json'}), 400
+            
         data = request.get_json()
+        if not data:
+            return jsonify({'success': False, 'error': 'No JSON data received'}), 400
+            
         post_id = data.get('post_id')
         
+        # Validate post_id
         if not post_id:
             return jsonify({'success': False, 'error': 'Post ID required'}), 400
+            
+        try:
+            post_id = int(post_id)
+        except (ValueError, TypeError):
+            return jsonify({'success': False, 'error': 'Invalid Post ID format'}), 400
         
-        # Find and delete the post
+        print(f"🗑️ Attempting to delete post ID: {post_id}")
+        
+        # Find the post
         post = SocialMediaPost.query.get(post_id)
         if not post:
-            return jsonify({'success': False, 'error': 'Post not found'}), 404
+            print(f"❌ Post {post_id} not found in database")
+            return jsonify({'success': False, 'error': f'Post with ID {post_id} not found'}), 404
         
-        # Store post title for logging
+        # Store post details for logging
         post_title = post.title
         post_department = post.department_name
+        
+        print(f"🔍 Found post: '{post_title}' from {post_department}")
         
         # Delete the post
         db.session.delete(post)
         db.session.commit()
         
-        print(f"✅ Social Media Post Deleted: '{post_title}' from {post_department}")
+        print(f"✅ Social Media Post Successfully Deleted: '{post_title}' from {post_department}")
         
         return jsonify({
             'success': True,
-            'message': f'पोस्ट "{post_title}" यशस्वीपणे डिलीट केली गेली!'
+            'message': f'पोस्ट "{post_title}" यशस्वीपणे डिलीट केली गेली!',
+            'deleted_post': {
+                'id': post_id,
+                'title': post_title,
+                'department': post_department
+            }
         })
         
     except Exception as e:
         db.session.rollback()
-        print(f"❌ Error deleting social media post: {str(e)}")
-        return jsonify({'success': False, 'error': f'Delete error: {str(e)}'}), 500
+        error_msg = str(e)
+        print(f"❌ Critical Error deleting social media post: {error_msg}")
+        return jsonify({
+            'success': False, 
+            'error': f'Database error: {error_msg}',
+            'details': 'कृपया system administrator ला संपर्क करा'
+        }), 500
 
 def get_department_name(dept_code):
     """Helper function to get department name from code"""

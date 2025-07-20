@@ -19906,29 +19906,54 @@ Check browser console for detailed logs.`);
         
         function deletePost(postId) {
             if (confirm('⚠️ हा post पूर्णपणे डिलीट करायचा आहे का?\n\nलक्षात ठेवा: हे action reverse होऊ शकत नाही!')) {
-                // Send delete request to backend
+                console.log('🗑️ Starting delete for post ID:', postId);
+                
+                // Show loading indicator
+                const deleteButton = document.querySelector(`button[onclick="deletePost(${postId})"]`);
+                if (deleteButton) {
+                    deleteButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Deleting...';
+                    deleteButton.disabled = true;
+                }
+                
+                // Send delete request to backend with better error handling
                 fetch('/api/delete-social-media-post', {
                     method: 'POST',
                     headers: {
-                        'Content-Type': 'application/json'
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
                     },
                     body: JSON.stringify({
-                        post_id: postId
+                        post_id: parseInt(postId)
                     })
                 })
-                .then(response => response.json())
+                .then(response => {
+                    console.log('📡 Delete response status:', response.status);
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                    }
+                    return response.json();
+                })
                 .then(data => {
+                    console.log('✅ Delete response data:', data);
                     if (data.success) {
                         alert('✅ Post successfully deleted!\n\nPost पूर्णपणे काढून टाकला गेला.');
                         // Refresh posts list
                         loadSocialMediaPosts();
                     } else {
-                        alert('❌ Error: Post delete करताना समस्या आली.\n\nकृपया पुन्हा प्रयत्न करा.');
+                        console.error('❌ Delete failed:', data.error || 'Unknown error');
+                        alert(`❌ Error: ${data.error || 'Post delete करताना समस्या आली.'}\n\nकृपया पुन्हा प्रयत्न करा.`);
                     }
                 })
                 .catch(error => {
-                    console.error('Delete error:', error);
-                    alert('❌ Network error: Post delete करताना connection problem आली.');
+                    console.error('❌ Delete error details:', error);
+                    alert(`❌ Network error: ${error.message || 'Post delete करताना connection problem आली.'}\n\nकृपया internet connection तपासा आणि पुन्हा प्रयत्न करा.`);
+                })
+                .finally(() => {
+                    // Restore button state
+                    if (deleteButton) {
+                        deleteButton.innerHTML = '<i class="fas fa-trash"></i> डिलीट करा';
+                        deleteButton.disabled = false;
+                    }
                 });
             }
         }
