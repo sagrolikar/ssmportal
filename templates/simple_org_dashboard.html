@@ -19938,7 +19938,7 @@ Check browser console for detailed logs.`);
                     if (data.success) {
                         alert('✅ Post successfully deleted!\n\nPost पूर्णपणे काढून टाकला गेला.');
                         // Refresh posts list
-                        loadSocialMediaPosts();
+                        loadAllPosts();
                     } else {
                         console.error('❌ Delete failed:', data.error || 'Unknown error');
                         alert(`❌ Error: ${data.error || 'Post delete करताना समस्या आली.'}\n\nकृपया पुन्हा प्रयत्न करा.`);
