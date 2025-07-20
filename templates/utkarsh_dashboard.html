@@ -80,6 +80,27 @@
             color: white;
             font-size: 24px;
         }
+        
+        /* Fix button click issues */
+        .btn, button {
+            pointer-events: auto !important;
+            z-index: 1000;
+            position: relative;
+            cursor: pointer;
+        }
+        
+        .business-card {
+            pointer-events: auto !important;
+            z-index: 100;
+        }
+        
+        .modal {
+            z-index: 2000 !important;
+        }
+        
+        .modal-backdrop {
+            z-index: 1500 !important;
+        }
     </style>
 </head>
 <body>
@@ -91,10 +112,10 @@
                     <p class="mb-0">संपूर्ण बिजनेस व्यवस्थापन प्रणाली</p>
                 </div>
                 <div class="col-md-4 text-end">
-                    <button type="button" class="btn btn-success btn-lg me-2" onclick="openExcelDownload()" style="pointer-events: auto !important;">
+                    <button type="button" class="btn btn-success btn-lg me-2" onclick="openExcelDownload()" style="pointer-events: auto !important; z-index: 1000; position: relative;">
                         <i class="fas fa-file-excel"></i> Excel डाउनलोड
                     </button>
-                    <button type="button" class="btn btn-outline-light btn-lg" onclick="backToMain()" style="pointer-events: auto !important;">
+                    <button type="button" class="btn btn-outline-light btn-lg" onclick="backToMain()" style="pointer-events: auto !important; z-index: 1000; position: relative;">
                         <i class="fas fa-home"></i> मुख्य पान
                     </button>
                 </div>
@@ -121,7 +142,7 @@
                         <li><i class="fas fa-check text-success"></i> फळांचे रस</li>
                         <li><i class="fas fa-check text-success"></i> स्टॉक व्यवस्थापन</li>
                     </ul>
-                    <button type="button" class="btn btn-utkarsh w-100" onclick="openFoodProcessing()">
+                    <button type="button" class="btn btn-utkarsh w-100" onclick="openFoodProcessing()" style="pointer-events: auto !important; z-index: 1000; position: relative;">
                         <i class="fas fa-cogs"></i> उत्पादन व्यवस्थापन
                     </button>
                 </div>
@@ -144,7 +165,7 @@
                         <li><i class="fas fa-check text-success"></i> SMS नोटिफिकेशन</li>
                         <li><i class="fas fa-check text-success"></i> मेनू व्यवस्थापन</li>
                     </ul>
-                    <button type="button" class="btn btn-utkarsh w-100" onclick="openCanteenBilling()">
+                    <button type="button" class="btn btn-utkarsh w-100" onclick="openCanteenBilling()" style="pointer-events: auto !important; z-index: 1000; position: relative;">
                         <i class="fas fa-receipt"></i> कॅन्टीन बिलिंग
                     </button>
                 </div>
@@ -167,7 +188,7 @@
                         <li><i class="fas fa-check text-success"></i> ग्राहक व्यवस्थापन</li>
                         <li><i class="fas fa-check text-success"></i> अकाउंटिंग</li>
                     </ul>
-                    <button type="button" class="btn btn-utkarsh w-100" onclick="openProductSelling()">
+                    <button type="button" class="btn btn-utkarsh w-100" onclick="openProductSelling()" style="pointer-events: auto !important; z-index: 1000; position: relative;">
                         <i class="fas fa-chart-line"></i> विक्री व्यवस्थापन
                     </button>
                 </div>
