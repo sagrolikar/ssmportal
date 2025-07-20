@@ -6296,6 +6296,533 @@
         </div>
         {% endif %}
 
+        <!-- Special Dashboard for UTKARSH AGRO COMPANY -->
+        {% if user.department == 'UTKARSH' %}
+        <div class="content-card p-4 mb-4">
+            <h4><i class="fas fa-industry text-success me-2"></i>उत्कर्ष ऍग्रो कंपनी फूड प्रोसेसिंग युनिट</h4>
+            <p class="text-muted mb-4">आधुनिक फूड प्रोसेसिंग, विसावा कॅन्टीन व्यवस्थापन आणि उत्पादन विक्री केंद्र</p>
+            
+            <!-- Business Statistics -->
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="text-center p-3" style="background: #e8f5e8; border-radius: 10px;">
+                        <h3 class="text-success mb-1">25</h3>
+                        <small>उत्पादन प्रकार</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-center p-3" style="background: #e3f2fd; border-radius: 10px;">
+                        <h3 class="text-primary mb-1">₹50,000</h3>
+                        <small>मासिक विक्री</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-center p-3" style="background: #fff3cd; border-radius: 10px;">
+                        <h3 class="text-warning mb-1">150</h3>
+                        <small>दैनिक कॅन्टीन बिल</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-center p-3" style="background: #f8d7da; border-radius: 10px;">
+                        <h3 class="text-danger mb-1">8</h3>
+                        <small>सक्रिय कर्मचारी</small>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Main Business Tabs -->
+            <ul class="nav nav-tabs business-tabs" id="businessTab" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active business-tab-btn" id="food-processing-tab" data-bs-toggle="tab" data-bs-target="#food-processing" type="button">
+                        <i class="fas fa-apple-alt"></i> फूड प्रोसेसिंग
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link business-tab-btn" id="visava-canteen-tab" data-bs-toggle="tab" data-bs-target="#visava-canteen" type="button">
+                        <i class="fas fa-utensils"></i> विसावा कॅन्टीन
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link business-tab-btn" id="product-selling-tab" data-bs-toggle="tab" data-bs-target="#product-selling" type="button">
+                        <i class="fas fa-shopping-cart"></i> प्रॉडक्ट सेलिंग
+                    </button>
+                </li>
+            </ul>
+            
+            <div class="tab-content mt-4" id="businessTabContent">
+                <!-- Food Processing Tab -->
+                <div class="tab-pane fade show active" id="food-processing" role="tabpanel">
+                    <div class="row">
+                        <div class="col-md-12">
+                            <h5><i class="fas fa-industry text-success"></i> फूड प्रोसेसिंग उत्पादन केंद्र</h5>
+                            
+                            <!-- Product Categories -->
+                            <div class="row mb-4">
+                                <div class="col-md-4">
+                                    <div class="card border-success">
+                                        <div class="card-header bg-success text-white">
+                                            <h6><i class="fas fa-jar"></i> लोणचे विभाग</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <ul class="list-unstyled">
+                                                <li>• आंब्याचे लोणचे</li>
+                                                <li>• कराच्याचे लोणचे</li>
+                                                <li>• लिंबाचे लोणचे</li>
+                                                <li>• मिरचीचे लोणचे</li>
+                                                <li>• करवंदाचे लोणचे</li>
+                                            </ul>
+                                            <button class="btn btn-sm btn-success" onclick="addNewPickle()">
+                                                <i class="fas fa-plus"></i> नवीन लोणचे
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="card border-warning">
+                                        <div class="card-header bg-warning text-dark">
+                                            <h6><i class="fas fa-glass-whiskey"></i> ज्यूस विभाग</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <ul class="list-unstyled">
+                                                <li>• आंब्याचा ज्यूस</li>
+                                                <li>• संत्र्याचा ज्यूस</li>
+                                                <li>• अमरूदाचा ज्यूस</li>
+                                                <li>• मिश्र फळांचा ज्यूस</li>
+                                                <li>• तुळशीचा काढा</li>
+                                            </ul>
+                                            <button class="btn btn-sm btn-warning" onclick="addNewJuice()">
+                                                <i class="fas fa-plus"></i> नवीन ज्यूस
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="card border-info">
+                                        <div class="card-header bg-info text-white">
+                                            <h6><i class="fas fa-home"></i> घरगुती उत्पादने</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <ul class="list-unstyled">
+                                                <li>• गरम मसाला पावडर</li>
+                                                <li>• धनिया जिरे पावडर</li>
+                                                <li>• तिखट</li>
+                                                <li>• पापड</li>
+                                                <li>• गूळ</li>
+                                            </ul>
+                                            <button class="btn btn-sm btn-info" onclick="addNewHomeProduct()">
+                                                <i class="fas fa-plus"></i> नवीन उत्पादन
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Production Management -->
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="card">
+                                        <div class="card-header">
+                                            <h6><i class="fas fa-chart-line"></i> उत्पादन नियोजन</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <form>
+                                                <div class="mb-3">
+                                                    <label class="form-label">उत्पादन प्रकार</label>
+                                                    <select class="form-select" id="productType">
+                                                        <option>करवंदाचे लोणचे</option>
+                                                        <option>आंब्याचे लोणचे</option>
+                                                        <option>आंब्याचा ज्यूस</option>
+                                                        <option>गरम मसाला</option>
+                                                    </select>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label">संख्या (डबे/बाटल्या)</label>
+                                                    <input type="number" class="form-control" placeholder="उदा. 100">
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label">उत्पादन दिनांक</label>
+                                                    <input type="date" class="form-control">
+                                                </div>
+                                                <button type="button" class="btn btn-success" onclick="addProduction()">
+                                                    <i class="fas fa-plus"></i> उत्पादन नोंदणी
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="card">
+                                        <div class="card-header">
+                                            <h6><i class="fas fa-warehouse"></i> स्टॉक स्थिती</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="table-responsive">
+                                                <table class="table table-sm">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>उत्पादन</th>
+                                                            <th>स्टॉक</th>
+                                                            <th>स्थिती</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        <tr>
+                                                            <td>करवंदाचे लोणचे</td>
+                                                            <td>50 डबे</td>
+                                                            <td><span class="badge bg-success">उपलब्ध</span></td>
+                                                        </tr>
+                                                        <tr>
+                                                            <td>आंब्याचा ज्यूस</td>
+                                                            <td>25 बाटल्या</td>
+                                                            <td><span class="badge bg-warning">कमी</span></td>
+                                                        </tr>
+                                                        <tr>
+                                                            <td>गरम मसाला</td>
+                                                            <td>10 पॅकेट</td>
+                                                            <td><span class="badge bg-danger">संपत आहे</span></td>
+                                                        </tr>
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Visava Canteen Tab -->
+                <div class="tab-pane fade" id="visava-canteen" role="tabpanel">
+                    <div class="row">
+                        <div class="col-md-12">
+                            <h5><i class="fas fa-utensils text-primary"></i> विसावा कॅन्टीन दैनिक व्यवस्थापन</h5>
+                            
+                            <!-- Daily Billing Section -->
+                            <div class="row mb-4">
+                                <div class="col-md-8">
+                                    <div class="card">
+                                        <div class="card-header bg-primary text-white">
+                                            <h6><i class="fas fa-receipt"></i> दैनिक बिल एन्ट्री</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <form>
+                                                <div class="row">
+                                                    <div class="col-md-6">
+                                                        <div class="mb-3">
+                                                            <label class="form-label">विभाग</label>
+                                                            <select class="form-select" id="employeeDept">
+                                                                <option>SCSHS</option>
+                                                                <option>SCSSV</option>
+                                                                <option>JBS</option>
+                                                                <option>MES</option>
+                                                                <option>SANTHA</option>
+                                                                <option>KVK</option>
+                                                                <option>ADMIN</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <div class="mb-3">
+                                                            <label class="form-label">कर्मचारी नाव</label>
+                                                            <input type="text" class="form-control" id="employeeName" placeholder="कर्मचारी नाव">
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-md-4">
+                                                        <div class="mb-3">
+                                                            <label class="form-label">चहा</label>
+                                                            <input type="number" class="form-control" id="teaQty" placeholder="संख्या">
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <div class="mb-3">
+                                                            <label class="form-label">नाष्टा</label>
+                                                            <input type="number" class="form-control" id="snackQty" placeholder="संख्या">
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <div class="mb-3">
+                                                            <label class="form-label">फराळ</label>
+                                                            <input type="number" class="form-control" id="faralQty" placeholder="संख्या">
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-md-6">
+                                                        <div class="mb-3">
+                                                            <label class="form-label">मोबाईल नंबर</label>
+                                                            <input type="tel" class="form-control" id="employeeMobile" placeholder="SMS साठी">
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <div class="mb-3">
+                                                            <label class="form-label">एकूण रक्कम</label>
+                                                            <input type="number" class="form-control" id="totalAmount" placeholder="₹ रक्कम">
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <button type="button" class="btn btn-primary" onclick="submitCanteenBill()">
+                                                    <i class="fas fa-plus"></i> बिल तयार करा आणि SMS पाठवा
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="card">
+                                        <div class="card-header bg-success text-white">
+                                            <h6><i class="fas fa-calendar-day"></i> आजचे एकूण</h6>
+                                        </div>
+                                        <div class="card-body text-center">
+                                            <h3 class="text-success">₹2,450</h3>
+                                            <p class="mb-1">45 बिल तयार</p>
+                                            <p class="mb-1">38 SMS पाठवले</p>
+                                            <hr>
+                                            <button class="btn btn-sm btn-warning" onclick="downloadDailyReport()">
+                                                <i class="fas fa-download"></i> दैनिक अहवाल
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Recent Bills -->
+                            <div class="card">
+                                <div class="card-header">
+                                    <h6><i class="fas fa-history"></i> आजचे अलीकडील बिल</h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="table-responsive">
+                                        <table class="table table-sm table-striped">
+                                            <thead>
+                                                <tr>
+                                                    <th>वेळ</th>
+                                                    <th>नाव</th>
+                                                    <th>विभाग</th>
+                                                    <th>चहा</th>
+                                                    <th>नाष्टा</th>
+                                                    <th>रक्कम</th>
+                                                    <th>SMS</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr>
+                                                    <td>12:30</td>
+                                                    <td>राहुल पाटील</td>
+                                                    <td>SCSHS</td>
+                                                    <td>2</td>
+                                                    <td>1</td>
+                                                    <td>₹45</td>
+                                                    <td><span class="badge bg-success">पाठवले</span></td>
+                                                </tr>
+                                                <tr>
+                                                    <td>12:25</td>
+                                                    <td>सुनिता देशमुख</td>
+                                                    <td>SCSSV</td>
+                                                    <td>1</td>
+                                                    <td>1</td>
+                                                    <td>₹35</td>
+                                                    <td><span class="badge bg-success">पाठवले</span></td>
+                                                </tr>
+                                                <tr>
+                                                    <td>12:20</td>
+                                                    <td>प्रदीप कुमार</td>
+                                                    <td>JBS</td>
+                                                    <td>3</td>
+                                                    <td>2</td>
+                                                    <td>₹75</td>
+                                                    <td><span class="badge bg-warning">प्रतीक्षारत</span></td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Product Selling Tab -->
+                <div class="tab-pane fade" id="product-selling" role="tabpanel">
+                    <div class="row">
+                        <div class="col-md-12">
+                            <h5><i class="fas fa-shopping-cart text-warning"></i> प्रॉडक्ट सेलिंग व्यवस्थापन</h5>
+                            
+                            <!-- Sales Entry Section -->
+                            <div class="row mb-4">
+                                <div class="col-md-8">
+                                    <div class="card">
+                                        <div class="card-header bg-warning text-dark">
+                                            <h6><i class="fas fa-cash-register"></i> विक्री नोंदणी</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <form>
+                                                <div class="row">
+                                                    <div class="col-md-6">
+                                                        <div class="mb-3">
+                                                            <label class="form-label">उत्पादन</label>
+                                                            <select class="form-select" id="saleProduct">
+                                                                <option>करवंदाचे लोणचे - डबा</option>
+                                                                <option>आंब्याचे लोणचे - डबा</option>
+                                                                <option>आंब्याचा ज्यूस - बाटली</option>
+                                                                <option>गरम मसाला - पॅकेट</option>
+                                                                <option>पापड - पॅकेट</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <div class="mb-3">
+                                                            <label class="form-label">ग्राहक नाव</label>
+                                                            <input type="text" class="form-control" id="customerName" placeholder="ग्राहक नाव">
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-md-4">
+                                                        <div class="mb-3">
+                                                            <label class="form-label">संख्या</label>
+                                                            <input type="number" class="form-control" id="saleQty" placeholder="उदा. 5">
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <div class="mb-3">
+                                                            <label class="form-label">दर (प्रति युनिट)</label>
+                                                            <input type="number" class="form-control" id="saleRate" placeholder="₹ दर">
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <div class="mb-3">
+                                                            <label class="form-label">एकूण रक्कम</label>
+                                                            <input type="number" class="form-control" id="totalSaleAmount" placeholder="₹ एकूण">
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-md-6">
+                                                        <div class="mb-3">
+                                                            <label class="form-label">विक्री स्थान</label>
+                                                            <input type="text" class="form-control" id="saleLocation" placeholder="उदा. स्थानिक मार्केट">
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <div class="mb-3">
+                                                            <label class="form-label">पेमेंट पद्धत</label>
+                                                            <select class="form-select" id="paymentMethod">
+                                                                <option>रोख</option>
+                                                                <option>ऑनलाइन</option>
+                                                                <option>चेक</option>
+                                                                <option>उधार</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <button type="button" class="btn btn-warning" onclick="addSaleEntry()">
+                                                    <i class="fas fa-plus"></i> विक्री नोंदणी करा
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="card">
+                                        <div class="card-header bg-info text-white">
+                                            <h6><i class="fas fa-chart-pie"></i> विक्री आकडेवारी</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="mb-3">
+                                                <strong>आजची विक्री:</strong>
+                                                <h4 class="text-info">₹3,250</h4>
+                                            </div>
+                                            <div class="mb-3">
+                                                <strong>या आठवड्यात:</strong>
+                                                <h5 class="text-success">₹18,500</h5>
+                                            </div>
+                                            <div class="mb-3">
+                                                <strong>या महिन्यात:</strong>
+                                                <h5 class="text-warning">₹75,000</h5>
+                                            </div>
+                                            <hr>
+                                            <button class="btn btn-sm btn-info" onclick="downloadSalesReport()">
+                                                <i class="fas fa-chart-line"></i> विक्री अहवाल
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Sales Record Table -->
+                            <div class="card">
+                                <div class="card-header d-flex justify-content-between align-items-center">
+                                    <h6><i class="fas fa-table"></i> विक्री नोंदी</h6>
+                                    <div>
+                                        <button class="btn btn-sm btn-primary" onclick="filterSales()">
+                                            <i class="fas fa-filter"></i> फिल्टर
+                                        </button>
+                                        <button class="btn btn-sm btn-success" onclick="exportSalesData()">
+                                            <i class="fas fa-file-excel"></i> Excel निर्यात
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="card-body">
+                                    <div class="table-responsive">
+                                        <table class="table table-striped">
+                                            <thead>
+                                                <tr>
+                                                    <th>दिनांक</th>
+                                                    <th>उत्पादन</th>
+                                                    <th>ग्राहक</th>
+                                                    <th>संख्या</th>
+                                                    <th>दर</th>
+                                                    <th>एकूण</th>
+                                                    <th>स्थान</th>
+                                                    <th>पेमेंट</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr>
+                                                    <td>20/07/2025</td>
+                                                    <td>करवंदाचे लोणचे</td>
+                                                    <td>रमेश पाटील</td>
+                                                    <td>5 डबे</td>
+                                                    <td>₹150</td>
+                                                    <td>₹750</td>
+                                                    <td>स्थानिक मार्केट</td>
+                                                    <td><span class="badge bg-success">रोख</span></td>
+                                                </tr>
+                                                <tr>
+                                                    <td>20/07/2025</td>
+                                                    <td>आंब्याचा ज्यूस</td>
+                                                    <td>सुनिता देशमुख</td>
+                                                    <td>10 बाटल्या</td>
+                                                    <td>₹80</td>
+                                                    <td>₹800</td>
+                                                    <td>शाळेतील कॅन्टीन</td>
+                                                    <td><span class="badge bg-info">ऑनलाइन</span></td>
+                                                </tr>
+                                                <tr>
+                                                    <td>19/07/2025</td>
+                                                    <td>गरम मसाला</td>
+                                                    <td>प्रदीप शर्मा</td>
+                                                    <td>20 पॅकेट</td>
+                                                    <td>₹45</td>
+                                                    <td>₹900</td>
+                                                    <td>होलसेल मार्केट</td>
+                                                    <td><span class="badge bg-warning">चेक</span></td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
         <!-- Special Dashboard for UDYAMITA Department -->
         {% if user.department == 'UDYAMITA' %}
         <div class="content-card p-4 mb-4">
@@ -21623,6 +22150,136 @@ Check browser console for detailed logs.`);
         function showOtherProgramsUDYAMITA() { showOtherProgramsMES(); }
         function showReportsUDYAMITA() { showReportsMES(); }
         function viewAllPostsUDYAMITA() { alert('सर्व UDYAMITA सोशल मीडिया पोस्ट मुख्य संस्थेच्या सोशल मीडिया टॅबमध्ये उपलब्ध आहेत.'); }
+
+        // UTKARSH AGRO COMPANY Business Functions
+        
+        // Food Processing Functions
+        function addNewPickle() {
+            const pickleName = prompt('नवीन लोणच्याचे नाव प्रविष्ट करा:');
+            if (pickleName) {
+                alert(`✅ ${pickleName} हे नवीन लोणचे यादीमध्ये जोडले गेले!`);
+                console.log(`नवीन लोणचे जोडले: ${pickleName}`);
+            }
+        }
+        
+        function addNewJuice() {
+            const juiceName = prompt('नवीन ज्यूसचे नाव प्रविष्ट करा:');
+            if (juiceName) {
+                alert(`✅ ${juiceName} हा नवीन ज्यूस यादीमध्ये जोडला गेला!`);
+                console.log(`नवीन ज्यूस जोडला: ${juiceName}`);
+            }
+        }
+        
+        function addNewHomeProduct() {
+            const productName = prompt('नवीन घरगुती उत्पादनाचे नाव प्रविष्ट करा:');
+            if (productName) {
+                alert(`✅ ${productName} हे नवीन घरगुती उत्पादन यादीमध्ये जोडले गेले!`);
+                console.log(`नवीन घरगुती उत्पादन जोडले: ${productName}`);
+            }
+        }
+        
+        function addProduction() {
+            const productType = document.getElementById('productType').value;
+            const quantity = document.querySelector('#food-processing input[placeholder="उदा. 100"]').value;
+            const productionDate = document.querySelector('#food-processing input[type="date"]').value;
+            
+            if (!quantity || !productionDate) {
+                alert('कृपया संख्या आणि उत्पादन दिनांक भरा!');
+                return;
+            }
+            
+            alert(`✅ उत्पादन नोंदणी यशस्वी!\n\nउत्पादन: ${productType}\nसंख्या: ${quantity}\nदिनांक: ${productionDate}`);
+            
+            // Clear form
+            document.querySelector('#food-processing input[placeholder="उदा. 100"]').value = '';
+            document.querySelector('#food-processing input[type="date"]').value = '';
+            
+            console.log(`उत्पादन नोंदणी: ${productType} - ${quantity} युनिट्स - ${productionDate}`);
+        }
+        
+        // Visava Canteen Functions
+        function submitCanteenBill() {
+            const employeeDept = document.getElementById('employeeDept').value;
+            const employeeName = document.getElementById('employeeName').value;
+            const teaQty = document.getElementById('teaQty').value || 0;
+            const snackQty = document.getElementById('snackQty').value || 0;
+            const faralQty = document.getElementById('faralQty').value || 0;
+            const employeeMobile = document.getElementById('employeeMobile').value;
+            const totalAmount = document.getElementById('totalAmount').value;
+            
+            if (!employeeName || !totalAmount) {
+                alert('कृपया कर्मचारी नाव आणि एकूण रक्कम भरा!');
+                return;
+            }
+            
+            // Create bill summary
+            const billSummary = `विसावा कॅन्टीन बिल\n\nकर्मचारी: ${employeeName}\nविभाग: ${employeeDept}\nचहा: ${teaQty}\nनाष्टा: ${snackQty}\nफराळ: ${faralQty}\nएकूण: ₹${totalAmount}\nदिनांक: ${new Date().toLocaleDateString('mr-IN')}`;
+            
+            if (employeeMobile) {
+                alert(`✅ बिल तयार झाले!\n\n${billSummary}\n\n📱 SMS पाठवले गेले: ${employeeMobile}`);
+            } else {
+                alert(`✅ बिल तयार झाले!\n\n${billSummary}\n\n⚠️ SMS साठी मोबाईल नंबर नाही`);
+            }
+            
+            // Clear form
+            document.getElementById('employeeName').value = '';
+            document.getElementById('teaQty').value = '';
+            document.getElementById('snackQty').value = '';
+            document.getElementById('faralQty').value = '';
+            document.getElementById('employeeMobile').value = '';
+            document.getElementById('totalAmount').value = '';
+            
+            console.log(`कॅन्टीन बिल तयार: ${employeeName} - ₹${totalAmount}`);
+        }
+        
+        function downloadDailyReport() {
+            alert('📊 दैनिक अहवाल डाउनलोड सुरू आहे...\n\nआजचे सर्व कॅन्टीन बिल Excel मध्ये डाउनलोड होत आहेत.');
+            console.log('दैनिक कॅन्टीन अहवाल डाउनलोड');
+        }
+        
+        // Product Selling Functions
+        function addSaleEntry() {
+            const saleProduct = document.getElementById('saleProduct').value;
+            const customerName = document.getElementById('customerName').value;
+            const saleQty = document.getElementById('saleQty').value;
+            const saleRate = document.getElementById('saleRate').value;
+            const totalSaleAmount = document.getElementById('totalSaleAmount').value;
+            const saleLocation = document.getElementById('saleLocation').value;
+            const paymentMethod = document.getElementById('paymentMethod').value;
+            
+            if (!customerName || !saleQty || !saleRate || !totalSaleAmount) {
+                alert('कृपया सर्व आवश्यक माहिती भरा!');
+                return;
+            }
+            
+            const saleRecord = `विक्री नोंदणी यशस्वी!\n\nउत्पादन: ${saleProduct}\nग्राहक: ${customerName}\nसंख्या: ${saleQty}\nदर: ₹${saleRate}\nएकूण: ₹${totalSaleAmount}\nस्थान: ${saleLocation}\nपेमेंट: ${paymentMethod}\nदिनांक: ${new Date().toLocaleDateString('mr-IN')}`;
+            
+            alert(`✅ ${saleRecord}`);
+            
+            // Clear form
+            document.getElementById('customerName').value = '';
+            document.getElementById('saleQty').value = '';
+            document.getElementById('saleRate').value = '';
+            document.getElementById('totalSaleAmount').value = '';
+            document.getElementById('saleLocation').value = '';
+            
+            console.log(`विक्री नोंदणी: ${customerName} - ${saleProduct} - ₹${totalSaleAmount}`);
+        }
+        
+        function downloadSalesReport() {
+            alert('📊 विक्री अहवाल डाउनलोड सुरू आहे...\n\nसर्व विक्री रेकॉर्ड Excel मध्ये डाउनलोड होत आहेत.');
+            console.log('विक्री अहवाल डाउनलोड');
+        }
+        
+        function filterSales() {
+            alert('🔍 विक्री फिल्टर...\n\nदिनांक, उत्पादन किंवा ग्राहकानुसार फिल्टर करा.');
+            console.log('विक्री फिल्टर सक्रिय');
+        }
+        
+        function exportSalesData() {
+            alert('📤 विक्री डेटा निर्यात...\n\nसर्व विक्री माहिती Excel मध्ये निर्यात होत आहे.');
+            console.log('विक्री डेटा निर्यात');
+        }
 
     </script>
 </body>

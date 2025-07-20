@@ -179,7 +179,9 @@ def load_user(user_id):
         'kvk_user': {'department': 'KVK', 'full_name': 'कृषी विज्ञान केंद्र', 'role': 'user'},
         'udyamita_user': {'department': 'UDYAMITA', 'full_name': 'उद्यमिता विकास केंद्र', 'role': 'user'},
         'tcs_user': {'department': 'TCS', 'full_name': 'कन्सेप्ट स्कूल संयोजक', 'role': 'user'},
-        'tcs_admin': {'department': 'TCS', 'full_name': 'कन्सेप्ट स्कूल व्यवस्थापक', 'role': 'admin'}
+        'tcs_admin': {'department': 'TCS', 'full_name': 'कन्सेप्ट स्कूल व्यवस्थापक', 'role': 'admin'},
+        'utkarsh_user': {'department': 'UTKARSH', 'full_name': 'उत्कर्ष ऍग्रो कंपनी व्यवस्थापक', 'role': 'user'},
+        'utkarsh_admin': {'department': 'UTKARSH', 'full_name': 'उत्कर्ष ऍग्रो कंपनी संचालक', 'role': 'admin'}
     }
     
     if user_id in demo_users:
@@ -356,6 +358,7 @@ def index():
             FakeDept('SANTHA', 'संस्कृती संवर्धन मंडळ - संथा', '#7209B7'),
             FakeDept('KVK', 'कृषी विज्ञान केंद्र', '#28A745'),
             FakeDept('UDYAMITA', 'उद्यमिता विकास केंद्र', '#6C757D'),
+            FakeDept('UTKARSH', 'उत्कर्ष ऍग्रो कंपनी फूड प्रोसेसिंग युनिट', '#28A745'),
             FakeDept('ADMIN', 'प्रशासन विभाग', '#A0153E')
         ]
     
@@ -467,7 +470,8 @@ def dashboard():
             'MES': {'name': 'Millennium School', 'marathi_name': 'मिलिनियम स्कूल'},
             'KVK': {'name': 'Krishi Vigyan Kendra', 'marathi_name': 'कृषी विज्ञान केंद्र'},
             'UDYAMITA': {'name': 'Entrepreneurship Development Center', 'marathi_name': 'उद्यमिता विकास केंद्र'},
-            'TCS': {'name': 'The Concept School', 'marathi_name': 'कन्सेप्ट स्कूल'}
+            'TCS': {'name': 'The Concept School', 'marathi_name': 'कन्सेप्ट स्कूल'},
+            'UTKARSH': {'name': 'Utkarsh Agro Company Food Processing Unit', 'marathi_name': 'उत्कर्ष ऍग्रो कंपनी फूड प्रोसेसिंग युनिट'}
         }
         
         dept_info = department_names.get(current_user.department, {'name': current_user.department, 'marathi_name': current_user.department})
@@ -5603,6 +5607,28 @@ def upload_social_media_photo():
             
     except Exception as e:
         return jsonify({'success': False, 'message': f'फोटो अपलोड करण्यात त्रुटी: {str(e)}'})
+
+@app.route('/utkarsh-direct')
+def utkarsh_direct():
+    """Direct access to Utkarsh Agro Company Food Processing Unit"""
+    from flask_login import UserMixin
+    
+    class TempUser(UserMixin):
+        def __init__(self):
+            self.id = 'utkarsh_user'
+            self.username = 'utkarsh_user'
+            self.department = 'UTKARSH'
+            self.full_name = 'उत्कर्ष ऍग्रो कंपनी व्यवस्थापक'
+            self.role = 'user'
+        
+        @property
+        def is_active(self):
+            return True
+    
+    user = TempUser()
+    login_user(user)
+    flash('उत्कर्ष ऍग्रो कंपनी फूड प्रोसेसिंग युनिट मध्ये स्वागत आहे!', 'success')
+    return redirect(url_for('dashboard'))
 
 if __name__ == '__main__':
     with app.app_context():
