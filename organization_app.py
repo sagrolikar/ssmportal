@@ -5695,6 +5695,16 @@ def nidhi_direct():
     """Direct route to Nidhi Sankalan dashboard"""
     return render_template('nidhi_dashboard.html')
 
+@app.route('/guesthouse-direct')
+def guesthouse_direct():
+    """Direct route to Guest House Management dashboard"""
+    return render_template('guesthouse_dashboard.html')
+
+@app.route('/guest-booking')
+def guest_booking():
+    """Public guest booking page"""
+    return render_template('guesthouse_dashboard.html')
+
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()
