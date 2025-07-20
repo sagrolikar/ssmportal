@@ -359,9 +359,9 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="alert alert-info mt-3">
-                                <strong>आजचे एकूण उत्पन्न: ₹1,240</strong><br>
-                                एकूण ग्राहक: 28
+                            <div class="alert alert-info mt-3" id="canteenRevenueDisplay">
+                                <strong>आजचे एकूण उत्पन्न: ₹1,250</strong><br>
+                                एकूण ग्राहक: 29
                             </div>
                         </div>
                     </div>
@@ -540,8 +540,8 @@
 
         function updateDailyRevenue(billAmount) {
             // Get current revenue from localStorage
-            let dailyRevenue = parseInt(localStorage.getItem('utkarshDailyRevenue') || '1240');
-            let customerCount = parseInt(localStorage.getItem('utkarshCustomerCount') || '28');
+            let dailyRevenue = parseInt(localStorage.getItem('utkarshDailyRevenue') || '1250');
+            let customerCount = parseInt(localStorage.getItem('utkarshCustomerCount') || '29');
             
             // Add new bill amount
             dailyRevenue += billAmount;
@@ -552,7 +552,7 @@
             localStorage.setItem('utkarshCustomerCount', customerCount.toString());
             
             // Update display
-            const revenueAlert = document.querySelector('#canteenModal .alert-info');
+            const revenueAlert = document.getElementById('canteenRevenueDisplay');
             if (revenueAlert) {
                 revenueAlert.innerHTML = `
                     <strong>आजचे एकूण उत्पन्न: ₹${dailyRevenue}</strong><br>
