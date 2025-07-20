@@ -330,6 +330,16 @@ def get_departments_for_homepage():
         {'id': 'admin', 'name': 'ADMIN', 'full_name': 'प्रशासकीय विभाग', 'color': '#A0153E'}
     ]
 
+@app.after_request
+def add_header(response):
+    """Add cache prevention headers to every response"""
+    response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate, max-age=0'
+    response.headers['Pragma'] = 'no-cache'
+    response.headers['Expires'] = '0'
+    response.headers['Last-Modified'] = datetime.now().strftime('%a, %d %b %Y %H:%M:%S GMT')
+    response.headers['ETag'] = str(datetime.now().timestamp())
+    return response
+
 @app.route('/')
 def index():
     """Main organization homepage"""

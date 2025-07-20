@@ -4,12 +4,26 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SSM- Management System</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css?v=20250713" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css?v=20250713" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css?v={{ range(10000, 99999) | random }}" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css?v={{ range(10000, 99999) | random }}" rel="stylesheet">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
-    <meta name="cache-buster" content="20250720-1310-UTKARSH-CARD-FIXED" />
+    <meta name="cache-buster" content="20250720-1321-FORCE-REFRESH-{{ range(1000, 9999) | random }}" />
+    <!-- Aggressive Cache Prevention -->
+    <script>
+        // Immediate cache clear on every page load
+        if ('caches' in window) {
+            caches.keys().then(function(names) {
+                names.forEach(function(name) {
+                    caches.delete(name);
+                });
+            });
+        }
+        localStorage.clear();
+        sessionStorage.clear();
+        console.log('🔄 All cache cleared immediately');
+    </script>
     <style>
         body {
             background: linear-gradient(135deg, #FF9933 0%, #FFFFFF 50%, #138808 100%);
@@ -358,8 +372,12 @@
                             <i class="fas fa-sign-in-alt"></i> सिस्टम Login
                         </a>
 
+                        <button class="btn btn-sm btn-warning me-2" onclick="forceClearAndRefresh()">
+                            <i class="fas fa-sync-alt"></i> Force Refresh
+                        </button>
+                        
                         <span class="text-muted">
-                            Version: SMS_Fixed_20250712 | Status: Online System Ready
+                            Version: SMS_Fixed_20250720 | Status: Online System Ready
                         </span>
                         <br><small class="text-muted mt-2 d-block">
                             <i class="fas fa-code"></i> Developed by Shitalkumar Joshi SSM CVR Lab
@@ -434,6 +452,43 @@
                     console.log('Organization info API not available, using default values');
                 });
         }
+        
+        // Force Clear and Refresh function
+        function forceClearAndRefresh() {
+            console.log('🔄 Force clearing all cache and refreshing...');
+            
+            // Clear all types of browser storage
+            localStorage.clear();
+            sessionStorage.clear();
+            
+            // Clear all caches
+            if ('caches' in window) {
+                caches.keys().then(function(names) {
+                    names.forEach(function(name) {
+                        caches.delete(name);
+                    });
+                });
+            }
+            
+            // Show loading indicator
+            document.body.innerHTML = '<div class="text-center mt-5"><div class="spinner-border text-primary" role="status"></div><br><h5 class="mt-3">पेज refresh होत आहे...</h5><p>कृपया थांबा...</p></div>';
+            
+            // Force complete page reload with cache bypass
+            setTimeout(() => {
+                window.location.reload(true);
+            }, 1000);
+        }
+        
+        // Auto clear cache every 30 seconds to prevent issues
+        setInterval(() => {
+            if ('caches' in window) {
+                caches.keys().then(function(names) {
+                    names.forEach(function(name) {
+                        caches.delete(name);
+                    });
+                });
+            }
+        }, 30000);
         
         // Load organization info on page load
         document.addEventListener('DOMContentLoaded', function() {
