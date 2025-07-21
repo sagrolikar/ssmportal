@@ -641,7 +641,7 @@ def admin_access_department(department_code):
     if not department:
         # Fallback to hardcoded department names
         department_names = {
-            'SCSHS': {'name': 'Sanskruti Cultural Social High School', 'marathi_name': 'श्री छत्रपति शिवाजी हायस्कूल'},
+            'SCSHS': {'name': 'Sanskruti Cultural Social High School & Junior College', 'marathi_name': 'श्री छत्रपति शिवाजी हायस्कूल अँड ज्युनिअर कॉलेज'},
             'SCSSV': {'name': 'Sanskruti Cultural Sainik Vidyalaya', 'marathi_name': 'श्री छत्रपति शाहू सैनिक विद्यालय'},
             'JBS': {'name': 'Junior Basic School', 'marathi_name': 'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल'},
             'SANTHA': {'name': 'Santha Cultural Department', 'marathi_name': 'संस्कृती संवर्धन मंडळ - संथा'},
