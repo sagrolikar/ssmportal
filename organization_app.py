@@ -5710,6 +5710,11 @@ def veda_direct():
     """Direct route to Vedayan Science Center dashboard"""
     return render_template('veda_dashboard.html')
 
+@app.route('/bba-direct')
+def bba_direct():
+    """Direct route to BBA College dashboard"""
+    return render_template('bba_dashboard.html')
+
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()
