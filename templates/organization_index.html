@@ -281,6 +281,8 @@
                         <i class="fas fa-atom dept-icon" style="color: #FF6B35;"></i>
                     {% elif dept.code == 'BBA' %}
                         <i class="fas fa-graduation-cap dept-icon" style="color: #FF6B35;"></i>
+                    {% elif dept.code == 'ENV' %}
+                        <i class="fas fa-leaf dept-icon" style="color: #228B22;"></i>
                     {% elif dept.code == 'ADMIN' %}
                         <i class="fas fa-user-shield dept-icon"></i>
                     {% elif dept.code == 'MES' %}
@@ -299,6 +301,8 @@
                         <small class="text-muted">अवकाश विज्ञान | भौतिक शास्त्र | रसायनशास्त्र | जीवशास्त्र</small>
                         {% elif dept.code == 'BBA' %}
                         <small class="text-muted">Student Admissions | Examination Department | Programs & Activities</small>
+                        {% elif dept.code == 'ENV' %}
+                        <small class="text-muted">भूमी व जल संरक्षण | वनीकरण कार्य | कृषी विकास | समुदाय संघटना</small>
                         {% else %}
                         {{ dept.name or 'Business Management System' }}
                         {% endif %}
@@ -360,6 +364,15 @@
                     </div>
                     <a href="/bba-direct" class="login-btn">
                         <i class="fas fa-graduation-cap"></i> BBA College Dashboard
+                    </a>
+                    {% elif dept.code == 'ENV' %}
+                    <div class="text-center mb-2">
+                        <div class="badge bg-success me-1">450 हेक्टर</div>
+                        <div class="badge bg-primary me-1">25 प्रकल्प</div>
+                        <div class="badge bg-warning">85% यशस्वी</div>
+                    </div>
+                    <a href="/env-direct" class="login-btn">
+                        <i class="fas fa-leaf"></i> पर्यावरण डॅशबोर्ड
                     </a>
                     {% else %}
                     <a href="/login" class="login-btn">

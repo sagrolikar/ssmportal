@@ -5715,6 +5715,232 @@ def bba_direct():
     """Direct route to BBA College dashboard"""
     return render_template('bba_dashboard.html')
 
+@app.route('/env-direct')
+def env_direct():
+    """Direct route to Environment and Rural Development dashboard"""
+    return render_template('env_dashboard.html')
+
+# Environment Department Download APIs
+@app.route('/api/download-project-report')
+def download_project_report():
+    """Download environment project report as PDF"""
+    try:
+        import tempfile
+        import os
+        
+        # Create temporary HTML content for project report
+        project_data = {
+            'title': 'पर्यावरण व ग्रामीण विकास प्रकल्प अहवाल',
+            'date': datetime.now().strftime('%d/%m/%Y'),
+            'projects': [
+                {'name': 'सागरोळी तलाव प्रकल्प', 'area': '15 हेक्टर', 'status': 'पूर्ण', 'beneficiaries': '450 शेतकरी'},
+                {'name': 'बिलोली बंधारा', 'area': '8 हेक्टर', 'status': 'प्रगतीपथावर', 'beneficiaries': '250 शेतकरी'},
+                {'name': 'टेरेसिंग प्रकल्प', 'area': '25 हेक्टर', 'status': 'पूर्ण', 'beneficiaries': '200 शेतकरी'},
+                {'name': 'गवतीकरण कार्यक्रम', 'area': '35 हेक्टर', 'status': 'सुरू', 'beneficiaries': '300 शेतकरी'}
+            ]
+        }
+        
+        html_content = f"""
+        <html>
+        <head>
+            <meta charset="UTF-8">
+            <title>{project_data['title']}</title>
+            <style>
+                body {{ font-family: 'Noto Sans Devanagari', Arial, sans-serif; margin: 20px; }}
+                .header {{ text-align: center; border-bottom: 2px solid #228B22; padding-bottom: 20px; }}
+                .project {{ border: 1px solid #ddd; margin: 10px 0; padding: 15px; }}
+                table {{ width: 100%; border-collapse: collapse; }}
+                th, td {{ border: 1px solid #ddd; padding: 8px; text-align: left; }}
+                th {{ background-color: #228B22; color: white; }}
+            </style>
+        </head>
+        <body>
+            <div class="header">
+                <h1>{project_data['title']}</h1>
+                <p>दिनांक: {project_data['date']}</p>
+                <p>संस्कृती संवर्धन मंडळ - पर्यावरण व ग्रामीण विकास विभाग</p>
+            </div>
+            
+            <h2>प्रकल्प विवरण</h2>
+            <table>
+                <tr><th>प्रकल्पाचे नाव</th><th>क्षेत्र</th><th>स्थिती</th><th>लाभार्थी</th></tr>
+        """
+        
+        for project in project_data['projects']:
+            html_content += f"""
+                <tr>
+                    <td>{project['name']}</td>
+                    <td>{project['area']}</td>
+                    <td>{project['status']}</td>
+                    <td>{project['beneficiaries']}</td>
+                </tr>
+            """
+        
+        html_content += """
+            </table>
+            
+            <h2>सांख्यिकी सारांश</h2>
+            <ul>
+                <li>एकूण क्षेत्र: 450 हेक्टर</li>
+                <li>सक्रिय प्रकल्प: 25</li>
+                <li>यशस्वी दर: 85%</li>
+                <li>एकूण लाभार्थी: 1,250</li>
+            </ul>
+        </body>
+        </html>
+        """
+        
+        # Create temporary file
+        with tempfile.NamedTemporaryFile(mode='w', suffix='.html', delete=False, encoding='utf-8') as temp_file:
+            temp_file.write(html_content)
+            temp_path = temp_file.name
+        
+        return send_file(temp_path, as_attachment=True, 
+                        download_name=f'पर्यावरण_प्रकल्प_अहवाल_{datetime.now().strftime("%Y%m%d")}.html',
+                        mimetype='text/html')
+        
+    except Exception as e:
+        return f"Download Error: {str(e)}", 500
+
+@app.route('/api/download-beneficiary-data')
+def download_beneficiary_data():
+    """Download beneficiary data as Excel"""
+    try:
+        import pandas as pd
+        import tempfile
+        
+        # Sample beneficiary data
+        beneficiary_data = [
+            {'अनुक्रमांक': 1, 'नाव': 'रामेश्वर पाटील', 'गाव': 'सागरोळी', 'प्रकल्प': 'तलाव खोदाई', 'लाभ': '₹25,000', 'मोबाइल': '9876543210'},
+            {'अनुक्रमांक': 2, 'नाव': 'सुनीता देशमुख', 'गाव': 'बिलोली', 'प्रकल्प': 'बंधारा', 'लाभ': '₹15,000', 'मोबाइल': '9876543211'},
+            {'अनुक्रमांक': 3, 'नाव': 'विकास मोरे', 'गाव': 'नांदेड', 'प्रकल्प': 'टेरेसिंग', 'लाभ': '₹18,000', 'मोबाइल': '9876543212'},
+            {'अनुक्रमांक': 4, 'नाव': 'गीता जाधव', 'गाव': 'सागरोळी', 'प्रकल्प': 'गवतीकरण', 'लाभ': '₹12,000', 'मोबाइल': '9876543213'},
+            {'अनुक्रमांक': 5, 'नाव': 'संजय कुलकर्णी', 'गाव': 'बिलोली', 'प्रकल्प': 'वृक्षारोपण', 'लाभ': '₹8,000', 'मोबाइल': '9876543214'}
+        ]
+        
+        df = pd.DataFrame(beneficiary_data)
+        
+        # Create temporary Excel file
+        with tempfile.NamedTemporaryFile(suffix='.xlsx', delete=False) as temp_file:
+            temp_path = temp_file.name
+            
+        with pd.ExcelWriter(temp_path, engine='openpyxl') as writer:
+            df.to_excel(writer, sheet_name='लाभार्थी_डेटा', index=False)
+        
+        return send_file(temp_path, as_attachment=True,
+                        download_name=f'लाभार्थी_डेटा_{datetime.now().strftime("%Y%m%d")}.xlsx',
+                        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+        
+    except Exception as e:
+        return f"Download Error: {str(e)}", 500
+
+@app.route('/api/download-progress-report')
+def download_progress_report():
+    """Download progress analysis report"""
+    try:
+        import pandas as pd
+        import tempfile
+        
+        # Progress report data
+        progress_data = [
+            {'महिना': 'जानेवारी', 'प्रकल्प_पूर्ण': 3, 'बजेट_वापर': '₹2.5L', 'लाभार्थी': 120, 'प्रगती_टक्के': '85%'},
+            {'महिना': 'फेब्रुवारी', 'प्रकल्प_पूर्ण': 2, 'बजेट_वापर': '₹1.8L', 'लाभार्थी': 95, 'प्रगती_टक्के': '78%'},
+            {'महिना': 'मार्च', 'प्रकल्प_पूर्ण': 4, 'बजेट_वापर': '₹3.2L', 'लाभार्थी': 150, 'प्रगती_टक्के': '92%'},
+            {'महिना': 'एप्रिल', 'प्रकल्प_पूर्ण': 3, 'बजेट_वापर': '₹2.7L', 'लाभार्थी': 135, 'प्रगती_टक्के': '88%'},
+            {'महिना': 'मे', 'प्रकल्प_पूर्ण': 5, 'बजेट_वापर': '₹4.1L', 'लाभार्थी': 180, 'प्रगती_टक्के': '95%'},
+            {'महिना': 'जून', 'प्रकल्प_पूर्ण': 2, 'बजेट_वापर': '₹1.9L', 'लाभार्थी': 85, 'प्रगती_टक्के': '75%'}
+        ]
+        
+        df = pd.DataFrame(progress_data)
+        
+        # Create temporary Excel file
+        with tempfile.NamedTemporaryFile(suffix='.xlsx', delete=False) as temp_file:
+            temp_path = temp_file.name
+        
+        with pd.ExcelWriter(temp_path, engine='openpyxl') as writer:
+            df.to_excel(writer, sheet_name='प्रगती_अहवाल', index=False)
+            
+        return send_file(temp_path, as_attachment=True,
+                        download_name=f'प्रगती_अहवाल_{datetime.now().strftime("%Y%m%d")}.xlsx',
+                        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+        
+    except Exception as e:
+        return f"Download Error: {str(e)}", 500
+
+@app.route('/api/download-complete-system')
+def download_complete_system():
+    """Download complete system backup"""
+    try:
+        import zipfile
+        import tempfile
+        import shutil
+        
+        # Create temporary directory for backup
+        backup_time = datetime.now().strftime('%Y%m%d_%H%M%S')
+        backup_dir = f'temp_backup_{backup_time}'
+        os.makedirs(backup_dir, exist_ok=True)
+        
+        # Create backup information file
+        backup_info = {
+            'backup_created': backup_time,
+            'system_version': 'Environment_v1.0',
+            'departments_included': [
+                'ADMIN - प्रशासन विभाग',
+                'BBA - बीबीए कॉलेज', 
+                'ENV - पर्यावरण व ग्रामीण विकास',
+                'GUESTHOUSE - गेस्ट हाऊस मॅनेजमेंट',
+                'UTKARSH - उत्कर्ष ऍग्रो कंपनी',
+                'VEDA - वेदायन सायन्स सेंटर',
+                'सर्व शैक्षणिक संस्था'
+            ],
+            'features_included': [
+                'Environment Dashboard with 4 tabs',
+                'Project Management System',
+                'Beneficiary Tracking',
+                'Progress Reports',
+                'Download Facilities',
+                'Complete Database Structure',
+                'All Templates and Assets'
+            ]
+        }
+        
+        # Save backup info
+        import json
+        with open(f'{backup_dir}/backup_info.json', 'w', encoding='utf-8') as f:
+            json.dump(backup_info, f, ensure_ascii=False, indent=2)
+        
+        # Copy essential files
+        files_to_backup = [
+            'organization_app.py',
+            'models.py',
+            'templates/env_dashboard.html',
+            'templates/organization_index.html'
+        ]
+        
+        for file_path in files_to_backup:
+            if os.path.exists(file_path):
+                dest_path = os.path.join(backup_dir, os.path.basename(file_path))
+                shutil.copy2(file_path, dest_path)
+        
+        # Create ZIP file
+        zip_filename = f'SSM_Environment_System_{backup_time}.zip'
+        with zipfile.ZipFile(zip_filename, 'w', zipfile.ZIP_DEFLATED) as zipf:
+            for root, dirs, files in os.walk(backup_dir):
+                for file in files:
+                    file_path = os.path.join(root, file)
+                    arcname = os.path.relpath(file_path, backup_dir)
+                    zipf.write(file_path, arcname)
+        
+        # Cleanup
+        shutil.rmtree(backup_dir)
+        
+        return send_file(zip_filename, as_attachment=True,
+                        download_name=f'SSM_Environment_System_{backup_time}.zip',
+                        mimetype='application/zip')
+        
+    except Exception as e:
+        return f"Download Error: {str(e)}", 500
+
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()
