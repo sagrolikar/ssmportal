@@ -23,42 +23,6 @@
         console.log('🔄 Browser cache completely cleared');
         console.log('✅ Fresh page load - all content should be visible now');
         
-        // Force style injection for bigger tabs - bypass cache completely
-        const forceTabStyle = document.createElement('style');
-        forceTabStyle.innerHTML = `
-            .ultra-compact-tab {
-                padding: 15px 18px !important;
-                font-size: 16px !important;
-                font-weight: 700 !important;
-                min-width: 90px !important;
-                background: linear-gradient(135deg, #28a745, #20c997) !important;
-                color: white !important;
-                border-radius: 15px !important;
-                box-shadow: 0 4px 15px rgba(0,0,0,0.2) !important;
-                margin-right: 6px !important;
-            }
-            .nav-tabs .nav-link {
-                padding: 16px 20px !important;
-                font-size: 16px !important;
-                font-weight: 700 !important;
-                background: linear-gradient(135deg, #007bff, #6f42c1) !important;
-                color: white !important;
-                border-radius: 15px !important;
-                box-shadow: 0 4px 15px rgba(0,0,0,0.2) !important;
-            }
-            .compact-tab {
-                padding: 14px 18px !important;
-                font-size: 15px !important;
-                font-weight: 700 !important;
-                background: linear-gradient(135deg, #fd7e14, #e83e8c) !important;
-                color: white !important;
-                border-radius: 15px !important;
-                box-shadow: 0 4px 15px rgba(0,0,0,0.2) !important;
-            }
-        `;
-        document.head.appendChild(forceTabStyle);
-        console.log('✅ Tab styles forcefully injected - should be visible now!');
-        
         // Verify SCSSV hostel tabs on page load
         document.addEventListener('DOMContentLoaded', function() {
             console.log('🚀 Dashboard Loaded Successfully!');
