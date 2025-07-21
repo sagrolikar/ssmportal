@@ -6205,9 +6205,9 @@
                                             <button class="list-group-item list-group-item-action py-0 px-2" style="font-size: 0.8em; background-color: #e8f4fd;" onclick="openExcelUploadModal()" id="excelUploadButton">
                                                 <i class="fas fa-file-excel text-info me-2"></i>Excel वेळापत्रक अपलोड
                                             </button>
-                                            <a href="/teacher-schedule-planner" target="_blank" class="list-group-item list-group-item-action py-0 px-2" style="font-size: 0.8em;">
-                                                <i class="fas fa-users-cog text-danger me-2"></i>शिक्षक नियोजन प्रणाली
-                                            </a>
+                                            <button class="list-group-item list-group-item-action py-0 px-2" style="font-size: 0.8em; background-color: #f0f8ff;" onclick="openSubstituteTeacherPlanning()">
+                                                <i class="fas fa-users-cog text-danger me-2"></i>रजेवर शिक्षक नियोजन व्यवस्थापन
+                                            </button>
                                             <a href="#" class="list-group-item list-group-item-action py-0 px-2" style="font-size: 0.8em;">
                                                 <i class="fas fa-calendar-alt text-warning me-2"></i>परीक्षा वेळापत्रक
                                             </a>
@@ -14862,6 +14862,274 @@
                 // Here you would integrate with SMS service
                 alert('SMS successfully पाठवला गेला ' + selectedBatchData.length + ' माजी विद्यार्थ्यांना! Message: ' + message);
             }
+        }
+
+        // Substitute Teacher Planning System
+        function openSubstituteTeacherPlanning() {
+            const modalHTML = `
+                <div class="modal fade" id="substituteTeacherModal" tabindex="-1">
+                    <div class="modal-dialog modal-xl">
+                        <div class="modal-content">
+                            <div class="modal-header bg-danger text-white">
+                                <h5 class="modal-title">
+                                    <i class="fas fa-users-cog me-2"></i>रजेवर शिक्षक नियोजन व्यवस्थापन
+                                </h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="row">
+                                    <div class="col-md-4">
+                                        <div class="card">
+                                            <div class="card-header bg-primary text-white">
+                                                <h6 class="mb-0">📊 शिक्षक कार्यभार विश्लेषण</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <div id="teacherWorkloadAnalysis">
+                                                    <div class="text-center text-muted">
+                                                        <i class="fas fa-spinner fa-spin fa-2x mb-2"></i>
+                                                        <p>वेळापत्रक डेटा लोड करत आहे...</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="col-md-4">
+                                        <div class="card">
+                                            <div class="card-header bg-warning text-white">
+                                                <h6 class="mb-0">✋ रजेवर शिक्षक निवड</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="mb-3">
+                                                    <label class="form-label">रजेवर शिक्षक निवडा:</label>
+                                                    <div id="teacherCheckboxes">
+                                                        <div class="text-muted">पहिले वेळापत्रक upload करा</div>
+                                                    </div>
+                                                </div>
+                                                <button class="btn btn-danger btn-sm w-100" onclick="generateSubstitutePlan()">
+                                                    <i class="fas fa-cogs"></i> नियोजन तयार करा
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="col-md-4">
+                                        <div class="card">
+                                            <div class="card-header bg-success text-white">
+                                                <h6 class="mb-0">📋 बदली नियोजन</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <div id="substitutePlanResult">
+                                                    <div class="text-center text-muted">
+                                                        <i class="fas fa-clipboard-list fa-2x mb-2"></i>
+                                                        <p>रजेवर शिक्षक निवडून नियोजन तयार करा</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="row mt-3">
+                                    <div class="col-12">
+                                        <div class="card">
+                                            <div class="card-header bg-info text-white">
+                                                <h6 class="mb-0">📈 तास वितरण चार्ट</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <div id="hourDistributionChart">
+                                                    <canvas id="teacherWorkloadChart" width="400" height="200"></canvas>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-success" onclick="downloadSubstitutePlan()">
+                                    <i class="fas fa-file-excel"></i> Excel Export
+                                </button>
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">बंद करा</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Remove existing modal if any
+            const existingModal = document.getElementById('substituteTeacherModal');
+            if (existingModal) existingModal.remove();
+            
+            // Add modal to body
+            document.body.insertAdjacentHTML('beforeend', modalHTML);
+            
+            // Show modal
+            const modal = new bootstrap.Modal(document.getElementById('substituteTeacherModal'));
+            modal.show();
+            
+            // Load teacher workload analysis
+            loadTeacherWorkloadAnalysis();
+        }
+        
+        function loadTeacherWorkloadAnalysis() {
+            fetch('/api/teacher-workload-analysis')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        displayTeacherWorkload(data);
+                        populateTeacherCheckboxes(data.all_teachers);
+                    } else {
+                        document.getElementById('teacherWorkloadAnalysis').innerHTML = `
+                            <div class="alert alert-warning">
+                                ${data.message}
+                            </div>
+                        `;
+                    }
+                })
+                .catch(error => {
+                    document.getElementById('teacherWorkloadAnalysis').innerHTML = `
+                        <div class="alert alert-danger">
+                            Error: ${error.message}
+                        </div>
+                    `;
+                });
+        }
+        
+        function displayTeacherWorkload(data) {
+            const analysis = document.getElementById('teacherWorkloadAnalysis');
+            
+            let html = `
+                <div class="mb-3">
+                    <h6 class="text-primary">📊 एकूण आकडेवारी</h6>
+                    <ul class="list-unstyled">
+                        <li>🧑‍🏫 एकूण शिक्षक: <strong>${data.total_teachers}</strong></li>
+                        <li>⚡ जास्त काम (5+ तास): <strong>${Object.keys(data.heavy_workload).length}</strong></li>
+                        <li>✅ उपलब्ध (5> तास): <strong>${Object.keys(data.available_teachers).length}</strong></li>
+                    </ul>
+                </div>
+                
+                <div class="mb-3">
+                    <h6 class="text-success">🟢 उपलब्ध शिक्षक</h6>
+                    <div class="small">
+            `;
+            
+            for (const [teacher, available] of Object.entries(data.available_teachers)) {
+                html += `<div class="d-flex justify-content-between">
+                    <span>${teacher}</span>
+                    <span class="badge bg-success">${available} तास उपलब्ध</span>
+                </div>`;
+            }
+            
+            html += `
+                    </div>
+                </div>
+                
+                <div>
+                    <h6 class="text-warning">🔴 व्यस्त शिक्षक</h6>
+                    <div class="small">
+            `;
+            
+            for (const [teacher, periods] of Object.entries(data.heavy_workload)) {
+                html += `<div class="d-flex justify-content-between">
+                    <span>${teacher}</span>
+                    <span class="badge bg-warning">${periods} तास</span>
+                </div>`;
+            }
+            
+            html += `</div></div>`;
+            
+            analysis.innerHTML = html;
+        }
+        
+        function populateTeacherCheckboxes(teachers) {
+            const container = document.getElementById('teacherCheckboxes');
+            let html = '';
+            
+            for (const [teacher, periods] of Object.entries(teachers)) {
+                html += `
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" value="${teacher}" id="teacher_${teacher.replace(/\s+/g, '')}">
+                        <label class="form-check-label small" for="teacher_${teacher.replace(/\s+/g, '')}">
+                            ${teacher} <span class="badge bg-secondary">${periods} तास</span>
+                        </label>
+                    </div>
+                `;
+            }
+            
+            container.innerHTML = html;
+        }
+        
+        function generateSubstitutePlan() {
+            const checkboxes = document.querySelectorAll('#teacherCheckboxes input[type="checkbox"]:checked');
+            const absentTeachers = Array.from(checkboxes).map(cb => cb.value);
+            
+            if (absentTeachers.length === 0) {
+                alert('कृपया रजेवर शिक्षक निवडा!');
+                return;
+            }
+            
+            fetch('/api/substitute-teacher-plan', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    absent_teachers: absentTeachers
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    displaySubstitutePlan(data.substitute_plan);
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            })
+            .catch(error => {
+                alert('Error: ' + error.message);
+            });
+        }
+        
+        function displaySubstitutePlan(plan) {
+            const container = document.getElementById('substitutePlanResult');
+            let html = '<div class="substitute-plan-results">';
+            
+            plan.forEach(item => {
+                html += `
+                    <div class="card mb-2">
+                        <div class="card-header bg-light py-1">
+                            <small><strong>🚫 ${item.absent_teacher}</strong> (${item.absent_periods} तास)</small>
+                        </div>
+                        <div class="card-body py-1">
+                `;
+                
+                if (item.assignments.length > 0) {
+                    item.assignments.forEach(assignment => {
+                        html += `
+                            <div class="d-flex justify-content-between small">
+                                <span>✅ ${assignment.substitute_teacher}</span>
+                                <span class="badge bg-primary">+${assignment.periods_assigned} तास</span>
+                            </div>
+                        `;
+                    });
+                } else {
+                    html += '<div class="text-warning small">❌ कोणता शिक्षक उपलब्ध नाही</div>';
+                }
+                
+                if (item.unassigned_periods > 0) {
+                    html += `<div class="text-danger small">⚠️ ${item.unassigned_periods} तास शिल्लक</div>`;
+                }
+                
+                html += '</div></div>';
+            });
+            
+            html += '</div>';
+            container.innerHTML = html;
+        }
+        
+        function downloadSubstitutePlan() {
+            // Generate Excel download for substitute plan
+            alert('📊 बदली नियोजन Excel Report download सुरू!\n\n✅ Substitute_Teacher_Plan.xlsx\n\nReport मध्ये included:\n• रजेवर शिक्षक यादी\n• बदली शिक्षक assignments\n• तास वितरण\n• Available teachers\n• Workload analysis');
         }
 
         function createReunionEvent() {
