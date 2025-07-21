@@ -6079,18 +6079,19 @@
                     <div class="container-fluid p-0 compact-section">
                         <h6 class="mb-1"><i class="fas fa-university text-primary me-2"></i>शाळा प्रशासन व्यवस्थापन</h6>
                         <style>
-                        .compact-section .card { margin-bottom: 5px !important; }
-                        .compact-section .row { margin-bottom: 3px !important; }
-                        .compact-section h6 { margin-bottom: 5px !important; line-height: 1.1 !important; }
-                        .compact-section .text-center { padding: 3px !important; }
-                        .compact-section .card-body { padding: 5px !important; }
-                        .compact-section .card-header { padding: 5px 10px !important; }
-                        .compact-section .list-group-item { padding: 2px 6px !important; margin-bottom: 1px !important; }
-                        .compact-section .form-control-sm { padding: 3px 6px !important; font-size: 0.75rem !important; }
-                        .compact-section textarea { min-height: 25px !important; }
-                        .compact-section .btn-sm { padding: 3px 8px !important; font-size: 0.75rem !important; }
+                        .compact-section .card { margin-bottom: 2px !important; }
+                        .compact-section .row { margin-bottom: 0px !important; }
+                        .compact-section h6 { margin-bottom: 3px !important; line-height: 1.0 !important; }
+                        .compact-section .text-center { padding: 2px !important; margin-bottom: 0px !important; }
+                        .compact-section .card-body { padding: 3px !important; }
+                        .compact-section .card-header { padding: 3px 8px !important; }
+                        .compact-section .list-group-item { padding: 1px 4px !important; margin-bottom: 0px !important; }
+                        .compact-section .form-control-sm { padding: 2px 4px !important; font-size: 0.7rem !important; }
+                        .compact-section textarea { min-height: 20px !important; }
+                        .compact-section .btn-sm { padding: 2px 6px !important; font-size: 0.7rem !important; }
+                        .compact-section .col-md-3, .compact-section .col-md-6 { margin-bottom: 0px !important; padding: 1px !important; }
                         </style>
-                        <div class="row mb-2">
+                        <div class="row mb-0">
                             <div class="col-md-3">
                                 <div class="text-center p-1" style="background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%); border-radius: 6px;">
                                     <h6 class="text-primary mb-0">{% if department.code == 'SCSSV' %}25{% elif department.code == 'SCSHS' %}35{% elif department.code == 'JBS' %}20{% else %}15{% endif %}</h6>
@@ -6116,8 +6117,8 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="card mb-2">
-                            <div class="card-header bg-secondary text-white py-1">
+                        <div class="card mb-0">
+                            <div class="card-header bg-secondary text-white py-0">
                                 <small><i class="fas fa-handshake me-1"></i>समन्वय समिती विषय सबमिट करा</small>
                             </div>
                             <div class="card-body py-1">
@@ -6155,24 +6156,24 @@
                                 </form>
                             </div>
                         </div>
-                        <div class="row mb-1">
+                        <div class="row mb-0">
                             <div class="col-md-6">
                                 <div class="card">
-                                    <div class="card-header bg-danger text-white py-1">
+                                    <div class="card-header bg-danger text-white py-0">
                                         <small class="mb-0"><i class="fas fa-chalkboard-teacher me-1"></i>शिक्षक Login व्यवस्थापन</small>
                                     </div>
-                                    <div class="card-body py-1">
+                                    <div class="card-body py-0">
                                         <div class="list-group list-group-flush">
-                                            <button class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.75em; background-color: #e8f5e8;" onclick="showCreateTeacherLoginModal()">
+                                            <button class="list-group-item list-group-item-action py-0 px-1" style="font-size: 0.7em; background-color: #e8f5e8;" onclick="showCreateTeacherLoginModal()">
                                                 <i class="fas fa-user-plus text-success me-1"></i>नवीन शिक्षक Login तयार करा
                                             </button>
-                                            <button class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.75em;" onclick="showAllTeacherLogins()">
+                                            <button class="list-group-item list-group-item-action py-0 px-1" style="font-size: 0.7em;" onclick="showAllTeacherLogins()">
                                                 <i class="fas fa-list text-primary me-1"></i>सर्व शिक्षक Login यादी
                                             </button>
-                                            <button class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.75em;" onclick="showClassWiseTeachers()">
+                                            <button class="list-group-item list-group-item-action py-0 px-1" style="font-size: 0.7em;" onclick="showClassWiseTeachers()">
                                                 <i class="fas fa-users text-warning me-1"></i>वर्गनिहाय शिक्षक यादी
                                             </button>
-                                            <button class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.75em;" onclick="exportTeacherLogins()">
+                                            <button class="list-group-item list-group-item-action py-0 px-1" style="font-size: 0.7em;" onclick="exportTeacherLogins()">
                                                 <i class="fas fa-file-excel text-info me-1"></i>शिक्षक Login Excel Export
                                             </button>
                                         </div>
@@ -6181,24 +6182,24 @@
                             </div>
                             <div class="col-md-6">
                                 <div class="card">
-                                    <div class="card-header bg-success text-white py-1">
+                                    <div class="card-header bg-success text-white py-0">
                                         <small class="mb-0"><i class="fas fa-calendar me-1"></i>शैक्षणिक व्यवस्थापन</small>
                                     </div>
-                                    <div class="card-body py-1">
+                                    <div class="card-body py-0">
                                         <div class="list-group list-group-flush">
-                                            <a href="#" class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.75em;" onclick="openTimeTablePlanner()">
+                                            <a href="#" class="list-group-item list-group-item-action py-0 px-1" style="font-size: 0.7em;" onclick="openTimeTablePlanner()">
                                                 <i class="fas fa-clock text-primary me-1"></i>वेळापत्रक व्यवस्थापन
                                             </a>
-                                            <button class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.75em; background-color: #e8f4fd;" onclick="openExcelUploadModal()" id="excelUploadButton">
+                                            <button class="list-group-item list-group-item-action py-0 px-1" style="font-size: 0.7em; background-color: #e8f4fd;" onclick="openExcelUploadModal()" id="excelUploadButton">
                                                 <i class="fas fa-file-excel text-info me-1"></i>Excel वेळापत्रक अपलोड
                                             </button>
-                                            <a href="/teacher-schedule-planner" target="_blank" class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.75em;">
+                                            <a href="/teacher-schedule-planner" target="_blank" class="list-group-item list-group-item-action py-0 px-1" style="font-size: 0.7em;">
                                                 <i class="fas fa-users-cog text-danger me-1"></i>शिक्षक नियोजन प्रणाली
                                             </a>
-                                            <a href="#" class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.75em;">
+                                            <a href="#" class="list-group-item list-group-item-action py-0 px-1" style="font-size: 0.7em;">
                                                 <i class="fas fa-calendar-alt text-warning me-1"></i>परीक्षा वेळापत्रक
                                             </a>
-                                            <a href="#" class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.75em;">
+                                            <a href="#" class="list-group-item list-group-item-action py-0 px-1" style="font-size: 0.7em;">
                                                 <i class="fas fa-trophy text-info me-1"></i>क्रीडा कार्यक्रम
                                             </a>
                                         </div>
@@ -6209,21 +6210,21 @@
                         <div class="row">
                             <div class="col-md-6">
                                 <div class="card">
-                                    <div class="card-header bg-warning text-white py-1">
+                                    <div class="card-header bg-warning text-white py-0">
                                         <small class="mb-0"><i class="fas fa-file-alt me-1"></i>प्रशासकीय कागदपत्रे</small>
                                     </div>
-                                    <div class="card-body py-1">
+                                    <div class="card-body py-0">
                                         <div class="list-group list-group-flush">
-                                            <a href="#" class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.75em;">
+                                            <a href="#" class="list-group-item list-group-item-action py-0 px-1" style="font-size: 0.7em;">
                                                 <i class="fas fa-certificate text-primary me-1"></i>प्रमाणपत्रे जारी करा
                                             </a>
-                                            <a href="#" class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.75em;">
+                                            <a href="#" class="list-group-item list-group-item-action py-0 px-1" style="font-size: 0.7em;">
                                                 <i class="fas fa-id-card text-success me-1"></i>ओळखपत्र जारी करा
                                             </a>
-                                            <a href="#" class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.75em;">
+                                            <a href="#" class="list-group-item list-group-item-action py-0 px-1" style="font-size: 0.7em;">
                                                 <i class="fas fa-file-download text-warning me-1"></i>TC/LC जारी करा
                                             </a>
-                                            <a href="#" class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.75em;">
+                                            <a href="#" class="list-group-item list-group-item-action py-0 px-1" style="font-size: 0.7em;">
                                                 <i class="fas fa-archive text-info me-1"></i>कागदपत्र संग्रह
                                             </a>
                                         </div>
@@ -6232,26 +6233,26 @@
                             </div>
                             <div class="col-md-6">
                                 <div class="card">
-                                    <div class="card-header bg-info text-white py-1">
+                                    <div class="card-header bg-info text-white py-0">
                                         <small class="mb-0"><i class="fas fa-bell me-1"></i>सूचना व्यवस्थापन</small>
                                     </div>
-                                    <div class="card-body py-1">
+                                    <div class="card-body py-0">
                                         <div class="list-group list-group-flush">
                                             {% if department.code == 'ADMIN' %}
-                                            <button class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.75em;" data-bs-toggle="modal" data-bs-target="#meetingAnnouncementModal">
+                                            <button class="list-group-item list-group-item-action py-0 px-1" style="font-size: 0.7em;" data-bs-toggle="modal" data-bs-target="#meetingAnnouncementModal">
                                                 <i class="fas fa-calendar-plus text-success me-1"></i>मीटिंग घोषणा व्यवस्थापन
                                             </button>
                                             {% endif %}
-                                            <a href="#" class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.75em;">
+                                            <a href="#" class="list-group-item list-group-item-action py-0 px-1" style="font-size: 0.7em;">
                                                 <i class="fas fa-bullhorn text-primary me-1"></i>सार्वजनिक घोषणा
                                             </a>
-                                            <a href="#" class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.75em;">
+                                            <a href="#" class="list-group-item list-group-item-action py-0 px-1" style="font-size: 0.7em;">
                                                 <i class="fas fa-envelope text-success me-1"></i>पत्र व्यवस्थापन
                                             </a>
-                                            <a href="#" class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.75em;">
+                                            <a href="#" class="list-group-item list-group-item-action py-0 px-1" style="font-size: 0.7em;">
                                                 <i class="fas fa-mobile-alt text-warning me-1"></i>SMS सूचना
                                             </a>
-                                            <a href="#" class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.75em;">
+                                            <a href="#" class="list-group-item list-group-item-action py-0 px-1" style="font-size: 0.7em;">
                                                 <i class="fas fa-newspaper text-info me-1"></i>वृत्तपत्र प्रकाशन
                                             </a>
                                         </div>
