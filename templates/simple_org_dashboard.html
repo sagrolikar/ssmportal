@@ -18628,13 +18628,13 @@ Save करायचा का?`;
             .then(data => {
                 if (data.success) {
                     // Success with real data from your uploaded file
-                    let message = 'वेळापत्रक यशस्वीरीत्या अपलोड झाला!\\n\\n';
+                    let message = 'वेळापत्रक यशस्वीरीत्या अपलोड झाला!\n\n';
                     if (data.summary) {
-                        message += '📄 File: ' + data.summary.filename + '\\n';
-                        message += '🏫 Classes: ' + data.summary.total_classes + '\\n';
-                        message += '👨‍🏫 Teachers: ' + data.summary.total_teachers + '\\n';
-                        message += '📚 Subjects: ' + data.summary.total_subjects + '\\n';
-                        message += '📋 Sheets: ' + data.summary.sheets_processed + '\\n';
+                        message += '📄 File: ' + data.summary.filename + '\n';
+                        message += '🏫 Classes: ' + data.summary.total_classes + '\n';
+                        message += '👨‍🏫 Teachers: ' + data.summary.total_teachers + '\n';
+                        message += '📚 Subjects: ' + data.summary.total_subjects + '\n';
+                        message += '📋 Sheets: ' + data.summary.sheets_processed + '\n';
                     }
                     
                     alert('✅ ' + message);
