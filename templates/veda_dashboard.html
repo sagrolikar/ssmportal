@@ -254,6 +254,9 @@
         
         console.log('🚀 Vedayan Science Center - All cache cleared and page reloaded');
     </script>
+    <!-- Stars container for animations -->
+    <div id="stars" class="floating-elements"></div>
+    
     <!-- Clean space background with user's image -->
     
     <div class="science-header">
@@ -587,6 +590,8 @@
         // Create animated stars background
         function createStars() {
             const starsContainer = document.getElementById('stars');
+            if (!starsContainer) return; // Prevent errors if container doesn't exist
+            
             const numberOfStars = 100;
             
             for (let i = 0; i < numberOfStars; i++) {
@@ -601,9 +606,12 @@
             }
         }
 
-        // Initialize stars on page load
+        // Initialize stars on page load (only once)
         document.addEventListener('DOMContentLoaded', function() {
-            createStars();
+            // Check if stars already exist to prevent duplicates
+            if (!document.querySelector('.star')) {
+                createStars();
+            }
         });
 
         // Student Registration Form Handler
