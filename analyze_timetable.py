@@ -1,6 +1,49 @@
 import pandas as pd
 import openpyxl
 import sys
+import tempfile
+import os
+
+def process_timetable_file(file):
+    """Process uploaded timetable Excel file"""
+    try:
+        # Save uploaded file temporarily
+        temp_dir = tempfile.mkdtemp()
+        temp_path = os.path.join(temp_dir, file.filename)
+        file.save(temp_path)
+        
+        # Load and analyze the file
+        wb = openpyxl.load_workbook(temp_path)
+        result = {
+            'filename': file.filename,
+            'sheets': wb.sheetnames,
+            'total_sheets': len(wb.sheetnames)
+        }
+        
+        # Process SCHOOL sheet if exists
+        if 'SCHOOL' in wb.sheetnames:
+            school_sheet = wb['SCHOOL']
+            result['classes_count'] = school_sheet.max_row - 1  # Exclude header
+            result['total_periods'] = (school_sheet.max_row - 1) * 7 * 6  # Classes * periods * days
+        else:
+            result['classes_count'] = 0
+            result['total_periods'] = 0
+        
+        # Process classteacher sheet if exists
+        if 'classteacher' in wb.sheetnames:
+            ct_sheet = wb['classteacher']
+            result['teachers_count'] = ct_sheet.max_row - 1
+        else:
+            result['teachers_count'] = 0
+        
+        # Cleanup temporary file
+        os.remove(temp_path)
+        os.rmdir(temp_dir)
+        
+        return result
+        
+    except Exception as e:
+        return {'error': str(e)}
 
 def analyze_excel_file():
     file_path = "attached_assets/CLASS time table final 2024-25 (1)_1753089656145.xlsx"
