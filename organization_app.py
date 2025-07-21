@@ -2877,20 +2877,10 @@ def upload_timetable_excel():
                 # Process the uploaded file
                 result = process_timetable_file(file)
                 
-                # Store the processed data for substitute teacher planning
-                session['timetable_data'] = result
-                
                 return jsonify({
                     'success': True, 
                     'message': 'वेळापत्रक यशस्वीरित्या अपलोड केले!',
-                    'summary': {
-                        'filename': result.get('filename', 'Unknown'),
-                        'total_classes': result.get('classes_count', 0),
-                        'total_teachers': result.get('teachers_count', 0),
-                        'total_periods': result.get('total_periods', 0),
-                        'sheets_processed': result.get('total_sheets', 0),
-                        'teacher_analysis': result.get('teacher_analysis', {})
-                    }
+                    'summary': result
                 })
                 
             except Exception as e:
@@ -2903,61 +2893,6 @@ def upload_timetable_excel():
         
     except Exception as e:
         return jsonify({'success': False, 'message': f'Upload करताना त्रुटी: {str(e)}'}), 500
-
-@app.route('/api/substitute-teacher-plan', methods=['POST'])
-def generate_substitute_plan():
-    """Generate substitute teacher plan based on uploaded timetable"""
-    try:
-        data = request.get_json()
-        absent_teachers = data.get('absent_teachers', [])
-        
-        if not absent_teachers:
-            return jsonify({'success': False, 'message': 'रजेवर शिक्षकांची यादी दिली नाही'}), 400
-        
-        # Get stored timetable data
-        timetable_data = session.get('timetable_data')
-        if not timetable_data:
-            return jsonify({'success': False, 'message': 'पहिले वेळापत्रक Excel upload करा'}), 400
-        
-        from analyze_timetable import get_substitute_plan
-        
-        # Generate substitute plan
-        plan_result = get_substitute_plan(absent_teachers, timetable_data)
-        
-        if 'error' in plan_result:
-            return jsonify({'success': False, 'message': plan_result['error']}), 400
-        
-        return jsonify({
-            'success': True,
-            'substitute_plan': plan_result['substitute_plan'],
-            'available_teachers': plan_result['available_teachers_remaining'],
-            'teacher_analysis': timetable_data.get('teacher_analysis', {})
-        })
-        
-    except Exception as e:
-        return jsonify({'success': False, 'message': f'नियोजन तयार करताना त्रुटी: {str(e)}'}), 500
-
-@app.route('/api/teacher-workload-analysis')
-def get_teacher_workload():
-    """Get teacher workload analysis from uploaded timetable"""
-    try:
-        timetable_data = session.get('timetable_data')
-        if not timetable_data:
-            return jsonify({'success': False, 'message': 'पहिले वेळापत्रक Excel upload करा'}), 400
-        
-        teacher_analysis = timetable_data.get('teacher_analysis', {})
-        
-        return jsonify({
-            'success': True,
-            'all_teachers': teacher_analysis.get('all_teachers', {}),
-            'heavy_workload': teacher_analysis.get('heavy_workload', {}),
-            'light_workload': teacher_analysis.get('light_workload', {}),
-            'available_teachers': teacher_analysis.get('available_teachers', {}),
-            'total_teachers': teacher_analysis.get('total_teachers', 0)
-        })
-        
-    except Exception as e:
-        return jsonify({'success': False, 'message': f'शिक्षक विश्लेषण करताना त्रुटी: {str(e)}'}), 500
 
 @app.route('/api/download-timetable-template')
 def download_timetable_template():
