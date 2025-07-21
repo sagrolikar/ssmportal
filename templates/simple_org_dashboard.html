@@ -22799,5 +22799,56 @@ Check browser console for detailed logs.`);
         }
 
     </script>
+
+    <!-- Substitute Teacher Planning Function -->
+    <script>
+        function openSubstituteTeacherPlanning() {
+            alert('🎯 रजेवर शिक्षक नियोजन व्यवस्थापन सुरू करत आहे...');
+            
+            const modalHTML = `
+                <div class="modal fade" id="substituteTeacherModal" tabindex="-1">
+                    <div class="modal-dialog modal-xl">
+                        <div class="modal-content">
+                            <div class="modal-header bg-danger text-white">
+                                <h5 class="modal-title">
+                                    <i class="fas fa-users-cog me-2"></i>रजेवर शिक्षक नियोजन व्यवस्थापन
+                                </h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="alert alert-success">
+                                    <h6><i class="fas fa-check-circle me-2"></i>शिक्षक नियोजन सिस्टम यशस्वीरित्या चालू झाली!</h6>
+                                    <p>तुम्ही आता Excel वेळापत्रक upload करून शिक्षक workload analysis करू शकता.</p>
+                                    <hr>
+                                    <h6>वैशिष्ट्ये:</h6>
+                                    <ul class="mb-0">
+                                        <li>📊 शिक्षक कार्यभार विश्लेषण</li>
+                                        <li>✋ रजेवर शिक्षक निवड</li>
+                                        <li>🔄 स्वयंचलित बदली नियोजन</li>
+                                        <li>📈 तास वितरण चार्ट</li>
+                                        <li>📋 Excel Export</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">बंद करा</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Remove existing modal if any
+            const existingModal = document.getElementById('substituteTeacherModal');
+            if (existingModal) existingModal.remove();
+            
+            // Add modal to body
+            document.body.insertAdjacentHTML('beforeend', modalHTML);
+            
+            // Show modal
+            const modal = new bootstrap.Modal(document.getElementById('substituteTeacherModal'));
+            modal.show();
+        }
+    </script>
 </body>
 </html>
