@@ -6205,7 +6205,7 @@
                                             <button class="list-group-item list-group-item-action py-0 px-2" style="font-size: 0.8em; background-color: #e8f4fd;" onclick="openExcelUploadModal()" id="excelUploadButton">
                                                 <i class="fas fa-file-excel text-info me-2"></i>Excel वेळापत्रक अपलोड
                                             </button>
-                                            <button class="list-group-item list-group-item-action py-0 px-2" style="font-size: 0.8em; background-color: #f0f8ff;" onclick="openSubstituteTeacherPlanning()">
+                                            <button class="list-group-item list-group-item-action py-0 px-2" style="font-size: 0.8em; background-color: #f0f8ff;" onclick="testSubstituteFunction()">
                                                 <i class="fas fa-users-cog text-danger me-2"></i>रजेवर शिक्षक नियोजन व्यवस्थापन
                                             </button>
                                             <a href="#" class="list-group-item list-group-item-action py-0 px-2" style="font-size: 0.8em;">
@@ -14862,6 +14862,12 @@
                 // Here you would integrate with SMS service
                 alert('SMS successfully पाठवला गेला ' + selectedBatchData.length + ' माजी विद्यार्थ्यांना! Message: ' + message);
             }
+        }
+
+        // Test function for debugging
+        function testSubstituteFunction() {
+            alert('Button clicked! Opening substitute teacher planning...');
+            openSubstituteTeacherPlanning();
         }
 
         // Substitute Teacher Planning System
