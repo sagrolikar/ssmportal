@@ -6202,7 +6202,7 @@
                                             <a href="#" class="list-group-item list-group-item-action py-0 px-2" style="font-size: 0.8em;" onclick="openTimeTablePlanner()">
                                                 <i class="fas fa-clock text-primary me-2"></i>वेळापत्रक व्यवस्थापन
                                             </a>
-                                            <button class="list-group-item list-group-item-action py-0 px-2" style="font-size: 0.8em; background-color: #e8f4fd;" onclick="openExcelUploadModal()">
+                                            <button class="list-group-item list-group-item-action py-0 px-2" style="font-size: 0.8em; background-color: #e8f4fd;" onclick="openExcelUploadModal()" id="excelUploadButton">
                                                 <i class="fas fa-file-excel text-info me-2"></i>Excel वेळापत्रक अपलोड
                                             </button>
                                             <a href="/teacher-schedule-planner" target="_blank" class="list-group-item list-group-item-action py-0 px-2" style="font-size: 0.8em;">
@@ -18660,98 +18660,6 @@ Save करायचा का?`;
         
         function downloadTimetableTemplate() {
             window.open('/api/download-timetable-template', '_blank');
-        }
-            
-            if (fileInput.files.length === 0) {
-                alert('कृपया Excel file निवडा');
-                return;
-            }
-            
-            const file = fileInput.files[0];
-            const uploadBtn = document.getElementById('uploadBtn');
-            
-            // Show loading state
-            uploadBtn.disabled = true;
-            uploadBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>अपलोड करत आहे...';
-            
-            // Create FormData for file upload
-            const formData = new FormData();
-            formData.append('timetableFile', file);
-            formData.append('academicYear', academicYear);
-            
-            // Upload to server
-            fetch('/api/upload-timetable-excel', {
-                method: 'POST',
-                body: formData
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    // Success message
-                    alert('✅ वेळापत्रक यशस्वीरित्या अपलोड केले!\n\n' +
-                          'File: ' + file.name + '\n' +
-                          'शैक्षणिक वर्ष: ' + academicYear + '\n' +
-                          'Size: ' + (file.size / 1024).toFixed(2) + ' KB\n' +
-                          'Classes: ' + data.data.classes_count + '\n' +
-                          'Teachers: ' + data.data.teachers_count + '\n' +
-                          'Total Periods: ' + data.data.total_periods + '\n\n' +
-                          'आता रजेवर शिक्षकांचे नियोजन करण्यासाठी हे वेळापत्रक वापरले जाईल.');
-                    
-                    // Close modal
-                    bootstrap.Modal.getInstance(document.getElementById('excelUploadModal')).hide();
-                    
-                    // Store upload info in localStorage for later use
-                    localStorage.setItem('scshs_timetable_uploaded', JSON.stringify({
-                        filename: file.name,
-                        uploadDate: new Date().toISOString(),
-                        academicYear: academicYear,
-                        size: file.size,
-                        classes: data.data.classes_count,
-                        teachers: data.data.teachers_count,
-                        periods: data.data.total_periods
-                    }));
-                } else {
-                    alert('❌ अपलोड करताना त्रुटी:\n' + data.message);
-                }
-            })
-            .catch(error => {
-                console.error('Upload error:', error);
-                alert('❌ अपलोड करताना त्रुटी झाली. कृपया पुन्हा प्रयत्न करा.');
-            })
-            .finally(() => {
-                // Reset button
-                uploadBtn.disabled = false;
-                uploadBtn.innerHTML = '<i class="fas fa-cloud-upload-alt me-2"></i>वेळापत्रक अपलोड करा';
-            });
-        }
-        
-        function downloadTimetableTemplate() {
-            // Create CSV content for template
-            const csvContent = 'वर्ग,दिवस,तास,विषय,शिक्षक नाव,वेळ\n' +
-                '८वी-अ,सोमवार,१,मराठी,श्री दीपक सोनकांबळे,९:००-९:४५\n' +
-                '८वी-अ,सोमवार,२,इंग्रजी,श्री अंजली जोशी,९:४५-१०:३०\n' +
-                '८वी-अ,सोमवार,३,गणित,श्री गोविंद रामगिरीवार,१०:३०-११:१५\n' +
-                '८वी-अ,सोमवार,४,विज्ञान,श्री गंगाधर दुबकलोड,११:३०-१२:१५\n' +
-                '८वी-अ,सोमवार,५,सामाजिक शास्त्र,श्री मनोहर भंडारे,१२:१५-१:००\n' +
-                '८वी-अ,सोमवार,६,हिंदी,श्री लक्ष्मीकांत कांजाळकर,१:४५-२:३०\n' +
-                '८वी-अ,सोमवार,७,क्रीडा,श्री नागोराव माचापुरे,२:३०-३:१५\n' +
-                '९वी-अ,सोमवार,१,हिंदी,श्री प्रभाकर गुंडपवार,९:००-९:४५\n' +
-                '९वी-अ,सोमवार,२,मराठी,श्री मालू वानोळे,९:४५-१०:३०\n' +
-                '१०वी-अ,सोमवार,१,गणित,श्री अशोक फुलेवार,९:००-९:४५\n' +
-                '१०वी-अ,सोमवार,२,विज्ञान,श्री साईनाथ जोरगेलवार,९:४५-१०:३०';
-            
-            // Download template file
-            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-            const link = document.createElement('a');
-            const url = URL.createObjectURL(blob);
-            link.setAttribute('href', url);
-            link.setAttribute('download', 'SCSHS_Timetable_Template.csv');
-            link.style.visibility = 'hidden';
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            
-            alert('✅ Template डाऊनलोड सुरू झाले!\n\nया format मध्ये तुमचे वेळापत्रक तयार करा आणि Excel format मध्ये save करा.');
         }
         
         // Time Table Planner System
