@@ -2856,91 +2856,6 @@ def get_students():
     
     return jsonify(students)
 
-@app.route('/api/upload-timetable-excel', methods=['POST'])
-def upload_timetable_excel():
-    """Handle Excel upload for SCSHS timetable"""
-    try:
-        if 'timetableFile' not in request.files:
-            return jsonify({'success': False, 'message': 'कोणती फाइल निवडली नाही'}), 400
-        
-        file = request.files['timetableFile']
-        academic_year = request.form.get('academicYear', '2024-25')
-        
-        if file.filename == '':
-            return jsonify({'success': False, 'message': 'फाइल नाव रिकामे आहे'}), 400
-        
-        if file and allowed_file(file.filename):
-            # Secure the filename
-            filename = secure_filename(file.filename)
-            
-            # Create timetable upload directory if it doesn't exist
-            timetable_dir = os.path.join(app.config['UPLOAD_FOLDER'], 'timetables')
-            if not os.path.exists(timetable_dir):
-                os.makedirs(timetable_dir)
-            
-            # Save the file
-            file_path = os.path.join(timetable_dir, f"SCSHS_Timetable_{academic_year}_{filename}")
-            file.save(file_path)
-            
-            # Process the Excel file (basic validation)
-            try:
-                # Read Excel file to validate structure
-                df = pd.read_excel(file_path)
-                
-                # Expected columns for timetable
-                expected_columns = ['वर्ग', 'दिवस', 'तास', 'विषय', 'शिक्षक नाव', 'वेळ']
-                
-                # Check if all required columns are present
-                missing_columns = [col for col in expected_columns if col not in df.columns]
-                if missing_columns:
-                    os.remove(file_path)  # Remove invalid file
-                    return jsonify({
-                        'success': False, 
-                        'message': f'Excel मध्ये आवश्यक columns नाहीत: {", ".join(missing_columns)}'
-                    }), 400
-                
-                # Store timetable metadata in session or database
-                timetable_info = {
-                    'filename': filename,
-                    'original_name': file.filename,
-                    'academic_year': academic_year,
-                    'upload_date': datetime.now().isoformat(),
-                    'file_path': file_path,
-                    'total_rows': len(df),
-                    'classes_covered': df['वर्ग'].nunique() if 'वर्ग' in df.columns else 0,
-                    'teachers_count': df['शिक्षक नाव'].nunique() if 'शिक्षक नाव' in df.columns else 0
-                }
-                
-                # In a real application, save this to database
-                # For now, we'll store in session
-                session['scshs_timetable'] = timetable_info
-                
-                return jsonify({
-                    'success': True, 
-                    'message': 'वेळापत्रक यशस्वीरित्या अपलोड केले!',
-                    'data': {
-                        'filename': filename,
-                        'academic_year': academic_year,
-                        'total_periods': len(df),
-                        'classes_count': timetable_info['classes_covered'],
-                        'teachers_count': timetable_info['teachers_count']
-                    }
-                })
-                
-            except Exception as e:
-                # Remove file if processing fails
-                if os.path.exists(file_path):
-                    os.remove(file_path)
-                return jsonify({
-                    'success': False, 
-                    'message': f'Excel file process करताना त्रुटी: {str(e)}'
-                }), 400
-        
-        return jsonify({'success': False, 'message': 'अवैध फाइल प्रकार'}), 400
-        
-    except Exception as e:
-        return jsonify({'success': False, 'message': f'Upload करताना त्रुटी: {str(e)}'}), 500
-
 @app.route('/api/get-timetable-status')
 def get_timetable_status():
     """Get current timetable upload status"""
@@ -3044,6 +2959,239 @@ def school_report_analytics():
         ]
     }
     return render_template('report_analytics.html', analytics=analytics_data)
+
+@app.route('/api/upload-timetable-excel', methods=['POST'])
+@login_required
+def upload_timetable_excel():
+    """Upload and process timetable Excel file"""
+    try:
+        if 'file' not in request.files:
+            return jsonify({'success': False, 'message': 'कोणतीही फाइल निवडली नाही!'})
+        
+        file = request.files['file']
+        if file.filename == '':
+            return jsonify({'success': False, 'message': 'कोणतीही फाइल निवडली नाही!'})
+        
+        if not file.filename.endswith(('.xlsx', '.xls')):
+            return jsonify({'success': False, 'message': 'कृपया फक्त Excel फाइल (.xlsx किंवा .xls) अपलोड करा!'})
+        
+        # Read the Excel file with multiple sheets
+        import pandas as pd
+        import openpyxl
+        from datetime import datetime
+        import os
+        import json
+        
+        # Ensure temp_uploads directory exists
+        os.makedirs('temp_uploads', exist_ok=True)
+        
+        # Save uploaded file temporarily
+        temp_filename = f"timetable_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
+        temp_filepath = os.path.join('temp_uploads', temp_filename)
+        file.save(temp_filepath)
+        
+        # Load workbook and analyze structure
+        wb = openpyxl.load_workbook(temp_filepath)
+        sheet_analysis = {}
+        
+        # Process SCHOOL sheet (main timetable data)
+        if 'SCHOOL' in wb.sheetnames:
+            school_sheet = wb['SCHOOL']
+            timetable_data = []
+            
+            # Extract timetable from SCHOOL sheet
+            for row in range(5, min(55, school_sheet.max_row + 1)):  # Based on your file structure
+                class_name = school_sheet.cell(row=row, column=1).value
+                if class_name and class_name != '':
+                    day_schedule = {}
+                    # Extract Monday to Saturday schedule (columns 2-8)
+                    days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+                    for day_idx, day in enumerate(days):
+                        periods = []
+                        # Extract 8 periods for each day (approximate structure)
+                        for period in range(1, 9):
+                            col_idx = 2 + (day_idx * 8) + period
+                            if col_idx <= school_sheet.max_column:
+                                subject = school_sheet.cell(row=row, column=col_idx).value
+                                if subject:
+                                    periods.append(str(subject))
+                                else:
+                                    periods.append('')
+                        day_schedule[day] = periods
+                    
+                    timetable_data.append({
+                        'class': str(class_name),
+                        'schedule': day_schedule
+                    })
+            
+            sheet_analysis['SCHOOL'] = {
+                'type': 'Main Timetable',
+                'classes_found': len(timetable_data),
+                'structure': 'Class-wise daily schedule'
+            }
+        
+        # Process classteacher sheet
+        if 'classteacher' in wb.sheetnames:
+            ct_sheet = wb['classteacher']
+            teachers_data = []
+            
+            for row in range(4, min(35, ct_sheet.max_row + 1)):
+                class_name = ct_sheet.cell(row=row, column=2).value
+                teacher_name = ct_sheet.cell(row=row, column=3).value
+                
+                if class_name and teacher_name:
+                    teachers_data.append({
+                        'class': str(class_name),
+                        'teacher': str(teacher_name)
+                    })
+            
+            sheet_analysis['classteacher'] = {
+                'type': 'Class Teachers',
+                'teachers_found': len(teachers_data),
+                'structure': 'Class-Teacher mapping'
+            }
+        
+        # Process lesson observation sheet (subject-teacher mapping)
+        if 'lession observation' in wb.sheetnames:
+            lo_sheet = wb['lession observation']
+            subject_teachers = {}
+            
+            # Extract subject headers from first row
+            subjects = []
+            for col in range(1, min(16, lo_sheet.max_column + 1)):
+                subject = lo_sheet.cell(row=1, column=col).value
+                if subject and subject != '':
+                    subjects.append(str(subject))
+            
+            # Extract teachers for each subject
+            for subject_idx, subject in enumerate(subjects):
+                teachers_list = []
+                for row in range(2, min(17, lo_sheet.max_row + 1)):
+                    teacher = lo_sheet.cell(row=row, column=subject_idx + 1).value
+                    if teacher and teacher != '':
+                        teachers_list.append(str(teacher))
+                
+                if teachers_list:
+                    subject_teachers[subject] = teachers_list
+            
+            sheet_analysis['lession observation'] = {
+                'type': 'Subject-Teacher Mapping',
+                'subjects_found': len(subject_teachers),
+                'structure': 'Subject wise teacher lists'
+            }
+        
+        # Save processed data
+        processed_data = {
+            'upload_time': datetime.now().isoformat(),
+            'filename': file.filename,
+            'sheets_processed': list(sheet_analysis.keys()),
+            'analysis': sheet_analysis,
+            'timetable_data': timetable_data if 'SCHOOL' in wb.sheetnames else [],
+            'teachers_data': teachers_data if 'classteacher' in wb.sheetnames else [],
+            'subject_teachers': subject_teachers if 'lession observation' in wb.sheetnames else {}
+        }
+        
+        # Save to session file
+        session_file = os.path.join('temp_uploads', 'latest_timetable_upload.json')
+        with open(session_file, 'w', encoding='utf-8') as f:
+            json.dump(processed_data, f, ensure_ascii=False, indent=2)
+        
+        # Clean up temporary file
+        os.remove(temp_filepath)
+        
+        # Generate success response
+        total_classes = len(timetable_data) if 'SCHOOL' in wb.sheetnames else 0
+        total_teachers = len(teachers_data) if 'classteacher' in wb.sheetnames else 0
+        total_subjects = len(subject_teachers) if 'lession observation' in wb.sheetnames else 0
+        
+        return jsonify({
+            'success': True,
+            'message': f'वेळापत्रक यशस्वीरीत्या अपलोड झाला!',
+            'summary': {
+                'filename': file.filename,
+                'total_classes': total_classes,
+                'total_teachers': total_teachers,
+                'total_subjects': total_subjects,
+                'sheets_processed': len(sheet_analysis)
+            },
+            'details': sheet_analysis
+        })
+        
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'message': f'फाइल प्रोसेस करताना त्रुटी: {str(e)}'
+        })
+
+@app.route('/api/download-timetable-template')
+def download_timetable_template():
+    """Download timetable Excel template"""
+    try:
+        import pandas as pd
+        import tempfile
+        from datetime import datetime
+        
+        # Create sample timetable template
+        template_data = {
+            'वर्ग': ['5 अ', '5 ब', '5 क', '6 अ', '6 ब', '7 अ', '7 ब', '8 अ', '8 ब', '9 अ', '9 ब', '10 अ', '10 ब'],
+            'दिवस': ['सोमवार', 'मंगळवार', 'बुधवार', 'गुरुवार', 'शुक्रवार', 'शनिवार', 'सोमवार', 'मंगळवार', 'बुधवार', 'गुरुवार', 'शुक्रवार', 'शनिवार', 'सोमवार'],
+            'तास': ['1', '2', '3', '4', '5', '6', '7', '8', '1', '2', '3', '4', '5'],
+            'विषय': ['मराठी', 'इतिहास', 'हिंदी', 'इंग्रजी', 'गणित', 'परिसर अभ्यास', 'चाचणी', 'विज्ञान', 'भूगोल', 'संस्कृत', 'कला', 'क्रीडा', 'सांस्कृतिक'],
+            'शिक्षक नाव': ['श्री.मनोहर भंडारे', 'श्रीमती.सारिका मेहकरकर', 'श्री.प्रभाकर गुंडपवार', 'श्री.कैलास खासभागे', 'श्री.नागोराव माचापुरे', 'श्री.अशोक फुलेवार', 'श्री.दीपक ठाकूर', 'श्री.धनंजय वकील', 'श्री.नवनाथ माने', 'श्री.प्रदीप जाधव', 'श्री.विलास महाजन', 'श्री.मुकुंद महाराज', 'श्री.गंगाधर दुबक्लोड'],
+            'वेळ': ['09:00-09:45', '09:45-10:30', '10:30-11:15', '11:15-12:00', '12:00-12:45', '12:45-01:30', '01:30-02:15', '02:15-03:00', '03:00-03:45', '09:00-09:45', '09:45-10:30', '10:30-11:15', '11:15-12:00']
+        }
+        
+        df = pd.DataFrame(template_data)
+        
+        # Create temporary file
+        temp_fd, temp_path = tempfile.mkstemp(suffix='.xlsx')
+        
+        try:
+            with pd.ExcelWriter(temp_path, engine='openpyxl') as writer:
+                df.to_excel(writer, sheet_name='Timetable_Template', index=False)
+                
+                workbook = writer.book
+                worksheet = writer.sheets['Timetable_Template']
+                
+                # Add headers
+                worksheet['A1'] = 'श्री छत्रपती शिवाजी हायस्कूल - वेळापत्रक Template'
+                worksheet['A2'] = f'Academic Year: 2024-25 | Template Date: {datetime.now().strftime("%d/%m/%Y")}'
+                
+                # Format headers
+                from openpyxl.styles import Font, PatternFill
+                worksheet['A1'].font = Font(size=14, bold=True)
+                worksheet['A2'].font = Font(size=12, bold=True)
+                
+                # Add instructions
+                instructions = [
+                    '',
+                    'सूचना:',
+                    '• वर्ग: 5अ, 5ब, 6अ, 7अ, 8अ, 9अ, 10अ, etc.',
+                    '• दिवस: सोमवार, मंगळवार, बुधवार, गुरुवार, शुक्रवार, शनिवार',
+                    '• तास: 1, 2, 3, 4, 5, 6, 7, 8',
+                    '• विषय: मराठी, हिंदी, इंग्रजी, गणित, विज्ञान, इतिहास, भूगोल, etc.',
+                    '• शिक्षक नाव: संपूर्ण नाव टाका',
+                    '• वेळ: 09:00-09:45 format मध्ये'
+                ]
+                
+                for i, instruction in enumerate(instructions):
+                    worksheet[f'H{i+1}'] = instruction
+            
+            filename = f'SCSHS_Timetable_Template_{datetime.now().strftime("%Y%m%d")}.xlsx'
+            
+            return send_file(
+                temp_path,
+                as_attachment=True,
+                download_name=filename,
+                mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            )
+        
+        finally:
+            os.close(temp_fd)
+    
+    except Exception as e:
+        flash(f'Template download error: {str(e)}', 'danger')
+        return redirect(url_for('dashboard'))
 
 @app.route('/school-reports/students-detailed')
 def school_students():

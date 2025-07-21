@@ -18603,6 +18603,64 @@ Save करायचा का?`;
         function uploadTimetableExcel() {
             const fileInput = document.getElementById('timetableFile');
             const academicYear = document.getElementById('academicYear').value;
+            const uploadBtn = document.getElementById('uploadBtn');
+            
+            if (!fileInput.files.length) {
+                alert('कृपया Excel file निवडा!');
+                return;
+            }
+            
+            const file = fileInput.files[0];
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('academic_year', academicYear);
+            
+            // Show loading state
+            uploadBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>अपलोड करत आहे...';
+            uploadBtn.disabled = true;
+            
+            // Upload file to your timetable API
+            fetch('/api/upload-timetable-excel', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Success with real data from your uploaded file
+                    let message = 'वेळापत्रक यशस्वीरीत्या अपलोड झाला!\\n\\n';
+                    if (data.summary) {
+                        message += '📄 File: ' + data.summary.filename + '\\n';
+                        message += '🏫 Classes: ' + data.summary.total_classes + '\\n';
+                        message += '👨‍🏫 Teachers: ' + data.summary.total_teachers + '\\n';
+                        message += '📚 Subjects: ' + data.summary.total_subjects + '\\n';
+                        message += '📋 Sheets: ' + data.summary.sheets_processed + '\\n';
+                    }
+                    
+                    alert('✅ ' + message);
+                    
+                    // Close modal
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('excelUploadModal'));
+                    modal.hide();
+                    
+                } else {
+                    alert('❌ Error: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Upload error:', error);
+                alert('❌ Upload error. कृपया पुन्हा प्रयत्न करा.');
+            })
+            .finally(() => {
+                // Reset button
+                uploadBtn.innerHTML = '<i class="fas fa-cloud-upload-alt me-2"></i>वेळापत्रक अपलोड करा';
+                uploadBtn.disabled = false;
+            });
+        }
+        
+        function downloadTimetableTemplate() {
+            window.open('/api/download-timetable-template', '_blank');
+        }
             
             if (fileInput.files.length === 0) {
                 alert('कृपया Excel file निवडा');
