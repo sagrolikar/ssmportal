@@ -14856,9 +14856,9 @@
             }
             
             const mobileNumbers = selectedBatchData.map(alumni => alumni.mobile).join(', ');
-            const message = `प्रिय माजी विद्यार्थी,\\n\\nसंस्कृती संवर्धन मंडळ तर्फे आपल्याला आदरपूर्वक निमंत्रण!\\n\\nआपल्या संस्थेच्या वेगवेगळ्या उपक्रमांसाठी आपला सहयोग अपेक्षित आहे.\\n\\nसंपर्क: ${selectedBatchData.length} माजी विद्यार्थ्यांना SMS पाठवला जाणार आहे.\\n\\nधन्यवाद,\\nसंस्कृती संवर्धन मंडळ`;
+            const message = "प्रिय माजी विद्यार्थी, संस्कृती संवर्धन मंडळ तर्फे आपल्याला आदरपूर्वक निमंत्रण! आपल्या संस्थेच्या वेगवेगळ्या उपक्रमांसाठी आपला सहयोग अपेक्षित आहे. धन्यवाद, संस्कृती संवर्धन मंडळ";
             
-            if (confirm(`${selectedBatchData.length} माजी विद्यार्थ्यांना SMS पाठवायचा आहे का?\\n\\nNumbers: ${mobileNumbers}`)) {
+            if (confirm(selectedBatchData.length + " माजी विद्यार्थ्यांना SMS पाठवायचा आहे का? Numbers: " + mobileNumbers)) {
                 // Here you would integrate with SMS service
                 alert('SMS successfully पाठवला गेला ' + selectedBatchData.length + ' माजी विद्यार्थ्यांना! Message: ' + message);
             }
