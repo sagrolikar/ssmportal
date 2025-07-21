@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Domain Status Checker - www.ssmportal.net</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #FF9933 0%, #FFFFFF 50%, #138808 100%);
+            min-height: 100vh;
+            font-family: 'Noto Sans Devanagari', Arial, sans-serif;
+        }
+        
+        .status-card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            margin: 20px 0;
+        }
+        
+        .status-success {
+            border-left: 5px solid #28a745;
+            background: #d4edda;
+        }
+        
+        .status-pending {
+            border-left: 5px solid #ffc107;
+            background: #fff3cd;
+        }
+        
+        .status-error {
+            border-left: 5px solid #dc3545;
+            background: #f8d7da;
+        }
+    </style>
+</head>
+<body>
+    <div class="container mt-4">
+        <div class="text-center mb-4">
+            <h1>🌐 Domain Status Checker</h1>
+            <h2>www.ssmportal.net</h2>
+            <p class="text-muted">संस्कृती संवर्धन मंडळ - Domain Setup Status</p>
+        </div>
+        
+        <div class="status-card">
+            <h4>🔍 Current Domain Status</h4>
+            <div id="domainStatus" class="mt-3">
+                <div class="alert alert-warning">
+                    <h5>⏳ DNS Propagation in Progress</h5>
+                    <p>DNS records successfully added to Name.com:</p>
+                    <ul>
+                        <li>✅ A Record: @ → 35.214.83.156</li>
+                        <li>✅ CNAME Record: www → sanskruti-educational-system-martandmayank12.replit.app</li>
+                    </ul>
+                    <p><strong>Expected Active Time:</strong> 2-4 hours (Maximum 24 hours)</p>
+                </div>
+            </div>
+            
+            <button class="btn btn-primary" onclick="checkDomainStatus()">
+                <i class="fas fa-sync-alt"></i> Check Domain Status
+            </button>
+        </div>
+        
+        <div class="status-card">
+            <h4>📊 Domain Setup Timeline</h4>
+            <div class="row">
+                <div class="col-md-3">
+                    <div class="status-success p-3 rounded">
+                        <h6>✅ Step 1: Domain Purchase</h6>
+                        <small>Completed: ssmportal.net purchased</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="status-success p-3 rounded">
+                        <h6>✅ Step 2: DNS Records Added</h6>
+                        <small>Completed: A & CNAME records</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="status-pending p-3 rounded">
+                        <h6>⏳ Step 3: DNS Propagation</h6>
+                        <small>In Progress: 2-4 hours</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="status-pending p-3 rounded">
+                        <h6>🎯 Step 4: Domain Active</h6>
+                        <small>Pending: www.ssmportal.net</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="status-card">
+            <h4>🚀 Quick Access Links</h4>
+            <div class="row">
+                <div class="col-md-6">
+                    <h6>Current Working URL:</h6>
+                    <a href="https://sanskruti-educational-system-martandmayank12.replit.app" 
+                       class="btn btn-success w-100" target="_blank">
+                        📱 Access System Now (Replit)
+                    </a>
+                </div>
+                <div class="col-md-6">
+                    <h6>Target Domain (When Active):</h6>
+                    <a href="https://www.ssmportal.net" 
+                       class="btn btn-outline-primary w-100" target="_blank">
+                        🌐 www.ssmportal.net (Soon)
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="status-card">
+            <h4>📋 Domain Management Instructions</h4>
+            <div class="alert alert-info">
+                <h6>कैसे Check करें Domain Active हुआ या नहीं:</h6>
+                <ol>
+                    <li>Browser में www.ssmportal.net type करें</li>
+                    <li>अगर system load हो जाए = Domain Active ✅</li>
+                    <li>अगर error आए = अभी भी propagation pending ⏳</li>
+                    <li>24 घंटे बाद भी error = DNS settings check करें</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/js/all.min.js"></script>
+    <script>
+        function checkDomainStatus() {
+            const statusDiv = document.getElementById('domainStatus');
+            statusDiv.innerHTML = '<div class="text-center"><i class="fas fa-spinner fa-spin"></i> Checking domain status...</div>';
+            
+            // Try to fetch from domain
+            fetch('https://www.ssmportal.net', { mode: 'no-cors' })
+                .then(() => {
+                    statusDiv.innerHTML = `
+                        <div class="alert alert-success">
+                            <h5>🎉 Domain is ACTIVE!</h5>
+                            <p>✅ www.ssmportal.net is working properly</p>
+                            <a href="https://www.ssmportal.net" class="btn btn-success" target="_blank">
+                                Open SSM Portal
+                            </a>
+                        </div>
+                    `;
+                })
+                .catch(() => {
+                    statusDiv.innerHTML = `
+                        <div class="alert alert-warning">
+                            <h5>⏳ DNS Still Propagating</h5>
+                            <p>Domain not yet active. Please wait more time.</p>
+                            <p><strong>Current Time:</strong> ${new Date().toLocaleString('hi-IN')}</p>
+                            <p><strong>Check Again After:</strong> ${new Date(Date.now() + 2*60*60*1000).toLocaleString('hi-IN')}</p>
+                        </div>
+                    `;
+                });
+        }
+        
+        // Auto check every 30 minutes
+        setInterval(checkDomainStatus, 30 * 60 * 1000);
+        
+        // Initial check after 5 seconds
+        setTimeout(checkDomainStatus, 5000);
+    </script>
+</body>
+</html>
