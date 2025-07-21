@@ -2856,6 +2856,103 @@ def get_students():
     
     return jsonify(students)
 
+@app.route('/api/upload-timetable-excel', methods=['POST'])
+def upload_timetable_excel():
+    """Handle Excel upload for SCSHS timetable"""
+    try:
+        if 'timetableFile' not in request.files:
+            return jsonify({'success': False, 'message': 'कोणती फाइल निवडली नाही'}), 400
+        
+        file = request.files['timetableFile']
+        academic_year = request.form.get('academicYear', '2024-25')
+        
+        if file.filename == '':
+            return jsonify({'success': False, 'message': 'फाइल नाव रिकामे आहे'}), 400
+        
+        if file and allowed_file(file.filename):
+            # Secure the filename
+            filename = secure_filename(file.filename)
+            
+            # Create timetable upload directory if it doesn't exist
+            timetable_dir = os.path.join(app.config['UPLOAD_FOLDER'], 'timetables')
+            if not os.path.exists(timetable_dir):
+                os.makedirs(timetable_dir)
+            
+            # Save the file
+            file_path = os.path.join(timetable_dir, f"SCSHS_Timetable_{academic_year}_{filename}")
+            file.save(file_path)
+            
+            # Process the Excel file (basic validation)
+            try:
+                # Read Excel file to validate structure
+                df = pd.read_excel(file_path)
+                
+                # Expected columns for timetable
+                expected_columns = ['वर्ग', 'दिवस', 'तास', 'विषय', 'शिक्षक नाव', 'वेळ']
+                
+                # Check if all required columns are present
+                missing_columns = [col for col in expected_columns if col not in df.columns]
+                if missing_columns:
+                    os.remove(file_path)  # Remove invalid file
+                    return jsonify({
+                        'success': False, 
+                        'message': f'Excel मध्ये आवश्यक columns नाहीत: {", ".join(missing_columns)}'
+                    }), 400
+                
+                # Store timetable metadata in session or database
+                timetable_info = {
+                    'filename': filename,
+                    'original_name': file.filename,
+                    'academic_year': academic_year,
+                    'upload_date': datetime.now().isoformat(),
+                    'file_path': file_path,
+                    'total_rows': len(df),
+                    'classes_covered': df['वर्ग'].nunique() if 'वर्ग' in df.columns else 0,
+                    'teachers_count': df['शिक्षक नाव'].nunique() if 'शिक्षक नाव' in df.columns else 0
+                }
+                
+                # In a real application, save this to database
+                # For now, we'll store in session
+                session['scshs_timetable'] = timetable_info
+                
+                return jsonify({
+                    'success': True, 
+                    'message': 'वेळापत्रक यशस्वीरित्या अपलोड केले!',
+                    'data': {
+                        'filename': filename,
+                        'academic_year': academic_year,
+                        'total_periods': len(df),
+                        'classes_count': timetable_info['classes_covered'],
+                        'teachers_count': timetable_info['teachers_count']
+                    }
+                })
+                
+            except Exception as e:
+                # Remove file if processing fails
+                if os.path.exists(file_path):
+                    os.remove(file_path)
+                return jsonify({
+                    'success': False, 
+                    'message': f'Excel file process करताना त्रुटी: {str(e)}'
+                }), 400
+        
+        return jsonify({'success': False, 'message': 'अवैध फाइल प्रकार'}), 400
+        
+    except Exception as e:
+        return jsonify({'success': False, 'message': f'Upload करताना त्रुटी: {str(e)}'}), 500
+
+@app.route('/api/get-timetable-status')
+def get_timetable_status():
+    """Get current timetable upload status"""
+    timetable_info = session.get('scshs_timetable')
+    if timetable_info:
+        return jsonify({
+            'uploaded': True,
+            'data': timetable_info
+        })
+    else:
+        return jsonify({'uploaded': False})
+
 @app.route('/school-reports/performance-analysis')
 def performance_analysis():
     """Performance Analysis Dashboard"""

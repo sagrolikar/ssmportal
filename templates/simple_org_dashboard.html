@@ -18471,6 +18471,228 @@ Save करायचा का?`;
             alert('✅ नियोजन अहवाल डाऊनलोड सुरू झाले!\n\nExcel format मध्ये शिक्षक नियोजनाचा अहवाल तयार झाला.');
         }
         
+        // Excel Upload Modal for SCSHS Timetable
+        function openExcelUploadModal() {
+            const modal = document.createElement('div');
+            modal.innerHTML = '<div class="modal fade" id="excelUploadModal" tabindex="-1">' +
+                '<div class="modal-dialog modal-lg">' +
+                '<div class="modal-content">' +
+                '<div class="modal-header" style="background: linear-gradient(135deg, #2196F3 0%, #4CAF50 100%); color: white;">' +
+                '<h5 class="modal-title">' +
+                '<i class="fas fa-file-excel me-2"></i>SCSHS वेळापत्रक Excel अपलोड' +
+                '</h5>' +
+                '<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>' +
+                '</div>' +
+                '<div class="modal-body">' +
+                '<div class="alert alert-info">' +
+                '<i class="fas fa-info-circle me-2"></i>' +
+                '<strong>वेळापत्रक अपलोड करण्यासाठी:</strong><br>' +
+                '• संपूर्ण शाळेचे वेळापत्रक Excel format मध्ये तयार करा<br>' +
+                '• रजेवर शिक्षकांचे नियोजन करण्यासाठी हे वेळापत्रक वापरले जाईल<br>' +
+                '• Excel मध्ये वर्ग, तास, विषय, शिक्षक नावे असावीत' +
+                '</div>' +
+                
+                // Upload Section
+                '<div class="card mb-4">' +
+                '<div class="card-header bg-primary text-white">' +
+                '<h6 class="mb-0"><i class="fas fa-upload me-2"></i>Excel File Upload</h6>' +
+                '</div>' +
+                '<div class="card-body">' +
+                '<div class="mb-3">' +
+                '<label class="form-label">वेळापत्रक Excel File निवडा:</label>' +
+                '<input type="file" class="form-control" id="timetableFile" accept=".xlsx,.xls" onchange="validateExcelFile()">' +
+                '<small class="text-muted">फक्त .xlsx किंवा .xls files मान्य आहेत</small>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                '<label class="form-label">शैक्षणिक वर्ष:</label>' +
+                '<select class="form-select" id="academicYear">' +
+                '<option value="2024-25" selected>२०२४-२५</option>' +
+                '<option value="2025-26">२०२५-२६</option>' +
+                '</select>' +
+                '</div>' +
+                '<div class="d-grid">' +
+                '<button class="btn btn-success" id="uploadBtn" onclick="uploadTimetableExcel()" disabled>' +
+                '<i class="fas fa-cloud-upload-alt me-2"></i>वेळापत्रक अपलोड करा' +
+                '</button>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                
+                // Current Status Section
+                '<div class="card">' +
+                '<div class="card-header bg-success text-white">' +
+                '<h6 class="mb-0"><i class="fas fa-calendar-check me-2"></i>सध्याचे वेळापत्रक स्थिती</h6>' +
+                '</div>' +
+                '<div class="card-body">' +
+                '<div class="row text-center">' +
+                '<div class="col-md-3">' +
+                '<div class="p-2">' +
+                '<h4 class="text-primary">१०</h4>' +
+                '<small>एकूण वर्ग</small>' +
+                '</div>' +
+                '</div>' +
+                '<div class="col-md-3">' +
+                '<div class="p-2">' +
+                '<h4 class="text-success">१५</h4>' +
+                '<small>शिक्षक</small>' +
+                '</div>' +
+                '</div>' +
+                '<div class="col-md-3">' +
+                '<div class="p-2">' +
+                '<h4 class="text-warning">७</h4>' +
+                '<small>दैनिक तास</small>' +
+                '</div>' +
+                '</div>' +
+                '<div class="col-md-3">' +
+                '<div class="p-2">' +
+                '<h4 class="text-info">६</h4>' +
+                '<small>कार्यदिवस</small>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '<hr>' +
+                '<div class="text-center">' +
+                '<small class="text-muted">शेवटचे अपडेट: आज ' + new Date().toLocaleDateString('hi-IN') + '</small>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                
+                '</div>' +
+                '<div class="modal-footer">' +
+                '<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">बंद करा</button>' +
+                '<button type="button" class="btn btn-primary" onclick="downloadTimetableTemplate()">Template डाऊनलोड करा</button>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '</div>';
+            
+            document.body.appendChild(modal);
+            const uploadModal = new bootstrap.Modal(document.getElementById('excelUploadModal'));
+            uploadModal.show();
+            
+            document.getElementById('excelUploadModal').addEventListener('hidden.bs.modal', function() {
+                document.body.removeChild(modal);
+            });
+        }
+        
+        function validateExcelFile() {
+            const fileInput = document.getElementById('timetableFile');
+            const uploadBtn = document.getElementById('uploadBtn');
+            
+            if (fileInput.files.length > 0) {
+                const file = fileInput.files[0];
+                const validTypes = ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.ms-excel'];
+                
+                if (validTypes.includes(file.type)) {
+                    uploadBtn.disabled = false;
+                    uploadBtn.innerHTML = '<i class="fas fa-cloud-upload-alt me-2"></i>वेळापत्रक अपलोड करा (' + file.name + ')';
+                } else {
+                    alert('कृपया वैध Excel file निवडा (.xlsx किंवा .xls)');
+                    fileInput.value = '';
+                    uploadBtn.disabled = true;
+                }
+            } else {
+                uploadBtn.disabled = true;
+                uploadBtn.innerHTML = '<i class="fas fa-cloud-upload-alt me-2"></i>वेळापत्रक अपलोड करा';
+            }
+        }
+        
+        function uploadTimetableExcel() {
+            const fileInput = document.getElementById('timetableFile');
+            const academicYear = document.getElementById('academicYear').value;
+            
+            if (fileInput.files.length === 0) {
+                alert('कृपया Excel file निवडा');
+                return;
+            }
+            
+            const file = fileInput.files[0];
+            const uploadBtn = document.getElementById('uploadBtn');
+            
+            // Show loading state
+            uploadBtn.disabled = true;
+            uploadBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>अपलोड करत आहे...';
+            
+            // Create FormData for file upload
+            const formData = new FormData();
+            formData.append('timetableFile', file);
+            formData.append('academicYear', academicYear);
+            
+            // Upload to server
+            fetch('/api/upload-timetable-excel', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Success message
+                    alert('✅ वेळापत्रक यशस्वीरित्या अपलोड केले!\n\n' +
+                          'File: ' + file.name + '\n' +
+                          'शैक्षणिक वर्ष: ' + academicYear + '\n' +
+                          'Size: ' + (file.size / 1024).toFixed(2) + ' KB\n' +
+                          'Classes: ' + data.data.classes_count + '\n' +
+                          'Teachers: ' + data.data.teachers_count + '\n' +
+                          'Total Periods: ' + data.data.total_periods + '\n\n' +
+                          'आता रजेवर शिक्षकांचे नियोजन करण्यासाठी हे वेळापत्रक वापरले जाईल.');
+                    
+                    // Close modal
+                    bootstrap.Modal.getInstance(document.getElementById('excelUploadModal')).hide();
+                    
+                    // Store upload info in localStorage for later use
+                    localStorage.setItem('scshs_timetable_uploaded', JSON.stringify({
+                        filename: file.name,
+                        uploadDate: new Date().toISOString(),
+                        academicYear: academicYear,
+                        size: file.size,
+                        classes: data.data.classes_count,
+                        teachers: data.data.teachers_count,
+                        periods: data.data.total_periods
+                    }));
+                } else {
+                    alert('❌ अपलोड करताना त्रुटी:\n' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Upload error:', error);
+                alert('❌ अपलोड करताना त्रुटी झाली. कृपया पुन्हा प्रयत्न करा.');
+            })
+            .finally(() => {
+                // Reset button
+                uploadBtn.disabled = false;
+                uploadBtn.innerHTML = '<i class="fas fa-cloud-upload-alt me-2"></i>वेळापत्रक अपलोड करा';
+            });
+        }
+        
+        function downloadTimetableTemplate() {
+            // Create CSV content for template
+            const csvContent = 'वर्ग,दिवस,तास,विषय,शिक्षक नाव,वेळ\n' +
+                '८वी-अ,सोमवार,१,मराठी,श्री दीपक सोनकांबळे,९:००-९:४५\n' +
+                '८वी-अ,सोमवार,२,इंग्रजी,श्री अंजली जोशी,९:४५-१०:३०\n' +
+                '८वी-अ,सोमवार,३,गणित,श्री गोविंद रामगिरीवार,१०:३०-११:१५\n' +
+                '८वी-अ,सोमवार,४,विज्ञान,श्री गंगाधर दुबकलोड,११:३०-१२:१५\n' +
+                '८वी-अ,सोमवार,५,सामाजिक शास्त्र,श्री मनोहर भंडारे,१२:१५-१:००\n' +
+                '८वी-अ,सोमवार,६,हिंदी,श्री लक्ष्मीकांत कांजाळकर,१:४५-२:३०\n' +
+                '८वी-अ,सोमवार,७,क्रीडा,श्री नागोराव माचापुरे,२:३०-३:१५\n' +
+                '९वी-अ,सोमवार,१,हिंदी,श्री प्रभाकर गुंडपवार,९:००-९:४५\n' +
+                '९वी-अ,सोमवार,२,मराठी,श्री मालू वानोळे,९:४५-१०:३०\n' +
+                '१०वी-अ,सोमवार,१,गणित,श्री अशोक फुलेवार,९:००-९:४५\n' +
+                '१०वी-अ,सोमवार,२,विज्ञान,श्री साईनाथ जोरगेलवार,९:४५-१०:३०';
+            
+            // Download template file
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'SCSHS_Timetable_Template.csv');
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            alert('✅ Template डाऊनलोड सुरू झाले!\n\nया format मध्ये तुमचे वेळापत्रक तयार करा आणि Excel format मध्ये save करा.');
+        }
+        
         // Time Table Planner System
         function openTimeTablePlanner() {
             const subjects = ['मराठी', 'हिंदी', 'इंग्रजी', 'गणित', 'विज्ञान', 'सामाजिक शास्त्र', 'इतिहास', 'भूगोल', 'कला', 'क्रीडा', 'संगीत'];
@@ -18715,7 +18937,8 @@ Save करायचा का?`;
                 '<div class="col-md-6">' +
                 '<button class="btn btn-success me-2" onclick="saveTimeTable()">वेळापत्रक सेव्ह करा</button>' +
                 '<button class="btn btn-primary me-2" onclick="generateTimeTableReport()">अहवाल तयार करा</button>' +
-                '<button class="btn btn-warning" onclick="autoAssignTeachers()">ऑटो असाइन</button>' +
+                '<button class="btn btn-warning me-2" onclick="autoAssignTeachers()">ऑटो असाइन</button>' +
+                '<button class="btn btn-info" onclick="openExcelUploadModal()">Excel अपलोड करा</button>' +
                 '</div>' +
                 '</div>' +
                 '</div>' +
