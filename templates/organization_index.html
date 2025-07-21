@@ -113,6 +113,34 @@
             text-decoration: none;
             transform: scale(1.05);
         }
+        
+        .nav-tabs .nav-link {
+            background: linear-gradient(135deg, #FF9933, #138808);
+            color: white;
+            border: none;
+            margin: 0 5px;
+            border-radius: 10px 10px 0 0;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-tabs .nav-link:hover {
+            background: linear-gradient(135deg, #138808, #FF9933);
+            color: white;
+            transform: translateY(-2px);
+        }
+        
+        .nav-tabs .nav-link.active {
+            background: linear-gradient(135deg, #007bff, #6f42c1);
+            color: white;
+            border-color: transparent;
+        }
+        
+        .tab-content {
+            background: white;
+            border-radius: 0 0 10px 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
         }
         
         .dept-icon {
@@ -292,19 +320,23 @@
             </div>
         </div>
 
-        <!-- Educational Departments Section -->
+        <!-- Main Navigation Tabs -->
         <div class="row mb-4">
             <div class="col-12">
-                <div class="card shadow-lg border-0">
-                    <div class="card-header bg-gradient text-white text-center py-3" style="background: linear-gradient(135deg, #FF9933, #138808);">
-                        <h4 class="mb-0">
-                            <i class="fas fa-graduation-cap me-2"></i>
-                            संस्थेतील सर्व शैक्षणिक विभाग
-                        </h4>
+                <nav>
+                    <div class="nav nav-tabs nav-justified" id="nav-tab" role="tablist">
+                        <button class="nav-link active" id="nav-other-depts-tab" data-bs-toggle="tab" data-bs-target="#nav-other-depts" type="button" role="tab">
+                            <i class="fas fa-building me-2"></i>व्यावसायिक विभाग
+                        </button>
+                        <button class="nav-link" id="nav-edu-depts-tab" data-bs-toggle="tab" data-bs-target="#nav-edu-depts" type="button" role="tab">
+                            <i class="fas fa-graduation-cap me-2"></i>संस्थेतील सर्व शैक्षणिक विभाग
+                        </button>
                     </div>
-                    <div class="card-body p-4">
+                </nav>
+                <div class="tab-content p-4" id="nav-tabContent">
+                    <!-- Educational Departments Tab -->
+                    <div class="tab-pane fade" id="nav-edu-depts" role="tabpanel">
                         <div class="row">
-                            <!-- Educational Departments Only -->
                             {% for dept in departments %}
                             {% if dept.code in ['SCSHS', 'JBS', 'SCSSV', 'MES', 'TCS', 'BBA'] %}
                             <div class="col-md-6 col-lg-4 mb-3">
@@ -347,7 +379,6 @@
                                         </div>
                                     {% endif %}
                                     
-                                    <!-- Department Access Button -->
                                     <div class="mt-3">
                                         <a href="#" onclick="loginToDepartment('{{ dept.code.lower() }}')" class="educational-login-btn">
                                             <i class="fas fa-sign-in-alt me-1"></i> डॅशबोर्ड
@@ -359,16 +390,14 @@
                             {% endfor %}
                         </div>
                     </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Other Departments Grid -->
-        <div class="row">
-            {% for dept in departments %}
-            {% if dept.code not in ['SCSHS', 'JBS', 'SCSSV', 'MES', 'TCS', 'BBA'] %}
-            <div class="col-md-6 col-lg-4">
-                <div class="department-card">
+                    
+                    <!-- Other Departments Tab -->
+                    <div class="tab-pane fade show active" id="nav-other-depts" role="tabpanel">
+                        <div class="row">
+                            {% for dept in departments %}
+                            {% if dept.code not in ['SCSHS', 'JBS', 'SCSSV', 'MES', 'TCS', 'BBA'] %}
+                            <div class="col-md-6 col-lg-4">
+                                <div class="department-card">
                     {% if dept.code == 'SCSHS' %}
                         <i class="fas fa-graduation-cap dept-icon"></i>
                     {% elif dept.code == 'SCSSV' %}
@@ -498,10 +527,14 @@
                             <i class="fas fa-user-shield"></i> Admin Access
                         </a>
                     </div>
+                                </div>
+                            </div>
+                            {% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
                 </div>
             </div>
-            {% endif %}
-            {% endfor %}
         </div>
 
         <!-- Quick Features -->
