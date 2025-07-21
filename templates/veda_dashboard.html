@@ -13,12 +13,14 @@
     <style>
         body {
             font-family: 'Noto Sans Devanagari', sans-serif;
-            background: url('/static/uploads/vedayan_space_bg.png') center center fixed;
+            background-image: url('/static/uploads/vedayan_space_bg.png');
             background-size: cover;
+            background-position: center center;
             background-repeat: no-repeat;
+            background-attachment: fixed;
             min-height: 100vh;
-            position: relative;
-            overflow-x: hidden;
+            margin: 0;
+            padding: 0;
         }
         
         /* No overlay - pure space background */
@@ -230,7 +232,7 @@
         }
     </style>
 </head>
-<body>
+<body style="background-image: url('/static/uploads/vedayan_space_bg.png?v=1753075209'); background-size: cover; background-position: center; background-repeat: no-repeat; background-attachment: fixed;">
     <script>
         // Force cache clear and immediate reload
         if (performance.navigation.type !== 1) {
