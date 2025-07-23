@@ -342,7 +342,7 @@
             <div class="col-12">
                 <nav>
                     <div class="nav nav-tabs nav-justified" id="nav-tab" role="tablist">
-                        <button class="nav-link active" id="nav-other-depts-tab" data-bs-toggle="tab" data-bs-target="#nav-other-depts" type="button" role="tab">
+                        <button class="nav-link" id="nav-other-depts-tab" data-bs-toggle="tab" data-bs-target="#nav-other-depts" type="button" role="tab">
                             <i class="fas fa-building me-2"></i>व्यावसायिक विभाग
                         </button>
                         <button class="nav-link" id="nav-edu-depts-tab" data-bs-toggle="tab" data-bs-target="#nav-edu-depts" type="button" role="tab">
@@ -351,6 +351,52 @@
                     </div>
                 </nav>
                 <div class="tab-content p-4" id="nav-tabContent">
+                    
+                    <!-- Default Empty State -->
+                    <div class="tab-pane fade show active" id="nav-default" role="tabpanel">
+                        <div class="empty-state-container text-center py-5">
+                            <div class="row">
+                                <div class="col-md-8 mx-auto">
+                                    <div class="card border-light shadow-sm">
+                                        <div class="card-body p-4">
+                                            <h4 class="card-title text-primary mb-3">
+                                                <i class="fas fa-info-circle me-2"></i>सिस्टम वापरण्याच्या सूचना
+                                            </h4>
+                                            <div class="guidelines-section mb-4">
+                                                <h6 class="text-secondary"><i class="fas fa-book-open me-2"></i>वापरण्याचे गाईडलाईन्स:</h6>
+                                                <ul class="list-unstyled text-start">
+                                                    <li class="mb-2"><i class="fas fa-arrow-right text-success me-2"></i>वरील दोन्ही टॅब मध्ये क्लिक करून विभाग निवडा</li>
+                                                    <li class="mb-2"><i class="fas fa-arrow-right text-success me-2"></i>व्यावसायिक विभाग: व्यापार आणि उद्योग संबंधी कामे</li>
+                                                    <li class="mb-2"><i class="fas fa-arrow-right text-success me-2"></i>शैक्षणिक विभाग: शाळा आणि कॉलेज व्यवस्थापन</li>
+                                                    <li class="mb-2"><i class="fas fa-arrow-right text-success me-2"></i>प्रत्येक विभागामध्ये वेगळे Login credentials आहेत</li>
+                                                </ul>
+                                            </div>
+                                            
+                                            <div class="maintenance-section">
+                                                <h6 class="text-warning"><i class="fas fa-tools me-2"></i>सर्वर मेंटेनन्स आणि अपडेट्स:</h6>
+                                                <div class="alert alert-info mb-2">
+                                                    <small>
+                                                        <strong>ताजे अपडेट:</strong> Google Search Engine Optimization पूर्ण झाले - आपला website आता Google मध्ये दिसेल
+                                                    </small>
+                                                </div>
+                                                <div class="alert alert-success mb-2">
+                                                    <small>
+                                                        <strong>सिस्टम स्थिती:</strong> सर्व विभाग ऑनलाइन आणि कार्यरत आहेत
+                                                    </small>
+                                                </div>
+                                                <div class="alert alert-warning mb-0">
+                                                    <small>
+                                                        <strong>सूचना:</strong> कोणत्याही तांत्रिक समस्येसाठी Admin department मध्ये संपर्क साधा
+                                                    </small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
                     <!-- Educational Departments Tab -->
                     <div class="tab-pane fade" id="nav-edu-depts" role="tabpanel">
                         <div class="row">
@@ -409,7 +455,7 @@
                     </div>
                     
                     <!-- Other Departments Tab -->
-                    <div class="tab-pane fade show active" id="nav-other-depts" role="tabpanel">
+                    <div class="tab-pane fade" id="nav-other-depts" role="tabpanel">
                         <div class="row">
                             {% for dept in departments %}
                             {% if dept.code not in ['SCSHS', 'JBS', 'SCSSV', 'MES', 'TCS', 'BBA', 'ADMIN'] %}
