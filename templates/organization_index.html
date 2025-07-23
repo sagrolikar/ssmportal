@@ -26,7 +26,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
-    <meta name="cache-buster" content="20250723-1216-FEATURES-GONE-FINAL" />
+    <meta name="cache-buster" content="20250723-1250-TABS-ANNOUNCEMENTS-ADDED" />
     <!-- Aggressive Cache Prevention -->
     <script>
         // AGGRESSIVE Cache Clear with Force Reload
@@ -412,7 +412,7 @@
                     </div>
                     
                     <!-- Other Departments Tab -->
-                    <div class="tab-pane fade show active" id="nav-other-depts" role="tabpanel">
+                    <div class="tab-pane fade" id="nav-other-depts" role="tabpanel">
                         <div class="row">
                             {% for dept in departments %}
                             {% if dept.code not in ['SCSHS', 'JBS', 'SCSSV', 'MES', 'TCS', 'BBA', 'ADMIN'] %}
@@ -551,6 +551,65 @@
                             </div>
                             {% endif %}
                             {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Daily Announcements & System Info Section -->
+                <div class="row mt-4">
+                    <div class="col-md-12">
+                        <div class="card border-0 shadow-sm" style="background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);">
+                            <div class="card-body p-4">
+                                <div class="row">
+                                    <!-- Daily Announcements -->
+                                    <div class="col-md-6">
+                                        <h5 class="mb-3" style="color: #495057;">
+                                            <i class="fas fa-bullhorn text-warning me-2"></i>आजच्या उद्घोषणा
+                                        </h5>
+                                        <div class="announcement-box p-3 rounded" style="background: rgba(255,193,7,0.1); border-left: 4px solid #ffc107; max-height: 200px; overflow-y: auto;">
+                                            <div class="announcement-item mb-2">
+                                                <strong>सर्वर मेंटेनन्स:</strong> <small class="text-muted">23 July 2025</small><br>
+                                                <small>आज रात्री 11:00 ते 12:00 पर्यंत system maintenance असेल। कृपया त्या वेळी login करू नका.</small>
+                                            </div>
+                                            <div class="announcement-item mb-2">
+                                                <strong>नवीन फीचर्स:</strong> <small class="text-muted">22 July 2025</small><br>
+                                                <small>मुख्य वैशिष्ट्ये section removed केले आहे homepage वरून user feedback नुसार.</small>
+                                            </div>
+                                            <div class="announcement-item mb-2">
+                                                <strong>डेली बॅकअप:</strong> <small class="text-muted">Daily</small><br>
+                                                <small>प्रत्येक रात्री 2:00 वाजता automatic database backup होते. तुमचा डेटा सुरक्षित आहे.</small>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- System Usage Guide -->
+                                    <div class="col-md-6">
+                                        <h5 class="mb-3" style="color: #495057;">
+                                            <i class="fas fa-question-circle text-info me-2"></i>सिस्टम वापरण्याची माहिती
+                                        </h5>
+                                        <div class="guide-box p-3 rounded" style="background: rgba(13,202,240,0.1); border-left: 4px solid #0dcaf0; max-height: 200px; overflow-y: auto;">
+                                            <div class="guide-item mb-3">
+                                                <strong><i class="fas fa-file-pdf text-danger me-1"></i> Guidelines PDF:</strong>
+                                                <a href="/static/system-guidelines.pdf" class="btn btn-sm btn-outline-danger ms-2" target="_blank">
+                                                    <i class="fas fa-download"></i> Download
+                                                </a>
+                                            </div>
+                                            <div class="guide-item mb-2">
+                                                <strong>1. Login करण्यासाठी:</strong><br>
+                                                <small>वरील "सिस्टम Login" बटण वापरा किंवा department card वर click करा</small>
+                                            </div>
+                                            <div class="guide-item mb-2">
+                                                <strong>2. Cache समस्या:</strong><br>
+                                                <small>Browser cache clear करण्यासाठी "Force Refresh" बटण वापरा</small>
+                                            </div>
+                                            <div class="guide-item mb-2">
+                                                <strong>3. सपोर्ट:</strong><br>
+                                                <small>Technical support साठी admin@ssmportal.net वर संपर्क करा</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
