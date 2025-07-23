@@ -3660,12 +3660,14 @@ def create_teacher_login():
         
         # Create new teacher login
         new_teacher = TeacherLogin(
-            name=data['name'],
+            teacher_id=f"{data['name'].replace(' ', '').lower()}_{data['class']}_teacher",
+            teacher_name=data['name'],
             class_assigned=data['class'],
             username=data['username'],
             password=data['password'],
             subject=data.get('subject', 'सर्वसाधारण'),
-            mobile=data.get('mobile', '')
+            mobile=data.get('mobile', ''),
+            created_by='admin'
         )
         
         db.session.add(new_teacher)
@@ -3675,7 +3677,7 @@ def create_teacher_login():
             'success': True,
             'message': 'Teacher login DATABASE मध्ये save झाले!',
             'teacher': {
-                'name': new_teacher.name,
+                'name': new_teacher.teacher_name,
                 'class': new_teacher.class_assigned,
                 'username': new_teacher.username,
                 'password': new_teacher.password,
@@ -3700,7 +3702,7 @@ def list_teacher_logins():
         teacher_list = []
         for teacher in teachers:
             teacher_list.append({
-                'name': teacher.name,
+                'name': teacher.teacher_name,
                 'class': teacher.class_assigned,
                 'username': teacher.username,
                 'password': teacher.password,
