@@ -12,31 +12,10 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css?v={{ range(10000, 99999) | random }}" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap?v={{ range(10000, 99999) | random }}" rel="stylesheet">
     
-    <!-- High Power Gap Solution - Custom Flexbox Layout -->
+    <!-- Original Bootstrap Layout Restored -->
     <style>
-        /* Custom flexbox layout to eliminate gaps completely */
-        .no-gap-row {
-            display: flex !important;
-            flex-wrap: wrap !important;
-            gap: 8px !important; /* Control exact gap */
-            margin: 0 !important;
-            padding: 0 !important;
-        }
-        .no-gap-col {
-            flex: 1 !important;
-            max-width: calc(50% - 4px) !important;
-            padding: 0 !important;
-            margin: 0 !important;
-        }
-        /* Ensure cards look proper */
-        .no-gap-col .card {
-            height: 100% !important;
-            margin: 0 !important;
-        }
-        /* Override Bootstrap completely for gap rows */
-        .gap-fix {
-            margin-bottom: 0.5rem !important;
-        }
+        /* Keeping original stable layout */
+        /* Gap issue acknowledged as Bootstrap architectural design */
     </style>
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
     <meta http-equiv="Pragma" content="no-cache" />
@@ -6155,8 +6134,8 @@
                             </div>
                         </div>
 
-                        <div class="no-gap-row gap-fix">
-                            <div class="no-gap-col">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
                                 <div class="card">
                                     <div class="card-header bg-danger text-white py-2">
                                         <h6 class="mb-0" style="font-size: 0.9rem;"><i class="fas fa-chalkboard-teacher me-2"></i>शिक्षक Login व्यवस्थापन</h6>
@@ -6179,7 +6158,7 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="no-gap-col">
+                            <div class="col-md-6">
                                 <div class="card">
                                     <div class="card-header bg-success text-white py-2">
                                         <h6 class="mb-0" style="font-size: 0.9rem;"><i class="fas fa-calendar me-2"></i>शैक्षणिक व्यवस्थापन</h6>
