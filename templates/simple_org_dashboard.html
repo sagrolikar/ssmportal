@@ -6,7 +6,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <meta name="cache-buster" content="20250721-TAB-FONT-IMPROVED-{{ range(1000, 9999) | random }}">
+    <meta name="cache-buster" content="20250723-MEETING-TABS-4-TYPES-{{ range(1000, 9999) | random }}">
     <title>{{ department.marathi_name }} - Dashboard</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css?v={{ range(10000, 99999) | random }}" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css?v={{ range(10000, 99999) | random }}" rel="stylesheet">
@@ -22551,8 +22551,32 @@ Check browser console for detailed logs.`);
             console.log('Reports & Certificates Opened');
         }
 
+        // Force cache clear for instant updates
+        function forceCacheClear() {
+            // Clear all browser caches
+            if ('caches' in window) {
+                caches.keys().then(names => {
+                    names.forEach(name => {
+                        caches.delete(name);
+                    });
+                });
+            }
+            
+            // Clear localStorage for fresh data
+            localStorage.removeItem('meetingTabsCache');
+            sessionStorage.clear();
+            
+            // Force page reload without cache
+            location.reload(true);
+        }
+
         // Meeting Planning Modal Function for SCSHS only
         function openMeetingPlannerModal() {
+            // Force clear any cached modal data
+            if (document.getElementById('meetingPlannerModal')) {
+                document.getElementById('meetingPlannerModal').remove();
+            }
+            
             // Create meeting planning modal if not exists
             if (!document.getElementById('meetingPlannerModal')) {
                 const modalHTML = `
