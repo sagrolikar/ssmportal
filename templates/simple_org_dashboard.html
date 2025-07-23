@@ -6156,7 +6156,7 @@
                                             <button class="list-group-item list-group-item-action py-0 px-1" style="font-size: 0.7em; background-color: #e8f4fd;" onclick="openExcelUploadModal()" id="excelUploadButton">
                                                 <i class="fas fa-file-excel text-info me-1"></i>Excel वेळापत्रक अपलोड
                                             </button>
-                                            {% if department.code == 'SCSHS' %}
+                                            {% if department.code in ['SCSHS', 'JBS', 'SCSSV', 'MES', 'TCS'] %}
                                             <button class="list-group-item list-group-item-action py-0 px-1" style="font-size: 0.7em; background-color: #f0f8ff;" onclick="openMeetingPlannerModal()">
                                                 <i class="fas fa-users text-primary me-1"></i>Meeting नियोजन
                                             </button>
@@ -22768,7 +22768,20 @@ Check browser console for detailed logs.`);
             location.reload(true);
         }
 
-        // Meeting Planning Modal Function for SCSHS only
+        // Get department display name for meeting planning
+        function getDepartmentDisplayName() {
+            const departmentNames = {
+                'SCSHS': 'SCSHS',
+                'JBS': 'JBS', 
+                'SCSSV': 'SCSSV',
+                'MES': 'MES',
+                'TCS': 'TCS'
+            };
+            const currentDept = '{{ department.code }}';
+            return departmentNames[currentDept] || currentDept;
+        }
+
+        // Meeting Planning Modal Function for all educational departments
         function openMeetingPlannerModal() {
             // Force clear any cached modal data
             if (document.getElementById('meetingPlannerModal')) {
@@ -22777,13 +22790,14 @@ Check browser console for detailed logs.`);
             
             // Create meeting planning modal if not exists
             if (!document.getElementById('meetingPlannerModal')) {
+                const deptCode = '{{ department.code }}';
                 const modalHTML = `
                 <div class="modal fade" id="meetingPlannerModal" tabindex="-1" aria-labelledby="meetingPlannerModalLabel" aria-hidden="true">
                     <div class="modal-dialog modal-lg">
                         <div class="modal-content">
                             <div class="modal-header bg-primary text-white">
                                 <h5 class="modal-title" id="meetingPlannerModalLabel">
-                                    <i class="fas fa-users me-2"></i>Meeting नियोजन व्यवस्थापन - SCSHS
+                                    <i class="fas fa-users me-2"></i>Meeting नियोजन व्यवस्थापन - ` + deptCode + `
                                 </h5>
                                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                             </div>
@@ -22849,6 +22863,9 @@ Check browser console for detailed logs.`);
                                                                     <option value="उप-प्राचार्य">उप-प्राचार्य</option>
                                                                     <option value="शैक्षणिक समन्वयक">शैक्षणिक समन्वयक</option>
                                                                     <option value="गुणवत्ता नियंत्रक">गुणवत्ता नियंत्रक</option>
+                                                                    <option value="शिक्षक प्रतिनिधी">शिक्षक प्रतिनिधी</option>
+                                                                    <option value="पालक प्रतिनिधी">पालक प्रतिनिधी</option>
+                                                                    <option value="विद्यार्थी प्रतिनिधी">विद्यार्थी प्रतिनिधी</option>
                                                                 </select>
                                                             </div>
                                                             <div class="mb-3">
@@ -23067,7 +23084,7 @@ Check browser console for detailed logs.`);
                                                             </div>
                                                             <div class="mb-3">
                                                                 <label class="form-label">विभाग</label>
-                                                                <input type="text" class="form-control" id="meetingTopicDepartment" value="SCSHS" readonly>
+                                                                <input type="text" class="form-control" id="meetingTopicDepartment" value="` + deptCode + `" readonly>
                                                             </div>
                                                         </div>
                                                     </div>
@@ -23116,7 +23133,7 @@ Check browser console for detailed logs.`);
                 location: location,
                 members: Array.from(document.getElementById('qcMembers').selectedOptions).map(option => option.value),
                 agenda: document.getElementById('qcAgenda').value,
-                department: 'SCSHS',
+                department: '{{ department.code }}',
                 scheduleDate: new Date().toLocaleDateString('hi-IN')
             };
             
@@ -23154,7 +23171,7 @@ Check browser console for detailed logs.`);
                 participants: participants,
                 location: location,
                 agenda: document.getElementById('committeeAgenda').value,
-                department: 'SCSHS',
+                department: '{{ department.code }}',
                 scheduleDate: new Date().toLocaleDateString('hi-IN')
             };
             
@@ -23191,7 +23208,7 @@ Check browser console for detailed logs.`);
                 participants: participants,
                 departments: Array.from(document.getElementById('generalMeetingDepartments').selectedOptions).map(option => option.value),
                 notes: document.getElementById('generalMeetingNotes').value,
-                department: 'SCSHS',
+                department: '{{ department.code }}',
                 scheduleDate: new Date().toLocaleDateString('hi-IN')
             };
             
@@ -23234,7 +23251,7 @@ Check browser console for detailed logs.`);
                 contact: contact,
                 mobile: mobile,
                 details: document.getElementById('otherMeetingDetails').value,
-                department: 'SCSHS',
+                department: '{{ department.code }}',
                 scheduleDate: new Date().toLocaleDateString('hi-IN')
             };
             
