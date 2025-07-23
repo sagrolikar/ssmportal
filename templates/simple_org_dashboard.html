@@ -6136,12 +6136,12 @@
 
                         <div class="row mb-3">
                             <div class="col-md-6">
-                                <div class="card">
+                                <div class="card h-100">
                                     <div class="card-header bg-danger text-white py-2">
                                         <h6 class="mb-0" style="font-size: 0.9rem;"><i class="fas fa-chalkboard-teacher me-2"></i>शिक्षक Login व्यवस्थापन</h6>
                                     </div>
-                                    <div class="card-body py-2">
-                                        <div class="list-group list-group-flush">
+                                    <div class="card-body py-2 d-flex flex-column">
+                                        <div class="list-group list-group-flush flex-grow-1">
                                             <button class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.8em; background-color: #d4edda; border: 2px solid #28a745; cursor: pointer;" onclick="showCreateTeacherLoginModal()" id="createTeacherBtn">
                                                 <i class="fas fa-user-plus text-success me-2"></i><strong>नवीन शिक्षक Login तयार करा</strong>
                                             </button>
@@ -6154,17 +6154,20 @@
                                             <button class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.8em; background-color: #e8f5e9; border: 2px solid #4caf50; cursor: pointer;" onclick="exportTeacherLogins()" id="excelExportBtn">
                                                 <i class="fas fa-file-excel text-success me-2"></i><strong>शिक्षक Login Excel Export</strong>
                                             </button>
+                                            <!-- Extra space fillers for height matching -->
+                                            <div class="list-group-item" style="border: none; background: transparent; height: 24px;"></div>
+                                            <div class="list-group-item" style="border: none; background: transparent; height: 24px;"></div>
                                         </div>
                                     </div>
                                 </div>
                             </div>
                             <div class="col-md-6">
-                                <div class="card">
+                                <div class="card h-100">
                                     <div class="card-header bg-success text-white py-2">
                                         <h6 class="mb-0" style="font-size: 0.9rem;"><i class="fas fa-calendar me-2"></i>शैक्षणिक व्यवस्थापन</h6>
                                     </div>
-                                    <div class="card-body py-2">
-                                        <div class="list-group list-group-flush">
+                                    <div class="card-body py-2 d-flex flex-column">
+                                        <div class="list-group list-group-flush flex-grow-1">
                                             <a href="#" class="list-group-item list-group-item-action py-0 px-1" style="font-size: 0.7em;" onclick="openTimeTablePlanner()">
                                                 <i class="fas fa-clock text-primary me-1"></i>वेळापत्रक व्यवस्थापन
                                             </a>
@@ -6192,12 +6195,12 @@
                         </div>
                         <div class="row mb-3">
                             <div class="col-md-6">
-                                <div class="card">
+                                <div class="card h-100">
                                     <div class="card-header bg-warning text-white py-2">
                                         <h6 class="mb-0" style="font-size: 0.9rem;"><i class="fas fa-file-alt me-2"></i>प्रशासकीय कागदपत्रे</h6>
                                     </div>
-                                    <div class="card-body py-2">
-                                        <div class="list-group list-group-flush">
+                                    <div class="card-body py-2 d-flex flex-column">
+                                        <div class="list-group list-group-flush flex-grow-1">
                                             <a href="#" class="list-group-item list-group-item-action py-0 px-1" style="font-size: 0.7em;">
                                                 <i class="fas fa-certificate text-primary me-1"></i>प्रमाणपत्रे जारी करा
                                             </a>
@@ -6215,12 +6218,12 @@
                                 </div>
                             </div>
                             <div class="col-md-6">
-                                <div class="card">
+                                <div class="card h-100">
                                     <div class="card-header bg-info text-white py-2">
                                         <h6 class="mb-0" style="font-size: 0.9rem;"><i class="fas fa-bell me-2"></i>सूचना व्यवस्थापन</h6>
                                     </div>
-                                    <div class="card-body py-2">
-                                        <div class="list-group list-group-flush">
+                                    <div class="card-body py-2 d-flex flex-column">
+                                        <div class="list-group list-group-flush flex-grow-1">
                                             {% if department.code == 'ADMIN' %}
                                             <button class="list-group-item list-group-item-action py-0 px-1" style="font-size: 0.7em;" data-bs-toggle="modal" data-bs-target="#meetingAnnouncementModal">
                                                 <i class="fas fa-calendar-plus text-success me-1"></i>मीटिंग घोषणा व्यवस्थापन
