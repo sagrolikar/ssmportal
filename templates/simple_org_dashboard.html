@@ -20831,18 +20831,51 @@ Check browser console for detailed logs.`);
             }
 
             teacherLogins.push(newTeacher);
-            // Force localStorage save with error handling
-            try {
-                localStorage.setItem('teacherLogins', JSON.stringify(teacherLogins));
-                // Verify save was successful
-                const savedData = localStorage.getItem('teacherLogins');
-                if (!savedData || JSON.parse(savedData).length !== teacherLogins.length) {
-                    throw new Error('Storage verification failed');
+            
+            // Enhanced localStorage save with multiple attempts and verification
+            let saveSuccess = false;
+            let attempts = 0;
+            const maxAttempts = 3;
+            
+            while (!saveSuccess && attempts < maxAttempts) {
+                attempts++;
+                try {
+                    // Clear any existing corrupted data first
+                    localStorage.removeItem('teacherLogins');
+                    
+                    // Set new data
+                    localStorage.setItem('teacherLogins', JSON.stringify(teacherLogins));
+                    
+                    // Verify save was successful with multiple checks
+                    const savedData = localStorage.getItem('teacherLogins');
+                    if (!savedData) {
+                        throw new Error('No data saved');
+                    }
+                    
+                    const parsedData = JSON.parse(savedData);
+                    if (parsedData.length !== teacherLogins.length) {
+                        throw new Error('Data length mismatch');
+                    }
+                    
+                    // Verify the new teacher was actually saved
+                    const foundTeacher = parsedData.find(t => t.id === newTeacher.id);
+                    if (!foundTeacher) {
+                        throw new Error('New teacher not found in saved data');
+                    }
+                    
+                    saveSuccess = true;
+                    console.log(`✅ Teacher login saved successfully on attempt ${attempts}`);
+                } catch (error) {
+                    console.error(`❌ LocalStorage save attempt ${attempts} failed:`, error);
+                    if (attempts < maxAttempts) {
+                        // Wait a bit before retry
+                        setTimeout(() => {}, 100);
+                    }
                 }
-                console.log('✅ Teacher login saved successfully to localStorage');
-            } catch (error) {
-                console.error('❌ LocalStorage save failed:', error);
-                alert('⚠️ Teacher login save मध्ये technical problem आली. कृपया परत try करा.');
+            }
+            
+            if (!saveSuccess) {
+                alert('⚠️ Teacher login save मध्ये technical problem आली. कृपया browser refresh करून परत try करा.');
                 return;
             }
 
@@ -23089,6 +23122,46 @@ Check browser console for detailed logs.`);
                   'स्थिती: प्रलंबित');
 
             document.getElementById('meetingSamanvyaForm').reset();
+        }
+
+        // Initialize Teacher Login Storage on Page Load
+        function initializeTeacherLoginStorage() {
+            try {
+                // Check if teacherLogins exists in localStorage
+                const existingLogins = localStorage.getItem('teacherLogins');
+                if (!existingLogins) {
+                    // Initialize with empty array
+                    localStorage.setItem('teacherLogins', JSON.stringify([]));
+                    console.log('🔧 Teacher Login Storage Initialized - Empty array created');
+                } else {
+                    // Verify existing data integrity
+                    const parsed = JSON.parse(existingLogins);
+                    if (Array.isArray(parsed)) {
+                        console.log(`🔧 Teacher Login Storage Initialized - Found ${parsed.length} teachers`);
+                    } else {
+                        // Fix corrupted data
+                        localStorage.setItem('teacherLogins', JSON.stringify([]));
+                        console.log('🔧 Teacher Login Storage Fixed - Corrupted data cleared');
+                    }
+                }
+            } catch (error) {
+                console.error('❌ Teacher Login Storage initialization failed:', error);
+                // Force reset on error
+                localStorage.setItem('teacherLogins', JSON.stringify([]));
+                console.log('🔧 Teacher Login Storage Reset - Error recovery');
+            }
+        }
+
+        // Auto-initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeTeacherLoginStorage();
+        });
+
+        // Also initialize immediately if DOM already loaded
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initializeTeacherLoginStorage);
+        } else {
+            initializeTeacherLoginStorage();
         }
         
     </script>
