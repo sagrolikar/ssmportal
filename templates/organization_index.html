@@ -342,7 +342,7 @@
             <div class="col-12">
                 <nav>
                     <div class="nav nav-tabs nav-justified" id="nav-tab" role="tablist">
-                        <button class="nav-link" id="nav-other-depts-tab" data-bs-toggle="tab" data-bs-target="#nav-other-depts" type="button" role="tab">
+                        <button class="nav-link active" id="nav-other-depts-tab" data-bs-toggle="tab" data-bs-target="#nav-other-depts" type="button" role="tab">
                             <i class="fas fa-building me-2"></i>व्यावसायिक विभाग
                         </button>
                         <button class="nav-link" id="nav-edu-depts-tab" data-bs-toggle="tab" data-bs-target="#nav-edu-depts" type="button" role="tab">
@@ -350,25 +350,6 @@
                         </button>
                     </div>
                 </nav>
-                <!-- Guidelines Section Below Tabs -->
-                <div class="container-fluid mt-3">
-                    <div class="row">
-                        <div class="col-12">
-                            <div class="alert alert-info border-0 shadow-sm">
-                                <div class="row align-items-center">
-                                    <div class="col-md-8">
-                                        <h6 class="mb-1"><i class="fas fa-info-circle me-2"></i>सिस्टम वापरण्याच्या सूचना</h6>
-                                        <small class="text-muted">वरील दोन्ही टॅब मध्ये क्लिक करून विभाग निवडा • व्यावसायिक विभाग: संस्था अंतर्गत इतर प्रकल्प • शैक्षणिक विभाग: शाळा आणि कॉलेज</small>
-                                    </div>
-                                    <div class="col-md-4 text-end">
-                                        <span class="badge bg-success">सर्व विभाग ऑनलाइन</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
                 <div class="tab-content p-4" id="nav-tabContent">
                     <!-- Educational Departments Tab -->
                     <div class="tab-pane fade" id="nav-edu-depts" role="tabpanel">
@@ -428,7 +409,7 @@
                     </div>
                     
                     <!-- Other Departments Tab -->
-                    <div class="tab-pane fade" id="nav-other-depts" role="tabpanel">
+                    <div class="tab-pane fade show active" id="nav-other-depts" role="tabpanel">
                         <div class="row">
                             {% for dept in departments %}
                             {% if dept.code not in ['SCSHS', 'JBS', 'SCSSV', 'MES', 'TCS', 'BBA', 'ADMIN'] %}
@@ -577,26 +558,27 @@
         <div class="row mt-4">
             <div class="col-md-12">
                 <div class="footer-section">
-                    <h5><i class="fas fa-star"></i> New Coming Soon Features</h5>
+                    <h5><i class="fas fa-star"></i> मुख्य वैशिष्ट्ये (Key Features)</h5>
                     <div class="row mt-3">
-                        <div class="col-md-6">
-                            <i class="fas fa-rocket fa-2x text-success mb-2"></i>
-                            <h6>नवीन तंत्रज्ञान एकत्रीकरण</h6>
-                            <small>AI आधारित डेटा अॅनालिटिक्स आणि स्मार्ट रिपोर्टिंग सिस्टम</small>
+                        <div class="col-md-3">
+                            <i class="fas fa-industry fa-2x text-success mb-2"></i>
+                            <h6>फूड प्रोसेसिंग</h6>
+                            <small>उत्कर्ष ऍग्रो उत्पादन व्यवस्थापन</small>
                         </div>
-                        <div class="col-md-6">
-                            <i class="fas fa-mobile-alt fa-2x text-primary mb-2"></i>
-                            <h6>मोबाईल ऍप्लिकेशन</h6>
-                            <small>Android आणि iOS साठी संपूर्ण मोबाईल व्यवस्थापन ऍप</small>
+                        <div class="col-md-3">
+                            <i class="fas fa-utensils fa-2x text-primary mb-2"></i>
+                            <h6>विसावा कॅन्टीन</h6>
+                            <small>कर्मचारी बिलिंग सिस्टम</small>
                         </div>
-                    </div>
-                    <div class="row mt-3">
-                        <div class="col-md-12 text-center">
-                            <div class="alert alert-info border-0">
-                                <i class="fas fa-clock text-warning"></i>
-                                <strong>आगामी अपडेट्स:</strong> व्हॉट्सऍप इंटिग्रेशन, ऑनलाइन पेमेंट गेटवे, 
-                                डिजिटल प्रमाणपत्र सिस्टम, आणि रियल-टाइम नोटिफिकेशन
-                            </div>
+                        <div class="col-md-3">
+                            <i class="fas fa-shopping-cart fa-2x text-warning mb-2"></i>
+                            <h6>प्रॉडक्ट सेलिंग</h6>
+                            <small>विक्री व अकाउंटिंग सिस्टम</small>
+                        </div>
+                        <div class="col-md-3">
+                            <i class="fas fa-chart-line fa-2x text-info mb-2"></i>
+                            <h6>बिझनेस डॅशबोर्ड</h6>
+                            <small>व्यवसाय अहवाल व विश्लेषण</small>
                         </div>
                     </div>
                     
