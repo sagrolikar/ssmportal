@@ -12,19 +12,21 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css?v={{ range(10000, 99999) | random }}" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap?v={{ range(10000, 99999) | random }}" rel="stylesheet">
     
-    <!-- Universal Gap Reduction - Safe CSS Only -->
+    <!-- Strong Gap Reduction - Higher Specificity CSS -->
     <style>
-        /* Reduce gaps between frames without affecting content */
-        .container-fluid .row .col-md-6 { 
-            padding-left: 8px; 
-            padding-right: 8px; 
+        /* Override Bootstrap with higher specificity */
+        .container-fluid .row.mb-3 .col-md-6 { 
+            padding-left: 4px !important; 
+            padding-right: 4px !important; 
         }
-        /* Smaller margins for better spacing */
-        .row.mb-3 { 
-            margin-bottom: 1rem !important; 
+        /* Reduce row margins globally */
+        .container-fluid .row.mb-3 { 
+            margin-bottom: 0.75rem !important; 
         }
-        /* Keep all content intact */
-        .card { margin-bottom: 1rem; }
+        /* Ensure cards fit properly */
+        .container-fluid .row .col-md-6 .card { 
+            margin-bottom: 0.5rem !important; 
+        }
     </style>
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
     <meta http-equiv="Pragma" content="no-cache" />
