@@ -489,6 +489,7 @@ def login():
             
             user = TeacherUser(teacher_login)
             login_user(user)
+            session['user_department'] = teacher_login.department  # Set department in session
             next_page = request.args.get('next')
             flash(f'Teacher Login यशस्वी! स्वागत आहे, {teacher_login.name} sir/madam ({teacher_login.class_assigned} वर्गाचे शिक्षक)!', 'success')
             return redirect(next_page) if next_page else redirect(url_for('dashboard'))
@@ -528,6 +529,7 @@ def login():
             
             user = TempUser(username, demo_users[username])
             login_user(user)
+            session['user_department'] = user.department  # Set department in session
             next_page = request.args.get('next')
             flash(f'स्वागत आहे, {user.full_name}!', 'success')
             return redirect(next_page) if next_page else redirect(url_for('dashboard'))
@@ -3837,6 +3839,9 @@ def create_teacher_login():
     try:
         data = request.json
         
+        # Get current user's department from session
+        current_department = session.get('user_department', 'SCSHS')
+        
         # Check if username already exists
         existing_teacher = TeacherLogin.query.filter_by(username=data['username']).first()
         if existing_teacher:
@@ -3845,7 +3850,7 @@ def create_teacher_login():
                 'message': 'Username आधीच वापरात आहे! दुसरे Username निवडा.'
             })
         
-        # Create new teacher login
+        # Create new teacher login with department
         new_teacher = TeacherLogin(
             teacher_id=f"{data['name'].replace(' ', '').lower()}_{data['class']}_teacher",
             name=data['name'],  # Fixed field name
@@ -3854,6 +3859,7 @@ def create_teacher_login():
             password=data['password'],
             subject=data.get('subject', 'सर्वसाधारण'),
             mobile=data.get('mobile', ''),
+            department=current_department,  # Set current user's department
             created_by='admin'
         )
         
@@ -3882,9 +3888,20 @@ def create_teacher_login():
 
 @app.route('/api/teacher-login/list', methods=['GET'])
 def list_teacher_logins():
-    """Get all teacher logins from database"""
+    """Get teacher logins for current department only"""
     try:
-        teachers = TeacherLogin.query.all()
+        # Get current user's department from session or current_user
+        current_department = session.get('user_department')
+        if not current_department and current_user.is_authenticated:
+            current_department = getattr(current_user, 'department', 'SCSHS')
+        if not current_department:
+            current_department = 'SCSHS'  # Default fallback
+        
+        print(f"DEBUG: Filtering teachers for department: {current_department}")
+        
+        # Filter teachers by department
+        teachers = TeacherLogin.query.filter_by(department=current_department).all()
+        print(f"DEBUG: Found {len(teachers)} teachers for {current_department}")
         
         teacher_list = []
         for teacher in teachers:
@@ -3895,13 +3912,15 @@ def list_teacher_logins():
                 'password': teacher.password,
                 'subject': teacher.subject,
                 'mobile': teacher.mobile,
+                'department': teacher.department,
                 'created_date': teacher.created_date.strftime('%d/%m/%Y'),
                 'status': teacher.status
             })
         
         return jsonify({
             'success': True,
-            'teachers': teacher_list
+            'teachers': teacher_list,
+            'department': current_department
         })
         
     except Exception as e:
@@ -3912,15 +3931,18 @@ def list_teacher_logins():
 
 @app.route('/api/teacher-login/export-excel')
 def export_teacher_logins_excel():
-    """Export all teacher logins to Excel file for printing"""
+    """Export teacher logins for current department to Excel file for printing"""
     try:
         import pandas as pd
         from datetime import datetime
         import tempfile
         import os
         
-        # Get all teachers from database
-        teachers = TeacherLogin.query.all()
+        # Get current user's department from session
+        current_department = session.get('user_department', 'SCSHS')
+        
+        # Get teachers from current department only
+        teachers = TeacherLogin.query.filter_by(department=current_department).all()
         
         if not teachers:
             return jsonify({
@@ -3949,7 +3971,18 @@ def export_teacher_logins_excel():
         # Create temporary file
         temp_dir = tempfile.gettempdir()
         current_date = datetime.now().strftime('%d_%m_%Y')
-        filename = f'SCSHS_शिक्षक_Login_यादी_{current_date}.xlsx'
+        
+        # Department name mapping for filename
+        dept_names = {
+            'SCSHS': 'SCSHS',
+            'SCSSV': 'SCSSV', 
+            'JBS': 'JBS',
+            'MES': 'MES',
+            'TCS': 'TCS',
+            'ADMIN': 'ADMIN'
+        }
+        dept_name = dept_names.get(current_department, current_department)
+        filename = f'{dept_name}_शिक्षक_Login_यादी_{current_date}.xlsx'
         filepath = os.path.join(temp_dir, filename)
         
         # Write to Excel with proper formatting
