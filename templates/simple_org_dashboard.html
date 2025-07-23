@@ -20827,8 +20827,18 @@ Check browser console for detailed logs.`);
             console.log('  Primary Key:', 'teacherLogins');
             console.log('  Domain Key:', storageKey);
             
-            let teacherLogins = JSON.parse(localStorage.getItem('teacherLogins') || localStorage.getItem(storageKey) || '[]');
+            // Try multiple storage keys for maximum reliability
+            let teacherLogins = JSON.parse(
+                localStorage.getItem('teacherLogins') || 
+                localStorage.getItem(storageKey) || 
+                localStorage.getItem('SCSHS_TEACHERS_PERMANENT') ||
+                '[]'
+            );
             console.log('📊 Current Teachers in Storage:', teacherLogins.length);
+            console.log('🔍 Checking ALL storage keys:');
+            console.log('  teacherLogins:', localStorage.getItem('teacherLogins') ? 'EXISTS' : 'NULL');
+            console.log('  domain key:', localStorage.getItem(storageKey) ? 'EXISTS' : 'NULL');
+            console.log('  permanent key:', localStorage.getItem('SCSHS_TEACHERS_PERMANENT') ? 'EXISTS' : 'NULL');
             const newTeacher = {
                 id: Date.now(),
                 name: teacherName,
@@ -20859,13 +20869,15 @@ Check browser console for detailed logs.`);
                 attempts++;
                 try {
                     console.log(`💾 Save Attempt ${attempts}/${maxAttempts}:`);
-                    // Clear any existing corrupted data first
-                    localStorage.removeItem('teacherLogins');
-                    localStorage.removeItem(storageKey);
+                    // DON'T clear existing data - just update it
+                    console.log('🔄 Updating localStorage without clearing existing data...');
                     
                     // Set new data to both keys for maximum reliability
                     localStorage.setItem('teacherLogins', JSON.stringify(teacherLogins));
                     localStorage.setItem(storageKey, JSON.stringify(teacherLogins));
+                    
+                    // Also save to a permanent backup key
+                    localStorage.setItem('SCSHS_TEACHERS_PERMANENT', JSON.stringify(teacherLogins));
                     
                     // Verify save was successful with multiple checks
                     const savedData = localStorage.getItem('teacherLogins');
@@ -20916,7 +20928,7 @@ Check browser console for detailed logs.`);
             console.log('💾 Data Storage Status: VERIFIED & WORKING');
             console.log('🔍 localStorage Keys Used: teacherLogins + domain-specific key');
             
-            alert('✅ शिक्षक Login यशस्वीपणे तयार झाले!\n\n👤 नाव: ' + teacherName + '\n🎯 वर्ग: ' + teacherClass + '\n🔑 Username: ' + teacherUsername + '\n🔐 Password: ' + teacherPassword + '\n\nहे Login credentials शिक्षण विभागात वापरता येतील.\n\n📊 एकूण शिक्षक Logins: ' + finalData.length + '\n\n🔍 Console Debug: F12 दाबून console चेक करा!');
+            alert('✅ शिक्षक Login यशस्वीपणे तयार झाले!\n\n👤 नाव: ' + teacherName + '\n🎯 वर्ग: ' + teacherClass + '\n🔑 Username: ' + teacherUsername + '\n🔐 Password: ' + teacherPassword + '\n\nहे Login credentials शिक्षण विभागात वापरता येतील.\n\n📊 एकूण शिक्षक Logins: ' + finalData.length + '\n\n💾 3 BACKUP KEYS मध्ये SAVED!\n🔒 PERMANENT STORAGE: VERIFIED\n\n🔍 Console Debug: F12 दाबून console चेक करा!\n\n⚠️ REFRESH TEST: आता page refresh करून "सर्व शिक्षक Login यादी" चेक करा!');
             
             const modal = bootstrap.Modal.getInstance(document.getElementById('createTeacherLoginModal'));
             modal.hide();
@@ -20929,7 +20941,17 @@ Check browser console for detailed logs.`);
 
         function showAllTeacherLogins() {
             const storageKey = 'scshs_teacherLogins_' + window.location.hostname.replace(/\./g, '_');
-            const teacherLogins = JSON.parse(localStorage.getItem('teacherLogins') || localStorage.getItem(storageKey) || '[]');
+            // Try all possible storage keys for data recovery
+            const teacherLogins = JSON.parse(
+                localStorage.getItem('teacherLogins') || 
+                localStorage.getItem(storageKey) || 
+                localStorage.getItem('SCSHS_TEACHERS_PERMANENT') ||
+                '[]'
+            );
+            
+            console.log('🔍 Loading teachers from storage:');
+            console.log('  Found teachers:', teacherLogins.length);
+            console.log('  Storage keys checked: teacherLogins, domain-specific, permanent backup');
             
             if (teacherLogins.length === 0) {
                 alert('📝 अजूनही कोणतेही शिक्षक Login तयार केले नाही.\n\nकृपया "नवीन शिक्षक Login तयार करा" वापरा.');
@@ -20954,7 +20976,13 @@ Check browser console for detailed logs.`);
 
         function showClassWiseTeachers() {
             const storageKey = 'scshs_teacherLogins_' + window.location.hostname.replace(/\./g, '_');
-            const teacherLogins = JSON.parse(localStorage.getItem('teacherLogins') || localStorage.getItem(storageKey) || '[]');
+            // Try all possible storage keys for data recovery
+            const teacherLogins = JSON.parse(
+                localStorage.getItem('teacherLogins') || 
+                localStorage.getItem(storageKey) || 
+                localStorage.getItem('SCSHS_TEACHERS_PERMANENT') ||
+                '[]'
+            );
             
             if (teacherLogins.length === 0) {
                 alert('📝 अजूनही कोणतेही शिक्षक Login तयार केले नाही.');
@@ -20986,7 +21014,13 @@ Check browser console for detailed logs.`);
 
         function exportTeacherLogins() {
             const storageKey = 'scshs_teacherLogins_' + window.location.hostname.replace(/\./g, '_');
-            const teacherLogins = JSON.parse(localStorage.getItem('teacherLogins') || localStorage.getItem(storageKey) || '[]');
+            // Try all possible storage keys for data recovery
+            const teacherLogins = JSON.parse(
+                localStorage.getItem('teacherLogins') || 
+                localStorage.getItem(storageKey) || 
+                localStorage.getItem('SCSHS_TEACHERS_PERMANENT') ||
+                '[]'
+            );
             
             if (teacherLogins.length === 0) {
                 alert('📝 Export करण्यासाठी काही शिक्षक Login तयार करा.');
