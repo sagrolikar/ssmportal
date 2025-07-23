@@ -13,10 +13,12 @@
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap?v={{ range(10000, 99999) | random }}" rel="stylesheet">
     
     {% if department.code == 'SCSSV' %}
-    <!-- SCSSV Specific Layout - Only reduce gap between left and right frames -->
+    <!-- SCSSV Specific Layout - Reduce gap between frames -->
     <style>
-        /* Only reduce horizontal gap between left and right frames */
-        .col-md-6 { padding-left: 8px !important; padding-right: 8px !important; }
+        /* Reduce horizontal gap between left and right frames */
+        .col-md-6 { padding-left: 4px !important; padding-right: 4px !important; }
+        /* Remove excessive row margins */
+        .compact-section .row { margin-bottom: 0.25rem !important; }
     </style>
     {% endif %}
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
@@ -6136,7 +6138,7 @@
                             </div>
                         </div>
 
-                        <div class="row mb-3">
+                        <div class="row" style="margin-bottom: 0.5rem !important;">
                             <div class="col-md-6">
                                 <div class="card">
                                     <div class="card-header bg-danger text-white py-2">
