@@ -12,13 +12,20 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css?v={{ range(10000, 99999) | random }}" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap?v={{ range(10000, 99999) | random }}" rel="stylesheet">
     
-    {% if department.code == 'SCSSV' %}
-    <!-- SCSSV Specific Layout - Keep original stable layout -->
+    <!-- Universal Gap Reduction - Safe CSS Only -->
     <style>
-        /* Keep original styling to prevent content disruption */
-        /* Gap reduction attempts reverted for stability */
+        /* Reduce gaps between frames without affecting content */
+        .container-fluid .row .col-md-6 { 
+            padding-left: 8px; 
+            padding-right: 8px; 
+        }
+        /* Smaller margins for better spacing */
+        .row.mb-3 { 
+            margin-bottom: 1rem !important; 
+        }
+        /* Keep all content intact */
+        .card { margin-bottom: 1rem; }
     </style>
-    {% endif %}
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
