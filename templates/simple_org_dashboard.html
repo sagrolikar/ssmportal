@@ -20797,29 +20797,67 @@ Check browser console for detailed logs.`);
         }
 
         function createTeacherLogin() {
-            console.log('🎯 === SCSHS शाळा प्रशासन TEACHER LOGIN CREATION STARTED ===');
-            console.log('Function called from: शाळा प्रशासन tab → शिक्षक Login व्यवस्थापन');
+            console.log('🎯 Creating teacher login via SERVER DATABASE');
             
-            const teacherName = document.getElementById('teacherName').value;
+            const teacherName = document.getElementById('teacherName').value.trim();
             const teacherClass = document.getElementById('teacherClass').value;
-            const teacherUsername = document.getElementById('teacherUsername').value;
-            const teacherPassword = document.getElementById('teacherPassword').value;
+            const teacherUsername = document.getElementById('teacherUsername').value.trim();
+            const teacherPassword = document.getElementById('teacherPassword').value.trim();
             const teacherSubject = document.getElementById('teacherSubject').value;
-            const teacherMobile = document.getElementById('teacherMobile').value;
-
-            console.log('📝 Form Data Collected:');
-            console.log('  Teacher Name:', teacherName);
-            console.log('  Class:', teacherClass);
-            console.log('  Username:', teacherUsername);
-            console.log('  Password:', teacherPassword ? '***ENTERED***' : 'EMPTY');
-            console.log('  Subject:', teacherSubject);
-            console.log('  Mobile:', teacherMobile);
+            const teacherMobile = document.getElementById('teacherMobile').value.trim();
 
             if (!teacherName || !teacherClass || !teacherUsername || !teacherPassword) {
-                console.error('❌ Validation Failed: Missing required fields');
                 alert('⚠️ कृपया सर्व आवश्यक माहिती भरा!');
                 return;
             }
+
+            // Server-side API call instead of localStorage experiments
+            fetch('/api/teacher-login/create', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    name: teacherName,
+                    class: teacherClass,
+                    username: teacherUsername,
+                    password: teacherPassword,
+                    subject: teacherSubject || 'सर्वसाधारण',
+                    mobile: teacherMobile || ''
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Clear form
+                    document.getElementById('createTeacherLoginForm').reset();
+                    
+                    const teacher = data.teacher;
+                    const successMessage = '🎉 Teacher Login DATABASE मध्ये Save झाले!\n\n' +
+                        '👨‍🏫 नाव: ' + teacher.name + '\n' +
+                        '🎯 वर्ग: ' + teacher.class + '\n' +
+                        '🔑 Username: ' + teacher.username + '\n' +
+                        '🔐 Password: ' + teacher.password + '\n' +
+                        '📚 विषय: ' + teacher.subject + '\n\n' +
+                        '💾 PERMANENT DATABASE STORAGE!\n' +
+                        '✅ Refresh नंतरही data राहील!';
+                    
+                    alert(successMessage);
+                    
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('createTeacherLoginModal'));
+                    if (modal) {
+                        modal.hide();
+                    }
+                    
+                    console.log('✅ Teacher saved in database:', teacher);
+                } else {
+                    alert('❌ Error: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('❌ API Error:', error);
+                alert('⚠️ Server connection error. कृपया पुन्हा प्रयत्न करा.');
+            });
 
             // Enhanced localStorage save with domain isolation and debugging
             const storageKey = 'scshs_teacherLogins_' + window.location.hostname.replace(/\./g, '_');
@@ -20960,16 +20998,12 @@ Check browser console for detailed logs.`);
         }
 
         function showAllTeacherLogins() {
-            const storageKey = 'scshs_teacherLogins_' + window.location.hostname.replace(/\./g, '_');
-            // Try ALL possible storage keys for data recovery
-            const teacherLogins = JSON.parse(
-                localStorage.getItem('teacherLogins') || 
-                localStorage.getItem(storageKey) || 
-                localStorage.getItem('SCSHS_TEACHERS_PERMANENT') ||
-                localStorage.getItem('TEACHERS_BACKUP_1') ||
-                localStorage.getItem('TEACHERS_BACKUP_2') ||
-                '[]'
-            );
+            // Get teacher logins from server database
+            fetch('/api/teacher-login/list')
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    const teacherLogins = data.teachers;
             
             console.log('🔍 Loading teachers from storage:');
             console.log('  Found teachers:', teacherLogins.length);

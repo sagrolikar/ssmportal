@@ -273,6 +273,25 @@ class OrganizationInfo(db.Model):
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     updated_by = db.Column(db.String(100), default='admin')
 
+# Teacher Login Model - Server-side storage for SCSHS teachers
+class TeacherLogin(db.Model):
+    """Teacher login credentials for SCSHS department"""
+    __tablename__ = 'teacher_logins'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    teacher_id = db.Column(db.String(50), unique=True, nullable=False)  # shital_8th_teacher
+    teacher_name = db.Column(db.String(100), nullable=False)
+    class_assigned = db.Column(db.String(20), nullable=False)  # 8th, 9th, 10th, etc.
+    username = db.Column(db.String(80), unique=True, nullable=False)
+    password = db.Column(db.String(100), nullable=False)  # Plain text for simple school use
+    subject = db.Column(db.String(100), default='सर्वसाधारण')
+    mobile = db.Column(db.String(15))
+    status = db.Column(db.String(20), default='सक्रिय')
+    department = db.Column(db.String(20), default='SCSHS')
+    created_date = db.Column(db.DateTime, default=datetime.utcnow)
+    created_by = db.Column(db.String(100), default='admin')
+    is_active = db.Column(db.Boolean, default=True)
+
 class Announcement(db.Model):
     """Announcements for different departments"""
     __tablename__ = 'announcements'
@@ -1927,6 +1946,105 @@ def get_students_api():
                         if s['standard'] == standard and s['division'] == division]
     
     return jsonify(filtered_students)
+
+# Teacher Login Management API Routes
+@app.route('/api/teacher-login/create', methods=['POST'])
+def create_teacher_login():
+    """Create new teacher login - Server-side storage"""
+    try:
+        data = request.get_json()
+        
+        # Check if username already exists
+        existing = TeacherLogin.query.filter_by(username=data['username']).first()
+        if existing:
+            return jsonify({'success': False, 'message': 'Username आधीच वापरात आहे!'})
+        
+        # Create new teacher login
+        teacher = TeacherLogin(
+            teacher_id=f"{data['name'].replace(' ', '').lower()}_{data['class']}_teacher",
+            teacher_name=data['name'],
+            class_assigned=data['class'],
+            username=data['username'],
+            password=data['password'],
+            subject=data.get('subject', 'सर्वसाधारण'),
+            mobile=data.get('mobile', ''),
+            created_by='admin'
+        )
+        
+        db.session.add(teacher)
+        db.session.commit()
+        
+        return jsonify({
+            'success': True, 
+            'message': 'Teacher Login तयार झाले!',
+            'teacher': {
+                'id': teacher.id,
+                'name': teacher.teacher_name,
+                'class': teacher.class_assigned,
+                'username': teacher.username,
+                'password': teacher.password,
+                'subject': teacher.subject,
+                'created_date': teacher.created_date.strftime('%d/%m/%Y')
+            }
+        })
+        
+    except Exception as e:
+        return jsonify({'success': False, 'message': f'Error: {str(e)}'})
+
+@app.route('/api/teacher-login/list')
+def get_teacher_logins():
+    """Get all teacher logins from database"""
+    try:
+        teachers = TeacherLogin.query.filter_by(is_active=True).all()
+        teacher_list = []
+        
+        for teacher in teachers:
+            teacher_list.append({
+                'id': teacher.id,
+                'name': teacher.teacher_name,
+                'class': teacher.class_assigned,
+                'username': teacher.username,
+                'password': teacher.password,
+                'subject': teacher.subject,
+                'mobile': teacher.mobile,
+                'status': teacher.status,
+                'created_date': teacher.created_date.strftime('%d/%m/%Y')
+            })
+        
+        return jsonify({'success': True, 'teachers': teacher_list})
+        
+    except Exception as e:
+        return jsonify({'success': False, 'message': f'Error: {str(e)}'})
+
+@app.route('/api/teacher-login/authenticate', methods=['POST'])
+def authenticate_teacher():
+    """Authenticate teacher login"""
+    try:
+        data = request.get_json()
+        username = data['username']
+        password = data['password']
+        
+        teacher = TeacherLogin.query.filter_by(
+            username=username, 
+            password=password, 
+            is_active=True
+        ).first()
+        
+        if teacher:
+            return jsonify({
+                'success': True,
+                'teacher': {
+                    'name': teacher.teacher_name,
+                    'class': teacher.class_assigned,
+                    'subject': teacher.subject,
+                    'username': teacher.username
+                }
+            })
+        else:
+            return jsonify({'success': False, 'message': 'चुकीचे Login Details!'})
+            
+    except Exception as e:
+        return jsonify({'success': False, 'message': f'Error: {str(e)}'})
 
 @app.route('/school-reports/download-excel')
 def download_students_excel():

@@ -16,3 +16,7 @@ sqlalchemy
 requests
 twilio
 twilio
+flask-dance
+flask-login
+oauthlib
+pyjwt
