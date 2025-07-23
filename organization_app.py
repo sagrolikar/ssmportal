@@ -1999,6 +1999,40 @@ def get_teacher_logins():
     except Exception as e:
         return jsonify({'success': False, 'message': f'Error: {str(e)}'})
 
+@app.route('/api/teacher-login', methods=['POST'])
+def teacher_login():
+    """API endpoint for teacher authentication in SCSHS education department"""
+    try:
+        data = request.get_json()
+        username = data.get('username')
+        password = data.get('password')
+        
+        if not username or not password:
+            return jsonify({'success': False, 'error': 'Username and password required'})
+        
+        # Check database for teacher credentials
+        teacher = TeacherLogin.query.filter_by(username=username, password=password).first()
+        
+        if teacher:
+            return jsonify({
+                'success': True,
+                'teacher': {
+                    'id': teacher.id,
+                    'name': teacher.name,
+                    'class_assigned': teacher.class_assigned,
+                    'subject': teacher.subject,
+                    'username': teacher.username,
+                    'mobile': teacher.mobile,
+                    'created_date': teacher.created_date.strftime('%d/%m/%Y') if teacher.created_date else None
+                }
+            })
+        else:
+            return jsonify({'success': False, 'error': 'Invalid credentials'})
+            
+    except Exception as e:
+        print(f"Teacher login error: {e}")
+        return jsonify({'success': False, 'error': 'Server error'})
+
 @app.route('/api/teacher-login/authenticate', methods=['POST'])
 def authenticate_teacher():
     """Authenticate teacher login"""

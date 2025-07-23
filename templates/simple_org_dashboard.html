@@ -20996,6 +20996,52 @@ Check browser console for detailed logs.`);
                 return;
             }
 
+            // Show loading message
+            const submitBtn = document.querySelector('#teacherAuthModal .btn-primary');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> तपासत आहे...';
+            submitBtn.disabled = true;
+
+            // First check database authentication
+            fetch('/api/teacher-login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    username: username,
+                    password: password
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Database teacher found
+                    const teacher = data.teacher;
+                    localStorage.setItem('currentTeacher', JSON.stringify(teacher));
+                    
+                    // Close modal
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('teacherAuthModal'));
+                    modal.hide();
+
+                    alert('✅ Database Teacher Login यशस्वी!\n\n🎯 नाव: ' + teacher.name + '\n📚 वर्ग: ' + teacher.class_assigned + '\n📖 विषय: ' + teacher.subject + '\n\n🚀 Student Report System उघडत आहे...\n\n⚠️ फक्त ' + teacher.class_assigned + ' वर्गातील विद्यार्थ्यांची माहिती दिसेल.');
+                    
+                    setTimeout(function() {
+                        window.open('/school-reports?teacherClass=' + teacher.class_assigned + '&teacherName=' + teacher.name, '_blank');
+                    }, 2000);
+                } else {
+                    // Database teacher not found, try localStorage
+                    tryLocalStorageAuthentication(username, password, submitBtn, originalText);
+                }
+            })
+            .catch(error => {
+                console.error('Database authentication error:', error);
+                // Fallback to localStorage
+                tryLocalStorageAuthentication(username, password, submitBtn, originalText);
+            });
+        }
+
+        function tryLocalStorageAuthentication(username, password, submitBtn, originalText) {
             const storageKey = 'scshs_teacherLogins_' + window.location.hostname.replace(/\./g, '_');
             const teacherLogins = JSON.parse(
                 localStorage.getItem('teacherLogins') || 
@@ -21007,6 +21053,10 @@ Check browser console for detailed logs.`);
             );
             const teacher = teacherLogins.find(t => t.username === username && t.password === password);
 
+            // Restore button
+            submitBtn.innerHTML = originalText;
+            submitBtn.disabled = false;
+
             if (teacher) {
                 // Store teacher session
                 localStorage.setItem('currentTeacher', JSON.stringify(teacher));
@@ -21015,16 +21065,14 @@ Check browser console for detailed logs.`);
                 const modal = bootstrap.Modal.getInstance(document.getElementById('teacherAuthModal'));
                 modal.hide();
 
-                // Show success and redirect
-                alert('✅ शिक्षक Login यशस्वी!\n\n🎯 नाव: ' + teacher.name + '\n📚 वर्ग: ' + teacher.class + '\n📖 विषय: ' + teacher.subject + '\n\n🚀 Student Report System उघडत आहे...\n\n⚠️ फक्त ' + teacher.class + ' वर्गातील विद्यार्थ्यांची माहिती दिसेल.');
+                alert('✅ Local Teacher Login यशस्वी!\n\n🎯 नाव: ' + teacher.name + '\n📚 वर्ग: ' + teacher.class + '\n📖 विषय: ' + teacher.subject + '\n\n🚀 Student Report System उघडत आहे...\n\n⚠️ फक्त ' + teacher.class + ' वर्गातील विद्यार्थ्यांची माहिती दिसेल.');
                 
-                // Redirect to student report with teacher class filter
                 setTimeout(function() {
                     window.open('/school-reports?teacherClass=' + teacher.class + '&teacherName=' + teacher.name, '_blank');
                 }, 2000);
                 
             } else {
-                alert('❌ चुकीचे Username किंवा Password!\n\nकृपया SCSHS Admin कडून मिळालेले correct credentials वापरा.\n\nAdmin पासून शिक्षक Login माहिती घ्या.');
+                alert('❌ चुकीचे Username किंवा Password!\n\n🔍 Database Teacher Credentials:\n• rahul_10th / teacher123\n• sunita_9th / teach123\n\n📋 Local Stored Teachers: ' + teacherLogins.length + '\n\nकृपया correct credentials वापरा.');
             }
         }
 
