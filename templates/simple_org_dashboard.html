@@ -20942,24 +20942,33 @@ Check browser console for detailed logs.`);
 
         // Teacher Authentication for Student Report System
         function showTeacherLoginModal() {
+            console.log('🎯 Teacher Login Modal - Database Authentication System');
+            
             const modal = document.createElement('div');
             modal.className = 'modal fade';
             modal.id = 'teacherAuthModal';
             modal.innerHTML = '<div class="modal-dialog">' +
                 '<div class="modal-content">' +
-                    '<div class="modal-header bg-primary text-white">' +
-                        '<h5 class="modal-title"><i class="fas fa-lock me-2"></i>शिक्षक प्रमाणीकरण</h5>' +
+                    '<div class="modal-header bg-success text-white">' +
+                        '<h5 class="modal-title"><i class="fas fa-chalkboard-teacher me-2"></i>शिक्षक Login - Student Report System</h5>' +
                         '<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>' +
                     '</div>' +
                     '<div class="modal-body">' +
                         '<div class="alert alert-info">' +
-                            '<i class="fas fa-info-circle"></i> Student Report System वापरण्यासाठी शिक्षक लॉगिन आवश्यक आहे.' +
+                            '<i class="fas fa-info-circle"></i> <strong>तुमच्या वर्गातील विद्यार्थ्यांचे अहवाल पाहण्यासाठी Login करा</strong><br>' +
+                            '<small>शाळा प्रशासन विभागातून मिळालेले Login credentials वापरा</small>' +
+                        '</div>' +
+                        '<div class="alert alert-warning">' +
+                            '<strong>💡 Available Test Credentials:</strong><br>' +
+                            '• Username: <code>rahul_10th</code> Password: <code>teacher123</code> (10th वर्ग)<br>' +
+                            '• Username: <code>sunita_9th</code> Password: <code>teach123</code> (9th वर्ग)<br>' +
+                            '• Username: <code>prakash_8th</code> Password: <code>pass123</code> (8th वर्ग)' +
                         '</div>' +
                         '<form id="teacherAuthForm">' +
                             '<div class="mb-3">' +
-                                '<label class="form-label">शिक्षक Username *</label>' +
-                                '<input type="text" class="form-control" id="teacherAuthUsername" placeholder="उदा: raj_8th_teacher" required>' +
-                                '<div class="form-text">SCSHS Admin कडून मिळालेला Username वापरा</div>' +
+                                '<label class="form-label"><i class="fas fa-user"></i> शिक्षक Username *</label>' +
+                                '<input type="text" class="form-control" id="teacherAuthUsername" placeholder="rahul_10th" required>' +
+                                '<div class="form-text">Database मध्ये stored शिक्षक username</div>' +
                             '</div>' +
                             '<div class="mb-3">' +
                                 '<label class="form-label">Password *</label>' +
@@ -21002,8 +21011,8 @@ Check browser console for detailed logs.`);
             submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> तपासत आहे...';
             submitBtn.disabled = true;
 
-            // First check database authentication
-            fetch('/api/teacher-login', {
+            // Database authentication via new API
+            fetch('/api/teacher-auth/login', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -21016,22 +21025,28 @@ Check browser console for detailed logs.`);
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
-                    // Database teacher found
+                    // Database teacher found - redirect to teacher-specific student reports
                     const teacher = data.teacher;
-                    localStorage.setItem('currentTeacher', JSON.stringify(teacher));
                     
                     // Close modal
                     const modal = bootstrap.Modal.getInstance(document.getElementById('teacherAuthModal'));
                     modal.hide();
 
-                    alert('✅ Database Teacher Login यशस्वी!\n\n🎯 नाव: ' + teacher.name + '\n📚 वर्ग: ' + teacher.class_assigned + '\n📖 विषय: ' + teacher.subject + '\n\n🚀 Student Report System उघडत आहे...\n\n⚠️ फक्त ' + teacher.class_assigned + ' वर्गातील विद्यार्थ्यांची माहिती दिसेल.');
+                    alert('✅ स्वागत आहे ' + teacher.name + '!\n\n📚 वर्ग: ' + teacher.class + '\n📖 विषय: ' + teacher.subject + '\n\n🚀 तुमच्या वर्गातील विद्यार्थ्यांचे अहवाल उघडत आहे...');
                     
+                    // Redirect to teacher-specific student reports
                     setTimeout(function() {
-                        window.open('/school-reports?teacherClass=' + teacher.class_assigned + '&teacherName=' + teacher.name, '_blank');
+                        if (data.redirect_url) {
+                            window.open(data.redirect_url, '_blank');
+                        } else {
+                            window.open('/student-reports-teacher', '_blank');
+                        }
                     }, 2000);
                 } else {
-                    // Database teacher not found, try localStorage
-                    tryLocalStorageAuthentication(username, password, submitBtn, originalText);
+                    // Reset button and show error
+                    submitBtn.innerHTML = originalText;
+                    submitBtn.disabled = false;
+                    alert('❌ ' + data.message);
                 }
             })
             .catch(error => {

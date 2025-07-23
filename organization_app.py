@@ -279,7 +279,7 @@ class TeacherLogin(db.Model):
     
     id = db.Column(db.Integer, primary_key=True)
     teacher_id = db.Column(db.String(50), unique=True, nullable=False)  # shital_8th_teacher
-    teacher_name = db.Column(db.String(100), nullable=False)
+    name = db.Column(db.String(100), nullable=False)
     class_assigned = db.Column(db.String(20), nullable=False)  # 8th, 9th, 10th, etc.
     username = db.Column(db.String(80), unique=True, nullable=False)
     password = db.Column(db.String(100), nullable=False)  # Plain text for simple school use
@@ -3704,6 +3704,103 @@ def delete_purchase_order(po_id):
         return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'})
 
 # Teacher Login API Routes for SCSHS Department
+# Teacher Authentication API for SCSHS Education Department
+@app.route('/api/teacher-auth/login', methods=['POST'])
+def teacher_auth_login():
+    """Teacher login for SCSHS शिक्षण विभाग - Database authentication"""
+    try:
+        data = request.json
+        username = data.get('username', '').strip()
+        password = data.get('password', '').strip()
+        
+        if not username or not password:
+            return jsonify({
+                'success': False,
+                'message': 'कृपया Username आणि Password भरा!'
+            })
+        
+        # Check teacher in database
+        teacher = TeacherLogin.query.filter_by(
+            username=username,
+            password=password,
+            is_active=True
+        ).first()
+        
+        if not teacher:
+            return jsonify({
+                'success': False,
+                'message': 'चुकीचे Username किंवा Password! कृपया शाळा प्रशासन विभागात नवीन Login तयार करा.'
+            })
+        
+        # Store teacher session for class-wise access
+        session['teacher_logged_in'] = True
+        session['teacher_id'] = teacher.teacher_id
+        session['teacher_name'] = teacher.name
+        session['teacher_class'] = teacher.class_assigned
+        session['teacher_subject'] = teacher.subject
+        session['teacher_username'] = teacher.username
+        
+        return jsonify({
+            'success': True,
+            'message': f'स्वागत आहे {teacher.name}! तुम्ही {teacher.class_assigned} वर्गाचे शिक्षक म्हणून Login झाला आहात.',
+            'teacher': {
+                'name': teacher.name,
+                'class': teacher.class_assigned,
+                'subject': teacher.subject,
+                'username': teacher.username
+            },
+            'redirect_url': '/student-reports-teacher'
+        })
+        
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'message': f'Login Error: {str(e)}'
+        }), 500
+
+@app.route('/student-reports-teacher')
+def student_reports_teacher():
+    """Teacher-specific Student Report System with class filtering"""
+    if not session.get('teacher_logged_in'):
+        flash('कृपया पहिले Teacher म्हणून Login करा!', 'warning')
+        return redirect(url_for('index'))
+    
+    teacher_name = session.get('teacher_name')
+    teacher_class = session.get('teacher_class')
+    teacher_subject = session.get('teacher_subject')
+    
+    # Filter students by teacher's assigned class
+    class_students = [
+        # Demo students for teacher's class
+        {'id': 1, 'name': 'अनिल पाटील', 'class': teacher_class, 'roll': 1, 'marks': 85},
+        {'id': 2, 'name': 'सुनिता शर्मा', 'class': teacher_class, 'roll': 2, 'marks': 92},
+        {'id': 3, 'name': 'राहुल देशमुख', 'class': teacher_class, 'roll': 3, 'marks': 78},
+        {'id': 4, 'name': 'प्रिया जाधव', 'class': teacher_class, 'roll': 4, 'marks': 88},
+        {'id': 5, 'name': 'विकास कोल्हे', 'class': teacher_class, 'roll': 5, 'marks': 76}
+    ]
+    
+    return render_template('teacher_student_reports.html',
+                         teacher_name=teacher_name,
+                         teacher_class=teacher_class,
+                         teacher_subject=teacher_subject,
+                         students=class_students)
+
+@app.route('/api/teacher-logout', methods=['POST'])
+def teacher_logout():
+    """Teacher logout"""
+    session.pop('teacher_logged_in', None)
+    session.pop('teacher_id', None)
+    session.pop('teacher_name', None)
+    session.pop('teacher_class', None)
+    session.pop('teacher_subject', None)
+    session.pop('teacher_username', None)
+    
+    return jsonify({
+        'success': True,
+        'message': 'Teacher logout झाला!',
+        'redirect_url': '/'
+    })
+
 @app.route('/api/teacher-login/create', methods=['POST'])
 def create_teacher_login():
     """Create new teacher login"""
