@@ -20797,6 +20797,9 @@ Check browser console for detailed logs.`);
         }
 
         function createTeacherLogin() {
+            console.log('🎯 === SCSHS शाळा प्रशासन TEACHER LOGIN CREATION STARTED ===');
+            console.log('Function called from: शाळा प्रशासन tab → शिक्षक Login व्यवस्थापन');
+            
             const teacherName = document.getElementById('teacherName').value;
             const teacherClass = document.getElementById('teacherClass').value;
             const teacherUsername = document.getElementById('teacherUsername').value;
@@ -20804,14 +20807,28 @@ Check browser console for detailed logs.`);
             const teacherSubject = document.getElementById('teacherSubject').value;
             const teacherMobile = document.getElementById('teacherMobile').value;
 
+            console.log('📝 Form Data Collected:');
+            console.log('  Teacher Name:', teacherName);
+            console.log('  Class:', teacherClass);
+            console.log('  Username:', teacherUsername);
+            console.log('  Password:', teacherPassword ? '***ENTERED***' : 'EMPTY');
+            console.log('  Subject:', teacherSubject);
+            console.log('  Mobile:', teacherMobile);
+
             if (!teacherName || !teacherClass || !teacherUsername || !teacherPassword) {
+                console.error('❌ Validation Failed: Missing required fields');
                 alert('⚠️ कृपया सर्व आवश्यक माहिती भरा!');
                 return;
             }
 
-            // Enhanced localStorage save with domain isolation
+            // Enhanced localStorage save with domain isolation and debugging
             const storageKey = 'scshs_teacherLogins_' + window.location.hostname.replace(/\./g, '_');
+            console.log('🗄️ Storage Keys Generated:');
+            console.log('  Primary Key:', 'teacherLogins');
+            console.log('  Domain Key:', storageKey);
+            
             let teacherLogins = JSON.parse(localStorage.getItem('teacherLogins') || localStorage.getItem(storageKey) || '[]');
+            console.log('📊 Current Teachers in Storage:', teacherLogins.length);
             const newTeacher = {
                 id: Date.now(),
                 name: teacherName,
@@ -20841,6 +20858,7 @@ Check browser console for detailed logs.`);
             while (!saveSuccess && attempts < maxAttempts) {
                 attempts++;
                 try {
+                    console.log(`💾 Save Attempt ${attempts}/${maxAttempts}:`);
                     // Clear any existing corrupted data first
                     localStorage.removeItem('teacherLogins');
                     localStorage.removeItem(storageKey);
