@@ -20829,8 +20829,8 @@ Check browser console for detailed logs.`);
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
-                    // Clear form
-                    document.getElementById('createTeacherLoginForm').reset();
+                    // Clear form - Fix: correct form ID
+                    document.getElementById('teacherLoginForm').reset();
                     
                     const teacher = data.teacher;
                     const successMessage = '🎉 Teacher Login DATABASE मध्ये Save झाले!\n\n' +

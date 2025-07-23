@@ -467,7 +467,33 @@ def login():
         username = request.form.get('username')
         password = request.form.get('password')
         
-        # Secure authentication system
+        # Check teacher login credentials from database first
+        teacher_login = TeacherLogin.query.filter_by(username=username, password=password, is_active=True).first()
+        
+        if teacher_login:
+            # Teacher login found in database
+            from flask_login import UserMixin
+            class TeacherUser(UserMixin):
+                def __init__(self, teacher):
+                    self.id = f"teacher_{teacher.id}"
+                    self.username = teacher.username
+                    self.department = teacher.department
+                    self.full_name = f"शिक्षक {teacher.teacher_name}"
+                    self.role = 'teacher'
+                    self.teacher_class = teacher.class_assigned
+                    self.subject = teacher.subject
+                
+                @property
+                def is_active(self):
+                    return True
+            
+            user = TeacherUser(teacher_login)
+            login_user(user)
+            next_page = request.args.get('next')
+            flash(f'Teacher Login यशस्वी! स्वागत आहे, {teacher_login.teacher_name} sir/madam ({teacher_login.class_assigned} वर्गाचे शिक्षक)!', 'success')
+            return redirect(next_page) if next_page else redirect(url_for('dashboard'))
+        
+        # Secure authentication system for department users
         demo_users = {
             'admin': {'password': 'admin@123', 'department': 'ADMIN', 'full_name': 'व्यवस्थापक', 'role': 'admin'},
             'scshs_user': {'password': 'school@123', 'department': 'SCSHS', 'full_name': 'हायस्कूल संयोजक', 'role': 'user'},
