@@ -20827,11 +20827,13 @@ Check browser console for detailed logs.`);
             console.log('  Primary Key:', 'teacherLogins');
             console.log('  Domain Key:', storageKey);
             
-            // Try multiple storage keys for maximum reliability
+            // Try ALL possible storage keys for maximum data recovery
             let teacherLogins = JSON.parse(
                 localStorage.getItem('teacherLogins') || 
                 localStorage.getItem(storageKey) || 
                 localStorage.getItem('SCSHS_TEACHERS_PERMANENT') ||
+                localStorage.getItem('TEACHERS_BACKUP_1') ||
+                localStorage.getItem('TEACHERS_BACKUP_2') ||
                 '[]'
             );
             console.log('📊 Current Teachers in Storage:', teacherLogins.length);
@@ -20878,6 +20880,12 @@ Check browser console for detailed logs.`);
                     
                     // Also save to a permanent backup key
                     localStorage.setItem('SCSHS_TEACHERS_PERMANENT', JSON.stringify(teacherLogins));
+                    
+                    // FORCE SAVE TEST - Additional backup keys
+                    localStorage.setItem('TEACHERS_BACKUP_1', JSON.stringify(teacherLogins));
+                    localStorage.setItem('TEACHERS_BACKUP_2', JSON.stringify(teacherLogins));
+                    
+                    console.log('🔐 FORCED MULTIPLE SAVES COMPLETED');
                     
                     // Verify save was successful with multiple checks
                     const savedData = localStorage.getItem('teacherLogins');
@@ -20953,11 +20961,13 @@ Check browser console for detailed logs.`);
 
         function showAllTeacherLogins() {
             const storageKey = 'scshs_teacherLogins_' + window.location.hostname.replace(/\./g, '_');
-            // Try all possible storage keys for data recovery
+            // Try ALL possible storage keys for data recovery
             const teacherLogins = JSON.parse(
                 localStorage.getItem('teacherLogins') || 
                 localStorage.getItem(storageKey) || 
                 localStorage.getItem('SCSHS_TEACHERS_PERMANENT') ||
+                localStorage.getItem('TEACHERS_BACKUP_1') ||
+                localStorage.getItem('TEACHERS_BACKUP_2') ||
                 '[]'
             );
             
@@ -20988,11 +20998,13 @@ Check browser console for detailed logs.`);
 
         function showClassWiseTeachers() {
             const storageKey = 'scshs_teacherLogins_' + window.location.hostname.replace(/\./g, '_');
-            // Try all possible storage keys for data recovery
+            // Try ALL possible storage keys for data recovery
             const teacherLogins = JSON.parse(
                 localStorage.getItem('teacherLogins') || 
                 localStorage.getItem(storageKey) || 
                 localStorage.getItem('SCSHS_TEACHERS_PERMANENT') ||
+                localStorage.getItem('TEACHERS_BACKUP_1') ||
+                localStorage.getItem('TEACHERS_BACKUP_2') ||
                 '[]'
             );
             
@@ -21026,11 +21038,13 @@ Check browser console for detailed logs.`);
 
         function exportTeacherLogins() {
             const storageKey = 'scshs_teacherLogins_' + window.location.hostname.replace(/\./g, '_');
-            // Try all possible storage keys for data recovery
+            // Try ALL possible storage keys for data recovery
             const teacherLogins = JSON.parse(
                 localStorage.getItem('teacherLogins') || 
                 localStorage.getItem(storageKey) || 
                 localStorage.getItem('SCSHS_TEACHERS_PERMANENT') ||
+                localStorage.getItem('TEACHERS_BACKUP_1') ||
+                localStorage.getItem('TEACHERS_BACKUP_2') ||
                 '[]'
             );
             
@@ -21098,7 +21112,15 @@ Check browser console for detailed logs.`);
                 return;
             }
 
-            const teacherLogins = JSON.parse(localStorage.getItem('teacherLogins') || '[]');
+            const storageKey = 'scshs_teacherLogins_' + window.location.hostname.replace(/\./g, '_');
+            const teacherLogins = JSON.parse(
+                localStorage.getItem('teacherLogins') || 
+                localStorage.getItem(storageKey) || 
+                localStorage.getItem('SCSHS_TEACHERS_PERMANENT') ||
+                localStorage.getItem('TEACHERS_BACKUP_1') ||
+                localStorage.getItem('TEACHERS_BACKUP_2') ||
+                '[]'
+            );
             const teacher = teacherLogins.find(t => t.username === username && t.password === password);
 
             if (teacher) {
