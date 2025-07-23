@@ -6,7 +6,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <meta name="cache-buster" content="20250723-SAMANVAYA-FORM-MOVED-TO-MEETING-TAB-{{ range(1000, 9999) | random }}">
+    <meta name="cache-buster" content="20250721-TAB-FONT-IMPROVED-{{ range(1000, 9999) | random }}">
     <title>{{ department.marathi_name }} - Dashboard</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css?v={{ range(10000, 99999) | random }}" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css?v={{ range(10000, 99999) | random }}" rel="stylesheet">
@@ -2203,11 +2203,8 @@
                                                             <button class="btn btn-warning me-2" onclick="exportGeneralMeetingReport()">
                                                                 <i class="fas fa-file-export me-2"></i>अहवाल Export करा
                                                             </button>
-                                                            <button class="btn btn-secondary me-2" onclick="manageCoordinationTopics()">
+                                                            <button class="btn btn-secondary" onclick="manageCoordinationTopics()">
                                                                 <i class="fas fa-tasks me-2"></i>समन्वय विषय व्यवस्थापन
-                                                            </button>
-                                                            <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#coordinationTopicModal">
-                                                                <i class="fas fa-plus me-2"></i>समन्वय समिती विषय भरा
                                                             </button>
                                                         </div>
                                                         
@@ -6082,19 +6079,17 @@
                     <div class="container-fluid p-0 compact-section">
                         <h6 class="mb-1"><i class="fas fa-university text-primary me-2"></i>शाळा प्रशासन व्यवस्थापन</h6>
                         <style>
-                        .compact-section .card { margin-bottom: 8px !important; }
-                        .compact-section .row { margin-bottom: 5px !important; }
-                        .compact-section h6 { margin-bottom: 8px !important; line-height: 1.4 !important; font-size: 1.1rem !important; }
-                        .compact-section .text-center { padding: 8px !important; margin-bottom: 5px !important; }
-                        .compact-section .card-body { padding: 12px !important; }
-                        .compact-section .card-header { padding: 8px 12px !important; }
-                        .compact-section .list-group-item { padding: 6px 10px !important; margin-bottom: 3px !important; font-size: 0.9rem !important; }
-                        .compact-section .form-control-sm { padding: 6px 8px !important; font-size: 0.9rem !important; }
-                        .compact-section textarea { min-height: 40px !important; }
-                        .compact-section .btn-sm { padding: 6px 12px !important; font-size: 0.9rem !important; }
-                        .compact-section .col-md-3, .compact-section .col-md-6 { margin-bottom: 5px !important; padding: 8px !important; }
-                        .compact-section small { font-size: 0.85rem !important; }
-                        .compact-section .form-label { font-size: 0.95rem !important; font-weight: 500 !important; }
+                        .compact-section .card { margin-bottom: 2px !important; }
+                        .compact-section .row { margin-bottom: 0px !important; }
+                        .compact-section h6 { margin-bottom: 3px !important; line-height: 1.0 !important; }
+                        .compact-section .text-center { padding: 2px !important; margin-bottom: 0px !important; }
+                        .compact-section .card-body { padding: 3px !important; }
+                        .compact-section .card-header { padding: 3px 8px !important; }
+                        .compact-section .list-group-item { padding: 1px 4px !important; margin-bottom: 0px !important; }
+                        .compact-section .form-control-sm { padding: 2px 4px !important; font-size: 0.7rem !important; }
+                        .compact-section textarea { min-height: 20px !important; }
+                        .compact-section .btn-sm { padding: 2px 6px !important; font-size: 0.7rem !important; }
+                        .compact-section .col-md-3, .compact-section .col-md-6 { margin-bottom: 0px !important; padding: 1px !important; }
                         </style>
                         <div class="row" style="margin-bottom: 0px !important;">
                             <div class="col-md-3" style="padding: 1px !important;">
@@ -6122,12 +6117,52 @@
                                 </div>
                             </div>
                         </div>
-
+                        <div class="card" style="margin-top: -10px; margin-bottom: 20px;">
+                            <div class="card-header bg-secondary text-white py-2">
+                                <h6 class="mb-0" style="font-size: 0.9rem;">
+                                    <i class="fas fa-handshake me-2"></i>समन्वय समिती विषय सबमिट करा
+                                </h6>
+                            </div>
+                            <div class="card-body py-2">
+                                <form id="coordinationTopicSubmissionForm">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="mb-1">
+                                                <label class="form-label" style="font-size: 0.8rem;">विषय</label>
+                                                <input type="text" class="form-control form-control-sm" id="deptTopicSubject" placeholder="विषय टाका" required>
+                                            </div>
+                                            <div class="mb-1">
+                                                <label class="form-label" style="font-size: 0.8rem;">विषयाचा विस्तार</label>
+                                                <textarea class="form-control form-control-sm" id="deptTopicDescription" rows="1" placeholder="विषयाचा विस्तार..."></textarea>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="mb-1">
+                                                <label class="form-label" style="font-size: 0.8rem;">प्राधान्यता</label>
+                                                <select class="form-control form-control-sm" id="deptTopicPriority" required>
+                                                    <option value="">निवडा</option>
+                                                    <option value="high">उच्च</option>
+                                                    <option value="medium">मध्यम</option>
+                                                    <option value="low">कमी</option>
+                                                </select>
+                                            </div>
+                                            <div class="mb-1">
+                                                <label class="form-label" style="font-size: 0.8rem;">सबमिट करणारा</label>
+                                                <input type="text" class="form-control form-control-sm" id="deptTopicSubmitter" placeholder="नाव" required>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="btn btn-success btn-sm w-100 mt-1" onclick="submitCoordinationTopic()">
+                                        <i class="fas fa-paper-plane me-1"></i>समन्वय समिती मध्ये पाठवा
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
                         <div class="row mb-3">
                             <div class="col-md-6">
                                 <div class="card">
                                     <div class="card-header bg-danger text-white py-2">
-                                        <h6 class="mb-0" style="font-size: 1.1rem;"><i class="fas fa-chalkboard-teacher me-2"></i>शिक्षक Login व्यवस्थापन</h6>
+                                        <h6 class="mb-0" style="font-size: 0.9rem;"><i class="fas fa-chalkboard-teacher me-2"></i>शिक्षक Login व्यवस्थापन</h6>
                                     </div>
                                     <div class="card-body py-2">
                                         <div class="list-group list-group-flush">
@@ -6150,7 +6185,7 @@
                             <div class="col-md-6">
                                 <div class="card">
                                     <div class="card-header bg-success text-white py-2">
-                                        <h6 class="mb-0" style="font-size: 1.1rem;"><i class="fas fa-calendar me-2"></i>शैक्षणिक व्यवस्थापन</h6>
+                                        <h6 class="mb-0" style="font-size: 0.9rem;"><i class="fas fa-calendar me-2"></i>शैक्षणिक व्यवस्थापन</h6>
                                     </div>
                                     <div class="card-body py-2">
                                         <div class="list-group list-group-flush">
@@ -6178,7 +6213,7 @@
                             <div class="col-md-6">
                                 <div class="card">
                                     <div class="card-header bg-warning text-white py-2">
-                                        <h6 class="mb-0" style="font-size: 1.1rem;"><i class="fas fa-file-alt me-2"></i>प्रशासकीय कागदपत्रे</h6>
+                                        <h6 class="mb-0" style="font-size: 0.9rem;"><i class="fas fa-file-alt me-2"></i>प्रशासकीय कागदपत्रे</h6>
                                     </div>
                                     <div class="card-body py-2">
                                         <div class="list-group list-group-flush">
@@ -6201,18 +6236,10 @@
                             <div class="col-md-6">
                                 <div class="card">
                                     <div class="card-header bg-info text-white py-2">
-                                        <h6 class="mb-0" style="font-size: 1.1rem;"><i class="fas fa-bell me-2"></i>सूचना व्यवस्थापन</h6>
+                                        <h6 class="mb-0" style="font-size: 0.9rem;"><i class="fas fa-bell me-2"></i>सूचना व्यवस्थापन</h6>
                                     </div>
                                     <div class="card-body py-2">
                                         <div class="list-group list-group-flush">
-                                            {% if department.code == 'SCSHS' %}
-                                            <button class="list-group-item list-group-item-action py-0 px-1" style="font-size: 0.7em; background-color: #e8f5e8;" data-bs-toggle="modal" data-bs-target="#coordinationTopicModal">
-                                                <i class="fas fa-handshake text-success me-1"></i>समन्वय समिती विषय भरा
-                                            </button>
-                                            <button class="list-group-item list-group-item-action py-0 px-1" style="font-size: 0.7em;" onclick="viewMeetingPlanning()">
-                                                <i class="fas fa-calendar-alt text-primary me-1"></i>मीटिंग नियोजन पहा
-                                            </button>
-                                            {% endif %}
                                             {% if department.code == 'ADMIN' %}
                                             <button class="list-group-item list-group-item-action py-0 px-1" style="font-size: 0.7em;" data-bs-toggle="modal" data-bs-target="#meetingAnnouncementModal">
                                                 <i class="fas fa-calendar-plus text-success me-1"></i>मीटिंग घोषणा व्यवस्थापन
@@ -22559,121 +22586,5 @@ Check browser console for detailed logs.`);
         }
 
     </script>
-    <!-- Coordination Topic Form Modal -->
-    <div class="modal fade" id="coordinationTopicModal" tabindex="-1" aria-labelledby="coordinationTopicModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-lg">
-            <div class="modal-content">
-                <div class="modal-header" style="background: linear-gradient(45deg, #FF9933, #FFFFFF, #138808); color: #000;">
-                    <h5 class="modal-title" id="coordinationTopicModalLabel">
-                        <i class="fas fa-handshake me-2"></i>समन्वय समिती विषय भरण्याचा फॉर्म
-                    </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="alert alert-info">
-                        <i class="fas fa-info-circle me-2"></i>
-                        <strong>सूचना:</strong> हा विषय HR समितीकडे पाठवला जाईल आणि समन्वय समिती मीटिंगमध्ये चर्चेसाठी समाविष्ट केला जाईल.
-                    </div>
-                    <form id="coordinationTopicForm">
-                        <div class="row mb-3">
-                            <div class="col-md-6">
-                                <label for="topicSubject" class="form-label" style="font-size: 0.9rem;"><strong>विषय *</strong></label>
-                                <input type="text" class="form-control" id="topicSubject" style="font-size: 0.9rem;" placeholder="विषयाचे संक्षिप्त नाव" required>
-                            </div>
-                            <div class="col-md-6">
-                                <label for="topicPriority" class="form-label" style="font-size: 0.9rem;"><strong>प्राधान्यता *</strong></label>
-                                <select class="form-control" id="topicPriority" style="font-size: 0.9rem;" required>
-                                    <option value="">प्राधान्यता निवडा</option>
-                                    <option value="उच्च">उच्च प्राधान्यता</option>
-                                    <option value="मध्यम">मध्यम प्राधान्यता</option>
-                                    <option value="कमी">कमी प्राधान्यता</option>
-                                </select>
-                            </div>
-                        </div>
-                        
-                        <div class="mb-3">
-                            <label for="topicDescription" class="form-label" style="font-size: 0.9rem;"><strong>विषयाचा विस्तार *</strong></label>
-                            <textarea class="form-control" id="topicDescription" rows="4" style="font-size: 0.9rem;" placeholder="या विषयाची संपूर्ण माहिती, समस्या, सुधारणा सूचना इ." required></textarea>
-                            <small class="text-muted">कमीतकमी 50 शब्द आवश्यक</small>
-                        </div>
-                        
-                        <div class="row mb-3">
-                            <div class="col-md-6">
-                                <label for="topicSubmitter" class="form-label" style="font-size: 0.9rem;"><strong>सबमिट करणारा *</strong></label>
-                                <input type="text" class="form-control" id="topicSubmitter" style="font-size: 0.9rem;" placeholder="तुमचे पूर्ण नाव" required>
-                            </div>
-                            <div class="col-md-6">
-                                <label for="submissionDate" class="form-label" style="font-size: 0.9rem;"><strong>सबमिशन दिनांक</strong></label>
-                                <input type="date" class="form-control" id="submissionDate" style="font-size: 0.9rem;" readonly>
-                            </div>
-                        </div>
-                        
-                        <div class="text-center">
-                            <button type="button" class="btn btn-secondary me-2" data-bs-dismiss="modal">
-                                <i class="fas fa-times me-1"></i>रद्द करा
-                            </button>
-                            <button type="button" class="btn btn-primary" onclick="submitCoordinationTopic()">
-                                <i class="fas fa-paper-plane me-1"></i>विषय सबमिट करा
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <script>
-        // Set today's date when modal opens
-        $('#coordinationTopicModal').on('show.bs.modal', function () {
-            const today = new Date().toISOString().split('T')[0];
-            document.getElementById('submissionDate').value = today;
-        });
-
-        function submitCoordinationTopic() {
-            const subject = document.getElementById('topicSubject').value.trim();
-            const description = document.getElementById('topicDescription').value.trim();
-            const priority = document.getElementById('topicPriority').value;
-            const submitter = document.getElementById('topicSubmitter').value.trim();
-            const date = document.getElementById('submissionDate').value;
-
-            // Validation
-            if (!subject || !description || !priority || !submitter) {
-                alert('कृपया सर्व आवश्यक फील्ड भरा!');
-                return;
-            }
-
-            if (description.split(' ').length < 10) {
-                alert('कृपया विषयाचा विस्तार कमीतकमी 10 शब्दांत लिहा!');
-                return;
-            }
-
-            // Create topic object
-            const topicData = {
-                subject: subject,
-                description: description,
-                priority: priority,
-                submitter: submitter,
-                department: 'SCSHS',
-                submissionDate: date,
-                status: 'प्रलंबित',
-                id: Date.now()
-            };
-
-            // Store in localStorage (demo functionality)
-            let coordinationTopics = JSON.parse(localStorage.getItem('coordinationTopics') || '[]');
-            coordinationTopics.push(topicData);
-            localStorage.setItem('coordinationTopics', JSON.stringify(coordinationTopics));
-
-            // Show success message
-            alert('समन्वय समिती विषय यशस्वीरित्या सबमिट केला गेला! विषय: ' + subject + 
-                  ' प्राधान्यता: ' + priority + ' सबमिट करणारा: ' + submitter + 
-                  ' हा विषय HR समितीकडे पाठवला गेला आहे आणि पुढील समन्वय समिती मीटिंगमध्ये चर्चेसाठी समाविष्ट केला जाईल.');
-
-            // Reset form and close modal
-            document.getElementById('coordinationTopicForm').reset();
-            bootstrap.Modal.getInstance(document.getElementById('coordinationTopicModal')).hide();
-        }
-    </script>
-
 </body>
 </html>
