@@ -22612,6 +22612,11 @@ Check browser console for detailed logs.`);
                                             <i class="fas fa-plus-circle me-1"></i>इतर Meeting
                                         </button>
                                     </li>
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link" id="samanvya-samiti-tab" data-bs-toggle="tab" data-bs-target="#samanvya-samiti" type="button" role="tab" aria-controls="samanvya-samiti" aria-selected="false">
+                                            <i class="fas fa-handshake me-1"></i>समन्वय समिती
+                                        </button>
+                                    </li>
                                 </ul>
                                 
                                 <div class="tab-content mt-3" id="meetingTabContent">
@@ -22828,6 +22833,55 @@ Check browser console for detailed logs.`);
                                             </div>
                                         </div>
                                     </div>
+                                    
+                                    <!-- Samanvya Samiti Tab -->
+                                    <div class="tab-pane fade" id="samanvya-samiti" role="tabpanel" aria-labelledby="samanvya-samiti-tab">
+                                        <div class="card">
+                                            <div class="card-header bg-secondary text-white">
+                                                <h6 class="mb-0"><i class="fas fa-handshake me-2"></i>समन्वय समिती विषय सबमिट करा</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <form id="meetingSamanvyaForm">
+                                                    <div class="row">
+                                                        <div class="col-md-6">
+                                                            <div class="mb-3">
+                                                                <label class="form-label">विषय *</label>
+                                                                <input type="text" class="form-control" id="meetingTopicSubject" placeholder="Meeting विषय टाका" required>
+                                                            </div>
+                                                            <div class="mb-3">
+                                                                <label class="form-label">विषयाचा विस्तार</label>
+                                                                <textarea class="form-control" id="meetingTopicDescription" rows="3" placeholder="विषयाचा विस्तार आणि मुद्दे..."></textarea>
+                                                            </div>
+                                                        </div>
+                                                        <div class="col-md-6">
+                                                            <div class="mb-3">
+                                                                <label class="form-label">प्राधान्यता *</label>
+                                                                <select class="form-control" id="meetingTopicPriority" required>
+                                                                    <option value="">प्राधान्यता निवडा</option>
+                                                                    <option value="high">उच्च प्राधान्यता</option>
+                                                                    <option value="medium">मध्यम प्राधान्यता</option>
+                                                                    <option value="low">कमी प्राधान्यता</option>
+                                                                </select>
+                                                            </div>
+                                                            <div class="mb-3">
+                                                                <label class="form-label">सबमिट करणारा *</label>
+                                                                <input type="text" class="form-control" id="meetingTopicSubmitter" placeholder="आपले नाव" required>
+                                                            </div>
+                                                            <div class="mb-3">
+                                                                <label class="form-label">विभाग</label>
+                                                                <input type="text" class="form-control" id="meetingTopicDepartment" value="SCSHS" readonly>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="text-center">
+                                                        <button type="button" class="btn btn-success" onclick="submitMeetingTopic()">
+                                                            <i class="fas fa-paper-plane me-1"></i>समन्वय समिती मध्ये पाठवा
+                                                        </button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                             <div class="modal-footer">
@@ -22997,6 +23051,44 @@ Check browser console for detailed logs.`);
                   'संपर्क: ' + contact + ' (' + mobile + ')');
             
             document.getElementById('otherMeetingForm').reset();
+        }
+
+        // Submit Meeting Topic to Coordination Committee
+        function submitMeetingTopic() {
+            const subject = document.getElementById('meetingTopicSubject').value;
+            const description = document.getElementById('meetingTopicDescription').value;
+            const priority = document.getElementById('meetingTopicPriority').value;
+            const submitter = document.getElementById('meetingTopicSubmitter').value;
+            const department = document.getElementById('meetingTopicDepartment').value;
+
+            if (!subject || !priority || !submitter) {
+                alert('कृपया सर्व आवश्यक फील्ड भरा!');
+                return;
+            }
+
+            const topicData = {
+                type: 'समन्वय समिती Topic',
+                subject: subject,
+                description: description,
+                priority: priority,
+                submitter: submitter,
+                department: department,
+                submissionDate: new Date().toLocaleDateString('hi-IN'),
+                status: 'प्रलंबित'
+            };
+
+            // Store in localStorage for coordination committee
+            let topics = JSON.parse(localStorage.getItem('coordinationTopics') || '[]');
+            topics.push(topicData);
+            localStorage.setItem('coordinationTopics', JSON.stringify(topics));
+
+            alert('✅ समन्वय समिती मध्ये विषय यशस्वीरित्या सबमिट केला गेला!\\n\\n' +
+                  'विषय: ' + subject + '\\n' +
+                  'प्राधान्यता: ' + priority + '\\n' +
+                  'सबमिट करणारा: ' + submitter + '\\n' +
+                  'स्थिती: प्रलंबित');
+
+            document.getElementById('meetingSamanvyaForm').reset();
         }
         
     </script>
