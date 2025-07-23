@@ -3910,6 +3910,84 @@ def list_teacher_logins():
             'message': f'Database error: {str(e)}'
         }), 500
 
+@app.route('/api/teacher-login/export-excel')
+def export_teacher_logins_excel():
+    """Export all teacher logins to Excel file for printing"""
+    try:
+        import pandas as pd
+        from datetime import datetime
+        import tempfile
+        import os
+        
+        # Get all teachers from database
+        teachers = TeacherLogin.query.all()
+        
+        if not teachers:
+            return jsonify({
+                'success': False,
+                'message': 'कोणतेही शिक्षक database मध्ये सापडले नाही!'
+            }), 404
+        
+        # Prepare data for Excel
+        teacher_data = []
+        for i, teacher in enumerate(teachers, 1):
+            teacher_data.append({
+                'अनुक्रमांक': i,
+                'शिक्षकाचे नाव': teacher.name,
+                'वर्ग': teacher.class_assigned,
+                'Username': teacher.username,
+                'Password': teacher.password,
+                'विषय': teacher.subject or 'सर्वसाधारण',
+                'मोबाईल नंबर': teacher.mobile or 'N/A',
+                'स्थिती': teacher.status,
+                'तयार केल्याची तारीख': teacher.created_date.strftime('%d/%m/%Y') if teacher.created_date else 'N/A'
+            })
+        
+        # Create DataFrame
+        df = pd.DataFrame(teacher_data)
+        
+        # Create temporary file
+        temp_dir = tempfile.gettempdir()
+        current_date = datetime.now().strftime('%d_%m_%Y')
+        filename = f'SCSHS_शिक्षक_Login_यादी_{current_date}.xlsx'
+        filepath = os.path.join(temp_dir, filename)
+        
+        # Write to Excel with proper formatting
+        with pd.ExcelWriter(filepath, engine='openpyxl') as writer:
+            df.to_excel(writer, sheet_name='शिक्षक Login यादी', index=False)
+            
+            # Get the workbook and worksheet
+            workbook = writer.book
+            worksheet = writer.sheets['शिक्षक Login यादी']
+            
+            # Adjust column widths
+            for col in worksheet.columns:
+                max_length = 0
+                column = col[0].column_letter
+                for cell in col:
+                    try:
+                        if len(str(cell.value)) > max_length:
+                            max_length = len(str(cell.value))
+                    except:
+                        pass
+                adjusted_width = min(max_length + 2, 50)
+                worksheet.column_dimensions[column].width = adjusted_width
+        
+        # Send file for download
+        from flask import send_file
+        return send_file(
+            filepath,
+            as_attachment=True,
+            download_name=filename,
+            mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        )
+        
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'message': f'Excel export error: {str(e)}'
+        }), 500
+
 @app.route('/purchase-order/<int:po_id>')
 def view_purchase_order(po_id):
     """View purchase order details"""

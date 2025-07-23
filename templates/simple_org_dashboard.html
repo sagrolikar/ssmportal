@@ -6136,8 +6136,8 @@
                                             <button class="list-group-item list-group-item-action py-0 px-1" style="font-size: 0.7em;" onclick="showClassWiseTeachers()">
                                                 <i class="fas fa-users text-warning me-1"></i>वर्गनिहाय शिक्षक यादी
                                             </button>
-                                            <button class="list-group-item list-group-item-action py-0 px-1" style="font-size: 0.7em;" onclick="exportTeacherLogins()">
-                                                <i class="fas fa-file-excel text-info me-1"></i>शिक्षक Login Excel Export
+                                            <button class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.8em; background-color: #e8f5e9; border: 2px solid #4caf50; cursor: pointer;" onclick="exportTeacherLogins()" id="excelExportBtn">
+                                                <i class="fas fa-file-excel text-success me-2"></i><strong>शिक्षक Login Excel Export</strong>
                                             </button>
                                         </div>
                                     </div>
@@ -21011,23 +21011,42 @@ Check browser console for detailed logs.`);
         }
 
         function exportTeacherLogins() {
-            const storageKey = 'scshs_teacherLogins_' + window.location.hostname.replace(/\./g, '_');
-            // Try ALL possible storage keys for data recovery
-            const teacherLogins = JSON.parse(
-                localStorage.getItem('teacherLogins') || 
-                localStorage.getItem(storageKey) || 
-                localStorage.getItem('SCSHS_TEACHERS_PERMANENT') ||
-                localStorage.getItem('TEACHERS_BACKUP_1') ||
-                localStorage.getItem('TEACHERS_BACKUP_2') ||
-                '[]'
-            );
+            console.log('🎯 Exporting Teacher Logins to Excel from Database...');
             
-            if (teacherLogins.length === 0) {
-                alert('📝 Export करण्यासाठी काही शिक्षक Login तयार करा.');
-                return;
+            // Show loading message
+            if (confirm('📊 शिक्षक Login Excel Export करायचे आहे का?\n\n✅ सर्व teacher credentials Excel file मध्ये download होतील.\n\nDownload सुरू करायचे?')) {
+                
+                // Create a form to download Excel file
+                const form = document.createElement('form');
+                form.method = 'GET';
+                form.action = '/api/teacher-login/export-excel';
+                form.style.display = 'none';
+                document.body.appendChild(form);
+                
+                // Show progress message
+                const progressDiv = document.createElement('div');
+                progressDiv.innerHTML = '<div class="alert alert-info"><i class="fas fa-spinner fa-spin"></i> Excel तयार होत आहे... कृपया प्रतीक्षा करा...</div>';
+                progressDiv.style.position = 'fixed';
+                progressDiv.style.top = '20px';
+                progressDiv.style.right = '20px';
+                progressDiv.style.zIndex = '9999';
+                document.body.appendChild(progressDiv);
+                
+                // Submit form to trigger download
+                form.submit();
+                
+                // Remove progress message after 3 seconds
+                setTimeout(() => {
+                    if (document.body.contains(progressDiv)) {
+                        document.body.removeChild(progressDiv);
+                    }
+                    if (document.body.contains(form)) {
+                        document.body.removeChild(form);
+                    }
+                }, 3000);
+                
+                console.log('✅ Excel download initiated from database API');
             }
-
-            alert('📊 शिक्षक Login Excel Export:\n\n✅ ' + teacherLogins.length + ' शिक्षकांचे Login credentials Excel मध्ये export होत आहेत.\n\nफाइलमध्ये समाविष्ट माहिती:\n• शिक्षकाचे नाव\n• वर्ग\n• Username & Password\n• विषय\n• मोबाईल नंबर\n• तयार केल्याची तारीख\n\n💾 डाउनलोड सुरू होत आहे...');
         }
 
         // Teacher Authentication for Student Report System
