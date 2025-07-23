@@ -478,7 +478,7 @@ def login():
                     self.id = f"teacher_{teacher.id}"
                     self.username = teacher.username
                     self.department = teacher.department
-                    self.full_name = f"शिक्षक {teacher.teacher_name}"
+                    self.full_name = f"शिक्षक {teacher.name}"
                     self.role = 'teacher'
                     self.teacher_class = teacher.class_assigned
                     self.subject = teacher.subject
@@ -490,7 +490,7 @@ def login():
             user = TeacherUser(teacher_login)
             login_user(user)
             next_page = request.args.get('next')
-            flash(f'Teacher Login यशस्वी! स्वागत आहे, {teacher_login.teacher_name} sir/madam ({teacher_login.class_assigned} वर्गाचे शिक्षक)!', 'success')
+            flash(f'Teacher Login यशस्वी! स्वागत आहे, {teacher_login.name} sir/madam ({teacher_login.class_assigned} वर्गाचे शिक्षक)!', 'success')
             return redirect(next_page) if next_page else redirect(url_for('dashboard'))
         
         # Secure authentication system for department users
@@ -2014,14 +2014,14 @@ def get_teacher_logins():
         for teacher in teachers:
             teacher_list.append({
                 'id': teacher.id,
-                'name': teacher.teacher_name,
+                'name': teacher.name,
                 'class': teacher.class_assigned,
                 'username': teacher.username,
                 'password': teacher.password,
                 'subject': teacher.subject,
                 'mobile': teacher.mobile,
                 'status': teacher.status,
-                'created_date': teacher.created_date.strftime('%d/%m/%Y')
+                'created_date': teacher.created_date.strftime('%d/%m/%Y') if teacher.created_date else 'N/A'
             })
         
         return jsonify({'success': True, 'teachers': teacher_list})
@@ -2081,7 +2081,7 @@ def authenticate_teacher():
             return jsonify({
                 'success': True,
                 'teacher': {
-                    'name': teacher.teacher_name,
+                    'name': teacher.name,
                     'class': teacher.class_assigned,
                     'subject': teacher.subject,
                     'username': teacher.username
@@ -3889,7 +3889,7 @@ def list_teacher_logins():
         teacher_list = []
         for teacher in teachers:
             teacher_list.append({
-                'name': teacher.teacher_name,
+                'name': teacher.name,
                 'class': teacher.class_assigned,
                 'username': teacher.username,
                 'password': teacher.password,
