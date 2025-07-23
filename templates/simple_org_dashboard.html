@@ -13,12 +13,23 @@
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap?v={{ range(10000, 99999) | random }}" rel="stylesheet">
     
     {% if department.code == 'SCSSV' %}
-    <!-- SCSSV Specific Layout - Reduce gap between frames -->
+    <!-- SCSSV Specific Layout - Eliminate gap between frames -->
     <style>
-        /* Reduce horizontal gap between left and right frames */
-        .col-md-6 { padding-left: 4px !important; padding-right: 4px !important; }
-        /* Remove excessive row margins */
-        .compact-section .row { margin-bottom: 0.25rem !important; }
+        /* Completely remove gaps between columns in SCSSV */
+        .scssv-no-gap .col-md-6 { 
+            padding-left: 2px !important; 
+            padding-right: 2px !important; 
+            margin: 0 !important;
+        }
+        .scssv-no-gap .row { 
+            margin-left: 0 !important; 
+            margin-right: 0 !important; 
+            margin-bottom: 0.2rem !important;
+        }
+        /* Force cards to be closer */
+        .scssv-no-gap .card {
+            margin-bottom: 0 !important;
+        }
     </style>
     {% endif %}
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
@@ -6138,8 +6149,8 @@
                             </div>
                         </div>
 
-                        <div class="row" style="margin-bottom: 0.5rem !important;">
-                            <div class="col-md-6">
+                        <div class="row scssv-no-gap" style="margin-bottom: 0.2rem !important;">
+                            <div class="col-md-6" style="padding-left: 2px !important; padding-right: 2px !important;">
                                 <div class="card">
                                     <div class="card-header bg-danger text-white py-2">
                                         <h6 class="mb-0" style="font-size: 0.9rem;"><i class="fas fa-chalkboard-teacher me-2"></i>शिक्षक Login व्यवस्थापन</h6>
@@ -6162,7 +6173,7 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="col-md-6">
+                            <div class="col-md-6" style="padding-left: 2px !important; padding-right: 2px !important;">
                                 <div class="card">
                                     <div class="card-header bg-success text-white py-2">
                                         <h6 class="mb-0" style="font-size: 0.9rem;"><i class="fas fa-calendar me-2"></i>शैक्षणिक व्यवस्थापन</h6>
