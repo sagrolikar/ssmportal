@@ -22569,60 +22569,74 @@ Check browser console for detailed logs.`);
                                 <!-- Meeting Planning Tabs -->
                                 <ul class="nav nav-tabs" id="meetingTabs" role="tablist">
                                     <li class="nav-item" role="presentation">
-                                        <button class="nav-link active" id="samanvya-samiti-tab" data-bs-toggle="tab" data-bs-target="#samanvya-samiti" type="button" role="tab" aria-controls="samanvya-samiti" aria-selected="true">
-                                            <i class="fas fa-handshake me-1"></i>समन्वय समिती
+                                        <button class="nav-link active" id="qc-meeting-tab" data-bs-toggle="tab" data-bs-target="#qc-meeting" type="button" role="tab" aria-controls="qc-meeting" aria-selected="true">
+                                            <i class="fas fa-cog me-1"></i>QC Meeting
                                         </button>
                                     </li>
                                     <li class="nav-item" role="presentation">
-                                        <button class="nav-link" id="meeting-schedule-tab" data-bs-toggle="tab" data-bs-target="#meeting-schedule" type="button" role="tab" aria-controls="meeting-schedule" aria-selected="false">
-                                            <i class="fas fa-calendar-alt me-1"></i>Meeting Schedule
+                                        <button class="nav-link" id="school-committee-tab" data-bs-toggle="tab" data-bs-target="#school-committee" type="button" role="tab" aria-controls="school-committee" aria-selected="false">
+                                            <i class="fas fa-school me-1"></i>शाळेय समिती Meeting
+                                        </button>
+                                    </li>
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link" id="general-meeting-tab" data-bs-toggle="tab" data-bs-target="#general-meeting" type="button" role="tab" aria-controls="general-meeting" aria-selected="false">
+                                            <i class="fas fa-users me-1"></i>सामान्य Meeting
+                                        </button>
+                                    </li>
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link" id="other-meeting-tab" data-bs-toggle="tab" data-bs-target="#other-meeting" type="button" role="tab" aria-controls="other-meeting" aria-selected="false">
+                                            <i class="fas fa-plus-circle me-1"></i>इतर Meeting
                                         </button>
                                     </li>
                                 </ul>
                                 
                                 <div class="tab-content mt-3" id="meetingTabContent">
-                                    <!-- Samanvya Samiti Tab -->
-                                    <div class="tab-pane fade show active" id="samanvya-samiti" role="tabpanel" aria-labelledby="samanvya-samiti-tab">
+                                    <!-- QC Meeting Tab -->
+                                    <div class="tab-pane fade show active" id="qc-meeting" role="tabpanel" aria-labelledby="qc-meeting-tab">
                                         <div class="card">
-                                            <div class="card-header bg-secondary text-white">
-                                                <h6 class="mb-0"><i class="fas fa-handshake me-2"></i>समन्वय समिती विषय सबमिट करा</h6>
+                                            <div class="card-header bg-primary text-white">
+                                                <h6 class="mb-0"><i class="fas fa-cog me-2"></i>QC Meeting नियोजन</h6>
                                             </div>
                                             <div class="card-body">
-                                                <form id="meetingSamanvyaForm">
+                                                <form id="qcMeetingForm">
                                                     <div class="row">
                                                         <div class="col-md-6">
                                                             <div class="mb-3">
-                                                                <label class="form-label">विषय *</label>
-                                                                <input type="text" class="form-control" id="meetingTopicSubject" placeholder="Meeting विषय टाका" required>
+                                                                <label class="form-label">QC Meeting विषय *</label>
+                                                                <input type="text" class="form-control" id="qcMeetingSubject" placeholder="QC Meeting विषय" required>
                                                             </div>
                                                             <div class="mb-3">
-                                                                <label class="form-label">विषयाचा विस्तार</label>
-                                                                <textarea class="form-control" id="meetingTopicDescription" rows="3" placeholder="विषयाचा विस्तार आणि मुद्दे..."></textarea>
+                                                                <label class="form-label">Meeting दिनांक *</label>
+                                                                <input type="date" class="form-control" id="qcMeetingDate" required>
+                                                            </div>
+                                                            <div class="mb-3">
+                                                                <label class="form-label">Meeting वेळ *</label>
+                                                                <input type="time" class="form-control" id="qcMeetingTime" required>
                                                             </div>
                                                         </div>
                                                         <div class="col-md-6">
                                                             <div class="mb-3">
-                                                                <label class="form-label">प्राधान्यता *</label>
-                                                                <select class="form-control" id="meetingTopicPriority" required>
-                                                                    <option value="">प्राधान्यता निवडा</option>
-                                                                    <option value="high">उच्च प्राधान्यता</option>
-                                                                    <option value="medium">मध्यम प्राधान्यता</option>
-                                                                    <option value="low">कमी प्राधान्यता</option>
+                                                                <label class="form-label">QC सदस्य *</label>
+                                                                <select class="form-control" id="qcMembers" multiple>
+                                                                    <option value="प्राचार्य">प्राचार्य</option>
+                                                                    <option value="उप-प्राचार्य">उप-प्राचार्य</option>
+                                                                    <option value="शैक्षणिक समन्वयक">शैक्षणिक समन्वयक</option>
+                                                                    <option value="गुणवत्ता नियंत्रक">गुणवत्ता नियंत्रक</option>
                                                                 </select>
                                                             </div>
                                                             <div class="mb-3">
-                                                                <label class="form-label">सबमिट करणारा *</label>
-                                                                <input type="text" class="form-control" id="meetingTopicSubmitter" placeholder="आपले नाव" required>
+                                                                <label class="form-label">Meeting स्थान *</label>
+                                                                <input type="text" class="form-control" id="qcMeetingLocation" placeholder="Meeting स्थान" required>
                                                             </div>
                                                             <div class="mb-3">
-                                                                <label class="form-label">विभाग</label>
-                                                                <input type="text" class="form-control" id="meetingTopicDepartment" value="SCSHS" readonly>
+                                                                <label class="form-label">अजेंडा पॉइंट्स</label>
+                                                                <textarea class="form-control" id="qcAgenda" rows="2" placeholder="मुख्य अजेंडा पॉइंट्स..."></textarea>
                                                             </div>
                                                         </div>
                                                     </div>
                                                     <div class="text-center">
-                                                        <button type="button" class="btn btn-success" onclick="submitMeetingTopic()">
-                                                            <i class="fas fa-paper-plane me-1"></i>समन्वय समिती मध्ये पाठवा
+                                                        <button type="button" class="btn btn-primary" onclick="scheduleQCMeeting()">
+                                                            <i class="fas fa-calendar-plus me-1"></i>QC Meeting Schedule करा
                                                         </button>
                                                     </div>
                                                 </form>
@@ -22630,46 +22644,163 @@ Check browser console for detailed logs.`);
                                         </div>
                                     </div>
                                     
-                                    <!-- Meeting Schedule Tab -->
-                                    <div class="tab-pane fade" id="meeting-schedule" role="tabpanel" aria-labelledby="meeting-schedule-tab">
+                                    <!-- School Committee Meeting Tab -->
+                                    <div class="tab-pane fade" id="school-committee" role="tabpanel" aria-labelledby="school-committee-tab">
                                         <div class="card">
-                                            <div class="card-header bg-info text-white">
-                                                <h6 class="mb-0"><i class="fas fa-calendar-alt me-2"></i>Meeting Schedule व्यवस्थापन</h6>
+                                            <div class="card-header bg-success text-white">
+                                                <h6 class="mb-0"><i class="fas fa-school me-2"></i>शाळेय समिती Meeting</h6>
                                             </div>
                                             <div class="card-body">
-                                                <div class="row">
-                                                    <div class="col-md-4">
-                                                        <div class="text-center p-3 bg-light rounded">
-                                                            <h4 class="text-primary">3</h4>
-                                                            <small>आगामी Meetings</small>
+                                                <form id="schoolCommitteeMeetingForm">
+                                                    <div class="row">
+                                                        <div class="col-md-6">
+                                                            <div class="mb-3">
+                                                                <label class="form-label">समिती Meeting विषय *</label>
+                                                                <input type="text" class="form-control" id="committeeMeetingSubject" placeholder="समिती Meeting विषय" required>
+                                                            </div>
+                                                            <div class="mb-3">
+                                                                <label class="form-label">Meeting प्रकार *</label>
+                                                                <select class="form-control" id="committeeMeetingType" required>
+                                                                    <option value="">Meeting प्रकार निवडा</option>
+                                                                    <option value="मासिक">मासिक समिती बैठक</option>
+                                                                    <option value="वार्षिक">वार्षिक सभा</option>
+                                                                    <option value="विशेष">विशेष बैठक</option>
+                                                                    <option value="पालक-शिक्षक">पालक-शिक्षक बैठक</option>
+                                                                </select>
+                                                            </div>
+                                                            <div class="mb-3">
+                                                                <label class="form-label">Meeting दिनांक *</label>
+                                                                <input type="date" class="form-control" id="committeeMeetingDate" required>
+                                                            </div>
+                                                        </div>
+                                                        <div class="col-md-6">
+                                                            <div class="mb-3">
+                                                                <label class="form-label">सहभागी सदस्य संख्या *</label>
+                                                                <input type="number" class="form-control" id="committeeParticipants" placeholder="सदस्य संख्या" min="1" required>
+                                                            </div>
+                                                            <div class="mb-3">
+                                                                <label class="form-label">Meeting स्थान *</label>
+                                                                <input type="text" class="form-control" id="committeeMeetingLocation" placeholder="Meeting स्थान" required>
+                                                            </div>
+                                                            <div class="mb-3">
+                                                                <label class="form-label">मुख्य मुद्दे</label>
+                                                                <textarea class="form-control" id="committeeAgenda" rows="2" placeholder="चर्चेचे मुख्य मुद्दे..."></textarea>
+                                                            </div>
                                                         </div>
                                                     </div>
-                                                    <div class="col-md-4">
-                                                        <div class="text-center p-3 bg-light rounded">
-                                                            <h4 class="text-success">8</h4>
-                                                            <small>पूर्ण झालेल्या</small>
+                                                    <div class="text-center">
+                                                        <button type="button" class="btn btn-success" onclick="scheduleCommitteeMeeting()">
+                                                            <i class="fas fa-users me-1"></i>समिती Meeting Schedule करा
+                                                        </button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- General Meeting Tab -->
+                                    <div class="tab-pane fade" id="general-meeting" role="tabpanel" aria-labelledby="general-meeting-tab">
+                                        <div class="card">
+                                            <div class="card-header bg-warning text-white">
+                                                <h6 class="mb-0"><i class="fas fa-users me-2"></i>सामान्य Meeting व्यवस्थापन</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <form id="generalMeetingForm">
+                                                    <div class="row">
+                                                        <div class="col-md-6">
+                                                            <div class="mb-3">
+                                                                <label class="form-label">सामान्य Meeting विषय *</label>
+                                                                <input type="text" class="form-control" id="generalMeetingSubject" placeholder="Meeting विषय" required>
+                                                            </div>
+                                                            <div class="mb-3">
+                                                                <label class="form-label">Meeting उद्देश *</label>
+                                                                <select class="form-control" id="generalMeetingPurpose" required>
+                                                                    <option value="">उद्देश निवडा</option>
+                                                                    <option value="शैक्षणिक">शैक्षणिक चर्चा</option>
+                                                                    <option value="प्रशासकीय">प्रशासकीय विषय</option>
+                                                                    <option value="सामाजिक">सामाजिक कार्यक्रम</option>
+                                                                    <option value="सांस्कृतिक">सांस्कृतिक कार्यक्रम</option>
+                                                                </select>
+                                                            </div>
+                                                            <div class="mb-3">
+                                                                <label class="form-label">Meeting दिनांक *</label>
+                                                                <input type="date" class="form-control" id="generalMeetingDate" required>
+                                                            </div>
+                                                        </div>
+                                                        <div class="col-md-6">
+                                                            <div class="mb-3">
+                                                                <label class="form-label">सहभागी विभाग *</label>
+                                                                <select class="form-control" id="generalMeetingDepartments" multiple>
+                                                                    <option value="शिक्षण">शिक्षण विभाग</option>
+                                                                    <option value="प्रशासन">प्रशासन विभाग</option>
+                                                                    <option value="खेळ">खेळ विभाग</option>
+                                                                    <option value="सांस्कृतिक">सांस्कृतिक विभाग</option>
+                                                                </select>
+                                                            </div>
+                                                            <div class="mb-3">
+                                                                <label class="form-label">अपेक्षित सहभागी *</label>
+                                                                <input type="number" class="form-control" id="generalMeetingParticipants" placeholder="सहभागी संख्या" min="1" required>
+                                                            </div>
+                                                            <div class="mb-3">
+                                                                <label class="form-label">विशेष सूचना</label>
+                                                                <textarea class="form-control" id="generalMeetingNotes" rows="2" placeholder="विशेष सूचना किंवा तयारी..."></textarea>
+                                                            </div>
                                                         </div>
                                                     </div>
-                                                    <div class="col-md-4">
-                                                        <div class="text-center p-3 bg-light rounded">
-                                                            <h4 class="text-warning">2</h4>
-                                                            <small>प्रलंबित मुद्दे</small>
+                                                    <div class="text-center">
+                                                        <button type="button" class="btn btn-warning" onclick="scheduleGeneralMeeting()">
+                                                            <i class="fas fa-calendar-check me-1"></i>सामान्य Meeting Schedule करा
+                                                        </button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Other Meeting Tab -->
+                                    <div class="tab-pane fade" id="other-meeting" role="tabpanel" aria-labelledby="other-meeting-tab">
+                                        <div class="card">
+                                            <div class="card-header bg-info text-white">
+                                                <h6 class="mb-0"><i class="fas fa-plus-circle me-2"></i>इतर Meeting व्यवस्थापन</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <form id="otherMeetingForm">
+                                                    <div class="row">
+                                                        <div class="col-md-6">
+                                                            <div class="mb-3">
+                                                                <label class="form-label">इतर Meeting विषय *</label>
+                                                                <input type="text" class="form-control" id="otherMeetingSubject" placeholder="Meeting विषय" required>
+                                                            </div>
+                                                            <div class="mb-3">
+                                                                <label class="form-label">Meeting प्रकार *</label>
+                                                                <input type="text" class="form-control" id="otherMeetingType" placeholder="Meeting प्रकार (उदा. वार्षिक दिन, स्पर्धा)" required>
+                                                            </div>
+                                                            <div class="mb-3">
+                                                                <label class="form-label">आयोजक *</label>
+                                                                <input type="text" class="form-control" id="otherMeetingOrganizer" placeholder="आयोजक नाव" required>
+                                                            </div>
+                                                        </div>
+                                                        <div class="col-md-6">
+                                                            <div class="mb-3">
+                                                                <label class="form-label">संपर्क व्यक्ती *</label>
+                                                                <input type="text" class="form-control" id="otherMeetingContact" placeholder="संपर्क व्यक्ती नाव" required>
+                                                            </div>
+                                                            <div class="mb-3">
+                                                                <label class="form-label">मोबाईल नंबर *</label>
+                                                                <input type="tel" class="form-control" id="otherMeetingMobile" placeholder="संपर्क मोबाईल" required>
+                                                            </div>
+                                                            <div class="mb-3">
+                                                                <label class="form-label">अतिरिक्त माहिती</label>
+                                                                <textarea class="form-control" id="otherMeetingDetails" rows="2" placeholder="Meeting चे तपशील आणि अपेक्षा..."></textarea>
+                                                            </div>
                                                         </div>
                                                     </div>
-                                                </div>
-                                                <div class="mt-3">
-                                                    <h6>आगामी Meetings:</h6>
-                                                    <div class="list-group">
-                                                        <div class="list-group-item">
-                                                            <strong>शिक्षक समन्वय बैठक</strong><br>
-                                                            <small class="text-muted">📅 25 July 2025 | ⏰ 10:00 AM | 👥 15 सदस्य</small>
-                                                        </div>
-                                                        <div class="list-group-item">
-                                                            <strong>परीक्षा नियोजन बैठक</strong><br>
-                                                            <small class="text-muted">📅 28 July 2025 | ⏰ 2:00 PM | 👥 12 सदस्य</small>
-                                                        </div>
+                                                    <div class="text-center">
+                                                        <button type="button" class="btn btn-info" onclick="scheduleOtherMeeting()">
+                                                            <i class="fas fa-plus me-1"></i>इतर Meeting Schedule करा
+                                                        </button>
                                                     </div>
-                                                </div>
+                                                </form>
                                             </div>
                                         </div>
                                     </div>
@@ -22689,46 +22820,159 @@ Check browser console for detailed logs.`);
             modal.show();
         }
 
-        // Submit Meeting Topic for Coordination Committee
-        function submitMeetingTopic() {
-            const subject = document.getElementById('meetingTopicSubject').value;
-            const description = document.getElementById('meetingTopicDescription').value;
-            const priority = document.getElementById('meetingTopicPriority').value;
-            const submitter = document.getElementById('meetingTopicSubmitter').value;
+        // Schedule QC Meeting
+        function scheduleQCMeeting() {
+            const subject = document.getElementById('qcMeetingSubject').value;
+            const date = document.getElementById('qcMeetingDate').value;
+            const time = document.getElementById('qcMeetingTime').value;
+            const location = document.getElementById('qcMeetingLocation').value;
             
-            if (!subject || !priority || !submitter) {
+            if (!subject || !date || !time || !location) {
                 alert('कृपया सर्व आवश्यक फील्ड भरा!');
                 return;
             }
             
-            // Create topic data
-            const topicData = {
+            const meetingData = {
+                type: 'QC Meeting',
                 subject: subject,
-                description: description,
-                priority: priority,
-                submitter: submitter,
+                date: date,
+                time: time,
+                location: location,
+                members: Array.from(document.getElementById('qcMembers').selectedOptions).map(option => option.value),
+                agenda: document.getElementById('qcAgenda').value,
                 department: 'SCSHS',
-                submitDate: new Date().toLocaleDateString('hi-IN'),
-                status: 'प्रलंबित'
+                scheduleDate: new Date().toLocaleDateString('hi-IN')
             };
             
-            // Save to localStorage for demo
-            let topics = JSON.parse(localStorage.getItem('coordinationTopics') || '[]');
-            topics.push(topicData);
-            localStorage.setItem('coordinationTopics', JSON.stringify(topics));
+            let meetings = JSON.parse(localStorage.getItem('scheduledMeetings') || '[]');
+            meetings.push(meetingData);
+            localStorage.setItem('scheduledMeetings', JSON.stringify(meetings));
             
-            alert('✅ समन्वय समिती विषय यशस्वीरित्या सबमिट केला गेला!\\n\\n' +
+            alert('✅ QC Meeting यशस्वीरित्या Schedule केली गेली!\\n\\n' +
                   'विषय: ' + subject + '\\n' +
-                  'प्राधान्यता: ' + priority + '\\n' +
-                  'सबमिट करणारा: ' + submitter + '\\n' +
-                  'विभाग: SCSHS\\n' +
-                  'दिनांक: ' + topicData.submitDate);
+                  'दिनांक: ' + date + '\\n' +
+                  'वेळ: ' + time + '\\n' +
+                  'स्थान: ' + location);
             
-            // Reset form
-            document.getElementById('meetingSamanvyaForm').reset();
+            document.getElementById('qcMeetingForm').reset();
+        }
+
+        // Schedule Committee Meeting
+        function scheduleCommitteeMeeting() {
+            const subject = document.getElementById('committeeMeetingSubject').value;
+            const type = document.getElementById('committeeMeetingType').value;
+            const date = document.getElementById('committeeMeetingDate').value;
+            const participants = document.getElementById('committeeParticipants').value;
+            const location = document.getElementById('committeeMeetingLocation').value;
             
-            // Close modal
-            bootstrap.Modal.getInstance(document.getElementById('meetingPlannerModal')).hide();
+            if (!subject || !type || !date || !participants || !location) {
+                alert('कृपया सर्व आवश्यक फील्ड भरा!');
+                return;
+            }
+            
+            const meetingData = {
+                type: 'शाळेय समिती Meeting',
+                subject: subject,
+                meetingType: type,
+                date: date,
+                participants: participants,
+                location: location,
+                agenda: document.getElementById('committeeAgenda').value,
+                department: 'SCSHS',
+                scheduleDate: new Date().toLocaleDateString('hi-IN')
+            };
+            
+            let meetings = JSON.parse(localStorage.getItem('scheduledMeetings') || '[]');
+            meetings.push(meetingData);
+            localStorage.setItem('scheduledMeetings', JSON.stringify(meetings));
+            
+            alert('✅ शाळेय समिती Meeting यशस्वीरित्या Schedule केली गेली!\\n\\n' +
+                  'विषय: ' + subject + '\\n' +
+                  'प्रकार: ' + type + '\\n' +
+                  'दिनांक: ' + date + '\\n' +
+                  'सहभागी: ' + participants + ' सदस्य');
+            
+            document.getElementById('schoolCommitteeMeetingForm').reset();
+        }
+
+        // Schedule General Meeting
+        function scheduleGeneralMeeting() {
+            const subject = document.getElementById('generalMeetingSubject').value;
+            const purpose = document.getElementById('generalMeetingPurpose').value;
+            const date = document.getElementById('generalMeetingDate').value;
+            const participants = document.getElementById('generalMeetingParticipants').value;
+            
+            if (!subject || !purpose || !date || !participants) {
+                alert('कृपया सर्व आवश्यक फील्ड भरा!');
+                return;
+            }
+            
+            const meetingData = {
+                type: 'सामान्य Meeting',
+                subject: subject,
+                purpose: purpose,
+                date: date,
+                participants: participants,
+                departments: Array.from(document.getElementById('generalMeetingDepartments').selectedOptions).map(option => option.value),
+                notes: document.getElementById('generalMeetingNotes').value,
+                department: 'SCSHS',
+                scheduleDate: new Date().toLocaleDateString('hi-IN')
+            };
+            
+            let meetings = JSON.parse(localStorage.getItem('scheduledMeetings') || '[]');
+            meetings.push(meetingData);
+            localStorage.setItem('scheduledMeetings', JSON.stringify(meetings));
+            
+            alert('✅ सामान्य Meeting यशस्वीरित्या Schedule केली गेली!\\n\\n' +
+                  'विषय: ' + subject + '\\n' +
+                  'उद्देश: ' + purpose + '\\n' +
+                  'दिनांक: ' + date + '\\n' +
+                  'अपेक्षित सहभागी: ' + participants);
+            
+            document.getElementById('generalMeetingForm').reset();
+        }
+
+        // Schedule Other Meeting
+        function scheduleOtherMeeting() {
+            const subject = document.getElementById('otherMeetingSubject').value;
+            const type = document.getElementById('otherMeetingType').value;
+            const organizer = document.getElementById('otherMeetingOrganizer').value;
+            const contact = document.getElementById('otherMeetingContact').value;
+            const mobile = document.getElementById('otherMeetingMobile').value;
+            
+            if (!subject || !type || !organizer || !contact || !mobile) {
+                alert('कृपया सर्व आवश्यक फील्ड भरा!');
+                return;
+            }
+            
+            if (mobile.length !== 10) {
+                alert('कृपया 10 अंकी मोबाईल नंबर टाका!');
+                return;
+            }
+            
+            const meetingData = {
+                type: 'इतर Meeting',
+                subject: subject,
+                meetingType: type,
+                organizer: organizer,
+                contact: contact,
+                mobile: mobile,
+                details: document.getElementById('otherMeetingDetails').value,
+                department: 'SCSHS',
+                scheduleDate: new Date().toLocaleDateString('hi-IN')
+            };
+            
+            let meetings = JSON.parse(localStorage.getItem('scheduledMeetings') || '[]');
+            meetings.push(meetingData);
+            localStorage.setItem('scheduledMeetings', JSON.stringify(meetings));
+            
+            alert('✅ इतर Meeting यशस्वीरित्या Schedule केली गेली!\\n\\n' +
+                  'विषय: ' + subject + '\\n' +
+                  'प्रकार: ' + type + '\\n' +
+                  'आयोजक: ' + organizer + '\\n' +
+                  'संपर्क: ' + contact + ' (' + mobile + ')');
+            
+            document.getElementById('otherMeetingForm').reset();
         }
         
     </script>
