@@ -6029,6 +6029,40 @@ def download_complete_system():
     except Exception as e:
         return f"Download Error: {str(e)}", 500
 
+@app.route('/sitemap.xml')
+def sitemap():
+    """XML Sitemap for Google Search Engine Optimization"""
+    try:
+        return send_file('static/sitemap.xml', mimetype='application/xml')
+    except FileNotFoundError:
+        # Generate sitemap on-the-fly if file not found
+        sitemap_content = '''<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+    <url>
+        <loc>https://ssmportal.net/</loc>
+        <lastmod>2025-07-23</lastmod>
+        <changefreq>daily</changefreq>
+        <priority>1.0</priority>
+    </url>
+</urlset>'''
+        response = make_response(sitemap_content)
+        response.headers['Content-Type'] = 'application/xml'
+        return response
+
+@app.route('/robots.txt')
+def robots():
+    """Robots.txt for search engine crawlers"""
+    robot_txt = """User-agent: *
+Allow: /
+Disallow: /department/*/private/
+Disallow: /api/
+Disallow: /uploads/
+Sitemap: https://ssmportal.net/sitemap.xml"""
+    
+    response = make_response(robot_txt)
+    response.headers['Content-Type'] = 'text/plain'
+    return response
+
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()
