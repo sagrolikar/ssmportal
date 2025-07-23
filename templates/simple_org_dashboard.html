@@ -20809,8 +20809,9 @@ Check browser console for detailed logs.`);
                 return;
             }
 
-            // Save to localStorage with persistence fix
-            let teacherLogins = JSON.parse(localStorage.getItem('teacherLogins') || '[]');
+            // Enhanced localStorage save with domain isolation
+            const storageKey = 'scshs_teacherLogins_' + window.location.hostname.replace(/\./g, '_');
+            let teacherLogins = JSON.parse(localStorage.getItem('teacherLogins') || localStorage.getItem(storageKey) || '[]');
             const newTeacher = {
                 id: Date.now(),
                 name: teacherName,
@@ -20842,9 +20843,11 @@ Check browser console for detailed logs.`);
                 try {
                     // Clear any existing corrupted data first
                     localStorage.removeItem('teacherLogins');
+                    localStorage.removeItem(storageKey);
                     
-                    // Set new data
+                    // Set new data to both keys for maximum reliability
                     localStorage.setItem('teacherLogins', JSON.stringify(teacherLogins));
+                    localStorage.setItem(storageKey, JSON.stringify(teacherLogins));
                     
                     // Verify save was successful with multiple checks
                     const savedData = localStorage.getItem('teacherLogins');
@@ -20879,14 +20882,26 @@ Check browser console for detailed logs.`);
                 return;
             }
 
-            alert('✅ शिक्षक Login यशस्वीपणे तयार झाले!\n\n👤 नाव: ' + teacherName + '\n🎯 वर्ग: ' + teacherClass + '\n🔑 Username: ' + teacherUsername + '\n🔐 Password: ' + teacherPassword + '\n\nहे Login credentials शिक्षण विभागात वापरता येतील.');
+            // Final verification after successful save
+            const finalCheck = localStorage.getItem('teacherLogins');
+            const finalData = JSON.parse(finalCheck || '[]');
+            console.log(`🔍 Final verification: ${finalData.length} teachers saved`);
+            console.log('📝 Saved teachers:', finalData.map(t => `${t.name} (${t.username})`));
+
+            alert('✅ शिक्षक Login यशस्वीपणे तयार झाले!\n\n👤 नाव: ' + teacherName + '\n🎯 वर्ग: ' + teacherClass + '\n🔑 Username: ' + teacherUsername + '\n🔐 Password: ' + teacherPassword + '\n\nहे Login credentials शिक्षण विभागात वापरता येतील.\n\n📊 एकूण शिक्षक Logins: ' + finalData.length);
             
             const modal = bootstrap.Modal.getInstance(document.getElementById('createTeacherLoginModal'));
             modal.hide();
+
+            // Force reload teacher data display
+            setTimeout(() => {
+                initializeTeacherLoginStorage();
+            }, 500);
         }
 
         function showAllTeacherLogins() {
-            const teacherLogins = JSON.parse(localStorage.getItem('teacherLogins') || '[]');
+            const storageKey = 'scshs_teacherLogins_' + window.location.hostname.replace(/\./g, '_');
+            const teacherLogins = JSON.parse(localStorage.getItem('teacherLogins') || localStorage.getItem(storageKey) || '[]');
             
             if (teacherLogins.length === 0) {
                 alert('📝 अजूनही कोणतेही शिक्षक Login तयार केले नाही.\n\nकृपया "नवीन शिक्षक Login तयार करा" वापरा.');
@@ -20910,7 +20925,8 @@ Check browser console for detailed logs.`);
         }
 
         function showClassWiseTeachers() {
-            const teacherLogins = JSON.parse(localStorage.getItem('teacherLogins') || '[]');
+            const storageKey = 'scshs_teacherLogins_' + window.location.hostname.replace(/\./g, '_');
+            const teacherLogins = JSON.parse(localStorage.getItem('teacherLogins') || localStorage.getItem(storageKey) || '[]');
             
             if (teacherLogins.length === 0) {
                 alert('📝 अजूनही कोणतेही शिक्षक Login तयार केले नाही.');
@@ -20941,7 +20957,8 @@ Check browser console for detailed logs.`);
         }
 
         function exportTeacherLogins() {
-            const teacherLogins = JSON.parse(localStorage.getItem('teacherLogins') || '[]');
+            const storageKey = 'scshs_teacherLogins_' + window.location.hostname.replace(/\./g, '_');
+            const teacherLogins = JSON.parse(localStorage.getItem('teacherLogins') || localStorage.getItem(storageKey) || '[]');
             
             if (teacherLogins.length === 0) {
                 alert('📝 Export करण्यासाठी काही शिक्षक Login तयार करा.');
@@ -23124,30 +23141,56 @@ Check browser console for detailed logs.`);
             document.getElementById('meetingSamanvyaForm').reset();
         }
 
-        // Initialize Teacher Login Storage on Page Load
+        // Enhanced Teacher Login Storage with Domain Isolation
         function initializeTeacherLoginStorage() {
             try {
+                // Use domain-specific key for better isolation
+                const storageKey = 'scshs_teacherLogins_' + window.location.hostname.replace(/\./g, '_');
+                
                 // Check if teacherLogins exists in localStorage
-                const existingLogins = localStorage.getItem('teacherLogins');
+                let existingLogins = localStorage.getItem('teacherLogins') || localStorage.getItem(storageKey);
+                
                 if (!existingLogins) {
-                    // Initialize with empty array
-                    localStorage.setItem('teacherLogins', JSON.stringify([]));
-                    console.log('🔧 Teacher Login Storage Initialized - Empty array created');
+                    // Initialize with empty array using both keys
+                    const emptyArray = JSON.stringify([]);
+                    localStorage.setItem('teacherLogins', emptyArray);
+                    localStorage.setItem(storageKey, emptyArray);
+                    console.log('🔧 Teacher Login Storage Initialized - Empty array created for both keys');
                 } else {
                     // Verify existing data integrity
                     const parsed = JSON.parse(existingLogins);
                     if (Array.isArray(parsed)) {
                         console.log(`🔧 Teacher Login Storage Initialized - Found ${parsed.length} teachers`);
+                        // Sync between both storage keys
+                        localStorage.setItem('teacherLogins', existingLogins);
+                        localStorage.setItem(storageKey, existingLogins);
                     } else {
                         // Fix corrupted data
-                        localStorage.setItem('teacherLogins', JSON.stringify([]));
+                        const emptyArray = JSON.stringify([]);
+                        localStorage.setItem('teacherLogins', emptyArray);
+                        localStorage.setItem(storageKey, emptyArray);
                         console.log('🔧 Teacher Login Storage Fixed - Corrupted data cleared');
                     }
                 }
+                
+                // Test storage write/read capability
+                const testKey = 'scshs_storage_test';
+                const testValue = 'test_' + Date.now();
+                localStorage.setItem(testKey, testValue);
+                const readBack = localStorage.getItem(testKey);
+                localStorage.removeItem(testKey);
+                
+                if (readBack === testValue) {
+                    console.log('✅ LocalStorage Write/Read Test PASSED');
+                } else {
+                    console.error('❌ LocalStorage Write/Read Test FAILED');
+                }
+                
             } catch (error) {
                 console.error('❌ Teacher Login Storage initialization failed:', error);
                 // Force reset on error
-                localStorage.setItem('teacherLogins', JSON.stringify([]));
+                const emptyArray = JSON.stringify([]);
+                localStorage.setItem('teacherLogins', emptyArray);
                 console.log('🔧 Teacher Login Storage Reset - Error recovery');
             }
         }
