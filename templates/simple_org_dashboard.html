@@ -21034,13 +21034,9 @@ Check browser console for detailed logs.`);
 
                     alert('✅ स्वागत आहे ' + teacher.name + '!\n\n📚 वर्ग: ' + teacher.class + '\n📖 विषय: ' + teacher.subject + '\n\n🚀 तुमच्या वर्गातील विद्यार्थ्यांचे अहवाल उघडत आहे...');
                     
-                    // Redirect to teacher-specific student reports
+                    // Redirect to existing Student Report System
                     setTimeout(function() {
-                        if (data.redirect_url) {
-                            window.open(data.redirect_url, '_blank');
-                        } else {
-                            window.open('/student-reports-teacher', '_blank');
-                        }
+                        window.open('/school-reports', '_blank');
                     }, 2000);
                 } else {
                     // Reset button and show error

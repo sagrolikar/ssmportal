@@ -1707,14 +1707,14 @@ def start_fee_app():
 # School Report System Routes
 @app.route('/school-reports')
 def school_reports_dashboard():
-    """School Report System Dashboard - Fully Integrated with Teacher Class Filtering"""
-    # Get teacher class from URL parameters
-    teacher_class = request.args.get('teacherClass', '')
-    teacher_name = request.args.get('teacherName', '')
-    
-    # Sample statistics for dashboard - filtered by teacher class if provided
-    if teacher_class:
-        # Class-specific stats for teacher
+    """School Report System Dashboard - Teacher authenticated access with class filtering"""
+    # Check if teacher is logged in
+    if session.get('teacher_logged_in'):
+        # Teacher access - show only their class data
+        teacher_class = session.get('teacher_class')
+        teacher_name = session.get('teacher_name')
+        teacher_subject = session.get('teacher_subject')
+        
         stats = {
             'total_students': 25,  # Students in teacher's class only
             'total_subjects': 8,
@@ -1722,29 +1722,57 @@ def school_reports_dashboard():
             'total_results': 200,  # Results for teacher's class only
             'teacher_class': teacher_class,
             'teacher_name': teacher_name,
-            'class_filter_active': True
+            'teacher_subject': teacher_subject,
+            'class_filter_active': True,
+            'is_teacher_access': True
         }
     else:
-        # General stats for admin/full access
-        stats = {
-            'total_students': 156,
-            'total_subjects': 8,
-            'total_exams': 12,
-            'total_results': 1248,
-            'teacher_class': None,
-            'teacher_name': None,
-            'class_filter_active': False
-        }
+        # Regular access or URL parameters
+        teacher_class = request.args.get('teacherClass', '')
+        teacher_name = request.args.get('teacherName', '')
+        
+        if teacher_class:
+            # Class-specific stats from URL
+            stats = {
+                'total_students': 25,
+                'total_subjects': 8,
+                'total_exams': 12,
+                'total_results': 200,
+                'teacher_class': teacher_class,
+                'teacher_name': teacher_name,
+                'class_filter_active': True,
+                'is_teacher_access': False
+            }
+        else:
+            # General stats for admin/full access
+            stats = {
+                'total_students': 156,
+                'total_subjects': 8,
+                'total_exams': 12,
+                'total_results': 1248,
+                'teacher_class': None,
+                'teacher_name': None,
+                'class_filter_active': False,
+                'is_teacher_access': False
+            }
     
     return render_template('report_dashboard.html', 
                          stats=stats)
 
 @app.route('/school-reports/students')
 def school_report_students():
-    """Student Performance Report Page with Class Filtering"""
-    # Get teacher class filter from URL parameters
-    teacher_class = request.args.get('teacherClass', '')
-    teacher_name = request.args.get('teacherName', '')
+    """Student Performance Report Page with Teacher Authentication & Class Filtering"""
+    # Check teacher session first
+    if session.get('teacher_logged_in'):
+        # Teacher access - show only their class
+        teacher_class = session.get('teacher_class')
+        teacher_name = session.get('teacher_name') 
+        teacher_subject = session.get('teacher_subject')
+    else:
+        # URL parameters or general access
+        teacher_class = request.args.get('teacherClass', '')
+        teacher_name = request.args.get('teacherName', '')
+        teacher_subject = ''
     
     # All students data
     all_students = [
@@ -1781,8 +1809,10 @@ def school_report_students():
         'students': student_objects,
         'teacher_class': teacher_class,
         'teacher_name': teacher_name,
+        'teacher_subject': teacher_subject,
         'class_filter_active': bool(teacher_class),
-        'total_students': len(student_objects)
+        'total_students': len(student_objects),
+        'is_teacher_access': session.get('teacher_logged_in', False)
     }
     
     return render_template('report_students.html', **context)
@@ -3749,7 +3779,7 @@ def teacher_auth_login():
                 'subject': teacher.subject,
                 'username': teacher.username
             },
-            'redirect_url': '/student-reports-teacher'
+            'redirect_url': '/school-reports'
         })
         
     except Exception as e:
