@@ -3721,7 +3721,7 @@ def create_teacher_login():
         # Create new teacher login
         new_teacher = TeacherLogin(
             teacher_id=f"{data['name'].replace(' ', '').lower()}_{data['class']}_teacher",
-            teacher_name=data['name'],
+            name=data['name'],  # Fixed field name
             class_assigned=data['class'],
             username=data['username'],
             password=data['password'],
@@ -3737,7 +3737,7 @@ def create_teacher_login():
             'success': True,
             'message': 'Teacher login DATABASE मध्ये save झाले!',
             'teacher': {
-                'name': new_teacher.teacher_name,
+                'name': new_teacher.name,
                 'class': new_teacher.class_assigned,
                 'username': new_teacher.username,
                 'password': new_teacher.password,
