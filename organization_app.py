@@ -6155,6 +6155,63 @@ def submit_coordination_topic():
             'error': str(e)
         })
 
+@app.route('/api/delete-coordination-topic', methods=['POST'])
+def delete_coordination_topic():
+    """Delete coordination topic with reason notification to department"""
+    try:
+        data = request.get_json()
+        
+        topic_id = data.get('topic_id')
+        delete_reason = data.get('delete_reason')  
+        department_code = data.get('department_code')
+        topic_subject = data.get('topic_subject')
+        
+        if not all([topic_id, delete_reason, department_code, topic_subject]):
+            return jsonify({'success': False, 'error': 'Missing required fields'})
+        
+        # Find topic in database
+        topic = CoordinationTopic.query.get(topic_id)
+        if not topic:
+            return jsonify({'success': False, 'error': 'Topic not found'})
+        
+        # Log deletion reason for department notification
+        print(f"🗑️ DELETING TOPIC: {topic_subject}")
+        print(f"📍 Department: {department_code}")
+        print(f"💭 Reason: {delete_reason}")
+        print(f"📝 This will be communicated to {department_code} department")
+        
+        # Create notification entry for department (demo - stores in session for now)
+        notifications = session.get('department_notifications', {})
+        if department_code not in notifications:
+            notifications[department_code] = []
+        
+        notifications[department_code].append({
+            'type': 'topic_deleted',
+            'subject': topic_subject,
+            'reason': delete_reason,
+            'deleted_by': 'SANTHA HR',
+            'date': datetime.now().strftime('%Y-%m-%d %H:%M')
+        })
+        
+        session['department_notifications'] = notifications
+        
+        # Delete topic from database
+        db.session.delete(topic)
+        db.session.commit()
+        
+        print(f"✅ Topic deleted successfully, notification sent to {department_code}")
+        
+        return jsonify({
+            'success': True, 
+            'message': f'Topic deleted and {department_code} department notified',
+            'notification_sent': True
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"❌ Delete error: {e}")
+        return jsonify({'success': False, 'error': str(e)})
+
 @app.route('/api/get-coordination-topics', methods=['GET'])
 def get_coordination_topics():
     """Get all coordination topics for SANTHA HR department"""

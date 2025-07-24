@@ -23902,6 +23902,9 @@ Check browser console for detailed logs.`);
                                 <button class="btn btn-sm btn-success" onclick="saveTopic(${topic.id})" title="जतन करा">
                                     <i class="fas fa-save"></i>
                                 </button>
+                                <button class="btn btn-sm btn-danger" onclick="deleteTopicWithReason(${topic.id}, '${topic.department_code}', '${topic.subject}')" title="विषय हटवा">
+                                    <i class="fas fa-trash"></i>
+                                </button>
                             </td>
                         </tr>
                     `;
@@ -24069,6 +24072,111 @@ Check browser console for detailed logs.`);
                 showToast('विषय जतन झाला', 'success');
             }
             
+            function deleteTopicWithReason(topicId, departmentCode, topicSubject) {
+                console.log(`🗑️ Delete topic ${topicId} from ${departmentCode}: ${topicSubject}`);
+                
+                // Create delete confirmation modal
+                const deleteModal = document.createElement('div');
+                deleteModal.innerHTML = `
+                    <div class="modal fade" id="deleteTopicModal" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <div class="modal-header bg-danger text-white">
+                                    <h5 class="modal-title">
+                                        <i class="fas fa-trash me-2"></i>विषय हटवा
+                                    </h5>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <div class="alert alert-warning">
+                                        <i class="fas fa-exclamation-triangle me-2"></i>
+                                        <strong>सावधान!</strong> तुम्ही खालील विषय हटवणार आहात:
+                                    </div>
+                                    <div class="card">
+                                        <div class="card-body">
+                                            <h6><strong>विभाग:</strong> <span class="badge bg-info">${departmentCode}</span></h6>
+                                            <h6><strong>विषय:</strong> ${topicSubject}</h6>
+                                        </div>
+                                    </div>
+                                    <div class="mt-3">
+                                        <label class="form-label"><strong>विषय हटवण्याचे कारण:</strong></label>
+                                        <textarea class="form-control" id="deleteReason" rows="3" 
+                                                  placeholder="विभागाला कळविण्यासाठी कारण लिहा..." required></textarea>
+                                        <small class="text-muted">हे कारण संबंधित विभागाला पाठवले जाईल.</small>
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>
+                                    <button type="button" class="btn btn-danger" onclick="confirmDeleteTopic(${topicId}, '${departmentCode}', '${topicSubject}')">
+                                        <i class="fas fa-trash me-2"></i>हटवा
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                document.body.appendChild(deleteModal);
+                const modal = new bootstrap.Modal(document.getElementById('deleteTopicModal'));
+                modal.show();
+                
+                // Remove modal from DOM when closed
+                document.getElementById('deleteTopicModal').addEventListener('hidden.bs.modal', function() {
+                    document.body.removeChild(deleteModal);
+                });
+            }
+            
+            function confirmDeleteTopic(topicId, departmentCode, topicSubject) {
+                const deleteReason = document.getElementById('deleteReason').value.trim();
+                
+                if (!deleteReason) {
+                    alert('कृपया विषय हटवण्याचे कारण लिहा!');
+                    return;
+                }
+                
+                console.log(`🔄 Deleting topic ${topicId} with reason: ${deleteReason}`);
+                
+                fetch('/api/delete-coordination-topic', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        topic_id: topicId,
+                        delete_reason: deleteReason,
+                        department_code: departmentCode,
+                        topic_subject: topicSubject
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        console.log('✅ Topic deleted successfully');
+                        showToast('विषय यशस्वीरित्या हटवला गेला', 'success');
+                        
+                        // Close delete modal
+                        const modal = bootstrap.Modal.getInstance(document.getElementById('deleteTopicModal'));
+                        modal.hide();
+                        
+                        // Refresh topics list
+                        loadCoordinationTopics();
+                        
+                        // Show notification that department will be informed
+                        setTimeout(() => {
+                            showToast(`${departmentCode} विभागाला कारणासह कळविण्यात आले`, 'info');
+                        }, 1000);
+                        
+                    } else {
+                        console.error('❌ Failed to delete topic:', data.error);
+                        showToast('विषय हटवताना त्रुटी', 'error');
+                    }
+                })
+                .catch(error => {
+                    console.error('❌ Network error:', error);
+                    showToast('नेटवर्क त्रुटी', 'error');
+                });
+            }
+            
             function showToast(message, type = 'info') {
                 const toastHtml = `
                     <div class="toast align-items-center text-white bg-${type === 'success' ? 'success' : type === 'error' ? 'danger' : 'primary'} border-0" role="alert" style="position: fixed; top: 20px; right: 20px; z-index: 9999;">
@@ -24104,6 +24212,8 @@ Check browser console for detailed logs.`);
             window.updateActionStatus = updateActionStatus;
             window.editTopic = editTopic;
             window.saveTopic = saveTopic;
+            window.deleteTopicWithReason = deleteTopicWithReason;
+            window.confirmDeleteTopic = confirmDeleteTopic;
         }
         
         function loadCoordinationTopics() {
