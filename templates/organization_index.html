@@ -156,6 +156,24 @@
             border-color: transparent;
         }
         
+        /* Special styling for Central Office Tab */
+        .central-office-tab {
+            background: linear-gradient(135deg, #8e44ad, #9b59b6) !important;
+            color: white !important;
+        }
+        
+        .central-office-tab:hover {
+            background: linear-gradient(135deg, #9b59b6, #8e44ad) !important;
+            color: white !important;
+            transform: translateY(-2px);
+        }
+        
+        .central-office-tab.active {
+            background: linear-gradient(135deg, #6c3483, #8e44ad) !important;
+            color: white !important;
+            border-color: transparent !important;
+        }
+        
         .tab-content {
             background: white;
             border-radius: 0 0 10px 10px;
@@ -351,7 +369,7 @@
                         <button class="nav-link" id="nav-edu-depts-tab" data-bs-toggle="tab" data-bs-target="#nav-edu-depts" type="button" role="tab">
                             <i class="fas fa-graduation-cap me-2"></i>संस्थेतील सर्व शैक्षणिक विभाग
                         </button>
-                        <button class="nav-link" id="nav-central-office-tab" data-bs-toggle="tab" data-bs-target="#nav-central-office" type="button" role="tab">
+                        <button class="nav-link central-office-tab" id="nav-central-office-tab" data-bs-toggle="tab" data-bs-target="#nav-central-office" type="button" role="tab">
                             <i class="fas fa-city me-2"></i>संस्था मध्यवर्ती कार्यालय विभाग
                         </button>
                     </div>
