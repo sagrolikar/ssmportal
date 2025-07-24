@@ -6187,6 +6187,85 @@ def get_coordination_topics():
             'error': str(e)
         })
 
+@app.route('/api/download-coordination-topics-excel', methods=['GET'])
+def download_coordination_topics_excel():
+    """Download coordination topics as Excel file"""
+    try:
+        from io import BytesIO
+        import openpyxl
+        from flask import send_file
+        from urllib.parse import quote
+        
+        # Get all topics from database
+        topics = CoordinationTopic.query.order_by(CoordinationTopic.submission_date.desc()).all()
+        
+        # Create workbook and worksheet
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.title = "समन्वय समिती विषय"
+        
+        # Headers in Marathi
+        headers = ['क्र.', 'विभाग', 'विषय', 'विस्तार', 'प्राधान्यता', 'सबमिट करणारा', 'दिनांक', 'स्थिती']
+        ws.append(headers)
+        
+        # Add topics data
+        for index, topic in enumerate(topics, 1):
+            priority_marathi = 'उच्च' if topic.priority == 'high' else 'मध्यम' if topic.priority == 'medium' else 'कमी'
+            status_marathi = 'प्रतीक्षेत' if topic.status == 'pending' else 'मंजूर' if topic.status == 'approved' else 'पूर्ण' if topic.status == 'completed' else topic.status
+            
+            row = [
+                index,
+                topic.department_code,
+                topic.subject,
+                topic.description or '-',
+                priority_marathi,
+                topic.submitter,
+                topic.submission_date.strftime('%d/%m/%Y %H:%M'),
+                status_marathi
+            ]
+            ws.append(row)
+        
+        # Style the header row
+        for cell in ws[1]:
+            cell.font = openpyxl.styles.Font(bold=True)
+            cell.fill = openpyxl.styles.PatternFill(start_color="4CAF50", end_color="4CAF50", fill_type="solid")
+            cell.font = openpyxl.styles.Font(color="FFFFFF", bold=True)
+        
+        # Auto-adjust column widths
+        for column in ws.columns:
+            max_length = 0
+            column_letter = column[0].column_letter
+            for cell in column:
+                try:
+                    if len(str(cell.value)) > max_length:
+                        max_length = len(str(cell.value))
+                except:
+                    pass
+            adjusted_width = min(max_length + 2, 50)
+            ws.column_dimensions[column_letter].width = adjusted_width
+        
+        # Save to BytesIO
+        output = BytesIO()
+        wb.save(output)
+        output.seek(0)
+        
+        # Create filename with current date
+        from datetime import datetime
+        filename = f"समन्वय_समिती_विषय_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx"
+        
+        return send_file(
+            output,
+            mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            as_attachment=True,
+            download_name=filename
+        )
+        
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'error': f'Excel download error: {str(e)}'
+        }), 500
+
 @app.route('/api/submit-social-media', methods=['POST'])
 def submit_social_media():
     """Handle social media post submission from departments"""
