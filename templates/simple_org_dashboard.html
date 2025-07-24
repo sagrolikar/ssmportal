@@ -23491,7 +23491,11 @@ Check browser console for detailed logs.`);
             }
             
             // Auto-load topics when modal opens
-            setTimeout(loadCoordinationTopics, 500);
+            console.log('🚀 Modal shown, auto-loading coordination topics...');
+            setTimeout(() => {
+                console.log('⏱️ Timeout triggered, calling loadCoordinationTopics...');
+                loadCoordinationTopics();
+            }, 500);
             
             // Load coordination topics function
             function loadCoordinationTopics() {
