@@ -351,6 +351,9 @@
                         <button class="nav-link" id="nav-edu-depts-tab" data-bs-toggle="tab" data-bs-target="#nav-edu-depts" type="button" role="tab">
                             <i class="fas fa-graduation-cap me-2"></i>संस्थेतील सर्व शैक्षणिक विभाग
                         </button>
+                        <button class="nav-link" id="nav-central-office-tab" data-bs-toggle="tab" data-bs-target="#nav-central-office" type="button" role="tab">
+                            <i class="fas fa-city me-2"></i>संस्था मध्यवर्ती कार्यालय विभाग
+                        </button>
                     </div>
                 </nav>
                 <div class="tab-content p-4" id="nav-tabContent">
@@ -551,6 +554,67 @@
                             </div>
                             {% endif %}
                             {% endfor %}
+                        </div>
+                    </div>
+                    
+                    <!-- Central Office Department Tab -->
+                    <div class="tab-pane fade" id="nav-central-office" role="tabpanel">
+                        <div class="row justify-content-center">
+                            <div class="col-md-8 col-lg-6">
+                                <div class="card border-0 shadow-lg" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                                    <div class="card-body text-center p-5">
+                                        <div class="mb-4">
+                                            <i class="fas fa-city fa-4x text-white mb-3"></i>
+                                            <h3 class="text-white mb-3">संस्था मध्यवर्ती कार्यालय विभाग</h3>
+                                            <p class="text-white-50 mb-4">
+                                                SANTHA HR - समन्वय समिती व केंद्रीय व्यवस्थापन
+                                            </p>
+                                        </div>
+                                        
+                                        <div class="row text-center mb-4">
+                                            <div class="col-4">
+                                                <div class="bg-white bg-opacity-20 rounded p-3">
+                                                    <h4 class="text-white mb-1">15</h4>
+                                                    <small class="text-white-50">विभाग</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-4">
+                                                <div class="bg-white bg-opacity-20 rounded p-3">
+                                                    <h4 class="text-white mb-1">250+</h4>
+                                                    <small class="text-white-50">कर्मचारी</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-4">
+                                                <div class="bg-white bg-opacity-20 rounded p-3">
+                                                    <h4 class="text-white mb-1">60+</h4>
+                                                    <small class="text-white-50">वर्षे सेवा</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="mb-4">
+                                            <div class="bg-white bg-opacity-10 rounded p-3 mb-3">
+                                                <h6 class="text-white mb-2">
+                                                    <i class="fas fa-users me-2"></i>मुख्य सेवा
+                                                </h6>
+                                                <p class="text-white-50 small mb-0">
+                                                    समन्वय समिती मीटिंग, HR व्यवस्थापन, केंद्रीय निर्णय, विभागीय समन्वय
+                                                </p>
+                                            </div>
+                                        </div>
+                                        
+                                        <a href="/login?dept=santha" class="btn btn-light btn-lg px-5 py-3">
+                                            <i class="fas fa-sign-in-alt me-2"></i>SANTHA Login
+                                        </a>
+                                        
+                                        <div class="mt-3">
+                                            <small class="text-white-50">
+                                                <i class="fas fa-shield-alt me-1"></i>केंद्रीय कार्यालय प्रवेश
+                                            </small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
