@@ -23475,12 +23475,20 @@ Check browser console for detailed logs.`);
                 </div>
             `;
             
+            console.log('🔍 Loading coordination topics from API...');
+            
             fetch('/api/get-coordination-topics')
-                .then(response => response.json())
+                .then(response => {
+                    console.log('📡 API Response status:', response.status);
+                    return response.json();
+                })
                 .then(data => {
+                    console.log('📊 API Response data:', data);
                     if (data.success) {
+                        console.log(`✅ Found ${data.topics.length} coordination topics`);
                         displayCoordinationTopics(data.topics);
                     } else {
+                        console.error('❌ API Error:', data.error);
                         container.innerHTML = `
                             <div class="alert alert-danger">
                                 <i class="fas fa-exclamation-triangle me-2"></i>
@@ -23490,11 +23498,12 @@ Check browser console for detailed logs.`);
                     }
                 })
                 .catch(error => {
-                    console.error('Error loading coordination topics:', error);
+                    console.error('❌ Fetch Error:', error);
                     container.innerHTML = `
                         <div class="alert alert-danger">
                             <i class="fas fa-exclamation-triangle me-2"></i>
-                            तांत्रिक त्रुटी: ${error.message}
+                            तांत्रिक त्रुटी: ${error.message}<br>
+                            <small>कृपया browser console पहा debugging माहितीसाठी</small>
                         </div>
                     `;
                 });
