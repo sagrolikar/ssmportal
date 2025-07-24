@@ -9360,55 +9360,10 @@
             loadCoordinationTopics();
         }
         
-        function loadCoordinationTopics() {
-            const topics = JSON.parse(localStorage.getItem('coordinationTopics') || '[]');
-            const tableBody = document.getElementById('coordinationTopicsTable');
-            const topicsList = document.getElementById('topicsList');
-            
-            if (topics.length === 0) {
-                // Add demo data
-                const demoTopics = [
-                    {
-                        department: 'SCSHS',
-                        subject: 'नवीन लॅबची आवश्यकता',
-                        description: 'विज्ञान विषयासाठी नवीन लॅब उपकरणे',
-                        priority: 'high',
-                        submitter: 'प्राचार्य शर्मा',
-                        submitDate: '15/07/2025',
-                        id: 1
-                    },
-                    {
-                        department: 'SCSSV',
-                        subject: 'वस्तिगृह सुधारणा',
-                        description: 'विद्यार्थी वस्तिगृह सुविधा वाढवणे',
-                        priority: 'medium',
-                        submitter: 'वॉर्डन पाटील',
-                        submitDate: '16/07/2025',
-                        id: 2
-                    },
-                    {
-                        department: 'JBS',
-                        subject: 'खेळाचे मैदान',
-                        description: 'मुलांसाठी खेळाचे मैदान तयार करणे',
-                        priority: 'low',
-                        submitter: 'शिक्षक जाधव',
-                        submitDate: '17/07/2025',
-                        id: 3
-                    },
-                    {
-                        department: 'MES',
-                        subject: 'स्वयंपाक सुविधा',
-                        description: 'नवीन स्वयंपाक गृह बांधकाम',
-                        priority: 'high',
-                        submitter: 'मेस इंचार्ज',
-                        submitDate: '17/07/2025',
-                        id: 4
-                    }
-                ];
-                localStorage.setItem('coordinationTopics', JSON.stringify(demoTopics));
-                loadCoordinationTopics();
-                return;
-            }
+        function loadCoordinationTopicsOLD() {
+            // OLD DEMO VERSION - NOT USED ANYMORE
+            console.log('⚠️ OLD demo function called - should use API version');
+            return;
             
             // Fill table
             tableBody.innerHTML = '';
@@ -23497,27 +23452,38 @@ Check browser console for detailed logs.`);
                 loadCoordinationTopics();
             }, 500);
             
-            // Load coordination topics function
+            // Load coordination topics function - API VERSION
             function loadCoordinationTopics() {
-                console.log('🔄 Loading coordination topics...');
+                console.log('🔄 SANTHA: Loading coordination topics from API...');
+                
+                const tableBody = document.getElementById('topicsTableBody');
+                if (!tableBody) {
+                    console.error('❌ Table body not found!');
+                    return;
+                }
+                
+                // Show loading state
+                tableBody.innerHTML = '<tr><td colspan="6" class="text-center"><div class="spinner-border text-primary" role="status"></div> Loading...</td></tr>';
                 
                 fetch('/api/get-coordination-topics')
-                    .then(response => response.json())
+                    .then(response => {
+                        console.log('📡 API Response status:', response.status);
+                        return response.json();
+                    })
                     .then(data => {
-                        console.log('📊 API Response:', data);
+                        console.log('📊 API Response data:', data);
                         
                         if (data.success && data.topics) {
+                            console.log(`✅ Found ${data.topics.length} topics from database`);
                             displayCoordinationTopics(data.topics);
                         } else {
-                            console.error('❌ Failed to load topics:', data.error);
-                            document.getElementById('topicsTableBody').innerHTML = 
-                                '<tr><td colspan="6" class="text-center text-danger">डेटा लोड करताना त्रुटी आली</td></tr>';
+                            console.error('❌ Failed to load topics:', data.error || 'Unknown error');
+                            tableBody.innerHTML = '<tr><td colspan="6" class="text-center text-danger">डेटा लोड करताना त्रुटी आली: ' + (data.error || 'Unknown') + '</td></tr>';
                         }
                     })
                     .catch(error => {
                         console.error('❌ Network error:', error);
-                        document.getElementById('topicsTableBody').innerHTML = 
-                            '<tr><td colspan="6" class="text-center text-danger">नेटवर्क त्रुटी आली</td></tr>';
+                        tableBody.innerHTML = '<tr><td colspan="6" class="text-center text-danger">नेटवर्क त्रुटी आली: ' + error.message + '</td></tr>';
                     });
             }
             
@@ -23570,6 +23536,16 @@ Check browser console for detailed logs.`);
                     default: return '<span class="badge bg-secondary">' + status + '</span>';
                 }
             }
+            
+            // Excel Export function for real API data
+            function exportCoordinationTopics() {
+                console.log('📊 Exporting coordination topics...');
+                window.open('/api/download-coordination-topics-excel', '_blank');
+            }
+            
+            // Window global function for direct access
+            window.loadCoordinationTopics = loadCoordinationTopics;
+            window.exportCoordinationTopics = exportCoordinationTopics;
         }
         
         function loadCoordinationTopics() {
