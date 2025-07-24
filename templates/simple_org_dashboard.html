@@ -23474,6 +23474,80 @@ Check browser console for detailed logs.`);
             
             // Auto-load topics when modal opens
             setTimeout(loadCoordinationTopics, 500);
+            
+            // Load coordination topics function
+            function loadCoordinationTopics() {
+                console.log('🔄 Loading coordination topics...');
+                
+                fetch('/api/get-coordination-topics')
+                    .then(response => response.json())
+                    .then(data => {
+                        console.log('📊 API Response:', data);
+                        
+                        if (data.success && data.topics) {
+                            displayCoordinationTopics(data.topics);
+                        } else {
+                            console.error('❌ Failed to load topics:', data.error);
+                            document.getElementById('topicsTableBody').innerHTML = 
+                                '<tr><td colspan="6" class="text-center text-danger">डेटा लोड करताना त्रुटी आली</td></tr>';
+                        }
+                    })
+                    .catch(error => {
+                        console.error('❌ Network error:', error);
+                        document.getElementById('topicsTableBody').innerHTML = 
+                            '<tr><td colspan="6" class="text-center text-danger">नेटवर्क त्रुटी आली</td></tr>';
+                    });
+            }
+            
+            function displayCoordinationTopics(topics) {
+                console.log('📋 Displaying topics:', topics.length);
+                const tableBody = document.getElementById('topicsTableBody');
+                
+                if (topics.length === 0) {
+                    tableBody.innerHTML = '<tr><td colspan="6" class="text-center">कोणतेही समन्वय विषय आढळले नाहीत</td></tr>';
+                    return;
+                }
+                
+                let html = '';
+                topics.forEach((topic, index) => {
+                    const priorityBadge = getPriorityBadge(topic.priority);
+                    const statusBadge = getStatusBadge(topic.status);
+                    
+                    html += `
+                        <tr>
+                            <td>${index + 1}</td>
+                            <td><strong>${topic.subject}</strong></td>
+                            <td>${topic.description}</td>
+                            <td><span class="badge bg-info">${topic.department_code}</span></td>
+                            <td>${priorityBadge}</td>
+                            <td>${statusBadge}</td>
+                        </tr>
+                    `;
+                });
+                
+                tableBody.innerHTML = html;
+                console.log('✅ Topics displayed successfully');
+            }
+            
+            function getPriorityBadge(priority) {
+                switch(priority) {
+                    case 'high': return '<span class="badge bg-danger">उच्च</span>';
+                    case 'medium': return '<span class="badge bg-warning">मध्यम</span>';
+                    case 'low': return '<span class="badge bg-success">कमी</span>';
+                    default: return '<span class="badge bg-secondary">' + priority + '</span>';
+                }
+            }
+            
+            function getStatusBadge(status) {
+                switch(status) {
+                    case 'pending': return '<span class="badge bg-warning">प्रतीक्षेत</span>';
+                    case 'approved': return '<span class="badge bg-success">मंजूर</span>';
+                    case 'in_progress': return '<span class="badge bg-info">प्रगतीत</span>';
+                    case 'completed': return '<span class="badge bg-primary">पूर्ण</span>';
+                    case 'rejected': return '<span class="badge bg-danger">नाकारले</span>';
+                    default: return '<span class="badge bg-secondary">' + status + '</span>';
+                }
+            }
         }
         
         function loadCoordinationTopics() {
