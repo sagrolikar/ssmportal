@@ -23445,12 +23445,12 @@ Check browser console for detailed logs.`);
                 $('#coordinationTopicsModal').modal('show');
             }
             
-            // Auto-load topics when modal opens
-            console.log('🚀 Modal shown, auto-loading coordination topics...');
+            // Auto-load topics when modal opens - FORCE RELOAD
+            console.log('🚀 SANTHA Modal opened, force loading real API data...');
             setTimeout(() => {
-                console.log('⏱️ Timeout triggered, calling loadCoordinationTopics...');
+                console.log('⏱️ Calling real API loadCoordinationTopics...');
                 loadCoordinationTopics();
-            }, 500);
+            }, 100);
             
             // Load coordination topics function - API VERSION
             function loadCoordinationTopics() {
