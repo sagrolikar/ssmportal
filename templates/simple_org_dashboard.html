@@ -23455,9 +23455,22 @@ Check browser console for detailed logs.`);
             </div>
             `;
             
+            // Clean up any existing modal first
+            const existingModal = document.getElementById('coordinationTopicsModal');
+            if (existingModal) {
+                existingModal.remove();
+            }
+            
             document.body.appendChild(modal);
-            const modalInstance = new bootstrap.Modal(document.getElementById('coordinationTopicsModal'));
-            modalInstance.show();
+            
+            // Use jQuery for modal if Bootstrap 5 instance fails
+            try {
+                const modalInstance = new bootstrap.Modal(document.getElementById('coordinationTopicsModal'));
+                modalInstance.show();
+            } catch (e) {
+                console.log('Bootstrap 5 modal failed, using jQuery:', e);
+                $('#coordinationTopicsModal').modal('show');
+            }
             
             // Auto-load topics when modal opens
             setTimeout(loadCoordinationTopics, 500);
