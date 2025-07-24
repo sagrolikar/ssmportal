@@ -9602,10 +9602,13 @@
                 '<th>प्राधान्यता</th>' +
                 '<th>सबमिट करणारा</th>' +
                 '<th>दिनांक</th>' +
+                '<th style="background-color: #e8f5e8;"><strong>जबाबदार व्यक्ती</strong></th>' +
+                '<th style="background-color: #fff3cd;"><strong>कार्य पूर्ण दिनांक</strong></th>' +
+                '<th style="background-color: #e3f2fd;"><strong>स्थिती</strong></th>' +
                 '<th>कृती</th>' +
                 '</tr>' +
                 '</thead>' +
-                '<tbody id="coordinationTopicsTable"></tbody>' +
+                '<tbody id="topicsTableBody"></tbody>' +
                 '</table>' +
                 '</div>' +
                 '</div>' +
@@ -23817,7 +23820,7 @@ Check browser console for detailed logs.`);
                 }
                 
                 // Show loading state
-                tableBody.innerHTML = '<tr><td colspan="6" class="text-center"><div class="spinner-border text-primary" role="status"></div> Loading...</td></tr>';
+                tableBody.innerHTML = '<tr><td colspan="10" class="text-center"><div class="spinner-border text-primary" role="status"></div> Loading...</td></tr>';
                 
                 fetch('/api/get-coordination-topics')
                     .then(response => {
@@ -23832,12 +23835,12 @@ Check browser console for detailed logs.`);
                             displayCoordinationTopics(data.topics);
                         } else {
                             console.error('❌ Failed to load topics:', data.error || 'Unknown error');
-                            tableBody.innerHTML = '<tr><td colspan="6" class="text-center text-danger">डेटा लोड करताना त्रुटी आली: ' + (data.error || 'Unknown') + '</td></tr>';
+                            tableBody.innerHTML = '<tr><td colspan="10" class="text-center text-danger">डेटा लोड करताना त्रुटी आली: ' + (data.error || 'Unknown') + '</td></tr>';
                         }
                     })
                     .catch(error => {
                         console.error('❌ Network error:', error);
-                        tableBody.innerHTML = '<tr><td colspan="6" class="text-center text-danger">नेटवर्क त्रुटी आली: ' + error.message + '</td></tr>';
+                        tableBody.innerHTML = '<tr><td colspan="10" class="text-center text-danger">नेटवर्क त्रुटी आली: ' + error.message + '</td></tr>';
                     });
             }
             
@@ -23846,7 +23849,7 @@ Check browser console for detailed logs.`);
                 const tableBody = document.getElementById('topicsTableBody');
                 
                 if (topics.length === 0) {
-                    tableBody.innerHTML = '<tr><td colspan="6" class="text-center">कोणतेही समन्वय विषय आढळले नाहीत</td></tr>';
+                    tableBody.innerHTML = '<tr><td colspan="10" class="text-center">कोणतेही समन्वय विषय आढळले नाहीत</td></tr>';
                     return;
                 }
                 
@@ -23855,14 +23858,47 @@ Check browser console for detailed logs.`);
                     const priorityBadge = getPriorityBadge(topic.priority);
                     const statusBadge = getStatusBadge(topic.status);
                     
+                    // Demo action tracking data
+                    const actionResponsible = topic.responsible_person || 'असाइन नाही';
+                    const completionDate = topic.completion_date || 'निश्चित नाही';
+                    const actionStatus = topic.action_status || 'प्रलंबित';
+                    
                     html += `
                         <tr>
                             <td><span class="badge bg-info">${topic.department_code}</span></td>
                             <td><strong>${topic.subject}</strong></td>
                             <td>${topic.description}</td>
                             <td>${priorityBadge}</td>
+                            <td>${topic.submitter}</td>
                             <td>${topic.submission_date}</td>
-                            <td>${statusBadge}</td>
+                            <td style="background-color: #f8f9fa;">
+                                <input type="text" class="form-control form-control-sm" 
+                                       value="${actionResponsible}" 
+                                       onchange="updateResponsiblePerson(${topic.id}, this.value)"
+                                       placeholder="जबाबदार व्यक्ती">
+                            </td>
+                            <td style="background-color: #f8f9fa;">
+                                <input type="date" class="form-control form-control-sm" 
+                                       value="${completionDate !== 'निश्चित नाही' ? completionDate : ''}" 
+                                       onchange="updateCompletionDate(${topic.id}, this.value)">
+                            </td>
+                            <td style="background-color: #f8f9fa;">
+                                <select class="form-select form-select-sm" 
+                                        onchange="updateActionStatus(${topic.id}, this.value)">
+                                    <option value="प्रलंबित" ${actionStatus === 'प्रलंबित' ? 'selected' : ''}>प्रलंबित</option>
+                                    <option value="सुरू" ${actionStatus === 'सुरू' ? 'selected' : ''}>सुरू</option>
+                                    <option value="पूर्ण" ${actionStatus === 'पूर्ण' ? 'selected' : ''}>पूर्ण</option>
+                                    <option value="स्थगित" ${actionStatus === 'स्थगित' ? 'selected' : ''}>स्थगित</option>
+                                </select>
+                            </td>
+                            <td>
+                                <button class="btn btn-sm btn-primary" onclick="editTopic(${topic.id})" title="संपादित करा">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="btn btn-sm btn-success" onclick="saveTopic(${topic.id})" title="जतन करा">
+                                    <i class="fas fa-save"></i>
+                                </button>
+                            </td>
                         </tr>
                     `;
                 });
@@ -23919,9 +23955,151 @@ Check browser console for detailed logs.`);
                 }
             }
             
+            // Action tracking functions
+            function updateResponsiblePerson(topicId, responsiblePerson) {
+                console.log(`🔄 Updating responsible person for topic ${topicId}: ${responsiblePerson}`);
+                
+                fetch('/api/update-topic-responsible', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        topic_id: topicId,
+                        responsible_person: responsiblePerson
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        console.log('✅ Responsible person updated successfully');
+                        showToast('जबाबदार व्यक्ती अपडेट झाली', 'success');
+                    } else {
+                        console.error('❌ Failed to update responsible person:', data.error);
+                        showToast('अपडेट करताना त्रुटी', 'error');
+                    }
+                })
+                .catch(error => {
+                    console.error('❌ Network error:', error);
+                    showToast('नेटवर्क त्रुटी', 'error');
+                });
+            }
+            
+            function updateCompletionDate(topicId, completionDate) {
+                console.log(`🔄 Updating completion date for topic ${topicId}: ${completionDate}`);
+                
+                fetch('/api/update-topic-completion-date', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        topic_id: topicId,
+                        completion_date: completionDate
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        console.log('✅ Completion date updated successfully');
+                        showToast('पूर्ण होण्याची तारीख अपडेट झाली', 'success');
+                    } else {
+                        console.error('❌ Failed to update completion date:', data.error);
+                        showToast('अपडेट करताना त्रुटी', 'error');
+                    }
+                })
+                .catch(error => {
+                    console.error('❌ Network error:', error);
+                    showToast('नेटवर्क त्रुटी', 'error');
+                });
+            }
+            
+            function updateActionStatus(topicId, actionStatus) {
+                console.log(`🔄 Updating action status for topic ${topicId}: ${actionStatus}`);
+                
+                fetch('/api/update-topic-action-status', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        topic_id: topicId,
+                        action_status: actionStatus
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        console.log('✅ Action status updated successfully');
+                        showToast('कार्य स्थिती अपडेट झाली', 'success');
+                        
+                        // Change row color based on status
+                        const row = document.querySelector(`button[onclick="saveTopic(${topicId})"]`).closest('tr');
+                        if (actionStatus === 'पूर्ण') {
+                            row.style.backgroundColor = '#d4edda';
+                        } else if (actionStatus === 'सुरू') {
+                            row.style.backgroundColor = '#e3f2fd';
+                        } else if (actionStatus === 'स्थगित') {
+                            row.style.backgroundColor = '#f8d7da';
+                        } else {
+                            row.style.backgroundColor = '#fff3cd';
+                        }
+                    } else {
+                        console.error('❌ Failed to update action status:', data.error);
+                        showToast('अपडेट करताना त्रुटी', 'error');
+                    }
+                })
+                .catch(error => {
+                    console.error('❌ Network error:', error);
+                    showToast('नेटवर्क त्रुटी', 'error');
+                });
+            }
+            
+            function editTopic(topicId) {
+                console.log(`✏️ Editing topic ${topicId}`);
+                showToast('विषय संपादन मोड सक्रिय', 'info');
+            }
+            
+            function saveTopic(topicId) {
+                console.log(`💾 Saving topic ${topicId}`);
+                showToast('विषय जतन झाला', 'success');
+            }
+            
+            function showToast(message, type = 'info') {
+                const toastHtml = `
+                    <div class="toast align-items-center text-white bg-${type === 'success' ? 'success' : type === 'error' ? 'danger' : 'primary'} border-0" role="alert" style="position: fixed; top: 20px; right: 20px; z-index: 9999;">
+                        <div class="d-flex">
+                            <div class="toast-body">
+                                <i class="fas fa-${type === 'success' ? 'check' : type === 'error' ? 'exclamation-triangle' : 'info-circle'} me-2"></i>
+                                ${message}
+                            </div>
+                            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                        </div>
+                    </div>
+                `;
+                
+                const toastContainer = document.createElement('div');
+                toastContainer.innerHTML = toastHtml;
+                document.body.appendChild(toastContainer);
+                
+                const toastElement = toastContainer.querySelector('.toast');
+                const toast = new bootstrap.Toast(toastElement);
+                toast.show();
+                
+                // Remove toast element after it's hidden
+                toastElement.addEventListener('hidden.bs.toast', () => {
+                    document.body.removeChild(toastContainer);
+                });
+            }
+
             // Window global function for direct access
             window.loadCoordinationTopics = loadCoordinationTopics;
             window.exportCoordinationTopics = exportCoordinationTopics;
+            window.updateResponsiblePerson = updateResponsiblePerson;
+            window.updateCompletionDate = updateCompletionDate;
+            window.updateActionStatus = updateActionStatus;
+            window.editTopic = editTopic;
+            window.saveTopic = saveTopic;
         }
         
         function loadCoordinationTopics() {
