@@ -6155,6 +6155,38 @@ def submit_coordination_topic():
             'error': str(e)
         })
 
+@app.route('/api/get-coordination-topics', methods=['GET'])
+def get_coordination_topics():
+    """Get all coordination topics for SANTHA HR department"""
+    try:
+        topics = CoordinationTopic.query.order_by(CoordinationTopic.submission_date.desc()).all()
+        
+        topics_list = []
+        for topic in topics:
+            topics_list.append({
+                'id': topic.id,
+                'subject': topic.subject,
+                'description': topic.description,
+                'priority': topic.priority,
+                'submitter': topic.submitter,
+                'department': topic.department,
+                'department_code': topic.department_code,
+                'submission_date': topic.submission_date.strftime('%d/%m/%Y %H:%M'),
+                'status': topic.status
+            })
+        
+        return jsonify({
+            'success': True,
+            'topics': topics_list,
+            'total_count': len(topics_list)
+        })
+        
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        })
+
 @app.route('/api/submit-social-media', methods=['POST'])
 def submit_social_media():
     """Handle social media post submission from departments"""
