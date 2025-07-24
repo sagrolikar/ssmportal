@@ -23299,17 +23299,23 @@ Check browser console for detailed logs.`);
             button.disabled = true;
 
             // Prepare data for API call
-            const formData = new FormData();
-            formData.append('subject', subject);
-            formData.append('description', description);
-            formData.append('priority', priority);
-            formData.append('submitter', submitter);
-            formData.append('department', department.split(' - ')[0]); // Just department code
+            const departmentCode = department.split(' - ')[0];
+            const apiData = {
+                subject: subject,
+                description: description,
+                priority: priority,
+                submitter: submitter,
+                department: department,
+                department_code: departmentCode
+            };
 
             // Make API call to save in database
             fetch('/api/submit-coordination-topic', {
                 method: 'POST',
-                body: formData
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(apiData)
             })
             .then(response => response.json())
             .then(data => {
