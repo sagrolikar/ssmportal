@@ -1291,7 +1291,8 @@
                                                     
                                                     <div class="mb-3">
                                                         <label class="form-label">रोप/प्रॉडक्ट निवडा *</label>
-                                                        <select class="form-select" id="plantSelect" onchange="updatePrice()" required>
+                                                        <div class="input-group">
+                                                            <select class="form-select" id="plantSelect" onchange="updatePrice()" required>
                                                             <option value="">रोप निवडा...</option>
                                                             <!-- भाजीपाला रोपे -->
                                                             <optgroup label="भाजीपाला रोपे">
@@ -1323,6 +1324,10 @@
                                                                 <option value="उसाचे वाहन CO-94012|7">उसाचे वाहन CO-94012 - ₹7 प्रति वाहन</option>
                                                             </optgroup>
                                                         </select>
+                                                        <button type="button" class="btn btn-outline-success" onclick="showAddProductModal()" title="नवे प्रॉडक्ट add करा">
+                                                            <i class="fas fa-plus"></i>
+                                                        </button>
+                                                    </div>
                                                     </div>
                                                     
                                                     <div class="row">
@@ -1347,8 +1352,14 @@
                                                     </div>
                                                     
                                                     <div class="text-center">
-                                                        <button type="button" class="btn btn-success btn-lg me-3" onclick="generateBill()">
+                                                        <button type="button" class="btn btn-success btn-lg me-2" onclick="generateBill()">
                                                             <i class="fas fa-receipt me-2"></i>बिल तयार करा आणि प्रिंट करा
+                                                        </button>
+                                                        <button type="button" class="btn btn-info me-2" onclick="showPriceSettingsModal()">
+                                                            <i class="fas fa-cog me-2"></i>किंमत सेटिंग्ज
+                                                        </button>
+                                                        <button type="button" class="btn btn-warning me-2" onclick="exportToExcel()">
+                                                            <i class="fas fa-file-excel me-2"></i>Excel Export
                                                         </button>
                                                         <button type="reset" class="btn btn-secondary">
                                                             <i class="fas fa-undo me-2"></i>रीसेट करा
@@ -18024,8 +18035,292 @@ Save करायचा का?`;
             console.log('Bill saved:', billData);
         }
         
+        // Add new product functionality
+        function showAddProductModal() {
+            const modal = document.createElement('div');
+            modal.className = 'modal fade';
+            modal.id = 'addProductModal';
+            modal.innerHTML = `
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header bg-success text-white">
+                            <h5 class="modal-title"><i class="fas fa-plus me-2"></i>नवे प्रॉडक्ट add करा</h5>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <form id="addProductForm">
+                                <div class="mb-3">
+                                    <label class="form-label">प्रॉडक्टचे नाव *</label>
+                                    <input type="text" class="form-control" id="newProductName" placeholder="उदा: आंबा झाड" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">किंमत (₹) *</label>
+                                    <input type="number" class="form-control" id="newProductPrice" placeholder="50" min="1" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Category निवडा *</label>
+                                    <select class="form-select" id="newProductCategory" required>
+                                        <option value="">Category निवडा...</option>
+                                        <option value="भाजीपाला रोपे">भाजीपाला रोपे</option>
+                                        <option value="फुलांची रोपे">फुलांची रोपे</option>
+                                        <option value="फळांची झाडे">फळांची झाडे</option>
+                                        <option value="उसाचे वाहन">उसाचे वाहन</option>
+                                        <option value="इतर">इतर</option>
+                                    </select>
+                                </div>
+                            </form>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>
+                            <button type="button" class="btn btn-success" onclick="addNewProduct()">
+                                <i class="fas fa-plus"></i> Add करा
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+            const addModal = new bootstrap.Modal(document.getElementById('addProductModal'));
+            addModal.show();
+            
+            document.getElementById('addProductModal').addEventListener('hidden.bs.modal', function() {
+                document.body.removeChild(modal);
+            });
+        }
+        
+        function addNewProduct() {
+            const name = document.getElementById('newProductName').value;
+            const price = document.getElementById('newProductPrice').value;
+            const category = document.getElementById('newProductCategory').value;
+            
+            if (!name || !price || !category) {
+                alert('कृपया सर्व माहिती भरा!');
+                return;
+            }
+            
+            // Save to localStorage
+            const customProducts = JSON.parse(localStorage.getItem('kvkCustomProducts') || '[]');
+            const newProduct = { name, price: parseInt(price), category };
+            customProducts.push(newProduct);
+            localStorage.setItem('kvkCustomProducts', JSON.stringify(customProducts));
+            
+            // Add to dropdown
+            const plantSelect = document.getElementById('plantSelect');
+            let optgroup = plantSelect.querySelector(`optgroup[label="${category}"]`);
+            if (!optgroup) {
+                optgroup = document.createElement('optgroup');
+                optgroup.label = category;
+                plantSelect.appendChild(optgroup);
+            }
+            
+            const option = document.createElement('option');
+            option.value = `${name}|${price}`;
+            option.textContent = `${name} - ₹${price} प्रति रोप`;
+            optgroup.appendChild(option);
+            
+            // Close modal
+            bootstrap.Modal.getInstance(document.getElementById('addProductModal')).hide();
+            alert(`✅ ${name} यशस्वीपणे add झाले!`);
+        }
+        
+        // Price Settings Modal
+        function showPriceSettingsModal() {
+            const modal = document.createElement('div');
+            modal.className = 'modal fade';
+            modal.id = 'priceSettingsModal';
+            modal.innerHTML = `
+                <div class="modal-dialog modal-lg">
+                    <div class="modal-content">
+                        <div class="modal-header bg-info text-white">
+                            <h5 class="modal-title"><i class="fas fa-cog me-2"></i>किंमत सेटिंग्ज व्यवस्थापन</h5>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle"></i> <strong>सूचना:</strong> इथे तुम्ही सर्व products च्या किंमती बदलू शकता
+                            </div>
+                            <div id="priceSettingsContent">
+                                <div class="table-responsive">
+                                    <table class="table table-bordered">
+                                        <thead class="table-primary">
+                                            <tr>
+                                                <th>प्रॉडक्टचे नाव</th>
+                                                <th>सध्याची किंमत (₹)</th>
+                                                <th>नवी किंमत (₹)</th>
+                                                <th>Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="priceTableBody">
+                                            <!-- Dynamic content -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">बंद करा</button>
+                            <button type="button" class="btn btn-success" onclick="saveAllPrices()">
+                                <i class="fas fa-save"></i> सर्व बदल Save करा
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+            
+            // Load price data
+            loadPriceSettings();
+            
+            const priceModal = new bootstrap.Modal(document.getElementById('priceSettingsModal'));
+            priceModal.show();
+            
+            document.getElementById('priceSettingsModal').addEventListener('hidden.bs.modal', function() {
+                document.body.removeChild(modal);
+            });
+        }
+        
+        function loadPriceSettings() {
+            const tbody = document.getElementById('priceTableBody');
+            const plantSelect = document.getElementById('plantSelect');
+            const options = plantSelect.querySelectorAll('option[value]');
+            
+            let rows = '';
+            options.forEach((option, index) => {
+                if (option.value) {
+                    const [name, price] = option.value.split('|');
+                    rows += `
+                        <tr>
+                            <td>${name}</td>
+                            <td>₹${price}</td>
+                            <td>
+                                <input type="number" class="form-control" id="newPrice${index}" value="${price}" min="1">
+                            </td>
+                            <td>
+                                <button class="btn btn-sm btn-primary" onclick="updateSinglePrice('${name}', ${index})">
+                                    <i class="fas fa-edit"></i> Update
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }
+            });
+            tbody.innerHTML = rows;
+        }
+        
+        function updateSinglePrice(productName, index) {
+            const newPrice = document.getElementById(`newPrice${index}`).value;
+            if (!newPrice || newPrice < 1) {
+                alert('कृपया valid किंमत घाला!');
+                return;
+            }
+            
+            // Update in dropdown
+            const plantSelect = document.getElementById('plantSelect');
+            const options = plantSelect.querySelectorAll('option[value]');
+            options.forEach(option => {
+                if (option.value.startsWith(productName + '|')) {
+                    option.value = `${productName}|${newPrice}`;
+                    option.textContent = `${productName} - ₹${newPrice} प्रति रोप`;
+                }
+            });
+            
+            alert(`✅ ${productName} ची किंमत ₹${newPrice} update झाली!`);
+        }
+        
+        function saveAllPrices() {
+            const tbody = document.getElementById('priceTableBody');
+            const rows = tbody.querySelectorAll('tr');
+            let updatedCount = 0;
+            
+            rows.forEach((row, index) => {
+                const productName = row.cells[0].textContent;
+                const newPriceInput = document.getElementById(`newPrice${index}`);
+                if (newPriceInput) {
+                    updateSinglePrice(productName, index);
+                    updatedCount++;
+                }
+            });
+            
+            bootstrap.Modal.getInstance(document.getElementById('priceSettingsModal')).hide();
+            alert(`✅ ${updatedCount} products च्या किंमती successfully update झाल्या!`);
+        }
+        
+        // Excel Export Functionality
+        function exportToExcel() {
+            const savedBills = JSON.parse(localStorage.getItem('kvkNurseryBills') || '[]');
+            
+            if (savedBills.length === 0) {
+                alert('❌ कोणतेही bills उपलब्ध नाहीत! पहिले काही bills तयार करा.');
+                return;
+            }
+            
+            // Prepare Excel data
+            const excelData = [
+                ['कृषी विज्ञान केंद्र - नर्सरी विक्री अहवाल'],
+                ['संस्कृती संवर्धन मंडळ, शार्दानगर सागरोळी'],
+                [''],
+                ['बिल क्रमांक', 'दिनांक', 'वेळ', 'शेतकऱ्याचे नाव', 'मोबाईल', 'प्रॉडक्ट', 'संख्या', 'दर (₹)', 'एकूण (₹)']
+            ];
+            
+            savedBills.forEach(bill => {
+                excelData.push([
+                    bill.billNumber,
+                    bill.date,
+                    bill.time,
+                    bill.farmerName,
+                    bill.farmerMobile || 'N/A',
+                    bill.plantName,
+                    bill.quantity,
+                    bill.unitPrice,
+                    bill.totalAmount
+                ]);
+            });
+            
+            // Add totals
+            const totalAmount = savedBills.reduce((sum, bill) => sum + parseInt(bill.totalAmount), 0);
+            const totalBills = savedBills.length;
+            const totalQuantity = savedBills.reduce((sum, bill) => sum + parseInt(bill.quantity), 0);
+            
+            excelData.push(['']);
+            excelData.push(['सारांश (Summary)']);
+            excelData.push(['एकूण Bills:', totalBills]);
+            excelData.push(['एकूण रोपे विकली:', totalQuantity]);
+            excelData.push(['एकूण कमाई:', `₹${totalAmount}`]);
+            
+            // Convert to CSV format
+            const csvContent = excelData.map(row => row.join(',')).join('\\n');
+            
+            // Create download
+            const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const currentDate = new Date().toISOString().split('T')[0];
+            link.href = URL.createObjectURL(blob);
+            link.download = `KVK_Nursery_Sales_Report_${currentDate}.csv`;
+            link.click();
+            
+            alert(`✅ Excel report download झाले! \\n\\n📊 Summary:\\n• Bills: ${totalBills}\\n• रोपे: ${totalQuantity}\\n• कमाई: ₹${totalAmount}`);
+        }
+        
         // Initialize nursery billing system
         document.addEventListener('DOMContentLoaded', function() {
+            // Load custom products from localStorage
+            const customProducts = JSON.parse(localStorage.getItem('kvkCustomProducts') || '[]');
+            const plantSelect = document.getElementById('plantSelect');
+            
+            customProducts.forEach(product => {
+                let optgroup = plantSelect.querySelector(`optgroup[label="${product.category}"]`);
+                if (!optgroup) {
+                    optgroup = document.createElement('optgroup');
+                    optgroup.label = product.category;
+                    plantSelect.appendChild(optgroup);
+                }
+                
+                const option = document.createElement('option');
+                option.value = `${product.name}|${product.price}`;
+                option.textContent = `${product.name} - ₹${product.price} प्रति रोप`;
+                optgroup.appendChild(option);
+            });
+            
             // Reset form if needed
             const form = document.getElementById('nurseryBillingForm');
             if (form) {
