@@ -1358,7 +1358,7 @@
                                                         <button type="button" class="btn btn-info me-2" onclick="showPriceSettingsModal()">
                                                             <i class="fas fa-cog me-2"></i>किंमत सेटिंग्ज
                                                         </button>
-                                                        <button type="button" class="btn btn-warning me-2" onclick="exportToExcel()">
+                                                        <button type="button" class="btn btn-warning me-2" onclick="exportToExcel()" id="excelExportBtn">
                                                             <i class="fas fa-file-excel me-2"></i>Excel Export
                                                         </button>
                                                         <button type="reset" class="btn btn-secondary">
@@ -18368,6 +18368,15 @@ Save करायचा का?`;
         document.addEventListener('DOMContentLoaded', function() {
             // Add demo bills for testing
             addDemoBills();
+            
+            // Ensure Excel Export button is functional
+            const excelBtn = document.getElementById('excelExportBtn');
+            if (excelBtn) {
+                excelBtn.disabled = false;
+                excelBtn.style.pointerEvents = 'auto';
+                excelBtn.style.opacity = '1';
+                console.log('✅ Excel Export button enabled');
+            }
             
             // Load custom products from localStorage
             const customProducts = JSON.parse(localStorage.getItem('kvkCustomProducts') || '[]');
