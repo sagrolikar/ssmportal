@@ -18291,21 +18291,21 @@ Save करायचा का?`;
                 row.map(cell => {
                     // Escape commas and quotes in cell data
                     const cellStr = String(cell || '');
-                    if (cellStr.includes(',') || cellStr.includes('"') || cellStr.includes('\\n')) {
+                    if (cellStr.includes(',') || cellStr.includes('"') || cellStr.includes('\n')) {
                         return '"' + cellStr.replace(/"/g, '""') + '"';
                     }
                     return cellStr;
                 }).join(',')
-            ).join('\\n');
+            ).join('\n');
             
             // Create download with UTF-8 BOM for proper Marathi display
-            const BOM = '\\uFEFF';
+            const BOM = '\uFEFF';
             const blob = new Blob([BOM + csvContent], { 
                 type: 'text/csv;charset=utf-8;' 
             });
             
             const link = document.createElement('a');
-            const currentDate = new Date().toLocaleDateString('en-GB').replace(/\\//g, '-');
+            const currentDate = new Date().toLocaleDateString('en-GB').replace(/\//g, '-');
             link.href = URL.createObjectURL(blob);
             link.download = `KVK_नर्सरी_विक्री_अहवाल_${currentDate}.csv`;
             
@@ -18317,7 +18317,7 @@ Save करायचा का?`;
             // Clean up URL
             URL.revokeObjectURL(link.href);
             
-            alert(`✅ Excel अहवाल तयार झाला!\\n\\n📊 सारांश:\\n• एकूण बिले: ${totalBills}\\n• एकूण रोपे: ${totalQuantity}\\n• एकूण कमाई: ₹${totalAmount}\\n\\n📁 File: KVK_नर्सरी_विक्री_अहवाल_${currentDate}.csv`);
+            alert(`✅ Excel अहवाल तयार झाला!\n\n📊 सारांश:\n• एकूण बिले: ${totalBills}\n• एकूण रोपे: ${totalQuantity}\n• एकूण कमाई: ₹${totalAmount}\n\n📁 File: KVK_नर्सरी_विक्री_अहवाल_${currentDate}.csv`);
         }
         
         // Add demo bills for testing (first time only)
