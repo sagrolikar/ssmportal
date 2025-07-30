@@ -14,6 +14,56 @@
     
     <!-- Original Bootstrap Layout Restored -->
     <style>
+        /* Page stability fixes - prevent fluctuation */
+        body {
+            overflow-x: hidden !important;
+            position: relative;
+        }
+        
+        .modal {
+            position: fixed !important;
+            z-index: 1050;
+        }
+        
+        .modal-backdrop {
+            position: fixed !important;
+            z-index: 1040;
+        }
+        
+        .modal-open {
+            overflow: hidden !important;
+            padding-right: 0 !important;
+        }
+        
+        .modal-dialog {
+            position: relative;
+            margin: 1.75rem auto;
+            pointer-events: all;
+        }
+        
+        .modal-content {
+            position: relative;
+            border: none;
+        }
+        
+        /* Stable search results */
+        #searchResults {
+            position: relative;
+            min-height: 100px;
+        }
+        
+        /* Prevent fluctuation with GPU acceleration */
+        .card, .action-card {
+            will-change: transform;
+            backface-visibility: hidden;
+            transform: translateZ(0);
+        }
+        
+        /* Smooth transitions only */
+        .card:hover {
+            transform: translateY(-2px) translateZ(0);
+        }
+        
         /* Keeping original stable layout */
         /* Gap issue acknowledged as Bootstrap architectural design */
     </style>
@@ -4968,28 +5018,27 @@
                                                     </div>
                                                 </div>
                                                 
-                                                <!-- Book Search Modal -->
-                                                <div class="modal fade" id="searchBookModal" tabindex="-1">
-                                                    <div class="modal-dialog modal-lg">
-                                                        <div class="modal-content">
+                                                <!-- Book Search Modal - Fixed Version -->
+                                                <div class="modal fade" id="searchBookModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+                                                    <div class="modal-dialog modal-lg modal-dialog-centered">
+                                                        <div class="modal-content" style="box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15); border: none;">
                                                             <div class="modal-header bg-primary text-white">
                                                                 <h5 class="modal-title">
                                                                     <i class="fas fa-search me-2"></i>पुस्तक शोधा
                                                                 </h5>
-                                                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                                                             </div>
-                                                            <div class="modal-body">
+                                                            <div class="modal-body" style="max-height: 60vh; overflow-y: auto;">
                                                                 <div class="row mb-3">
                                                                     <div class="col-md-8">
                                                                         <label class="form-label">पुस्तकाचे नाव किंवा लेखकाचे नाव टाका:</label>
                                                                         <input type="text" class="form-control" id="searchBookInput" 
                                                                                placeholder="उदा: मराठी व्याकरण, डॉ. राम शर्मा..." 
-                                                                               onkeyup="debouncedBookSearch()"
-                                                                               oninput="debouncedBookSearch()">
+                                                                               autocomplete="off">
                                                                     </div>
                                                                     <div class="col-md-4">
                                                                         <label class="form-label">&nbsp;</label>
-                                                                        <button type="button" class="btn btn-primary w-100" onclick="performBookSearch()">
+                                                                        <button type="button" class="btn btn-primary w-100" id="searchBookBtn">
                                                                             <i class="fas fa-search"></i> शोधा
                                                                         </button>
                                                                     </div>
@@ -5004,7 +5053,7 @@
                                                             </div>
                                                             <div class="modal-footer">
                                                                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">बंद करा</button>
-                                                                <button type="button" class="btn btn-success" onclick="closeSearchAndShowAll()">
+                                                                <button type="button" class="btn btn-success" id="showAllBooksBtn">
                                                                     <i class="fas fa-list"></i> सर्व पुस्तके पहा
                                                                 </button>
                                                             </div>
@@ -25813,41 +25862,104 @@ Check browser console for detailed logs.`);
             });
         }
         
-        // Debounce timer for smooth search
+        // Search functionality - Stable version
         let searchTimeout;
+        let searchModalInstance;
+        
+        function initializeSearchModal() {
+            const modal = document.getElementById('searchBookModal');
+            const searchInput = document.getElementById('searchBookInput');
+            const searchBtn = document.getElementById('searchBookBtn');
+            const showAllBtn = document.getElementById('showAllBooksBtn');
+            
+            if (!modal || !searchInput || !searchBtn || !showAllBtn) {
+                console.log('Search modal elements not found');
+                return;
+            }
+            
+            // Initialize modal instance
+            if (window.bootstrap && !searchModalInstance) {
+                searchModalInstance = new bootstrap.Modal(modal, {
+                    backdrop: 'static',
+                    keyboard: false
+                });
+            }
+            
+            // Remove all existing event listeners first
+            searchInput.onkeyup = null;
+            searchInput.oninput = null;
+            searchBtn.onclick = null;
+            showAllBtn.onclick = null;
+            
+            // Add stable event listeners
+            searchInput.addEventListener('keyup', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                debouncedBookSearch();
+            });
+            
+            searchInput.addEventListener('input', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                debouncedBookSearch();
+            });
+            
+            searchBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                performBookSearch();
+            });
+            
+            showAllBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                closeSearchAndShowAll();
+            });
+            
+            // Clear search on modal hide
+            modal.addEventListener('hidden.bs.modal', function() {
+                if (searchInput) {
+                    searchInput.value = '';
+                }
+                clearSearchResults();
+            });
+        }
         
         function debouncedBookSearch() {
             clearTimeout(searchTimeout);
             searchTimeout = setTimeout(function() {
                 performBookSearch();
-            }, 300); // 300ms delay for smooth typing
+            }, 500); // Increased delay for stability
+        }
+        
+        function clearSearchResults() {
+            const resultsDiv = document.getElementById('searchResults');
+            if (resultsDiv) {
+                resultsDiv.innerHTML = '<div class="text-center text-muted">' +
+                    '<i class="fas fa-search fa-2x mb-2"></i>' +
+                    '<p>पुस्तकाचे नाव टाकून search करा</p>' +
+                    '</div>';
+            }
         }
         
         function closeSearchAndShowAll() {
             try {
-                // Clear search input
                 const searchInput = document.getElementById('searchBookInput');
                 if (searchInput) {
                     searchInput.value = '';
                 }
                 
-                // Close modal safely
-                const modal = document.getElementById('searchBookModal');
-                if (modal && window.bootstrap) {
-                    const bsModal = bootstrap.Modal.getInstance(modal);
-                    if (bsModal) {
-                        bsModal.hide();
-                    }
+                if (searchModalInstance) {
+                    searchModalInstance.hide();
                 }
                 
-                // Small delay then show all books
                 setTimeout(function() {
                     showAllBooks();
-                }, 200);
+                }, 300);
                 
             } catch (error) {
                 console.log('Error closing search modal:', error);
-                showAllBooks(); // Fallback
+                showAllBooks();
             }
         }
         
@@ -25941,6 +26053,7 @@ Check browser console for detailed logs.`);
         document.addEventListener('DOMContentLoaded', function() {
             if (typeof bootstrap !== 'undefined') {
                 initializeLibraryData();
+                initializeSearchModal();
                 console.log('📚 SCSSV Library Management System Initialized');
             }
         });
