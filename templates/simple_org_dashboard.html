@@ -4989,7 +4989,7 @@
                                                             <a href="#" class="list-group-item list-group-item-action" onclick="showAllBooks()">
                                                                 <i class="fas fa-list text-success"></i> सर्व पुस्तकांची यादी (Color Coded)
                                                             </a>
-                                                            <a href="#" class="list-group-item list-group-item-action" data-bs-toggle="modal" data-bs-target="#searchBookModal">
+                                                            <a href="#" class="list-group-item list-group-item-action" onclick="openSearchModal()">
                                                                 <i class="fas fa-search text-primary"></i> पुस्तक शोधा (Name Search)
                                                             </a>
                                                             <a href="#" class="list-group-item list-group-item-action" data-bs-toggle="modal" data-bs-target="#issueBookModal">
@@ -5034,11 +5034,13 @@
                                                                         <label class="form-label">पुस्तकाचे नाव किंवा लेखकाचे नाव टाका:</label>
                                                                         <input type="text" class="form-control" id="searchBookInput" 
                                                                                placeholder="उदा: मराठी व्याकरण, डॉ. राम शर्मा..." 
-                                                                               autocomplete="off">
+                                                                               autocomplete="off"
+                                                                               onkeypress="if(event.key==='Enter') performBookSearch()"
+                                                                               oninput="debouncedBookSearch()">
                                                                     </div>
                                                                     <div class="col-md-4">
                                                                         <label class="form-label">&nbsp;</label>
-                                                                        <button type="button" class="btn btn-primary w-100" id="searchBookBtn">
+                                                                        <button type="button" class="btn btn-primary w-100" id="searchBookBtn" onclick="performBookSearch()">
                                                                             <i class="fas fa-search"></i> शोधा
                                                                         </button>
                                                                     </div>
@@ -5053,7 +5055,7 @@
                                                             </div>
                                                             <div class="modal-footer">
                                                                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">बंद करा</button>
-                                                                <button type="button" class="btn btn-success" id="showAllBooksBtn">
+                                                                <button type="button" class="btn btn-success" id="showAllBooksBtn" onclick="closeSearchAndShowAll()">
                                                                     <i class="fas fa-list"></i> सर्व पुस्तके पहा
                                                                 </button>
                                                             </div>
@@ -25944,22 +25946,71 @@ Check browser console for detailed logs.`);
         
         function closeSearchAndShowAll() {
             try {
+                // Clear search input
                 const searchInput = document.getElementById('searchBookInput');
                 if (searchInput) {
                     searchInput.value = '';
                 }
                 
-                if (searchModalInstance) {
-                    searchModalInstance.hide();
+                // Close modal using Bootstrap method
+                const modal = document.getElementById('searchBookModal');
+                if (modal) {
+                    $(modal).modal('hide'); // Using jQuery fallback
                 }
                 
+                // Show all books after small delay
                 setTimeout(function() {
-                    showAllBooks();
-                }, 300);
+                    if (typeof showAllBooks === 'function') {
+                        showAllBooks();
+                    } else {
+                        console.log('showAllBooks function not available');
+                    }
+                }, 200);
                 
             } catch (error) {
                 console.log('Error closing search modal:', error);
-                showAllBooks();
+                // Force close using direct style
+                const modal = document.getElementById('searchBookModal');
+                if (modal) {
+                    modal.style.display = 'none';
+                    document.body.classList.remove('modal-open');
+                    const backdrop = document.querySelector('.modal-backdrop');
+                    if (backdrop) backdrop.remove();
+                }
+            }
+        }
+        
+        // Simplified search button function
+        function searchBooks() {
+            performBookSearch();
+        }
+        
+        // Open search modal function
+        function openSearchModal() {
+            try {
+                const modal = document.getElementById('searchBookModal');
+                if (modal) {
+                    // Clear previous search
+                    const searchInput = document.getElementById('searchBookInput');
+                    if (searchInput) {
+                        searchInput.value = '';
+                    }
+                    clearSearchResults();
+                    
+                    // Show modal using Bootstrap
+                    const bsModal = new bootstrap.Modal(modal);
+                    bsModal.show();
+                    
+                    // Focus on input field after modal opens
+                    setTimeout(function() {
+                        if (searchInput) {
+                            searchInput.focus();
+                        }
+                    }, 500);
+                }
+            } catch (error) {
+                console.log('Error opening search modal:', error);
+                alert('पुस्तक शोधण्यामध्ये समस्या आली आहे. कृपया पुन्हा प्रयत्न करा.');
             }
         }
         
