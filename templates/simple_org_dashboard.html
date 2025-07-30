@@ -18245,79 +18245,80 @@ Save करायचा का?`;
             alert(`✅ ${updatedCount} products च्या किंमती successfully update झाल्या!`);
         }
         
-        // Excel Export Functionality
+        // Excel Export Functionality - Fixed Version
         function exportToExcel() {
-            const savedBills = JSON.parse(localStorage.getItem('kvkNurseryBills') || '[]');
-            
-            if (savedBills.length === 0) {
-                alert('❌ कोणतेही bills उपलब्ध नाहीत! पहिले काही bills तयार करा.');
-                return;
-            }
-            
-            // Prepare clean Excel data with only required columns
-            const excelData = [
-                // Header with organization info
-                ['कृषी विज्ञान केंद्र नर्सरी विक्री अहवाल'],
-                ['संस्कृती संवर्धन मंडळ शार्दानगर सागरोळी'],
-                [''], // Empty row
-                // Clean column headers
-                ['दिनांक', 'प्रॉडक्ट नाव', 'किंमत प्रति रोप', 'संख्या', 'एकूण रक्कम']
-            ];
-            
-            // Add bill data in clean format
-            savedBills.forEach(bill => {
-                excelData.push([
-                    bill.date,           // दिनांक
-                    bill.plantName,      // प्रॉडक्ट नाव
-                    `₹${bill.unitPrice}`, // किंमत प्रति रोप
-                    bill.quantity,       // संख्या
-                    `₹${bill.totalAmount}` // एकूण रक्कम
-                ]);
-            });
-            
-            // Add summary section
-            const totalAmount = savedBills.reduce((sum, bill) => sum + parseInt(bill.totalAmount), 0);
-            const totalBills = savedBills.length;
-            const totalQuantity = savedBills.reduce((sum, bill) => sum + parseInt(bill.quantity), 0);
-            
-            excelData.push(['']); // Empty row
-            excelData.push(['सारांश']);
-            excelData.push(['एकूण बिले', totalBills]);
-            excelData.push(['एकूण रोपे', totalQuantity]);
-            excelData.push(['एकूण कमाई', `₹${totalAmount}`]);
-            
-            // Convert to proper CSV format with UTF-8 BOM for Excel
-            const csvContent = excelData.map(row => 
-                row.map(cell => {
-                    // Escape commas and quotes in cell data
-                    const cellStr = String(cell || '');
-                    if (cellStr.includes(',') || cellStr.includes('"') || cellStr.includes('\n')) {
-                        return '"' + cellStr.replace(/"/g, '""') + '"';
+            try {
+                const savedBills = JSON.parse(localStorage.getItem('kvkNurseryBills') || '[]');
+                
+                if (savedBills.length === 0) {
+                    alert('❌ कोणतेही bills उपलब्ध नाहीत! पहिले काही bills तयार करा.');
+                    return;
+                }
+                
+                // Prepare Excel data with clean structure
+                const excelData = [];
+                excelData.push(['कृषी विज्ञान केंद्र नर्सरी विक्री अहवाल']);
+                excelData.push(['संस्कृती संवर्धन मंडळ शार्दानगर सागरोळी']);
+                excelData.push(['']);
+                excelData.push(['दिनांक', 'प्रॉडक्ट नाव', 'किंमत प्रति रोप', 'संख्या', 'एकूण रक्कम']);
+                
+                // Add bill data
+                savedBills.forEach(function(bill) {
+                    excelData.push([
+                        bill.date || '',
+                        bill.plantName || '',
+                        'Rs.' + (bill.unitPrice || '0'),
+                        bill.quantity || '0',
+                        'Rs.' + (bill.totalAmount || '0')
+                    ]);
+                });
+                
+                // Add summary
+                const totalAmount = savedBills.reduce(function(sum, bill) { return sum + parseInt(bill.totalAmount || 0); }, 0);
+                const totalBills = savedBills.length;
+                const totalQuantity = savedBills.reduce(function(sum, bill) { return sum + parseInt(bill.quantity || 0); }, 0);
+                
+                excelData.push(['']);
+                excelData.push(['सारांश']);
+                excelData.push(['एकूण बिले', totalBills]);
+                excelData.push(['एकूण रोपे', totalQuantity]);
+                excelData.push(['एकूण कमाई', 'Rs.' + totalAmount]);
+                
+                // Create CSV content
+                var csvContent = '';
+                for (var i = 0; i < excelData.length; i++) {
+                    var row = excelData[i];
+                    var csvRow = '';
+                    for (var j = 0; j < row.length; j++) {
+                        var cell = String(row[j] || '');
+                        if (cell.indexOf(',') >= 0 || cell.indexOf('"') >= 0) {
+                            cell = '"' + cell.replace(/"/g, '""') + '"';
+                        }
+                        csvRow += cell;
+                        if (j < row.length - 1) csvRow += ',';
                     }
-                    return cellStr;
-                }).join(',')
-            ).join('\n');
-            
-            // Create download with UTF-8 BOM for proper Marathi display
-            const BOM = '\uFEFF';
-            const blob = new Blob([BOM + csvContent], { 
-                type: 'text/csv;charset=utf-8;' 
-            });
-            
-            const link = document.createElement('a');
-            const currentDate = new Date().toLocaleDateString('en-GB').replace(/\//g, '-');
-            link.href = URL.createObjectURL(blob);
-            link.download = `KVK_नर्सरी_विक्री_अहवाल_${currentDate}.csv`;
-            
-            // Auto download
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            
-            // Clean up URL
-            URL.revokeObjectURL(link.href);
-            
-            alert(`✅ Excel अहवाल तयार झाला!\n\n📊 सारांश:\n• एकूण बिले: ${totalBills}\n• एकूण रोपे: ${totalQuantity}\n• एकूण कमाई: ₹${totalAmount}\n\n📁 File: KVK_नर्सरी_विक्री_अहवाल_${currentDate}.csv`);
+                    csvContent += csvRow + '\n';
+                }
+                
+                // Download file
+                var BOM = '\uFEFF';
+                var blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8;' });
+                var link = document.createElement('a');
+                var today = new Date();
+                var dateStr = today.getDate() + '-' + (today.getMonth() + 1) + '-' + today.getFullYear();
+                
+                link.href = URL.createObjectURL(blob);
+                link.download = 'KVK_नर्सरी_विक्री_अहवाल_' + dateStr + '.csv';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                
+                alert('✅ Excel अहवाल तयार झाला!\n\nएकूण बिले: ' + totalBills + '\nएकूण रोपे: ' + totalQuantity + '\nएकूण कमाई: Rs.' + totalAmount);
+                
+            } catch (error) {
+                console.error('Excel Export Error:', error);
+                alert('❌ Excel export मध्ये error आली. कृपया पुन्हा प्रयत्न करा.');
+            }
         }
         
         // Add demo bills for testing (first time only)
