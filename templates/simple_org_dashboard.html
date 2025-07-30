@@ -4984,7 +4984,8 @@
                                                                         <label class="form-label">पुस्तकाचे नाव किंवा लेखकाचे नाव टाका:</label>
                                                                         <input type="text" class="form-control" id="searchBookInput" 
                                                                                placeholder="उदा: मराठी व्याकरण, डॉ. राम शर्मा..." 
-                                                                               onkeyup="performBookSearch()">
+                                                                               onkeyup="debouncedBookSearch()"
+                                                                               oninput="debouncedBookSearch()">
                                                                     </div>
                                                                     <div class="col-md-4">
                                                                         <label class="form-label">&nbsp;</label>
@@ -5003,7 +5004,7 @@
                                                             </div>
                                                             <div class="modal-footer">
                                                                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">बंद करा</button>
-                                                                <button type="button" class="btn btn-success" onclick="showAllBooks(); $('#searchBookModal').modal('hide');">
+                                                                <button type="button" class="btn btn-success" onclick="closeSearchAndShowAll()">
                                                                     <i class="fas fa-list"></i> सर्व पुस्तके पहा
                                                                 </button>
                                                             </div>
@@ -25812,10 +25813,53 @@ Check browser console for detailed logs.`);
             });
         }
         
+        // Debounce timer for smooth search
+        let searchTimeout;
+        
+        function debouncedBookSearch() {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(function() {
+                performBookSearch();
+            }, 300); // 300ms delay for smooth typing
+        }
+        
+        function closeSearchAndShowAll() {
+            try {
+                // Clear search input
+                const searchInput = document.getElementById('searchBookInput');
+                if (searchInput) {
+                    searchInput.value = '';
+                }
+                
+                // Close modal safely
+                const modal = document.getElementById('searchBookModal');
+                if (modal && window.bootstrap) {
+                    const bsModal = bootstrap.Modal.getInstance(modal);
+                    if (bsModal) {
+                        bsModal.hide();
+                    }
+                }
+                
+                // Small delay then show all books
+                setTimeout(function() {
+                    showAllBooks();
+                }, 200);
+                
+            } catch (error) {
+                console.log('Error closing search modal:', error);
+                showAllBooks(); // Fallback
+            }
+        }
+        
         function performBookSearch() {
             const searchInput = document.getElementById('searchBookInput');
-            const searchTerm = searchInput.value.trim().toLowerCase();
+            const searchTerm = searchInput ? searchInput.value.trim().toLowerCase() : '';
             const resultsDiv = document.getElementById('searchResults');
+            
+            if (!resultsDiv) {
+                console.log('Search results div not found');
+                return;
+            }
             
             if (searchTerm.length < 2) {
                 resultsDiv.innerHTML = '<div class="text-center text-muted">' +
@@ -25869,14 +25913,14 @@ Check browser console for detailed logs.`);
                     '<span class="badge bg-success">उपलब्ध (' + book.available + ')</span>' : 
                     '<span class="badge bg-danger">संपली/दिली</span>';
                 
-                // Highlight search term in title and author
+                // Highlight search term in title and author - using safer method
                 const highlightedTitle = book.title.replace(
-                    new RegExp('(' + searchTerm + ')', 'gi'), 
-                    '<mark>$1</mark>'
+                    new RegExp(searchTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), 
+                    '<mark>' + searchTerm + '</mark>'
                 );
                 const highlightedAuthor = book.author.replace(
-                    new RegExp('(' + searchTerm + ')', 'gi'), 
-                    '<mark>$1</mark>'
+                    new RegExp(searchTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), 
+                    '<mark>' + searchTerm + '</mark>'
                 );
                 
                 tableHtml += `<tr class="${rowClass}">` +
