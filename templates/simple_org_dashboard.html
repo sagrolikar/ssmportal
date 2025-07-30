@@ -4939,6 +4939,9 @@
                                                             <a href="#" class="list-group-item list-group-item-action" onclick="showAllBooks()">
                                                                 <i class="fas fa-list text-success"></i> सर्व पुस्तकांची यादी (Color Coded)
                                                             </a>
+                                                            <a href="#" class="list-group-item list-group-item-action" data-bs-toggle="modal" data-bs-target="#searchBookModal">
+                                                                <i class="fas fa-search text-primary"></i> पुस्तक शोधा (Name Search)
+                                                            </a>
                                                             <a href="#" class="list-group-item list-group-item-action" data-bs-toggle="modal" data-bs-target="#issueBookModal">
                                                                 <i class="fas fa-hand-holding text-warning"></i> पुस्तक देणे (Issue)
                                                             </a>
@@ -4961,6 +4964,49 @@
                                                             <a href="#" class="list-group-item list-group-item-action" onclick="showColorLegend()">
                                                                 <i class="fas fa-palette text-warning"></i> Color Code समजावट
                                                             </a>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                
+                                                <!-- Book Search Modal -->
+                                                <div class="modal fade" id="searchBookModal" tabindex="-1">
+                                                    <div class="modal-dialog modal-lg">
+                                                        <div class="modal-content">
+                                                            <div class="modal-header bg-primary text-white">
+                                                                <h5 class="modal-title">
+                                                                    <i class="fas fa-search me-2"></i>पुस्तक शोधा
+                                                                </h5>
+                                                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                                            </div>
+                                                            <div class="modal-body">
+                                                                <div class="row mb-3">
+                                                                    <div class="col-md-8">
+                                                                        <label class="form-label">पुस्तकाचे नाव किंवा लेखकाचे नाव टाका:</label>
+                                                                        <input type="text" class="form-control" id="searchBookInput" 
+                                                                               placeholder="उदा: मराठी व्याकरण, डॉ. राम शर्मा..." 
+                                                                               onkeyup="performBookSearch()">
+                                                                    </div>
+                                                                    <div class="col-md-4">
+                                                                        <label class="form-label">&nbsp;</label>
+                                                                        <button type="button" class="btn btn-primary w-100" onclick="performBookSearch()">
+                                                                            <i class="fas fa-search"></i> शोधा
+                                                                        </button>
+                                                                    </div>
+                                                                </div>
+                                                                
+                                                                <div id="searchResults">
+                                                                    <div class="text-center text-muted">
+                                                                        <i class="fas fa-search fa-2x mb-2"></i>
+                                                                        <p>पुस्तकाचे नाव टाकून search करा</p>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <div class="modal-footer">
+                                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">बंद करा</button>
+                                                                <button type="button" class="btn btn-success" onclick="showAllBooks(); $('#searchBookModal').modal('hide');">
+                                                                    <i class="fas fa-list"></i> सर्व पुस्तके पहा
+                                                                </button>
+                                                            </div>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -25764,6 +25810,87 @@ Check browser console for detailed logs.`);
             document.getElementById('libraryReportModal').addEventListener('hidden.bs.modal', function() {
                 document.body.removeChild(document.getElementById('libraryReportModal'));
             });
+        }
+        
+        function performBookSearch() {
+            const searchInput = document.getElementById('searchBookInput');
+            const searchTerm = searchInput.value.trim().toLowerCase();
+            const resultsDiv = document.getElementById('searchResults');
+            
+            if (searchTerm.length < 2) {
+                resultsDiv.innerHTML = '<div class="text-center text-muted">' +
+                    '<i class="fas fa-search fa-2x mb-2"></i>' +
+                    '<p>कमीत कमी 2 अक्षरे टाका</p>' +
+                    '</div>';
+                return;
+            }
+            
+            const books = JSON.parse(localStorage.getItem('scssv_library_books') || '[]');
+            
+            // Search in title, author, and subject
+            const filteredBooks = books.filter(book => 
+                book.title.toLowerCase().includes(searchTerm) ||
+                book.author.toLowerCase().includes(searchTerm) ||
+                book.subject.toLowerCase().includes(searchTerm)
+            );
+            
+            if (filteredBooks.length === 0) {
+                resultsDiv.innerHTML = '<div class="alert alert-warning">' +
+                    '<i class="fas fa-exclamation-triangle me-2"></i>' +
+                    '<strong>कोणतेही पुस्तक सापडले नाही!</strong><br>' +
+                    'Search term: "' + searchTerm + '"<br>' +
+                    'दुसरे नाव वापरून पहा किंवा सर्व पुस्तकांची यादी पहा.' +
+                    '</div>';
+                return;
+            }
+            
+            let tableHtml = '<div class="alert alert-success">' +
+                '<i class="fas fa-check-circle me-2"></i>' +
+                '<strong>' + filteredBooks.length + ' पुस्तके सापडली!</strong> Search term: "' + searchTerm + '"' +
+                '</div>' +
+                '<div class="table-responsive">' +
+                '<table class="table table-bordered">' +
+                '<thead class="table-primary">' +
+                '<tr>' +
+                '<th>क्र.</th>' +
+                '<th>पुस्तकाचे नाव</th>' +
+                '<th>लेखक</th>' +
+                '<th>विषय</th>' +
+                '<th>उपलब्ध</th>' +
+                '<th>स्थिती</th>' +
+                '</tr>' +
+                '</thead>' +
+                '<tbody>';
+            
+            filteredBooks.forEach((book, index) => {
+                const isAvailable = book.available > 0;
+                const rowClass = isAvailable ? 'table-success' : 'table-danger';
+                const statusBadge = isAvailable ? 
+                    '<span class="badge bg-success">उपलब्ध (' + book.available + ')</span>' : 
+                    '<span class="badge bg-danger">संपली/दिली</span>';
+                
+                // Highlight search term in title and author
+                const highlightedTitle = book.title.replace(
+                    new RegExp('(' + searchTerm + ')', 'gi'), 
+                    '<mark>$1</mark>'
+                );
+                const highlightedAuthor = book.author.replace(
+                    new RegExp('(' + searchTerm + ')', 'gi'), 
+                    '<mark>$1</mark>'
+                );
+                
+                tableHtml += `<tr class="${rowClass}">` +
+                    `<td>${index + 1}</td>` +
+                    `<td><strong>${highlightedTitle}</strong></td>` +
+                    `<td>${highlightedAuthor}</td>` +
+                    `<td>${book.subject}</td>` +
+                    `<td>${book.available}/${book.quantity}</td>` +
+                    `<td>${statusBadge}</td>` +
+                    '</tr>';
+            });
+            
+            tableHtml += '</tbody></table></div>';
+            resultsDiv.innerHTML = tableHtml;
         }
         
         // Initialize library data when page loads
