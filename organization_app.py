@@ -541,9 +541,16 @@ def login():
 @app.route('/logout')
 @login_required
 def logout():
+    # Store current department before logout
+    current_dept = current_user.department if current_user.is_authenticated else None
     logout_user()
     flash('तुम्ही successfully logout झाला आहात!', 'info')
-    return redirect(url_for('index'))
+    
+    # Redirect back to current department instead of main page
+    if current_dept:
+        return redirect(url_for('department_dashboard', code=current_dept))
+    else:
+        return redirect(url_for('index'))
 
 @app.route('/dashboard')
 @login_required
