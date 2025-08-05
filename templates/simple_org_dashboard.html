@@ -26161,20 +26161,22 @@ Check browser console for detailed logs.`);
         }
         
         function logoutFromSystem(systemType) {
-            // Hide content sections
-            document.getElementById(systemType + 'SystemContent').style.display = 'none';
-            
-            // Show login forms again
-            const loginCard = document.querySelector('.card.border-0.shadow-sm');
-            if (loginCard) {
-                loginCard.style.display = 'block';
+            // Hide library content section only (reports doesn't have content section anymore)
+            if (systemType === 'library') {
+                document.getElementById('librarySystemContent').style.display = 'none';
+                
+                // Show login forms again
+                const loginCard = document.querySelector('.card.border-0.shadow-sm');
+                if (loginCard) {
+                    loginCard.style.display = 'block';
+                }
+                
+                // Clear input fields
+                const inputs = document.querySelectorAll('#libraryUsername, #libraryPassword');
+                inputs.forEach(input => input.value = '');
+                
+                showSuccessMessage('यशस्वीरित्या लॉग आउट झाले!');
             }
-            
-            // Clear input fields
-            const inputs = document.querySelectorAll('#' + systemType + 'Username, #' + systemType + 'Password');
-            inputs.forEach(input => input.value = '');
-            
-            showSuccessMessage('यशस्वीरित्या लॉग आउट झाले!');
         }
         
         function showSuccessMessage(message) {
