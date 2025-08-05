@@ -4890,7 +4890,7 @@
                                         </button>
                                     </li>
                                     <li class="nav-item" role="presentation">
-                                        <button class="nav-link" id="library-tab" data-bs-toggle="pill" data-bs-target="#library-content" type="button" role="tab" style="padding: 8px 12px;">
+                                        <button class="nav-link" id="library-tab" onclick="handleLibraryTabClick(event)" type="button" role="tab" style="padding: 8px 12px;">
                                             <i class="fas fa-book"></i> ग्रंथालय व्यवस्थापन
                                         </button>
                                     </li>
@@ -22753,6 +22753,220 @@ Check browser console for detailed logs.`);
                     showTabContent('#education');
                     educationTab.classList.add('active');
                 }
+            }
+        }
+        
+        // Library Tab Authentication Handler
+        function handleLibraryTabClick(event) {
+            event.preventDefault();
+            
+            // Check if library is already authenticated
+            if (authenticatedTabs.has('library')) {
+                // Already authenticated, show content
+                showLibraryContent();
+                return;
+            }
+            
+            // Show authentication for library
+            const credentials = { username: 'library', password: 'lib123', name: 'ग्रंथालय व्यवस्थापन' };
+            authenticateLibraryTab(credentials);
+        }
+        
+        function authenticateLibraryTab(credentials) {
+            console.log(`🔒 Library authentication required`);
+            
+            // Create full-screen overlay
+            const authOverlay = document.createElement('div');
+            authOverlay.id = 'libraryAuthOverlay';
+            authOverlay.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100vh;
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                z-index: 10000;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-family: 'Noto Sans Devanagari', sans-serif;
+            `;
+            
+            authOverlay.innerHTML = `
+                <div style="
+                    background: white;
+                    border-radius: 20px;
+                    padding: 40px;
+                    box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+                    text-align: center;
+                    max-width: 400px;
+                    width: 90%;
+                    animation: slideIn 0.3s ease-out;
+                ">
+                    <div style="margin-bottom: 30px;">
+                        <div style="
+                            width: 80px;
+                            height: 80px;
+                            background: linear-gradient(135deg, #FF9933, #138808);
+                            border-radius: 50%;
+                            margin: 0 auto 20px;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            color: white;
+                            font-size: 30px;
+                        ">
+                            <i class="fas fa-book"></i>
+                        </div>
+                        <h3 style="color: #333; margin-bottom: 10px; font-weight: 600;">
+                            ${credentials.name}
+                        </h3>
+                        <p style="color: #666; margin: 0;">सुरक्षा तपासणी आवश्यक</p>
+                    </div>
+                    
+                    <form id="libraryAuthForm" style="text-align: left;">
+                        <div style="margin-bottom: 20px;">
+                            <label style="display: block; margin-bottom: 8px; color: #333; font-weight: 500;">
+                                <i class="fas fa-user" style="margin-right: 8px; color: #FF9933;"></i>Username
+                            </label>
+                            <input type="text" id="libraryAuthUsername" placeholder="library" required style="
+                                width: 100%;
+                                padding: 12px 15px;
+                                border: 2px solid #e0e0e0;
+                                border-radius: 10px;
+                                font-size: 16px;
+                                transition: border-color 0.3s;
+                            " onkeypress="if(event.key==='Enter') document.getElementById('libraryAuthPassword').focus()">
+                        </div>
+                        <div style="margin-bottom: 25px;">
+                            <label style="display: block; margin-bottom: 8px; color: #333; font-weight: 500;">
+                                <i class="fas fa-key" style="margin-right: 8px; color: #138808;"></i>Password
+                            </label>
+                            <input type="password" id="libraryAuthPassword" placeholder="lib123" required style="
+                                width: 100%;
+                                padding: 12px 15px;
+                                border: 2px solid #e0e0e0;
+                                border-radius: 10px;
+                                font-size: 16px;
+                                transition: border-color 0.3s;
+                            " onkeypress="if(event.key==='Enter') verifyLibraryAuthentication()">
+                        </div>
+                        
+                        <div style="display: flex; gap: 10px;">
+                            <button type="button" onclick="closeLibraryAuthOverlay()" style="
+                                flex: 1;
+                                padding: 12px;
+                                background: #6c757d;
+                                color: white;
+                                border: none;
+                                border-radius: 10px;
+                                font-size: 16px;
+                                cursor: pointer;
+                                transition: background 0.3s;
+                            " onmouseover="this.style.background='#5a6268'" onmouseout="this.style.background='#6c757d'">
+                                रद्द करा
+                            </button>
+                            <button type="button" onclick="verifyLibraryAuthentication()" style="
+                                flex: 2;
+                                padding: 12px;
+                                background: linear-gradient(135deg, #FF9933, #138808);
+                                color: white;
+                                border: none;
+                                border-radius: 10px;
+                                font-size: 16px;
+                                cursor: pointer;
+                                font-weight: 600;
+                                transition: transform 0.2s;
+                            " onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+                                <i class="fas fa-sign-in-alt" style="margin-right: 8px;"></i>प्रवेश करा
+                            </button>
+                        </div>
+                    </form>
+                </div>
+                
+                <style>
+                    @keyframes slideIn {
+                        from { transform: scale(0.8); opacity: 0; }
+                        to { transform: scale(1); opacity: 1; }
+                    }
+                    
+                    #libraryAuthUsername:focus, #libraryAuthPassword:focus {
+                        border-color: #FF9933 !important;
+                        outline: none;
+                        box-shadow: 0 0 0 3px rgba(255, 153, 51, 0.1);
+                    }
+                </style>
+            `;
+            
+            document.body.appendChild(authOverlay);
+            
+            // Focus on username field
+            setTimeout(() => {
+                document.getElementById('libraryAuthUsername').focus();
+            }, 300);
+        }
+        
+        function closeLibraryAuthOverlay() {
+            const overlay = document.getElementById('libraryAuthOverlay');
+            if (overlay) {
+                overlay.remove();
+                console.log('🚫 Library authentication cancelled by user');
+            }
+        }
+        
+        function verifyLibraryAuthentication() {
+            const username = document.getElementById('libraryAuthUsername').value.trim();
+            const password = document.getElementById('libraryAuthPassword').value.trim();
+            
+            if (!username || !password) {
+                alert('⚠️ कृपया Username आणि Password भरा!');
+                return;
+            }
+            
+            if (username === 'library' && password === 'lib123') {
+                // Authentication successful
+                authenticatedTabs.add('library');
+                
+                // Close overlay
+                closeLibraryAuthOverlay();
+                
+                // Show library content
+                showLibraryContent();
+                
+                // Success message
+                setTimeout(() => {
+                    alert('✅ प्रवेश मंजूर! ग्रंथालय व्यवस्थापन विभागात स्वागत आहे.');
+                }, 100);
+                
+                console.log(`✅ Library authentication successful`);
+                
+            } else {
+                alert('❌ चुकीचे Username किंवा Password!\n\n🔑 Correct Credentials:\nUsername: library\nPassword: lib123');
+                console.log(`❌ Library authentication failed`);
+                
+                // Clear fields on failure
+                document.getElementById('libraryAuthUsername').value = '';
+                document.getElementById('libraryAuthPassword').value = '';
+                document.getElementById('libraryAuthUsername').focus();
+            }
+        }
+        
+        function showLibraryContent() {
+            // Deactivate all nav buttons in education tab
+            document.querySelectorAll('#education .nav-link').forEach(btn => btn.classList.remove('active'));
+            
+            // Activate library tab
+            document.getElementById('library-tab').classList.add('active');
+            
+            // Hide all content panes
+            document.querySelectorAll('#education .tab-pane').forEach(pane => {
+                pane.classList.remove('show', 'active');
+            });
+            
+            // Show library content
+            const libraryContent = document.getElementById('library-content');
+            if (libraryContent) {
+                libraryContent.classList.add('show', 'active');
             }
         }
         
