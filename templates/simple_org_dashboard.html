@@ -6855,6 +6855,35 @@
                             </div>
                         </div>
 
+                        <!-- Department Credential Management Section -->
+                        <div class="row mb-3">
+                            <div class="col-md-12">
+                                <div class="card">
+                                    <div class="card-header bg-warning text-dark py-2">
+                                        <h6 class="mb-0" style="font-size: 0.9rem;"><i class="fas fa-key me-2"></i>विभाग प्रवेश नियंत्रण व्यवस्थापन</h6>
+                                    </div>
+                                    <div class="card-body py-2">
+                                        <div class="alert alert-info py-1 px-2" style="font-size: 0.8rem;">
+                                            <i class="fas fa-info-circle me-1"></i>
+                                            <strong>नोट:</strong> सर्व departments चे Username/Password येथे बदलू शकता. शिक्षण विभाग मुक्त आहे.
+                                        </div>
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <button class="btn btn-primary btn-sm w-100 mb-2" onclick="showDepartmentCredentials()">
+                                                    <i class="fas fa-eye"></i> सर्व Department Credentials पहा
+                                                </button>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <button class="btn btn-success btn-sm w-100 mb-2" onclick="showChangeCredentialsModal()">
+                                                    <i class="fas fa-edit"></i> Password बदला
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="row mb-3">
                             <div class="col-md-6">
                                 <div class="card">
@@ -22724,6 +22753,199 @@ Check browser console for detailed logs.`);
                     showTabContent('#education');
                     educationTab.classList.add('active');
                 }
+            }
+        }
+        
+        // Department Credential Management Functions
+        function showDepartmentCredentials() {
+            const modal = document.createElement('div');
+            modal.innerHTML = `
+                <div class="modal fade" id="credentialsModal" tabindex="-1">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header bg-primary text-white">
+                                <h5 class="modal-title">
+                                    <i class="fas fa-key"></i> विभाग प्रवेश तपशील
+                                </h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="alert alert-warning">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                    <strong>गोपनीयता:</strong> हे तपशील फक्त Administrator साठी आहेत.
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table table-striped">
+                                        <thead class="table-dark">
+                                            <tr>
+                                                <th>विभाग</th>
+                                                <th>Username</th>
+                                                <th>Password</th>
+                                                <th>स्थिती</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td><span class="badge bg-success">लेखा विभाग</span></td>
+                                                <td><code>accounts</code></td>
+                                                <td><code>acc123</code></td>
+                                                <td><span class="badge bg-success">सक्रिय</span></td>
+                                            </tr>
+                                            <tr>
+                                                <td><span class="badge bg-warning">शाळा प्रशासन</span></td>
+                                                <td><code>admin</code></td>
+                                                <td><code>admin123</code></td>
+                                                <td><span class="badge bg-success">सक्रिय</span></td>
+                                            </tr>
+                                            <tr>
+                                                <td><span class="badge bg-info">स्टॉक व्यवस्थापन</span></td>
+                                                <td><code>stock</code></td>
+                                                <td><code>stock123</code></td>
+                                                <td><span class="badge bg-success">सक्रिय</span></td>
+                                            </tr>
+                                            <tr>
+                                                <td><span class="badge bg-danger">ग्रंथालय व्यवस्थापन</span></td>
+                                                <td><code>library</code></td>
+                                                <td><code>lib123</code></td>
+                                                <td><span class="badge bg-success">सक्रिय</span></td>
+                                            </tr>
+                                            <tr>
+                                                <td><span class="badge bg-secondary">जुनिअर कॉलेज (iZest)</span></td>
+                                                <td><code>izest</code></td>
+                                                <td><code>izest123</code></td>
+                                                <td><span class="badge bg-success">सक्रिय</span></td>
+                                            </tr>
+                                            <tr>
+                                                <td><span class="badge bg-primary">कौशल्य विकास</span></td>
+                                                <td><code>skills</code></td>
+                                                <td><code>skill123</code></td>
+                                                <td><span class="badge bg-success">सक्रिय</span></td>
+                                            </tr>
+                                            <tr>
+                                                <td><span class="badge bg-dark">सोशल मीडिया</span></td>
+                                                <td><code>social</code></td>
+                                                <td><code>social123</code></td>
+                                                <td><span class="badge bg-success">सक्रिय</span></td>
+                                            </tr>
+                                            <tr>
+                                                <td><span class="badge bg-light text-dark">शिक्षण विभाग</span></td>
+                                                <td><i class="text-muted">लागू नाही</i></td>
+                                                <td><i class="text-muted">लागू नाही</i></td>
+                                                <td><span class="badge bg-light text-dark">मुक्त प्रवेश</span></td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">बंद करा</button>
+                                <button type="button" class="btn btn-primary" onclick="showChangeCredentialsModal(); bootstrap.Modal.getInstance(document.getElementById('credentialsModal')).hide();">
+                                    <i class="fas fa-edit"></i> Password बदला
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(modal);
+            const credModal = new bootstrap.Modal(document.getElementById('credentialsModal'));
+            credModal.show();
+            
+            document.getElementById('credentialsModal').addEventListener('hidden.bs.modal', function() {
+                document.body.removeChild(modal);
+            });
+        }
+        
+        function showChangeCredentialsModal() {
+            const modal = document.createElement('div');
+            modal.innerHTML = `
+                <div class="modal fade" id="changeCredentialsModal" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header bg-success text-white">
+                                <h5 class="modal-title">
+                                    <i class="fas fa-edit"></i> विभाग Password बदला
+                                </h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="alert alert-info">
+                                    <i class="fas fa-info-circle"></i>
+                                    <strong>सूचना:</strong> Password बदलल्यानंतर सर्व Users ला नवीन Password देणे आवश्यक आहे.
+                                </div>
+                                <form>
+                                    <div class="mb-3">
+                                        <label class="form-label">विभाग निवडा</label>
+                                        <select class="form-control" id="departmentSelect" required>
+                                            <option value="">विभाग निवडा</option>
+                                            <option value="accounts">लेखा विभाग</option>
+                                            <option value="admin">शाळा प्रशासन</option>
+                                            <option value="stock">स्टॉक व्यवस्थापन</option>
+                                            <option value="library">ग्रंथालय व्यवस्थापन</option>
+                                            <option value="izest">जुनिअर कॉलेज (iZest)</option>
+                                            <option value="skills">कौशल्य विकास</option>
+                                            <option value="social">सोशल मीडिया</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">नवीन Username</label>
+                                        <input type="text" class="form-control" id="newUsername" placeholder="नवीन Username">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">नवीन Password</label>
+                                        <input type="text" class="form-control" id="newPassword" placeholder="नवीन Password">
+                                        <small class="text-muted">सुरक्षिततेसाठी strong password वापरा</small>
+                                    </div>
+                                </form>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>
+                                <button type="button" class="btn btn-success" onclick="updateDepartmentCredentials()">
+                                    <i class="fas fa-save"></i> Password अपडेट करा
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(modal);
+            const changeModal = new bootstrap.Modal(document.getElementById('changeCredentialsModal'));
+            changeModal.show();
+            
+            document.getElementById('changeCredentialsModal').addEventListener('hidden.bs.modal', function() {
+                document.body.removeChild(modal);
+            });
+        }
+        
+        function updateDepartmentCredentials() {
+            const department = document.getElementById('departmentSelect').value;
+            const newUsername = document.getElementById('newUsername').value.trim();
+            const newPassword = document.getElementById('newPassword').value.trim();
+            
+            if (!department || !newUsername || !newPassword) {
+                alert('⚠️ कृपया सर्व फील्ड भरा!');
+                return;
+            }
+            
+            // Update the credentials in tabCredentials object
+            if (tabCredentials[department]) {
+                tabCredentials[department].username = newUsername;
+                tabCredentials[department].password = newPassword;
+                
+                // Remove from authenticated tabs to force re-authentication
+                authenticatedTabs.delete(department);
+                
+                // Close modal
+                bootstrap.Modal.getInstance(document.getElementById('changeCredentialsModal')).hide();
+                
+                // Show success message
+                setTimeout(() => {
+                    alert(`✅ "${tabCredentials[department].name}" विभागाचे credentials यशस्वीरित्या अपडेट केले!\n\nनवीन Username: ${newUsername}\nनवीन Password: ${newPassword}\n\n⚠️ सर्व Users ला हे नवीन credentials पाठवा.`);
+                }, 100);
+                
+                console.log(`✅ Credentials updated for ${department}:`, tabCredentials[department]);
             }
         }
         
