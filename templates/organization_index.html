@@ -369,6 +369,9 @@
                         <button class="nav-link" id="nav-edu-depts-tab" data-bs-toggle="tab" data-bs-target="#nav-edu-depts" type="button" role="tab">
                             <i class="fas fa-graduation-cap me-2"></i>संस्थेतील सर्व शैक्षणिक विभाग
                         </button>
+                        <button class="nav-link student-report-tab" id="nav-student-report-tab" data-bs-toggle="tab" data-bs-target="#nav-student-report" type="button" role="tab" style="background-color: #e8f5e8; border: 2px solid #28a745; font-weight: bold;">
+                            <i class="fas fa-file-alt me-2"></i>शिक्षण विभाग - विद्यार्थी रिपोर्ट
+                        </button>
                         <button class="nav-link central-office-tab" id="nav-central-office-tab" data-bs-toggle="tab" data-bs-target="#nav-central-office" type="button" role="tab">
                             <i class="fas fa-city me-2"></i>संस्था मध्यवर्ती कार्यालय विभाग
                         </button>
@@ -429,6 +432,101 @@
                             </div>
                             {% endif %}
                             {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Student Report System Tab - NO AUTHENTICATION REQUIRED -->
+                    <div class="tab-pane fade" id="nav-student-report" role="tabpanel">
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="card shadow-lg border-0">
+                                    <div class="card-header text-center" style="background: linear-gradient(135deg, #FF9933, #138808); color: white;">
+                                        <h4><i class="fas fa-file-alt me-2"></i>शिक्षण विभाग व्यवस्थापन</h4>
+                                        <p class="mb-0">विद्यार्थी अहवाल व्यवस्थापन प्रणाली</p>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-md-4 mb-3">
+                                                <div class="system-card">
+                                                    <div class="text-center">
+                                                        <i class="fas fa-file-download text-primary mb-3" style="font-size: 3rem;"></i>
+                                                        <h5>Excel अपलोड</h5>
+                                                        <p class="text-muted">विद्यार्थी डेटा Excel फाइल अपलोड करा</p>
+                                                        <form action="/upload_excel" method="post" enctype="multipart/form-data">
+                                                            <div class="form-group mb-3">
+                                                                <input type="file" class="form-control" name="file" accept=".xlsx,.xls" required>
+                                                            </div>
+                                                            <button type="submit" class="btn btn-gradient w-100">
+                                                                <i class="fas fa-upload me-1"></i> अपलोड करा
+                                                            </button>
+                                                        </form>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <div class="system-card">
+                                                    <div class="text-center">
+                                                        <i class="fas fa-chart-bar text-success mb-3" style="font-size: 3rem;"></i>
+                                                        <h5>विद्यार्थी अहवाल</h5>
+                                                        <p class="text-muted">वर्गानुसार विद्यार्थी अहवाल तयार करा</p>
+                                                        <div class="btn-group w-100" role="group">
+                                                            <a href="/class_reports" class="btn btn-gradient">
+                                                                <i class="fas fa-eye me-1"></i> अहवाल पहा
+                                                            </a>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <div class="system-card">
+                                                    <div class="text-center">
+                                                        <i class="fas fa-download text-warning mb-3" style="font-size: 3rem;"></i>
+                                                        <h5>डाउनलोड टेम्प्लेट</h5>
+                                                        <p class="text-muted">Excel टेम्प्लेट डाउनलोड करा</p>
+                                                        <div class="btn-group w-100" role="group">
+                                                            <a href="/download_template" class="btn btn-gradient">
+                                                                <i class="fas fa-file-excel me-1"></i> टेम्प्लेट
+                                                            </a>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- Quick Stats for Education Department -->
+                                        <div class="row mt-4">
+                                            <div class="col-md-3">
+                                                <div class="stats-card">
+                                                    <div class="stats-number">1,247</div>
+                                                    <div>एकूण विद्यार्थी</div>
+                                                    <small class="text-muted">Total Students</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <div class="stats-card">
+                                                    <div class="stats-number">8</div>
+                                                    <div>वर्ग श्रेणी</div>
+                                                    <small class="text-muted">Class Categories</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <div class="stats-card">
+                                                    <div class="stats-number">15</div>
+                                                    <div>विभाग</div>
+                                                    <small class="text-muted">Divisions</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <div class="stats-card">
+                                                    <div class="stats-number">45</div>
+                                                    <div>शिक्षक</div>
+                                                    <small class="text-muted">Teachers</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                     
