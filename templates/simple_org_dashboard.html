@@ -116,27 +116,31 @@
         }
         
         function promptTabAuthentication(tabName, callback) {
+            // Hide background content first
+            hideUnauthorizedContent();
+            
             const modal = document.createElement('div');
             modal.innerHTML = `
-                <div class="modal fade" id="tabAuthModal" tabindex="-1" aria-hidden="true">
+                <div class="modal fade" id="tabAuthModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
                     <div class="modal-dialog modal-dialog-centered">
-                        <div class="modal-content">
+                        <div class="modal-content" style="border: 3px solid #FF9933;">
                             <div class="modal-header" style="background: linear-gradient(135deg, #FF9933, #138808); color: white;">
                                 <h5 class="modal-title">
-                                    <i class="fas fa-lock me-2"></i>${tabName} - प्रवेश आवश्यक
+                                    <i class="fas fa-shield-alt me-2"></i>${tabName} - सुरक्षित प्रवेश आवश्यक
                                 </h5>
                             </div>
                             <div class="modal-body">
-                                <div class="alert alert-info">
-                                    <i class="fas fa-info-circle me-2"></i>
-                                    <strong>सुरक्षा कारणांसाठी</strong> या विभागात प्रवेश करण्यासाठी Username आणि Password आवश्यक आहे.
+                                <div class="alert alert-warning">
+                                    <i class="fas fa-lock me-2"></i>
+                                    <strong>सुरक्षित झोन:</strong> या विभागात प्रवेश करण्यासाठी वैध Username आणि Password आवश्यक आहे.
+                                    <br><small class="text-muted">प्रवेश न मिळाल्यास आपण शिक्षण विभागात राहाल.</small>
                                 </div>
                                 <div class="mb-3">
-                                    <label class="form-label"><strong>Username:</strong></label>
+                                    <label class="form-label"><strong><i class="fas fa-user me-1"></i>Username:</strong></label>
                                     <input type="text" class="form-control" id="tabUsername" placeholder="तुमचे Username टाका" required>
                                 </div>
                                 <div class="mb-3">
-                                    <label class="form-label"><strong>Password:</strong></label>
+                                    <label class="form-label"><strong><i class="fas fa-key me-1"></i>Password:</strong></label>
                                     <input type="password" class="form-control" id="tabPassword" placeholder="तुमचे Password टाका" required>
                                 </div>
                                 <div id="authError" class="alert alert-danger d-none">
@@ -144,9 +148,11 @@
                                     चुकीचे Username किंवा Password. कृपया पुन्हा प्रयत्न करा.
                                 </div>
                             </div>
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>
-                                <button type="button" class="btn btn-success" id="authSubmitBtn">
+                            <div class="modal-footer" style="background-color: #f8f9fa;">
+                                <button type="button" class="btn btn-outline-secondary" onclick="cancelTabAuthentication()">
+                                    <i class="fas fa-times me-1"></i>रद्द करा
+                                </button>
+                                <button type="button" class="btn btn-success" onclick="authenticateTab('${tabName}')">
                                     <i class="fas fa-sign-in-alt me-2"></i>प्रवेश करा
                                 </button>
                             </div>
@@ -162,26 +168,21 @@
             });
             authModal.show();
             
-            // Store callback and tabName for later use
+            // Store callback for later use
             window.tabAuthCallback = callback;
-            window.currentTabName = tabName;
             
-            // Add event listeners
-            document.getElementById('authSubmitBtn').addEventListener('click', function() {
-                authenticateTab(window.currentTabName);
+            // Remove modal from DOM when closed
+            document.getElementById('tabAuthModal').addEventListener('hidden.bs.modal', function() {
+                document.body.removeChild(modal);
+                // Clear pending tab activation when modal is closed
+                window.pendingTabActivation = null;
             });
             
             // Add enter key support
             document.getElementById('tabPassword').addEventListener('keypress', function(e) {
                 if (e.key === 'Enter') {
-                    authenticateTab(window.currentTabName);
+                    authenticateTab(tabName);
                 }
-            });
-            
-            // Remove modal from DOM when closed
-            document.getElementById('tabAuthModal').addEventListener('hidden.bs.modal', function() {
-                document.body.removeChild(modal);
-                window.pendingTabActivation = null;
             });
         }
         
