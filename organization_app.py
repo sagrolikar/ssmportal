@@ -546,9 +546,10 @@ def logout():
     logout_user()
     flash('तुम्ही successfully logout झाला आहात!', 'info')
     
-    # Redirect back to current department instead of main page
+    # Redirect back to public department dashboard without login requirement
     if current_dept:
-        return redirect(f'/department/{current_dept}')
+        # This will redirect to the departmental dashboard without requiring login
+        return redirect(url_for('index') + f'#{current_dept.lower()}')
     else:
         return redirect(url_for('index'))
 
