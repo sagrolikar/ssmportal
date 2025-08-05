@@ -4865,23 +4865,13 @@
                                         <!-- Educational Sub-department Tabs -->
                                         <ul class="nav nav-pills nav-justified mb-4" role="tablist">
                                             <li class="nav-item" role="presentation">
-                                                <button class="nav-link active" id="student-reports-login-tab" data-bs-toggle="pill" data-bs-target="#student-reports-login" type="button" role="tab">
-                                                    <i class="fas fa-chart-line"></i><br>विद्यार्थी अहवाल<br><small>Student Reports</small>
+                                                <button class="nav-link active" id="student-reports-login-tab" data-bs-toggle="pill" data-bs-target="#student-reports-login" type="button" role="tab" style="padding: 12px 20px;">
+                                                    <i class="fas fa-chart-line fa-2x mb-2"></i><br><strong>विद्यार्थी अहवाल</strong><br><small>Student Reports System</small>
                                                 </button>
                                             </li>
                                             <li class="nav-item" role="presentation">
-                                                <button class="nav-link" id="library-login-tab" data-bs-toggle="pill" data-bs-target="#library-login" type="button" role="tab">
-                                                    <i class="fas fa-book"></i><br>ग्रंथालय<br><small>Library System</small>
-                                                </button>
-                                            </li>
-                                            <li class="nav-item" role="presentation">
-                                                <button class="nav-link" id="academic-login-tab" data-bs-toggle="pill" data-bs-target="#academic-login" type="button" role="tab">
-                                                    <i class="fas fa-graduation-cap"></i><br>शैक्षणिक<br><small>Academic</small>
-                                                </button>
-                                            </li>
-                                            <li class="nav-item" role="presentation">
-                                                <button class="nav-link" id="attendance-login-tab" data-bs-toggle="pill" data-bs-target="#attendance-login" type="button" role="tab">
-                                                    <i class="fas fa-calendar-check"></i><br>उपस्थिती<br><small>Attendance</small>
+                                                <button class="nav-link" id="library-login-tab" data-bs-toggle="pill" data-bs-target="#library-login" type="button" role="tab" style="padding: 12px 20px;">
+                                                    <i class="fas fa-book fa-2x mb-2"></i><br><strong>ग्रंथालय व्यवस्थापन</strong><br><small>Library Management System</small>
                                                 </button>
                                             </li>
                                         </ul>
@@ -4948,65 +4938,7 @@
                                                 </div>
                                             </div>
                                             
-                                            <!-- Academic Login -->
-                                            <div class="tab-pane fade" id="academic-login" role="tabpanel">
-                                                <div class="card border-warning">
-                                                    <div class="card-header bg-warning text-dark text-center">
-                                                        <h6 class="mb-0"><i class="fas fa-graduation-cap me-2"></i>शैक्षणिक विभाग लॉगिन</h6>
-                                                    </div>
-                                                    <div class="card-body">
-                                                        <form id="academicLoginForm">
-                                                            <div class="row justify-content-center">
-                                                                <div class="col-md-6">
-                                                                    <div class="mb-3">
-                                                                        <label class="form-label"><i class="fas fa-user"></i> शिक्षक नाव</label>
-                                                                        <input type="text" class="form-control" id="academicUsername" placeholder="तुमचे वापरकर्ता नाव टाका" required>
-                                                                    </div>
-                                                                    <div class="mb-3">
-                                                                        <label class="form-label"><i class="fas fa-lock"></i> पासवर्ड</label>
-                                                                        <input type="password" class="form-control" id="academicPassword" placeholder="तुमचा पासवर्ड टाका" required>
-                                                                    </div>
-                                                                    <div class="d-grid">
-                                                                        <button type="button" class="btn btn-warning" onclick="loginToAcademicSystem()">
-                                                                            <i class="fas fa-sign-in-alt"></i> लॉगिन करा
-                                                                        </button>
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        </form>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            
-                                            <!-- Attendance Login -->
-                                            <div class="tab-pane fade" id="attendance-login" role="tabpanel">
-                                                <div class="card border-info">
-                                                    <div class="card-header bg-info text-white text-center">
-                                                        <h6 class="mb-0"><i class="fas fa-calendar-check me-2"></i>उपस्थिती व्यवस्थापन लॉगिन</h6>
-                                                    </div>
-                                                    <div class="card-body">
-                                                        <form id="attendanceLoginForm">
-                                                            <div class="row justify-content-center">
-                                                                <div class="col-md-6">
-                                                                    <div class="mb-3">
-                                                                        <label class="form-label"><i class="fas fa-user"></i> वापरकर्ता नाव</label>
-                                                                        <input type="text" class="form-control" id="attendanceUsername" placeholder="तुमचे वापरकर्ता नाव टाका" required>
-                                                                    </div>
-                                                                    <div class="mb-3">
-                                                                        <label class="form-label"><i class="fas fa-lock"></i> पासवर्ड</label>
-                                                                        <input type="password" class="form-control" id="attendancePassword" placeholder="तुमचा पासवर्ड टाका" required>
-                                                                    </div>
-                                                                    <div class="d-grid">
-                                                                        <button type="button" class="btn btn-info" onclick="loginToAttendanceSystem()">
-                                                                            <i class="fas fa-sign-in-alt"></i> लॉगिन करा
-                                                                        </button>
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        </form>
-                                                    </div>
-                                                </div>
-                                            </div>
+
                                         </div>
                                     </div>
                                 </div>
@@ -5076,69 +5008,7 @@
                                     </div>
                                 </div>
                                 
-                                <div id="academicSystemContent" style="display: none;">
-                                    <div class="alert alert-warning">
-                                        <h5><i class="fas fa-check-circle"></i> शैक्षणिक विभागामध्ये आपले स्वागत आहे!</h5>
-                                        <p>तुम्ही यशस्वीरित्या लॉगिन झाला आहात. आता तुम्ही शैक्षणिक व्यवस्थापन करू शकता.</p>
-                                        <button class="btn btn-outline-danger btn-sm" onclick="logoutFromSystem('academic')">
-                                            <i class="fas fa-sign-out-alt"></i> लॉग आउट
-                                        </button>
-                                    </div>
-                                    <div class="row">
-                                        <div class="col-md-6">
-                                            <div class="list-group">
-                                                <button class="list-group-item list-group-item-action" onclick="openExamManagement()">
-                                                    <i class="fas fa-edit text-danger"></i> परीक्षा व्यवस्थापन
-                                                </button>
-                                                <button class="list-group-item list-group-item-action" onclick="openResultEntry()">
-                                                    <i class="fas fa-chart-line text-success"></i> निकाल प्रविष्टी
-                                                </button>
-                                            </div>
-                                        </div>
-                                        <div class="col-md-6">
-                                            <div class="list-group">
-                                                <button class="list-group-item list-group-item-action" onclick="openTimeTable()">
-                                                    <i class="fas fa-clock text-primary"></i> वेळापत्रक
-                                                </button>
-                                                <button class="list-group-item list-group-item-action" onclick="openAcademicReports()">
-                                                    <i class="fas fa-file-alt text-info"></i> शैक्षणिक अहवाल
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                
-                                <div id="attendanceSystemContent" style="display: none;">
-                                    <div class="alert alert-info">
-                                        <h5><i class="fas fa-check-circle"></i> उपस्थिती व्यवस्थापनमध्ये आपले स्वागत आहे!</h5>
-                                        <p>तुम्ही यशस्वीरित्या लॉगिन झाला आहात. आता तुम्ही उपस्थिती व्यवस्थापन करू शकता.</p>
-                                        <button class="btn btn-outline-danger btn-sm" onclick="logoutFromSystem('attendance')">
-                                            <i class="fas fa-sign-out-alt"></i> लॉग आउट
-                                        </button>
-                                    </div>
-                                    <div class="row">
-                                        <div class="col-md-6">
-                                            <div class="list-group">
-                                                <button class="list-group-item list-group-item-action" onclick="openAttendanceSystem()">
-                                                    <i class="fas fa-calendar-check text-info"></i> दैनिक उपस्थिती
-                                                </button>
-                                                <button class="list-group-item list-group-item-action" onclick="openAttendanceReports()">
-                                                    <i class="fas fa-chart-bar text-success"></i> उपस्थिती अहवाल
-                                                </button>
-                                            </div>
-                                        </div>
-                                        <div class="col-md-6">
-                                            <div class="list-group">
-                                                <button class="list-group-item list-group-item-action" onclick="downloadAttendanceExcel()">
-                                                    <i class="fas fa-file-excel text-primary"></i> Excel Download
-                                                </button>
-                                                <button class="list-group-item list-group-item-action" onclick="uploadAttendanceExcel()">
-                                                    <i class="fas fa-upload text-warning"></i> Excel Upload
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
+
                                         <div class="row">
                                             <div class="col-md-6">
                                                 <div class="list-group mb-3">
@@ -26280,41 +26150,7 @@ Check browser console for detailed logs.`);
             }
         }
         
-        function loginToAcademicSystem() {
-            const username = document.getElementById('academicUsername').value;
-            const password = document.getElementById('academicPassword').value;
-            
-            if (!username || !password) {
-                alert('कृपया वापरकर्ता नाव आणि पासवर्ड टाका');
-                return;
-            }
-            
-            if (username.toLowerCase() === 'academic' && password === '123') {
-                hideAllLoginForms();
-                document.getElementById('academicSystemContent').style.display = 'block';
-                showSuccessMessage('शैक्षणिक प्रणालीमध्ये यशस्वी लॉगिन!');
-            } else {
-                alert('चुकीचे वापरकर्ता नाव किंवा पासवर्ड');
-            }
-        }
-        
-        function loginToAttendanceSystem() {
-            const username = document.getElementById('attendanceUsername').value;
-            const password = document.getElementById('attendancePassword').value;
-            
-            if (!username || !password) {
-                alert('कृपया वापरकर्ता नाव आणि पासवर्ड टाका');
-                return;
-            }
-            
-            if (username.toLowerCase() === 'attendance' && password === '123') {
-                hideAllLoginForms();
-                document.getElementById('attendanceSystemContent').style.display = 'block';
-                showSuccessMessage('उपस्थिती प्रणालीमध्ये यशस्वी लॉगिन!');
-            } else {
-                alert('चुकीचे वापरकर्ता नाव किंवा पासवर्ड');
-            }
-        }
+
         
         function hideAllLoginForms() {
             const loginCard = document.querySelector('.card.border-0.shadow-sm');
