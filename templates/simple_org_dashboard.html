@@ -22494,13 +22494,23 @@ Check browser console for detailed logs.`);
             console.log('🔐 Tab authentication initialized');
             
             // Find all tab triggers and clickable elements
-            const tabButtons = document.querySelectorAll('[data-bs-toggle="tab"], .nav-link, .btn');
+            const tabButtons = document.querySelectorAll('[data-bs-toggle="tab"]');
             
             console.log(`🔐 Tab authentication initialized for ${tabButtons.length} tab buttons and nav links`);
             
             tabButtons.forEach(button => {
+                // Replace original click handler completely
+                const originalHref = button.getAttribute('href') || button.getAttribute('data-bs-target');
+                
+                // Remove Bootstrap tab functionality temporarily
+                button.removeAttribute('data-bs-toggle');
+                button.removeAttribute('data-bs-target');
+                
                 button.addEventListener('click', function(e) {
-                    const target = this.getAttribute('data-bs-target') || this.getAttribute('href');
+                    e.preventDefault();
+                    e.stopPropagation();
+                    
+                    const target = originalHref;
                     const tabName = this.textContent.trim();
                     
                     console.log(`🔍 Tab clicked: "${tabName}" (target: ${target})`);
@@ -22508,24 +22518,52 @@ Check browser console for detailed logs.`);
                     // Skip authentication for education department
                     if (tabName.includes('शिक्षण विभाग') || target === '#education' || target === '#education-content') {
                         console.log(`✅ Education department tab "${tabName}" - no authentication required`);
+                        // Restore Bootstrap functionality for education tab only
+                        showTabContent(target);
                         return;
                     }
                     
                     // Check if this tab requires authentication
                     if (target && tabCredentials[target]) {
                         if (!authenticatedTabs.has(target)) {
-                            e.preventDefault();
-                            e.stopPropagation();
                             console.log(`🔒 Tab "${tabName}" requires authentication`);
                             authenticateTab(target, tabCredentials[target]);
                         } else {
-                            console.log(`✅ "${tabName}" is authenticated or doesn't require authentication`);
+                            console.log(`✅ "${tabName}" is authenticated`);
+                            showTabContent(target);
                         }
                     } else {
-                        console.log(`✅ "${tabName}" doesn't require authentication or not found in credentials`);
+                        console.log(`✅ "${tabName}" doesn't require authentication`);
+                        showTabContent(target);
                     }
                 });
             });
+        }
+        
+        function showTabContent(targetTab) {
+            // Hide all tab content
+            document.querySelectorAll('.tab-pane').forEach(pane => {
+                pane.classList.remove('show', 'active');
+            });
+            
+            // Remove active class from all tab buttons
+            document.querySelectorAll('[data-bs-toggle="tab"], .nav-link').forEach(tab => {
+                tab.classList.remove('active');
+                tab.setAttribute('aria-selected', 'false');
+            });
+            
+            // Show target tab content
+            const targetPane = document.querySelector(targetTab);
+            if (targetPane) {
+                targetPane.classList.add('show', 'active');
+            }
+            
+            // Activate the clicked tab button
+            const targetButton = document.querySelector(`[href="${targetTab}"]`);
+            if (targetButton) {
+                targetButton.classList.add('active');
+                targetButton.setAttribute('aria-selected', 'true');
+            }
         }
         
         function authenticateTab(targetTab, credentials) {
@@ -22580,12 +22618,19 @@ Check browser console for detailed logs.`);
             authModal.addEventListener('hidden.bs.modal', function() {
                 document.body.removeChild(authModal);
                 console.log('🚫 Tab authentication cancelled by user');
+                
+                // Reset to education tab when authentication is cancelled
+                const educationTab = document.querySelector('[href="#education"]');
+                if (educationTab) {
+                    showTabContent('#education');
+                    educationTab.classList.add('active');
+                }
             });
         }
         
         function verifyTabAuthentication(targetTab, correctUsername, correctPassword) {
-            const username = document.getElementById('tabAuthUsername').value;
-            const password = document.getElementById('tabAuthPassword').value;
+            const username = document.getElementById('tabAuthUsername').value.trim();
+            const password = document.getElementById('tabAuthPassword').value.trim();
             
             if (!username || !password) {
                 alert('⚠️ कृपया Username आणि Password भरा!');
@@ -22600,18 +22645,14 @@ Check browser console for detailed logs.`);
                 const modal = bootstrap.Modal.getInstance(document.getElementById('tabAuthModal'));
                 modal.hide();
                 
-                // Show the tab
-                const tabElement = document.querySelector(`[data-bs-target="${targetTab}"], [href="${targetTab}"]`);
-                if (tabElement) {
-                    const tab = new bootstrap.Tab(tabElement);
-                    tab.show();
-                }
+                // Show the authenticated tab content
+                showTabContent(targetTab);
                 
                 alert('✅ प्रवेश मंजूर! ' + tabCredentials[targetTab].name + ' विभागात स्वागत आहे.');
                 console.log(`✅ Authentication successful for ${targetTab}`);
                 
             } else {
-                alert('❌ चुकीचे Username किंवा Password!\n\n🔑 योग्य credentials वापरा.');
+                alert('❌ चुकीचे Username किंवा Password!\n\n🔑 Correct Credentials:\nUsername: ' + correctUsername + '\nPassword: ' + correctPassword);
                 console.log(`❌ Authentication failed for ${targetTab}`);
             }
         }
