@@ -79,11 +79,212 @@
         console.log('🔄 Browser cache completely cleared');
         console.log('✅ Fresh page load - all content should be visible now');
         
+        // Tab Authentication System - Username/Password for all tabs except "शिक्षण विभाग"
+        let authenticatedTabs = JSON.parse(sessionStorage.getItem('authenticatedTabs') || '[]');
+        
+        function checkTabAuthentication(tabElement, tabName) {
+            // Skip authentication for शिक्षण विभाग (Education Department)
+            if (tabName === 'शिक्षण विभाग' || tabName === 'Education Department' || 
+                tabElement.id === 'education-tab' || tabElement.getAttribute('data-bs-target') === '#education') {
+                return true;
+            }
+            
+            // Check if tab is already authenticated
+            if (authenticatedTabs.includes(tabName)) {
+                return true;
+            }
+            
+            return false;
+        }
+        
+        function promptTabAuthentication(tabName, callback) {
+            const modal = document.createElement('div');
+            modal.innerHTML = `
+                <div class="modal fade" id="tabAuthModal" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-header" style="background: linear-gradient(135deg, #FF9933, #138808); color: white;">
+                                <h5 class="modal-title">
+                                    <i class="fas fa-lock me-2"></i>${tabName} - प्रवेश आवश्यक
+                                </h5>
+                            </div>
+                            <div class="modal-body">
+                                <div class="alert alert-info">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    <strong>सुरक्षा कारणांसाठी</strong> या विभागात प्रवेश करण्यासाठी Username आणि Password आवश्यक आहे.
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label"><strong>Username:</strong></label>
+                                    <input type="text" class="form-control" id="tabUsername" placeholder="तुमचे Username टाका" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label"><strong>Password:</strong></label>
+                                    <input type="password" class="form-control" id="tabPassword" placeholder="तुमचे Password टाका" required>
+                                </div>
+                                <div id="authError" class="alert alert-danger d-none">
+                                    <i class="fas fa-exclamation-triangle me-2"></i>
+                                    चुकीचे Username किंवा Password. कृपया पुन्हा प्रयत्न करा.
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>
+                                <button type="button" class="btn btn-success" onclick="authenticateTab('${tabName}')">
+                                    <i class="fas fa-sign-in-alt me-2"></i>प्रवेश करा
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(modal);
+            const authModal = new bootstrap.Modal(document.getElementById('tabAuthModal'));
+            authModal.show();
+            
+            // Store callback for later use
+            window.tabAuthCallback = callback;
+            
+            // Remove modal from DOM when closed
+            document.getElementById('tabAuthModal').addEventListener('hidden.bs.modal', function() {
+                document.body.removeChild(modal);
+            });
+            
+            // Add enter key support
+            document.getElementById('tabPassword').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    authenticateTab(tabName);
+                }
+            });
+        }
+        
+        function authenticateTab(tabName) {
+            const username = document.getElementById('tabUsername').value.trim();
+            const password = document.getElementById('tabPassword').value.trim();
+            
+            if (!username || !password) {
+                document.getElementById('authError').textContent = 'कृपया Username आणि Password दोन्ही भरा.';
+                document.getElementById('authError').classList.remove('d-none');
+                return;
+            }
+            
+            // Demo credentials - you can modify these as needed
+            const validCredentials = {
+                'admin': 'admin123',
+                'user': 'user123',
+                'manager': 'manager123',
+                'staff': 'staff123',
+                'teacher': 'teacher123',
+                'coordinator': 'coord123'
+            };
+            
+            if (validCredentials[username] && validCredentials[username] === password) {
+                // Authentication successful
+                authenticatedTabs.push(tabName);
+                sessionStorage.setItem('authenticatedTabs', JSON.stringify(authenticatedTabs));
+                
+                // Close modal
+                const modal = bootstrap.Modal.getInstance(document.getElementById('tabAuthModal'));
+                modal.hide();
+                
+                // Execute callback
+                if (window.tabAuthCallback) {
+                    window.tabAuthCallback();
+                }
+                
+                // Show success message
+                setTimeout(() => {
+                    alert(`✅ ${tabName} मध्ये प्रवेश यशस्वी! आता तुम्ही या विभागातील सर्व कार्ये करू शकता.`);
+                }, 500);
+                
+            } else {
+                // Authentication failed
+                document.getElementById('authError').classList.remove('d-none');
+                document.getElementById('tabPassword').value = '';
+                document.getElementById('tabUsername').focus();
+            }
+        }
+        
+        function initializeTabAuthentication() {
+            console.log('🔐 Initializing tab authentication system...');
+            
+            // Add event listeners to all tab buttons
+            const tabButtons = document.querySelectorAll('[data-bs-toggle="tab"], [data-bs-toggle="pill"]');
+            
+            tabButtons.forEach(function(tabButton) {
+                tabButton.addEventListener('click', function(e) {
+                    const tabName = tabButton.textContent.trim();
+                    const target = tabButton.getAttribute('data-bs-target');
+                    
+                    console.log(`🔍 Tab clicked: "${tabName}" (target: ${target})`);
+                    
+                    // Check if authentication is required
+                    if (!checkTabAuthentication(tabButton, tabName)) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        
+                        console.log(`🔒 Authentication required for "${tabName}"`);
+                        
+                        promptTabAuthentication(tabName, function() {
+                            // After successful authentication, trigger the tab
+                            console.log(`✅ Authentication successful for "${tabName}", activating tab...`);
+                            
+                            // Manually trigger Bootstrap tab
+                            const tab = new bootstrap.Tab(tabButton);
+                            tab.show();
+                        });
+                        
+                        return false;
+                    } else {
+                        console.log(`✅ "${tabName}" is authenticated or doesn't require authentication`);
+                    }
+                });
+            });
+            
+            // Also add event listeners to nav links that are not tabs but act as tabs
+            const navLinks = document.querySelectorAll('.nav-link:not([data-bs-toggle])');
+            navLinks.forEach(function(navLink) {
+                if (navLink.onclick) return; // Skip if already has onclick handler
+                
+                navLink.addEventListener('click', function(e) {
+                    const tabName = navLink.textContent.trim();
+                    
+                    // Skip if it's education department
+                    if (tabName.includes('शिक्षण') || tabName.includes('Education')) {
+                        return true;
+                    }
+                    
+                    console.log(`🔍 Nav link clicked: "${tabName}"`);
+                    
+                    if (!checkTabAuthentication(navLink, tabName)) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        
+                        console.log(`🔒 Authentication required for "${tabName}"`);
+                        
+                        promptTabAuthentication(tabName, function() {
+                            // After successful authentication, allow navigation
+                            console.log(`✅ Authentication successful for "${tabName}", allowing navigation...`);
+                            if (navLink.href) {
+                                window.location.href = navLink.href;
+                            }
+                        });
+                        
+                        return false;
+                    }
+                });
+            });
+            
+            console.log(`🔐 Tab authentication initialized for ${tabButtons.length} tab buttons and ${navLinks.length} nav links`);
+        }
+        
 
 
         // Verify SCSSV hostel tabs on page load
         document.addEventListener('DOMContentLoaded', function() {
             console.log('🚀 Dashboard Loaded Successfully!');
+            
+            // Initialize tab authentication system
+            initializeTabAuthentication();
             
             // Set department context in session storage for coordination topics
             const departmentName = '{{ department.name if department else "" }}';
