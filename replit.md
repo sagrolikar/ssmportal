@@ -9,6 +9,7 @@ User feedback: Avoid creating multiple download packages repeatedly. User prefer
 CRITICAL: Never modify existing department tabs or names without explicit user permission. User has emphasized multiple times "टॅबला धक्का लावू नका" (don't touch existing tabs). Only add new features when specifically requested.
 IMPORTANT: Avoid excessive experimentation with UI changes. User prefers stability over cosmetic improvements. Focus on core functionality preservation. If UI changes don't work immediately, stop attempts to prevent system corruption. User instruction: "जास्त प्रयोग करू नका सगळे काम बिघडू शकतात" (don't do too many experiments, all work might get spoiled).
 CRITICAL: If changes are not visible to user, stop UI modifications immediately and move to other functional work. User feedback: "changes mala visibel hot nahit yar yachyavar adhi kam kara bar" (changes not visible to me, work on other things first).
+CRITICAL: User emphasized: "he sarv changes koni sangitle hote sarv cantent gela mi ki ti vela sangu jevdhe sangitle tevdhach kara" - Only make the specific changes requested by user, avoid making additional changes that weren't asked for.
 IMPORTANT: Domain Configuration - User has purchased ssmportal.net domain and it's WORKING PERFECTLY. Primary access via:
 - https://ssmportal.net (CONFIRMED WORKING by user)
 - ssmportal.net (working)
