@@ -548,7 +548,7 @@ def logout():
     
     # Redirect back to current department instead of main page
     if current_dept:
-        return redirect(url_for('department_dashboard', code=current_dept))
+        return redirect(f'/department/{current_dept}')
     else:
         return redirect(url_for('index'))
 
