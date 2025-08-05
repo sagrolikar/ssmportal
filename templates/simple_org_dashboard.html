@@ -22581,63 +22581,150 @@ Check browser console for detailed logs.`);
         function authenticateTab(targetTab, credentials) {
             console.log(`🔒 Authentication required for "${credentials.name}"`);
             
-            const authModal = document.createElement('div');
-            authModal.className = 'modal fade';
-            authModal.id = 'tabAuthModal';
-            authModal.innerHTML = `
-                <div class="modal-dialog">
-                    <div class="modal-content">
-                        <div class="modal-header bg-warning text-dark">
-                            <h5 class="modal-title">
-                                <i class="fas fa-lock"></i> ${credentials.name} - प्रवेश नियंत्रण
-                            </h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                        </div>
-                        <div class="modal-body">
-                            <div class="alert alert-info">
-                                <i class="fas fa-info-circle"></i> 
-                                <strong>सुरक्षा तपासणी:</strong> फक्त अधिकृत व्यक्तींनाच या विभागात प्रवेश मिळेल.
-                            </div>
-                            <form id="tabAuthForm">
-                                <div class="mb-3">
-                                    <label class="form-label">
-                                        <i class="fas fa-user"></i> Username
-                                    </label>
-                                    <input type="text" class="form-control" id="tabAuthUsername" placeholder="विभाग username" required>
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">
-                                        <i class="fas fa-key"></i> Password
-                                    </label>
-                                    <input type="password" class="form-control" id="tabAuthPassword" placeholder="Password" required>
-                                </div>
-                            </form>
-                        </div>
-                        <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>
-                            <button type="button" class="btn btn-success" onclick="verifyTabAuthentication('${targetTab}', '${credentials.username}', '${credentials.password}')">
-                                <i class="fas fa-sign-in-alt"></i> प्रवेश करा
-                            </button>
-                        </div>
-                    </div>
-                </div>
+            // Create full-screen overlay
+            const authOverlay = document.createElement('div');
+            authOverlay.id = 'authOverlay';
+            authOverlay.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100vh;
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                z-index: 10000;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-family: 'Noto Sans Devanagari', sans-serif;
             `;
             
-            document.body.appendChild(authModal);
-            const modal = new bootstrap.Modal(authModal);
-            modal.show();
+            authOverlay.innerHTML = `
+                <div style="
+                    background: white;
+                    border-radius: 20px;
+                    padding: 40px;
+                    box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+                    text-align: center;
+                    max-width: 400px;
+                    width: 90%;
+                    animation: slideIn 0.3s ease-out;
+                ">
+                    <div style="margin-bottom: 30px;">
+                        <div style="
+                            width: 80px;
+                            height: 80px;
+                            background: linear-gradient(135deg, #FF9933, #138808);
+                            border-radius: 50%;
+                            margin: 0 auto 20px;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            color: white;
+                            font-size: 30px;
+                        ">
+                            <i class="fas fa-lock"></i>
+                        </div>
+                        <h3 style="color: #333; margin-bottom: 10px; font-weight: 600;">
+                            ${credentials.name}
+                        </h3>
+                        <p style="color: #666; margin: 0;">सुरक्षा तपासणी आवश्यक</p>
+                    </div>
+                    
+                    <form id="tabAuthForm" style="text-align: left;">
+                        <div style="margin-bottom: 20px;">
+                            <label style="display: block; margin-bottom: 8px; color: #333; font-weight: 500;">
+                                <i class="fas fa-user" style="margin-right: 8px; color: #FF9933;"></i>Username
+                            </label>
+                            <input type="text" id="tabAuthUsername" placeholder="विभाग username" required style="
+                                width: 100%;
+                                padding: 12px 15px;
+                                border: 2px solid #e0e0e0;
+                                border-radius: 10px;
+                                font-size: 16px;
+                                transition: border-color 0.3s;
+                            " onkeypress="if(event.key==='Enter') document.getElementById('tabAuthPassword').focus()">
+                        </div>
+                        <div style="margin-bottom: 25px;">
+                            <label style="display: block; margin-bottom: 8px; color: #333; font-weight: 500;">
+                                <i class="fas fa-key" style="margin-right: 8px; color: #138808;"></i>Password
+                            </label>
+                            <input type="password" id="tabAuthPassword" placeholder="Password" required style="
+                                width: 100%;
+                                padding: 12px 15px;
+                                border: 2px solid #e0e0e0;
+                                border-radius: 10px;
+                                font-size: 16px;
+                                transition: border-color 0.3s;
+                            " onkeypress="if(event.key==='Enter') verifyTabAuthentication('${targetTab}', '${credentials.username}', '${credentials.password}')">
+                        </div>
+                        
+                        <div style="display: flex; gap: 10px;">
+                            <button type="button" onclick="closeAuthOverlay()" style="
+                                flex: 1;
+                                padding: 12px;
+                                background: #6c757d;
+                                color: white;
+                                border: none;
+                                border-radius: 10px;
+                                font-size: 16px;
+                                cursor: pointer;
+                                transition: background 0.3s;
+                            " onmouseover="this.style.background='#5a6268'" onmouseout="this.style.background='#6c757d'">
+                                रद्द करा
+                            </button>
+                            <button type="button" onclick="verifyTabAuthentication('${targetTab}', '${credentials.username}', '${credentials.password}')" style="
+                                flex: 2;
+                                padding: 12px;
+                                background: linear-gradient(135deg, #FF9933, #138808);
+                                color: white;
+                                border: none;
+                                border-radius: 10px;
+                                font-size: 16px;
+                                cursor: pointer;
+                                font-weight: 600;
+                                transition: transform 0.2s;
+                            " onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+                                <i class="fas fa-sign-in-alt" style="margin-right: 8px;"></i>प्रवेश करा
+                            </button>
+                        </div>
+                    </form>
+                </div>
+                
+                <style>
+                    @keyframes slideIn {
+                        from { transform: scale(0.8); opacity: 0; }
+                        to { transform: scale(1); opacity: 1; }
+                    }
+                    
+                    #tabAuthUsername:focus, #tabAuthPassword:focus {
+                        border-color: #FF9933 !important;
+                        outline: none;
+                        box-shadow: 0 0 0 3px rgba(255, 153, 51, 0.1);
+                    }
+                </style>
+            `;
             
-            authModal.addEventListener('hidden.bs.modal', function() {
-                document.body.removeChild(authModal);
+            document.body.appendChild(authOverlay);
+            
+            // Focus on username field
+            setTimeout(() => {
+                document.getElementById('tabAuthUsername').focus();
+            }, 300);
+        }
+        
+        function closeAuthOverlay() {
+            const overlay = document.getElementById('authOverlay');
+            if (overlay) {
+                overlay.remove();
                 console.log('🚫 Tab authentication cancelled by user');
                 
-                // Reset to education tab when authentication is cancelled
+                // Reset to education tab
                 const educationTab = document.querySelector('[href="#education"]');
                 if (educationTab) {
                     showTabContent('#education');
                     educationTab.classList.add('active');
                 }
-            });
+            }
         }
         
         function verifyTabAuthentication(targetTab, correctUsername, correctPassword) {
@@ -22653,19 +22740,27 @@ Check browser console for detailed logs.`);
                 // Authentication successful
                 authenticatedTabs.add(targetTab);
                 
-                // Close modal
-                const modal = bootstrap.Modal.getInstance(document.getElementById('tabAuthModal'));
-                modal.hide();
+                // Close overlay
+                closeAuthOverlay();
                 
                 // Show the authenticated tab content
                 showTabContent(targetTab);
                 
-                alert('✅ प्रवेश मंजूर! ' + tabCredentials[targetTab].name + ' विभागात स्वागत आहे.');
+                // Success message
+                setTimeout(() => {
+                    alert('✅ प्रवेश मंजूर! ' + tabCredentials[targetTab].name + ' विभागात स्वागत आहे.');
+                }, 100);
+                
                 console.log(`✅ Authentication successful for ${targetTab}`);
                 
             } else {
                 alert('❌ चुकीचे Username किंवा Password!\n\n🔑 Correct Credentials:\nUsername: ' + correctUsername + '\nPassword: ' + correctPassword);
                 console.log(`❌ Authentication failed for ${targetTab}`);
+                
+                // Clear fields on failure
+                document.getElementById('tabAuthUsername').value = '';
+                document.getElementById('tabAuthPassword').value = '';
+                document.getElementById('tabAuthUsername').focus();
             }
         }
 
