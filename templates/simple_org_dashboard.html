@@ -4878,32 +4878,26 @@
                                 
                                         <!-- Login Form Content for Each Tab -->
                                         <div class="tab-content">
-                                            <!-- Student Reports Login -->
+                                            <!-- Student Reports - Direct Access -->
                                             <div class="tab-pane fade show active" id="student-reports-login" role="tabpanel">
-                                                <div class="card border-success">
-                                                    <div class="card-header bg-success text-white text-center">
-                                                        <h6 class="mb-0"><i class="fas fa-chart-line me-2"></i>विद्यार्थी अहवाल प्रणाली लॉगिन</h6>
-                                                    </div>
-                                                    <div class="card-body">
-                                                        <form id="studentReportsLoginForm">
-                                                            <div class="row justify-content-center">
-                                                                <div class="col-md-6">
-                                                                    <div class="mb-3">
-                                                                        <label class="form-label"><i class="fas fa-user"></i> वापरकर्ता नाव</label>
-                                                                        <input type="text" class="form-control" id="reportsUsername" placeholder="तुमचे वापरकर्ता नाव टाका" required>
-                                                                    </div>
-                                                                    <div class="mb-3">
-                                                                        <label class="form-label"><i class="fas fa-lock"></i> पासवर्ड</label>
-                                                                        <input type="password" class="form-control" id="reportsPassword" placeholder="तुमचा पासवर्ड टाका" required>
-                                                                    </div>
-                                                                    <div class="d-grid">
-                                                                        <button type="button" class="btn btn-success" onclick="loginToReportsSystem()">
-                                                                            <i class="fas fa-sign-in-alt"></i> लॉगिन करा
-                                                                        </button>
-                                                                    </div>
-                                                                </div>
+                                                <div class="row justify-content-center">
+                                                    <div class="col-md-8">
+                                                        <div class="card border-success shadow">
+                                                            <div class="card-header bg-success text-white text-center">
+                                                                <h5><i class="fas fa-chart-line me-2"></i>Student Report Management System</h5>
+                                                                <p class="mb-0">सर्व शिक्षकांसाठी विद्यार्थी कामगिरी आणि अहवाल व्यवस्थापन</p>
                                                             </div>
-                                                        </form>
+                                                            <div class="card-body text-center">
+                                                                <div class="mb-3">
+                                                                    <i class="fas fa-users fa-3x text-success mb-3"></i>
+                                                                    <h6>आधीच उपलब्ध शिक्षक क्रेडेंशियल्स</h6>
+                                                                    <p class="text-muted">सर्व शिक्षकांचे username आणि password आधीच सिस्टीममध्ये सेट केले आहेत</p>
+                                                                </div>
+                                                                <button class="btn btn-success btn-lg" onclick="showTeacherLoginModal()">
+                                                                    <i class="fas fa-chart-line me-2"></i> Student Report System उघडा
+                                                                </button>
+                                                            </div>
+                                                        </div>
                                                     </div>
                                                 </div>
                                             </div>
@@ -4943,38 +4937,7 @@
                                     </div>
                                 </div>
                                 
-                                <!-- Hidden Content Sections (shown after login) -->
-                                <div id="reportsSystemContent" style="display: none;">
-                                    <div class="alert alert-success">
-                                        <h5><i class="fas fa-check-circle"></i> विद्यार्थी अहवाल प्रणालीमध्ये आपले स्वागत आहे!</h5>
-                                        <p>तुम्ही यशस्वीरित्या लॉगिन झाला आहात. आता तुम्ही Student Report System वापरू शकता.</p>
-                                        <button class="btn btn-outline-danger btn-sm" onclick="logoutFromSystem('reports')">
-                                            <i class="fas fa-sign-out-alt"></i> लॉग आउट
-                                        </button>
-                                    </div>
-                                    
-                                    <!-- Direct Student Report System Access -->
-                                    <div class="row justify-content-center">
-                                        <div class="col-md-8">
-                                            <div class="card border-success shadow">
-                                                <div class="card-header bg-success text-white text-center">
-                                                    <h5><i class="fas fa-chart-line me-2"></i>Student Report Management System</h5>
-                                                    <p class="mb-0">सर्व शिक्षकांसाठी विद्यार्थी कामगिरी आणि अहवाल व्यवस्थापन</p>
-                                                </div>
-                                                <div class="card-body text-center">
-                                                    <div class="mb-3">
-                                                        <i class="fas fa-users fa-3x text-success mb-3"></i>
-                                                        <h6>आधीच उपलब्ध शिक्षक क्रेडेंशियल्स</h6>
-                                                        <p class="text-muted">सर्व शिक्षकांचे username आणि password आधीच सिस्टीममध्ये सेट केले आहेत</p>
-                                                    </div>
-                                                    <button class="btn btn-success btn-lg" onclick="showTeacherLoginModal()">
-                                                        <i class="fas fa-chart-line me-2"></i> Student Report System उघडा
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
+
                                 
                                 <div id="librarySystemContent" style="display: none;">
                                     <div class="alert alert-primary">
@@ -26171,24 +26134,6 @@ Check browser console for detailed logs.`);
         }
         
         // Login Functions for Education Department Tabs
-        function loginToReportsSystem() {
-            const username = document.getElementById('reportsUsername').value;
-            const password = document.getElementById('reportsPassword').value;
-            
-            if (!username || !password) {
-                alert('कृपया वापरकर्ता नाव आणि पासवर्ड टाका');
-                return;
-            }
-            
-            // Simple validation (you can enhance this with server-side authentication)
-            if (username.toLowerCase() === 'teacher' && password === '123') {
-                hideAllLoginForms();
-                document.getElementById('reportsSystemContent').style.display = 'block';
-                showSuccessMessage('विद्यार्थी अहवाल प्रणालीमध्ये यशस्वी लॉगिन!');
-            } else {
-                alert('चुकीचे वापरकर्ता नाव किंवा पासवर्ड');
-            }
-        }
         
         function loginToLibrarySystem() {
             const username = document.getElementById('libraryUsername').value;
