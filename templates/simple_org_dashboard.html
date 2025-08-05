@@ -22747,12 +22747,8 @@ Check browser console for detailed logs.`);
                 overlay.remove();
                 console.log('🚫 Tab authentication cancelled by user');
                 
-                // Reset to education tab
-                const educationTab = document.querySelector('[href="#education"]');
-                if (educationTab) {
-                    showTabContent('#education');
-                    educationTab.classList.add('active');
-                }
+                // Stay in current department - don't redirect to education tab
+                // User can manually navigate to any public tab they want
             }
         }
         
@@ -23204,6 +23200,19 @@ Check browser console for detailed logs.`);
                 document.getElementById('tabAuthPassword').value = '';
                 document.getElementById('tabAuthUsername').focus();
             }
+        }
+        
+        // Logout function that stays in current department
+        function logoutFromTab(tabId) {
+            // Remove from authenticated tabs
+            authenticatedTabs.delete(tabId);
+            
+            // Show logout message
+            alert('🔓 Successfully logged out!\n\nतुम्ही या विभागातून बाहेर पडला आहात. पुन्हा प्रवेश करण्यासाठी login करावे लागेल.');
+            
+            console.log(`🔓 Logged out from ${tabId}`);
+            
+            // Stay in current department - no redirection
         }
 
         // Initialize on page load and window focus
