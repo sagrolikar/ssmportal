@@ -491,15 +491,15 @@
                     </div>
                     
                     {% if dept.code == 'KVK' %}
-                    <a href="/kvk-direct" class="login-btn">
+                    <a href="/department/KVK" class="login-btn">
                         <i class="fas fa-leaf"></i> कृषी डॅशबोर्ड
                     </a>
                     {% elif dept.code == 'UDYAMITA' %}
-                    <a href="/udyamita-direct" class="login-btn">
+                    <a href="/department/UDYAMITA" class="login-btn">
                         <i class="fas fa-rocket"></i> उद्यमिता डॅशबोर्ड
                     </a>
                     {% elif dept.code == 'TCS' %}
-                    <a href="/tcs-direct" class="login-btn">
+                    <a href="/department/TCS" class="login-btn">
                         <i class="fas fa-lightbulb"></i> TCS डॅशबोर्ड
                     </a>
                     {% elif dept.code == 'UTKARSH' %}
@@ -508,7 +508,7 @@
                         <div class="badge bg-primary me-1">₹50K विक्री</div>
                         <div class="badge bg-warning">150 बिल</div>
                     </div>
-                    <a href="/utkarsh-direct" class="login-btn">
+                    <a href="/department/UTKARSH" class="login-btn">
                         <i class="fas fa-industry"></i> उत्कर्ष डॅशबोर्ड
                     </a>
                     {% elif dept.code == 'NIDHI' %}
@@ -517,7 +517,7 @@
                         <div class="badge bg-primary me-1">₹25L निधी</div>
                         <div class="badge bg-warning">24 प्रपोजल</div>
                     </div>
-                    <a href="/nidhi-direct" class="login-btn">
+                    <a href="/department/NIDHI" class="login-btn">
                         <i class="fas fa-hand-holding-usd"></i> निधी व्यवस्थापन
                     </a>
                     {% elif dept.code == 'GUESTHOUSE' %}
@@ -526,7 +526,7 @@
                         <div class="badge bg-primary me-1">25 पाहुणे</div>
                         <div class="badge bg-warning">8 भरलेल्या</div>
                     </div>
-                    <a href="/guesthouse-direct" class="login-btn">
+                    <a href="/department/GUESTHOUSE" class="login-btn">
                         <i class="fas fa-bed"></i> गेस्ट हाऊस डॅशबोर्ड
                     </a>
                     {% elif dept.code == 'VEDA' %}
@@ -535,7 +535,7 @@
                         <div class="badge bg-primary me-1">15 उपकरणे</div>
                         <div class="badge bg-warning">5 प्रयोगशाळा</div>
                     </div>
-                    <a href="/veda-direct" class="login-btn">
+                    <a href="/department/VEDA" class="login-btn">
                         <i class="fas fa-atom"></i> वेदायन डॅशबोर्ड
                     </a>
                     {% elif dept.code == 'BBA' %}
@@ -544,7 +544,7 @@
                         <div class="badge bg-primary me-1">85 Faculty</div>
                         <div class="badge bg-warning">95% Placement</div>
                     </div>
-                    <a href="/bba-direct" class="login-btn">
+                    <a href="/department/BBA" class="login-btn">
                         <i class="fas fa-graduation-cap"></i> BBA College Dashboard
                     </a>
                     {% elif dept.code == 'ENV' %}
@@ -553,11 +553,11 @@
                         <div class="badge bg-primary me-1">25 प्रकल्प</div>
                         <div class="badge bg-warning">85% यशस्वी</div>
                     </div>
-                    <a href="/env-direct" class="login-btn">
+                    <a href="/department/ENV" class="login-btn">
                         <i class="fas fa-leaf"></i> पर्यावरण डॅशबोर्ड
                     </a>
                     {% else %}
-                    <a href="/login" class="login-btn">
+                    <a href="/department/{{ dept.code }}" class="login-btn">
                         <i class="fas fa-sign-in-alt"></i> प्रवेश करा
                     </a>
                     {% endif %}
@@ -621,8 +621,8 @@
                                             </div>
                                         </div>
                                         
-                                        <a href="/login?dept=santha" class="btn btn-light btn-lg px-5 py-3">
-                                            <i class="fas fa-sign-in-alt me-2"></i>SANTHA Login
+                                        <a href="/department/SANTHA" class="btn btn-light btn-lg px-5 py-3">
+                                            <i class="fas fa-sign-in-alt me-2"></i>SANTHA डॅशबोर्ड
                                         </a>
                                         
                                         <div class="mt-3">
@@ -871,12 +871,12 @@
         // Educational Department Login Function
         function loginToDepartment(deptCode) {
             const deptLoginMap = {
-                'scshs': '/login?dept=scshs',
-                'jbs': '/login?dept=jbs', 
-                'scssv': '/login?dept=scssv',
-                'mes': '/login?dept=mes',
-                'tcs': '/tcs-direct',
-                'bba': '/bba-direct'
+                'scshs': '/department/SCSHS',
+                'jbs': '/department/JBS', 
+                'scssv': '/department/SCSSV',
+                'mes': '/department/MES',
+                'tcs': '/department/TCS',
+                'bba': '/department/BBA'
             };
             
             if (deptLoginMap[deptCode]) {
