@@ -1,7 +1,7 @@
 # Fee Management System - Replit Documentation
 
 ## Overview
-This project is a comprehensive fee management system for educational institutions, specifically designed for संस्कृती संवर्धन मंडळ (Cultural Development Association). Its main purpose is to streamline student management, fee collection, receipt generation, and reporting processes. The system aims to provide a robust and user-friendly platform to manage various educational and organizational activities, including agricultural science, entrepreneurship development, and skills training, contributing to the broader vision of social development.
+This is a comprehensive fee management system for educational institutions, specifically designed for संस्कृती संवर्धन मंडळ (Cultural Development Association). The system's main purpose is to streamline student management, fee collection, receipt generation, and reporting. It aims to support various departments including educational, agricultural, and business units, providing a unified central management system. The project's ambition is to offer a robust, multi-user platform accessible online and offline, serving as a complete educational and organizational management solution for all entities under the संस्कृती संवर्धन मंडळ.
 
 ## User Preferences
 Preferred communication style: Simple, everyday language.
@@ -9,6 +9,7 @@ User feedback: Avoid creating multiple download packages repeatedly. User prefer
 CRITICAL: Never modify existing department tabs or names without explicit user permission. User has emphasized multiple times "टॅबला धक्का लावू नका" (don't touch existing tabs). Only add new features when specifically requested.
 IMPORTANT: Avoid excessive experimentation with UI changes. User prefers stability over cosmetic improvements. Focus on core functionality preservation. If UI changes don't work immediately, stop attempts to prevent system corruption. User instruction: "जास्त प्रयोग करू नका सगळे काम बिघडू शकतात" (don't do too many experiments, all work might get spoiled).
 CRITICAL: If changes are not visible to user, stop UI modifications immediately and move to other functional work. User feedback: "changes mala visibel hot nahit yar yachyavar adhi kam kara bar" (changes not visible to me, work on other things first).
+CRITICAL: User emphasized: "he sarv changes koni sangitle hote sarv cantent gela mi ki ti vela sangu jevdhe sangitle tevdhach kara" - Only make the specific changes requested by user, avoid making additional changes that weren't asked for.
 IMPORTANT: Domain Configuration - User has purchased ssmportal.net domain and it's WORKING PERFECTLY. Primary access via:
 - https://ssmportal.net (CONFIRMED WORKING by user)
 - ssmportal.net (working)
@@ -17,73 +18,55 @@ Backup URL: https://sanskruti-educational-system-martandmayank12.replit.app
 
 ## System Architecture
 
-### Backend Architecture
-- **Framework**: Flask with SQLAlchemy ORM
-- **Database**: SQLite (with PostgreSQL support configured via Drizzle ORM)
-- **Authentication**: Flask-Login for session management
-- **File Processing**: openpyxl and pandas for Excel operations
-- **PDF Generation**: WeasyPrint for receipt printing
-- **SMS Integration**: Twilio for receipt notifications
+### Core Design Principles
+- **Separation of Concerns:** Distinct applications for organizational website, fee management, and student reports, integrated via external links or internal routing.
+- **Role-Based Access Control:** Multi-user support with Admin, Counter, and Department-specific roles.
+- **Bilingual Support:** Full Marathi language interface with English options for specific departments.
+- **Offline Capability:** Provision for standalone, offline deployments with SQLite.
 
-### Frontend Architecture
-- **UI Framework**: Bootstrap 5.3.0 with custom CSS
-- **Icons**: Font Awesome 6.0
-- **Fonts**: Google Fonts (Noto Sans Devanagari for Marathi text)
-- **JavaScript**: Vanilla JS with modular organization
-- **Theme**: Indian tricolor-inspired design (#FF9933, #FFFFFF, #138808)
+### Technical Implementation
+- **Backend**: Flask with SQLAlchemy ORM for database interaction, Flask-Login for authentication. Utilizes `openpyxl` and `pandas` for Excel operations, `WeasyPrint` for PDF generation, and `Twilio` for SMS notifications. Gunicorn is used for production.
+- **Frontend**: Bootstrap 5.3.0 for UI, Font Awesome 6.0 for icons, Google Fonts (Noto Sans Devanagari) for typography. Custom CSS and vanilla JavaScript with modular organization.
+- **Database**: Primarily SQLite for development and PostgreSQL for production environments.
+- **File Management**: Comprehensive Excel import/export functionality with flexible column mapping and proper encoding (UTF-8 BOM) for Marathi text.
+- **PDF Generation**: WeasyPrint for dual-format (side-by-side) A4 optimized receipt printing.
 
-### Core System Features
+### Key Features
 - **Student Management**: Registration, data management, Excel import/export, class/division organization.
-- **Fee Collection**: Support for multiple fee types (Regular, Package), payment tracking, receipt generation for various modes (Cash, Online, Bank Transfer).
-- **Receipt Management**: Dual receipt printing (side-by-side A4 optimized layouts) with print-friendly styling.
-- **Reporting Module**: Monthly collection, class-wise, and fee type analysis reports with Excel export.
-- **Settings Management**: Configuration for school information, fee types, and user accounts.
-- **Multi-user Support**: Admin (full access) and Counter users (role-based access control for fee collection).
-- **Localization**: Marathi language support throughout the interface.
-- **Organizational Structure**: Tab-based system for various departments (e.g., SCSHS, JBS, SCSSV, MES, TCS, KVK, UTKARSH, NIDHI, VEDA, SANTHA, ADMIN) with role-based access.
-- **Integrated Management Systems**:
-    - **KVK Nursery Billing**: Specialized tabs for nursery, tractor/equipment, and drone/material rental, with product management, price settings, and Excel export.
-    - **Educational Department Coordination**: Topic submission interface with API integration and real-time database display.
-    - **Homepage Organization**: Tab-based structure for business and educational departments.
-    - **Environment and Rural Development**: Modules for land/water conservation, afforestation, agricultural development, and community organization.
-    - **Utkarsh Agro Food Processing**: Modules for food processing, canteen management with SMS notifications, and product selling.
-    - **Vedayan Science Center**: Student registration, equipment management, and visitor management for science education.
-    - **Fund Collection (NIDHI)**: For donor and proposal management.
-    - **Library Management**: Book management, issue/return system, and statistics.
-    - **Alumni Management**: Batch-wise filtering, CSV download, bulk SMS, and reunion event creation, including QR code self-registration.
-    - **Purchase & Demand Management**: Centralized purchase committee (SANTHA) overseeing department-wise demands, procurement, and stock distribution.
-    - **Warehouse Stock Management**: Department-wise stock availability tracking with batch distribution history.
-    - **Hostel Student Stock Management (SCSSV)**: Excel-based student data upload, stock entry for hostel items, and distribution tracking.
-    - **Skills Development (SCSHS)**: After-school skills programs management with enrollment, fee tracking, attendance, and certification.
-    - **Social Media Management (SCSHS)**: Content submission for various activities with admin review.
-    - **Teacher Login Management (SCSHS)**: Class-based access control for student report system.
-    - **TCS Department**: Full English interface with focus on innovation-based education.
-- **System Design Decisions**:
-    - **Separation of Concerns**: Organizational website, fee management, and student report systems designed as separate but integrable applications.
-    - **Unified Architecture**: All systems integrated into a single-server architecture, accessible through department-specific routes.
-    - **Data Persistence**: Migration from SQLite to PostgreSQL for cloud deployment.
-    - **Offline Capability**: Provision for standalone, offline packages with SQLite databases.
-    - **Performance**: Cache busting techniques implemented for immediate template changes.
+- **Fee Collection**: Multiple fee types (Regular, Package), payment tracking, receipt generation, multiple payment modes (Cash, Online, Bank Transfer).
+- **Receipt Management**: Dual-receipt printing, A4 optimized layouts, print-friendly styling.
+- **Reporting Module**: Monthly collection, class-wise, fee type analysis, and Excel export.
+- **Settings Management**: School info, fee type, and user account configuration.
+- **Departmental Modules**:
+    - **Educational Departments**: Student reports, academic management (exam schedules, result entry, attendance), library management, timetable and teacher substitution.
+    - **KVK (Agricultural Science Center)**: Seed research, farmer training, new tech adoption, quality control, agricultural festivals.
+    - **Utkarsh Agro Company**: Food processing (production, stock), canteen billing (SMS notifications), product selling (sales, customer management).
+    - **UDYAMITA (Entrepreneurship Development Center)**: Trainer management, batch planning, trainee hostel, food systems.
+    - **SANTHA (Cultural Department)**: Centralized student management, alumni management (QR code registration, batch-wise filtering, SMS), meeting announcements, HR and vehicle management, purchase committee (demand/purchase management), warehouse stock management.
+    - **Vedayan Science Center**: Student registration, equipment management, visitor management, lab booking with a space-themed UI.
+    - **TCS (The Concept School)**: Innovation-based education, smart classrooms, AI-based teaching, full English interface.
+- **Communication**: SMS notifications for receipts and daily announcements.
+- **Branding**: Indian tricolor-inspired theme, organizational logos, and custom domain support.
+- **SEO**: Comprehensive meta tags, sitemap.xml, and robots.txt configuration.
 
 ## External Dependencies
 
 ### Python Packages
-- Flask 3.0.3 (Web framework)
-- Flask-SQLAlchemy 3.1.1 (Database ORM)
-- Flask-Login 0.6.3 (Authentication)
-- openpyxl 3.1.5 (Excel processing)
-- pandas 2.2.2 (Data manipulation)
-- WeasyPrint 62.3 (PDF generation)
-- Twilio 9.2.4 (SMS notifications)
-- Gunicorn 23.0.0 (Production server)
+- `Flask` (Web framework)
+- `Flask-SQLAlchemy` (Database ORM)
+- `Flask-Login` (Authentication)
+- `openpyxl` (Excel processing)
+- `pandas` (Data manipulation)
+- `WeasyPrint` (PDF generation)
+- `Twilio` (SMS notifications)
+- `Gunicorn` (Production server)
 
 ### Frontend Libraries
-- Bootstrap 5.3.0 (UI framework)
-- Font Awesome 6.0 (Icons)
-- Google Fonts (Typography)
+- `Bootstrap 5.3.0` (UI framework)
+- `Font Awesome 6.0` (Icons)
+- `Google Fonts` (Typography)
 
 ### Database Integration
-- SQLite (default development database)
-- PostgreSQL (production database)
-- Drizzle ORM (compatibility layer)
-```
+- `SQLite` (default development database)
+- `PostgreSQL` (production database)
+- `Drizzle ORM` (compatibility layer)
