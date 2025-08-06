@@ -27,6 +27,7 @@ RESOLVED: SCSSV वस्तिगृह tab flash issue completely fixed - user
 - **SANTHA Meal Management Flash FIXED** - Custom switchMealTab() function prevents tab content flash/hide in भोजन विभाग व्यवस्थापन
 - **SANTHA HR Management Flash FIXED** - Custom switchHRTab() function prevents tab flash in मानव संसाधन विभाग व्यवस्थापन
 - **ALL SANTHA DEPARTMENT TABS WORKING** - Both meal management and HR management tabs switching smoothly without flash issues
+- **SANTHA DIRECT ACCESS IMPLEMENTED** - /dashboard?dept=SANTHA bypasses main portal for instant dashboard access like educational departments
 - Authentication system completely implemented with professional tricolor gradient design
 - All department credentials working: accounts (acc123), admin (admin123), stock (stock123), library (lib123), izest (izest123), skills (skill123), social media (social123), hostel (hostel123)
 

@@ -576,16 +576,50 @@ def logout():
     return redirect(url_for('index'))
 
 @app.route('/dashboard')
-@login_required
 def dashboard():
-    """User dashboard based on department"""
-    # Track logged-in department for tab visibility
-    session['logged_in_department'] = current_user.department
+    """User dashboard based on department - with direct access support"""
+    
+    # Handle department parameter for direct access (like educational departments)
+    dept_param = request.args.get('dept', '').upper()
+    
+    if dept_param:
+        # Direct access like /dashboard?dept=SANTHA (bypass login)
+        print(f"🎯 Direct department access requested: {dept_param}")
+        
+        # Create temporary user object for that department
+        class TempUser:
+            def __init__(self, department):
+                self.department = department
+                self.username = f"{department}_user"
+                self.role = department.lower()
+            
+            def is_authenticated(self):
+                return True
+            
+            def get_id(self):
+                return self.department
+        
+        # Override current_user for this request (direct access)
+        temp_user = TempUser(dept_param)
+        session['logged_in_department'] = dept_param
+        
+        # Use temp_user instead of current_user for direct access
+        current_user_for_template = temp_user
+        print(f"🔓 Direct access granted to {dept_param} dashboard")
+        
+    elif current_user and current_user.is_authenticated:
+        # Normal logged-in user access
+        current_user_for_template = current_user
+        # Track logged-in department for tab visibility
+        session['logged_in_department'] = current_user.department
+    else:
+        # No authentication and no direct access - redirect to login
+        return redirect(url_for('login', next=request.url))
     
     # Try to get department from database first (with error handling)
     department = None
     try:
-        department = Department.query.filter_by(code=current_user.department, is_active=True).first()
+        department = Department.query.filter_by(code=current_user_for_template.department, is_active=True).first()
     except Exception as db_error:
         print(f"Database error in dashboard: {db_error}")
         department = None
@@ -605,7 +639,7 @@ def dashboard():
             'UTKARSH': {'name': 'Utkarsh Agro Company Food Processing Unit', 'marathi_name': 'उत्कर्ष ऍग्रो कंपनी फूड प्रोसेसिंग युनिट'}
         }
         
-        dept_info = department_names.get(current_user.department, {'name': current_user.department, 'marathi_name': current_user.department})
+        dept_info = department_names.get(current_user_for_template.department, {'name': current_user_for_template.department, 'marathi_name': current_user_for_template.department})
         
         # Create a fake department object for template compatibility
         class FakeDepartment:
@@ -619,7 +653,7 @@ def dashboard():
                 self.email = None
                 self.established_year = None
         
-        department = FakeDepartment(current_user.department, dept_info['name'], dept_info['marathi_name'])
+        department = FakeDepartment(current_user_for_template.department, dept_info['name'], dept_info['marathi_name'])
     
     # Robust announcement and event system with error handling
     try:
@@ -687,7 +721,7 @@ def dashboard():
     today = date.today().strftime('%Y-%m-%d')
     
     response = make_response(render_template('simple_org_dashboard.html',
-                         user=current_user,
+                         user=current_user_for_template,
                          department=department,
                          announcements=announcements,
                          events=events,
