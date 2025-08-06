@@ -1,8 +1,6 @@
 from flask import Flask, render_template, request, jsonify, session, redirect, url_for, flash, send_file, make_response
 import time
 import random
-import json
-import shutil
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -19,43 +17,20 @@ app.secret_key = os.environ.get("SESSION_SECRET", "sanskruti_samvardhan_mandal_s
 app.config['TEMPLATES_AUTO_RELOAD'] = True
 app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 0
 
-# Database Configuration with fallback
+# Database Configuration
 SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL", "sqlite:///organization.db")
 if SQLALCHEMY_DATABASE_URI.startswith("postgres://"):
     SQLALCHEMY_DATABASE_URI = SQLALCHEMY_DATABASE_URI.replace("postgres://", "postgresql://", 1)
 
-# Use SQLite as fallback if PostgreSQL is not available
-use_sqlite_fallback = False
-if 'postgresql://' in SQLALCHEMY_DATABASE_URI:
-    try:
-        # Test if we can connect to PostgreSQL
-        import psycopg2
-        conn = psycopg2.connect(SQLALCHEMY_DATABASE_URI)
-        conn.close()
-        print("✅ PostgreSQL connection successful")
-    except Exception as e:
-        print(f"⚠️ PostgreSQL connection failed: {e}")
-        print("🔄 Falling back to SQLite database")
-        use_sqlite_fallback = True
-        SQLALCHEMY_DATABASE_URI = "sqlite:///organization.db"
-
 app.config["SQLALCHEMY_DATABASE_URI"] = SQLALCHEMY_DATABASE_URI
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
-
-if use_sqlite_fallback:
-    # Simpler configuration for SQLite
-    app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
-        "pool_pre_ping": True
-    }
-else:
-    # Full PostgreSQL configuration
-    app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
-        "pool_recycle": 300,
-        "pool_pre_ping": True,
-        "pool_timeout": 20,
-        "pool_size": 3,
-        "max_overflow": 5
-    }
+app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+    "pool_recycle": 300,
+    "pool_pre_ping": True,
+    "pool_timeout": 20,
+    "pool_size": 3,
+    "max_overflow": 5
+}
 
 # File upload configuration
 UPLOAD_FOLDER = 'uploads'
@@ -371,14 +346,10 @@ class DemandRequest(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
-# Create database tables with error handling
-try:
-    with app.app_context():
-        db.create_all()
-        print("✅ Database tables created successfully")
-except Exception as e:
-    print(f"⚠️ Database table creation failed: {e}")
-    print("🔄 Application will continue with limited functionality")
+# Create database tables
+with app.app_context():
+    db.create_all()
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
 # Routes
 def get_departments_for_homepage():

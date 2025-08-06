@@ -20,5 +20,3 @@ flask-dance
 flask-login
 oauthlib
 pyjwt
-pillow
-qrcode
