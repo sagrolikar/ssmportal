@@ -22584,6 +22584,11 @@ Check browser console for detailed logs.`);
                             showTabContent(target);
                         }
                     } else {
+                        // Skip authentication bypass for hostel management
+                        if (tabName === 'वस्तिगृह व्यवस्थापन') {
+                            console.log(`🔐 "${tabName}" requires authentication - handled separately`);
+                            return; // Don't bypass authentication
+                        }
                         console.log(`✅ "${tabName}" doesn't require authentication`);
                         showTabContent(target);
                     }
@@ -27299,11 +27304,30 @@ Check browser console for detailed logs.`);
         
         // Cancel hostel login function
         function cancelHostelLogin() {
-            console.log('🔐 Hostel login cancelled');
+            console.log('🔐 Hostel login cancelled - returning to default tab');
+            
+            // Close modal
             const backdrop = document.getElementById('hostelLoginBackdrop');
             if (backdrop) {
                 backdrop.remove();
             }
+            
+            // Activate default शिक्षण विभाग tab
+            setTimeout(() => {
+                // Remove active from all tabs
+                document.querySelectorAll('.nav-link').forEach(tab => tab.classList.remove('active'));
+                document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active', 'show'));
+                
+                // Activate शिक्षण विभाग tab (default)
+                const educationTab = document.getElementById('education-tab');
+                const educationPane = document.getElementById('education');
+                
+                if (educationTab && educationPane) {
+                    educationTab.classList.add('active');
+                    educationPane.classList.add('active', 'show');
+                    console.log('✅ Default शिक्षण विभाग tab activated after cancel');
+                }
+            }, 100);
         }
 
         function submitHostelLogin() {
