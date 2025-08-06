@@ -112,52 +112,6 @@
                 console.log('✅ साहित्य वितरण Tab Found - Ready to use!');
             }
             
-            // Fix SCSSV Tab Navigation Issues  
-            function initializeSCSSVTabs() {
-                // Handle all main tabs properly
-                const mainTabs = ['admin', 'stock', 'student-record', 'social-media-scssv', 'hostel-management', 'sport-health'];
-                
-                mainTabs.forEach(tabId => {
-                    const tabButton = document.getElementById(tabId + '-tab');
-                    if (tabButton) {
-                        tabButton.addEventListener('click', function(e) {
-                            // Remove active from all main tabs
-                            mainTabs.forEach(id => {
-                                const btn = document.getElementById(id + '-tab');
-                                const content = document.getElementById(id);
-                                if (btn) btn.classList.remove('active');
-                                if (content) {
-                                    content.classList.remove('show', 'active');
-                                    content.style.display = 'none';
-                                }
-                            });
-                            
-                            // Activate clicked tab
-                            this.classList.add('active');
-                            const targetContent = document.getElementById(tabId);
-                            if (targetContent) {
-                                targetContent.style.display = 'block';
-                                targetContent.classList.add('show', 'active');
-                                
-                                // Special handling for hostel management
-                                if (tabId === 'hostel-management') {
-                                    const subContent = document.getElementById('hostel-overview');
-                                    if (subContent) {
-                                        subContent.style.display = 'block';
-                                        subContent.classList.add('show', 'active');
-                                    }
-                                }
-                                
-                                console.log('✅ SCSSV tab activated:', tabId);
-                            }
-                        });
-                    }
-                });
-            }
-            
-            // Initialize after DOM loaded
-            initializeSCSSVTabs();
-            
             // Check शाळा प्रशासन tab
             const adminTab = document.getElementById('admin');
             if (adminTab) {
@@ -903,7 +857,7 @@
                 {% endif %}
                 {% if department.code == 'SCSSV' %}
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="hostel-management-tab" data-bs-toggle="tab" data-bs-target="#hostel-management" type="button" role="tab" onclick="activateHostelTab()">
+                    <button class="nav-link" id="hostel-management-tab" data-bs-toggle="tab" data-bs-target="#hostel-management" type="button" role="tab">
                         <i class="fas fa-bed"></i> वस्तिगृह व्यवस्थापन
                     </button>
                 </li>
@@ -5679,9 +5633,9 @@
                 {% endif %}
 
                 
-                <!-- SCSSV Hostel Management Tab - Always visible when in SCSSV dashboard -->
-                {% if user.department == 'SCSSV' or department.code == 'SCSSV' %}
-                <div class="tab-pane fade" id="hostel-management" role="tabpanel" aria-labelledby="hostel-management-tab" style="min-height: 400px; display: block; visibility: visible;">
+                <!-- SCSSV Hostel Management Tab -->
+                {% if department.code == 'SCSSV' %}
+                <div class="tab-pane fade" id="hostel-management" role="tabpanel" aria-labelledby="hostel-management-tab" style="min-height: 400px;">
                     <div class="row">
                         <div class="col-12">
                             <div class="system-card p-4">
@@ -5693,18 +5647,13 @@
                                     <div class="col-12">
                                         <ul class="nav nav-tabs" id="hostelSubTabs" role="tablist">
                                             <li class="nav-item" role="presentation">
-                                                <button class="nav-link active" id="hostel-overview-tab" onclick="showHostelSubTab('hostel-overview')" type="button" role="tab">
+                                                <button class="nav-link active" id="hostel-overview-tab" data-bs-toggle="tab" data-bs-target="#hostel-overview" type="button" role="tab" aria-controls="hostel-overview" aria-selected="true">
                                                     <i class="fas fa-home me-1"></i>मुख्य व्यवस्थापन
                                                 </button>
                                             </li>
                                             <li class="nav-item" role="presentation">
-                                                <button class="nav-link" id="material-distribution-tab" onclick="showHostelSubTab('material-distribution')" type="button" role="tab">
+                                                <button class="nav-link" id="material-distribution-tab" data-bs-toggle="tab" data-bs-target="#material-distribution" type="button" role="tab" aria-controls="material-distribution" aria-selected="false">
                                                     <i class="fas fa-boxes me-1"></i>साहित्य वितरण
-                                                </button>
-                                            </li>
-                                            <li class="nav-item" role="presentation">
-                                                <button class="nav-link" id="student-data-tab" onclick="showHostelSubTab('student-data')" type="button" role="tab">
-                                                    <i class="fas fa-users me-1"></i>विद्यार्थी डेटा व्यवस्थापन
                                                 </button>
                                             </li>
                                         </ul>
@@ -5712,9 +5661,9 @@
                                 </div>
                                 
                                 <!-- Sub-tab Content -->
-                                <div class="tab-content" id="hostelSubTabContent" style="background: white; border-radius: 8px; padding: 20px;">
+                                <div class="tab-content" id="hostelSubTabContent">
                                     <!-- Main Hostel Management Tab -->
-                                    <div class="tab-pane fade show active" id="hostel-overview" role="tabpanel" aria-labelledby="hostel-overview-tab" style="display: block !important; opacity: 1 !important; background: white; min-height: 300px;">
+                                    <div class="tab-pane fade show active" id="hostel-overview" role="tabpanel" aria-labelledby="hostel-overview-tab">
                                         
                                         <!-- Hostel Management Header -->
                                         <div class="text-center mb-4">
@@ -14233,56 +14182,6 @@
                 console.error('Error uploading hostel student data:', error);
                 alert('डेटा अपलोड करताना तांत्रिक समस्या आली.');
             }
-        }
-        
-        // Stable Hostel Sub-Tab Function
-        function showHostelSubTab(tabId) {
-            // Hide all sub-tabs
-            const subTabs = ['hostel-overview', 'material-distribution', 'student-data'];
-            subTabs.forEach(id => {
-                const content = document.getElementById(id);
-                const button = document.getElementById(id + '-tab');
-                if (content) {
-                    content.style.display = 'none';
-                    content.classList.remove('show', 'active');
-                }
-                if (button) {
-                    button.classList.remove('active');
-                }
-            });
-            
-            // Show selected tab
-            const targetContent = document.getElementById(tabId);
-            const targetButton = document.getElementById(tabId + '-tab');
-            if (targetContent) {
-                targetContent.style.display = 'block';
-                targetContent.style.visibility = 'visible';
-                targetContent.classList.add('show', 'active');
-            }
-            if (targetButton) {
-                targetButton.classList.add('active');
-            }
-            
-            console.log('✅ Hostel sub-tab switched to:', tabId);
-        }
-        
-        // Activate Hostel Tab Function
-        function activateHostelTab() {
-            setTimeout(() => {
-                const content = document.getElementById('hostel-management');
-                if (content) {
-                    content.style.display = 'block !important';
-                    content.style.visibility = 'visible';
-                    content.classList.add('show', 'active');
-                    
-                    const subContent = document.getElementById('hostel-overview');
-                    if (subContent) {
-                        subContent.style.display = 'block';
-                        subContent.classList.add('show', 'active');
-                    }
-                    console.log('✅ Hostel tab manually activated');
-                }
-            }, 100);
         }
         
         // Initialize hostel management on page load
