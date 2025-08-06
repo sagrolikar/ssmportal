@@ -24759,11 +24759,17 @@ Check browser console for detailed logs.`);
             
             // Show confirmation
             if (confirm('तुम्ही iZest tab मधून logout करू इच्छिता? \n\nपुन्हा access करण्यासाठी login करावे लागेल.')) {
-                // Mark iZest as logged out
+                // Mark iZest as logged out with multiple methods for reliability
                 sessionStorage.setItem('iZestLoggedOut', 'true');
                 localStorage.setItem('iZestLoggedOut', 'true');
                 
-                console.log('🔐 iZest tab logged out - future access will require login');
+                // Also use a more specific key to ensure persistence
+                sessionStorage.setItem('iZest_tab_logged_out', 'YES');
+                localStorage.setItem('iZest_tab_logged_out', 'YES');
+                
+                console.log('🔐 iZest tab logged out - flags set in storage');
+                console.log('🔐 SessionStorage:', sessionStorage.getItem('iZestLoggedOut'));
+                console.log('🔐 LocalStorage:', localStorage.getItem('iZestLoggedOut'));
                 
                 // Switch to education tab
                 const firstTab = document.querySelector('button[data-bs-target="#education"]') || 
@@ -24783,10 +24789,19 @@ Check browser console for detailed logs.`);
         function checkiZestAccess(event) {
             console.log('🔐 checkiZestAccess called, checking logout status...');
             
-            const isLoggedOut = sessionStorage.getItem('iZestLoggedOut') === 'true' || 
-                               localStorage.getItem('iZestLoggedOut') === 'true';
+            // Check multiple logout flags for reliability
+            const isLoggedOut1 = sessionStorage.getItem('iZestLoggedOut') === 'true';
+            const isLoggedOut2 = localStorage.getItem('iZestLoggedOut') === 'true';
+            const isLoggedOut3 = sessionStorage.getItem('iZest_tab_logged_out') === 'YES';
+            const isLoggedOut4 = localStorage.getItem('iZest_tab_logged_out') === 'YES';
             
-            console.log('🔐 iZestLoggedOut status:', isLoggedOut);
+            const isLoggedOut = isLoggedOut1 || isLoggedOut2 || isLoggedOut3 || isLoggedOut4;
+            
+            console.log('🔐 Session iZestLoggedOut:', isLoggedOut1);
+            console.log('🔐 Local iZestLoggedOut:', isLoggedOut2);
+            console.log('🔐 Session iZest_tab_logged_out:', isLoggedOut3);
+            console.log('🔐 Local iZest_tab_logged_out:', isLoggedOut4);
+            console.log('🔐 Final logout status:', isLoggedOut);
             
             if (isLoggedOut) {
                 console.log('🔐 Access blocked - showing login modal');
@@ -24816,6 +24831,20 @@ Check browser console for detailed logs.`);
             
             // Test alert first
             alert('🔐 Login Modal Function Called! Testing...');
+            
+            // Force close any existing login modals first
+            const existingModals = document.querySelectorAll('.modal.show, #loginModal, #iZestLoginModal');
+            existingModals.forEach(modal => {
+                if (modal.id === 'loginModal') {
+                    // Close main login modal
+                    const bootstrapModal = bootstrap.Modal.getInstance(modal);
+                    if (bootstrapModal) {
+                        bootstrapModal.hide();
+                    }
+                    modal.style.display = 'none';
+                    modal.classList.remove('show');
+                }
+            });
             
             // Create modal HTML - same design as main login
             const modalHtml = `
@@ -24899,9 +24928,11 @@ Check browser console for detailed logs.`);
             const password = document.getElementById('iZestPassword').value;
             
             if (password === 'izest123') {
-                // Clear logout flag and allow access
+                // Clear ALL logout flags and allow access
                 sessionStorage.removeItem('iZestLoggedOut');
                 localStorage.removeItem('iZestLoggedOut');
+                sessionStorage.removeItem('iZest_tab_logged_out');
+                localStorage.removeItem('iZest_tab_logged_out');
                 
                 // Close modal
                 const modal = bootstrap.Modal.getInstance(document.getElementById('iZestLoginModal'));
