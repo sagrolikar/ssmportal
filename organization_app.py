@@ -6741,6 +6741,121 @@ Sitemap: https://ssmportal.net/sitemap.xml"""
     response.headers['Content-Type'] = 'text/plain'
     return response
 
+# Educational Department Direct Dashboard Routes (No Login Required)
+@app.route('/scshs-dashboard')
+def scshs_dashboard():
+    """SCSHS direct dashboard access"""
+    session['logged_in_department'] = 'SCSHS'
+    
+    department = Department.query.filter_by(code='SCSHS', is_active=True).first()
+    if not department:
+        class TempDept:
+            def __init__(self):
+                self.code = 'SCSHS'
+                self.name = 'Shri Chhatrapati Shivaji High School'
+                self.marathi_name = 'श्री छत्रपति शिवाजी हायस्कूल'
+                self.description = 'Highschool And Jr. College Education (5 th to 12 th Standard)'
+                self.color = '#FF6B35'
+        department = TempDept()
+    
+    announcements = Announcement.query.filter_by(department_code='SCSHS', is_active=True).order_by(Announcement.created_at.desc()).limit(5).all()
+    events = Event.query.filter_by(department_code='SCSHS', is_active=True).filter(Event.event_date >= datetime.utcnow()).order_by(Event.event_date.asc()).limit(5).all()
+    
+    class TempUser:
+        def __init__(self):
+            self.username = 'SCSHS User'
+            self.department = 'SCSHS'
+            self.is_authenticated = True
+    
+    temp_user = TempUser()
+    stats = {'total_students': 450, 'total_teachers': 28, 'total_classes': 12, 'total_announcements': len(announcements)}
+    today = datetime.now()
+    
+    return render_template('simple_org_dashboard.html',
+                         user=temp_user,
+                         department=department,
+                         announcements=announcements,
+                         events=events,
+                         stats=stats,
+                         today=today,
+                         logged_in_department='SCSHS')
+
+@app.route('/bba-dashboard')
+def bba_dashboard():
+    """BBA direct dashboard access"""
+    session['logged_in_department'] = 'BBA'
+    
+    department = Department.query.filter_by(code='BBA', is_active=True).first()
+    if not department:
+        class TempDept:
+            def __init__(self):
+                self.code = 'BBA'
+                self.name = 'BBA College'
+                self.marathi_name = 'बीबीए कॉलेज'
+                self.description = 'Business Administration College'
+                self.color = '#28A745'
+        department = TempDept()
+    
+    announcements = Announcement.query.filter_by(department_code='BBA', is_active=True).order_by(Announcement.created_at.desc()).limit(5).all()
+    events = Event.query.filter_by(department_code='BBA', is_active=True).filter(Event.event_date >= datetime.utcnow()).order_by(Event.event_date.asc()).limit(5).all()
+    
+    class TempUser:
+        def __init__(self):
+            self.username = 'BBA User'
+            self.department = 'BBA'
+            self.is_authenticated = True
+    
+    temp_user = TempUser()
+    stats = {'total_students': 180, 'total_teachers': 15, 'total_classes': 6, 'total_announcements': len(announcements)}
+    today = datetime.now()
+    
+    return render_template('simple_org_dashboard.html',
+                         user=temp_user,
+                         department=department,
+                         announcements=announcements,
+                         events=events,
+                         stats=stats,
+                         today=today,
+                         logged_in_department='BBA')
+
+@app.route('/tcs-dashboard')
+def tcs_dashboard():
+    """TCS direct dashboard access"""
+    session['logged_in_department'] = 'TCS'
+    
+    department = Department.query.filter_by(code='TCS', is_active=True).first()
+    if not department:
+        class TempDept:
+            def __init__(self):
+                self.code = 'TCS'
+                self.name = 'The Concept School'
+                self.marathi_name = 'कन्सेप्ट स्कूल'
+                self.description = 'Innovation & Concept Based Education'
+                self.color = '#FD7E14'
+        department = TempDept()
+    
+    announcements = Announcement.query.filter_by(department_code='TCS', is_active=True).order_by(Announcement.created_at.desc()).limit(5).all()
+    events = Event.query.filter_by(department_code='TCS', is_active=True).filter(Event.event_date >= datetime.utcnow()).order_by(Event.event_date.asc()).limit(5).all()
+    
+    class TempUser:
+        def __init__(self):
+            self.username = 'TCS User'
+            self.department = 'TCS'
+            self.is_authenticated = True
+    
+    temp_user = TempUser()
+    stats = {'total_students': 320, 'total_teachers': 22, 'total_classes': 10, 'total_announcements': len(announcements)}
+    today = datetime.now()
+    
+    return render_template('simple_org_dashboard.html',
+                         user=temp_user,
+                         department=department,
+                         announcements=announcements,
+                         events=events,
+                         stats=stats,
+                         today=today,
+                         logged_in_department='TCS')
+
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()
