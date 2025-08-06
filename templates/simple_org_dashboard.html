@@ -4489,7 +4489,9 @@
                                         <p class="text-muted mb-0">11th-12th Science, Arts, HSC Vocational streams - Complete Junior College Management System</p>
                                     </div>
                                     <div>
-                                        <!-- Logout button removed for simplicity -->
+                                        <button class="btn btn-outline-danger btn-sm" onclick="goBackToMainScshs()">
+                                            <i class="fas fa-arrow-left me-2"></i>मुख्य SCSHS मध्ये परत जा
+                                        </button>
                                     </div>
                                 </div>
                                 
@@ -24751,7 +24753,15 @@ Check browser console for detailed logs.`);
             console.log('Time Table Management Opened');
         }
 
-        // Simple system - no complex logout functionality needed
+        // Simple function to go back to main SCSHS tab from iZest
+        function goBackToMainScshs() {
+            // Just switch to शिक्षण विभाग tab - very simple
+            const educationTab = document.querySelector('button[data-bs-target="#education"]');
+            if (educationTab) {
+                educationTab.click();
+                console.log('✅ Switched back to शिक्षण विभाग tab');
+            }
+        }
         
         // Original logout function for main navigation
         function logoutFromTab() {

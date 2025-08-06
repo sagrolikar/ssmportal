@@ -11,11 +11,12 @@ IMPORTANT: Avoid excessive experimentation with UI changes. User prefers stabili
 CRITICAL: If changes are not visible to user, stop UI modifications immediately and move to other functional work. User feedback: "changes mala visibel hot nahit yar yachyavar adhi kam kara bar" (changes not visible to me, work on other things first).
 
 ## Recent Progress (Aug 6, 2025)
-- iZest Junior College tab logout functionality completely implemented
-- Logout behavior: Stays in SCSHS dashboard, switches to शिक्षण विभाग tab
-- Access control: After logout, clicking iZest tab redirects to login page for re-authentication
-- User preference: No password prompts, direct login page redirection for tab access
-- Session management: Uses sessionStorage and localStorage for logout state tracking
+- iZest system completely simplified per user request
+- Removed complex logout/authentication from iZest tab (user feedback: too complex)
+- Added simple "मुख्य SCSHS मध्ये परत जा" button for tab navigation
+- iZest login redirects directly to SCSHS dashboard (no main portal redirect)
+- Top navigation logout button available for complete system logout
+- Simple tab switching without authentication complexity
 - All department credentials working: accounts (acc123), admin (admin123), stock (stock123), library (lib123), izest (izest123), skills (skill123), social media (social123)
 
 ## System Architecture
