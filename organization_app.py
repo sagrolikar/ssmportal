@@ -181,6 +181,12 @@ def load_user(user_id):
     # Simple demo user loader without database dependency
     demo_users = {
         'admin': {'department': 'ADMIN', 'full_name': 'व्यवस्थापक', 'role': 'admin'},
+        'accounts': {'department': 'ACCOUNTS', 'full_name': 'लेखा विभाग', 'role': 'user'},
+        'library': {'department': 'LIBRARY', 'full_name': 'ग्रंथालय व्यवस्थापक', 'role': 'user'},
+        'stock': {'department': 'STOCK', 'full_name': 'स्टॉक व्यवस्थापक', 'role': 'user'},
+        'izest': {'department': 'IZEST', 'full_name': 'iZest जुनिअर कॉलेज', 'role': 'user'},
+        'skills': {'department': 'SKILLS', 'full_name': 'कौशल्य विकास विभाग', 'role': 'user'},
+        'social': {'department': 'SOCIAL', 'full_name': 'सोशल मीडिया विभाग', 'role': 'user'},
         'scshs_user': {'department': 'SCSHS', 'full_name': 'हायस्कूल संयोजक', 'role': 'user'},
         'scssv_user': {'department': 'SCSSV', 'full_name': 'सैनिक विद्यालय संयोजक', 'role': 'user'},
         'jbs_user': {'department': 'JBS', 'full_name': 'ज्युनियर स्कूल संयोजक', 'role': 'user'},
@@ -496,7 +502,13 @@ def login():
         
         # Secure authentication system for department users
         demo_users = {
-            'admin': {'password': 'admin@123', 'department': 'ADMIN', 'full_name': 'व्यवस्थापक', 'role': 'admin'},
+            'admin': {'password': 'admin123', 'department': 'ADMIN', 'full_name': 'व्यवस्थापक', 'role': 'admin'},
+            'accounts': {'password': 'acc123', 'department': 'ACCOUNTS', 'full_name': 'लेखा विभाग', 'role': 'user'},
+            'library': {'password': 'lib123', 'department': 'LIBRARY', 'full_name': 'ग्रंथालय व्यवस्थापक', 'role': 'user'},
+            'stock': {'password': 'stock123', 'department': 'STOCK', 'full_name': 'स्टॉक व्यवस्थापक', 'role': 'user'},
+            'izest': {'password': 'izest123', 'department': 'IZEST', 'full_name': 'iZest जुनिअर कॉलेज', 'role': 'user'},
+            'skills': {'password': 'skill123', 'department': 'SKILLS', 'full_name': 'कौशल्य विकास विभाग', 'role': 'user'},
+            'social': {'password': 'social123', 'department': 'SOCIAL', 'full_name': 'सोशल मीडिया विभाग', 'role': 'user'},
             'scshs_user': {'password': 'school@123', 'department': 'SCSHS', 'full_name': 'हायस्कूल संयोजक', 'role': 'user'},
             'scssv_user': {'password': 'sainik@123', 'department': 'SCSSV', 'full_name': 'सैनिक विद्यालय संयोजक', 'role': 'user'},
             'jbs_user': {'password': 'junior@123', 'department': 'JBS', 'full_name': 'ज्युनियर स्कूल संयोजक', 'role': 'user'},
