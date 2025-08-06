@@ -452,7 +452,8 @@ def index():
     
     return render_template('organization_index.html', 
                          departments=departments,
-                         announcements=recent_announcements)
+                         announcements=recent_announcements,
+                         logged_in_department=session.get('logged_in_department'))
 
 @app.route('/department/<department_code>')
 def department_detail(department_code):
