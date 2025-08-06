@@ -27271,11 +27271,18 @@ Check browser console for detailed logs.`);
                                    style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; box-sizing: border-box;">
                             <div style="font-size: 11px; color: #6c757d; margin-top: 5px;">Please fill out this field.</div>
                         </div>
-                        <button type="button" onclick="submitHostelLogin()" 
-                                style="width: 100%; padding: 12px; background: linear-gradient(135deg, #FF9933 0%, #138808 100%); 
-                                       color: white; border: none; font-weight: 600; border-radius: 8px; font-size: 16px; cursor: pointer;">
-                            लॉग इन करा
-                        </button>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                            <button type="button" onclick="cancelHostelLogin()" 
+                                    style="padding: 12px; background: #6c757d; color: white; border: none; 
+                                           font-weight: 600; border-radius: 8px; font-size: 16px; cursor: pointer;">
+                                रद्द करा
+                            </button>
+                            <button type="button" onclick="submitHostelLogin()" 
+                                    style="padding: 12px; background: linear-gradient(135deg, #FF9933 0%, #138808 100%); 
+                                           color: white; border: none; font-weight: 600; border-radius: 8px; font-size: 16px; cursor: pointer;">
+                                लॉग इन करा
+                            </button>
+                        </div>
                     </form>
                 </div>
             `;
@@ -27288,6 +27295,15 @@ Check browser console for detailed logs.`);
             setTimeout(() => {
                 document.getElementById('hostelUsername')?.focus();
             }, 100);
+        }
+        
+        // Cancel hostel login function
+        function cancelHostelLogin() {
+            console.log('🔐 Hostel login cancelled');
+            const backdrop = document.getElementById('hostelLoginBackdrop');
+            if (backdrop) {
+                backdrop.remove();
+            }
         }
 
         function submitHostelLogin() {
