@@ -23228,7 +23228,8 @@ Check browser console for detailed logs.`);
         // Initialize on page load and window focus
         document.addEventListener('DOMContentLoaded', function() {
             initializeTeacherData();
-            initializeTabAuthentication();
+            // initializeTabAuthentication(); // DISABLED OLD SYSTEM
+            console.log('🔐 Using individual checkAccess functions instead of old complex system');
             // Auto-load social media posts for SANTHA users
             setTimeout(function() {
                 if (document.getElementById('receivedPostsContainer')) {
@@ -25006,7 +25007,13 @@ Check browser console for detailed logs.`);
         
         // Generic tab authentication function
         function authenticateTab(tabType, expectedPassword) {
-            const password = document.getElementById(tabType + 'Password').value;
+            const passwordField = document.getElementById(tabType + 'Password');
+            if (!passwordField) {
+                console.error('❌ Password field not found:', tabType + 'Password');
+                alert('⚠️ Password field missing for ' + tabType);
+                return;
+            }
+            const password = passwordField.value;
             
             if (password === expectedPassword) {
                 // Clear logout flag and allow access
@@ -25015,8 +25022,13 @@ Check browser console for detailed logs.`);
                 
                 // Close modal
                 const modalId = tabType + 'LoginModal';
-                const modal = bootstrap.Modal.getInstance(document.getElementById(modalId));
-                modal.hide();
+                const modalElement = document.getElementById(modalId);
+                if (modalElement) {
+                    const modal = bootstrap.Modal.getInstance(modalElement);
+                    if (modal) {
+                        modal.hide();
+                    }
+                }
                 
                 // Show success and activate tab
                 setTimeout(() => {
@@ -25045,8 +25057,11 @@ Check browser console for detailed logs.`);
                     '❌ चुकीचा password! कृपया योग्य password टाका.';
                 alert(errorMsg);
                 
-                document.getElementById(tabType + 'Password').value = '';
-                document.getElementById(tabType + 'Password').focus();
+                const passwordField = document.getElementById(tabType + 'Password');
+                if (passwordField) {
+                    passwordField.value = '';
+                    passwordField.focus();
+                }
             }
         }
         
