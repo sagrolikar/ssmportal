@@ -857,7 +857,7 @@
                 {% endif %}
                 {% if department.code == 'SCSSV' %}
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="hostel-management-tab" data-bs-toggle="tab" data-bs-target="#hostel-management" type="button" role="tab">
+                    <button class="nav-link" id="hostel-management-tab" onclick="return checkHostelAccess(event)" data-bs-toggle="tab" data-bs-target="#hostel-management" type="button" role="tab">
                         <i class="fas fa-bed"></i> वस्तिगृह व्यवस्थापन
                     </button>
                 </li>
@@ -27172,6 +27172,141 @@ Check browser console for detailed logs.`);
 
         }
         
+        // SCSSV वस्तिगृह Authentication Function
+        function checkHostelAccess(event) {
+            event.preventDefault(); // Prevent tab from opening immediately
+            
+            const savedCredentials = localStorage.getItem('hostelCredentials');
+            
+            if (!savedCredentials) {
+                // Show login modal
+                showHostelLoginModal();
+                return false;
+            }
+            
+            try {
+                const credentials = JSON.parse(savedCredentials);
+                if (credentials.username && credentials.password) {
+                    console.log('वस्तिगृह व्यवस्थापन access granted');
+                    // Allow tab to activate manually
+                    const tabElement = document.getElementById('hostel-management-tab');
+                    const targetPane = document.getElementById('hostel-management');
+                    
+                    // Remove active from all tabs
+                    document.querySelectorAll('.nav-link').forEach(tab => tab.classList.remove('active'));
+                    document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active', 'show'));
+                    
+                    // Activate hostel tab
+                    tabElement.classList.add('active');
+                    targetPane.classList.add('active', 'show');
+                    
+                    return true;
+                } else {
+                    showHostelLoginModal();
+                    return false;
+                }
+            } catch (error) {
+                console.error('Error parsing saved credentials:', error);
+                showHostelLoginModal();
+                return false;
+            }
+        }
+
+        function showHostelLoginModal() {
+            const modalHtml = `
+                <div class="modal fade" id="hostelLoginModal" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-sm">
+                        <div class="modal-content">
+                            <div class="modal-header bg-primary text-white">
+                                <h5 class="modal-title">
+                                    <i class="fas fa-lock me-2"></i>सोशल मीडिया - SCSSV
+                                </h5>
+                            </div>
+                            <div class="modal-body">
+                                <div class="text-center mb-3">
+                                    <div class="text-muted">सुरक्षित लॉगइन आवश्यक</div>
+                                </div>
+                                <form id="hostelLoginForm">
+                                    <div class="mb-3">
+                                        <label class="form-label text-warning">
+                                            <i class="fas fa-user me-1"></i>Username
+                                        </label>
+                                        <input type="text" class="form-control" id="hostelUsername" 
+                                               placeholder="Enter username" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label text-success">
+                                            <i class="fas fa-key me-1"></i>Password
+                                        </label>
+                                        <input type="password" class="form-control" id="hostelPassword" 
+                                               placeholder="Password" required>
+                                        <div class="form-text">Please fill out this field.</div>
+                                    </div>
+                                    <div class="d-grid">
+                                        <button type="button" class="btn btn-warning" onclick="submitHostelLogin()">
+                                            लॉग इन करा
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Remove existing modal if any
+            const existingModal = document.getElementById('hostelLoginModal');
+            if (existingModal) {
+                existingModal.remove();
+            }
+            
+            // Add modal to page
+            document.body.insertAdjacentHTML('beforeend', modalHtml);
+            
+            // Show modal
+            const modal = new bootstrap.Modal(document.getElementById('hostelLoginModal'));
+            modal.show();
+            
+            // Focus on username field
+            setTimeout(() => {
+                document.getElementById('hostelUsername')?.focus();
+            }, 500);
+        }
+
+        function submitHostelLogin() {
+            const username = document.getElementById('hostelUsername').value.trim();
+            const password = document.getElementById('hostelPassword').value.trim();
+            
+            if (!username || !password) {
+                alert('कृपया username आणि password भरा!');
+                return;
+            }
+            
+            // Save credentials
+            const credentials = { username, password };
+            localStorage.setItem('hostelCredentials', JSON.stringify(credentials));
+            
+            // Close modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('hostelLoginModal'));
+            modal.hide();
+            
+            // Activate hostel tab
+            setTimeout(() => {
+                const tabElement = document.getElementById('hostel-management-tab');
+                const targetPane = document.getElementById('hostel-management');
+                
+                // Remove active from all tabs
+                document.querySelectorAll('.nav-link').forEach(tab => tab.classList.remove('active'));
+                document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active', 'show'));
+                
+                // Activate hostel tab
+                tabElement.classList.add('active');
+                targetPane.classList.add('active', 'show');
+                
+                alert('✅ वस्तिगृह व्यवस्थापन मध्ये यशस्वी login!');
+            }, 300);
+        }
+
         // SCSSV वस्तिगृह Tab Switch - NO FLASH Solution
         function switchHostelTab(tabId, button) {
             console.log('Switching SCSSV hostel tab to:', tabId);
