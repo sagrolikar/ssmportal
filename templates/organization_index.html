@@ -445,6 +445,10 @@
                                         <a href="/mes-dashboard" class="educational-login-btn">
                                             <i class="fas fa-sign-in-alt me-1"></i> डॅशबोर्ड
                                         </a>
+                                        {% elif dept.code == 'SANTHA' %}
+                                        <a href="/santha-dashboard" class="educational-login-btn">
+                                            <i class="fas fa-sign-in-alt me-1"></i> डॅशबोर्ड
+                                        </a>
                                         {% else %}
                                         <a href="/department/{{ dept.code }}" class="educational-login-btn">
                                             <i class="fas fa-sign-in-alt me-1"></i> डॅशबोर्ड
