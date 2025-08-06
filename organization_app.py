@@ -6765,6 +6765,7 @@ def scshs_dashboard():
         def __init__(self):
             self.username = 'SCSHS User'
             self.department = 'SCSHS'
+            self.role = 'user'
             self.is_authenticated = True
     
     temp_user = TempUser()
@@ -6803,6 +6804,7 @@ def bba_dashboard():
         def __init__(self):
             self.username = 'BBA User'
             self.department = 'BBA'
+            self.role = 'user'
             self.is_authenticated = True
     
     temp_user = TempUser()
@@ -6841,6 +6843,7 @@ def tcs_dashboard():
         def __init__(self):
             self.username = 'TCS User'
             self.department = 'TCS'
+            self.role = 'user'
             self.is_authenticated = True
     
     temp_user = TempUser()
