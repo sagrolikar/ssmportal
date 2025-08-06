@@ -27182,7 +27182,7 @@ Check browser console for detailed logs.`);
 
         }
         
-        // SCSSV वस्तिगृह Authentication Function
+        // SCSSV वस्तिगृह Authentication Function  
         function checkHostelAccess(event) {
             if (event) event.preventDefault(); // Prevent tab from opening immediately
             console.log('🔍 Checking hostel access...');
@@ -27190,8 +27190,9 @@ Check browser console for detailed logs.`);
             const savedCredentials = localStorage.getItem('hostelCredentials');
             
             if (!savedCredentials) {
-                console.log('🔐 No hostel credentials found - showing login modal');
-                showHostelLoginModal();
+                console.log('🔐 No hostel credentials found - using standard auth system');
+                // Use the standard tab authentication system instead of custom modal
+                authenticateTab('#hostel-management', tabCredentials['#hostel-management']);
                 return false;
             }
             
@@ -27223,163 +27224,11 @@ Check browser console for detailed logs.`);
             }
         }
 
-        function showHostelLoginModal() {
-            console.log('🔐 Showing hostel login modal...');
-            
-            // Create full-screen modal like social media
-            const modalBackdrop = document.createElement('div');
-            modalBackdrop.id = 'hostelLoginBackdrop';
-            modalBackdrop.style.cssText = `
-                position: fixed;
-                top: 0;
-                left: 0;
-                width: 100%;
-                height: 100%;
-                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-                z-index: 9999;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-            `;
-            
-            const modalContent = document.createElement('div');
-            modalContent.style.cssText = `
-                background: white;
-                border-radius: 15px;
-                width: 90%;
-                max-width: 400px;
-                box-shadow: 0 20px 40px rgba(0,0,0,0.3);
-                overflow: hidden;
-                position: relative;
-            `;
-            
-            modalContent.innerHTML = `
-                <!-- Purple Header Section -->
-                <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; text-align: center; color: white;">
-                    <div style="background: rgba(255,255,255,0.2); width: 60px; height: 60px; border-radius: 50%; margin: 0 auto 15px; display: flex; align-items: center; justify-content: center;">
-                        <i class="fas fa-lock" style="font-size: 24px;"></i>
-                    </div>
-                    <h5 style="margin: 0 0 5px 0; font-weight: 600;">वस्तिगृह व्यवस्थापन - SCSSV</h5>
-                    <p style="margin: 0; opacity: 0.9; font-size: 14px;">सुरक्षित लॉगइन आवश्यक</p>
-                </div>
-                
-                <!-- White Form Section -->
-                <div style="padding: 30px; background: white;">
-                    <form id="hostelLoginForm">
-                        <div style="margin-bottom: 20px;">
-                            <label style="color: #FF9933; font-weight: 500; display: block; margin-bottom: 8px;">
-                                <i class="fas fa-user" style="margin-right: 8px;"></i>Username
-                            </label>
-                            <input type="text" id="hostelUsername" placeholder="Enter username" required
-                                   style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; box-sizing: border-box;">
-                        </div>
-                        <div style="margin-bottom: 25px;">
-                            <label style="color: #138808; font-weight: 500; display: block; margin-bottom: 8px;">
-                                <i class="fas fa-key" style="margin-right: 8px;"></i>Password
-                            </label>
-                            <input type="password" id="hostelPassword" placeholder="Password" required
-                                   style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; box-sizing: border-box;">
-                            <div style="font-size: 11px; color: #6c757d; margin-top: 5px;">Please fill out this field.</div>
-                        </div>
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-                            <button type="button" onclick="cancelHostelLogin()" 
-                                    style="padding: 12px; background: #6c757d; color: white; border: none; 
-                                           font-weight: 600; border-radius: 8px; font-size: 16px; cursor: pointer;">
-                                रद्द करा
-                            </button>
-                            <button type="button" onclick="submitHostelLogin()" 
-                                    style="padding: 12px; background: linear-gradient(135deg, #FF9933 0%, #138808 100%); 
-                                           color: white; border: none; font-weight: 600; border-radius: 8px; font-size: 16px; cursor: pointer;">
-                                लॉग इन करा
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            `;
-            
-            modalBackdrop.appendChild(modalContent);
-            document.body.appendChild(modalBackdrop);
-            
-            
-            // Focus on username field
-            setTimeout(() => {
-                document.getElementById('hostelUsername')?.focus();
-            }, 100);
-        }
+        // Remove custom hostel modal - use standard system instead
         
-        // Cancel hostel login function
-        function cancelHostelLogin() {
-            console.log('🔐 Hostel login cancelled - returning to default tab');
-            
-            // Close modal
-            const backdrop = document.getElementById('hostelLoginBackdrop');
-            if (backdrop) {
-                backdrop.remove();
-            }
-            
-            // Activate default शिक्षण विभाग tab
-            setTimeout(() => {
-                // Remove active from all tabs
-                document.querySelectorAll('.nav-link').forEach(tab => tab.classList.remove('active'));
-                document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active', 'show'));
-                
-                // Activate शिक्षण विभाग tab (default)
-                const educationTab = document.getElementById('education-tab');
-                const educationPane = document.getElementById('education');
-                
-                if (educationTab && educationPane) {
-                    educationTab.classList.add('active');
-                    educationPane.classList.add('active', 'show');
-                    console.log('✅ Default शिक्षण विभाग tab activated after cancel');
-                }
-            }, 100);
-        }
+        // Remove custom cancel function - standard system handles this
 
-        function submitHostelLogin() {
-            const username = document.getElementById('hostelUsername').value.trim();
-            const password = document.getElementById('hostelPassword').value.trim();
-            
-            if (!username || !password) {
-                alert('कृपया username आणि password भरा!');
-                return;
-            }
-            
-            console.log('🔐 Hostel login attempt:', { username });
-            
-            // Save credentials with timestamp
-            const credentials = { username, password, loginTime: new Date().toISOString() };
-            localStorage.setItem('hostelCredentials', JSON.stringify(credentials));
-            
-            // Close modal backdrop
-            const backdrop = document.getElementById('hostelLoginBackdrop');
-            if (backdrop) {
-                backdrop.remove();
-            }
-            
-            // Success message
-            console.log('✅ Hostel login successful - activating tab');
-            
-            // Activate hostel tab
-            setTimeout(() => {
-                const tabElement = document.getElementById('hostel-management-tab');
-                const targetPane = document.getElementById('hostel-management');
-                
-                // Remove active from all tabs
-                document.querySelectorAll('.nav-link').forEach(tab => tab.classList.remove('active'));
-                document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active', 'show'));
-                
-                // Activate hostel tab
-                if (tabElement && targetPane) {
-                    tabElement.classList.add('active');
-                    targetPane.classList.add('active', 'show');
-                    console.log('✅ Hostel tab activated successfully');
-                } else {
-                    console.error('❌ Hostel tab elements not found');
-                }
-                
-                alert('✅ वस्तिगृह व्यवस्थापन मध्ये यशस्वी login!');
-            }, 300);
-        }
+        // Remove custom hostel login - use standard system
 
         // SCSSV वस्तिगृह Tab Switch - NO FLASH Solution
         function switchHostelTab(tabId, button) {
