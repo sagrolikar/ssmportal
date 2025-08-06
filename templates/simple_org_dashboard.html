@@ -5647,12 +5647,12 @@
                                     <div class="col-12">
                                         <ul class="nav nav-tabs" id="hostelSubTabs" role="tablist">
                                             <li class="nav-item" role="presentation">
-                                                <button class="nav-link active" id="hostel-overview-tab" data-bs-toggle="tab" data-bs-target="#hostel-overview" type="button" role="tab" aria-controls="hostel-overview" aria-selected="true" onclick="event.preventDefault(); document.querySelectorAll('#hostelSubTabContent .tab-pane').forEach(p => {p.classList.remove('show','active'); p.style.display='none'}); document.querySelectorAll('#hostelSubTabs .nav-link').forEach(b => b.classList.remove('active')); document.getElementById('hostel-overview').style.display='block'; document.getElementById('hostel-overview').classList.add('show','active'); this.classList.add('active');">
+                                                <button class="nav-link active" id="hostel-overview-tab" type="button" onclick="switchHostelTab('hostel-overview', this)">
                                                     <i class="fas fa-home me-1"></i>मुख्य व्यवस्थापन
                                                 </button>
                                             </li>
                                             <li class="nav-item" role="presentation">
-                                                <button class="nav-link" id="material-distribution-tab" data-bs-toggle="tab" data-bs-target="#material-distribution" type="button" role="tab" aria-controls="material-distribution" aria-selected="false" onclick="event.preventDefault(); document.querySelectorAll('#hostelSubTabContent .tab-pane').forEach(p => {p.classList.remove('show','active'); p.style.display='none'}); document.querySelectorAll('#hostelSubTabs .nav-link').forEach(b => b.classList.remove('active')); document.getElementById('material-distribution').style.display='block'; document.getElementById('material-distribution').classList.add('show','active'); this.classList.add('active');">
+                                                <button class="nav-link" id="material-distribution-tab" type="button" onclick="switchHostelTab('material-distribution', this)">
                                                     <i class="fas fa-boxes me-1"></i>साहित्य वितरण
                                                 </button>
                                             </li>
@@ -27172,6 +27172,33 @@ Check browser console for detailed logs.`);
 
         }
         
+        // SCSSV वस्तिगृह Tab Switch - NO FLASH Solution
+        function switchHostelTab(tabId, button) {
+            console.log('Switching SCSSV hostel tab to:', tabId);
+            
+            // Hide all tabs immediately
+            const allTabs = document.querySelectorAll('#hostelSubTabContent .tab-pane');
+            allTabs.forEach(tab => {
+                tab.style.display = 'none';
+                tab.classList.remove('show', 'active');
+            });
+            
+            // Remove active from all buttons
+            const allButtons = document.querySelectorAll('#hostelSubTabs .nav-link');
+            allButtons.forEach(btn => btn.classList.remove('active'));
+            
+            // Show target tab
+            const targetTab = document.getElementById(tabId);
+            if (targetTab) {
+                targetTab.style.display = 'block';
+                targetTab.classList.add('show', 'active');
+            }
+            
+            // Activate button
+            button.classList.add('active');
+            
+            console.log('SCSSV वस्तिगृह tab switched to:', tabId);
+        }
     </script>
 </body>
 </html>
