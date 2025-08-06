@@ -24781,23 +24781,42 @@ Check browser console for detailed logs.`);
         
         // Check iZest tab access before allowing entry
         function checkiZestAccess(event) {
+            console.log('🔐 checkiZestAccess called, checking logout status...');
+            
             const isLoggedOut = sessionStorage.getItem('iZestLoggedOut') === 'true' || 
                                localStorage.getItem('iZestLoggedOut') === 'true';
             
+            console.log('🔐 iZestLoggedOut status:', isLoggedOut);
+            
             if (isLoggedOut) {
-                // Prevent default tab switching
-                event.preventDefault();
-                event.stopPropagation();
+                console.log('🔐 Access blocked - showing login modal');
                 
-                // Show beautiful login modal instead of prompt
-                showiZestLoginModal(event);
+                // Prevent default tab switching completely
+                if (event) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    event.stopImmediatePropagation();
+                }
+                
+                // Show beautiful login modal
+                setTimeout(() => {
+                    showiZestLoginModal(event);
+                }, 50);
+                
                 return false;
             }
+            
+            console.log('🔐 Access allowed - user not logged out');
             return true; // Allow access if not logged out
         }
         
         // Show beautiful iZest login modal  
         function showiZestLoginModal(originalEvent) {
+            console.log('🔐 showiZestLoginModal called');
+            
+            // Test alert first
+            alert('🔐 Login Modal Function Called! Testing...');
+            
             // Create modal HTML
             const modalHtml = `
                 <div class="modal fade" id="iZestLoginModal" tabindex="-1" aria-hidden="true">
