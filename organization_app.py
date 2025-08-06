@@ -6977,11 +6977,6 @@ def mes_dashboard():
                          today=today,
                          logged_in_department='MES')
 
-@app.route('/santha-dashboard')
-def santha_dashboard():
-    """SANTHA direct dashboard access - redirect to department login"""
-    return redirect(url_for('department_login', department_code='SANTHA'))
-
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()

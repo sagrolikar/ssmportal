@@ -12,9 +12,8 @@ CRITICAL: If changes are not visible to user, stop UI modifications immediately 
 
 ## Recent Progress (Aug 6, 2025)
 - **✅ CRITICAL FIX COMPLETED** - Educational department cards now open directly to dashboards
-- **Direct dashboard access implemented** - All educational departments (SCSHS, BBA, TCS, SCSSV, JBS, MES) bypass login and go straight to department dashboards
-- **Template routing fixed** - Educational cards use specific dashboard routes (`/scshs-dashboard`, `/bba-dashboard`, `/tcs-dashboard`, `/scssv-dashboard`, `/jbs-dashboard`, `/mes-dashboard`)
-- **SANTHA restored to original behavior** - Removed direct dashboard to prevent session conflicts, restored to proper login flow via `/login?dept=santha`
+- **Direct dashboard access implemented** - SCSHS, BBA, TCS cards bypass login and go straight to department dashboards
+- **Template routing fixed** - Educational cards use specific dashboard routes (`/scshs-dashboard`, `/bba-dashboard`, `/tcs-dashboard`)
 - **Server errors resolved** - Added missing `role` attribute to TempUser objects preventing Internal Server Error
 - **User requirement satisfied** - Main portal educational cards provide direct access as requested
 - **Logout behavior confirmed** - Users return to main portal after logout where all departments are visible
