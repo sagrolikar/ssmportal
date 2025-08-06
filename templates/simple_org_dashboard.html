@@ -24757,22 +24757,40 @@ Check browser console for detailed logs.`);
         function logoutFromiZestTab() {
             console.log('🔐 iZest Tab logout initiated - staying in SCSHS dashboard');
             
+            // First test alert to confirm function works
+            alert('🔐 Logout Function Working! Testing...');
+            
             // Show confirmation
             if (confirm('तुम्ही iZest tab मधून logout करू इच्छिता? \n\nतुम्ही SCSHS dashboard मध्येच राहाल.')) {
-                // Mark iZest as logged out for future access control
-                sessionStorage.setItem('iZestLoggedOut', 'true');
-                localStorage.setItem('iZestLoggedOut', 'true');
-                
-                console.log('🔐 iZest tab logged out - staying in dashboard');
-                
-                // Switch to education tab (first tab)
-                const educationTab = document.querySelector('button[data-bs-target="#education"]');
-                if (educationTab) {
-                    educationTab.click();
-                    console.log('🔐 Switched to शिक्षण विभाग tab');
+                try {
+                    // Mark iZest as logged out for future access control
+                    sessionStorage.setItem('iZestLoggedOut', 'true');
+                    localStorage.setItem('iZestLoggedOut', 'true');
+                    
+                    console.log('🔐 Session storage set, looking for education tab...');
+                    
+                    // Try multiple ways to find education tab
+                    let educationTab = document.querySelector('button[data-bs-target="#education"]');
+                    if (!educationTab) {
+                        educationTab = document.querySelector('#education-tab');
+                    }
+                    if (!educationTab) {
+                        educationTab = document.querySelector('.nav-link[href="#education"]');
+                    }
+                    
+                    if (educationTab) {
+                        educationTab.click();
+                        console.log('🔐 Successfully switched to शिक्षण विभाग tab');
+                        alert('✅ iZest logout successful! शिक्षण विभाग tab पर switched.');
+                    } else {
+                        console.log('🔐 Education tab not found, but logout completed');
+                        alert('✅ iZest logout successful! तुम्ही SCSHS dashboard मध्ये आहात.');
+                    }
+                    
+                } catch (error) {
+                    console.error('Logout error:', error);
+                    alert('Logout error: ' + error.message);
                 }
-                
-                alert('✅ iZest logout successful! तुम्ही SCSHS dashboard मध्ये आहात.');
             }
         }
         
