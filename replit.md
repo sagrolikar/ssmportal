@@ -11,6 +11,8 @@ IMPORTANT: Avoid excessive experimentation with UI changes. User prefers stabili
 CRITICAL: If changes are not visible to user, stop UI modifications immediately and move to other functional work. User feedback: "changes mala visibel hot nahit yar yachyavar adhi kam kara bar" (changes not visible to me, work on other things first).
 URGENT ISSUE (Aug 6, 2025): User experiencing frustration with persistent tab layout issues. Tabs appearing on one side, content disappearing. User expressed: "ase vhyche ek navin suru jhale one side sarv tab mala atta kantala ala yar tech tech karun" (tabs keep appearing on one side, getting annoyed by same repeating issues). Need to focus on core stability instead of repeated UI fixes.
 
+**CRITICAL USER FEEDBACK (Aug 6, 2025):** User clearly stated "are yar tumhi nvin ka karta darveli old cantent restor karnyacha prytna karat ja ani sangitlya shivy navin ka karta" and "are baba kase kalnar he problem kadhi suru jhala te konta roolback ghenar , pudhe pudhe kam karat jato anhi tumhi kuthlytari vibhgache cantent change karun takta kase kalnar" - meaning user wants to restore old content and is frustrated with continuous content changes. **STOP ALL UI/CONTENT MODIFICATIONS IMMEDIATELY.**
+
 ## Recent Progress (Aug 6, 2025)
 - **✅ CRITICAL FIX COMPLETED** - Educational department cards now open directly to dashboards
 - **Direct dashboard access implemented** - SCSHS, BBA, TCS, SCSSV, JBS, MES cards bypass login and go straight to department dashboards
