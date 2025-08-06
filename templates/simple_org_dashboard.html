@@ -24817,38 +24817,55 @@ Check browser console for detailed logs.`);
             // Test alert first
             alert('🔐 Login Modal Function Called! Testing...');
             
-            // Create modal HTML
+            // Create modal HTML - same design as main login
             const modalHtml = `
                 <div class="modal fade" id="iZestLoginModal" tabindex="-1" aria-hidden="true">
                     <div class="modal-dialog modal-dialog-centered">
-                        <div class="modal-content" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.3);">
-                            <div class="modal-header border-0 text-center">
-                                <div class="w-100">
-                                    <i class="fas fa-lock mb-3" style="font-size: 3rem; color: #ffd700;"></i>
-                                    <h4 class="modal-title mb-1">जुनिअर कॉलेज (iZest)</h4>
-                                    <p class="mb-0 opacity-75">विभाग प्रमाणीकरण आवश्यक</p>
-                                </div>
-                            </div>
-                            <div class="modal-body text-center px-4">
+                        <div class="modal-content" style="border-radius: 15px; border: none; box-shadow: 0 10px 30px rgba(0,0,0,0.2);">
+                            <div class="modal-body text-center p-4" style="background: white; border-radius: 15px;">
+                                <!-- Lock icon -->
                                 <div class="mb-3">
-                                    <label class="form-label text-start d-block"><i class="fas fa-user me-2"></i>Username</label>
-                                    <input type="text" class="form-control" id="iZestUsername" placeholder="विभाग username टाका" value="izest" readonly 
-                                           style="background: rgba(255,255,255,0.2); border: 2px solid rgba(255,255,255,0.3); color: white; font-weight: bold;">
+                                    <div class="d-inline-flex align-items-center justify-content-center rounded-circle" 
+                                         style="width: 60px; height: 60px; background: #28a745;">
+                                        <i class="fas fa-lock" style="font-size: 24px; color: white;"></i>
+                                    </div>
                                 </div>
-                                <div class="mb-4">
-                                    <label class="form-label text-start d-block"><i class="fas fa-key me-2"></i>Password</label>
-                                    <input type="password" class="form-control" id="iZestPassword" placeholder="Password टाका" 
-                                           style="background: rgba(255,255,255,0.2); border: 2px solid rgba(255,255,255,0.3); color: white;"
-                                           onkeypress="if(event.key==='Enter') authenticateiZest(originalEvent)">
+                                
+                                <!-- Title -->
+                                <h5 class="mb-1" style="color: #333; font-weight: bold;">जुनिअर कॉलेज (iZest)</h5>
+                                <p class="text-muted mb-4" style="font-size: 0.9rem;">विभाग प्रमाणीकरण आवश्यक</p>
+                                
+                                <!-- Username field -->
+                                <div class="mb-3 text-start">
+                                    <label class="form-label" style="color: #666; font-weight: 600;">
+                                        <i class="fas fa-user me-2" style="color: #FF9933;"></i>Username
+                                    </label>
+                                    <input type="text" class="form-control" id="iZestUsername" 
+                                           placeholder="विभाग username टाका" value="izest" readonly
+                                           style="border: 1px solid #ddd; padding: 10px; background: #f8f9fa; color: #333;">
                                 </div>
-                            </div>
-                            <div class="modal-footer border-0 justify-content-center">
-                                <button type="button" class="btn btn-secondary me-3" data-bs-dismiss="modal" style="min-width: 100px;">
-                                    <i class="fas fa-times me-1"></i>रद्द करा
-                                </button>
-                                <button type="button" class="btn btn-warning fw-bold" onclick="authenticateiZest()" style="min-width: 120px;">
-                                    <i class="fas fa-sign-in-alt me-1"></i>प्रवेश करा
-                                </button>
+                                
+                                <!-- Password field -->
+                                <div class="mb-4 text-start">
+                                    <label class="form-label" style="color: #666; font-weight: 600;">
+                                        <i class="fas fa-key me-2" style="color: #138808;"></i>Password
+                                    </label>
+                                    <input type="password" class="form-control" id="iZestPassword" 
+                                           placeholder="Password टाका"
+                                           style="border: 1px solid #ddd; padding: 10px;"
+                                           onkeypress="if(event.key==='Enter') authenticateiZest()">
+                                </div>
+                                
+                                <!-- Buttons -->
+                                <div class="d-flex justify-content-center gap-3">
+                                    <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">
+                                        रद्द करा
+                                    </button>
+                                    <button type="button" class="btn px-4" onclick="authenticateiZest()"
+                                            style="background: linear-gradient(90deg, #FF9933 0%, #138808 100%); color: white; font-weight: bold;">
+                                        प्रवेश करा
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>
