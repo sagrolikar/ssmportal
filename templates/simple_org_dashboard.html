@@ -5636,11 +5636,59 @@
                 <!-- SCSSV Hostel Management Tab -->
                 {% if department.code == 'SCSSV' %}
                 <div class="tab-pane fade" id="hostel-management" role="tabpanel" aria-labelledby="hostel-management-tab" style="min-height: 400px;">
-                    <div class="row">
+                    <!-- Hostel Login Authentication System -->
+                    <div id="hostel-login-section" class="row justify-content-center" style="display: block;">
+                        <div class="col-md-6">
+                            <div class="card border-0 shadow-lg" style="background: linear-gradient(135deg, #FF9933 0%, #138808 100%);">
+                                <div class="card-body text-center p-5">
+                                    <div class="mb-4">
+                                        <i class="fas fa-bed fa-4x text-white mb-3"></i>
+                                        <h3 class="text-white mb-3">वस्तिगृह व्यवस्थापन प्रणाली</h3>
+                                        <p class="text-white-50 mb-4">SCSSV सैनिक विद्यालय वस्तिगृह Login</p>
+                                    </div>
+                                    
+                                    <form onsubmit="return authenticateHostel(event)" class="text-start">
+                                        <div class="form-floating mb-3">
+                                            <input type="text" class="form-control" id="hostelUsername" placeholder="Username" required>
+                                            <label for="hostelUsername"><i class="fas fa-user me-2"></i>Username</label>
+                                        </div>
+                                        <div class="form-floating mb-4">
+                                            <input type="password" class="form-control" id="hostelPassword" placeholder="Password" required>
+                                            <label for="hostelPassword"><i class="fas fa-lock me-2"></i>Password</label>
+                                        </div>
+                                        <div class="d-grid gap-2">
+                                            <button type="submit" class="btn btn-light btn-lg">
+                                                <i class="fas fa-sign-in-alt me-2"></i>वस्तिगृह Login
+                                            </button>
+                                            <button type="button" class="btn btn-outline-light" onclick="cancelHostelLogin()">
+                                                <i class="fas fa-times me-2"></i>रद्द करा
+                                            </button>
+                                        </div>
+                                    </form>
+                                    
+                                    <div class="mt-3">
+                                        <small class="text-white-50">
+                                            <i class="fas fa-shield-alt me-1"></i>सुरक्षित वस्तिगृह प्रवेश
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Hostel Management Dashboard (Hidden until login) -->
+                    <div id="hostel-dashboard-section" class="row" style="display: none;">
                         <div class="col-12">
                             <div class="system-card p-4">
-                                <h4><i class="fas fa-bed text-primary me-2"></i>सैनिकी विद्यालय वस्तिगृह व्यवस्थापन</h4>
-                                <p class="text-muted mb-4">विद्यार्थी डेटा व्यवस्थापन आणि वस्तिगृह विभाग</p>
+                                <div class="d-flex justify-content-between align-items-center mb-4">
+                                    <div>
+                                        <h4><i class="fas fa-bed text-primary me-2"></i>सैनिकी विद्यालय वस्तिगृह व्यवस्थापन</h4>
+                                        <p class="text-muted mb-0">विद्यार्थी डेटा व्यवस्थापन आणि वस्तिगृह विभाग</p>
+                                    </div>
+                                    <button class="btn btn-outline-danger btn-sm" onclick="logoutHostel()">
+                                        <i class="fas fa-sign-out-alt me-1"></i>Logout
+                                    </button>
+                                </div>
                                 
                                 <!-- Sub-tabs for Hostel Management -->
                                 <div class="row mb-4">
@@ -27435,6 +27483,77 @@ Check browser console for detailed logs.`);
             
             console.log('✅ SANTHA HR tab switched successfully');
         }
+        
+        // Hostel Authentication System
+        function authenticateHostel(event) {
+            event.preventDefault();
+            
+            const username = document.getElementById('hostelUsername').value;
+            const password = document.getElementById('hostelPassword').value;
+            
+            // Hostel credentials validation
+            if (username === 'hostel' && password === 'hostel123') {
+                console.log('✅ Hostel Login Successful');
+                
+                // Hide login form
+                document.getElementById('hostel-login-section').style.display = 'none';
+                
+                // Show hostel dashboard
+                document.getElementById('hostel-dashboard-section').style.display = 'block';
+                
+                // Store hostel login state
+                sessionStorage.setItem('hostelLoggedIn', 'true');
+                sessionStorage.setItem('hostelUser', username);
+                
+                alert('✅ वस्तिगृह व्यवस्थापन Login यशस्वी!\n\nCredentials: hostel / hostel123');
+                
+                return false;
+            } else {
+                alert('❌ Invalid Hostel Credentials!\n\nUsername: hostel\nPassword: hostel123');
+                return false;
+            }
+        }
+        
+        function cancelHostelLogin() {
+            console.log('🚫 Hostel login cancelled');
+            
+            // Clear form
+            document.getElementById('hostelUsername').value = '';
+            document.getElementById('hostelPassword').value = '';
+        }
+        
+        function logoutHostel() {
+            console.log('🔓 Hostel logout initiated');
+            
+            // Clear hostel login state
+            sessionStorage.removeItem('hostelLoggedIn');
+            sessionStorage.removeItem('hostelUser');
+            
+            // Show login form
+            document.getElementById('hostel-login-section').style.display = 'block';
+            
+            // Hide hostel dashboard
+            document.getElementById('hostel-dashboard-section').style.display = 'none';
+            
+            // Clear form
+            document.getElementById('hostelUsername').value = '';
+            document.getElementById('hostelPassword').value = '';
+            
+            alert('🔓 Hostel Logout Complete');
+        }
+        
+        // Check hostel login state on page load and when hostel tab is activated
+        document.addEventListener('DOMContentLoaded', function() {
+            if (sessionStorage.getItem('hostelLoggedIn') === 'true') {
+                const hostelLogin = document.getElementById('hostel-login-section');
+                const hostelDashboard = document.getElementById('hostel-dashboard-section');
+                if (hostelLogin && hostelDashboard) {
+                    hostelLogin.style.display = 'none';
+                    hostelDashboard.style.display = 'block';
+                    console.log('✅ Hostel session restored');
+                }
+            }
+        });
     </script>
 </body>
 </html>
