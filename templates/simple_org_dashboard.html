@@ -4489,8 +4489,8 @@
                                         <p class="text-muted mb-0">11th-12th Science, Arts, HSC Vocational streams - Complete Junior College Management System</p>
                                     </div>
                                     <div>
-                                        <button class="btn btn-outline-danger" onclick="logoutFromTab()">
-                                            <i class="fas fa-sign-out-alt me-2"></i>Dashboard वर परत
+                                        <button class="btn btn-outline-danger" onclick="logoutFromiZestTab()">
+                                            <i class="fas fa-sign-out-alt me-2"></i>Logout
                                         </button>
                                     </div>
                                 </div>
@@ -24753,12 +24753,34 @@ Check browser console for detailed logs.`);
             console.log('Time Table Management Opened');
         }
 
-        // Tab logout function to return to full dashboard
-        function logoutFromTab() {
-            console.log('🔐 Tab logout initiated - returning to main SCSHS dashboard');
+        // iZest tab specific logout function - stays in same dashboard
+        function logoutFromiZestTab() {
+            console.log('🔐 iZest Tab logout initiated - staying in SCSHS dashboard');
             
             // Show confirmation
-            if (confirm('तुम्ही खरोखर मुख्य Dashboard वर परत जाऊ इच्छिता? \n\nसर्व Tabs visible होतील.')) {
+            if (confirm('तुम्ही iZest tab मधून logout करू इच्छिता? \n\nतुम्ही त्याच dashboard मध्ये राहाल, सर्व tabs दिसतील.')) {
+                // Clear any tab-specific session data but stay in dashboard
+                sessionStorage.removeItem('currentTabRestriction');
+                localStorage.removeItem('restrictedTabAccess');
+                
+                // Simply switch to first tab (शिक्षण विभाग) without redirect
+                const firstTab = document.querySelector('button[data-bs-target="#education"]');
+                if (firstTab) {
+                    firstTab.click();
+                    console.log('🔐 Switched to शिक्षण विभाग tab');
+                }
+                
+                // Show success message
+                alert('✅ iZest tab मधून logout झाले! आता सर्व tabs उपलब्ध आहेत.');
+            }
+        }
+        
+        // Original logout function for main navigation
+        function logoutFromTab() {
+            console.log('🔐 Tab logout initiated - returning to main portal');
+            
+            // Show confirmation
+            if (confirm('तुम्ही खरोखर मुख्य Portal वर परत जाऊ इच्छिता?')) {
                 // Clear any tab-specific session data
                 sessionStorage.removeItem('currentTabRestriction');
                 localStorage.removeItem('restrictedTabAccess');
