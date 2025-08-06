@@ -857,7 +857,7 @@
                 {% endif %}
                 {% if department.code == 'SCSSV' %}
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="hostel-management-tab" onclick="return checkHostelAccess(event)" data-bs-toggle="tab" data-bs-target="#hostel-management" type="button" role="tab">
+                    <button class="nav-link" id="hostel-management-tab" onclick="checkHostelAccess(event)" data-bs-toggle="tab" data-bs-target="#hostel-management" type="button" role="tab">
                         <i class="fas fa-bed"></i> वस्तिगृह व्यवस्थापन
                     </button>
                 </li>
@@ -27174,12 +27174,13 @@ Check browser console for detailed logs.`);
         
         // SCSSV वस्तिगृह Authentication Function
         function checkHostelAccess(event) {
-            event.preventDefault(); // Prevent tab from opening immediately
+            if (event) event.preventDefault(); // Prevent tab from opening immediately
+            console.log('🔍 Checking hostel access...');
             
             const savedCredentials = localStorage.getItem('hostelCredentials');
             
             if (!savedCredentials) {
-                // Show login modal
+                console.log('🔐 No hostel credentials found - showing login modal');
                 showHostelLoginModal();
                 return false;
             }
@@ -27213,73 +27214,80 @@ Check browser console for detailed logs.`);
         }
 
         function showHostelLoginModal() {
-            const modalHtml = `
-                <div class="modal fade" id="hostelLoginModal" tabindex="-1" aria-hidden="true">
-                    <div class="modal-dialog modal-dialog-centered modal-sm">
-                        <div class="modal-content" style="border-radius: 15px; border: none; box-shadow: 0 10px 30px rgba(0,0,0,0.2);">
-                            <div class="modal-body p-0" style="border-radius: 15px;">
-                                <!-- Purple Header Section -->
-                                <div class="text-center p-4" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 15px 15px 0 0; color: white;">
-                                    <div class="mb-3" style="background: rgba(255,255,255,0.2); width: 60px; height: 60px; border-radius: 50%; margin: 0 auto; display: flex; align-items: center; justify-content: center;">
-                                        <i class="fas fa-lock" style="font-size: 24px;"></i>
-                                    </div>
-                                    <h5 class="mb-1" style="font-weight: 600;">वस्तिगृह व्यवस्थापन - SCSSV</h5>
-                                    <small style="opacity: 0.9;">सुरक्षित लॉगइन आवश्यक</small>
-                                </div>
-                                
-                                <!-- White Form Section -->
-                                <div class="p-4" style="background: white; border-radius: 0 0 15px 15px;">
-                                    <form id="hostelLoginForm">
-                                        <div class="mb-3">
-                                            <label class="form-label" style="color: #FF9933; font-weight: 500;">
-                                                <i class="fas fa-user me-1"></i>Username
-                                            </label>
-                                            <input type="text" class="form-control" id="hostelUsername" 
-                                                   placeholder="Enter username" required
-                                                   style="border: 1px solid #ddd; border-radius: 8px; padding: 10px;">
-                                        </div>
-                                        <div class="mb-3">
-                                            <label class="form-label" style="color: #138808; font-weight: 500;">
-                                                <i class="fas fa-key me-1"></i>Password
-                                            </label>
-                                            <input type="password" class="form-control" id="hostelPassword" 
-                                                   placeholder="Password" required
-                                                   style="border: 1px solid #ddd; border-radius: 8px; padding: 10px;">
-                                            <div class="form-text text-muted" style="font-size: 11px;">Please fill out this field.</div>
-                                        </div>
-                                        <div class="d-grid">
-                                            <button type="button" class="btn" onclick="submitHostelLogin()" 
-                                                    style="background: linear-gradient(135deg, #FF9933 0%, #138808 100%); 
-                                                           color: white; border: none; font-weight: 600; border-radius: 8px; 
-                                                           padding: 10px;">
-                                                लॉग इन करा
-                                            </button>
-                                        </div>
-                                    </form>
-                                </div>
-                            </div>
-                        </div>
+            console.log('🔐 Showing hostel login modal...');
+            
+            // Create full-screen modal like social media
+            const modalBackdrop = document.createElement('div');
+            modalBackdrop.id = 'hostelLoginBackdrop';
+            modalBackdrop.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                z-index: 9999;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            `;
+            
+            const modalContent = document.createElement('div');
+            modalContent.style.cssText = `
+                background: white;
+                border-radius: 15px;
+                width: 90%;
+                max-width: 400px;
+                box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+                overflow: hidden;
+                position: relative;
+            `;
+            
+            modalContent.innerHTML = `
+                <!-- Purple Header Section -->
+                <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; text-align: center; color: white;">
+                    <div style="background: rgba(255,255,255,0.2); width: 60px; height: 60px; border-radius: 50%; margin: 0 auto 15px; display: flex; align-items: center; justify-content: center;">
+                        <i class="fas fa-lock" style="font-size: 24px;"></i>
                     </div>
+                    <h5 style="margin: 0 0 5px 0; font-weight: 600;">वस्तिगृह व्यवस्थापन - SCSSV</h5>
+                    <p style="margin: 0; opacity: 0.9; font-size: 14px;">सुरक्षित लॉगइन आवश्यक</p>
+                </div>
+                
+                <!-- White Form Section -->
+                <div style="padding: 30px; background: white;">
+                    <form id="hostelLoginForm">
+                        <div style="margin-bottom: 20px;">
+                            <label style="color: #FF9933; font-weight: 500; display: block; margin-bottom: 8px;">
+                                <i class="fas fa-user" style="margin-right: 8px;"></i>Username
+                            </label>
+                            <input type="text" id="hostelUsername" placeholder="Enter username" required
+                                   style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; box-sizing: border-box;">
+                        </div>
+                        <div style="margin-bottom: 25px;">
+                            <label style="color: #138808; font-weight: 500; display: block; margin-bottom: 8px;">
+                                <i class="fas fa-key" style="margin-right: 8px;"></i>Password
+                            </label>
+                            <input type="password" id="hostelPassword" placeholder="Password" required
+                                   style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; box-sizing: border-box;">
+                            <div style="font-size: 11px; color: #6c757d; margin-top: 5px;">Please fill out this field.</div>
+                        </div>
+                        <button type="button" onclick="submitHostelLogin()" 
+                                style="width: 100%; padding: 12px; background: linear-gradient(135deg, #FF9933 0%, #138808 100%); 
+                                       color: white; border: none; font-weight: 600; border-radius: 8px; font-size: 16px; cursor: pointer;">
+                            लॉग इन करा
+                        </button>
+                    </form>
                 </div>
             `;
             
-            // Remove existing modal if any
-            const existingModal = document.getElementById('hostelLoginModal');
-            if (existingModal) {
-                existingModal.remove();
-            }
+            modalBackdrop.appendChild(modalContent);
+            document.body.appendChild(modalBackdrop);
             
-            // Add modal to page
-            document.body.insertAdjacentHTML('beforeend', modalHtml);
-            
-            // Show modal using Bootstrap
-            const modal = new bootstrap.Modal(document.getElementById('hostelLoginModal'));
-            modal.show();
             
             // Focus on username field
             setTimeout(() => {
                 document.getElementById('hostelUsername')?.focus();
-            }, 500);
+            }, 100);
         }
 
         function submitHostelLogin() {
@@ -27297,10 +27305,10 @@ Check browser console for detailed logs.`);
             const credentials = { username, password, loginTime: new Date().toISOString() };
             localStorage.setItem('hostelCredentials', JSON.stringify(credentials));
             
-            // Close modal
-            const modal = bootstrap.Modal.getInstance(document.getElementById('hostelLoginModal'));
-            if (modal) {
-                modal.hide();
+            // Close modal backdrop
+            const backdrop = document.getElementById('hostelLoginBackdrop');
+            if (backdrop) {
+                backdrop.remove();
             }
             
             // Success message
