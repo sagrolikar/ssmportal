@@ -6859,6 +6859,124 @@ def tcs_dashboard():
                          today=today,
                          logged_in_department='TCS')
 
+# Additional Educational Department Routes
+@app.route('/scssv-dashboard')
+def scssv_dashboard():
+    """SCSSV direct dashboard access"""
+    session['logged_in_department'] = 'SCSSV'
+    
+    department = Department.query.filter_by(code='SCSSV', is_active=True).first()
+    if not department:
+        class TempDept:
+            def __init__(self):
+                self.code = 'SCSSV'
+                self.name = 'Shri Chhatrapati Shahu Sainik Vidyalaya'
+                self.marathi_name = 'श्री छत्रपति शाहू सैनिक विद्यालय'
+                self.description = 'Defense & Discipline Based Education'
+                self.color = '#6F42C1'
+        department = TempDept()
+    
+    announcements = Announcement.query.filter_by(department_code='SCSSV', is_active=True).order_by(Announcement.created_at.desc()).limit(5).all()
+    events = Event.query.filter_by(department_code='SCSSV', is_active=True).filter(Event.event_date >= datetime.utcnow()).order_by(Event.event_date.asc()).limit(5).all()
+    
+    class TempUser:
+        def __init__(self):
+            self.username = 'SCSSV User'
+            self.department = 'SCSSV'
+            self.role = 'user'
+            self.is_authenticated = True
+    
+    temp_user = TempUser()
+    stats = {'total_students': 280, 'total_teachers': 20, 'total_classes': 8, 'total_announcements': len(announcements)}
+    today = datetime.now()
+    
+    return render_template('simple_org_dashboard.html',
+                         user=temp_user,
+                         department=department,
+                         announcements=announcements,
+                         events=events,
+                         stats=stats,
+                         today=today,
+                         logged_in_department='SCSSV')
+
+@app.route('/jbs-dashboard')
+def jbs_dashboard():
+    """JBS direct dashboard access"""
+    session['logged_in_department'] = 'JBS'
+    
+    department = Department.query.filter_by(code='JBS', is_active=True).first()
+    if not department:
+        class TempDept:
+            def __init__(self):
+                self.code = 'JBS'
+                self.name = 'Shri Chhatrapati Shivaji Junior Basic School'
+                self.marathi_name = 'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल'
+                self.description = 'Primary Education (1st to 4th Standard)'
+                self.color = '#20C997'
+        department = TempDept()
+    
+    announcements = Announcement.query.filter_by(department_code='JBS', is_active=True).order_by(Announcement.created_at.desc()).limit(5).all()
+    events = Event.query.filter_by(department_code='JBS', is_active=True).filter(Event.event_date >= datetime.utcnow()).order_by(Event.event_date.asc()).limit(5).all()
+    
+    class TempUser:
+        def __init__(self):
+            self.username = 'JBS User'
+            self.department = 'JBS'
+            self.role = 'user'
+            self.is_authenticated = True
+    
+    temp_user = TempUser()
+    stats = {'total_students': 150, 'total_teachers': 12, 'total_classes': 6, 'total_announcements': len(announcements)}
+    today = datetime.now()
+    
+    return render_template('simple_org_dashboard.html',
+                         user=temp_user,
+                         department=department,
+                         announcements=announcements,
+                         events=events,
+                         stats=stats,
+                         today=today,
+                         logged_in_department='JBS')
+
+@app.route('/mes-dashboard')
+def mes_dashboard():
+    """MES direct dashboard access"""
+    session['logged_in_department'] = 'MES'
+    
+    department = Department.query.filter_by(code='MES', is_active=True).first()
+    if not department:
+        class TempDept:
+            def __init__(self):
+                self.code = 'MES'
+                self.name = 'Millennium School'
+                self.marathi_name = 'मिलिनियम स्कूल'
+                self.description = 'Modern Educational Systems'
+                self.color = '#E83E8C'
+        department = TempDept()
+    
+    announcements = Announcement.query.filter_by(department_code='MES', is_active=True).order_by(Announcement.created_at.desc()).limit(5).all()
+    events = Event.query.filter_by(department_code='MES', is_active=True).filter(Event.event_date >= datetime.utcnow()).order_by(Event.event_date.asc()).limit(5).all()
+    
+    class TempUser:
+        def __init__(self):
+            self.username = 'MES User'
+            self.department = 'MES'
+            self.role = 'user'
+            self.is_authenticated = True
+    
+    temp_user = TempUser()
+    stats = {'total_students': 200, 'total_teachers': 16, 'total_classes': 8, 'total_announcements': len(announcements)}
+    today = datetime.now()
+    
+    return render_template('simple_org_dashboard.html',
+                         user=temp_user,
+                         department=department,
+                         announcements=announcements,
+                         events=events,
+                         stats=stats,
+                         today=today,
+                         logged_in_department='MES')
+
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()

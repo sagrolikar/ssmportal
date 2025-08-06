@@ -433,6 +433,18 @@
                                         <a href="/tcs-dashboard" class="educational-login-btn">
                                             <i class="fas fa-sign-in-alt me-1"></i> डॅशबोर्ड
                                         </a>
+                                        {% elif dept.code == 'SCSSV' %}
+                                        <a href="/scssv-dashboard" class="educational-login-btn">
+                                            <i class="fas fa-sign-in-alt me-1"></i> डॅशबोर्ड
+                                        </a>
+                                        {% elif dept.code == 'JBS' %}
+                                        <a href="/jbs-dashboard" class="educational-login-btn">
+                                            <i class="fas fa-sign-in-alt me-1"></i> डॅशबोर्ड
+                                        </a>
+                                        {% elif dept.code == 'MES' %}
+                                        <a href="/mes-dashboard" class="educational-login-btn">
+                                            <i class="fas fa-sign-in-alt me-1"></i> डॅशबोर्ड
+                                        </a>
                                         {% else %}
                                         <a href="/department/{{ dept.code }}" class="educational-login-btn">
                                             <i class="fas fa-sign-in-alt me-1"></i> डॅशबोर्ड
