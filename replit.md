@@ -10,6 +10,8 @@ CRITICAL: Never modify existing department tabs or names without explicit user p
 IMPORTANT: Avoid excessive experimentation with UI changes. User prefers stability over cosmetic improvements. Focus on core functionality preservation. If UI changes don't work immediately, stop attempts to prevent system corruption. User instruction: "जास्त प्रयोग करू नका सगळे काम बिघडू शकतात" (don't do too many experiments, all work might get spoiled).
 CRITICAL: If changes are not visible to user, stop UI modifications immediately and move to other functional work. User feedback: "changes mala visibel hot nahit yar yachyavar adhi kam kara bar" (changes not visible to me, work on other things first).
 RESOLVED: SCSSV वस्तिगृह tab flash issue completely fixed - user confirmed "yes jhale" (it's working).
+🚨 NEW CRITICAL ISSUE: Tab content visibility problems across multiple departments - user spent entire day trying to fix disappearing content
+⛔ IMMEDIATE ACTION REQUIRED: User instruction "कही करू नको सगळे सेव्ह करून ठेव" - STOP all modifications, preserve current system state
 
 ## Recent Progress (Aug 6, 2025)
 - **✅ CRITICAL FIX COMPLETED** - Educational department cards now open directly to dashboards
@@ -28,6 +30,9 @@ RESOLVED: SCSSV वस्तिगृह tab flash issue completely fixed - user
 - **SANTHA HR Management Flash FIXED** - Custom switchHRTab() function prevents tab flash in मानव संसाधन विभाग व्यवस्थापन
 - **ALL SANTHA DEPARTMENT TABS WORKING** - Both meal management and HR management tabs switching smoothly without flash issues
 - **SANTHA DIRECT ACCESS IMPLEMENTED** - /dashboard?dept=SANTHA bypasses main portal for instant dashboard access like educational departments
+- **🚨 CONTENT VISIBILITY CRISIS IDENTIFIED** - User reported spending full day fixing tab content disappearing across departments
+- **⚠️ STABILITY REQUIRED** - User instruction: "कही करू नको सगळे सेव्ह करून ठेव" (Don't do anything, save everything as is)
+- **📋 TAB COUNT VERIFICATION** - System shows 79 tab-panes in template, multiple departments affected by content visibility issues
 - Authentication system completely implemented with professional tricolor gradient design
 - All department credentials working: accounts (acc123), admin (admin123), stock (stock123), library (lib123), izest (izest123), skills (skill123), social media (social123), hostel (hostel123)
 
