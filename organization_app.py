@@ -544,6 +544,9 @@ def logout():
     # Store current department before logout
     current_dept = current_user.department if current_user.is_authenticated else None
     logout_user()
+    
+    # Clear logged-in department session
+    session.pop('logged_in_department', None)
     flash('तुम्ही successfully logout झाला आहात!', 'info')
     
     # Redirect back to public department dashboard without login requirement
@@ -557,6 +560,9 @@ def logout():
 @login_required
 def dashboard():
     """User dashboard based on department"""
+    # Track logged-in department for tab visibility
+    session['logged_in_department'] = current_user.department
+    
     # Try to get department from database first
     department = Department.query.filter_by(code=current_user.department, is_active=True).first()
     
@@ -662,7 +668,8 @@ def dashboard():
                          announcements=announcements,
                          events=events,
                          stats=stats,
-                         today=today)
+                         today=today,
+                         logged_in_department=session.get('logged_in_department'))
 
 @app.route('/admin')
 @login_required
