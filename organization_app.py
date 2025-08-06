@@ -6979,42 +6979,8 @@ def mes_dashboard():
 
 @app.route('/santha-dashboard')
 def santha_dashboard():
-    """SANTHA direct dashboard access"""
-    session['logged_in_department'] = 'SANTHA'
-    
-    department = Department.query.filter_by(code='SANTHA', is_active=True).first()
-    if not department:
-        class TempDept:
-            def __init__(self):
-                self.code = 'SANTHA'
-                self.name = 'Sanskruti Sanvardan Mandal - Sanstha'
-                self.marathi_name = 'संस्कृती संवर्धन मंडळ - संस्था'
-                self.description = 'Cultural Development Organization'
-                self.color = '#6F42C1'
-        department = TempDept()
-    
-    announcements = Announcement.query.filter_by(department_code='SANTHA', is_active=True).order_by(Announcement.created_at.desc()).limit(5).all()
-    events = Event.query.filter_by(department_code='SANTHA', is_active=True).filter(Event.event_date >= datetime.utcnow()).order_by(Event.event_date.asc()).limit(5).all()
-    
-    class TempUser:
-        def __init__(self):
-            self.username = 'SANTHA User'
-            self.department = 'SANTHA'
-            self.role = 'user'
-            self.is_authenticated = True
-    
-    temp_user = TempUser()
-    stats = {'total_members': 500, 'total_activities': 25, 'total_events': 12, 'total_announcements': len(announcements)}
-    today = datetime.now()
-    
-    return render_template('simple_org_dashboard.html',
-                         user=temp_user,
-                         department=department,
-                         announcements=announcements,
-                         events=events,
-                         stats=stats,
-                         today=today,
-                         logged_in_department='SANTHA')
+    """SANTHA direct dashboard access - redirect to department login"""
+    return redirect(url_for('department_login', department_code='SANTHA'))
 
 if __name__ == '__main__':
     with app.app_context():
