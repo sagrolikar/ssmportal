@@ -40,8 +40,7 @@
         localStorage.clear();
         sessionStorage.clear();
         
-        // Force reload for template changes
-        setTimeout(() => window.location.reload(true), 1000);
+        // NO FORCE RELOAD - causing server issues
         
         console.log('🔄 FORCE All cache cleared + reload');
     </script>
