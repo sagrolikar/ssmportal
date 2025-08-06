@@ -2213,25 +2213,25 @@
                                 <h4><i class="fas fa-utensils text-primary me-2"></i>भोजन विभाग व्यवस्थापन</h4>
                                 <p class="text-muted mb-4">संस्थेच्या सर्व मेस व्यवस्थापन आणि आहार गुणवत्ता नियंत्रण</p>
                                 
-                                <!-- Sub-Department Tabs -->
+                                <!-- Sub-Department Tabs - NO FLASH VERSION -->
                                 <ul class="nav nav-tabs mt-3" id="foodSubTabs" role="tablist">
                                     <li class="nav-item" role="presentation">
-                                        <button class="nav-link active" id="sardar-mes-tab" data-bs-toggle="tab" data-bs-target="#sardar-mes" type="button" role="tab" style="font-size: 14px; padding: 8px 12px;">
+                                        <button class="nav-link active" id="sardar-mes-tab" onclick="switchMealTab('sardar-mes', this)" type="button" role="tab" style="font-size: 14px; padding: 8px 12px;">
                                             <i class="fas fa-crown"></i> सरदार मेस
                                         </button>
                                     </li>
                                     <li class="nav-item" role="presentation">
-                                        <button class="nav-link" id="sainiki-mes-tab" data-bs-toggle="tab" data-bs-target="#sainiki-mes" type="button" role="tab" style="font-size: 14px; padding: 8px 12px;">
+                                        <button class="nav-link" id="sainiki-mes-tab" onclick="switchMealTab('sainiki-mes', this)" type="button" role="tab" style="font-size: 14px; padding: 8px 12px;">
                                             <i class="fas fa-shield-alt"></i> सैनिकी मेस
                                         </button>
                                     </li>
                                     <li class="nav-item" role="presentation">
-                                        <button class="nav-link" id="balkmandir-mes-tab" data-bs-toggle="tab" data-bs-target="#balkmandir-mes" type="button" role="tab" style="font-size: 14px; padding: 8px 12px;">
+                                        <button class="nav-link" id="balkmandir-mes-tab" onclick="switchMealTab('balkmandir-mes', this)" type="button" role="tab" style="font-size: 14px; padding: 8px 12px;">
                                             <i class="fas fa-child"></i> बालकमंदिर मेस
                                         </button>
                                     </li>
                                     <li class="nav-item" role="presentation">
-                                        <button class="nav-link" id="sevashram-mes-tab" data-bs-toggle="tab" data-bs-target="#sevashram-mes" type="button" role="tab" style="font-size: 14px; padding: 8px 12px;">
+                                        <button class="nav-link" id="sevashram-mes-tab" onclick="switchMealTab('sevashram-mes', this)" type="button" role="tab" style="font-size: 14px; padding: 8px 12px;">
                                             <i class="fas fa-hands-helping"></i> सेवाश्रम मेस
                                         </button>
                                     </li>
@@ -27366,6 +27366,36 @@ Check browser console for detailed logs.`);
             if (targetTab) {
                 targetTab.style.display = 'block';
                 targetTab.classList.add('show', 'active');
+            }
+            
+            // Activate clicked button
+            if (button) {
+                button.classList.add('active');
+            }
+            
+            console.log('✅ SCSSV Hostel tab switched successfully');
+        }
+
+        // SANTHA Meal/Food Tab Switch - NO FLASH Solution
+        function switchMealTab(tabId, button) {
+            console.log('Switching SANTHA meal tab to:', tabId);
+            
+            // Hide all meal tabs immediately
+            const allMealTabs = document.querySelectorAll('#foodSubTabContent .tab-pane');
+            allMealTabs.forEach(tab => {
+                tab.style.display = 'none';
+                tab.classList.remove('show', 'active');
+            });
+            
+            // Remove active from all meal tab buttons
+            const allMealButtons = document.querySelectorAll('#foodSubTabs .nav-link');
+            allMealButtons.forEach(btn => btn.classList.remove('active'));
+            
+            // Show target meal tab
+            const targetMealTab = document.getElementById(tabId);
+            if (targetMealTab) {
+                targetMealTab.style.display = 'block';
+                targetMealTab.classList.add('show', 'active');
             }
             
             // Activate button
