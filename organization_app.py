@@ -563,18 +563,17 @@ def login():
 def logout():
     # Store current department before logout
     current_dept = current_user.department if current_user.is_authenticated else None
+    print(f"🔐 LOGOUT: User from department {current_dept} logging out")
+    
     logout_user()
     
-    # Clear logged-in department session
-    session.pop('logged_in_department', None)
+    # Clear ALL session data to reset tab visibility
+    session.clear()
     flash('तुम्ही successfully logout झाला आहात!', 'info')
     
-    # Redirect back to public department dashboard without login requirement
-    if current_dept:
-        # This will redirect to the departmental dashboard without requiring login
-        return redirect(url_for('index') + f'#{current_dept.lower()}')
-    else:
-        return redirect(url_for('index'))
+    print(f"🔐 LOGOUT REDIRECT: Redirecting to main portal (all tabs visible)")
+    # Always redirect to main portal where all departments are visible
+    return redirect(url_for('index'))
 
 @app.route('/dashboard')
 @login_required
