@@ -116,17 +116,33 @@
             const hostelTab = document.getElementById('hostel-management-tab');
             if (hostelTab) {
                 console.log('🏠 वस्तिगृह tab found - adding click handler');
-                hostelTab.addEventListener('click', function() {
+                hostelTab.addEventListener('click', function(e) {
+                    e.preventDefault();
                     setTimeout(() => {
+                        // Hide all other tab content
+                        document.querySelectorAll('.tab-pane').forEach(pane => {
+                            pane.classList.remove('show', 'active');
+                            pane.style.display = 'none';
+                        });
+                        
+                        // Show hostel content
                         const content = document.getElementById('hostel-management');
                         if (content) {
                             content.style.display = 'block';
                             content.style.visibility = 'visible';
                             content.style.opacity = '1';
                             content.classList.add('show', 'active');
+                            
+                            // Ensure sub-tabs are visible
+                            const subContent = document.getElementById('hostel-overview');
+                            if (subContent) {
+                                subContent.style.display = 'block';
+                                subContent.classList.add('show', 'active');
+                            }
+                            
                             console.log('✅ SCSSV वस्तिगृह content forced visible');
                         }
-                    }, 100);
+                    }, 50);
                 });
             }
             
@@ -5653,7 +5669,7 @@
                 
                 <!-- SCSSV Hostel Management Tab - Always visible when in SCSSV dashboard -->
                 {% if user.department == 'SCSSV' or department.code == 'SCSSV' %}
-                <div class="tab-pane fade" id="hostel-management" role="tabpanel" aria-labelledby="hostel-management-tab" style="min-height: 400px;">
+                <div class="tab-pane fade" id="hostel-management" role="tabpanel" aria-labelledby="hostel-management-tab" style="min-height: 400px; display: block; visibility: visible;">
                     <div class="row">
                         <div class="col-12">
                             <div class="system-card p-4">
@@ -5679,9 +5695,9 @@
                                 </div>
                                 
                                 <!-- Sub-tab Content -->
-                                <div class="tab-content" id="hostelSubTabContent">
+                                <div class="tab-content" id="hostelSubTabContent" style="background: white; border-radius: 8px; padding: 20px;">
                                     <!-- Main Hostel Management Tab -->
-                                    <div class="tab-pane fade show active" id="hostel-overview" role="tabpanel" aria-labelledby="hostel-overview-tab" style="display: block !important; opacity: 1 !important;">
+                                    <div class="tab-pane fade show active" id="hostel-overview" role="tabpanel" aria-labelledby="hostel-overview-tab" style="display: block !important; opacity: 1 !important; background: white; min-height: 300px;">
                                         
                                         <!-- Hostel Management Header -->
                                         <div class="text-center mb-4">
