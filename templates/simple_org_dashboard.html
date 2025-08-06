@@ -23194,9 +23194,18 @@ Check browser console for detailed logs.`);
                 return;
             }
             
+            console.log('🔐 Attempting authentication for:', { targetTab, username, expectedUsername: correctUsername });
+            
             if (username === correctUsername && password === correctPassword) {
                 // Authentication successful
                 authenticatedTabs.add(targetTab);
+                
+                // For hostel management, also store in localStorage for persistence
+                if (targetTab === '#hostel-management') {
+                    const hostelCredentials = { username, password, loginTime: new Date().toISOString() };
+                    localStorage.setItem('hostelCredentials', JSON.stringify(hostelCredentials));
+                    console.log('🔐 Hostel credentials saved to localStorage for future sessions');
+                }
                 
                 // Close overlay
                 closeAuthOverlay();
@@ -23212,10 +23221,10 @@ Check browser console for detailed logs.`);
                 console.log(`✅ Authentication successful for ${targetTab}`);
                 
             } else {
-                alert('❌ चुकीचे Username किंवा Password!\n\n🔑 Correct Credentials:\nUsername: ' + correctUsername + '\nPassword: ' + correctPassword);
-                console.log(`❌ Authentication failed for ${targetTab}`);
+                alert('❌ चुकीचे Username किंवा Password!\n\n🔑 योग्य Credentials:\nUsername: ' + correctUsername + '\nPassword: ' + correctPassword);
+                console.log(`❌ Authentication failed for ${targetTab}. Provided: ${username}/${password}, Expected: ${correctUsername}/${correctPassword}`);
                 
-                // Clear fields on failure
+                // Clear fields on failure and focus back to username
                 document.getElementById('tabAuthUsername').value = '';
                 document.getElementById('tabAuthPassword').value = '';
                 document.getElementById('tabAuthUsername').focus();
