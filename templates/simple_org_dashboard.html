@@ -850,7 +850,7 @@
                 </li>
                 {% if department.code == 'SCSHS' %}
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="izest-junior-college-tab" onclick="return checkiZestAccess(event)" data-bs-toggle="tab" data-bs-target="#izest-junior-college" type="button" role="tab">
+                    <button class="nav-link" id="izest-junior-college-tab" data-bs-toggle="tab" data-bs-target="#izest-junior-college" type="button" role="tab">
                         <i class="fas fa-university"></i> जुनिअर कॉलेज (iZest)
                     </button>
                 </li>
@@ -4489,9 +4489,7 @@
                                         <p class="text-muted mb-0">11th-12th Science, Arts, HSC Vocational streams - Complete Junior College Management System</p>
                                     </div>
                                     <div>
-                                        <button class="btn btn-outline-danger" onclick="logoutFromiZestTab()">
-                                            <i class="fas fa-sign-out-alt me-2"></i>Logout
-                                        </button>
+                                        <!-- Logout button removed for simplicity -->
                                     </div>
                                 </div>
                                 
@@ -24753,66 +24751,7 @@ Check browser console for detailed logs.`);
             console.log('Time Table Management Opened');
         }
 
-        // iZest tab specific logout function - stays in SCSHS dashboard
-        function logoutFromiZestTab() {
-            console.log('🔐 iZest Tab logout initiated - staying in SCSHS dashboard');
-            
-            // First test alert to confirm function works
-            alert('🔐 Logout Function Working! Testing...');
-            
-            // Show confirmation
-            if (confirm('तुम्ही iZest tab मधून logout करू इच्छिता? \n\nतुम्ही SCSHS dashboard मध्येच राहाल.')) {
-                try {
-                    // Mark iZest as logged out for future access control
-                    sessionStorage.setItem('iZestLoggedOut', 'true');
-                    localStorage.setItem('iZestLoggedOut', 'true');
-                    
-                    console.log('🔐 Session storage set, looking for education tab...');
-                    
-                    // Try multiple ways to find education tab
-                    let educationTab = document.querySelector('button[data-bs-target="#education"]');
-                    if (!educationTab) {
-                        educationTab = document.querySelector('#education-tab');
-                    }
-                    if (!educationTab) {
-                        educationTab = document.querySelector('.nav-link[href="#education"]');
-                    }
-                    
-                    if (educationTab) {
-                        educationTab.click();
-                        console.log('🔐 Successfully switched to शिक्षण विभाग tab');
-                        alert('✅ iZest logout successful! शिक्षण विभाग tab पर switched.');
-                    } else {
-                        console.log('🔐 Education tab not found, but logout completed');
-                        alert('✅ iZest logout successful! तुम्ही SCSHS dashboard मध्ये आहात.');
-                    }
-                    
-                } catch (error) {
-                    console.error('Logout error:', error);
-                    alert('Logout error: ' + error.message);
-                }
-            }
-        }
-        
-        // Check iZest tab access - redirect to department login if logged out
-        function checkiZestAccess(event) {
-            const isLoggedOut = sessionStorage.getItem('iZestLoggedOut') === 'true' || 
-                               localStorage.getItem('iZestLoggedOut') === 'true';
-            
-            if (isLoggedOut) {
-                // Prevent tab switching
-                event.preventDefault();
-                event.stopPropagation();
-                
-                // Show message and redirect to department login
-                alert('iZest Junior College access करण्यासाठी पुन्हा login करा.');
-                
-                // Redirect to department login page
-                window.location.href = '/login';
-                return false;
-            }
-            return true; // Allow access if not logged out
-        }
+        // Simple system - no complex logout functionality needed
         
         // Original logout function for main navigation
         function logoutFromTab() {
