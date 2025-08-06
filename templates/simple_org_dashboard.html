@@ -27423,6 +27423,37 @@ Check browser console for detailed logs.`);
             
             console.log('✅ SCSSV Hostel tab switched successfully');
         }
+        
+        // Fix hostel tab visibility when tab is clicked
+        function ensureHostelLoginVisible() {
+            const hostelTab = document.getElementById('hostel-management');
+            if (hostelTab && hostelTab.classList.contains('active')) {
+                const hostelLogin = document.getElementById('hostel-login-section');
+                const hostelDashboard = document.getElementById('hostel-dashboard-section');
+                
+                // Check if user is already logged in
+                if (sessionStorage.getItem('hostelLoggedIn') === 'true') {
+                    if (hostelLogin) hostelLogin.style.display = 'none';
+                    if (hostelDashboard) hostelDashboard.style.display = 'block';
+                } else {
+                    // Show login form if not logged in
+                    if (hostelLogin) hostelLogin.style.display = 'block';
+                    if (hostelDashboard) hostelDashboard.style.display = 'none';
+                }
+                console.log('✅ Hostel tab visibility ensured');
+            }
+        }
+        
+        // Add click event listener to hostel management tab
+        document.addEventListener('DOMContentLoaded', function() {
+            const hostelTab = document.getElementById('hostel-management-tab');
+            if (hostelTab) {
+                hostelTab.addEventListener('click', function() {
+                    console.log('🏨 Hostel tab clicked - ensuring visibility');
+                    setTimeout(ensureHostelLoginVisible, 100);
+                });
+            }
+        });
 
         // SANTHA Meal/Food Tab Switch - NO FLASH Solution
         function switchMealTab(tabId, button) {
@@ -27544,6 +27575,7 @@ Check browser console for detailed logs.`);
         
         // Check hostel login state on page load and when hostel tab is activated
         document.addEventListener('DOMContentLoaded', function() {
+            // Restore hostel session if exists
             if (sessionStorage.getItem('hostelLoggedIn') === 'true') {
                 const hostelLogin = document.getElementById('hostel-login-section');
                 const hostelDashboard = document.getElementById('hostel-dashboard-section');
@@ -27553,6 +27585,29 @@ Check browser console for detailed logs.`);
                     console.log('✅ Hostel session restored');
                 }
             }
+            
+            // Fix for tab switching - ensure hostel login always visible when needed
+            const allTabButtons = document.querySelectorAll('.nav-link[data-bs-toggle="tab"]');
+            allTabButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const target = this.getAttribute('data-bs-target');
+                    if (target === '#hostel-management') {
+                        setTimeout(() => {
+                            const hostelLogin = document.getElementById('hostel-login-section');
+                            const hostelDashboard = document.getElementById('hostel-dashboard-section');
+                            
+                            if (sessionStorage.getItem('hostelLoggedIn') === 'true') {
+                                if (hostelLogin) hostelLogin.style.display = 'none';
+                                if (hostelDashboard) hostelDashboard.style.display = 'block';
+                            } else {
+                                if (hostelLogin) hostelLogin.style.display = 'block';
+                                if (hostelDashboard) hostelDashboard.style.display = 'none';
+                            }
+                            console.log('🏨 Hostel tab activated - login form visibility fixed');
+                        }, 50);
+                    }
+                });
+            });
         });
     </script>
 </body>
