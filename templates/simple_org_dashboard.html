@@ -2489,25 +2489,25 @@
                                 <h4><i class="fas fa-users text-primary me-2"></i>मानव संसाधन विभाग व्यवस्थापन</h4>
                                 <p class="text-muted mb-4">संस्थेच्या सर्व कर्मचारी व्यवस्थापन, भरती प्रक्रिया आणि HR धोरणे</p>
                                 
-                                <!-- HR Sub-tabs -->
+                                <!-- HR Sub-tabs - NO FLASH VERSION -->
                                 <ul class="nav nav-tabs nav-justified bg-light rounded-top" id="hrSubTabs" role="tablist">
                                     <li class="nav-item" role="presentation">
-                                        <button class="nav-link active" id="employee-tab" data-bs-toggle="tab" data-bs-target="#employee-content" type="button" role="tab" aria-controls="employee-content" aria-selected="true">
+                                        <button class="nav-link active" id="employee-tab" onclick="switchHRTab('employee-content', this)" type="button" role="tab">
                                             <i class="fas fa-users me-2"></i>कर्मचारी व्यवस्थापन
                                         </button>
                                     </li>
                                     <li class="nav-item" role="presentation">
-                                        <button class="nav-link" id="general-meeting-tab" data-bs-toggle="tab" data-bs-target="#general-meeting-content" type="button" role="tab" aria-controls="general-meeting-content" aria-selected="false">
+                                        <button class="nav-link" id="general-meeting-tab" onclick="switchHRTab('general-meeting-content', this)" type="button" role="tab">
                                             <i class="fas fa-handshake me-2"></i>समन्वय समिती मीटिंग
                                         </button>
                                     </li>
                                     <li class="nav-item" role="presentation">
-                                        <button class="nav-link" id="purchase-meeting-tab" data-bs-toggle="tab" data-bs-target="#purchase-meeting-content" type="button" role="tab" aria-controls="purchase-meeting-content" aria-selected="false">
+                                        <button class="nav-link" id="purchase-meeting-tab" onclick="switchHRTab('purchase-meeting-content', this)" type="button" role="tab">
                                             <i class="fas fa-shopping-cart me-2"></i>खरेदी समिती मीटिंग
                                         </button>
                                     </li>
                                     <li class="nav-item" role="presentation">
-                                        <button class="nav-link" id="other-meeting-tab" data-bs-toggle="tab" data-bs-target="#other-meeting-content" type="button" role="tab" aria-controls="other-meeting-content" aria-selected="false">
+                                        <button class="nav-link" id="other-meeting-tab" onclick="switchHRTab('other-meeting-content', this)" type="button" role="tab">
                                             <i class="fas fa-comments me-2"></i>इतर सर्व मीटिंग
                                         </button>
                                     </li>
@@ -27398,10 +27398,50 @@ Check browser console for detailed logs.`);
                 targetMealTab.classList.add('show', 'active');
             }
             
-            // Activate button
-            button.classList.add('active');
+            // Activate clicked button
+            if (button) {
+                button.classList.add('active');
+            }
             
-            console.log('SCSSV वस्तिगृह tab switched to:', tabId);
+            console.log('✅ SANTHA Meal tab switched successfully');
+        }
+
+        // SANTHA HR Tab Switch - NO FLASH Solution
+        function switchHRTab(tabId, button) {
+            console.log('Switching SANTHA HR tab to:', tabId);
+            
+            // Hide all HR tabs immediately
+            const allHRTabs = document.querySelectorAll('#hrTabContent .tab-pane');
+            allHRTabs.forEach(tab => {
+                tab.style.display = 'none';
+                tab.classList.remove('show', 'active');
+            });
+            
+            // Remove active from all HR tab buttons
+            const allHRButtons = document.querySelectorAll('#hrSubTabs .nav-link');
+            allHRButtons.forEach(btn => btn.classList.remove('active'));
+            
+            // Show target HR tab
+            const targetHRTab = document.getElementById(tabId);
+            if (targetHRTab) {
+                targetHRTab.style.display = 'block';
+                targetHRTab.classList.add('show', 'active');
+            }
+            
+            // Activate clicked button
+            if (button) {
+                button.classList.add('active');
+            }
+            
+            console.log('✅ SANTHA HR tab switched successfully');
+        }
+            
+            // Activate clicked button
+            if (button) {
+                button.classList.add('active');
+            }
+            
+            console.log('✅ SANTHA HR tab switched successfully');
         }
     </script>
 </body>
