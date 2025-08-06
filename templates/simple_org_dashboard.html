@@ -24757,21 +24757,38 @@ Check browser console for detailed logs.`);
         function logoutFromiZestTab() {
             console.log('🔐 iZest Tab logout initiated - staying in SCSHS dashboard');
             
+            // First show test alert to confirm function is working
+            alert('🔐 iZest Logout Function Called! Testing...');
+            
             // Show confirmation
             if (confirm('तुम्ही iZest tab मधून logout करू इच्छिता? \n\nतुम्ही त्याच dashboard मध्ये राहाल, सर्व tabs दिसतील.')) {
                 // Clear any tab-specific session data but stay in dashboard
                 sessionStorage.removeItem('currentTabRestriction');
                 localStorage.removeItem('restrictedTabAccess');
                 
-                // Simply switch to first tab (शिक्षण विभाग) without redirect
-                const firstTab = document.querySelector('button[data-bs-target="#education"]');
+                console.log('🔐 Looking for education tab...');
+                
+                // Try multiple selectors to find the education tab
+                let firstTab = document.querySelector('button[data-bs-target="#education"]');
+                if (!firstTab) {
+                    firstTab = document.querySelector('.nav-link[data-bs-target="#education"]');
+                }
+                if (!firstTab) {
+                    firstTab = document.querySelector('#education-tab');
+                }
+                if (!firstTab) {
+                    // Try to find any tab that looks like education
+                    firstTab = document.querySelector('button:contains("शिक्षण विभाग")');
+                }
+                
                 if (firstTab) {
                     firstTab.click();
                     console.log('🔐 Switched to शिक्षण विभाग tab');
+                    alert('✅ iZest logout successful! Switched to शिक्षण विभाग');
+                } else {
+                    console.log('🔐 Could not find education tab, staying on current tab');
+                    alert('✅ iZest logout successful! Cleared restrictions.');
                 }
-                
-                // Show success message
-                alert('✅ iZest tab मधून logout झाले! आता सर्व tabs उपलब्ध आहेत.');
             }
         }
         
