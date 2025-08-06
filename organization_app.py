@@ -543,6 +543,8 @@ def login():
             user = TempUser(username, demo_users[username])
             login_user(user)
             session['user_department'] = user.department  # Set department in session
+            session['logged_in_department'] = user.department  # For tab visibility control
+            session['login_timestamp'] = time.time()  # Track login time for multi-tab detection
             next_page = request.args.get('next')
             flash(f'स्वागत आहे, {user.full_name}!', 'success')
             return redirect(next_page) if next_page else redirect(url_for('dashboard'))
@@ -576,8 +578,13 @@ def dashboard():
     # Track logged-in department for tab visibility
     session['logged_in_department'] = current_user.department
     
-    # Try to get department from database first
-    department = Department.query.filter_by(code=current_user.department, is_active=True).first()
+    # Try to get department from database first (with error handling)
+    department = None
+    try:
+        department = Department.query.filter_by(code=current_user.department, is_active=True).first()
+    except Exception as db_error:
+        print(f"Database error in dashboard: {db_error}")
+        department = None
     
     if not department:
         # Fallback to hardcoded department names

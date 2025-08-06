@@ -26866,12 +26866,16 @@ Check browser console for detailed logs.`);
             const loggedInDept = '{{ logged_in_department }}';
             const currentDept = '{{ department.code }}';
             
-            // If user is logged in to a specific department, hide other tabs
-            if (loggedInDept && loggedInDept !== 'None' && loggedInDept !== '') {
-                console.log('🔒 Tab Visibility Control: Logged in department = ' + loggedInDept);
-                console.log('🔒 Current department code = ' + currentDept);
+            console.log('🔒 === TAB VISIBILITY CONTROL STARTING ===');
+            console.log('🔒 Logged in department: "' + loggedInDept + '"');
+            console.log('🔒 Current department: "' + currentDept + '"');
+            console.log('🔒 Type of loggedInDept:', typeof loggedInDept);
+            
+            // Force department-specific tab control for IZEST
+            if (loggedInDept && loggedInDept !== 'None' && loggedInDept !== '' && loggedInDept !== 'undefined') {
+                console.log('🔒 Department login detected, applying restrictions...');
                 
-                // Define department-specific tab mappings
+                // Define department-specific tab mappings  
                 const departmentTabs = {
                     'IZEST': ['izest-junior-college-tab'],
                     'ACCOUNTS': ['accounts-tab'],
@@ -26882,51 +26886,54 @@ Check browser console for detailed logs.`);
                     'SOCIAL': ['social-media-tab', 'social-media-scssv-tab', 'social-media-jbs-tab', 'social-media-mes-tab', 'social-media-tcs-tab']
                 };
                 
-                // Get tabs that should be visible for this department
                 const allowedTabs = departmentTabs[loggedInDept] || [];
-                console.log('🔒 Allowed tabs for ' + loggedInDept + ':', allowedTabs);
+                console.log('🔒 Allowed tabs:', allowedTabs);
                 
-                // Hide all tabs except allowed ones
+                // Get all tabs and apply visibility control
                 const allTabs = document.querySelectorAll('.nav-tabs .nav-item');
-                console.log('🔒 Found ' + allTabs.length + ' total tabs');
+                console.log('🔒 Total tabs found:', allTabs.length);
                 
-                allTabs.forEach(function(tabItem) {
+                let hiddenCount = 0;
+                let visibleCount = 0;
+                
+                allTabs.forEach(function(tabItem, index) {
                     const tabButton = tabItem.querySelector('button[data-bs-toggle="tab"]');
                     if (tabButton) {
                         const tabId = tabButton.getAttribute('id');
-                        console.log('🔒 Checking tab: ' + tabId);
                         
-                        if (allowedTabs.length > 0 && !allowedTabs.includes(tabId)) {
-                            tabItem.style.display = 'none';
-                            console.log('🔒 Hiding tab: ' + tabId);
-                        } else {
+                        if (allowedTabs.includes(tabId)) {
                             tabItem.style.display = 'block';
-                            console.log('🔒 Showing tab: ' + tabId);
+                            visibleCount++;
+                            console.log('🔒 ✅ VISIBLE: ' + tabId);
+                        } else {
+                            tabItem.style.display = 'none';
+                            hiddenCount++;
+                            console.log('🔒 ❌ HIDDEN: ' + tabId);
                         }
                     }
                 });
                 
-                // Auto-activate first visible tab
+                console.log(`🔒 RESULT: ${visibleCount} visible, ${hiddenCount} hidden`);
+                
+                // Auto-activate the first allowed tab
                 if (allowedTabs.length > 0) {
-                    const firstAllowedTab = document.getElementById(allowedTabs[0]);
-                    if (firstAllowedTab) {
-                        // Remove active from all tabs first
-                        document.querySelectorAll('.nav-link.active').forEach(function(tab) {
-                            tab.classList.remove('active');
-                        });
-                        document.querySelectorAll('.tab-pane.active').forEach(function(pane) {
-                            pane.classList.remove('active', 'show');
-                        });
-                        
-                        // Activate the appropriate tab
-                        setTimeout(() => {
-                            firstAllowedTab.click();
-                        }, 100);
-                    }
+                    setTimeout(function() {
+                        const targetTab = document.getElementById(allowedTabs[0]);
+                        if (targetTab) {
+                            targetTab.click();
+                            console.log('🔒 ✅ Auto-activated: ' + allowedTabs[0]);
+                        }
+                    }, 200);
                 }
             } else {
-                console.log('🔓 Tab Visibility Control: No specific department login, showing all tabs');
+                console.log('🔒 No department restrictions - showing all tabs');
+                // Show all tabs when no specific login
+                document.querySelectorAll('.nav-tabs .nav-item').forEach(function(tabItem) {
+                    tabItem.style.display = 'block';
+                });
             }
+            
+            console.log('🔒 === TAB VISIBILITY CONTROL COMPLETED ===');
         }
         
     </script>
