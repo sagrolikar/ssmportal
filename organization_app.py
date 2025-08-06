@@ -550,15 +550,6 @@ def login():
             session['logged_in_department'] = user.department  # For tab visibility control
             session['login_timestamp'] = time.time()  # Track login time for multi-tab detection
             print(f"🔐 LOGIN SUCCESS: User {username} logged in as department {user.department}")
-            
-            # Simple handling for iZest - just redirect to SCSHS dashboard
-            if user.department == 'IZEST':
-                session['user_department'] = 'SCSHS'  
-                session['logged_in_department'] = 'SCSHS'
-                user.department = 'SCSHS'  
-                flash(f'स्वागत आहे, {demo_users[username]["full_name"]}! iZest Junior College.', 'success')
-                return redirect(url_for('dashboard'))
-            
             next_page = request.args.get('next')
             flash(f'स्वागत आहे, {user.full_name}!', 'success')
             return redirect(next_page) if next_page else redirect(url_for('dashboard'))
