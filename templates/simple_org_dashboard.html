@@ -112,60 +112,6 @@
                 console.log('✅ साहित्य वितरण Tab Found - Ready to use!');
             }
             
-            // SCSSV Hostel Tab Content Fix
-            const hostelTab = document.getElementById('hostel-management-tab');
-            if (hostelTab) {
-                console.log('🏠 वस्तिगृह tab found - adding click handler');
-                hostelTab.addEventListener('click', function() {
-                    setTimeout(() => {
-                        const content = document.getElementById('hostel-management');
-                        if (content) {
-                            content.style.display = 'block';
-                            content.style.visibility = 'visible';
-                            content.style.opacity = '1';
-                            content.classList.add('show', 'active');
-                            console.log('✅ SCSSV वस्तिगृह content forced visible');
-                        }
-                    }, 100);
-                });
-            }
-            
-            // Material Distribution Tab Content Fix
-            const materialTab = document.getElementById('material-distribution-tab');
-            if (materialTab) {
-                console.log('📦 साहित्य वितरण tab found - adding click handler');
-                materialTab.addEventListener('click', function() {
-                    setTimeout(() => {
-                        const content = document.getElementById('material-distribution');
-                        if (content) {
-                            content.style.display = 'block';
-                            content.style.visibility = 'visible';
-                            content.style.opacity = '1';
-                            content.classList.add('show', 'active');
-                            console.log('✅ SCSSV साहित्य वितरण content forced visible');
-                        }
-                    }, 100);
-                });
-            }
-            
-            // साहित्य वितरण Tab Content Fix
-            const materialTab = document.getElementById('material-distribution-tab');
-            if (materialTab) {
-                console.log('📦 साहित्य वितरण tab found - adding click handler');
-                materialTab.addEventListener('click', function() {
-                    setTimeout(() => {
-                        const content = document.getElementById('material-distribution');
-                        if (content) {
-                            content.style.display = 'block';
-                            content.style.visibility = 'visible';
-                            content.style.opacity = '1';
-                            content.classList.add('show', 'active');
-                            console.log('✅ साहित्य वितरण content forced visible');
-                        }
-                    }, 100);
-                });
-            }
-            
             // Check शाळा प्रशासन tab
             const adminTab = document.getElementById('admin');
             if (adminTab) {
@@ -5687,9 +5633,9 @@
                 {% endif %}
 
                 
-                <!-- SCSSV Hostel Management Tab - Always visible when in SCSSV dashboard -->
-                {% if user.department == 'SCSSV' or department.code == 'SCSSV' %}
-                <div class="tab-pane fade" id="hostel-management" role="tabpanel" aria-labelledby="hostel-management-tab" style="min-height: 400px;">
+                <!-- SCSSV Hostel Management Tab -->
+                {% if department.code == 'SCSSV' %}
+                <div class="tab-pane fade" id="hostel-management" role="tabpanel">
                     <div class="row">
                         <div class="col-12">
                             <div class="system-card p-4">
@@ -5717,7 +5663,7 @@
                                 <!-- Sub-tab Content -->
                                 <div class="tab-content" id="hostelSubTabContent">
                                     <!-- Main Hostel Management Tab -->
-                                    <div class="tab-pane fade show active" id="hostel-overview" role="tabpanel" aria-labelledby="hostel-overview-tab" style="display: block !important; opacity: 1 !important;">
+                                    <div class="tab-pane fade show active" id="hostel-overview" role="tabpanel" aria-labelledby="hostel-overview-tab">
                                         
                                         <!-- Hostel Management Header -->
                                         <div class="text-center mb-4">
@@ -6047,7 +5993,7 @@
                                     <!-- End of Main Hostel Management -->
                                     
                                     <!-- Material Distribution Sub-tab -->
-                                    <div class="tab-pane fade" id="material-distribution" role="tabpanel" aria-labelledby="material-distribution-tab" style="min-height: 400px; display: block !important; opacity: 1 !important;">
+                                    <div class="tab-pane fade" id="material-distribution" role="tabpanel" aria-labelledby="material-distribution-tab">
                                         <div class="row">
                                             <div class="col-12">
                                                 <h5><i class="fas fa-share-alt text-success me-2"></i>साहित्य वितरण व्यवस्थापन</h5>
@@ -6088,9 +6034,9 @@
                                                                         <strong>S005 - रोहित देशमुख</strong><br>
                                                                         <small class="text-muted">वर्ग: 8वी | खोली: A3</small>
                                                                     </div>
-                                                                    <div class="student-item p-2" onclick="selectMaterialStudent('S006', 'संजय पाटील', '8th', 'A3')">
+                                                                    <div class="student-item p-2" onclick="selectMaterialStudent('S006', 'संजय पाटील', '8th', '3')">
                                                                         <strong>S006 - संजय पाटील</strong><br>
-                                                                        <small class="text-muted">वर्ग: 8वी | खोली: A3</small>
+                                                                        <small class="text-muted">वर्ग: 8A | खोली: 3</small>
                                                                     </div>
                                                                 </div>
                                                             </div>
@@ -17182,23 +17128,6 @@ Save करायचा का?`;
 
         // SCSSV Hostel Stock Management Functions
         let selectedStudent = null;
-        let selectedMaterialStudent = null;
-        
-        // साहित्य वितरण Functions
-        function selectMaterialStudent(id, name, className, room) {
-            selectedMaterialStudent = {id, name, class: className, room};
-            document.getElementById('selectedMaterialStudent').innerHTML = `<strong>${name}</strong> (${id}) - ${className} - Room ${room}`;
-            console.log('✅ Material student selected:', selectedMaterialStudent);
-        }
-        
-        function searchMaterialStudent() {
-            const query = document.getElementById('materialStudentSearch').value.toLowerCase();
-            const results = document.getElementById('materialStudentResults');
-            if (query.length > 0) {
-                // Filter and show matching students
-                results.style.display = 'block';
-            }
-        }
         let hostelStudents = [
             {id: 'S001', name: 'राहुल शर्मा', class: '8th', room: 'Room-1'},
             {id: 'S002', name: 'प्रिया पाटील', class: '9th', room: 'Room-2'},
