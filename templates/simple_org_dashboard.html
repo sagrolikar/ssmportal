@@ -27291,8 +27291,10 @@ Check browser console for detailed logs.`);
                 return;
             }
             
-            // Save credentials
-            const credentials = { username, password };
+            console.log('🔐 Hostel login attempt:', { username });
+            
+            // Save credentials with timestamp
+            const credentials = { username, password, loginTime: new Date().toISOString() };
             localStorage.setItem('hostelCredentials', JSON.stringify(credentials));
             
             // Close modal
@@ -27300,6 +27302,9 @@ Check browser console for detailed logs.`);
             if (modal) {
                 modal.hide();
             }
+            
+            // Success message
+            console.log('✅ Hostel login successful - activating tab');
             
             // Activate hostel tab
             setTimeout(() => {
@@ -27311,8 +27316,13 @@ Check browser console for detailed logs.`);
                 document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active', 'show'));
                 
                 // Activate hostel tab
-                tabElement.classList.add('active');
-                targetPane.classList.add('active', 'show');
+                if (tabElement && targetPane) {
+                    tabElement.classList.add('active');
+                    targetPane.classList.add('active', 'show');
+                    console.log('✅ Hostel tab activated successfully');
+                } else {
+                    console.error('❌ Hostel tab elements not found');
+                }
                 
                 alert('✅ वस्तिगृह व्यवस्थापन मध्ये यशस्वी login!');
             }, 300);
