@@ -426,6 +426,18 @@
             box-shadow: 0 8px 25px rgba(0,0,0,0.15) !important;
         }
         
+        /* Force horizontal tabs even on mobile */
+        .nav-tabs {
+            display: flex !important;
+            flex-direction: row !important;
+            flex-wrap: nowrap !important;
+        }
+        
+        .nav-tabs .nav-item {
+            display: inline-block !important;
+            flex-shrink: 0 !important;
+        }
+        
         @media (max-width: 768px) {
             .nav-tabs .nav-link {
                 padding: 8px 10px;
@@ -455,6 +467,25 @@
             .compact-tab {
                 padding: 8px 12px !important;
                 font-size: 12px !important;
+            }
+            
+            /* Mobile: Force horizontal scrollable tabs */
+            .tab-scroll-container {
+                overflow-x: auto !important;
+                overflow-y: hidden !important;
+                white-space: nowrap !important;
+            }
+            
+            .nav-tabs {
+                display: flex !important;
+                flex-direction: row !important;
+                min-width: max-content !important;
+                flex-wrap: nowrap !important;
+            }
+            
+            .nav-tabs .nav-item {
+                flex-shrink: 0 !important;
+                white-space: nowrap !important;
             }
         }
     </style>
@@ -619,8 +650,8 @@
         <div class="content-card p-2 mb-4">
             {% if user.department == 'ADMIN' and user.role == 'admin' and not admin_access %}
             <!-- Admin Department Tabs -->
-            <div class="tab-scroll-container" style="overflow-x: auto;">
-                <ul class="nav nav-tabs flex-nowrap" role="tablist" style="min-width: max-content;">
+            <div class="tab-scroll-container" style="overflow-x: auto; white-space: nowrap;">
+                <ul class="nav nav-tabs d-flex flex-row flex-nowrap" role="tablist" style="min-width: max-content; display: flex !important; flex-direction: row !important;">
                     <li class="nav-item" role="presentation">
                         <button class="nav-link active compact-tab" id="admin-overview-tab" data-bs-toggle="tab" data-bs-target="#admin-overview" type="button" role="tab">
                             <i class="fas fa-tachometer-alt me-1"></i> डॅशबोर्ड
@@ -644,8 +675,8 @@
                 </ul>
             </div>
             {% else %}
-            <div class="tab-scroll-container" style="overflow-x: auto;">
-                <ul class="nav nav-tabs flex-nowrap" role="tablist" style="min-width: max-content;">
+            <div class="tab-scroll-container" style="overflow-x: auto; white-space: nowrap;">
+                <ul class="nav nav-tabs d-flex flex-row flex-nowrap" role="tablist" style="min-width: max-content; display: flex !important; flex-direction: row !important;">
                     {% if department.code == 'SANTHA' %}
                     <!-- SANTHA: Ultra-compact department tabs with horizontal scrolling -->
                     <li class="nav-item" role="presentation">
