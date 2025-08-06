@@ -5647,12 +5647,12 @@
                                     <div class="col-12">
                                         <ul class="nav nav-tabs" id="hostelSubTabs" role="tablist">
                                             <li class="nav-item" role="presentation">
-                                                <button class="nav-link active" id="hostel-overview-tab" data-bs-toggle="tab" data-bs-target="#hostel-overview" type="button" role="tab" aria-controls="hostel-overview" aria-selected="true">
+                                                <button class="nav-link active" id="hostel-overview-tab" data-bs-toggle="tab" data-bs-target="#hostel-overview" type="button" role="tab" aria-controls="hostel-overview" aria-selected="true" onclick="event.preventDefault(); document.querySelectorAll('#hostelSubTabContent .tab-pane').forEach(p => {p.classList.remove('show','active'); p.style.display='none'}); document.querySelectorAll('#hostelSubTabs .nav-link').forEach(b => b.classList.remove('active')); document.getElementById('hostel-overview').style.display='block'; document.getElementById('hostel-overview').classList.add('show','active'); this.classList.add('active');">
                                                     <i class="fas fa-home me-1"></i>मुख्य व्यवस्थापन
                                                 </button>
                                             </li>
                                             <li class="nav-item" role="presentation">
-                                                <button class="nav-link" id="material-distribution-tab" data-bs-toggle="tab" data-bs-target="#material-distribution" type="button" role="tab" aria-controls="material-distribution" aria-selected="false">
+                                                <button class="nav-link" id="material-distribution-tab" data-bs-toggle="tab" data-bs-target="#material-distribution" type="button" role="tab" aria-controls="material-distribution" aria-selected="false" onclick="event.preventDefault(); document.querySelectorAll('#hostelSubTabContent .tab-pane').forEach(p => {p.classList.remove('show','active'); p.style.display='none'}); document.querySelectorAll('#hostelSubTabs .nav-link').forEach(b => b.classList.remove('active')); document.getElementById('material-distribution').style.display='block'; document.getElementById('material-distribution').classList.add('show','active'); this.classList.add('active');">
                                                     <i class="fas fa-boxes me-1"></i>साहित्य वितरण
                                                 </button>
                                             </li>
@@ -5663,7 +5663,7 @@
                                 <!-- Sub-tab Content -->
                                 <div class="tab-content" id="hostelSubTabContent">
                                     <!-- Main Hostel Management Tab -->
-                                    <div class="tab-pane fade show active" id="hostel-overview" role="tabpanel" aria-labelledby="hostel-overview-tab">
+                                    <div class="tab-pane fade show active" id="hostel-overview" role="tabpanel" aria-labelledby="hostel-overview-tab" style="display: block !important; visibility: visible; opacity: 1; min-height: 300px;">
                                         
                                         <!-- Hostel Management Header -->
                                         <div class="text-center mb-4">
@@ -5993,7 +5993,7 @@
                                     <!-- End of Main Hostel Management -->
                                     
                                     <!-- Material Distribution Sub-tab -->
-                                    <div class="tab-pane fade" id="material-distribution" role="tabpanel" aria-labelledby="material-distribution-tab">
+                                    <div class="tab-pane fade" id="material-distribution" role="tabpanel" aria-labelledby="material-distribution-tab" style="min-height: 300px;">
                                         <div class="row">
                                             <div class="col-12">
                                                 <h5><i class="fas fa-share-alt text-success me-2"></i>साहित्य वितरण व्यवस्थापन</h5>
