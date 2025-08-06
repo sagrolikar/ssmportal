@@ -850,7 +850,7 @@
                 </li>
                 {% if department.code == 'SCSHS' %}
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="izest-junior-college-tab" data-bs-toggle="tab" data-bs-target="#izest-junior-college" type="button" role="tab">
+                    <button class="nav-link" id="izest-junior-college-tab" onclick="return checkiZestAccess(event)" data-bs-toggle="tab" data-bs-target="#izest-junior-college" type="button" role="tab">
                         <i class="fas fa-university"></i> जुनिअर कॉलेज (iZest)
                     </button>
                 </li>
@@ -24757,39 +24757,58 @@ Check browser console for detailed logs.`);
         function logoutFromiZestTab() {
             console.log('🔐 iZest Tab logout initiated - staying in SCSHS dashboard');
             
-            // First show test alert to confirm function is working
-            alert('🔐 iZest Logout Function Called! Testing...');
-            
             // Show confirmation
-            if (confirm('तुम्ही iZest tab मधून logout करू इच्छिता? \n\nतुम्ही त्याच dashboard मध्ये राहाल, सर्व tabs दिसतील.')) {
-                // Clear any tab-specific session data but stay in dashboard
-                sessionStorage.removeItem('currentTabRestriction');
-                localStorage.removeItem('restrictedTabAccess');
+            if (confirm('तुम्ही iZest tab मधून logout करू इच्छिता? \n\nपुन्हा access करण्यासाठी login करावे लागेल.')) {
+                // Mark iZest as logged out
+                sessionStorage.setItem('iZestLoggedOut', 'true');
+                localStorage.setItem('iZestLoggedOut', 'true');
                 
-                console.log('🔐 Looking for education tab...');
+                console.log('🔐 iZest tab logged out - future access will require login');
                 
-                // Try multiple selectors to find the education tab
-                let firstTab = document.querySelector('button[data-bs-target="#education"]');
-                if (!firstTab) {
-                    firstTab = document.querySelector('.nav-link[data-bs-target="#education"]');
-                }
-                if (!firstTab) {
-                    firstTab = document.querySelector('#education-tab');
-                }
-                if (!firstTab) {
-                    // Try to find any tab that looks like education
-                    firstTab = document.querySelector('button:contains("शिक्षण विभाग")');
-                }
+                // Switch to education tab
+                const firstTab = document.querySelector('button[data-bs-target="#education"]') || 
+                                 document.querySelector('.nav-link[data-bs-target="#education"]') ||
+                                 document.querySelector('#education-tab');
                 
                 if (firstTab) {
                     firstTab.click();
                     console.log('🔐 Switched to शिक्षण विभाग tab');
-                    alert('✅ iZest logout successful! Switched to शिक्षण विभाग');
-                } else {
-                    console.log('🔐 Could not find education tab, staying on current tab');
-                    alert('✅ iZest logout successful! Cleared restrictions.');
                 }
+                
+                alert('✅ iZest logout successful! पुन्हा access करण्यासाठी login करावे लागेल.');
             }
+        }
+        
+        // Check iZest tab access before allowing entry
+        function checkiZestAccess(event) {
+            const isLoggedOut = sessionStorage.getItem('iZestLoggedOut') === 'true' || 
+                               localStorage.getItem('iZestLoggedOut') === 'true';
+            
+            if (isLoggedOut) {
+                // Prevent default tab switching
+                event.preventDefault();
+                event.stopPropagation();
+                
+                // Require re-authentication
+                const password = prompt('iZest Junior College access करण्यासाठी password टाका:');
+                if (password === 'izest123') {
+                    // Clear logout flag and allow access
+                    sessionStorage.removeItem('iZestLoggedOut');
+                    localStorage.removeItem('iZestLoggedOut');
+                    console.log('🔐 iZest re-authentication successful');
+                    
+                    // Now allow the tab to be activated
+                    const tabElement = event.target.closest('button');
+                    const tabInstance = new bootstrap.Tab(tabElement);
+                    tabInstance.show();
+                    
+                    return true;
+                } else if (password !== null) { // user didn't cancel
+                    alert('❌ चुकीचा password! iZest tab access नाकारले.');
+                }
+                return false;
+            }
+            return true; // Allow access if not logged out
         }
         
         // Original logout function for main navigation
