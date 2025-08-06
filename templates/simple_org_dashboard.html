@@ -4361,6 +4361,13 @@
                 {% else %}
                 <!-- Regular School Departments (SCSHS, SCSSV, JBS, MES) Accounts Department -->
                 <div class="tab-pane fade" id="accounts" role="tabpanel">
+                    <!-- Logout Button for Accounts Department -->
+                    <div class="d-flex justify-content-end mb-3">
+                        <button type="button" class="btn btn-outline-danger btn-sm" onclick="logoutFromTabGeneric('accounts', 'लेखा विभाग')" title="लेखा विभागातून logout करा">
+                            <i class="fas fa-sign-out-alt me-1"></i> Logout
+                        </button>
+                    </div>
+                    
                     <div class="row">
                         <div class="col-md-6">
                             <div class="list-group mb-3">
@@ -4489,7 +4496,7 @@
                                         <p class="text-muted mb-0">11th-12th Science, Arts, HSC Vocational streams - Complete Junior College Management System</p>
                                     </div>
                                     <div>
-                                        <button class="btn btn-outline-danger" onclick="logoutFromiZestTab()">
+                                        <button class="btn btn-outline-danger" onclick="logoutFromTabGeneric('izest', 'जुनिअर कॉलेज (iZest)')">
                                             <i class="fas fa-sign-out-alt me-2"></i>Logout
                                         </button>
                                     </div>
@@ -4616,6 +4623,13 @@
 
                 <!-- Skills Development Department - SCSHS Only -->
                 <div class="tab-pane fade" id="skills-development" role="tabpanel">
+                    <!-- Logout Button for Skills Development -->
+                    <div class="d-flex justify-content-end mb-3">
+                        <button type="button" class="btn btn-outline-danger btn-sm" onclick="logoutFromTabGeneric('skills', 'कौशल्य विकास')" title="कौशल्य विकास विभागातून logout करा">
+                            <i class="fas fa-sign-out-alt me-1"></i> Logout
+                        </button>
+                    </div>
+                    
                     <div class="row">
                         <div class="col-12">
                             <div class="system-card p-4">
@@ -4742,6 +4756,13 @@
                 <!-- Social Media Management - SCSHS Only -->
                 {% if department.code == 'SCSHS' %}
                 <div class="tab-pane fade" id="social-media" role="tabpanel">
+                    <!-- Logout Button for Social Media Department -->
+                    <div class="d-flex justify-content-end mb-3">
+                        <button type="button" class="btn btn-outline-danger btn-sm" onclick="logoutFromTabGeneric('socialMedia', 'सोशल मीडिया')" title="सोशल मीडिया विभागातून logout करा">
+                            <i class="fas fa-sign-out-alt me-1"></i> Logout
+                        </button>
+                    </div>
+                    
                     <div class="row">
                         <div class="col-12">
                             <div class="system-card p-4">
@@ -5175,6 +5196,13 @@
 
                 <!-- Stock Records -->
                 <div class="tab-pane fade" id="stock" role="tabpanel">
+                    <!-- Logout Button for Stock Department -->
+                    <div class="d-flex justify-content-end mb-2">
+                        <button type="button" class="btn btn-outline-danger btn-sm" onclick="logoutFromTabGeneric('stock', 'स्टॉक रेकॉर्ड')" title="स्टॉक विभागातून logout करा">
+                            <i class="fas fa-sign-out-alt me-1"></i> Logout
+                        </button>
+                    </div>
+                    
                     {% if user.department == 'SANTHA' %}
                     <!-- SANTHA: Full Purchase Management with Central Stock View -->
                     <div class="row">
@@ -6815,6 +6843,13 @@
                 <!-- School Administration for non-SANTHA departments -->
                 {% if department.code != 'SANTHA' %}
                 <div class="tab-pane fade" id="admin" role="tabpanel">
+                    <!-- Logout Button for Admin Department -->
+                    <div class="d-flex justify-content-end mb-2">
+                        <button type="button" class="btn btn-outline-danger btn-sm" onclick="logoutFromTabGeneric('admin', 'शाळा प्रशासन')" title="प्रशासन विभागातून logout करा">
+                            <i class="fas fa-sign-out-alt me-1"></i> Logout
+                        </button>
+                    </div>
+                    
                     <div class="container-fluid p-0 compact-section">
                         <h6 class="mb-1"><i class="fas fa-university text-primary me-2"></i>शाळा प्रशासन व्यवस्थापन</h6>
                         <style>
