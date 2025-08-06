@@ -5693,13 +5693,18 @@
                                     <div class="col-12">
                                         <ul class="nav nav-tabs" id="hostelSubTabs" role="tablist">
                                             <li class="nav-item" role="presentation">
-                                                <button class="nav-link active" id="hostel-overview-tab" data-bs-toggle="tab" data-bs-target="#hostel-overview" type="button" role="tab" aria-controls="hostel-overview" aria-selected="true">
+                                                <button class="nav-link active" id="hostel-overview-tab" onclick="showHostelSubTab('hostel-overview')" type="button" role="tab">
                                                     <i class="fas fa-home me-1"></i>मुख्य व्यवस्थापन
                                                 </button>
                                             </li>
                                             <li class="nav-item" role="presentation">
-                                                <button class="nav-link" id="material-distribution-tab" data-bs-toggle="tab" data-bs-target="#material-distribution" type="button" role="tab" aria-controls="material-distribution" aria-selected="false">
+                                                <button class="nav-link" id="material-distribution-tab" onclick="showHostelSubTab('material-distribution')" type="button" role="tab">
                                                     <i class="fas fa-boxes me-1"></i>साहित्य वितरण
+                                                </button>
+                                            </li>
+                                            <li class="nav-item" role="presentation">
+                                                <button class="nav-link" id="student-data-tab" onclick="showHostelSubTab('student-data')" type="button" role="tab">
+                                                    <i class="fas fa-users me-1"></i>विद्यार्थी डेटा व्यवस्थापन
                                                 </button>
                                             </li>
                                         </ul>
@@ -14228,6 +14233,37 @@
                 console.error('Error uploading hostel student data:', error);
                 alert('डेटा अपलोड करताना तांत्रिक समस्या आली.');
             }
+        }
+        
+        // Stable Hostel Sub-Tab Function
+        function showHostelSubTab(tabId) {
+            // Hide all sub-tabs
+            const subTabs = ['hostel-overview', 'material-distribution', 'student-data'];
+            subTabs.forEach(id => {
+                const content = document.getElementById(id);
+                const button = document.getElementById(id + '-tab');
+                if (content) {
+                    content.style.display = 'none';
+                    content.classList.remove('show', 'active');
+                }
+                if (button) {
+                    button.classList.remove('active');
+                }
+            });
+            
+            // Show selected tab
+            const targetContent = document.getElementById(tabId);
+            const targetButton = document.getElementById(tabId + '-tab');
+            if (targetContent) {
+                targetContent.style.display = 'block';
+                targetContent.style.visibility = 'visible';
+                targetContent.classList.add('show', 'active');
+            }
+            if (targetButton) {
+                targetButton.classList.add('active');
+            }
+            
+            console.log('✅ Hostel sub-tab switched to:', tabId);
         }
         
         // Activate Hostel Tab Function
