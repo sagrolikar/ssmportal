@@ -26,7 +26,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
-    <meta name="cache-buster" content="20250723-1250-TABS-ANNOUNCEMENTS-ADDED" />
+    <meta name="cache-buster" content="20250806-1255-DIRECT-ACCESS-FIXED" />
     <!-- Aggressive Cache Prevention -->
     <script>
         // AGGRESSIVE Cache Clear with Force Reload
@@ -40,7 +40,8 @@
         localStorage.clear();
         sessionStorage.clear();
         
-        // NO FORCE RELOAD - causing server issues
+        // Force reload for template changes
+        setTimeout(() => window.location.reload(true), 1000);
         
         console.log('🔄 FORCE All cache cleared + reload');
     </script>
