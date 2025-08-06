@@ -26869,10 +26869,11 @@ Check browser console for detailed logs.`);
             // If user is logged in to a specific department, hide other tabs
             if (loggedInDept && loggedInDept !== 'None' && loggedInDept !== '') {
                 console.log('🔒 Tab Visibility Control: Logged in department = ' + loggedInDept);
+                console.log('🔒 Current department code = ' + currentDept);
                 
                 // Define department-specific tab mappings
                 const departmentTabs = {
-                    'IZEST': ['education-tab', 'izest-junior-college-tab'],
+                    'IZEST': ['izest-junior-college-tab'],
                     'ACCOUNTS': ['accounts-tab'],
                     'LIBRARY': ['admin-tab'],
                     'STOCK': ['stock-tab'],
@@ -26883,17 +26884,24 @@ Check browser console for detailed logs.`);
                 
                 // Get tabs that should be visible for this department
                 const allowedTabs = departmentTabs[loggedInDept] || [];
+                console.log('🔒 Allowed tabs for ' + loggedInDept + ':', allowedTabs);
                 
                 // Hide all tabs except allowed ones
                 const allTabs = document.querySelectorAll('.nav-tabs .nav-item');
+                console.log('🔒 Found ' + allTabs.length + ' total tabs');
+                
                 allTabs.forEach(function(tabItem) {
                     const tabButton = tabItem.querySelector('button[data-bs-toggle="tab"]');
                     if (tabButton) {
                         const tabId = tabButton.getAttribute('id');
+                        console.log('🔒 Checking tab: ' + tabId);
+                        
                         if (allowedTabs.length > 0 && !allowedTabs.includes(tabId)) {
                             tabItem.style.display = 'none';
+                            console.log('🔒 Hiding tab: ' + tabId);
                         } else {
                             tabItem.style.display = 'block';
+                            console.log('🔒 Showing tab: ' + tabId);
                         }
                     }
                 });
@@ -26911,7 +26919,9 @@ Check browser console for detailed logs.`);
                         });
                         
                         // Activate the appropriate tab
-                        firstAllowedTab.click();
+                        setTimeout(() => {
+                            firstAllowedTab.click();
+                        }, 100);
                     }
                 }
             } else {
