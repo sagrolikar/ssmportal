@@ -13,6 +13,10 @@ import openpyxl
 app = Flask(__name__)
 app.secret_key = os.environ.get("SESSION_SECRET", "sanskruti_samvardhan_mandal_secret")
 
+# Force template reload for development
+app.config['TEMPLATES_AUTO_RELOAD'] = True
+app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 0
+
 # Database Configuration
 SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL", "sqlite:///organization.db")
 if SQLALCHEMY_DATABASE_URI.startswith("postgres://"):
@@ -682,14 +686,20 @@ def dashboard():
     from datetime import date
     today = date.today().strftime('%Y-%m-%d')
     
-    return render_template('simple_org_dashboard.html',
+    response = make_response(render_template('simple_org_dashboard.html',
                          user=current_user,
                          department=department,
                          announcements=announcements,
                          events=events,
                          stats=stats,
                          today=today,
-                         logged_in_department=session.get('logged_in_department'))
+                         logged_in_department=session.get('logged_in_department')))
+    
+    # Disable caching for template changes
+    response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+    response.headers['Pragma'] = 'no-cache'
+    response.headers['Expires'] = '0'
+    return response
 
 @app.route('/admin')
 @login_required
