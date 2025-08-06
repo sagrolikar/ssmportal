@@ -27217,14 +27217,16 @@ Check browser console for detailed logs.`);
                 <div class="modal fade" id="hostelLoginModal" tabindex="-1" aria-hidden="true">
                     <div class="modal-dialog modal-sm">
                         <div class="modal-content">
-                            <div class="modal-header bg-primary text-white">
+                            <div class="modal-header" style="background: linear-gradient(135deg, #FF9933 0%, #FFFFFF 50%, #138808 100%); color: #000;">
                                 <h5 class="modal-title">
-                                    <i class="fas fa-lock me-2"></i>वस्तिगृह व्यवस्थापन - SCSSV
+                                    <i class="fas fa-lock me-2" style="color: #138808;"></i><strong>वस्तिगृह व्यवस्थापन - SCSSV</strong>
                                 </h5>
                             </div>
-                            <div class="modal-body">
+                            <div class="modal-body" style="background: linear-gradient(135deg, #fff8f0 0%, #f0f8f0 100%);">
                                 <div class="text-center mb-3">
-                                    <div class="text-muted">सुरक्षित लॉगइन आवश्यक</div>
+                                    <div class="badge bg-warning text-dark mb-2">
+                                        <i class="fas fa-shield-alt me-1"></i>सुरक्षित लॉगइन आवश्यक
+                                    </div>
                                 </div>
                                 <form id="hostelLoginForm">
                                     <div class="mb-3">
@@ -27243,8 +27245,8 @@ Check browser console for detailed logs.`);
                                         <div class="form-text">Please fill out this field.</div>
                                     </div>
                                     <div class="d-grid">
-                                        <button type="button" class="btn btn-warning" onclick="submitHostelLogin()">
-                                            लॉग इन करा
+                                        <button type="button" class="btn" onclick="submitHostelLogin()" style="background: linear-gradient(135deg, #FF9933, #138808); color: white; border: none; font-weight: bold;">
+                                            <i class="fas fa-sign-in-alt me-2"></i>लॉग इन करा
                                         </button>
                                     </div>
                                 </form>
