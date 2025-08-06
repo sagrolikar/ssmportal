@@ -112,6 +112,24 @@
                 console.log('✅ साहित्य वितरण Tab Found - Ready to use!');
             }
             
+            // SCSSV Hostel Tab Content Fix
+            const hostelTab = document.getElementById('hostel-management-tab');
+            if (hostelTab) {
+                console.log('🏠 वस्तिगृह tab found - adding click handler');
+                hostelTab.addEventListener('click', function() {
+                    setTimeout(() => {
+                        const content = document.getElementById('hostel-management');
+                        if (content) {
+                            content.style.display = 'block';
+                            content.style.visibility = 'visible';
+                            content.style.opacity = '1';
+                            content.classList.add('show', 'active');
+                            console.log('✅ SCSSV वस्तिगृह content forced visible');
+                        }
+                    }, 100);
+                });
+            }
+            
             // Check शाळा प्रशासन tab
             const adminTab = document.getElementById('admin');
             if (adminTab) {
@@ -471,8 +489,8 @@
                 <span class="navbar-text me-3 text-white">
                     स्वागत आहे, <strong>{{ user.full_name }}</strong>
                 </span>
-                <a href="{{ url_for('logout') }}" class="btn btn-outline-light">
-                    <i class="fas fa-sign-out-alt"></i> Logout
+                <a href="{{ url_for('index') }}" class="btn btn-outline-light">
+                    <i class="fas fa-home"></i> मुख्य पोर्टल
                 </a>
             </div>
         </div>
@@ -520,8 +538,8 @@
                         <a href="/dashboard" class="btn btn-outline-warning btn-sm me-2">
                             <i class="fas fa-arrow-left"></i> Admin Dashboard परत
                         </a>
-                        <a href="/logout" class="btn btn-outline-danger btn-sm">
-                            <i class="fas fa-sign-out-alt"></i> Logout
+                        <a href="{{ url_for('index') }}" class="btn btn-outline-danger btn-sm">
+                            <i class="fas fa-home"></i> मुख्य पोर्टल
                         </a>
                     </div>
                     {% elif user.department == 'ADMIN' and user.role == 'admin' %}
@@ -529,8 +547,8 @@
                         <a href="/dashboard" class="btn btn-outline-secondary btn-sm me-2">
                             <i class="fas fa-home"></i> Admin Dashboard
                         </a>
-                        <a href="/logout" class="btn btn-outline-danger btn-sm">
-                            <i class="fas fa-sign-out-alt"></i> Logout
+                        <a href="{{ url_for('index') }}" class="btn btn-outline-danger btn-sm">
+                            <i class="fas fa-home"></i> मुख्य पोर्टल
                         </a>
                     </div>
                     {% endif %}
@@ -5633,9 +5651,9 @@
                 {% endif %}
 
                 
-                <!-- SCSSV Hostel Management Tab -->
-                {% if department.code == 'SCSSV' %}
-                <div class="tab-pane fade" id="hostel-management" role="tabpanel">
+                <!-- SCSSV Hostel Management Tab - Always visible when in SCSSV dashboard -->
+                {% if user.department == 'SCSSV' or department.code == 'SCSSV' %}
+                <div class="tab-pane fade" id="hostel-management" role="tabpanel" aria-labelledby="hostel-management-tab" style="min-height: 400px;">
                     <div class="row">
                         <div class="col-12">
                             <div class="system-card p-4">
@@ -5663,7 +5681,7 @@
                                 <!-- Sub-tab Content -->
                                 <div class="tab-content" id="hostelSubTabContent">
                                     <!-- Main Hostel Management Tab -->
-                                    <div class="tab-pane fade show active" id="hostel-overview" role="tabpanel" aria-labelledby="hostel-overview-tab">
+                                    <div class="tab-pane fade show active" id="hostel-overview" role="tabpanel" aria-labelledby="hostel-overview-tab" style="display: block !important; opacity: 1 !important;">
                                         
                                         <!-- Hostel Management Header -->
                                         <div class="text-center mb-4">
