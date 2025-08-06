@@ -783,7 +783,7 @@
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="stock-tab" data-bs-toggle="tab" data-bs-target="#stock" type="button" role="tab">
+                    <button class="nav-link" id="stock-tab" onclick="return checkStockAccess(event)" data-bs-toggle="tab" data-bs-target="#stock" type="button" role="tab">
                         <i class="fas fa-boxes"></i> स्टॉक रेकॉर्ड
                     </button>
                 </li>
@@ -839,7 +839,7 @@
                 {% else %}
                 <!-- School Departments: Full Education System -->
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="accounts-tab" data-bs-toggle="tab" data-bs-target="#accounts" type="button" role="tab">
+                    <button class="nav-link" id="accounts-tab" onclick="return checkAccountsAccess(event)" data-bs-toggle="tab" data-bs-target="#accounts" type="button" role="tab">
                         <i class="fas fa-calculator"></i> लेखा विभाग
                     </button>
                 </li>
@@ -881,23 +881,23 @@
                 {% endif %}
                 {% if department.code == 'SCSHS' %}
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="skills-development-tab" data-bs-toggle="tab" data-bs-target="#skills-development" type="button" role="tab">
+                    <button class="nav-link" id="skills-development-tab" onclick="return checkSkillsAccess(event)" data-bs-toggle="tab" data-bs-target="#skills-development" type="button" role="tab">
                         <i class="fas fa-tools"></i> कौशल्य विकास
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="social-media-tab" data-bs-toggle="tab" data-bs-target="#social-media" type="button" role="tab">
+                    <button class="nav-link" id="social-media-tab" onclick="return checkSocialMediaAccess(event)" data-bs-toggle="tab" data-bs-target="#social-media" type="button" role="tab">
                         <i class="fas fa-share-alt"></i> सोशल मीडिया
                     </button>
                 </li>
                 {% endif %}
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="admin-tab" data-bs-toggle="tab" data-bs-target="#admin" type="button" role="tab">
+                    <button class="nav-link" id="admin-tab" onclick="return checkAdminAccess(event)" data-bs-toggle="tab" data-bs-target="#admin" type="button" role="tab">
                         <i class="fas fa-users"></i> शाळा प्रशासन
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="stock-tab" data-bs-toggle="tab" data-bs-target="#stock" type="button" role="tab">
+                    <button class="nav-link" id="stock-tab" onclick="return checkStockAccess(event)" data-bs-toggle="tab" data-bs-target="#stock" type="button" role="tab">
                         <i class="fas fa-boxes"></i> स्टॉक रेकॉर्ड
                     </button>
                 </li>
@@ -24809,13 +24809,250 @@ Check browser console for detailed logs.`);
             console.log('🔐 Access allowed - user not logged out');
             return true; // Allow access if not logged out
         }
+
+        // ============== ALL SCSHS TAB AUTHENTICATION FUNCTIONS ==============
         
+        // Check Accounts tab access
+        function checkAccountsAccess(event) {
+            console.log('🔐 checkAccountsAccess called');
+            const isLoggedOut = sessionStorage.getItem('accountsLoggedOut') === 'true' || localStorage.getItem('accountsLoggedOut') === 'true';
+            
+            if (isLoggedOut) {
+                if (event) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    event.stopImmediatePropagation();
+                }
+                setTimeout(() => { showTabLoginModal('accounts', 'लेखा विभाग', 'acc123'); }, 50);
+                return false;
+            }
+            return true;
+        }
+        
+        // Check Skills Development tab access
+        function checkSkillsAccess(event) {
+            console.log('🔐 checkSkillsAccess called');
+            const isLoggedOut = sessionStorage.getItem('skillsLoggedOut') === 'true' || localStorage.getItem('skillsLoggedOut') === 'true';
+            
+            if (isLoggedOut) {
+                if (event) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    event.stopImmediatePropagation();
+                }
+                setTimeout(() => { showTabLoginModal('skills', 'कौशल्य विकास', 'skill123'); }, 50);
+                return false;
+            }
+            return true;
+        }
+        
+        // Check Social Media tab access
+        function checkSocialMediaAccess(event) {
+            console.log('🔐 checkSocialMediaAccess called');
+            const isLoggedOut = sessionStorage.getItem('socialMediaLoggedOut') === 'true' || localStorage.getItem('socialMediaLoggedOut') === 'true';
+            
+            if (isLoggedOut) {
+                if (event) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    event.stopImmediatePropagation();
+                }
+                setTimeout(() => { showTabLoginModal('socialMedia', 'सोशल मीडिया', 'social123'); }, 50);
+                return false;
+            }
+            return true;
+        }
+        
+        // Check Admin tab access
+        function checkAdminAccess(event) {
+            console.log('🔐 checkAdminAccess called');
+            const isLoggedOut = sessionStorage.getItem('adminLoggedOut') === 'true' || localStorage.getItem('adminLoggedOut') === 'true';
+            
+            if (isLoggedOut) {
+                if (event) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    event.stopImmediatePropagation();
+                }
+                setTimeout(() => { showTabLoginModal('admin', 'शाळा प्रशासन', 'admin123'); }, 50);
+                return false;
+            }
+            return true;
+        }
+        
+        // Check Stock tab access
+        function checkStockAccess(event) {
+            console.log('🔐 checkStockAccess called');
+            const isLoggedOut = sessionStorage.getItem('stockLoggedOut') === 'true' || localStorage.getItem('stockLoggedOut') === 'true';
+            
+            if (isLoggedOut) {
+                if (event) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    event.stopImmediatePropagation();
+                }
+                setTimeout(() => { showTabLoginModal('stock', 'स्टॉक रेकॉर्ड', 'stock123'); }, 50);
+                return false;
+            }
+            return true;
+        }
+        
+        // Generic function to show tab login modal
+        function showTabLoginModal(tabType, tabName, expectedPassword) {
+            console.log('🔐 showTabLoginModal called for:', tabType);
+            
+            const modalId = tabType + 'LoginModal';
+            const modalHtml = `
+                <div class="modal fade" id="${modalId}" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content" style="border-radius: 15px; border: none; box-shadow: 0 10px 30px rgba(0,0,0,0.2);">
+                            <div class="modal-body text-center p-4" style="background: white; border-radius: 15px;">
+                                <!-- Lock icon -->
+                                <div class="mb-3">
+                                    <div class="d-inline-flex align-items-center justify-content-center rounded-circle" 
+                                         style="width: 60px; height: 60px; background: #28a745;">
+                                        <i class="fas fa-lock" style="font-size: 24px; color: white;"></i>
+                                    </div>
+                                </div>
+                                
+                                <!-- Title -->
+                                <h5 class="mb-1" style="color: #333; font-weight: bold;">${tabName}</h5>
+                                <p class="text-muted mb-4" style="font-size: 0.9rem;">विभाग प्रमाणीकरण आवश्यक</p>
+                                
+                                <!-- Username field -->
+                                <div class="mb-3 text-start">
+                                    <label class="form-label" style="color: #666; font-weight: 600;">
+                                        <i class="fas fa-user me-2" style="color: #FF9933;"></i>Username
+                                    </label>
+                                    <input type="text" class="form-control" id="${tabType}Username" 
+                                           placeholder="विभाग username टाका" value="${tabType}" readonly
+                                           style="border: 1px solid #ddd; padding: 10px; background: #f8f9fa; color: #333;">
+                                </div>
+                                
+                                <!-- Password field -->
+                                <div class="mb-4 text-start">
+                                    <label class="form-label" style="color: #666; font-weight: 600;">
+                                        <i class="fas fa-key me-2" style="color: #138808;"></i>Password
+                                    </label>
+                                    <input type="password" class="form-control" id="${tabType}Password" 
+                                           placeholder="Password टाका"
+                                           style="border: 1px solid #ddd; padding: 10px;"
+                                           onkeypress="if(event.key==='Enter') authenticateTab('${tabType}', '${expectedPassword}')">
+                                </div>
+                                
+                                <!-- Buttons -->
+                                <div class="d-flex justify-content-center gap-3">
+                                    <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">
+                                        रद्द करा
+                                    </button>
+                                    <button type="button" class="btn px-4" onclick="authenticateTab('${tabType}', '${expectedPassword}')"
+                                            style="background: linear-gradient(90deg, #FF9933 0%, #138808 100%); color: white; font-weight: bold;">
+                                        प्रवेश करा
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Remove existing modal if any
+            const existingModal = document.getElementById(modalId);
+            if (existingModal) {
+                existingModal.remove();
+            }
+            
+            // Add modal to body
+            document.body.insertAdjacentHTML('beforeend', modalHtml);
+            
+            // Show modal
+            const modal = new bootstrap.Modal(document.getElementById(modalId));
+            modal.show();
+            
+            // Focus on password field when modal is shown
+            document.getElementById(modalId).addEventListener('shown.bs.modal', function() {
+                document.getElementById(tabType + 'Password').focus();
+            });
+        }
+        
+        // Generic tab authentication function
+        function authenticateTab(tabType, expectedPassword) {
+            const password = document.getElementById(tabType + 'Password').value;
+            
+            if (password === expectedPassword) {
+                // Clear logout flag and allow access
+                sessionStorage.removeItem(tabType + 'LoggedOut');
+                localStorage.removeItem(tabType + 'LoggedOut');
+                
+                // Close modal
+                const modalId = tabType + 'LoginModal';
+                const modal = bootstrap.Modal.getInstance(document.getElementById(modalId));
+                modal.hide();
+                
+                // Show success and activate tab
+                setTimeout(() => {
+                    alert('✅ प्रमाणीकरण यशस्वी! Welcome back.');
+                    
+                    // Activate the correct tab
+                    const tabButton = document.getElementById(tabType === 'izest' ? 'izest-junior-college-tab' : 
+                                                           tabType === 'accounts' ? 'accounts-tab' :
+                                                           tabType === 'admin' ? 'admin-tab' :
+                                                           tabType === 'stock' ? 'stock-tab' :
+                                                           tabType === 'library' ? 'library-tab' :
+                                                           tabType === 'skills' ? 'skills-development-tab' :
+                                                           tabType === 'socialMedia' ? 'social-media-tab' : tabType + '-tab');
+                    if (tabButton) {
+                        const tabInstance = new bootstrap.Tab(tabButton);
+                        tabInstance.show();
+                    }
+                    
+                    console.log('🔐', tabType, 're-authentication successful - tab activated');
+                }, 300);
+                
+            } else {
+                // Show error and keep modal open
+                const errorMsg = password === '' ? 
+                    '⚠️ कृपया password टाका!' : 
+                    '❌ चुकीचा password! कृपया योग्य password टाका.';
+                alert(errorMsg);
+                
+                document.getElementById(tabType + 'Password').value = '';
+                document.getElementById(tabType + 'Password').focus();
+            }
+        }
+        
+        // Generic logout function for all tabs
+        function logoutFromTabGeneric(tabType, tabName) {
+            console.log('🔐', tabType, 'Tab logout initiated');
+            
+            // Show confirmation
+            if (confirm(`तुम्ही ${tabName} मधून logout करू इच्छिता? \n\nपुन्हा access करण्यासाठी login करावे लागेल.`)) {
+                // Mark tab as logged out
+                sessionStorage.setItem(tabType + 'LoggedOut', 'true');
+                localStorage.setItem(tabType + 'LoggedOut', 'true');
+                
+                console.log('🔐', tabType, 'tab logged out - future access will require login');
+                
+                // Switch to education tab (first tab)
+                const firstTab = document.querySelector('button[data-bs-target="#education"]') || 
+                                 document.querySelector('.nav-link[data-bs-target="#education"]') ||
+                                 document.querySelector('#education-tab');
+                
+                if (firstTab) {
+                    firstTab.click();
+                    console.log('🔐 Switched to शिक्षण विभाग tab');
+                }
+                
+                alert(`✅ ${tabName} logout successful! पुन्हा access करण्यासाठी login करावे लागेल.`);
+            }
+        }
+
         // Show beautiful iZest login modal  
         function showiZestLoginModal(originalEvent) {
             console.log('🔐 showiZestLoginModal called');
+            showTabLoginModal('izest', 'जुनिअर कॉलेज (iZest)', 'izest123');
             
-            // Test alert first
-            alert('🔐 Login Modal Function Called! Testing...');
+
             
             // Create modal HTML - same design as main login
             const modalHtml = `
