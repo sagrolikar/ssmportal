@@ -4482,8 +4482,18 @@
                     <div class="row">
                         <div class="col-12">
                             <div class="system-card p-4">
-                                <h4><i class="fas fa-university text-primary me-2"></i>iZest Junior College Management</h4>
-                                <p class="text-muted mb-4">11th-12th Science, Arts, HSC Vocational streams - Complete Junior College Management System</p>
+                                <!-- Tab Logout Button -->
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <div>
+                                        <h4><i class="fas fa-university text-primary me-2"></i>iZest Junior College Management</h4>
+                                        <p class="text-muted mb-0">11th-12th Science, Arts, HSC Vocational streams - Complete Junior College Management System</p>
+                                    </div>
+                                    <div>
+                                        <button class="btn btn-outline-danger" onclick="logoutFromTab()">
+                                            <i class="fas fa-sign-out-alt me-2"></i>Dashboard वर परत
+                                        </button>
+                                    </div>
+                                </div>
                                 
                                 <!-- College Statistics -->
                                 <div class="row mb-4">
@@ -24741,6 +24751,21 @@ Check browser console for detailed logs.`);
         function openTimeTable() {
             alert('🕐 Time Table Management\n\n• Class-wise Time Table\n• Teacher-wise Schedule\n• Lab Time Allocation\n• Free Period Management\n• Exam Time Table');
             console.log('Time Table Management Opened');
+        }
+
+        // Tab logout function to return to full dashboard
+        function logoutFromTab() {
+            console.log('🔐 Tab logout initiated - returning to main SCSHS dashboard');
+            
+            // Show confirmation
+            if (confirm('तुम्ही खरोखर मुख्य Dashboard वर परत जाऊ इच्छिता? \n\nसर्व Tabs visible होतील.')) {
+                // Clear any tab-specific session data
+                sessionStorage.removeItem('currentTabRestriction');
+                localStorage.removeItem('restrictedTabAccess');
+                
+                // Redirect to logout route which will clear session and redirect to main portal
+                window.location.href = '/logout';
+            }
         }
 
         function openReports() {
