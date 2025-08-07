@@ -23238,6 +23238,90 @@ Check browser console for detailed logs.`);
             // Stay in current department - no redirection
         }
 
+        // iZest-specific logout function
+        function logoutFromiZestTab() {
+            console.log('🔓 iZest logout initiated...');
+            
+            // Show confirmation
+            if (confirm('🔓 iZest Junior College तून Logout करू इच्छिता?\n\nLogout केल्यावर सर्व tabs दिसतील.')) {
+                // Clear iZest exclusive mode and all related flags
+                sessionStorage.removeItem('iZestExclusiveMode');
+                sessionStorage.removeItem('iZestAuthenticated');
+                sessionStorage.setItem('iZestLoggedOut', 'true');
+                localStorage.removeItem('iZestAuthenticated');
+                localStorage.setItem('iZestLoggedOut', 'true');
+                
+                console.log('🔓 iZest session completely cleared - exclusive mode OFF');
+                
+                // Show all tabs again
+                showiZestSiblingTabs();
+                
+                // Switch to default tab (शिक्षण विभाग)
+                const defaultTab = document.querySelector('[data-bs-target="#scshs-education"]');
+                const defaultContent = document.getElementById('scshs-education');
+                
+                if (defaultTab && defaultContent) {
+                    // Deactivate iZest tab
+                    document.getElementById('izest-junior-college-tab').classList.remove('active');
+                    document.getElementById('izest-junior-college').classList.remove('active', 'show');
+                    
+                    // Activate default tab
+                    defaultTab.classList.add('active');
+                    defaultContent.classList.add('active', 'show');
+                    
+                    console.log('✅ Switched to default शिक्षण विभाग tab');
+                }
+                
+                alert('✅ iZest Logout successful!\n\nआता सर्व departments visible आहेत. शिक्षण विभाग tab active आहे.');
+                
+                // Force browser to refresh all tab states
+                setTimeout(() => {
+                    location.reload();
+                }, 1000);
+            }
+        }
+
+        // Function to show all tabs again (reverse of hide)
+        function showiZestSiblingTabs() {
+            console.log('👁️ Showing all SCSHS tabs - iZest exclusive mode OFF!');
+            
+            // Target all SCSHS department tabs
+            const scshs_tabs = [
+                'scshs-education-tab',
+                'scshs-fee-management-tab', 
+                'scshs-alumni-management-tab',
+                'scshs-teacher-management-tab', 
+                'scshs-meeting-planner-tab',
+                'scshs-school-report-tab',
+                'scshs-settings-tab'
+            ];
+            
+            scshs_tabs.forEach(tabId => {
+                const tabElement = document.getElementById(tabId);
+                if (tabElement) {
+                    // Method 1: CSS Display
+                    tabElement.style.display = '';
+                    
+                    // Method 2: CSS Visibility
+                    tabElement.style.visibility = '';
+                    
+                    // Method 3: Bootstrap classes
+                    tabElement.classList.remove('d-none', 'invisible');
+                    
+                    // Method 4: Show parent li element
+                    const parentLi = tabElement.closest('li');
+                    if (parentLi) {
+                        parentLi.style.display = '';
+                        parentLi.classList.remove('d-none');
+                    }
+                    
+                    console.log(`👁️ Tab ${tabId} shown (all methods restored)`);
+                }
+            });
+            
+            console.log('✅ All SCSHS tabs visible again - normal mode restored!');
+        }
+
         // Initialize on page load and window focus
         document.addEventListener('DOMContentLoaded', function() {
             initializeTeacherData();
