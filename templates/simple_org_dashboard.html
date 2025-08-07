@@ -25192,65 +25192,7 @@ Check browser console for detailed logs.`);
 
         // This old function is replaced by forceSkillsTabActivation() - DELETE THIS
 
-        // Force activate Social Media tab (like iZest)
-        function forceActivateSocialMediaTab() {
-            setTimeout(() => {
-                console.log('📱 Force activating Social Media tab');
-                
-                // Hide other tabs
-                const allNavTabs = document.querySelectorAll('.nav-link');
-                const allTabPanes = document.querySelectorAll('.tab-pane');
-                
-                allNavTabs.forEach(tab => {
-                    if (tab.id !== 'social-media-tab') {
-                        tab.style.display = 'none';
-                    }
-                });
-                
-                // Activate Social Media tab
-                allNavTabs.forEach(tab => tab.classList.remove('active'));
-                allTabPanes.forEach(pane => pane.classList.remove('active', 'show'));
-                
-                const socialTab = document.getElementById('social-media-tab');
-                const socialPane = document.getElementById('social-media');
-                
-                if (socialTab && socialPane) {
-                    socialTab.classList.add('active');
-                    socialPane.classList.add('active', 'show');
-                    console.log('✅ Social Media exclusive mode activated');
-                }
-            }, 100);
-        }
-
-        // Force activate Admin tab (like iZest)
-        function forceActivateAdminTab() {
-            setTimeout(() => {
-                console.log('👥 Force activating Admin tab');
-                
-                // Hide other tabs
-                const allNavTabs = document.querySelectorAll('.nav-link');
-                const allTabPanes = document.querySelectorAll('.tab-pane');
-                
-                allNavTabs.forEach(tab => {
-                    if (tab.id !== 'admin-tab') {
-                        tab.style.display = 'none';
-                    }
-                });
-                
-                // Activate Admin tab
-                allNavTabs.forEach(tab => tab.classList.remove('active'));
-                allTabPanes.forEach(pane => pane.classList.remove('active', 'show'));
-                
-                const adminTab = document.getElementById('admin-tab');
-                const adminPane = document.getElementById('admin');
-                
-                if (adminTab && adminPane) {
-                    adminTab.classList.add('active');
-                    adminPane.classList.add('active', 'show');
-                    console.log('✅ Admin exclusive mode activated');
-                }
-            }, 100);
-        }
+        // These old functions are replaced by new working versions - DELETED
 
         // Check and restore all tab exclusive modes on page load - using iZest exact approach
         function checkAllTabExclusiveModes() {
