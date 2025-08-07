@@ -743,7 +743,7 @@
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link compact-tab" id="stock-tab" data-bs-toggle="tab" data-bs-target="#stock" type="button" role="tab">
+                    <button class="nav-link compact-tab" id="stock-tab" onclick="authenticateStock(); return false;" data-bs-toggle="tab" data-bs-target="#stock" type="button" role="tab">
                         <i class="fas fa-boxes me-1"></i> स्टॉक रेकॉर्ड
                     </button>
                 </li>
@@ -786,7 +786,7 @@
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="stock-tab" data-bs-toggle="tab" data-bs-target="#stock" type="button" role="tab">
+                    <button class="nav-link" id="stock-tab" onclick="authenticateStock(); return false;" data-bs-toggle="tab" data-bs-target="#stock" type="button" role="tab">
                         <i class="fas fa-boxes"></i> स्टॉक रेकॉर्ड
                     </button>
                 </li>
@@ -824,7 +824,7 @@
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="stock-tab" data-bs-toggle="tab" data-bs-target="#stock" type="button" role="tab">
+                    <button class="nav-link" id="stock-tab" onclick="authenticateStock(); return false;" data-bs-toggle="tab" data-bs-target="#stock" type="button" role="tab">
                         <i class="fas fa-boxes"></i> Stock Record
                     </button>
                 </li>
@@ -900,7 +900,7 @@
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="stock-tab" data-bs-toggle="tab" data-bs-target="#stock" type="button" role="tab">
+                    <button class="nav-link" id="stock-tab" onclick="authenticateStock(); return false;" data-bs-toggle="tab" data-bs-target="#stock" type="button" role="tab">
                         <i class="fas fa-boxes"></i> स्टॉक रेकॉर्ड
                     </button>
                 </li>
@@ -25524,6 +25524,16 @@ Check browser console for detailed logs.`);
             }
         }
 
+        // Enhanced authentication system for Stock tab with beautiful modal
+        function authenticateStock() {
+            console.log('📦 Stock authentication called - showing beautiful modal');
+            
+            // Show beautiful stock login modal
+            showStockLoginModal();
+            
+            return false; // Prevent immediate tab switch, let modal handle it
+        }
+
         // Enhanced authentication system for Admin tab with beautiful modal
         function authenticateAdmin() {
             console.log('👥 Admin authentication called - showing beautiful modal');
@@ -25532,6 +25542,190 @@ Check browser console for detailed logs.`);
             showAdminLoginModal();
             
             return false; // Prevent immediate tab switch, let modal handle it
+        }
+
+        // Show beautiful Stock login modal
+        function showStockLoginModal() {
+            console.log('📦 Stock login modal called - creating clean overlay');
+            
+            // Force close any existing login modals first
+            const existingModals = document.querySelectorAll('.modal.show, #stockAuthOverlay');
+            existingModals.forEach(modal => {
+                if (modal.id === 'stockAuthOverlay') {
+                    modal.remove();
+                }
+            });
+            
+            // Create full-screen overlay with clean background
+            const stockOverlay = document.createElement('div');
+            stockOverlay.id = 'stockAuthOverlay';
+            stockOverlay.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100vh;
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                z-index: 10000;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-family: 'Noto Sans Devanagari', sans-serif;
+            `;
+            
+            stockOverlay.innerHTML = `
+                <div style="
+                    background: white;
+                    border-radius: 20px;
+                    padding: 40px;
+                    box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+                    text-align: center;
+                    max-width: 400px;
+                    width: 90%;
+                    animation: slideIn 0.3s ease-out;
+                ">
+                    <div style="margin-bottom: 30px;">
+                        <div style="
+                            width: 80px;
+                            height: 80px;
+                            background: linear-gradient(135deg, #FF9933, #138808);
+                            border-radius: 50%;
+                            margin: 0 auto 20px;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            font-size: 32px;
+                            color: white;
+                        ">📦</div>
+                        <h3 style="color: #333; margin: 0; font-weight: 600;">स्टॉक व्यवस्थापन</h3>
+                        <p style="color: #666; margin: 10px 0 0 0; font-size: 14px;">सुरक्षा तपासणी आवश्यक</p>
+                    </div>
+                    
+                    <form id="stockAuthForm" onsubmit="verifyStockAuthentication(); return false;">
+                        <div style="margin-bottom: 25px; position: relative;">
+                            <i class="fas fa-key" style="
+                                position: absolute;
+                                left: 15px;
+                                top: 50%;
+                                transform: translateY(-50%);
+                                color: #FF9933;
+                                font-size: 18px;
+                            "></i>
+                            <input 
+                                type="password" 
+                                id="stockPassword" 
+                                placeholder="Password टाका"
+                                style="
+                                    width: 100%;
+                                    padding: 15px 15px 15px 50px;
+                                    border: 2px solid #ddd;
+                                    border-radius: 10px;
+                                    font-size: 16px;
+                                    box-sizing: border-box;
+                                    transition: border-color 0.3s;
+                                "
+                                required
+                            >
+                        </div>
+                        
+                        <div style="display: flex; gap: 15px;">
+                            <button type="button" onclick="closeStockAuthOverlay()" style="
+                                flex: 1;
+                                padding: 12px;
+                                background: #6c757d;
+                                color: white;
+                                border: none;
+                                border-radius: 8px;
+                                cursor: pointer;
+                                font-weight: 600;
+                                transition: transform 0.2s;
+                            " onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+                                रद्द करा
+                            </button>
+                            <button type="submit" style="
+                                flex: 2;
+                                padding: 12px;
+                                background: linear-gradient(135deg, #FF9933, #138808);
+                                color: white;
+                                border: none;
+                                border-radius: 8px;
+                                cursor: pointer;
+                                font-weight: 600;
+                                transition: transform 0.2s;
+                            " onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+                                <i class="fas fa-sign-in-alt" style="margin-right: 8px;"></i>प्रवेश करा
+                            </button>
+                        </div>
+                    </form>
+                </div>
+                
+                <style>
+                    @keyframes slideIn {
+                        from { transform: scale(0.8); opacity: 0; }
+                        to { transform: scale(1); opacity: 1; }
+                    }
+                    
+                    #stockPassword:focus {
+                        border-color: #FF9933 !important;
+                        outline: none;
+                        box-shadow: 0 0 0 3px rgba(255, 153, 51, 0.1);
+                    }
+                </style>
+            `;
+            
+            // Add to document
+            document.body.appendChild(stockOverlay);
+            
+            // Focus on password field
+            setTimeout(() => {
+                document.getElementById('stockPassword').focus();
+            }, 300);
+        }
+
+        // Close Stock auth overlay
+        function closeStockAuthOverlay() {
+            const overlay = document.getElementById('stockAuthOverlay');
+            if (overlay) {
+                overlay.remove();
+            }
+            console.log('🚫 Stock authentication cancelled by user');
+        }
+
+        // Verify Stock authentication
+        function verifyStockAuthentication() {
+            const password = document.getElementById('stockPassword').value;
+            
+            if (password === 'stock123') {
+                // Authentication successful
+                console.log('✅ Stock authentication successful');
+                
+                // Set authentication flags immediately 
+                sessionStorage.setItem('stockLoggedIn', 'true');
+                sessionStorage.setItem('stockExclusiveMode', 'true');
+                
+                // Close overlay
+                closeStockAuthOverlay();
+                
+                // IMMEDIATE ACTION: Hide tabs and activate
+                console.log('🔒 IMMEDIATE Stock exclusive mode activation...');
+                hideStockTabsExceptStock();
+                forceStockTabActivation();
+                
+                // Show success message
+                setTimeout(() => {
+                    alert('✅ स्टॉक व्यवस्थापन विभाग प्रमाणीकरण यशस्वी!');
+                }, 300);
+                
+            } else {
+                // Show error and keep overlay open
+                const errorMsg = password === '' ? 
+                    '⚠️ कृपया password टाका!' : 
+                    '❌ चुकीचा password! कृपया योग्य password टाका.';
+                alert(errorMsg);
+                
+                document.getElementById('stockPassword').value = '';
+                document.getElementById('stockPassword').focus();
+            }
         }
 
         // Show beautiful Admin login modal
@@ -25765,6 +25959,19 @@ Check browser console for detailed logs.`);
                 return; // Only one exclusive mode at a time
             }
             
+            // Check Stock exclusive mode
+            const stockExclusive = sessionStorage.getItem('stockExclusiveMode') === 'true';
+            const stockLoggedIn = sessionStorage.getItem('stockLoggedIn') === 'true';
+            
+            if (stockExclusive && stockLoggedIn) {
+                console.log('🔄 Restoring Stock exclusive mode');
+                setTimeout(() => {
+                    hideStockTabsExceptStock();
+                    forceStockTabActivation();
+                }, 200);
+                return; // Only one exclusive mode at a time
+            }
+            
             console.log('✅ No exclusive modes to restore');
         }
 
@@ -25882,6 +26089,45 @@ Check browser console for detailed logs.`);
                 console.log('✅ Admin tab IMMEDIATELY activated');
             } else {
                 console.error('❌ Admin tab or pane not found');
+            }
+        }
+
+        // Hide all tabs except Stock - using iZest's EXACT working method
+        function hideStockTabsExceptStock() {
+            console.log('📦 Stock: Using iZest exact method to hide other tabs');
+            
+            // Use the EXACT same method as iZest 
+            hideOtherTabsForExclusive('stock');
+            
+            console.log('✅ Stock exclusive mode: Using iZest exact method');
+        }
+
+        // Force activate Stock tab - IMMEDIATE (no setTimeout)
+        function forceStockTabActivation() {
+            console.log('📦 IMMEDIATE Force activating Stock tab');
+            
+            // IMMEDIATE execution - no setTimeout
+            // Deactivate all tabs and panes
+            document.querySelectorAll('.nav-link').forEach(tab => {
+                tab.classList.remove('active');
+                tab.setAttribute('aria-selected', 'false');
+            });
+            
+            document.querySelectorAll('.tab-pane').forEach(pane => {
+                pane.classList.remove('active', 'show');
+            });
+            
+            // Activate Stock tab and pane
+            const stockTab = document.getElementById('stock-tab');
+            const stockPane = document.getElementById('stock');
+            
+            if (stockTab && stockPane) {
+                stockTab.classList.add('active');
+                stockTab.setAttribute('aria-selected', 'true');
+                stockPane.classList.add('active', 'show');
+                console.log('✅ Stock tab IMMEDIATELY activated');
+            } else {
+                console.error('❌ Stock tab or pane not found');
             }
         }
 
