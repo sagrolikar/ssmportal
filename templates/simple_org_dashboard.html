@@ -25706,18 +25706,37 @@ Check browser console for detailed logs.`);
                 // Close overlay
                 closeStockAuthOverlay();
                 
-                // IMMEDIATE ACTION: Hide tabs and activate - INSTANT NO DELAY
-                console.log('🔒 IMMEDIATE Stock exclusive mode activation...');
+                // IMMEDIATE ACTION: Apply iZest's EXACT working solution
+                console.log('🔒 IMMEDIATE Stock exclusive mode - Using iZest exact method...');
                 
-                // INSTANT execution - no setTimeout at all
-                hideStockTabsExceptStock();
-                forceStockTabActivation();
-                
-                // Double-check activation after 100ms to ensure it worked
+                // INSTANT execution with FORCE DOM manipulation (iZest's working method)
                 setTimeout(() => {
-                    console.log('🔄 Double-checking Stock tab activation...');
-                    forceStockTabActivation();
-                }, 100);
+                    // Step 1: Force deactivate all tabs
+                    document.querySelectorAll('.nav-link').forEach(tab => {
+                        tab.classList.remove('active');
+                        tab.setAttribute('aria-selected', 'false');
+                    });
+                    
+                    // Step 2: Force deactivate all panes
+                    document.querySelectorAll('.tab-pane').forEach(pane => {
+                        pane.classList.remove('active', 'show');
+                    });
+                    
+                    // Step 3: FORCE activate Stock tab and pane (iZest method)
+                    const stockTab = document.getElementById('stock-tab');
+                    const stockPane = document.getElementById('stock');
+                    
+                    if (stockTab && stockPane) {
+                        stockTab.classList.add('active');
+                        stockTab.setAttribute('aria-selected', 'true');
+                        stockPane.classList.add('active', 'show');
+                        
+                        console.log('✅ Stock tab FORCE activated using iZest method');
+                    }
+                    
+                    // Step 4: Hide other tabs using iZest's working method
+                    hideStockTabsExceptStock();
+                }, 50); // Small delay like iZest for DOM readiness
                 
                 // Show success message
                 setTimeout(() => {
