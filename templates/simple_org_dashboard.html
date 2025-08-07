@@ -25898,14 +25898,10 @@ Check browser console for detailed logs.`);
                 return true; // Allow tab switch
             }
             
-            // If not authenticated, prompt for authentication
-            if (authFunction()) {
-                console.log(`✅ ${tabKey} authentication successful`);
-                return true; // Allow tab switch after successful auth
-            } else {
-                console.log(`❌ ${tabKey} authentication failed`);
-                return false; // Block tab switch
-            }
+            // If not authenticated, show modal (don't call authFunction directly)
+            console.log(`🔑 ${tabKey} not authenticated, showing login modal...`);
+            authFunction(); // This shows the modal, handles authentication internally
+            return false; // Block tab switch, modal will handle it after authentication
         }
         
         // Hide all other tabs when iZest is active (legacy support)
