@@ -884,18 +884,18 @@
                 {% endif %}
                 {% if department.code == 'SCSHS' %}
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="skills-development-tab" data-bs-toggle="tab" data-bs-target="#skills-development" type="button" role="tab">
+                    <button class="nav-link" id="skills-development-tab" onclick="return checkAuthenticationAccess('skills', 'skills-development', authenticateSkillsDevelopment)" data-bs-toggle="tab" data-bs-target="#skills-development" type="button" role="tab">
                         <i class="fas fa-tools"></i> कौशल्य विकास
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="social-media-tab" data-bs-toggle="tab" data-bs-target="#social-media" type="button" role="tab">
+                    <button class="nav-link" id="social-media-tab" onclick="return checkAuthenticationAccess('social', 'social-media', authenticateSocialMedia)" data-bs-toggle="tab" data-bs-target="#social-media" type="button" role="tab">
                         <i class="fas fa-share-alt"></i> सोशल मीडिया
                     </button>
                 </li>
                 {% endif %}
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="admin-tab" data-bs-toggle="tab" data-bs-target="#admin" type="button" role="tab">
+                    <button class="nav-link" id="admin-tab" onclick="return checkAuthenticationAccess('admin', 'admin', authenticateAdmin)" data-bs-toggle="tab" data-bs-target="#admin" type="button" role="tab">
                         <i class="fas fa-users"></i> प्रशासन
                     </button>
                 </li>
@@ -4365,6 +4365,14 @@
                 <!-- Regular School Departments (SCSHS, SCSSV, JBS, MES) Accounts Department -->
                 <div class="tab-pane fade" id="accounts" role="tabpanel">
                     <div class="row">
+                        <div class="col-12">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h4><i class="fas fa-calculator text-success me-2"></i>लेखा विभाग व्यवस्थापन</h4>
+                                <button class="btn btn-outline-danger btn-sm" onclick="universalLogout('accounts', 'लेखा विभाग')">
+                                    <i class="fas fa-sign-out-alt"></i> Logout
+                                </button>
+                            </div>
+                        </div>
                         <div class="col-md-6">
                             <div class="list-group mb-3">
                                 <div class="list-group-item list-group-item-action text-center" style="background: linear-gradient(135deg, #d4edda, #c3e6cb);">
@@ -4967,7 +4975,12 @@
                                     <div class="tab-pane fade" id="library-content" role="tabpanel">
                                         <div class="row">
                                             <div class="col-12">
-                                                <h5><i class="fas fa-book text-primary me-2"></i>ग्रंथालय व्यवस्थापन</h5>
+                                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                                    <h5><i class="fas fa-book text-primary me-2"></i>ग्रंथालय व्यवस्थापन</h5>
+                                                    <button class="btn btn-outline-danger btn-sm" onclick="universalLogout('library', 'ग्रंथालय विभाग')">
+                                                        <i class="fas fa-sign-out-alt"></i> Logout
+                                                    </button>
+                                                </div>
                                                 <p class="text-muted">संपूर्ण पुस्तक संग्रह आणि वाचक व्यवस्थापन</p>
                                                 
                                                 <!-- Excel Upload Section -->
@@ -5188,6 +5201,12 @@
 
                 <!-- Stock Records -->
                 <div class="tab-pane fade" id="stock" role="tabpanel">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h4><i class="fas fa-boxes text-warning me-2"></i>स्टॉक व्यवस्थापन</h4>
+                        <button class="btn btn-outline-danger btn-sm" onclick="universalLogout('stock', 'स्टॉक विभाग')">
+                            <i class="fas fa-sign-out-alt"></i> Logout
+                        </button>
+                    </div>
                     {% if user.department == 'SANTHA' %}
                     <!-- SANTHA: Full Purchase Management with Central Stock View -->
                     <div class="row">
@@ -6829,7 +6848,12 @@
                 {% if department.code != 'SANTHA' %}
                 <div class="tab-pane fade" id="admin" role="tabpanel">
                     <div class="container-fluid p-0 compact-section">
-                        <h6 class="mb-1"><i class="fas fa-university text-primary me-2"></i>कॉलेज प्रशासन व्यवस्थापन</h6>
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h6 class="mb-1"><i class="fas fa-university text-primary me-2"></i>कॉलेज प्रशासन व्यवस्थापन</h6>
+                            <button class="btn btn-outline-danger btn-sm" onclick="universalLogout('admin', 'प्रशासन विभाग')">
+                                <i class="fas fa-sign-out-alt"></i> Logout
+                            </button>
+                        </div>
                         <style>
                         .compact-section .card { margin-bottom: 6px !important; }
                         .compact-section .row { margin-bottom: 3px !important; }
@@ -25073,6 +25097,105 @@ Check browser console for detailed logs.`);
             showTabContent(targetTab);
             
             console.log(`✅ ${tabKey} exclusive mode activated - only ${tabKey} tab visible`);
+        }
+
+        // Universal logout function for ALL tabs with exclusive mode
+        function universalLogout(tabKey, departmentName) {
+            console.log(`🚪 Universal logout initiated for ${tabKey} (${departmentName})`);
+            
+            // Clear exclusive mode and login status
+            sessionStorage.removeItem(`${tabKey}ExclusiveMode`);
+            sessionStorage.removeItem(`${tabKey}LoggedIn`);
+            sessionStorage.setItem(`${tabKey}_tab_logged_out`, 'YES');
+            
+            // Show all tabs again
+            showAllTabsAfterLogout();
+            
+            // Switch back to default education tab
+            setTimeout(() => {
+                const educationTab = document.getElementById('education-tab');
+                const educationContent = document.getElementById('education');
+                
+                if (educationTab && educationContent) {
+                    // Deactivate current tab
+                    document.querySelectorAll('.nav-link.active').forEach(tab => {
+                        tab.classList.remove('active');
+                    });
+                    document.querySelectorAll('.tab-pane.active').forEach(pane => {
+                        pane.classList.remove('active', 'show');
+                    });
+                    
+                    // Activate education tab
+                    educationTab.classList.add('active');
+                    educationContent.classList.add('active', 'show');
+                    
+                    console.log(`✅ ${departmentName} logout complete - returned to शिक्षण विभाग tab`);
+                }
+            }, 200);
+            
+            console.log(`✅ Universal logout completed for ${tabKey}`);
+        }
+
+        // Enhanced authentication system for Skills Development tab
+        function authenticateSkillsDevelopment() {
+            const password = prompt('कौशल्य विकास विभाग पासवर्ड टाका:');
+            if (password === 'skill123') {
+                console.log('🎯 Skills Development authentication successful');
+                authenticateAndActivateExclusiveMode('skills', 'skills-development', 'skill123');
+                return true;
+            } else if (password !== null) {
+                alert('चुकीचा पासवर्ड! कृपया पुन्हा प्रयत्न करा.');
+            }
+            return false;
+        }
+
+        // Enhanced authentication system for Social Media tab
+        function authenticateSocialMedia() {
+            const password = prompt('सोशल मीडिया विभाग पासवर्ड टाका:');
+            if (password === 'social123') {
+                console.log('📱 Social Media authentication successful');
+                authenticateAndActivateExclusiveMode('social', 'social-media', 'social123');
+                return true;
+            } else if (password !== null) {
+                alert('चुकीचा पासवर्ड! कृपया पुन्हा प्रयत्न करा.');
+            }
+            return false;
+        }
+
+        // Enhanced authentication system for Admin tab
+        function authenticateAdmin() {
+            const password = prompt('प्रशासन विभाग पासवर्ड टाका:');
+            if (password === 'admin123') {
+                console.log('👥 Admin authentication successful');
+                authenticateAndActivateExclusiveMode('admin', 'admin', 'admin123');
+                return true;
+            } else if (password !== null) {
+                alert('चुकीचा पासवर्ड! कृपया पुन्हा प्रयत्न करा.');
+            }
+            return false;
+        }
+
+        // Universal authentication access checker for all tabs
+        function checkAuthenticationAccess(tabKey, targetTab, authFunction) {
+            console.log(`🔍 Checking authentication access for ${tabKey}`);
+            
+            // Check if already authenticated for this tab
+            const isAuthenticated = sessionStorage.getItem(`${tabKey}LoggedIn`) === 'true';
+            const isInExclusiveMode = sessionStorage.getItem(`${tabKey}ExclusiveMode`) === 'true';
+            
+            if (isAuthenticated && isInExclusiveMode) {
+                console.log(`✅ ${tabKey} already authenticated and in exclusive mode`);
+                return true; // Allow tab switch
+            }
+            
+            // If not authenticated, prompt for authentication
+            if (authFunction()) {
+                console.log(`✅ ${tabKey} authentication successful`);
+                return true; // Allow tab switch after successful auth
+            } else {
+                console.log(`❌ ${tabKey} authentication failed`);
+                return false; // Block tab switch
+            }
         }
         
         // Hide all other tabs when iZest is active (legacy support)
