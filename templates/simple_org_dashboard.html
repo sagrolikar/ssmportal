@@ -697,7 +697,7 @@
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="social-media-tab" onclick="return checkAuthenticationAccess('social', 'social-media', authenticateSocialMedia)" data-bs-toggle="tab" data-bs-target="#social-media" type="button" role="tab">
+                        <button class="nav-link ultra-compact-tab" id="social-media-tab" onclick="authenticateSocialMedia(); return false;" data-bs-toggle="tab" data-bs-target="#social-media" type="button" role="tab">
                             <i class="fas fa-share-alt"></i><br><small>सोशल मीडिया</small>
                         </button>
                     </li>
@@ -748,7 +748,7 @@
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link compact-tab" id="social-media-udyamita-tab" onclick="return checkAuthenticationAccess('social', 'social-media-udyamita', authenticateSocialMedia)" data-bs-toggle="tab" data-bs-target="#social-media-udyamita" type="button" role="tab">
+                    <button class="nav-link compact-tab" id="social-media-udyamita-tab" onclick="authenticateSocialMedia(); return false;" data-bs-toggle="tab" data-bs-target="#social-media-udyamita" type="button" role="tab">
                         <i class="fas fa-share-alt me-1"></i> सोशल मीडिया
                     </button>
                 </li>
@@ -791,7 +791,7 @@
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="social-media-kvk-tab" onclick="return checkAuthenticationAccess('social', 'social-media-kvk', authenticateSocialMedia)" data-bs-toggle="tab" data-bs-target="#social-media-kvk" type="button" role="tab">
+                    <button class="nav-link" id="social-media-kvk-tab" onclick="authenticateSocialMedia(); return false;" data-bs-toggle="tab" data-bs-target="#social-media-kvk" type="button" role="tab">
                         <i class="fas fa-share-alt"></i> सोशल मीडिया
                     </button>
                 </li>
@@ -829,7 +829,7 @@
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="social-media-tcs-tab" onclick="return checkAuthenticationAccess('social', 'social-media-tcs', authenticateSocialMedia)" data-bs-toggle="tab" data-bs-target="#social-media-tcs" type="button" role="tab">
+                    <button class="nav-link" id="social-media-tcs-tab" onclick="authenticateSocialMedia(); return false;" data-bs-toggle="tab" data-bs-target="#social-media-tcs" type="button" role="tab">
                         <i class="fas fa-share-alt"></i> Social Media
                     </button>
                 </li>
@@ -865,37 +865,37 @@
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="social-media-scssv-tab" onclick="return checkAuthenticationAccess('social', 'social-media-scssv', authenticateSocialMedia)" data-bs-toggle="tab" data-bs-target="#social-media-scssv" type="button" role="tab">
+                    <button class="nav-link" id="social-media-scssv-tab" onclick="authenticateSocialMedia(); return false;" data-bs-toggle="tab" data-bs-target="#social-media-scssv" type="button" role="tab">
                         <i class="fas fa-share-alt"></i> सोशल मीडिया
                     </button>
                 </li>
                 {% elif department.code == 'JBS' %}
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="social-media-jbs-tab" onclick="return checkAuthenticationAccess('social', 'social-media-jbs', authenticateSocialMedia)" data-bs-toggle="tab" data-bs-target="#social-media-jbs" type="button" role="tab">
+                    <button class="nav-link" id="social-media-jbs-tab" onclick="authenticateSocialMedia(); return false;" data-bs-toggle="tab" data-bs-target="#social-media-jbs" type="button" role="tab">
                         <i class="fas fa-share-alt"></i> सोशल मीडिया
                     </button>
                 </li>
                 {% elif department.code == 'MES' %}
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="social-media-mes-tab" onclick="return checkAuthenticationAccess('social', 'social-media-mes', authenticateSocialMedia)" data-bs-toggle="tab" data-bs-target="#social-media-mes" type="button" role="tab">
+                    <button class="nav-link" id="social-media-mes-tab" onclick="authenticateSocialMedia(); return false;" data-bs-toggle="tab" data-bs-target="#social-media-mes" type="button" role="tab">
                         <i class="fas fa-share-alt"></i> सोशल मीडिया
                     </button>
                 </li>
                 {% endif %}
                 {% if department.code == 'SCSHS' %}
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="skills-development-tab" onclick="return checkAuthenticationAccess('skills', 'skills-development', authenticateSkillsDevelopment)" data-bs-toggle="tab" data-bs-target="#skills-development" type="button" role="tab">
+                    <button class="nav-link" id="skills-development-tab" onclick="authenticateSkillsDevelopment(); return false;" data-bs-toggle="tab" data-bs-target="#skills-development" type="button" role="tab">
                         <i class="fas fa-tools"></i> कौशल्य विकास
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="social-media-tab" onclick="return checkAuthenticationAccess('social', 'social-media', authenticateSocialMedia)" data-bs-toggle="tab" data-bs-target="#social-media" type="button" role="tab">
+                    <button class="nav-link" id="social-media-tab" onclick="authenticateSocialMedia(); return false;" data-bs-toggle="tab" data-bs-target="#social-media" type="button" role="tab">
                         <i class="fas fa-share-alt"></i> सोशल मीडिया
                     </button>
                 </li>
                 {% endif %}
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="admin-tab" onclick="return checkAuthenticationAccess('admin', 'admin', authenticateAdmin)" data-bs-toggle="tab" data-bs-target="#admin" type="button" role="tab">
+                    <button class="nav-link" id="admin-tab" onclick="authenticateAdmin(); return false;" data-bs-toggle="tab" data-bs-target="#admin" type="button" role="tab">
                         <i class="fas fa-users"></i> प्रशासन
                     </button>
                 </li>
