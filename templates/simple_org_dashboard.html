@@ -22631,6 +22631,14 @@ Check browser console for detailed logs.`);
         }
         
         function authenticateTab(targetTab, credentials) {
+            // Check if iZest exclusive mode is active - if yes, block all other authentications
+            const isExclusiveModeActive = sessionStorage.getItem('iZestExclusiveMode') === 'true';
+            if (isExclusiveModeActive) {
+                console.log(`🔒 Authentication blocked - iZest exclusive mode active`);
+                alert('⚠️ iZest Junior College Exclusive Mode सक्रिय आहे!\n\nइतर विभागांमध्ये प्रवेश करण्यासाठी iZest मधून logout करा.');
+                return; // Block authentication for other tabs
+            }
+            
             console.log(`🔒 Authentication required for "${credentials.name}"`);
             
             // Create full-screen overlay
@@ -22792,6 +22800,14 @@ Check browser console for detailed logs.`);
         }
         
         function authenticateLibraryTab(credentials) {
+            // Check if iZest exclusive mode is active - if yes, block library authentication
+            const isExclusiveModeActive = sessionStorage.getItem('iZestExclusiveMode') === 'true';
+            if (isExclusiveModeActive) {
+                console.log(`🔒 Library authentication blocked - iZest exclusive mode active`);
+                alert('⚠️ iZest Junior College Exclusive Mode सक्रिय आहे!\n\nग्रंथालयामध्ये प्रवेश करण्यासाठी iZest मधून logout करा.');
+                return; // Block library authentication
+            }
+            
             console.log(`🔒 Library authentication required`);
             
             // Create full-screen overlay
