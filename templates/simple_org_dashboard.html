@@ -25190,35 +25190,7 @@ Check browser console for detailed logs.`);
             return false;
         }
 
-        // Force activate Skills Development tab (like iZest)
-        function forceActivateSkillsTab() {
-            setTimeout(() => {
-                console.log('🎯 Force activating Skills Development tab');
-                
-                // Hide other tabs
-                const allNavTabs = document.querySelectorAll('.nav-link');
-                const allTabPanes = document.querySelectorAll('.tab-pane');
-                
-                allNavTabs.forEach(tab => {
-                    if (tab.id !== 'skills-development-tab') {
-                        tab.style.display = 'none';
-                    }
-                });
-                
-                // Activate Skills tab
-                allNavTabs.forEach(tab => tab.classList.remove('active'));
-                allTabPanes.forEach(pane => pane.classList.remove('active', 'show'));
-                
-                const skillsTab = document.getElementById('skills-development-tab');
-                const skillsPane = document.getElementById('skills-development');
-                
-                if (skillsTab && skillsPane) {
-                    skillsTab.classList.add('active');
-                    skillsPane.classList.add('active', 'show');
-                    console.log('✅ Skills Development exclusive mode activated');
-                }
-            }, 100);
-        }
+        // This old function is replaced by forceSkillsTabActivation() - DELETE THIS
 
         // Force activate Social Media tab (like iZest)
         function forceActivateSocialMediaTab() {
