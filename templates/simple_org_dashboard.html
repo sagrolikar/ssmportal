@@ -24805,7 +24805,7 @@ Check browser console for detailed logs.`);
         function hideiZestSiblingTabs() {
             console.log('🔒 Hiding other tabs for iZest exclusive access');
             
-            // List of tabs to hide when iZest is active
+            // List of tabs to hide when iZest is active (SCSHS specific)
             const tabsToHide = [
                 'accounts-tab',
                 'education-tab', 
@@ -24813,16 +24813,32 @@ Check browser console for detailed logs.`);
                 'stock-tab',
                 'library-tab',
                 'skills-development-tab',
-                'social-media-scshs-tab',
-                'coordination-tab'
+                'social-media-tab'
             ];
             
-            // Hide specified tabs
+            // Hide specified tabs with multiple approaches for reliability
             tabsToHide.forEach(tabId => {
                 const tabElement = document.getElementById(tabId);
                 if (tabElement) {
-                    tabElement.closest('li').style.display = 'none';
-                    console.log(`🚫 Hidden tab: ${tabId}`);
+                    const parentLi = tabElement.closest('li');
+                    if (parentLi) {
+                        // Method 1: Hide with CSS
+                        parentLi.style.display = 'none';
+                        parentLi.style.visibility = 'hidden';
+                        
+                        // Method 2: Add a hidden class
+                        parentLi.classList.add('d-none', 'izest-hidden');
+                        
+                        console.log(`🚫 Hidden tab: ${tabId} (parent li found)`);
+                    } else {
+                        // If no parent li found, hide the button directly
+                        tabElement.style.display = 'none';
+                        tabElement.style.visibility = 'hidden';
+                        tabElement.classList.add('d-none', 'izest-hidden');
+                        console.log(`🚫 Hidden tab button: ${tabId} (direct hide)`);
+                    }
+                } else {
+                    console.log(`❌ Tab element not found: ${tabId}`);
                 }
             });
             
@@ -24856,16 +24872,32 @@ Check browser console for detailed logs.`);
                 'stock-tab',
                 'library-tab',
                 'skills-development-tab',
-                'social-media-scshs-tab',
-                'coordination-tab'
+                'social-media-tab'
             ];
             
-            // Show all tabs
+            // Show all tabs with multiple approaches for reliability
             tabsToShow.forEach(tabId => {
                 const tabElement = document.getElementById(tabId);
                 if (tabElement) {
-                    tabElement.closest('li').style.display = 'block';
-                    console.log(`✅ Shown tab: ${tabId}`);
+                    const parentLi = tabElement.closest('li');
+                    if (parentLi) {
+                        // Method 1: Show with CSS
+                        parentLi.style.display = 'block';
+                        parentLi.style.visibility = 'visible';
+                        
+                        // Method 2: Remove hidden classes
+                        parentLi.classList.remove('d-none', 'izest-hidden');
+                        
+                        console.log(`✅ Shown tab: ${tabId} (parent li restored)`);
+                    } else {
+                        // If no parent li found, show the button directly
+                        tabElement.style.display = 'block';
+                        tabElement.style.visibility = 'visible';
+                        tabElement.classList.remove('d-none', 'izest-hidden');
+                        console.log(`✅ Shown tab button: ${tabId} (direct show)`);
+                    }
+                } else {
+                    console.log(`❌ Tab element not found: ${tabId}`);
                 }
             });
             
@@ -25040,8 +25072,12 @@ Check browser console for detailed logs.`);
                     
                     console.log('🔐 iZest re-authentication successful - tab activated');
                     
-                    // Hide all other tabs when iZest is accessed
-                    hideiZestSiblingTabs();
+                    // Hide all other tabs when iZest is accessed with delay
+                    setTimeout(() => {
+                        console.log('🔒 Starting iZest exclusive mode...');
+                        hideiZestSiblingTabs();
+                        console.log('🔒 iZest exclusive mode applied!');
+                    }, 500);
                 }, 300);
                 
             } else {
