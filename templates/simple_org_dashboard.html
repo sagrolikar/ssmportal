@@ -25138,77 +25138,584 @@ Check browser console for detailed logs.`);
 
         // Enhanced authentication system for Skills Development tab with IMMEDIATE exclusive mode
         function authenticateSkillsDevelopment() {
-            const password = prompt('कौशल्य विकास विभाग पासवर्ड टाका:');
+            console.log('🎯 Skills Development authentication called - showing beautiful modal');
+            
+            // Show beautiful skills login modal
+            showSkillsLoginModal();
+            
+            return false; // Prevent immediate tab switch, let modal handle it
+        }
+
+        // Show beautiful Skills Development login modal
+        function showSkillsLoginModal() {
+            console.log('🎯 Skills login modal called - creating clean overlay');
+            
+            // Force close any existing login modals first
+            const existingModals = document.querySelectorAll('.modal.show, #skillsAuthOverlay');
+            existingModals.forEach(modal => {
+                if (modal.id === 'skillsAuthOverlay') {
+                    modal.remove();
+                }
+            });
+            
+            // Create full-screen overlay with clean background
+            const skillsOverlay = document.createElement('div');
+            skillsOverlay.id = 'skillsAuthOverlay';
+            skillsOverlay.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100vh;
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                z-index: 10000;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-family: 'Noto Sans Devanagari', sans-serif;
+            `;
+            
+            skillsOverlay.innerHTML = `
+                <div style="
+                    background: white;
+                    border-radius: 20px;
+                    padding: 40px;
+                    box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+                    text-align: center;
+                    max-width: 400px;
+                    width: 90%;
+                    animation: slideIn 0.3s ease-out;
+                ">
+                    <div style="margin-bottom: 30px;">
+                        <div style="
+                            width: 80px;
+                            height: 80px;
+                            background: linear-gradient(135deg, #FF9933, #138808);
+                            border-radius: 50%;
+                            margin: 0 auto 20px;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            font-size: 32px;
+                            color: white;
+                        ">🎯</div>
+                        <h3 style="color: #333; margin: 0; font-weight: 600;">कौशल्य विकास</h3>
+                        <p style="color: #666; margin: 10px 0 0 0; font-size: 14px;">सुरक्षा तपासणी आवश्यक</p>
+                    </div>
+                    
+                    <form id="skillsAuthForm" onsubmit="verifySkillsAuthentication(); return false;">
+                        <div style="margin-bottom: 25px; position: relative;">
+                            <i class="fas fa-key" style="
+                                position: absolute;
+                                left: 15px;
+                                top: 50%;
+                                transform: translateY(-50%);
+                                color: #FF9933;
+                                font-size: 18px;
+                            "></i>
+                            <input 
+                                type="password" 
+                                id="skillsPassword" 
+                                placeholder="Password टाका"
+                                style="
+                                    width: 100%;
+                                    padding: 15px 15px 15px 50px;
+                                    border: 2px solid #ddd;
+                                    border-radius: 10px;
+                                    font-size: 16px;
+                                    box-sizing: border-box;
+                                    transition: border-color 0.3s;
+                                "
+                                required
+                            >
+                        </div>
+                        
+                        <div style="display: flex; gap: 15px;">
+                            <button type="button" onclick="closeSkillsAuthOverlay()" style="
+                                flex: 1;
+                                padding: 12px;
+                                background: #6c757d;
+                                color: white;
+                                border: none;
+                                border-radius: 8px;
+                                cursor: pointer;
+                                font-weight: 600;
+                                transition: transform 0.2s;
+                            " onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+                                रद्द करा
+                            </button>
+                            <button type="submit" style="
+                                flex: 2;
+                                padding: 12px;
+                                background: linear-gradient(135deg, #FF9933, #138808);
+                                color: white;
+                                border: none;
+                                border-radius: 8px;
+                                cursor: pointer;
+                                font-weight: 600;
+                                transition: transform 0.2s;
+                            " onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+                                <i class="fas fa-sign-in-alt" style="margin-right: 8px;"></i>प्रवेश करा
+                            </button>
+                        </div>
+                    </form>
+                </div>
+                
+                <style>
+                    @keyframes slideIn {
+                        from { transform: scale(0.8); opacity: 0; }
+                        to { transform: scale(1); opacity: 1; }
+                    }
+                    
+                    #skillsPassword:focus {
+                        border-color: #FF9933 !important;
+                        outline: none;
+                        box-shadow: 0 0 0 3px rgba(255, 153, 51, 0.1);
+                    }
+                </style>
+            `;
+            
+            // Add to document
+            document.body.appendChild(skillsOverlay);
+            
+            // Focus on password field
+            setTimeout(() => {
+                document.getElementById('skillsPassword').focus();
+            }, 300);
+        }
+
+        // Close Skills auth overlay
+        function closeSkillsAuthOverlay() {
+            const overlay = document.getElementById('skillsAuthOverlay');
+            if (overlay) {
+                overlay.remove();
+            }
+            console.log('🚫 Skills authentication cancelled by user');
+        }
+
+        // Verify Skills authentication
+        function verifySkillsAuthentication() {
+            const password = document.getElementById('skillsPassword').value;
+            
             if (password === 'skill123') {
-                console.log('🎯 Skills Development authentication successful - IMMEDIATE EXCLUSIVE MODE');
+                // Authentication successful
+                console.log('✅ Skills authentication successful');
                 
-                // IMMEDIATE storage setting 
-                sessionStorage.setItem('skillsExclusiveMode', 'true');
+                // Set authentication flags immediately 
                 sessionStorage.setItem('skillsLoggedIn', 'true');
+                sessionStorage.setItem('skillsExclusiveMode', 'true');
                 
-                // IMMEDIATE tabs hiding - no timeout, no delay
-                console.log('🚀 IMMEDIATE: Hiding tabs for Skills exclusive mode');
+                // Close overlay
+                closeSkillsAuthOverlay();
+                
+                // IMMEDIATE ACTION: Hide tabs and activate
+                console.log('🔒 IMMEDIATE Skills exclusive mode activation...');
                 hideSkillsTabsExceptSkills();
-                
-                // IMMEDIATE activation - no timeout, no delay  
-                console.log('🚀 IMMEDIATE: Force activating Skills tab');
                 forceSkillsTabActivation();
                 
-                return true;
-            } else if (password !== null) {
-                alert('चुकीचा पासवर्ड! कृपया पुन्हा प्रयत्न करा.');
+                // Show success message
+                setTimeout(() => {
+                    alert('✅ कौशल्य विकास विभाग प्रमाणीकरण यशस्वी!');
+                }, 300);
+                
+            } else {
+                // Show error and keep overlay open
+                const errorMsg = password === '' ? 
+                    '⚠️ कृपया password टाका!' : 
+                    '❌ चुकीचा password! कृपया योग्य password टाका.';
+                alert(errorMsg);
+                
+                document.getElementById('skillsPassword').value = '';
+                document.getElementById('skillsPassword').focus();
             }
-            return false;
         }
 
-        // Enhanced authentication system for Social Media tab with IMMEDIATE exclusive mode
+        // Enhanced authentication system for Social Media tab with beautiful modal
         function authenticateSocialMedia() {
-            const password = prompt('सोशल मीडिया विभाग पासवर्ड टाका:');
+            console.log('📱 Social Media authentication called - showing beautiful modal');
+            
+            // Show beautiful social media login modal
+            showSocialMediaLoginModal();
+            
+            return false; // Prevent immediate tab switch, let modal handle it
+        }
+
+        // Show beautiful Social Media login modal
+        function showSocialMediaLoginModal() {
+            console.log('📱 Social Media login modal called - creating clean overlay');
+            
+            // Force close any existing login modals first
+            const existingModals = document.querySelectorAll('.modal.show, #socialMediaAuthOverlay');
+            existingModals.forEach(modal => {
+                if (modal.id === 'socialMediaAuthOverlay') {
+                    modal.remove();
+                }
+            });
+            
+            // Create full-screen overlay with clean background
+            const socialOverlay = document.createElement('div');
+            socialOverlay.id = 'socialMediaAuthOverlay';
+            socialOverlay.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100vh;
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                z-index: 10000;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-family: 'Noto Sans Devanagari', sans-serif;
+            `;
+            
+            socialOverlay.innerHTML = `
+                <div style="
+                    background: white;
+                    border-radius: 20px;
+                    padding: 40px;
+                    box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+                    text-align: center;
+                    max-width: 400px;
+                    width: 90%;
+                    animation: slideIn 0.3s ease-out;
+                ">
+                    <div style="margin-bottom: 30px;">
+                        <div style="
+                            width: 80px;
+                            height: 80px;
+                            background: linear-gradient(135deg, #FF9933, #138808);
+                            border-radius: 50%;
+                            margin: 0 auto 20px;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            font-size: 32px;
+                            color: white;
+                        ">🔒</div>
+                        <h3 style="color: #333; margin: 0; font-weight: 600;">सोशल मीडिया</h3>
+                        <p style="color: #666; margin: 10px 0 0 0; font-size: 14px;">सुरक्षा तपासणी आवश्यक</p>
+                    </div>
+                    
+                    <form id="socialAuthForm" onsubmit="verifySocialMediaAuthentication(); return false;">
+                        <div style="margin-bottom: 25px; position: relative;">
+                            <i class="fas fa-key" style="
+                                position: absolute;
+                                left: 15px;
+                                top: 50%;
+                                transform: translateY(-50%);
+                                color: #FF9933;
+                                font-size: 18px;
+                            "></i>
+                            <input 
+                                type="password" 
+                                id="socialPassword" 
+                                placeholder="Password टाका"
+                                style="
+                                    width: 100%;
+                                    padding: 15px 15px 15px 50px;
+                                    border: 2px solid #ddd;
+                                    border-radius: 10px;
+                                    font-size: 16px;
+                                    box-sizing: border-box;
+                                    transition: border-color 0.3s;
+                                "
+                                required
+                            >
+                        </div>
+                        
+                        <div style="display: flex; gap: 15px;">
+                            <button type="button" onclick="closeSocialAuthOverlay()" style="
+                                flex: 1;
+                                padding: 12px;
+                                background: #6c757d;
+                                color: white;
+                                border: none;
+                                border-radius: 8px;
+                                cursor: pointer;
+                                font-weight: 600;
+                                transition: transform 0.2s;
+                            " onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+                                रद्द करा
+                            </button>
+                            <button type="submit" style="
+                                flex: 2;
+                                padding: 12px;
+                                background: linear-gradient(135deg, #FF9933, #138808);
+                                color: white;
+                                border: none;
+                                border-radius: 8px;
+                                cursor: pointer;
+                                font-weight: 600;
+                                transition: transform 0.2s;
+                            " onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+                                <i class="fas fa-sign-in-alt" style="margin-right: 8px;"></i>प्रवेश करा
+                            </button>
+                        </div>
+                    </form>
+                </div>
+                
+                <style>
+                    @keyframes slideIn {
+                        from { transform: scale(0.8); opacity: 0; }
+                        to { transform: scale(1); opacity: 1; }
+                    }
+                    
+                    #socialPassword:focus {
+                        border-color: #FF9933 !important;
+                        outline: none;
+                        box-shadow: 0 0 0 3px rgba(255, 153, 51, 0.1);
+                    }
+                </style>
+            `;
+            
+            // Add to document
+            document.body.appendChild(socialOverlay);
+            
+            // Focus on password field
+            setTimeout(() => {
+                document.getElementById('socialPassword').focus();
+            }, 300);
+        }
+
+        // Close Social Media auth overlay
+        function closeSocialAuthOverlay() {
+            const overlay = document.getElementById('socialMediaAuthOverlay');
+            if (overlay) {
+                overlay.remove();
+            }
+            console.log('🚫 Social Media authentication cancelled by user');
+        }
+
+        // Verify Social Media authentication
+        function verifySocialMediaAuthentication() {
+            const password = document.getElementById('socialPassword').value;
+            
             if (password === 'social123') {
-                console.log('📱 Social Media authentication successful - IMMEDIATE EXCLUSIVE MODE');
+                // Authentication successful
+                console.log('✅ Social Media authentication successful');
                 
-                // IMMEDIATE storage setting 
-                sessionStorage.setItem('socialExclusiveMode', 'true');
+                // Set authentication flags immediately 
                 sessionStorage.setItem('socialLoggedIn', 'true');
+                sessionStorage.setItem('socialExclusiveMode', 'true');
                 
-                // IMMEDIATE tabs hiding - no timeout, no delay
-                console.log('🚀 IMMEDIATE: Hiding tabs for Social Media exclusive mode');
+                // Close overlay
+                closeSocialAuthOverlay();
+                
+                // IMMEDIATE ACTION: Hide tabs and activate
+                console.log('🔒 IMMEDIATE Social Media exclusive mode activation...');
                 hideSocialTabsExceptSocial();
-                
-                // IMMEDIATE activation - no timeout, no delay  
-                console.log('🚀 IMMEDIATE: Force activating Social Media tab');
                 forceSocialTabActivation();
                 
-                return true;
-            } else if (password !== null) {
-                alert('चुकीचा पासवर्ड! कृपया पुन्हा प्रयत्न करा.');
+                // Show success message
+                setTimeout(() => {
+                    alert('✅ सोशल मीडिया विभाग प्रमाणीकरण यशस्वी!');
+                }, 300);
+                
+            } else {
+                // Show error and keep overlay open
+                const errorMsg = password === '' ? 
+                    '⚠️ कृपया password टाका!' : 
+                    '❌ चुकीचा password! कृपया योग्य password टाका.';
+                alert(errorMsg);
+                
+                document.getElementById('socialPassword').value = '';
+                document.getElementById('socialPassword').focus();
             }
-            return false;
         }
 
-        // Enhanced authentication system for Admin tab with IMMEDIATE exclusive mode
+        // Enhanced authentication system for Admin tab with beautiful modal
         function authenticateAdmin() {
-            const password = prompt('प्रशासन विभाग पासवर्ड टाका:');
+            console.log('👥 Admin authentication called - showing beautiful modal');
+            
+            // Show beautiful admin login modal
+            showAdminLoginModal();
+            
+            return false; // Prevent immediate tab switch, let modal handle it
+        }
+
+        // Show beautiful Admin login modal
+        function showAdminLoginModal() {
+            console.log('👥 Admin login modal called - creating clean overlay');
+            
+            // Force close any existing login modals first
+            const existingModals = document.querySelectorAll('.modal.show, #adminAuthOverlay');
+            existingModals.forEach(modal => {
+                if (modal.id === 'adminAuthOverlay') {
+                    modal.remove();
+                }
+            });
+            
+            // Create full-screen overlay with clean background
+            const adminOverlay = document.createElement('div');
+            adminOverlay.id = 'adminAuthOverlay';
+            adminOverlay.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100vh;
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                z-index: 10000;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-family: 'Noto Sans Devanagari', sans-serif;
+            `;
+            
+            adminOverlay.innerHTML = `
+                <div style="
+                    background: white;
+                    border-radius: 20px;
+                    padding: 40px;
+                    box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+                    text-align: center;
+                    max-width: 400px;
+                    width: 90%;
+                    animation: slideIn 0.3s ease-out;
+                ">
+                    <div style="margin-bottom: 30px;">
+                        <div style="
+                            width: 80px;
+                            height: 80px;
+                            background: linear-gradient(135deg, #FF9933, #138808);
+                            border-radius: 50%;
+                            margin: 0 auto 20px;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            font-size: 32px;
+                            color: white;
+                        ">👥</div>
+                        <h3 style="color: #333; margin: 0; font-weight: 600;">प्रशासन विभाग</h3>
+                        <p style="color: #666; margin: 10px 0 0 0; font-size: 14px;">सुरक्षा तपासणी आवश्यक</p>
+                    </div>
+                    
+                    <form id="adminAuthForm" onsubmit="verifyAdminAuthentication(); return false;">
+                        <div style="margin-bottom: 25px; position: relative;">
+                            <i class="fas fa-key" style="
+                                position: absolute;
+                                left: 15px;
+                                top: 50%;
+                                transform: translateY(-50%);
+                                color: #FF9933;
+                                font-size: 18px;
+                            "></i>
+                            <input 
+                                type="password" 
+                                id="adminPassword" 
+                                placeholder="Password टाका"
+                                style="
+                                    width: 100%;
+                                    padding: 15px 15px 15px 50px;
+                                    border: 2px solid #ddd;
+                                    border-radius: 10px;
+                                    font-size: 16px;
+                                    box-sizing: border-box;
+                                    transition: border-color 0.3s;
+                                "
+                                required
+                            >
+                        </div>
+                        
+                        <div style="display: flex; gap: 15px;">
+                            <button type="button" onclick="closeAdminAuthOverlay()" style="
+                                flex: 1;
+                                padding: 12px;
+                                background: #6c757d;
+                                color: white;
+                                border: none;
+                                border-radius: 8px;
+                                cursor: pointer;
+                                font-weight: 600;
+                                transition: transform 0.2s;
+                            " onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+                                रद्द करा
+                            </button>
+                            <button type="submit" style="
+                                flex: 2;
+                                padding: 12px;
+                                background: linear-gradient(135deg, #FF9933, #138808);
+                                color: white;
+                                border: none;
+                                border-radius: 8px;
+                                cursor: pointer;
+                                font-weight: 600;
+                                transition: transform 0.2s;
+                            " onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+                                <i class="fas fa-sign-in-alt" style="margin-right: 8px;"></i>प्रवेश करा
+                            </button>
+                        </div>
+                    </form>
+                </div>
+                
+                <style>
+                    @keyframes slideIn {
+                        from { transform: scale(0.8); opacity: 0; }
+                        to { transform: scale(1); opacity: 1; }
+                    }
+                    
+                    #adminPassword:focus {
+                        border-color: #FF9933 !important;
+                        outline: none;
+                        box-shadow: 0 0 0 3px rgba(255, 153, 51, 0.1);
+                    }
+                </style>
+            `;
+            
+            // Add to document
+            document.body.appendChild(adminOverlay);
+            
+            // Focus on password field
+            setTimeout(() => {
+                document.getElementById('adminPassword').focus();
+            }, 300);
+        }
+
+        // Close Admin auth overlay
+        function closeAdminAuthOverlay() {
+            const overlay = document.getElementById('adminAuthOverlay');
+            if (overlay) {
+                overlay.remove();
+            }
+            console.log('🚫 Admin authentication cancelled by user');
+        }
+
+        // Verify Admin authentication
+        function verifyAdminAuthentication() {
+            const password = document.getElementById('adminPassword').value;
+            
             if (password === 'admin123') {
-                console.log('👥 Admin authentication successful - IMMEDIATE EXCLUSIVE MODE');
+                // Authentication successful
+                console.log('✅ Admin authentication successful');
                 
-                // IMMEDIATE storage setting 
-                sessionStorage.setItem('adminExclusiveMode', 'true');
+                // Set authentication flags immediately 
                 sessionStorage.setItem('adminLoggedIn', 'true');
+                sessionStorage.setItem('adminExclusiveMode', 'true');
                 
-                // IMMEDIATE tabs hiding - no timeout, no delay
-                console.log('🚀 IMMEDIATE: Hiding tabs for Admin exclusive mode');
+                // Close overlay
+                closeAdminAuthOverlay();
+                
+                // IMMEDIATE ACTION: Hide tabs and activate
+                console.log('🔒 IMMEDIATE Admin exclusive mode activation...');
                 hideAdminTabsExceptAdmin();
-                
-                // IMMEDIATE activation - no timeout, no delay  
-                console.log('🚀 IMMEDIATE: Force activating Admin tab');
                 forceAdminTabActivation();
                 
-                return true;
-            } else if (password !== null) {
-                alert('चुकीचा पासवर्ड! कृपया पुन्हा प्रयत्न करा.');
+                // Show success message
+                setTimeout(() => {
+                    alert('✅ प्रशासन विभाग प्रमाणीकरण यशस्वी!');
+                }, 300);
+                
+            } else {
+                // Show error and keep overlay open
+                const errorMsg = password === '' ? 
+                    '⚠️ कृपया password टाका!' : 
+                    '❌ चुकीचा password! कृपया योग्य password टाका.';
+                alert(errorMsg);
+                
+                document.getElementById('adminPassword').value = '';
+                document.getElementById('adminPassword').focus();
             }
-            return false;
         }
 
         // This old function is replaced by forceSkillsTabActivation() - DELETE THIS
