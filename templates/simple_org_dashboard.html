@@ -25080,130 +25080,187 @@ Check browser console for detailed logs.`);
             return true; // Allow access
         }
         
-        // Show beautiful iZest login modal  
+        // Show beautiful iZest login modal with clean full-screen background
         function showiZestLoginModal(originalEvent) {
-            console.log('🔐 showiZestLoginModal called');
+            console.log('🔐 iZest login modal called - creating clean overlay');
             
-            // Test alert first
-            alert('🔐 Login Modal Function Called! Testing...');
+            // Store original event for later use
+            window.iZestOriginalEvent = originalEvent;
             
             // Force close any existing login modals first
-            const existingModals = document.querySelectorAll('.modal.show, #loginModal, #iZestLoginModal');
+            const existingModals = document.querySelectorAll('.modal.show, #loginModal, #iZestLoginModal, #iZestAuthOverlay');
             existingModals.forEach(modal => {
                 if (modal.id === 'loginModal') {
-                    // Close main login modal
                     const bootstrapModal = bootstrap.Modal.getInstance(modal);
                     if (bootstrapModal) {
                         bootstrapModal.hide();
                     }
                     modal.style.display = 'none';
                     modal.classList.remove('show');
+                } else if (modal.id === 'iZestAuthOverlay') {
+                    modal.remove();
                 }
             });
             
-            // Create modal HTML - same design as main login
-            const modalHtml = `
-                <div class="modal fade" id="iZestLoginModal" tabindex="-1" aria-hidden="true">
-                    <div class="modal-dialog modal-dialog-centered">
-                        <div class="modal-content" style="border-radius: 15px; border: none; box-shadow: 0 10px 30px rgba(0,0,0,0.2);">
-                            <div class="modal-body text-center p-4" style="background: white; border-radius: 15px;">
-                                <!-- Lock icon -->
-                                <div class="mb-3">
-                                    <div class="d-inline-flex align-items-center justify-content-center rounded-circle" 
-                                         style="width: 60px; height: 60px; background: #28a745;">
-                                        <i class="fas fa-lock" style="font-size: 24px; color: white;"></i>
-                                    </div>
-                                </div>
-                                
-                                <!-- Title -->
-                                <h5 class="mb-1" style="color: #333; font-weight: bold;">जुनिअर कॉलेज (iZest)</h5>
-                                <p class="text-muted mb-4" style="font-size: 0.9rem;">विभाग प्रमाणीकरण आवश्यक</p>
-                                
-                                <!-- Username field -->
-                                <div class="mb-3 text-start">
-                                    <label class="form-label" style="color: #666; font-weight: 600;">
-                                        <i class="fas fa-user me-2" style="color: #FF9933;"></i>Username
-                                    </label>
-                                    <input type="text" class="form-control" id="iZestUsername" 
-                                           placeholder="विभाग username टाका" value="izest" readonly
-                                           style="border: 1px solid #ddd; padding: 10px; background: #f8f9fa; color: #333;">
-                                </div>
-                                
-                                <!-- Password field -->
-                                <div class="mb-4 text-start">
-                                    <label class="form-label" style="color: #666; font-weight: 600;">
-                                        <i class="fas fa-key me-2" style="color: #138808;"></i>Password
-                                    </label>
-                                    <input type="password" class="form-control" id="iZestPassword" 
-                                           placeholder="Password टाका"
-                                           style="border: 1px solid #ddd; padding: 10px;"
-                                           onkeypress="if(event.key==='Enter') authenticateiZest()">
-                                </div>
-                                
-                                <!-- Buttons -->
-                                <div class="d-flex justify-content-center gap-3">
-                                    <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">
-                                        रद्द करा
-                                    </button>
-                                    <button type="button" class="btn px-4" onclick="authenticateiZest()"
-                                            style="background: linear-gradient(90deg, #FF9933 0%, #138808 100%); color: white; font-weight: bold;">
-                                        प्रवेश करा
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+            // Create full-screen overlay with clean background like other tabs
+            const iZestOverlay = document.createElement('div');
+            iZestOverlay.id = 'iZestAuthOverlay';
+            iZestOverlay.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100vh;
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                z-index: 10000;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-family: 'Noto Sans Devanagari', sans-serif;
             `;
             
-            // Remove existing modal if any
-            const existingModal = document.getElementById('iZestLoginModal');
-            if (existingModal) {
-                existingModal.remove();
-            }
+            iZestOverlay.innerHTML = `
+                <div style="
+                    background: white;
+                    border-radius: 20px;
+                    padding: 40px;
+                    box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+                    text-align: center;
+                    max-width: 400px;
+                    width: 90%;
+                    animation: slideIn 0.3s ease-out;
+                ">
+                    <div style="margin-bottom: 30px;">
+                        <div style="
+                            width: 80px;
+                            height: 80px;
+                            background: linear-gradient(135deg, #FF9933, #138808);
+                            border-radius: 50%;
+                            margin: 0 auto 20px;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            color: white;
+                            font-size: 30px;
+                        ">
+                            <i class="fas fa-graduation-cap"></i>
+                        </div>
+                        <h3 style="color: #333; margin-bottom: 10px; font-weight: 600;">
+                            जुनिअर कॉलेज (iZest)
+                        </h3>
+                        <p style="color: #666; margin: 0;">विभाग प्रमाणीकरण आवश्यक</p>
+                    </div>
+                    
+                    <form style="text-align: left;">
+                        <div style="margin-bottom: 20px;">
+                            <label style="display: block; margin-bottom: 8px; color: #333; font-weight: 500;">
+                                <i class="fas fa-user" style="margin-right: 8px; color: #FF9933;"></i>Username
+                            </label>
+                            <input type="text" id="iZestUsername" value="izest" readonly style="
+                                width: 100%;
+                                padding: 12px 15px;
+                                border: 2px solid #e0e0e0;
+                                border-radius: 10px;
+                                font-size: 16px;
+                                background: #f8f9fa;
+                                color: #666;
+                            ">
+                        </div>
+                        <div style="margin-bottom: 25px;">
+                            <label style="display: block; margin-bottom: 8px; color: #333; font-weight: 500;">
+                                <i class="fas fa-key" style="margin-right: 8px; color: #138808;"></i>Password
+                            </label>
+                            <input type="password" id="iZestPassword" placeholder="Password टाका" required style="
+                                width: 100%;
+                                padding: 12px 15px;
+                                border: 2px solid #e0e0e0;
+                                border-radius: 10px;
+                                font-size: 16px;
+                                transition: border-color 0.3s;
+                            " onkeypress="if(event.key==='Enter') verifIZestAuthentication()">
+                        </div>
+                        
+                        <div style="display: flex; gap: 10px;">
+                            <button type="button" onclick="closeiZestAuthOverlay()" style="
+                                flex: 1;
+                                padding: 12px;
+                                background: #6c757d;
+                                color: white;
+                                border: none;
+                                border-radius: 10px;
+                                font-size: 16px;
+                                cursor: pointer;
+                                transition: background 0.3s;
+                            " onmouseover="this.style.background='#5a6268'" onmouseout="this.style.background='#6c757d'">
+                                रद्द करा
+                            </button>
+                            <button type="button" onclick="verifIZestAuthentication()" style="
+                                flex: 2;
+                                padding: 12px;
+                                background: linear-gradient(135deg, #FF9933, #138808);
+                                color: white;
+                                border: none;
+                                border-radius: 10px;
+                                font-size: 16px;
+                                cursor: pointer;
+                                font-weight: 600;
+                                transition: transform 0.2s;
+                            " onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+                                <i class="fas fa-sign-in-alt" style="margin-right: 8px;"></i>प्रवेश करा
+                            </button>
+                        </div>
+                    </form>
+                </div>
+                
+                <style>
+                    @keyframes slideIn {
+                        from { transform: scale(0.8); opacity: 0; }
+                        to { transform: scale(1); opacity: 1; }
+                    }
+                    
+                    #iZestPassword:focus {
+                        border-color: #FF9933 !important;
+                        outline: none;
+                        box-shadow: 0 0 0 3px rgba(255, 153, 51, 0.1);
+                    }
+                </style>
+            `;
             
-            // Add modal to body
-            document.body.insertAdjacentHTML('beforeend', modalHtml);
+            // Add to document
+            document.body.appendChild(iZestOverlay);
             
-            // Store original event for later use
-            window.iZestOriginalEvent = originalEvent;
-            
-            // Show modal
-            const modal = new bootstrap.Modal(document.getElementById('iZestLoginModal'));
-            modal.show();
-            
-            // Focus on password field when modal is shown
-            document.getElementById('iZestLoginModal').addEventListener('shown.bs.modal', function() {
+            // Focus on password field
+            setTimeout(() => {
                 document.getElementById('iZestPassword').focus();
-            });
+            }, 300);
         }
-        
-        // Authenticate iZest access with beautiful flow
-        function authenticateiZest() {
+
+        // Close iZest auth overlay
+        function closeiZestAuthOverlay() {
+            const overlay = document.getElementById('iZestAuthOverlay');
+            if (overlay) {
+                overlay.remove();
+            }
+            console.log('🚫 iZest authentication cancelled by user');
+        }
+
+        // Verify iZest authentication
+        function verifIZestAuthentication() {
             const password = document.getElementById('iZestPassword').value;
             
             if (password === 'izest123') {
-                // Clear ALL logout flags and allow access
-                sessionStorage.removeItem('iZestLoggedOut');
-                localStorage.removeItem('iZestLoggedOut');
-                sessionStorage.removeItem('iZest_tab_logged_out');
-                localStorage.removeItem('iZest_tab_logged_out');
+                // Authentication successful
+                console.log('✅ iZest authentication successful');
                 
                 // Set exclusive mode immediately for fresh logins
                 sessionStorage.setItem('iZestExclusiveMode', 'true');
                 console.log('🔐 iZest exclusive mode set for fresh login');
                 
-                // Close modal
-                const modal = bootstrap.Modal.getInstance(document.getElementById('iZestLoginModal'));
-                modal.hide();
+                // Close overlay
+                closeiZestAuthOverlay();
                 
-                // IMMEDIATE ACTION: Clear cache and hide tabs first, then show success
-                console.log('🔒 IMMEDIATE iZest exclusive mode activation - v2.5.1...');
-                
-                // Add timestamp to force cache refresh
-                const timestamp = new Date().getTime();
-                console.log('🔄 Cache bust timestamp:', timestamp);
-                
+                // IMMEDIATE ACTION: Hide tabs first, then show success
+                console.log('🔒 IMMEDIATE iZest exclusive mode activation - v2.5.2...');
                 hideiZestSiblingTabs();
                 
                 // Force activate iZest tab immediately (no delay)
@@ -25235,7 +25292,7 @@ Check browser console for detailed logs.`);
                 }, 300);
                 
             } else {
-                // Show error and keep modal open
+                // Show error and keep overlay open
                 const errorMsg = password === '' ? 
                     '⚠️ कृपया password टाका!' : 
                     '❌ चुकीचा password! कृपया योग्य password टाका.';
@@ -25245,6 +25302,9 @@ Check browser console for detailed logs.`);
                 document.getElementById('iZestPassword').focus();
             }
         }
+
+        
+        // End of iZest authentication functions
         
         // Original logout function for main navigation
         function logoutFromTab() {
