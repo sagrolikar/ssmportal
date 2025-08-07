@@ -85,6 +85,9 @@
         document.addEventListener('DOMContentLoaded', function() {
             console.log('🚀 Dashboard Loaded Successfully!');
             
+            // Check iZest exclusive mode on page load
+            checkiZestExclusiveMode();
+            
             // Set department context in session storage for coordination topics
             const departmentName = '{{ department.name if department else "" }}';
             const departmentCode = '{{ department.code if department else "" }}';
@@ -24781,6 +24784,9 @@ Check browser console for detailed logs.`);
                 console.log('🔐 SessionStorage:', sessionStorage.getItem('iZestLoggedOut'));
                 console.log('🔐 LocalStorage:', localStorage.getItem('iZestLoggedOut'));
                 
+                // Show all tabs again
+                showiZestSiblingTabs();
+                
                 // Switch to education tab
                 const firstTab = document.querySelector('button[data-bs-target="#education"]') || 
                                  document.querySelector('.nav-link[data-bs-target="#education"]') ||
@@ -24791,10 +24797,82 @@ Check browser console for detailed logs.`);
                     console.log('🔐 Switched to शिक्षण विभाग tab');
                 }
                 
-                alert('✅ iZest logout successful! पुन्हा access करण्यासाठी login करावे लागेल.');
+                alert('✅ iZest logout successful! सर्व tabs पुन्हा visible आहेत.');
             }
         }
         
+        // Hide all other tabs when iZest is active
+        function hideiZestSiblingTabs() {
+            console.log('🔒 Hiding other tabs for iZest exclusive access');
+            
+            // List of tabs to hide when iZest is active
+            const tabsToHide = [
+                'accounts-tab',
+                'education-tab', 
+                'admin-tab',
+                'stock-tab',
+                'library-tab',
+                'skills-development-tab',
+                'social-media-scshs-tab',
+                'coordination-tab'
+            ];
+            
+            // Hide specified tabs
+            tabsToHide.forEach(tabId => {
+                const tabElement = document.getElementById(tabId);
+                if (tabElement) {
+                    tabElement.closest('li').style.display = 'none';
+                    console.log(`🚫 Hidden tab: ${tabId}`);
+                }
+            });
+            
+            // Store state to maintain after page refresh
+            sessionStorage.setItem('iZestExclusiveMode', 'true');
+        }
+        
+        // Check and restore iZest exclusive mode on page load
+        function checkiZestExclusiveMode() {
+            if (sessionStorage.getItem('iZestExclusiveMode') === 'true') {
+                console.log('🔒 Restoring iZest exclusive mode on page load');
+                hideiZestSiblingTabs();
+                
+                // Activate iZest tab
+                const iZestTab = document.getElementById('izest-junior-college-tab');
+                if (iZestTab) {
+                    iZestTab.click();
+                    console.log('✅ iZest tab auto-activated');
+                }
+            }
+        }
+        
+        // Show all tabs again when iZest is logged out
+        function showiZestSiblingTabs() {
+            console.log('✅ Showing all tabs - iZest exclusive mode disabled');
+            
+            const tabsToShow = [
+                'accounts-tab',
+                'education-tab',
+                'admin-tab', 
+                'stock-tab',
+                'library-tab',
+                'skills-development-tab',
+                'social-media-scshs-tab',
+                'coordination-tab'
+            ];
+            
+            // Show all tabs
+            tabsToShow.forEach(tabId => {
+                const tabElement = document.getElementById(tabId);
+                if (tabElement) {
+                    tabElement.closest('li').style.display = 'block';
+                    console.log(`✅ Shown tab: ${tabId}`);
+                }
+            });
+            
+            // Clear exclusive mode
+            sessionStorage.removeItem('iZestExclusiveMode');
+        }
+
         // Check iZest tab access before allowing entry
         function checkiZestAccess(event) {
             console.log('🔐 checkiZestAccess called, checking logout status...');
@@ -24961,6 +25039,9 @@ Check browser console for detailed logs.`);
                     }
                     
                     console.log('🔐 iZest re-authentication successful - tab activated');
+                    
+                    // Hide all other tabs when iZest is accessed
+                    hideiZestSiblingTabs();
                 }, 300);
                 
             } else {
