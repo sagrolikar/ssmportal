@@ -24784,6 +24784,9 @@ Check browser console for detailed logs.`);
                 console.log('🔐 SessionStorage:', sessionStorage.getItem('iZestLoggedOut'));
                 console.log('🔐 LocalStorage:', localStorage.getItem('iZestLoggedOut'));
                 
+                // Clear exclusive mode
+                sessionStorage.removeItem('iZestExclusiveMode');
+                
                 // Show all tabs again
                 showiZestSiblingTabs();
                 
@@ -24932,15 +24935,21 @@ Check browser console for detailed logs.`);
             const isLoggedOut3 = sessionStorage.getItem('iZest_tab_logged_out') === 'YES';
             const isLoggedOut4 = localStorage.getItem('iZest_tab_logged_out') === 'YES';
             
+            // Check if this is a fresh session (no exclusive mode set yet)
+            const isExclusiveModeActive = sessionStorage.getItem('iZestExclusiveMode') === 'true';
+            
             const isLoggedOut = isLoggedOut1 || isLoggedOut2 || isLoggedOut3 || isLoggedOut4;
+            const requiresLogin = isLoggedOut || !isExclusiveModeActive;
             
             console.log('🔐 Session iZestLoggedOut:', isLoggedOut1);
             console.log('🔐 Local iZestLoggedOut:', isLoggedOut2);
             console.log('🔐 Session iZest_tab_logged_out:', isLoggedOut3);
             console.log('🔐 Local iZest_tab_logged_out:', isLoggedOut4);
+            console.log('🔐 Exclusive mode active:', isExclusiveModeActive);
             console.log('🔐 Final logout status:', isLoggedOut);
+            console.log('🔐 Requires login:', requiresLogin);
             
-            if (isLoggedOut) {
+            if (requiresLogin) {
                 console.log('🔐 Access blocked - showing login modal');
                 
                 // Prevent default tab switching completely
@@ -24958,8 +24967,17 @@ Check browser console for detailed logs.`);
                 return false;
             }
             
-            console.log('🔐 Access allowed - user not logged out');
-            return true; // Allow access if not logged out
+            console.log('🔐 Access allowed - authenticated session active');
+            
+            // Ensure exclusive mode is active when accessing iZest
+            if (!isExclusiveModeActive) {
+                sessionStorage.setItem('iZestExclusiveMode', 'true');
+                setTimeout(() => {
+                    hideiZestSiblingTabs();
+                }, 100);
+            }
+            
+            return true; // Allow access
         }
         
         // Show beautiful iZest login modal  
@@ -25071,6 +25089,10 @@ Check browser console for detailed logs.`);
                 sessionStorage.removeItem('iZest_tab_logged_out');
                 localStorage.removeItem('iZest_tab_logged_out');
                 
+                // Set exclusive mode immediately for fresh logins
+                sessionStorage.setItem('iZestExclusiveMode', 'true');
+                console.log('🔐 iZest exclusive mode set for fresh login');
+                
                 // Close modal
                 const modal = bootstrap.Modal.getInstance(document.getElementById('iZestLoginModal'));
                 modal.hide();
@@ -25089,9 +25111,33 @@ Check browser console for detailed logs.`);
                     
                     console.log('🔐 iZest re-authentication successful - tab activated');
                     
+                    // IMMEDIATE tab hiding for fresh logins from main portal
+                    console.log('🔒 IMMEDIATE iZest exclusive mode for fresh login...');
+                    hideiZestSiblingTabs();
+                    
+                    // Force activate iZest tab immediately
+                    const iZestTab = document.getElementById('izest-junior-college-tab');
+                    const iZestContent = document.getElementById('izest-junior-college');
+                    
+                    if (iZestTab && iZestContent) {
+                        // Deactivate all other tabs first
+                        document.querySelectorAll('.nav-link.active').forEach(tab => {
+                            tab.classList.remove('active');
+                        });
+                        document.querySelectorAll('.tab-pane.active').forEach(pane => {
+                            pane.classList.remove('active', 'show');
+                        });
+                        
+                        // Then activate iZest tab and content
+                        iZestTab.classList.add('active');
+                        iZestContent.classList.add('active', 'show');
+                        
+                        console.log('✅ iZest tab IMMEDIATE activation complete!');
+                    }
+                    
                     // First activate iZest tab, then hide other tabs
                     setTimeout(() => {
-                        console.log('🔒 Starting iZest exclusive mode...');
+                        console.log('🔒 Starting iZest exclusive mode with tab activation...');
                         
                         // Force activate iZest tab first
                         const iZestTab = document.getElementById('izest-junior-college-tab');
@@ -25113,10 +25159,10 @@ Check browser console for detailed logs.`);
                             console.log('✅ iZest tab force activated');
                         }
                         
-                        // Then hide all other tabs
+                        // Ensure tabs stay hidden
                         hideiZestSiblingTabs();
-                        console.log('🔒 iZest exclusive mode applied!');
-                    }, 800);
+                        console.log('🔒 iZest exclusive mode fully applied!');
+                    }, 300);
                 }, 300);
                 
             } else {
