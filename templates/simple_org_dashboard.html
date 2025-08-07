@@ -25097,72 +25097,41 @@ Check browser console for detailed logs.`);
                 const modal = bootstrap.Modal.getInstance(document.getElementById('iZestLoginModal'));
                 modal.hide();
                 
-                // Show success and activate tab
+                // IMMEDIATE ACTION: Clear cache and hide tabs first, then show success
+                console.log('🔒 IMMEDIATE iZest exclusive mode activation - v2.5.1...');
+                
+                // Add timestamp to force cache refresh
+                const timestamp = new Date().getTime();
+                console.log('🔄 Cache bust timestamp:', timestamp);
+                
+                hideiZestSiblingTabs();
+                
+                // Force activate iZest tab immediately (no delay)
+                const iZestTab = document.getElementById('izest-junior-college-tab');
+                const iZestContent = document.getElementById('izest-junior-college');
+                
+                if (iZestTab && iZestContent) {
+                    // Deactivate all other tabs first
+                    document.querySelectorAll('.nav-link.active').forEach(tab => {
+                        tab.classList.remove('active');
+                    });
+                    document.querySelectorAll('.tab-pane.active').forEach(pane => {
+                        pane.classList.remove('active', 'show');
+                    });
+                    
+                    // Then activate iZest tab and content
+                    iZestTab.classList.add('active');
+                    iZestContent.classList.add('active', 'show');
+                    
+                    console.log('✅ iZest tab FORCE activated - exclusive mode ON!');
+                    
+                    // Force page style recalculation to ensure visibility changes apply
+                    document.body.offsetHeight; // Force reflow
+                }
+                
+                // Show success message after tabs are handled
                 setTimeout(() => {
                     alert('✅ iZest प्रमाणीकरण यशस्वी! Welcome to Junior College Management System.');
-                    
-                    // Activate iZest tab using original event
-                    const originalEvent = window.iZestOriginalEvent;
-                    if (originalEvent) {
-                        const tabElement = originalEvent.target.closest('button');
-                        const tabInstance = new bootstrap.Tab(tabElement);
-                        tabInstance.show();
-                    }
-                    
-                    console.log('🔐 iZest re-authentication successful - tab activated');
-                    
-                    // IMMEDIATE tab hiding for fresh logins from main portal
-                    console.log('🔒 IMMEDIATE iZest exclusive mode for fresh login...');
-                    hideiZestSiblingTabs();
-                    
-                    // Force activate iZest tab immediately
-                    const iZestTab = document.getElementById('izest-junior-college-tab');
-                    const iZestContent = document.getElementById('izest-junior-college');
-                    
-                    if (iZestTab && iZestContent) {
-                        // Deactivate all other tabs first
-                        document.querySelectorAll('.nav-link.active').forEach(tab => {
-                            tab.classList.remove('active');
-                        });
-                        document.querySelectorAll('.tab-pane.active').forEach(pane => {
-                            pane.classList.remove('active', 'show');
-                        });
-                        
-                        // Then activate iZest tab and content
-                        iZestTab.classList.add('active');
-                        iZestContent.classList.add('active', 'show');
-                        
-                        console.log('✅ iZest tab IMMEDIATE activation complete!');
-                    }
-                    
-                    // First activate iZest tab, then hide other tabs
-                    setTimeout(() => {
-                        console.log('🔒 Starting iZest exclusive mode with tab activation...');
-                        
-                        // Force activate iZest tab first
-                        const iZestTab = document.getElementById('izest-junior-college-tab');
-                        const iZestContent = document.getElementById('izest-junior-college');
-                        
-                        if (iZestTab && iZestContent) {
-                            // Deactivate all other tabs
-                            document.querySelectorAll('.nav-link.active').forEach(tab => {
-                                tab.classList.remove('active');
-                            });
-                            document.querySelectorAll('.tab-pane.active').forEach(pane => {
-                                pane.classList.remove('active', 'show');
-                            });
-                            
-                            // Activate iZest tab and content
-                            iZestTab.classList.add('active');
-                            iZestContent.classList.add('active', 'show');
-                            
-                            console.log('✅ iZest tab force activated');
-                        }
-                        
-                        // Ensure tabs stay hidden
-                        hideiZestSiblingTabs();
-                        console.log('🔒 iZest exclusive mode fully applied!');
-                    }, 300);
                 }, 300);
                 
             } else {
