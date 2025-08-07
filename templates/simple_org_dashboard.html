@@ -25136,12 +25136,16 @@ Check browser console for detailed logs.`);
             console.log(`✅ Universal logout completed for ${tabKey}`);
         }
 
-        // Enhanced authentication system for Skills Development tab
+        // Enhanced authentication system for Skills Development tab with automatic exclusive mode
         function authenticateSkillsDevelopment() {
             const password = prompt('कौशल्य विकास विभाग पासवर्ड टाका:');
             if (password === 'skill123') {
                 console.log('🎯 Skills Development authentication successful');
-                authenticateAndActivateExclusiveMode('skills', 'skills-development', 'skill123');
+                // Immediately activate exclusive mode like iZest
+                sessionStorage.setItem('skillsExclusiveMode', 'true');
+                sessionStorage.setItem('skillsLoggedIn', 'true');
+                hideOtherTabsForExclusive('skills');
+                forceActivateSkillsTab();
                 return true;
             } else if (password !== null) {
                 alert('चुकीचा पासवर्ड! कृपया पुन्हा प्रयत्न करा.');
@@ -25149,12 +25153,16 @@ Check browser console for detailed logs.`);
             return false;
         }
 
-        // Enhanced authentication system for Social Media tab
+        // Enhanced authentication system for Social Media tab with automatic exclusive mode
         function authenticateSocialMedia() {
             const password = prompt('सोशल मीडिया विभाग पासवर्ड टाका:');
             if (password === 'social123') {
                 console.log('📱 Social Media authentication successful');
-                authenticateAndActivateExclusiveMode('social', 'social-media', 'social123');
+                // Immediately activate exclusive mode like iZest
+                sessionStorage.setItem('socialExclusiveMode', 'true');
+                sessionStorage.setItem('socialLoggedIn', 'true');
+                hideOtherTabsForExclusive('social');
+                forceActivateSocialMediaTab();
                 return true;
             } else if (password !== null) {
                 alert('चुकीचा पासवर्ड! कृपया पुन्हा प्रयत्न करा.');
@@ -25162,17 +25170,154 @@ Check browser console for detailed logs.`);
             return false;
         }
 
-        // Enhanced authentication system for Admin tab
+        // Enhanced authentication system for Admin tab with automatic exclusive mode
         function authenticateAdmin() {
             const password = prompt('प्रशासन विभाग पासवर्ड टाका:');
             if (password === 'admin123') {
                 console.log('👥 Admin authentication successful');
-                authenticateAndActivateExclusiveMode('admin', 'admin', 'admin123');
+                // Immediately activate exclusive mode like iZest
+                sessionStorage.setItem('adminExclusiveMode', 'true');
+                sessionStorage.setItem('adminLoggedIn', 'true');
+                hideOtherTabsForExclusive('admin');
+                forceActivateAdminTab();
                 return true;
             } else if (password !== null) {
                 alert('चुकीचा पासवर्ड! कृपया पुन्हा प्रयत्न करा.');
             }
             return false;
+        }
+
+        // Force activate Skills Development tab (like iZest)
+        function forceActivateSkillsTab() {
+            setTimeout(() => {
+                console.log('🎯 Force activating Skills Development tab');
+                
+                // Hide other tabs
+                const allNavTabs = document.querySelectorAll('.nav-link');
+                const allTabPanes = document.querySelectorAll('.tab-pane');
+                
+                allNavTabs.forEach(tab => {
+                    if (tab.id !== 'skills-development-tab') {
+                        tab.style.display = 'none';
+                    }
+                });
+                
+                // Activate Skills tab
+                allNavTabs.forEach(tab => tab.classList.remove('active'));
+                allTabPanes.forEach(pane => pane.classList.remove('active', 'show'));
+                
+                const skillsTab = document.getElementById('skills-development-tab');
+                const skillsPane = document.getElementById('skills-development');
+                
+                if (skillsTab && skillsPane) {
+                    skillsTab.classList.add('active');
+                    skillsPane.classList.add('active', 'show');
+                    console.log('✅ Skills Development exclusive mode activated');
+                }
+            }, 100);
+        }
+
+        // Force activate Social Media tab (like iZest)
+        function forceActivateSocialMediaTab() {
+            setTimeout(() => {
+                console.log('📱 Force activating Social Media tab');
+                
+                // Hide other tabs
+                const allNavTabs = document.querySelectorAll('.nav-link');
+                const allTabPanes = document.querySelectorAll('.tab-pane');
+                
+                allNavTabs.forEach(tab => {
+                    if (tab.id !== 'social-media-tab') {
+                        tab.style.display = 'none';
+                    }
+                });
+                
+                // Activate Social Media tab
+                allNavTabs.forEach(tab => tab.classList.remove('active'));
+                allTabPanes.forEach(pane => pane.classList.remove('active', 'show'));
+                
+                const socialTab = document.getElementById('social-media-tab');
+                const socialPane = document.getElementById('social-media');
+                
+                if (socialTab && socialPane) {
+                    socialTab.classList.add('active');
+                    socialPane.classList.add('active', 'show');
+                    console.log('✅ Social Media exclusive mode activated');
+                }
+            }, 100);
+        }
+
+        // Force activate Admin tab (like iZest)
+        function forceActivateAdminTab() {
+            setTimeout(() => {
+                console.log('👥 Force activating Admin tab');
+                
+                // Hide other tabs
+                const allNavTabs = document.querySelectorAll('.nav-link');
+                const allTabPanes = document.querySelectorAll('.tab-pane');
+                
+                allNavTabs.forEach(tab => {
+                    if (tab.id !== 'admin-tab') {
+                        tab.style.display = 'none';
+                    }
+                });
+                
+                // Activate Admin tab
+                allNavTabs.forEach(tab => tab.classList.remove('active'));
+                allTabPanes.forEach(pane => pane.classList.remove('active', 'show'));
+                
+                const adminTab = document.getElementById('admin-tab');
+                const adminPane = document.getElementById('admin');
+                
+                if (adminTab && adminPane) {
+                    adminTab.classList.add('active');
+                    adminPane.classList.add('active', 'show');
+                    console.log('✅ Admin exclusive mode activated');
+                }
+            }, 100);
+        }
+
+        // Check and restore all tab exclusive modes on page load
+        function checkAllTabExclusiveModes() {
+            console.log('🔍 Checking all tab exclusive modes...');
+            
+            // Check Skills Development exclusive mode
+            const skillsExclusive = sessionStorage.getItem('skillsExclusiveMode') === 'true';
+            const skillsLoggedIn = sessionStorage.getItem('skillsLoggedIn') === 'true';
+            
+            if (skillsExclusive && skillsLoggedIn) {
+                console.log('🔄 Restoring Skills Development exclusive mode');
+                setTimeout(() => {
+                    forceActivateSkillsTab();
+                }, 200);
+                return; // Only one exclusive mode at a time
+            }
+            
+            // Check Social Media exclusive mode
+            const socialExclusive = sessionStorage.getItem('socialExclusiveMode') === 'true';
+            const socialLoggedIn = sessionStorage.getItem('socialLoggedIn') === 'true';
+            
+            if (socialExclusive && socialLoggedIn) {
+                console.log('🔄 Restoring Social Media exclusive mode');
+                setTimeout(() => {
+                    forceActivateSocialMediaTab();
+                }, 200);
+                return; // Only one exclusive mode at a time
+            }
+            
+            // Check Admin exclusive mode
+            const adminExclusive = sessionStorage.getItem('adminExclusiveMode') === 'true';
+            const adminLoggedIn = sessionStorage.getItem('adminLoggedIn') === 'true';
+            
+            if (adminExclusive && adminLoggedIn) {
+                console.log('🔄 Restoring Admin exclusive mode');
+                setTimeout(() => {
+                    forceActivateAdminTab();
+                }, 200);
+                return; // Only one exclusive mode at a time
+            }
+            
+            console.log('✅ No exclusive modes to restore');
         }
 
         // Universal authentication access checker for all tabs
@@ -27714,6 +27859,9 @@ Check browser console for detailed logs.`);
             
             // Check and restore iZest exclusive mode if active
             checkiZestExclusiveMode();
+            
+            // Check and restore ALL tab exclusive modes if active
+            checkAllTabExclusiveModes();
         });
         
         // Function to control tab visibility for logged-in users
