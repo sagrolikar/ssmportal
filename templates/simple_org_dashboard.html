@@ -4622,7 +4622,12 @@
                     <div class="row">
                         <div class="col-12">
                             <div class="system-card p-4">
-                                <h4><i class="fas fa-tools text-warning me-2"></i>कौशल्य विकास व्यवस्थापन</h4>
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h4><i class="fas fa-tools text-warning me-2"></i>कौशल्य विकास व्यवस्थापन</h4>
+                                    <button class="btn btn-outline-danger btn-sm" onclick="universalLogout('skills', 'कौशल्य विकास')">
+                                        <i class="fas fa-sign-out-alt"></i> Logout
+                                    </button>
+                                </div>
                                 <p class="text-muted mb-4">चार नंतरचे कौशल्य कार्यक्रम, विद्यार्थी नोंदणी आणि फी व्यवस्थापन</p>
                                 
                                 <!-- Skills Statistics -->
@@ -4748,7 +4753,12 @@
                     <div class="row">
                         <div class="col-12">
                             <div class="system-card p-4">
-                                <h4><i class="fas fa-share-alt text-info me-2"></i>सोशल मीडिया व्यवस्थापन</h4>
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h4><i class="fas fa-share-alt text-info me-2"></i>सोशल मीडिया व्यवस्थापन</h4>
+                                    <button class="btn btn-outline-danger btn-sm" onclick="universalLogout('social', 'सोशल मीडिया')">
+                                        <i class="fas fa-sign-out-alt"></i> Logout
+                                    </button>
+                                </div>
                                 <p class="text-muted mb-4">शाळेच्या गतिविधी, कार्यक्रम आणि अहवाल सोशल मीडियावर शेअर करा</p>
                                 
                                 <!-- Quick Stats -->
@@ -25019,18 +25029,50 @@ Check browser console for detailed logs.`);
         function showAllTabsAfterLogout() {
             console.log('✅ Showing all tabs - exclusive mode disabled');
             
-            // Remove all hidden classes and styles
-            document.querySelectorAll('.auth-hidden').forEach(element => {
+            // Remove all hidden classes and styles from ALL elements
+            document.querySelectorAll('.auth-hidden, .d-none').forEach(element => {
                 element.style.display = '';
                 element.style.visibility = '';
                 element.classList.remove('d-none', 'auth-hidden');
                 console.log(`✅ Restored tab: ${element.id || element.className}`);
             });
             
+            // Also check nav-links specifically
+            document.querySelectorAll('.nav-link').forEach(tab => {
+                const parentLi = tab.closest('li');
+                if (parentLi) {
+                    parentLi.style.display = '';
+                    parentLi.style.visibility = '';
+                    parentLi.classList.remove('d-none', 'auth-hidden');
+                }
+                tab.style.display = '';
+                tab.style.visibility = '';
+                tab.classList.remove('d-none', 'auth-hidden');
+            });
+            
             // Clear all exclusive mode flags
-            ['iZest', 'library', 'accounts', 'admin', 'stock', 'skills', 'social'].forEach(key => {
+            ['iZest', 'library', 'accounts', 'admin', 'stock', 'skills', 'social', 'hostel'].forEach(key => {
                 sessionStorage.removeItem(`${key}ExclusiveMode`);
             });
+            
+            console.log('✅ All tabs restored successfully');
+        }
+
+        // Enhanced tab authentication to activate exclusive mode for ANY tab
+        function authenticateAndActivateExclusiveMode(tabKey, targetTab, credentials) {
+            console.log(`🔐 Authenticating and activating exclusive mode for ${tabKey}`);
+            
+            // After successful authentication, activate exclusive mode
+            sessionStorage.setItem(`${tabKey}ExclusiveMode`, 'true');
+            sessionStorage.setItem(`${tabKey}LoggedIn`, 'true');
+            
+            // Hide all other tabs immediately
+            hideOtherTabsForExclusive(tabKey);
+            
+            // Show the authenticated tab content
+            showTabContent(targetTab);
+            
+            console.log(`✅ ${tabKey} exclusive mode activated - only ${tabKey} tab visible`);
         }
         
         // Hide all other tabs when iZest is active (legacy support)
@@ -27527,16 +27569,24 @@ Check browser console for detailed logs.`);
             // Control tab visibility based on logged-in department
             controlTabVisibility();
             
-            // Auto logout all tabs if on main portal  
+            // Auto logout all tabs if on main portal AND restore all hidden tabs  
             const currentUrl = window.location.href;
             const isMainPortal = currentUrl.includes('/organization') && !currentUrl.includes('dashboard');
             if (isMainPortal) {
-                console.log('🏠 Main portal - auto logout all departments');
+                console.log('🏠 Main portal - auto logout all departments and restore tabs');
+                
+                // Clear all exclusive modes and logout all departments
                 ['iZest', 'library', 'accounts', 'admin', 'stock', 'skills', 'social', 'hostel'].forEach(key => {
                     sessionStorage.removeItem(`${key}ExclusiveMode`);
+                    sessionStorage.removeItem(`${key}LoggedIn`);
                     sessionStorage.setItem(`${key}_tab_logged_out`, 'YES');
                 });
                 sessionStorage.removeItem('iZestExclusiveMode');
+                
+                // Force show all tabs
+                setTimeout(() => {
+                    showAllTabsAfterLogout();
+                }, 100);
             }
             
             // Check and restore iZest exclusive mode if active
