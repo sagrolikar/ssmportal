@@ -25261,35 +25261,14 @@ Check browser console for detailed logs.`);
             console.log('✅ No exclusive modes to restore');
         }
 
-        // Hide all tabs except Skills Development (copied from iZest approach)
+        // Hide all tabs except Skills Development - using iZest's EXACT working method
         function hideSkillsTabsExceptSkills() {
-            console.log('🎯 Skills Development: Hiding all tabs except Skills');
+            console.log('🎯 Skills Development: Using iZest exact method to hide other tabs');
             
-            const skillsTab = document.getElementById('skills-development-tab');
-            if (!skillsTab) {
-                console.error('❌ Skills Development tab not found');
-                return;
-            }
+            // Use the EXACT same method as iZest 
+            hideOtherTabsForExclusive('skills');
             
-            // Method 1: Hide individual tab buttons
-            document.querySelectorAll('.nav-link').forEach(tab => {
-                if (tab.id !== 'skills-development-tab') {
-                    tab.style.display = 'none';
-                    tab.classList.add('d-none');
-                    console.log(`🚫 Hidden tab: ${tab.id}`);
-                }
-            });
-            
-            // Method 2: Hide parent <li> elements for nav structure
-            document.querySelectorAll('ul.nav li').forEach(li => {
-                const tabLink = li.querySelector('.nav-link');
-                if (tabLink && tabLink.id !== 'skills-development-tab') {
-                    li.style.display = 'none';
-                    li.classList.add('d-none');
-                }
-            });
-            
-            console.log('✅ Skills Development exclusive mode: Other tabs hidden');
+            console.log('✅ Skills Development exclusive mode: Using iZest exact method');
         }
 
         // Force activate Skills Development tab - IMMEDIATE (no setTimeout)
@@ -25321,35 +25300,14 @@ Check browser console for detailed logs.`);
             }
         }
 
-        // Hide all tabs except Social Media (copied from iZest approach)  
+        // Hide all tabs except Social Media - using iZest's EXACT working method  
         function hideSocialTabsExceptSocial() {
-            console.log('📱 Social Media: Hiding all tabs except Social Media');
+            console.log('📱 Social Media: Using iZest exact method to hide other tabs');
             
-            const socialTab = document.getElementById('social-media-tab');
-            if (!socialTab) {
-                console.error('❌ Social Media tab not found');
-                return;
-            }
+            // Use the EXACT same method as iZest 
+            hideOtherTabsForExclusive('social');
             
-            // Method 1: Hide individual tab buttons
-            document.querySelectorAll('.nav-link').forEach(tab => {
-                if (tab.id !== 'social-media-tab') {
-                    tab.style.display = 'none';
-                    tab.classList.add('d-none');
-                    console.log(`🚫 Hidden tab: ${tab.id}`);
-                }
-            });
-            
-            // Method 2: Hide parent <li> elements for nav structure
-            document.querySelectorAll('ul.nav li').forEach(li => {
-                const tabLink = li.querySelector('.nav-link');
-                if (tabLink && tabLink.id !== 'social-media-tab') {
-                    li.style.display = 'none';
-                    li.classList.add('d-none');
-                }
-            });
-            
-            console.log('✅ Social Media exclusive mode: Other tabs hidden');
+            console.log('✅ Social Media exclusive mode: Using iZest exact method');
         }
 
         // Force activate Social Media tab - IMMEDIATE (no setTimeout)
@@ -25381,35 +25339,14 @@ Check browser console for detailed logs.`);
             }
         }
 
-        // Hide all tabs except Admin (copied from iZest approach)
+        // Hide all tabs except Admin - using iZest's EXACT working method
         function hideAdminTabsExceptAdmin() {
-            console.log('👥 Admin: Hiding all tabs except Admin');
+            console.log('👥 Admin: Using iZest exact method to hide other tabs');
             
-            const adminTab = document.getElementById('admin-tab');
-            if (!adminTab) {
-                console.error('❌ Admin tab not found');
-                return;
-            }
+            // Use the EXACT same method as iZest 
+            hideOtherTabsForExclusive('admin');
             
-            // Method 1: Hide individual tab buttons
-            document.querySelectorAll('.nav-link').forEach(tab => {
-                if (tab.id !== 'admin-tab') {
-                    tab.style.display = 'none';
-                    tab.classList.add('d-none');
-                    console.log(`🚫 Hidden tab: ${tab.id}`);
-                }
-            });
-            
-            // Method 2: Hide parent <li> elements for nav structure
-            document.querySelectorAll('ul.nav li').forEach(li => {
-                const tabLink = li.querySelector('.nav-link');
-                if (tabLink && tabLink.id !== 'admin-tab') {
-                    li.style.display = 'none';
-                    li.classList.add('d-none');
-                }
-            });
-            
-            console.log('✅ Admin exclusive mode: Other tabs hidden');
+            console.log('✅ Admin exclusive mode: Using iZest exact method');
         }
 
         // Force activate Admin tab - IMMEDIATE (no setTimeout)
