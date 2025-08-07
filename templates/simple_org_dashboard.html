@@ -24850,14 +24850,31 @@ Check browser console for detailed logs.`);
         function checkiZestExclusiveMode() {
             if (sessionStorage.getItem('iZestExclusiveMode') === 'true') {
                 console.log('🔒 Restoring iZest exclusive mode on page load');
-                hideiZestSiblingTabs();
                 
-                // Activate iZest tab
-                const iZestTab = document.getElementById('izest-junior-college-tab');
-                if (iZestTab) {
-                    iZestTab.click();
-                    console.log('✅ iZest tab auto-activated');
-                }
+                // Force activate iZest tab first
+                setTimeout(() => {
+                    const iZestTab = document.getElementById('izest-junior-college-tab');
+                    const iZestContent = document.getElementById('izest-junior-college');
+                    
+                    if (iZestTab && iZestContent) {
+                        // Deactivate all other tabs
+                        document.querySelectorAll('.nav-link.active').forEach(tab => {
+                            tab.classList.remove('active');
+                        });
+                        document.querySelectorAll('.tab-pane.active').forEach(pane => {
+                            pane.classList.remove('active', 'show');
+                        });
+                        
+                        // Activate iZest tab
+                        iZestTab.classList.add('active');
+                        iZestContent.classList.add('active', 'show');
+                        
+                        console.log('✅ iZest tab auto-activated on page load');
+                        
+                        // Then hide other tabs
+                        hideiZestSiblingTabs();
+                    }
+                }, 300);
             }
         }
         
@@ -25072,12 +25089,34 @@ Check browser console for detailed logs.`);
                     
                     console.log('🔐 iZest re-authentication successful - tab activated');
                     
-                    // Hide all other tabs when iZest is accessed with delay
+                    // First activate iZest tab, then hide other tabs
                     setTimeout(() => {
                         console.log('🔒 Starting iZest exclusive mode...');
+                        
+                        // Force activate iZest tab first
+                        const iZestTab = document.getElementById('izest-junior-college-tab');
+                        const iZestContent = document.getElementById('izest-junior-college');
+                        
+                        if (iZestTab && iZestContent) {
+                            // Deactivate all other tabs
+                            document.querySelectorAll('.nav-link.active').forEach(tab => {
+                                tab.classList.remove('active');
+                            });
+                            document.querySelectorAll('.tab-pane.active').forEach(pane => {
+                                pane.classList.remove('active', 'show');
+                            });
+                            
+                            // Activate iZest tab and content
+                            iZestTab.classList.add('active');
+                            iZestContent.classList.add('active', 'show');
+                            
+                            console.log('✅ iZest tab force activated');
+                        }
+                        
+                        // Then hide all other tabs
                         hideiZestSiblingTabs();
                         console.log('🔒 iZest exclusive mode applied!');
-                    }, 500);
+                    }, 800);
                 }, 300);
                 
             } else {
@@ -27223,6 +27262,9 @@ Check browser console for detailed logs.`);
             
             // Control tab visibility based on logged-in department
             controlTabVisibility();
+            
+            // Check and restore iZest exclusive mode if active
+            checkiZestExclusiveMode();
         });
         
         // Function to control tab visibility for logged-in users
