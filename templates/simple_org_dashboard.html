@@ -25706,10 +25706,18 @@ Check browser console for detailed logs.`);
                 // Close overlay
                 closeStockAuthOverlay();
                 
-                // IMMEDIATE ACTION: Hide tabs and activate
+                // IMMEDIATE ACTION: Hide tabs and activate - INSTANT NO DELAY
                 console.log('🔒 IMMEDIATE Stock exclusive mode activation...');
+                
+                // INSTANT execution - no setTimeout at all
                 hideStockTabsExceptStock();
                 forceStockTabActivation();
+                
+                // Double-check activation after 100ms to ensure it worked
+                setTimeout(() => {
+                    console.log('🔄 Double-checking Stock tab activation...');
+                    forceStockTabActivation();
+                }, 100);
                 
                 // Show success message
                 setTimeout(() => {
@@ -26102,9 +26110,13 @@ Check browser console for detailed logs.`);
             console.log('✅ Stock exclusive mode: Using iZest exact method');
         }
 
-        // Force activate Stock tab - IMMEDIATE (no setTimeout)
+        // Force activate Stock tab - IMMEDIATE (no setTimeout) with detailed logging
         function forceStockTabActivation() {
-            console.log('📦 IMMEDIATE Force activating Stock tab');
+            console.log('📦 IMMEDIATE Force activating Stock tab - DETAILED CHECK');
+            
+            // DIAGNOSTIC: Log current state
+            const allTabs = document.querySelectorAll('.nav-link');
+            console.log(`📦 Total tabs found: ${allTabs.length}`);
             
             // IMMEDIATE execution - no setTimeout
             // Deactivate all tabs and panes
@@ -26117,17 +26129,34 @@ Check browser console for detailed logs.`);
                 pane.classList.remove('active', 'show');
             });
             
-            // Activate Stock tab and pane
+            // Activate Stock tab and pane - with detailed logging
             const stockTab = document.getElementById('stock-tab');
             const stockPane = document.getElementById('stock');
+            
+            console.log('📦 Stock tab element:', stockTab);
+            console.log('📦 Stock pane element:', stockPane);
             
             if (stockTab && stockPane) {
                 stockTab.classList.add('active');
                 stockTab.setAttribute('aria-selected', 'true');
                 stockPane.classList.add('active', 'show');
+                
+                // DIAGNOSTIC: Verify activation
+                const isTabActive = stockTab.classList.contains('active');
+                const isPaneActive = stockPane.classList.contains('active');
+                
+                console.log('📦 Stock tab activated:', isTabActive);
+                console.log('📦 Stock pane activated:', isPaneActive);
                 console.log('✅ Stock tab IMMEDIATELY activated');
+                
+                // FORCE scroll to ensure tab is visible
+                stockTab.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             } else {
                 console.error('❌ Stock tab or pane not found');
+                console.log('📦 Available tabs with stock in ID:');
+                document.querySelectorAll('[id*="stock"]').forEach(el => {
+                    console.log(`  - ${el.id}: ${el.tagName}`);
+                });
             }
         }
 
