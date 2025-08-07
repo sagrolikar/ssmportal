@@ -520,19 +520,19 @@
                     <span class="badge bg-primary fs-6">{{ user.role.title() }} Access</span>
                     {% if admin_access or (user.username and 'admin_accessing_' in user.username) %}
                     <div class="mt-2">
-                        <a href="/dashboard" class="btn btn-outline-warning btn-sm me-2">
+                        <a href="/dashboard" class="btn btn-outline-warning btn-sm me-2" onclick="return handleMainPortalNavigation()">
                             <i class="fas fa-arrow-left"></i> Admin Dashboard परत
                         </a>
-                        <a href="{{ url_for('index') }}" class="btn btn-outline-danger btn-sm">
+                        <a href="{{ url_for('index') }}" class="btn btn-outline-danger btn-sm" onclick="return handleMainPortalNavigation()">
                             <i class="fas fa-home"></i> मुख्य पोर्टल
                         </a>
                     </div>
                     {% elif user.department == 'ADMIN' and user.role == 'admin' %}
                     <div class="mt-2">
-                        <a href="/dashboard" class="btn btn-outline-secondary btn-sm me-2">
+                        <a href="/dashboard" class="btn btn-outline-secondary btn-sm me-2" onclick="return handleMainPortalNavigation()">
                             <i class="fas fa-home"></i> Admin Dashboard
                         </a>
-                        <a href="{{ url_for('index') }}" class="btn btn-outline-danger btn-sm">
+                        <a href="{{ url_for('index') }}" class="btn btn-outline-danger btn-sm" onclick="return handleMainPortalNavigation()">
                             <i class="fas fa-home"></i> मुख्य पोर्टल
                         </a>
                     </div>
@@ -548,7 +548,7 @@
                 <h5><i class="fas fa-exclamation-triangle"></i> Admin Access Mode</h5>
                 <p class="mb-3">तुम्ही Admin म्हणून या विभागात access केले आहे. सर्व functions available आहेत.</p>
                 <div class="text-center">
-                    <a href="/dashboard" class="btn btn-warning btn-lg">
+                    <a href="/dashboard" class="btn btn-warning btn-lg" onclick="return handleMainPortalNavigation()">
                         <i class="fas fa-arrow-left"></i> Admin Dashboard ला परत जा
                     </a>
                 </div>
@@ -4492,7 +4492,7 @@
                                         <p class="text-muted mb-0">11th-12th Science, Arts, HSC Vocational streams - Complete Junior College Management System</p>
                                     </div>
                                     <div>
-                                        <button class="btn btn-outline-danger" onclick="logoutFromiZestTab()">
+                                        <button class="btn btn-outline-danger" onclick="logoutFromEducationalTab('izest')">
                                             <i class="fas fa-sign-out-alt me-2"></i>Logout
                                         </button>
                                     </div>
@@ -23255,31 +23255,37 @@ Check browser console for detailed logs.`);
         }
 
         // iZest-specific logout function
-        function logoutFromiZestTab() {
-            console.log('🔓 iZest logout initiated...');
+        // Universal logout function for all authenticated departments
+        function logoutFromAuthenticatedTab(deptName, tabKey) {
+            console.log(`🔓 ${deptName} logout initiated...`);
             
             // Show confirmation
-            if (confirm('🔓 iZest Junior College तून Logout करू इच्छिता?\n\nLogout केल्यावर सर्व tabs दिसतील.')) {
-                // Clear iZest exclusive mode and all related flags
-                sessionStorage.removeItem('iZestExclusiveMode');
-                sessionStorage.removeItem('iZestAuthenticated');
-                sessionStorage.setItem('iZestLoggedOut', 'true');
-                localStorage.removeItem('iZestAuthenticated');
-                localStorage.setItem('iZestLoggedOut', 'true');
+            if (confirm(`🔓 ${deptName} तून Logout करू इच्छिता?\n\nLogout केल्यावर सर्व tabs दिसतील.`)) {
+                // Clear department exclusive mode and all related flags
+                sessionStorage.removeItem(`${tabKey}ExclusiveMode`);
+                sessionStorage.removeItem(`${tabKey}Authenticated`);
+                sessionStorage.setItem(`${tabKey}LoggedOut`, 'true');
+                localStorage.removeItem(`${tabKey}Authenticated`);
+                localStorage.setItem(`${tabKey}LoggedOut`, 'true');
                 
-                console.log('🔓 iZest session completely cleared - exclusive mode OFF');
+                // Remove from authenticated tabs set
+                authenticatedTabs.delete(tabKey.toLowerCase());
+                
+                console.log(`🔓 ${deptName} session completely cleared - exclusive mode OFF`);
                 
                 // Show all tabs again
-                showiZestSiblingTabs();
+                showAllHiddenTabs();
                 
                 // Switch to default tab (शिक्षण विभाग)
-                const defaultTab = document.querySelector('[data-bs-target="#scshs-education"]');
-                const defaultContent = document.getElementById('scshs-education');
+                const defaultTab = document.querySelector('[data-bs-target="#scshs-education"]') || 
+                                  document.querySelector('[data-bs-target="#education"]');
+                const defaultContent = document.getElementById('scshs-education') || 
+                                      document.getElementById('education');
                 
                 if (defaultTab && defaultContent) {
-                    // Deactivate iZest tab
-                    document.getElementById('izest-junior-college-tab').classList.remove('active');
-                    document.getElementById('izest-junior-college').classList.remove('active', 'show');
+                    // Deactivate current authenticated tab
+                    document.querySelectorAll('.nav-link.active').forEach(tab => tab.classList.remove('active'));
+                    document.querySelectorAll('.tab-pane.active').forEach(pane => pane.classList.remove('active', 'show'));
                     
                     // Activate default tab
                     defaultTab.classList.add('active');
@@ -23288,7 +23294,7 @@ Check browser console for detailed logs.`);
                     console.log('✅ Switched to default शिक्षण विभाग tab');
                 }
                 
-                alert('✅ iZest Logout successful!\n\nआता सर्व departments visible आहेत. शिक्षण विभाग tab active आहे.');
+                alert(`✅ ${deptName} Logout successful!\n\nआता सर्व departments visible आहेत. शिक्षण विभाग tab active आहे.`);
                 
                 // Force browser to refresh all tab states
                 setTimeout(() => {
@@ -23296,46 +23302,78 @@ Check browser console for detailed logs.`);
                 }, 1000);
             }
         }
+        
+        // Specific logout functions for each department
+        function logoutFromiZestTab() {
+            logoutFromAuthenticatedTab('जुनिअर कॉलेज (iZest)', 'iZest');
+        }
+        
+        function logoutFromAccountsTab() {
+            logoutFromAuthenticatedTab('लेखा विभाग', 'accounts');
+        }
+        
+        function logoutFromAdminTab() {
+            logoutFromAuthenticatedTab('प्रशासन विभाग', 'admin');
+        }
+        
+        function logoutFromStockTab() {
+            logoutFromAuthenticatedTab('स्टॉक व्यवस्थापन', 'stock');
+        }
+        
+        function logoutFromLibraryTab() {
+            logoutFromAuthenticatedTab('ग्रंथालय व्यवस्थापन', 'library');
+        }
+        
+        function logoutFromSkillsTab() {
+            logoutFromAuthenticatedTab('कौशल्य विकास', 'skills');
+        }
+        
+        function logoutFromSocialMediaTab() {
+            logoutFromAuthenticatedTab('सोशल मीडिया', 'socialMedia');
+        }
+        
+        function logoutFromHostelTab() {
+            logoutFromAuthenticatedTab('वस्तिगृह व्यवस्थापन', 'hostel');
+        }
 
-        // Function to show all tabs again (reverse of hide)
-        function showiZestSiblingTabs() {
-            console.log('👁️ Showing all SCSHS tabs - iZest exclusive mode OFF!');
+        // Universal function to show all hidden tabs (for any department)
+        function showAllHiddenTabs() {
+            console.log('👁️ Showing all hidden tabs - exclusive mode OFF!');
             
-            // Target all SCSHS department tabs
-            const scshs_tabs = [
-                'scshs-education-tab',
-                'scshs-fee-management-tab', 
-                'scshs-alumni-management-tab',
-                'scshs-teacher-management-tab', 
-                'scshs-meeting-planner-tab',
-                'scshs-school-report-tab',
-                'scshs-settings-tab'
-            ];
+            // Find all tabs that might be hidden due to exclusive mode
+            const allTabButtons = document.querySelectorAll('.nav-link');
             
-            scshs_tabs.forEach(tabId => {
-                const tabElement = document.getElementById(tabId);
-                if (tabElement) {
-                    // Method 1: CSS Display
-                    tabElement.style.display = '';
-                    
-                    // Method 2: CSS Visibility
-                    tabElement.style.visibility = '';
-                    
-                    // Method 3: Bootstrap classes
-                    tabElement.classList.remove('d-none', 'invisible');
-                    
-                    // Method 4: Show parent li element
-                    const parentLi = tabElement.closest('li');
-                    if (parentLi) {
-                        parentLi.style.display = '';
-                        parentLi.classList.remove('d-none');
-                    }
-                    
-                    console.log(`👁️ Tab ${tabId} shown (all methods restored)`);
+            allTabButtons.forEach(tab => {
+                // Remove any hiding classes or styles
+                tab.style.display = '';
+                tab.style.visibility = '';
+                tab.classList.remove('d-none', 'invisible', 'izest-hidden', 'auth-hidden');
+                
+                // Show parent li element as well
+                const parentLi = tab.closest('li');
+                if (parentLi) {
+                    parentLi.style.display = '';
+                    parentLi.style.visibility = '';
+                    parentLi.classList.remove('d-none', 'invisible', 'izest-hidden', 'auth-hidden');
                 }
             });
             
-            console.log('✅ All SCSHS tabs visible again - normal mode restored!');
+            // Clear all exclusive mode flags
+            sessionStorage.removeItem('iZestExclusiveMode');
+            sessionStorage.removeItem('accountsExclusiveMode');
+            sessionStorage.removeItem('adminExclusiveMode');
+            sessionStorage.removeItem('stockExclusiveMode');
+            sessionStorage.removeItem('libraryExclusiveMode');
+            sessionStorage.removeItem('skillsExclusiveMode');
+            sessionStorage.removeItem('socialMediaExclusiveMode');
+            sessionStorage.removeItem('hostelExclusiveMode');
+            
+            console.log('✅ All tabs visible again - normal mode restored!');
+        }
+        
+        // Function to show all tabs again (reverse of hide) - legacy support
+        function showiZestSiblingTabs() {
+            showAllHiddenTabs();
         }
 
         // Initialize on page load and window focus
@@ -24904,49 +24942,100 @@ Check browser console for detailed logs.`);
             }
         }
         
-        // Hide all other tabs when iZest is active
-        function hideiZestSiblingTabs() {
-            console.log('🔒 Hiding other tabs for iZest exclusive access');
+        // Universal Educational Tab Logout Function
+        function logoutFromEducationalTab(tabKey) {
+            const confirmed = confirm(`❓ ${tabKey.toUpperCase()} विभागातून logout करायचे?\n\nसर्व tabs पुन्हा visible होतील.`);
             
-            // List of tabs to hide when iZest is active (SCSHS specific)
-            const tabsToHide = [
-                'accounts-tab',
-                'education-tab', 
-                'admin-tab',
-                'stock-tab',
-                'library-tab',
-                'skills-development-tab',
-                'social-media-tab'
-            ];
+            if (confirmed) {
+                console.log(`🚪 Logging out from ${tabKey} tab...`);
+                
+                // Clear all session data
+                sessionStorage.removeItem(`${tabKey}LoggedIn`);
+                sessionStorage.removeItem(`${tabKey}ExclusiveMode`);
+                sessionStorage.removeItem('iZestExclusiveMode'); // Legacy support
+                localStorage.removeItem(`${tabKey}LoggedIn`);
+                localStorage.removeItem(`${tabKey}_tab_logged_out`);
+                
+                // Mark as logged out
+                sessionStorage.setItem(`${tabKey}_tab_logged_out`, 'YES');
+                localStorage.setItem(`${tabKey}_tab_logged_out`, 'YES');
+                
+                // Show all tabs again
+                showAllTabsAfterLogout();
+                
+                // Switch to education tab
+                const educationTab = document.querySelector('button[data-bs-target="#education"]') || 
+                                    document.querySelector('.nav-link[data-bs-target="#education"]') ||
+                                    document.querySelector('#education-tab');
+                
+                if (educationTab) {
+                    educationTab.click();
+                    console.log('🔐 Switched to शिक्षण विभाग tab');
+                }
+                
+                // Force page reload for clean state
+                setTimeout(() => {
+                    window.location.reload();
+                }, 500);
+                
+                alert(`✅ ${tabKey.toUpperCase()} logout successful! सर्व tabs पुन्हा visible आहेत.`);
+            }
+        }
+
+        // Universal function to hide other tabs for exclusive access
+        function hideOtherTabsForExclusive(activeTabKey) {
+            console.log(`🔒 Hiding other tabs for ${activeTabKey} exclusive access`);
             
-            // Hide specified tabs with multiple approaches for reliability
-            tabsToHide.forEach(tabId => {
-                const tabElement = document.getElementById(tabId);
-                if (tabElement) {
-                    const parentLi = tabElement.closest('li');
+            // Find all nav-link elements
+            const allTabs = document.querySelectorAll('.nav-link');
+            
+            allTabs.forEach(tab => {
+                const isActiveTab = tab.id.toLowerCase().includes(activeTabKey.toLowerCase()) ||
+                                   tab.getAttribute('data-bs-target')?.toLowerCase().includes(activeTabKey.toLowerCase());
+                
+                if (!isActiveTab) {
+                    const parentLi = tab.closest('li');
                     if (parentLi) {
-                        // Method 1: Hide with CSS
+                        // Hide parent li element
                         parentLi.style.display = 'none';
                         parentLi.style.visibility = 'hidden';
-                        
-                        // Method 2: Add a hidden class
-                        parentLi.classList.add('d-none', 'izest-hidden');
-                        
-                        console.log(`🚫 Hidden tab: ${tabId} (parent li found)`);
+                        parentLi.classList.add('d-none', 'auth-hidden');
+                        console.log(`🚫 Hidden tab: ${tab.id} (via parent li)`);
                     } else {
-                        // If no parent li found, hide the button directly
-                        tabElement.style.display = 'none';
-                        tabElement.style.visibility = 'hidden';
-                        tabElement.classList.add('d-none', 'izest-hidden');
-                        console.log(`🚫 Hidden tab button: ${tabId} (direct hide)`);
+                        // Hide tab directly
+                        tab.style.display = 'none';
+                        tab.style.visibility = 'hidden';
+                        tab.classList.add('d-none', 'auth-hidden');
+                        console.log(`🚫 Hidden tab: ${tab.id} (direct)`);
                     }
-                } else {
-                    console.log(`❌ Tab element not found: ${tabId}`);
                 }
             });
             
-            // Store state to maintain after page refresh
-            sessionStorage.setItem('iZestExclusiveMode', 'true');
+            // Set exclusive mode flag
+            sessionStorage.setItem(`${activeTabKey}ExclusiveMode`, 'true');
+        }
+
+        // Universal function to show all tabs after logout
+        function showAllTabsAfterLogout() {
+            console.log('✅ Showing all tabs - exclusive mode disabled');
+            
+            // Remove all hidden classes and styles
+            document.querySelectorAll('.auth-hidden').forEach(element => {
+                element.style.display = '';
+                element.style.visibility = '';
+                element.classList.remove('d-none', 'auth-hidden');
+                console.log(`✅ Restored tab: ${element.id || element.className}`);
+            });
+            
+            // Clear all exclusive mode flags
+            ['iZest', 'library', 'accounts', 'admin', 'stock', 'skills', 'social'].forEach(key => {
+                sessionStorage.removeItem(`${key}ExclusiveMode`);
+            });
+        }
+        
+        // Hide all other tabs when iZest is active (legacy support)
+        function hideiZestSiblingTabs() {
+            hideOtherTabsForExclusive('iZest');
         }
         
         // Check and restore iZest exclusive mode on page load
@@ -27437,6 +27526,18 @@ Check browser console for detailed logs.`);
             
             // Control tab visibility based on logged-in department
             controlTabVisibility();
+            
+            // Auto logout all tabs if on main portal  
+            const currentUrl = window.location.href;
+            const isMainPortal = currentUrl.includes('/organization') && !currentUrl.includes('dashboard');
+            if (isMainPortal) {
+                console.log('🏠 Main portal - auto logout all departments');
+                ['iZest', 'library', 'accounts', 'admin', 'stock', 'skills', 'social', 'hostel'].forEach(key => {
+                    sessionStorage.removeItem(`${key}ExclusiveMode`);
+                    sessionStorage.setItem(`${key}_tab_logged_out`, 'YES');
+                });
+                sessionStorage.removeItem('iZestExclusiveMode');
+            }
             
             // Check and restore iZest exclusive mode if active
             checkiZestExclusiveMode();
