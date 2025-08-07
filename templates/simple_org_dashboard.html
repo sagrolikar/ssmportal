@@ -25136,17 +25136,24 @@ Check browser console for detailed logs.`);
             console.log(`✅ Universal logout completed for ${tabKey}`);
         }
 
-        // Enhanced authentication system for Skills Development tab with automatic exclusive mode
+        // Enhanced authentication system for Skills Development tab with IMMEDIATE exclusive mode
         function authenticateSkillsDevelopment() {
             const password = prompt('कौशल्य विकास विभाग पासवर्ड टाका:');
             if (password === 'skill123') {
-                console.log('🎯 Skills Development authentication successful');
-                // Immediately activate exclusive mode like iZest - using exact same approach
+                console.log('🎯 Skills Development authentication successful - IMMEDIATE EXCLUSIVE MODE');
+                
+                // IMMEDIATE storage setting 
                 sessionStorage.setItem('skillsExclusiveMode', 'true');
                 sessionStorage.setItem('skillsLoggedIn', 'true');
-                // Use iZest's exact method to hide other tabs
+                
+                // IMMEDIATE tabs hiding - no timeout, no delay
+                console.log('🚀 IMMEDIATE: Hiding tabs for Skills exclusive mode');
                 hideSkillsTabsExceptSkills();
+                
+                // IMMEDIATE activation - no timeout, no delay  
+                console.log('🚀 IMMEDIATE: Force activating Skills tab');
                 forceSkillsTabActivation();
+                
                 return true;
             } else if (password !== null) {
                 alert('चुकीचा पासवर्ड! कृपया पुन्हा प्रयत्न करा.');
@@ -25154,17 +25161,24 @@ Check browser console for detailed logs.`);
             return false;
         }
 
-        // Enhanced authentication system for Social Media tab with automatic exclusive mode
+        // Enhanced authentication system for Social Media tab with IMMEDIATE exclusive mode
         function authenticateSocialMedia() {
             const password = prompt('सोशल मीडिया विभाग पासवर्ड टाका:');
             if (password === 'social123') {
-                console.log('📱 Social Media authentication successful');
-                // Immediately activate exclusive mode like iZest - using exact same approach
+                console.log('📱 Social Media authentication successful - IMMEDIATE EXCLUSIVE MODE');
+                
+                // IMMEDIATE storage setting 
                 sessionStorage.setItem('socialExclusiveMode', 'true');
                 sessionStorage.setItem('socialLoggedIn', 'true');
-                // Use iZest's exact method to hide other tabs
+                
+                // IMMEDIATE tabs hiding - no timeout, no delay
+                console.log('🚀 IMMEDIATE: Hiding tabs for Social Media exclusive mode');
                 hideSocialTabsExceptSocial();
+                
+                // IMMEDIATE activation - no timeout, no delay  
+                console.log('🚀 IMMEDIATE: Force activating Social Media tab');
                 forceSocialTabActivation();
+                
                 return true;
             } else if (password !== null) {
                 alert('चुकीचा पासवर्ड! कृपया पुन्हा प्रयत्न करा.');
@@ -25172,17 +25186,24 @@ Check browser console for detailed logs.`);
             return false;
         }
 
-        // Enhanced authentication system for Admin tab with automatic exclusive mode
+        // Enhanced authentication system for Admin tab with IMMEDIATE exclusive mode
         function authenticateAdmin() {
             const password = prompt('प्रशासन विभाग पासवर्ड टाका:');
             if (password === 'admin123') {
-                console.log('👥 Admin authentication successful');
-                // Immediately activate exclusive mode like iZest - using exact same approach
+                console.log('👥 Admin authentication successful - IMMEDIATE EXCLUSIVE MODE');
+                
+                // IMMEDIATE storage setting 
                 sessionStorage.setItem('adminExclusiveMode', 'true');
                 sessionStorage.setItem('adminLoggedIn', 'true');
-                // Use iZest's exact method to hide other tabs
+                
+                // IMMEDIATE tabs hiding - no timeout, no delay
+                console.log('🚀 IMMEDIATE: Hiding tabs for Admin exclusive mode');
                 hideAdminTabsExceptAdmin();
+                
+                // IMMEDIATE activation - no timeout, no delay  
+                console.log('🚀 IMMEDIATE: Force activating Admin tab');
                 forceAdminTabActivation();
+                
                 return true;
             } else if (password !== null) {
                 alert('चुकीचा पासवर्ड! कृपया पुन्हा प्रयत्न करा.');
@@ -25271,34 +25292,33 @@ Check browser console for detailed logs.`);
             console.log('✅ Skills Development exclusive mode: Other tabs hidden');
         }
 
-        // Force activate Skills Development tab (copied from iZest approach)
+        // Force activate Skills Development tab - IMMEDIATE (no setTimeout)
         function forceSkillsTabActivation() {
-            console.log('🎯 Force activating Skills Development tab');
+            console.log('🎯 IMMEDIATE Force activating Skills Development tab');
             
-            setTimeout(() => {
-                // Deactivate all tabs and panes
-                document.querySelectorAll('.nav-link').forEach(tab => {
-                    tab.classList.remove('active');
-                    tab.setAttribute('aria-selected', 'false');
-                });
-                
-                document.querySelectorAll('.tab-pane').forEach(pane => {
-                    pane.classList.remove('active', 'show');
-                });
-                
-                // Activate Skills Development tab and pane
-                const skillsTab = document.getElementById('skills-development-tab');
-                const skillsPane = document.getElementById('skills-development');
-                
-                if (skillsTab && skillsPane) {
-                    skillsTab.classList.add('active');
-                    skillsTab.setAttribute('aria-selected', 'true');
-                    skillsPane.classList.add('active', 'show');
-                    console.log('✅ Skills Development tab force activated');
-                } else {
-                    console.error('❌ Skills tab or pane not found');
-                }
-            }, 100);
+            // IMMEDIATE execution - no setTimeout
+            // Deactivate all tabs and panes
+            document.querySelectorAll('.nav-link').forEach(tab => {
+                tab.classList.remove('active');
+                tab.setAttribute('aria-selected', 'false');
+            });
+            
+            document.querySelectorAll('.tab-pane').forEach(pane => {
+                pane.classList.remove('active', 'show');
+            });
+            
+            // Activate Skills Development tab and pane
+            const skillsTab = document.getElementById('skills-development-tab');
+            const skillsPane = document.getElementById('skills-development');
+            
+            if (skillsTab && skillsPane) {
+                skillsTab.classList.add('active');
+                skillsTab.setAttribute('aria-selected', 'true');
+                skillsPane.classList.add('active', 'show');
+                console.log('✅ Skills Development tab IMMEDIATELY activated');
+            } else {
+                console.error('❌ Skills tab or pane not found');
+            }
         }
 
         // Hide all tabs except Social Media (copied from iZest approach)  
@@ -25332,34 +25352,33 @@ Check browser console for detailed logs.`);
             console.log('✅ Social Media exclusive mode: Other tabs hidden');
         }
 
-        // Force activate Social Media tab (copied from iZest approach)
+        // Force activate Social Media tab - IMMEDIATE (no setTimeout)
         function forceSocialTabActivation() {
-            console.log('📱 Force activating Social Media tab');
+            console.log('📱 IMMEDIATE Force activating Social Media tab');
             
-            setTimeout(() => {
-                // Deactivate all tabs and panes
-                document.querySelectorAll('.nav-link').forEach(tab => {
-                    tab.classList.remove('active');
-                    tab.setAttribute('aria-selected', 'false');
-                });
-                
-                document.querySelectorAll('.tab-pane').forEach(pane => {
-                    pane.classList.remove('active', 'show');
-                });
-                
-                // Activate Social Media tab and pane
-                const socialTab = document.getElementById('social-media-tab');
-                const socialPane = document.getElementById('social-media');
-                
-                if (socialTab && socialPane) {
-                    socialTab.classList.add('active');
-                    socialTab.setAttribute('aria-selected', 'true');
-                    socialPane.classList.add('active', 'show');
-                    console.log('✅ Social Media tab force activated');
-                } else {
-                    console.error('❌ Social Media tab or pane not found');
-                }
-            }, 100);
+            // IMMEDIATE execution - no setTimeout
+            // Deactivate all tabs and panes
+            document.querySelectorAll('.nav-link').forEach(tab => {
+                tab.classList.remove('active');
+                tab.setAttribute('aria-selected', 'false');
+            });
+            
+            document.querySelectorAll('.tab-pane').forEach(pane => {
+                pane.classList.remove('active', 'show');
+            });
+            
+            // Activate Social Media tab and pane
+            const socialTab = document.getElementById('social-media-tab');
+            const socialPane = document.getElementById('social-media');
+            
+            if (socialTab && socialPane) {
+                socialTab.classList.add('active');
+                socialTab.setAttribute('aria-selected', 'true');
+                socialPane.classList.add('active', 'show');
+                console.log('✅ Social Media tab IMMEDIATELY activated');
+            } else {
+                console.error('❌ Social Media tab or pane not found');
+            }
         }
 
         // Hide all tabs except Admin (copied from iZest approach)
@@ -25393,34 +25412,33 @@ Check browser console for detailed logs.`);
             console.log('✅ Admin exclusive mode: Other tabs hidden');
         }
 
-        // Force activate Admin tab (copied from iZest approach)
+        // Force activate Admin tab - IMMEDIATE (no setTimeout)
         function forceAdminTabActivation() {
-            console.log('👥 Force activating Admin tab');
+            console.log('👥 IMMEDIATE Force activating Admin tab');
             
-            setTimeout(() => {
-                // Deactivate all tabs and panes
-                document.querySelectorAll('.nav-link').forEach(tab => {
-                    tab.classList.remove('active');
-                    tab.setAttribute('aria-selected', 'false');
-                });
-                
-                document.querySelectorAll('.tab-pane').forEach(pane => {
-                    pane.classList.remove('active', 'show');
-                });
-                
-                // Activate Admin tab and pane
-                const adminTab = document.getElementById('admin-tab');
-                const adminPane = document.getElementById('admin');
-                
-                if (adminTab && adminPane) {
-                    adminTab.classList.add('active');
-                    adminTab.setAttribute('aria-selected', 'true');
-                    adminPane.classList.add('active', 'show');
-                    console.log('✅ Admin tab force activated');
-                } else {
-                    console.error('❌ Admin tab or pane not found');
-                }
-            }, 100);
+            // IMMEDIATE execution - no setTimeout
+            // Deactivate all tabs and panes
+            document.querySelectorAll('.nav-link').forEach(tab => {
+                tab.classList.remove('active');
+                tab.setAttribute('aria-selected', 'false');
+            });
+            
+            document.querySelectorAll('.tab-pane').forEach(pane => {
+                pane.classList.remove('active', 'show');
+            });
+            
+            // Activate Admin tab and pane
+            const adminTab = document.getElementById('admin-tab');
+            const adminPane = document.getElementById('admin');
+            
+            if (adminTab && adminPane) {
+                adminTab.classList.add('active');
+                adminTab.setAttribute('aria-selected', 'true');
+                adminPane.classList.add('active', 'show');
+                console.log('✅ Admin tab IMMEDIATELY activated');
+            } else {
+                console.error('❌ Admin tab or pane not found');
+            }
         }
 
         // Universal authentication access checker for all tabs
