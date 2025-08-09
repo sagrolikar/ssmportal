@@ -78,7 +78,22 @@
     <script>
         // Force browser to reload everything - Clear all cache
         localStorage.clear();
-        sessionStorage.clear();
+        
+        // Check if user explicitly logged out from any exclusive mode tab
+        const anyLoggedOut = sessionStorage.getItem('iZestLoggedOut') === 'true' ||
+                            sessionStorage.getItem('skillsLoggedOut') === 'true' ||
+                            sessionStorage.getItem('accountsLoggedOut') === 'true' ||
+                            sessionStorage.getItem('adminLoggedOut') === 'true' ||
+                            sessionStorage.getItem('stockLoggedOut') === 'true' ||
+                            sessionStorage.getItem('libraryLoggedOut') === 'true' ||
+                            sessionStorage.getItem('socialMediaLoggedOut') === 'true' ||
+                            sessionStorage.getItem('hostelLoggedOut') === 'true';
+                            
+        if (anyLoggedOut) {
+            console.log('🚪 Exclusive mode logout detected - clearing ALL exclusive modes');
+            sessionStorage.clear(); // Clear everything including all exclusive modes
+        }
+        
         console.log('🔄 Browser cache completely cleared');
         console.log('✅ Fresh page load - all content should be visible now');
         
@@ -23376,34 +23391,65 @@ Check browser console for detailed logs.`);
         
         // Specific logout functions for each department
         function logoutFromiZestTab() {
-            logoutFromAuthenticatedTab('जुनिअर कॉलेज (iZest)', 'iZest');
+            console.log('🔐 iZest logout initiated - comprehensive cleanup');
+            
+            if (confirm('तुम्ही iZest मधून logout करू इच्छिता?\n\nसर्व tabs पुन्हा visible होतील.')) {
+                // Set multiple logout flags for complete cleanup
+                sessionStorage.setItem('iZestLoggedOut', 'true');
+                localStorage.setItem('iZestLoggedOut', 'true');
+                
+                // Clear all iZest-related storage
+                sessionStorage.removeItem('iZestLoggedIn');
+                sessionStorage.removeItem('iZestExclusiveMode');
+                localStorage.removeItem('iZestLoggedIn');
+                localStorage.removeItem('iZestExclusiveMode');
+                
+                console.log('🚪 iZest logout - all storage flags set and cleared');
+                
+                // Show all tabs immediately 
+                showiZestSiblingTabs();
+                
+                // Force page reload to ensure complete cleanup
+                setTimeout(() => {
+                    console.log('🔄 Force reload to ensure complete iZest logout');
+                    window.location.reload();
+                }, 500);
+            }
         }
         
         function logoutFromAccountsTab() {
+            sessionStorage.setItem('accountsLoggedOut', 'true');
             logoutFromAuthenticatedTab('लेखा विभाग', 'accounts');
         }
         
         function logoutFromAdminTab() {
+            sessionStorage.setItem('adminLoggedOut', 'true');
             logoutFromAuthenticatedTab('प्रशासन विभाग', 'admin');
         }
         
         function logoutFromStockTab() {
+            sessionStorage.setItem('stockLoggedOut', 'true');
             logoutFromAuthenticatedTab('स्टॉक व्यवस्थापन', 'stock');
         }
         
         function logoutFromLibraryTab() {
+            sessionStorage.setItem('libraryLoggedOut', 'true');
             logoutFromAuthenticatedTab('ग्रंथालय व्यवस्थापन', 'library');
         }
         
         function logoutFromSkillsTab() {
+            sessionStorage.setItem('skillsLoggedOut', 'true');
+            console.log('🚪 Skills logout flag set - will clear exclusive mode on reload');
             logoutFromAuthenticatedTab('कौशल्य विकास', 'skills');
         }
         
         function logoutFromSocialMediaTab() {
+            sessionStorage.setItem('socialMediaLoggedOut', 'true');
             logoutFromAuthenticatedTab('सोशल मीडिया', 'socialMedia');
         }
         
         function logoutFromHostelTab() {
+            sessionStorage.setItem('hostelLoggedOut', 'true');
             logoutFromAuthenticatedTab('वस्तिगृह व्यवस्थापन', 'hostel');
         }
 
@@ -24975,43 +25021,7 @@ Check browser console for detailed logs.`);
             console.log('Time Table Management Opened');
         }
 
-        // iZest tab specific logout function - stays in same dashboard
-        function logoutFromiZestTab() {
-            console.log('🔐 iZest Tab logout initiated - staying in SCSHS dashboard');
-            
-            // Show confirmation
-            if (confirm('तुम्ही iZest tab मधून logout करू इच्छिता? \n\nपुन्हा access करण्यासाठी login करावे लागेल.')) {
-                // Mark iZest as logged out with multiple methods for reliability
-                sessionStorage.setItem('iZestLoggedOut', 'true');
-                localStorage.setItem('iZestLoggedOut', 'true');
-                
-                // Also use a more specific key to ensure persistence
-                sessionStorage.setItem('iZest_tab_logged_out', 'YES');
-                localStorage.setItem('iZest_tab_logged_out', 'YES');
-                
-                console.log('🔐 iZest tab logged out - flags set in storage');
-                console.log('🔐 SessionStorage:', sessionStorage.getItem('iZestLoggedOut'));
-                console.log('🔐 LocalStorage:', localStorage.getItem('iZestLoggedOut'));
-                
-                // Clear exclusive mode
-                sessionStorage.removeItem('iZestExclusiveMode');
-                
-                // Show all tabs again
-                showiZestSiblingTabs();
-                
-                // Switch to education tab
-                const firstTab = document.querySelector('button[data-bs-target="#education"]') || 
-                                 document.querySelector('.nav-link[data-bs-target="#education"]') ||
-                                 document.querySelector('#education-tab');
-                
-                if (firstTab) {
-                    firstTab.click();
-                    console.log('🔐 Switched to शिक्षण विभाग tab');
-                }
-                
-                alert('✅ iZest logout successful! सर्व tabs पुन्हा visible आहेत.');
-            }
-        }
+        // REMOVED DUPLICATE FUNCTION - Using primary logoutFromiZestTab() at line 23393
         
         // Universal Educational Tab Logout Function
         function logoutFromEducationalTab(tabKey) {
@@ -26242,6 +26252,19 @@ Check browser console for detailed logs.`);
         
         // Check and restore iZest exclusive mode on page load
         function checkiZestExclusiveMode() {
+            // Check if ANY user explicitly logged out - if yes, don't restore exclusive mode
+            if (sessionStorage.getItem('iZestLoggedOut') === 'true' ||
+                sessionStorage.getItem('skillsLoggedOut') === 'true' ||
+                sessionStorage.getItem('accountsLoggedOut') === 'true' ||
+                sessionStorage.getItem('adminLoggedOut') === 'true' ||
+                sessionStorage.getItem('stockLoggedOut') === 'true' ||
+                sessionStorage.getItem('libraryLoggedOut') === 'true' ||
+                sessionStorage.getItem('socialMediaLoggedOut') === 'true' ||
+                sessionStorage.getItem('hostelLoggedOut') === 'true') {
+                console.log('🚪 Universal logout detected - skipping ALL exclusive mode restoration');
+                return;
+            }
+            
             if (sessionStorage.getItem('iZestExclusiveMode') === 'true') {
                 console.log('🔒 Restoring iZest exclusive mode on page load');
                 
