@@ -3,7 +3,7 @@
     position: fixed;
     bottom: 20px;
     right: 20px;
-    z-index: 10001;
+    z-index: 99999 !important;
 }
 
 .safety-main-btn {

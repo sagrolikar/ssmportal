@@ -29058,6 +29058,7 @@ Check browser console for detailed logs.`);
         document.addEventListener('DOMContentLoaded', function() {
             setTimeout(() => {
                 addSafetyButton();
+                addSimpleSafetyButton(); // Backup simple button
             }, 1000);
         });
         
@@ -29195,6 +29196,78 @@ Check browser console for detailed logs.`);
             }
             
             document.getElementById('safetySubmenu').classList.remove('active');
+        }
+        
+        // Simple backup safety button as fallback
+        function addSimpleSafetyButton() {
+            try {
+                // Add simple floating button
+                const simpleButton = document.createElement('div');
+                simpleButton.innerHTML = `
+                    <div style="
+                        position: fixed;
+                        top: 10px;
+                        right: 10px;
+                        z-index: 999999;
+                        background: linear-gradient(135deg, #FF9933, #138808);
+                        color: white;
+                        padding: 10px 15px;
+                        border-radius: 25px;
+                        cursor: pointer;
+                        box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+                        font-weight: bold;
+                        font-size: 14px;
+                        text-align: center;
+                        min-width: 80px;
+                    " onclick="if(window.ssmSafety) { window.ssmSafety.createBackup(); alert('✅ Backup तयार केले!'); } else { alert('🛡️ Safety system loading...'); }" 
+                       title="Quick Backup - Click to save current state">
+                        🛡️ Safety
+                    </div>
+                `;
+                
+                document.body.appendChild(simpleButton);
+                console.log('🛡️ Simple safety button added');
+                
+                // Also add desktop notification
+                setTimeout(() => {
+                    const notification = document.createElement('div');
+                    notification.innerHTML = `
+                        <div style="
+                            position: fixed;
+                            top: 70px;
+                            right: 10px;
+                            z-index: 999998;
+                            background: rgba(255, 153, 51, 0.95);
+                            color: white;
+                            padding: 8px 12px;
+                            border-radius: 15px;
+                            font-size: 12px;
+                            animation: fadeInOut 4s ease-in-out;
+                        ">
+                            🛡️ Safety System Active - Auto-backup हर 5 मिनिटात
+                        </div>
+                        <style>
+                            @keyframes fadeInOut {
+                                0% { opacity: 0; transform: translateX(100px); }
+                                20%, 80% { opacity: 1; transform: translateX(0); }
+                                100% { opacity: 0; transform: translateX(100px); }
+                            }
+                        </style>
+                    `;
+                    
+                    document.body.appendChild(notification);
+                    
+                    // Remove notification after animation
+                    setTimeout(() => {
+                        if (document.body.contains(notification)) {
+                            document.body.removeChild(notification);
+                        }
+                    }, 4500);
+                }, 2000);
+                
+            } catch (error) {
+                console.log('Simple safety button error:', error);
+            }
         }
         
         function showSafetyGuide() {
