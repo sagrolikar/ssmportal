@@ -473,8 +473,13 @@ def department_detail(department_code):
 
 @app.route('/login', methods=['GET', 'POST'])
 def login():
-    """User login"""
-    if request.method == 'POST':
+    """User login - DISABLED to prevent tab disruption"""
+    # DISABLED: User instruction "ha page chi garaj nahi" - this login modal was disturbing tabs
+    flash('या login page ची गरज नाही - Direct dashboard access वापरा', 'info')
+    return redirect(url_for('index'))
+    
+    # Original login code preserved but disabled
+    if False and request.method == 'POST':
         username = request.form.get('username')
         password = request.form.get('password')
         
