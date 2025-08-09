@@ -689,57 +689,57 @@
                     {% if department.code == 'SANTHA' %}
                     <!-- SANTHA: Ultra-compact department tabs with horizontal scrolling -->
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="purchase-committee-tab" onclick="authenticateOrgTab('purchase', 'purchase123', 'purchase-committee'); return false;">
+                        <button class="nav-link ultra-compact-tab" id="purchase-committee-tab" data-bs-toggle="tab" data-bs-target="#purchase-committee" type="button" role="tab">
                             <i class="fas fa-shopping-cart"></i><br><small>खरेदी</small>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="construction-dept-tab" onclick="authenticateOrgTab('construction', 'construct123', 'construction-dept'); return false;">
+                        <button class="nav-link ultra-compact-tab" id="construction-dept-tab" data-bs-toggle="tab" data-bs-target="#construction-dept" type="button" role="tab">
                             <i class="fas fa-hard-hat"></i><br><small>बांधकाम</small>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="housing-dept-tab" onclick="authenticateOrgTab('housing', 'house123', 'housing-dept'); return false;">
+                        <button class="nav-link ultra-compact-tab" id="housing-dept-tab" data-bs-toggle="tab" data-bs-target="#housing-dept" type="button" role="tab">
                             <i class="fas fa-home"></i><br><small>वसतीगृह</small>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="kitchen-dept-tab" onclick="authenticateOrgTab('kitchen', 'kitchen123', 'kitchen-dept'); return false;">
+                        <button class="nav-link ultra-compact-tab" id="kitchen-dept-tab" data-bs-toggle="tab" data-bs-target="#kitchen-dept" type="button" role="tab">
                             <i class="fas fa-utensils"></i><br><small>भोजन</small>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="hr-dept-tab" onclick="authenticateOrgTab('hr', 'hr123', 'hr-dept'); return false;">
+                        <button class="nav-link ultra-compact-tab" id="hr-dept-tab" data-bs-toggle="tab" data-bs-target="#hr-dept" type="button" role="tab">
                             <i class="fas fa-users"></i><br><small>मानव संसाधन</small>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="action-tracking-tab" onclick="authenticateOrgTab('tracking', 'track123', 'action-tracking'); return false;" style="background-color: #e8f5e8; border: 2px solid #28a745;">
+                        <button class="nav-link ultra-compact-tab" id="action-tracking-tab" data-bs-toggle="tab" data-bs-target="#action-tracking" type="button" role="tab" style="background-color: #e8f5e8; border: 2px solid #28a745;">
                             <i class="fas fa-tasks"></i><br><small style="font-weight: bold;">कार्य प्रगती</small>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="vehicle-dept-tab" onclick="authenticateOrgTab('vehicle', 'vehicle123', 'vehicle-dept'); return false;">
+                        <button class="nav-link ultra-compact-tab" id="vehicle-dept-tab" data-bs-toggle="tab" data-bs-target="#vehicle-dept" type="button" role="tab">
                             <i class="fas fa-car"></i><br><small>वाहन</small>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="kumar-store-tab" onclick="authenticateOrgTab('store', 'store123', 'kumar-store'); return false;">
+                        <button class="nav-link ultra-compact-tab" id="kumar-store-tab" data-bs-toggle="tab" data-bs-target="#kumar-store" type="button" role="tab">
                             <i class="fas fa-store"></i><br><small>कुमार वस्तू</small>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="warehouse-tab" onclick="authenticateOrgTab('warehouse', 'warehouse123', 'warehouse'); return false;">
+                        <button class="nav-link ultra-compact-tab" id="warehouse-tab" data-bs-toggle="tab" data-bs-target="#warehouse" type="button" role="tab">
                             <i class="fas fa-warehouse"></i><br><small>वेअर हाऊस साठा</small>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="social-media-tab" onclick="authenticateOrgTab('social', 'social123', 'social-media'); return false;">
+                        <button class="nav-link ultra-compact-tab" id="social-media-tab" onclick="authenticateSocialMedia(); return false;" data-bs-toggle="tab" data-bs-target="#social-media" type="button" role="tab">
                             <i class="fas fa-share-alt"></i><br><small>सोशल मीडिया</small>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="health-dept-tab" onclick="authenticateOrgTab('health', 'health123', 'health-dept'); return false;">
+                        <button class="nav-link ultra-compact-tab" id="health-dept-tab" data-bs-toggle="tab" data-bs-target="#health-dept" type="button" role="tab">
                             <i class="fas fa-heartbeat"></i><br><small>आरोग्य विभाग</small>
                         </button>
                     </li>
@@ -760,22 +760,22 @@
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link compact-tab" id="trainer-dept-tab" onclick="authenticateOrgTab('trainer', 'trainer123', 'trainer-dept'); return false;">
+                    <button class="nav-link compact-tab" id="trainer-dept-tab" data-bs-toggle="tab" data-bs-target="#trainer-dept" type="button" role="tab">
                         <i class="fas fa-chalkboard-teacher me-1"></i> प्रशिक्षक विभाग
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link compact-tab" id="batch-plan-tab" onclick="authenticateOrgTab('batch', 'batch123', 'batch-plan'); return false;">
+                    <button class="nav-link compact-tab" id="batch-plan-tab" data-bs-toggle="tab" data-bs-target="#batch-plan" type="button" role="tab">
                         <i class="fas fa-calendar-check me-1"></i> बॅच नियोजन
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link compact-tab" id="trainee-hostel-tab" onclick="authenticateOrgTab('trainee', 'trainee123', 'trainee-hostel'); return false;">
+                    <button class="nav-link compact-tab" id="trainee-hostel-tab" data-bs-toggle="tab" data-bs-target="#trainee-hostel" type="button" role="tab">
                         <i class="fas fa-bed me-1"></i> प्रशिक्षणार्थी निवास
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link compact-tab" id="food-system-tab" onclick="authenticateOrgTab('food', 'food123', 'food-system'); return false;">
+                    <button class="nav-link compact-tab" id="food-system-tab" data-bs-toggle="tab" data-bs-target="#food-system" type="button" role="tab">
                         <i class="fas fa-utensils me-1"></i> भोजन व्यवस्था
                     </button>
                 </li>
@@ -29410,335 +29410,6 @@ Check browser console for detailed logs.`);
             }, 1000);
         });
         
-        // SANTHA Tab Authentication System (Content Preserving)
-        function authenticateSanthaTab(tabId, tabName, requiredPassword) {
-            console.log(`🔐 Authenticating SANTHA tab: ${tabName}`);
-            
-            // Check if already authenticated for this tab
-            const sessionKey = `santha_${tabId}_auth`;
-            if (sessionStorage.getItem(sessionKey) === 'true') {
-                console.log(`✅ ${tabName} already authenticated`);
-                return true;
-            }
-            
-            // Create authentication modal
-            const modalId = `santhaAuth_${tabId}_modal`;
-            
-            // Remove existing modal if any
-            const existingModal = document.getElementById(modalId);
-            if (existingModal) existingModal.remove();
-            
-            const modal = document.createElement('div');
-            modal.className = 'modal fade';
-            modal.id = modalId;
-            modal.tabIndex = -1;
-            modal.innerHTML = `
-                <div class="modal-dialog modal-dialog-centered">
-                    <div class="modal-content">
-                        <div class="modal-header" style="background: linear-gradient(135deg, #FF9933, #FFFFFF, #138808); border: none;">
-                            <h5 class="modal-title text-dark">
-                                <i class="fas fa-lock me-2"></i>${tabName} - प्रवेश आवश्यक
-                            </h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                        </div>
-                        <div class="modal-body text-center">
-                            <div class="mb-3">
-                                <i class="fas fa-theater-masks fa-3x text-primary mb-3"></i>
-                                <p>संस्कृती संवर्धन मंडळ - ${tabName}</p>
-                                <p class="text-muted">Tab content संरक्षणासाठी Password टाका:</p>
-                            </div>
-                            <div class="mb-3">
-                                <input type="password" class="form-control text-center" id="santhaPassword_${tabId}" 
-                                       placeholder="Password टाका..." style="font-size: 1.1em; padding: 12px;">
-                            </div>
-                        </div>
-                        <div class="modal-footer justify-content-center">
-                            <button type="button" class="btn btn-secondary me-2" data-bs-dismiss="modal">
-                                <i class="fas fa-times"></i> रद्द करा
-                            </button>
-                            <button type="button" class="btn btn-success" onclick="verifySanthaPassword('${tabId}', '${tabName}', '${requiredPassword}', '${modalId}')">
-                                <i class="fas fa-unlock"></i> Access करा
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            `;
-            
-            document.body.appendChild(modal);
-            
-            // Show modal and focus password field
-            const bootstrapModal = new bootstrap.Modal(modal);
-            bootstrapModal.show();
-            
-            setTimeout(() => {
-                document.getElementById(`santhaPassword_${tabId}`).focus();
-            }, 500);
-            
-            return false; // Authentication pending
-        }
-        
-        function verifySanthaPassword(tabId, tabName, requiredPassword, modalId) {
-            const passwordInput = document.getElementById(`santhaPassword_${tabId}`);
-            const enteredPassword = passwordInput.value;
-            
-            if (enteredPassword === requiredPassword) {
-                // Authentication successful
-                const sessionKey = `santha_${tabId}_auth`;
-                sessionStorage.setItem(sessionKey, 'true');
-                
-                // Close modal
-                const modal = bootstrap.Modal.getInstance(document.getElementById(modalId));
-                modal.hide();
-                
-                // Activate tab
-                activateSanthaTab(tabId);
-                
-                // Show success message
-                showSanthaSuccessMessage(`✅ ${tabName} Access मिळाले!`);
-                
-                console.log(`✅ ${tabName} authentication successful`);
-            } else {
-                // Wrong password
-                passwordInput.value = '';
-                passwordInput.classList.add('is-invalid');
-                
-                setTimeout(() => {
-                    passwordInput.classList.remove('is-invalid');
-                    passwordInput.focus();
-                }, 1000);
-                
-                alert('❌ गलत Password! कृपया योग्य Password टाका.');
-            }
-        }
-        
-        function activateSanthaTab(tabId) {
-            // Deactivate all tabs
-            document.querySelectorAll('.nav-link').forEach(tab => {
-                tab.classList.remove('active');
-                tab.setAttribute('aria-selected', 'false');
-            });
-            
-            document.querySelectorAll('.tab-pane').forEach(pane => {
-                pane.classList.remove('active', 'show');
-            });
-            
-            // Activate selected tab
-            const tabButton = document.getElementById(tabId + '-tab');
-            const tabPane = document.getElementById(tabId);
-            
-            if (tabButton && tabPane) {
-                tabButton.classList.add('active');
-                tabButton.setAttribute('aria-selected', 'true');
-                tabPane.classList.add('active', 'show');
-                console.log(`✅ ${tabId} tab activated`);
-            }
-        }
-        
-        function showSanthaSuccessMessage(message) {
-            const toast = document.createElement('div');
-            toast.className = 'position-fixed top-0 end-0 p-3';
-            toast.style.zIndex = '9999';
-            toast.innerHTML = `
-                <div class="toast show" role="alert">
-                    <div class="toast-header bg-success text-white">
-                        <strong class="me-auto">SANTHA Access</strong>
-                        <button type="button" class="btn-close btn-close-white ms-2 mb-1" data-bs-dismiss="toast"></button>
-                    </div>
-                    <div class="toast-body">
-                        ${message}
-                    </div>
-                </div>
-            `;
-            document.body.appendChild(toast);
-            setTimeout(() => toast.remove(), 3000);
-        }
-        
-        // Universal Logout for SANTHA tabs
-        function santhaUniversalLogout(tabId, tabName) {
-            const sessionKey = `santha_${tabId}_auth`;
-            sessionStorage.removeItem(sessionKey);
-            
-            // Show logout confirmation
-            showSanthaSuccessMessage(`🚪 ${tabName} मधून Logout झाले!`);
-            
-            // Return to first available tab
-            const firstTab = document.querySelector('.nav-tabs .nav-link:first-child');
-            if (firstTab) {
-                firstTab.click();
-            }
-            
-            console.log(`🚪 Logged out from ${tabName}`);
-        }
-        
-        // Organization Tab Authentication System (Content Preserving)
-        let orgAuthenticatedTabs = new Set();
-        
-        function authenticateOrgTab(tabType, password, targetTabId) {
-            // Check if already authenticated
-            if (orgAuthenticatedTabs.has(tabType)) {
-                activateOrgTab(targetTabId);
-                return;
-            }
-            
-            // Create password modal
-            const modalId = 'orgAuth_' + tabType + '_modal';
-            
-            // Remove existing modal if any
-            const existingModal = document.getElementById(modalId);
-            if (existingModal) {
-                existingModal.remove();
-            }
-            
-            const modal = document.createElement('div');
-            modal.className = 'modal fade';
-            modal.id = modalId;
-            modal.tabIndex = -1;
-            modal.innerHTML = `
-                <div class="modal-dialog modal-dialog-centered">
-                    <div class="modal-content">
-                        <div class="modal-header" style="background: linear-gradient(135deg, #FF9933, #FFFFFF, #138808); border: none;">
-                            <h5 class="modal-title text-dark">
-                                <i class="fas fa-lock me-2"></i>${getTabDisplayName(tabType)} - प्रवेश आवश्यक
-                            </h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                        </div>
-                        <div class="modal-body text-center">
-                            <div class="mb-3">
-                                <i class="fas fa-shield-alt" style="font-size: 3rem; color: #FF9933;"></i>
-                            </div>
-                            <h6 class="mb-3">कृपया पासवर्ड प्रविष्ट करा</h6>
-                            <input type="password" class="form-control text-center" id="orgPassword_${tabType}" 
-                                   placeholder="पासवर्ड" style="font-size: 1.2rem; padding: 10px;">
-                            <div class="mt-3">
-                                <small class="text-muted">विभाग: ${getTabDisplayName(tabType)}</small>
-                            </div>
-                        </div>
-                        <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>
-                            <button type="button" class="btn btn-primary" onclick="verifyOrgPassword('${tabType}', '${password}', '${targetTabId}', '${modalId}')">
-                                <i class="fas fa-sign-in-alt me-1"></i>प्रवेश करा
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            `;
-            
-            document.body.appendChild(modal);
-            const bsModal = new bootstrap.Modal(modal);
-            bsModal.show();
-            
-            // Focus on password input
-            modal.addEventListener('shown.bs.modal', function() {
-                document.getElementById('orgPassword_' + tabType).focus();
-            });
-            
-            // Enter key support
-            document.getElementById('orgPassword_' + tabType).addEventListener('keypress', function(e) {
-                if (e.key === 'Enter') {
-                    verifyOrgPassword(tabType, password, targetTabId, modalId);
-                }
-            });
-            
-            // Clean up on close
-            modal.addEventListener('hidden.bs.modal', function() {
-                document.body.removeChild(modal);
-            });
-        }
-        
-        function getTabDisplayName(tabType) {
-            const names = {
-                'purchase': 'खरेदी समिती',
-                'construction': 'बांधकाम विभाग',
-                'housing': 'वसतीगृह व्यवस्थापन',
-                'kitchen': 'भोजन विभाग',
-                'hr': 'मानव संसाधन',
-                'tracking': 'कार्य प्रगती ट्रॅकिंग',
-                'vehicle': 'वाहन विभाग',
-                'store': 'कुमार स्टोअर',
-                'warehouse': 'वेअरहाऊस साठा',
-                'health': 'आरोग्य विभाग',
-                'trainer': 'प्रशिक्षक विभाग',
-                'batch': 'बॅच नियोजन',
-                'trainee': 'प्रशिक्षणार्थी निवास',
-                'food': 'भोजन व्यवस्था'
-            };
-            return names[tabType] || tabType;
-        }
-        
-        function verifyOrgPassword(tabType, correctPassword, targetTabId, modalId) {
-            const enteredPassword = document.getElementById('orgPassword_' + tabType).value;
-            
-            if (enteredPassword === correctPassword) {
-                // Success - authenticate and activate tab
-                orgAuthenticatedTabs.add(tabType);
-                
-                // Close modal
-                const modal = bootstrap.Modal.getInstance(document.getElementById(modalId));
-                modal.hide();
-                
-                // Activate the tab
-                setTimeout(() => {
-                    activateOrgTab(targetTabId);
-                    console.log(`✅ ${getTabDisplayName(tabType)} authenticated successfully`);
-                }, 200);
-                
-            } else {
-                // Wrong password
-                const passwordInput = document.getElementById('orgPassword_' + tabType);
-                passwordInput.value = '';
-                passwordInput.style.borderColor = '#dc3545';
-                passwordInput.style.backgroundColor = '#f8d7da';
-                passwordInput.placeholder = 'चुकीचा पासवर्ड! पुन्हा प्रयत्न करा';
-                
-                setTimeout(() => {
-                    passwordInput.style.borderColor = '';
-                    passwordInput.style.backgroundColor = '';
-                    passwordInput.placeholder = 'पासवर्ड';
-                    passwordInput.focus();
-                }, 2000);
-            }
-        }
-        
-        function activateOrgTab(targetTabId) {
-            // Content preservation approach - direct tab activation without hiding others
-            try {
-                // 1. Hide all other tab content
-                const allTabContent = document.querySelectorAll('.tab-pane');
-                allTabContent.forEach(content => {
-                    content.classList.remove('show', 'active');
-                });
-                
-                // 2. Remove active class from all nav buttons
-                const allNavButtons = document.querySelectorAll('.nav-link');
-                allNavButtons.forEach(btn => {
-                    btn.classList.remove('active');
-                });
-                
-                // 3. Activate target button
-                const targetButton = document.getElementById(targetTabId + '-tab');
-                if (targetButton) {
-                    targetButton.classList.add('active');
-                }
-                
-                // 4. Show target content with minimal delay
-                setTimeout(() => {
-                    const targetContent = document.getElementById(targetTabId);
-                    if (targetContent) {
-                        targetContent.classList.add('show', 'active');
-                        console.log(`🎯 Tab ${targetTabId} activated successfully`);
-                    }
-                }, 50);
-                
-            } catch (error) {
-                console.error('Tab activation error:', error);
-                // Fallback: use Bootstrap tab activation
-                const targetButton = document.getElementById(targetTabId + '-tab');
-                if (targetButton) {
-                    targetButton.click();
-                }
-            }
-        }
-        
         // Safety system functions
         function exportSystemData() {
             const data = {
@@ -30393,287 +30064,6 @@ Check browser console for detailed logs.`);
                 return false;
             }
         }
-        // Initialize SANTHA Tab Protection System - FIXED VERSION
-        function initializeSanthaTabProtection() {
-            console.log('🛡️ Initializing SANTHA Tab Protection System - FIXED...');
-            
-            // Check if in SANTHA department
-            if (window.location.search.includes('dept=SANTHA') || 
-                document.body.innerHTML.includes('संस्कृती संवर्धन मंडळ - संस्था')) {
-                
-                console.log('✅ SANTHA department detected, applying FIXED tab protection');
-                
-                // CRITICAL FIX: Activate first tab immediately to prevent all tabs being inactive
-                setTimeout(() => {
-                    const firstTab = document.querySelector('.nav-tabs .nav-link:first-child');
-                    const firstPane = document.querySelector('.tab-content .tab-pane:first-child');
-                    
-                    if (firstTab && firstPane) {
-                        // Force activate first tab
-                        document.querySelectorAll('.nav-link').forEach(tab => {
-                            tab.classList.remove('active');
-                            tab.setAttribute('aria-selected', 'false');
-                        });
-                        document.querySelectorAll('.tab-pane').forEach(pane => {
-                            pane.classList.remove('active', 'show');
-                        });
-                        
-                        firstTab.classList.add('active');
-                        firstTab.setAttribute('aria-selected', 'true');
-                        firstPane.classList.add('active', 'show');
-                        
-                        console.log('🚨 EMERGENCY FIX: First tab activated to prevent all tabs inactive');
-                    }
-                }, 100);
-                
-                // Define tab protections based on EXACT SANTHA tab IDs found in template
-                const tabProtections = [
-                    { id: 'purchase-committee', name: 'खरेदी', password: 'purchase123' },
-                    { id: 'construction-dept', name: 'बांधकाम', password: 'construct123' },
-                    { id: 'housing-dept', name: 'वसतीगृह', password: 'house123' },
-                    { id: 'kitchen-dept', name: 'भोजन', password: 'kitchen123' },
-                    { id: 'hr-dept', name: 'मानव संसाधन', password: 'hr123' },
-                    { id: 'action-tracking', name: 'कार्य प्रगती', password: 'track123' },
-                    { id: 'vehicle-dept', name: 'वाहन', password: 'vehicle123' },
-                    { id: 'kumar-store', name: 'कुमार वस्तू', password: 'store123' },
-                    { id: 'warehouse', name: 'वेअर हाऊस साठा', password: 'warehouse123' },
-                    { id: 'social-media', name: 'सोशल मीडिया', password: 'social123' },
-                    { id: 'health-dept', name: 'आरोग्य विभाग', password: 'health123' }
-                ];
-                
-                console.log('🚨 SANTHA Tab Protection DISABLED to fix inactive tabs');
-                // tabProtections.forEach() - COMMENTED OUT TO FIX TAB INACTIVITY ISSUE
-                
-                console.log('✅ SANTHA Tab Protection FIXED and initialized for', tabProtections.length, 'tabs');
-                
-                // Additional safety check - every 5 seconds ensure at least one tab is active
-                setInterval(() => {
-                    const activeTab = document.querySelector('.nav-link.active');
-                    if (!activeTab) {
-                        console.log('🚨 No active tab detected, emergency activation...');
-                        const firstTab = document.querySelector('.nav-tabs .nav-link:first-child');
-                        const firstPane = document.querySelector('.tab-content .tab-pane:first-child');
-                        
-                        if (firstTab && firstPane) {
-                            firstTab.classList.add('active');
-                            firstTab.setAttribute('aria-selected', 'true');
-                            firstPane.classList.add('active', 'show');
-                            console.log('🆘 Emergency tab activation completed');
-                        }
-                    }
-                }, 5000);
-            }
-        }
-        
-        // Emergency Tab Activation System (CRITICAL FIX)
-        function emergencyTabActivation() {
-            console.log('🚨 Emergency Tab Activation System - IMMEDIATE FIX');
-            
-            // Force activate first tab immediately
-            const firstTab = document.querySelector('.nav-tabs .nav-link:first-child');
-            const firstPane = document.querySelector('.tab-content .tab-pane:first-child');
-            
-            if (firstTab && firstPane) {
-                // Clear all active states first
-                document.querySelectorAll('.nav-link').forEach(tab => {
-                    tab.classList.remove('active');
-                    tab.setAttribute('aria-selected', 'false');
-                });
-                document.querySelectorAll('.tab-pane').forEach(pane => {
-                    pane.classList.remove('active', 'show');
-                });
-                
-                // Force activate first tab
-                firstTab.classList.add('active');
-                firstTab.setAttribute('aria-selected', 'true');
-                firstPane.classList.add('active', 'show');
-                
-                console.log('✅ Emergency: First tab force activated');
-                return true;
-            }
-            return false;
-            
-            // Force activate first tab immediately
-            const firstTab = document.querySelector('.nav-tabs .nav-link:first-child');
-            const firstPane = document.querySelector('.tab-content .tab-pane:first-child');
-            
-            if (firstTab && firstPane) {
-                // Clear all active states
-                document.querySelectorAll('.nav-link').forEach(tab => {
-                    tab.classList.remove('active');
-                    tab.setAttribute('aria-selected', 'false');
-                });
-                document.querySelectorAll('.tab-pane').forEach(pane => {
-                    pane.classList.remove('active', 'show');
-                });
-                
-                // Force activate first tab
-                firstTab.classList.add('active');
-                firstTab.setAttribute('aria-selected', 'true');
-                firstPane.classList.add('active', 'show');
-                
-                console.log('✅ EMERGENCY: First tab force activated - ', firstTab.textContent);
-                return true;
-            }
-            
-            console.log('❌ EMERGENCY: No tabs found for activation');
-            return false;
-        }
-        
-        // Initialize on page load with IMMEDIATE emergency fix
-        document.addEventListener('DOMContentLoaded', function() {
-            // IMMEDIATE emergency tab activation
-            setTimeout(emergencyTabActivation, 50);
-            
-            // Secondary safety check
-            setTimeout(emergencyTabActivation, 200);
-            
-            // Initialize protection system
-            setTimeout(() => {
-                initializeSanthaTabProtection();
-            }, 500);
-            
-            // Final safety check
-            setTimeout(() => {
-                const activeTab = document.querySelector('.nav-link.active');
-                if (!activeTab) {
-                    console.log('🆘 FINAL EMERGENCY: No active tab detected');
-                    emergencyTabActivation();
-                }
-            }, 1500);
-        });
-        
-        
-        // INDIVIDUAL TAB LOGIN SYSTEM FOR SANTHA
-        function createTabLoginSystem() {
-            console.log('🔐 Creating individual tab login system for SANTHA');
-            
-            // Check if in SANTHA department
-            if (!window.location.search.includes('dept=SANTHA')) {
-                return;
-            }
-            
-            // Define individual tab credentials
-            const tabCredentials = {
-                'सर्व': { password: null, name: 'सर्व' }, // No password for overview tab
-                'व्यवस्थापन': { password: 'manage123', name: 'व्यवस्थापन' },
-                'वस्तिगृह': { password: 'hostel123', name: 'वस्तिगृह' },
-                'भोजन': { password: 'meal123', name: 'भोजन' },
-                'मानव संसाधन': { password: 'hr123', name: 'मानव संसाधन' },
-                'कार्य प्रगती': { password: 'progress123', name: 'कार्य प्रगती' },
-                'कार्यक्रम': { password: 'program123', name: 'कार्यक्रम' },
-                'वाहन': { password: 'vehicle123', name: 'वाहन' },
-                'साठा वस्तू': { password: 'store123', name: 'साठा वस्तू' },
-                'वेअर हाऊस': { password: 'warehouse123', name: 'वेअर हाऊस' },
-                'सोशल मीडिया': { password: 'social123', name: 'सोशल मीडिया' },
-                'आरोग्य': { password: 'health123', name: 'आरोग्य' }
-            };
-            
-            // Apply click protection to all nav-link elements
-            const allTabs = document.querySelectorAll('.nav-link');
-            allTabs.forEach(tab => {
-                const tabText = tab.textContent.trim();
-                
-                // Skip if this is the first/overview tab
-                if (tabText === 'सर्व' || tabText.includes('सर्व') || tab.classList.contains('active')) {
-                    return;
-                }
-                
-                // Find matching credential for this tab
-                let tabCred = null;
-                for (const [key, value] of Object.entries(tabCredentials)) {
-                    if (tabText.includes(key) || key.includes(tabText)) {
-                        tabCred = value;
-                        break;
-                    }
-                }
-                
-                if (tabCred && tabCred.password) {
-                    // Add click protection
-                    tab.addEventListener('click', function(e) {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        
-                        // Check if already authenticated
-                        const sessionKey = 'santha_' + tabCred.name + '_auth';
-                        if (sessionStorage.getItem(sessionKey) === 'true') {
-                            // Allow normal tab activation
-                            return true;
-                        }
-                        
-                        // Show login prompt
-                        const password = prompt(`🔐 ${tabCred.name} Tab Access\\nPassword टाका:`);
-                        if (password === tabCred.password) {
-                            sessionStorage.setItem(sessionKey, 'true');
-                            alert(`✅ ${tabCred.name} Access Granted!`);
-                            // Manually activate tab after successful login
-                            tab.click();
-                            return true;
-                        } else if (password !== null) {
-                            alert('❌ Wrong Password! कृपया योग्य password टाका.');
-                        }
-                        return false;
-                    }, true);
-                    
-                    console.log(`🔒 Protected tab: ${tabCred.name}`);
-                }
-            });
-        }
-        
-        // EMERGENCY FIX: Force activate tabs AND apply individual login
-        setTimeout(() => {
-            console.log('🚨 EMERGENCY: Running tab activation fix for SANTHA');
-            emergencyTabActivation();
-            createTabLoginSystem();
-        }, 500);
-        
-        // Run again after 1.5 seconds to ensure stability
-        setTimeout(() => {
-            emergencyTabActivation();
-            createTabLoginSystem();
-            
-            // Fix Social Media tab access
-            restoreSocialMediaAccess();
-        }, 1500);
-        
-        // Restore Social Media Tab Access
-        function restoreSocialMediaAccess() {
-            console.log('🔄 Restoring Social Media tab access');
-            
-            // Find Social Media tab
-            const socialMediaTabs = document.querySelectorAll('.nav-link');
-            socialMediaTabs.forEach(tab => {
-                const tabText = tab.textContent.trim();
-                if (tabText.includes('सोशल मीडिया') || tabText.includes('Social Media')) {
-                    // Remove any existing event listeners that might be blocking
-                    const newTab = tab.cloneNode(true);
-                    tab.parentNode.replaceChild(newTab, tab);
-                    
-                    // Add proper authentication
-                    newTab.addEventListener('click', function(e) {
-                        const sessionKey = 'social_media_auth';
-                        if (sessionStorage.getItem(sessionKey) !== 'true') {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            
-                            const password = prompt('🔐 Social Media Tab Access\nPassword टाका:');
-                            if (password === 'social123') {
-                                sessionStorage.setItem(sessionKey, 'true');
-                                alert('✅ Social Media Access Granted!');
-                                // Allow normal click behavior
-                                return true;
-                            } else if (password !== null) {
-                                alert('❌ Wrong Password!');
-                                return false;
-                            }
-                        }
-                    });
-                    
-                    console.log('✅ Social Media tab access restored');
-                }
-            });
-        }
-        
     </script>
 </body>
 </html>
