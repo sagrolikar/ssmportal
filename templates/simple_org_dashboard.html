@@ -2542,7 +2542,7 @@
                                         </button>
                                     </li>
                                     <li class="nav-item" role="presentation">
-                                        <button class="nav-link" id="purchase-meeting-tab" onclick="authenticateTab('purchase-meeting-content', this, 'खरेदी समिती', 'purchase')" type="button" role="tab">
+                                        <button class="nav-link" id="purchase-meeting-tab" onclick="authenticatePurchaseTab('purchase-meeting-content', this, 'खरेदी समिती', 'purchase')" type="button" role="tab">
                                             <i class="fas fa-shopping-cart me-2"></i>खरेदी समिती मीटिंग
                                         </button>
                                     </li>
@@ -30066,7 +30066,7 @@ Check browser console for detailed logs.`);
         }
         
         // Purchase Committee Authentication
-        function authenticateTab(targetTab, buttonElement, tabName, authType) {
+        function authenticatePurchaseTab(targetTab, buttonElement, tabName, authType) {
             // Check if already authenticated
             if (sessionStorage.getItem(`${authType}_authenticated`) === 'true') {
                 switchHRTab(targetTab, buttonElement);
