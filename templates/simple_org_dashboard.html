@@ -532,10 +532,10 @@
                     </div>
                     {% elif user.department == 'ADMIN' and user.role == 'admin' %}
                     <div class="mt-2">
-                        <a href="/dashboard" class="btn btn-outline-secondary btn-sm me-2">
+                        <a href="/dashboard" class="btn btn-outline-secondary btn-sm me-2" onclick="return handleMainPortalNavigation()">
                             <i class="fas fa-home"></i> Admin Dashboard
                         </a>
-                        <a href="{{ url_for('index') }}" class="btn btn-outline-danger btn-sm">
+                        <a href="{{ url_for('index') }}" class="btn btn-outline-danger btn-sm" onclick="return handleMainPortalNavigation()">
                             <i class="fas fa-home"></i> मुख्य पोर्टल
                         </a>
                     </div>
@@ -689,7 +689,7 @@
                     {% if department.code == 'SANTHA' %}
                     <!-- SANTHA: Ultra-compact department tabs with horizontal scrolling -->
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="purchase-committee-tab" onclick="authenticateTab('#purchase-committee', {username: 'purchase_user', password: 'purchase123'})" type="button" role="tab">
+                        <button class="nav-link ultra-compact-tab" id="purchase-committee-tab" data-bs-toggle="tab" data-bs-target="#purchase-committee" type="button" role="tab">
                             <i class="fas fa-shopping-cart"></i><br><small>खरेदी</small>
                         </button>
                     </li>
@@ -2542,7 +2542,7 @@
                                         </button>
                                     </li>
                                     <li class="nav-item" role="presentation">
-                                        <button class="nav-link" id="purchase-meeting-tab" onclick="authenticatePurchaseTab('purchase-meeting-content', this, 'खरेदी समिती', 'purchase')" type="button" role="tab">
+                                        <button class="nav-link" id="purchase-meeting-tab" onclick="switchHRTab('purchase-meeting-content', this)" type="button" role="tab">
                                             <i class="fas fa-shopping-cart me-2"></i>खरेदी समिती मीटिंग
                                         </button>
                                     </li>
@@ -22590,7 +22590,6 @@ Check browser console for detailed logs.`);
                 username: 'hostel',
                 password: 'hostel123'
             },
-            '#purchase-committee': { username: 'purchase_user', password: 'purchase123', name: 'खरेदी समिती व्यवस्थापन' },
             '#accounts': { username: 'accounts', password: 'acc123', name: 'लेखा विभाग' },
             '#admin': { username: 'admin', password: 'admin123', name: 'शाळा प्रशासन' },
             '#stock': { username: 'stock', password: 'stock123', name: 'स्टॉक रेकॉर्ड' },
@@ -22677,8 +22676,6 @@ Check browser console for detailed logs.`);
         }
         
         function showTabContent(targetTab) {
-            console.log(`🎯 showTabContent called for: ${targetTab}`);
-            
             // Hide all tab content
             document.querySelectorAll('.tab-pane').forEach(pane => {
                 pane.classList.remove('show', 'active');
@@ -22694,22 +22691,13 @@ Check browser console for detailed logs.`);
             const targetPane = document.querySelector(targetTab);
             if (targetPane) {
                 targetPane.classList.add('show', 'active');
-                console.log(`✅ Tab content activated: ${targetTab}`);
-            } else {
-                console.error(`❌ Tab content not found: ${targetTab}`);
             }
             
-            // Activate the clicked tab button - try multiple selectors
-            let targetButton = document.querySelector(`[href="${targetTab}"]`) || 
-                               document.querySelector(`[data-bs-target="${targetTab}"]`) ||
-                               document.querySelector(`#${targetTab.replace('#', '')}-tab`);
-            
+            // Activate the clicked tab button
+            const targetButton = document.querySelector(`[href="${targetTab}"]`);
             if (targetButton) {
                 targetButton.classList.add('active');
                 targetButton.setAttribute('aria-selected', 'true');
-                console.log(`✅ Tab button activated: ${targetButton.id}`);
-            } else {
-                console.error(`❌ Tab button not found for: ${targetTab}`);
             }
         }
         
@@ -30076,131 +30064,6 @@ Check browser console for detailed logs.`);
                 return false;
             }
         }
-        
-
-
-        // Purchase Committee Authentication (HR Sub-tab)
-        function authenticatePurchaseTab(targetTab, buttonElement, tabName, authType) {
-            // Check if already authenticated
-            if (sessionStorage.getItem(`${authType}_authenticated`) === 'true') {
-                switchHRTab(targetTab, buttonElement);
-                return;
-            }
-            
-            // Show authentication modal
-            const modal = new bootstrap.Modal(document.getElementById('purchaseAuthModal'));
-            modal.show();
-            
-            // Store target info for after authentication
-            window.pendingTabSwitch = {
-                targetTab: targetTab,
-                buttonElement: buttonElement
-            };
-        }
-        
-        function authenticatePurchase() {
-            const username = document.getElementById('purchaseUsername').value;
-            const password = document.getElementById('purchasePassword').value;
-            
-            // Demo credentials - purchase123
-            if (username === 'purchase_user' && password === 'purchase123') {
-                // Mark as authenticated
-                sessionStorage.setItem('purchase_authenticated', 'true');
-                
-                // Hide modal
-                const modal = bootstrap.Modal.getInstance(document.getElementById('purchaseAuthModal'));
-                modal.hide();
-                
-                // Switch to target tab (HR sub-tab)
-                if (window.pendingTabSwitch) {
-                    switchHRTab(window.pendingTabSwitch.targetTab, window.pendingTabSwitch.buttonElement);
-                    window.pendingTabSwitch = null;
-                }
-                
-                // Switch to purchase tab after authentication
-                showPurchaseTab();
-                
-                // Show success message
-                showAlert('success', 'खरेदी समिती प्रवेश यशस्वी!');
-            } else {
-                showAlert('danger', 'चुकीची माहिती! कृपया पुन्हा प्रयत्न करा.');
-            }
-        }
-        
-        function cancelPurchaseAuth() {
-            const modal = bootstrap.Modal.getInstance(document.getElementById('purchaseAuthModal'));
-            modal.hide();
-            window.pendingTabSwitch = null;
-        }
-        
-        function showAlert(type, message) {
-            const alertDiv = document.createElement('div');
-            alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
-            alertDiv.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
-            alertDiv.innerHTML = `
-                ${message}
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            `;
-            document.body.appendChild(alertDiv);
-            
-            setTimeout(() => {
-                if (alertDiv.parentNode) {
-                    alertDiv.parentNode.removeChild(alertDiv);
-                }
-            }, 4000);
-        }
-        
-
     </script>
-
-    <!-- Purchase Committee Authentication Modal -->
-    <div class="modal fade" id="purchaseAuthModal" tabindex="-1" aria-labelledby="purchaseAuthModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow-lg" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
-                <div class="modal-body p-5 text-center text-white">
-                    <div class="mb-4">
-                        <div class="bg-success rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 80px; height: 80px;">
-                            <i class="fas fa-lock fa-2x text-white"></i>
-                        </div>
-                        <h4 class="fw-bold mb-2">खरेदी प्रशासन</h4>
-                        <p class="mb-4 text-light">सुरक्षा तपासणी आवश्यक</p>
-                    </div>
-                    
-                    <form onsubmit="event.preventDefault(); authenticatePurchase();">
-                        <div class="mb-3 text-start">
-                            <label class="form-label text-warning fw-bold">
-                                <i class="fas fa-user me-2"></i>Username
-                            </label>
-                            <input type="text" class="form-control form-control-lg" 
-                                   id="purchaseUsername" 
-                                   placeholder="विभाग username"
-                                   style="border: none; border-radius: 10px; background: rgba(255,255,255,0.9);">
-                        </div>
-                        
-                        <div class="mb-4 text-start">
-                            <label class="form-label text-success fw-bold">
-                                <i class="fas fa-key me-2"></i>Password
-                            </label>
-                            <input type="password" class="form-control form-control-lg" 
-                                   id="purchasePassword" 
-                                   placeholder="Password"
-                                   style="border: none; border-radius: 10px; background: rgba(255,255,255,0.9);">
-                        </div>
-                        
-                        <div class="d-flex gap-3">
-                            <button type="button" class="btn btn-secondary btn-lg px-4 py-2 rounded-pill flex-fill" 
-                                    onclick="cancelPurchaseAuth()">
-                                रद्द करा
-                            </button>
-                            <button type="submit" class="btn btn-warning btn-lg px-4 py-2 rounded-pill flex-fill fw-bold">
-                                <i class="fas fa-sign-in-alt me-2"></i>प्रवेश करा
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
-    
 </body>
 </html>
