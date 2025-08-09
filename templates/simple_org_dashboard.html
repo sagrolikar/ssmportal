@@ -91,7 +91,7 @@
         min-width: 120px;
         font-family: 'Noto Sans Devanagari', sans-serif;
         border: 2px solid white;
-        display: none;
+        display: block;
     " onclick="handleAdminSafetyClick()" 
        title="Admin Safety Manager - Data Protection">
         🛡️ Admin Safety
@@ -29084,21 +29084,51 @@ Check browser console for detailed logs.`);
             setTimeout(() => {
                 checkForAdminTab(); // Check if admin tab is active
                 observeTabChanges(); // Watch for tab switches
-            }, 1000);
+                forceShowAdminSafety(); // Force show if on admin page
+            }, 500);
+            
+            // Also check immediately
+            checkForAdminTab();
         });
+        
+        // Force show safety button on admin page
+        function forceShowAdminSafety() {
+            const safetyButton = document.getElementById('adminSafetyButton');
+            const currentURL = window.location.href;
+            const currentTitle = document.title;
+            
+            // Force show if we detect admin page
+            if (safetyButton && (currentTitle.includes('प्रशासन') || currentURL.includes('admin') || currentURL.includes('ADMIN'))) {
+                safetyButton.style.display = 'block';
+                safetyButton.style.visibility = 'visible';
+                console.log('🛡️ FORCE: Admin safety button shown');
+                
+                // Add extra visual confirmation
+                setTimeout(() => {
+                    if (safetyButton.style.display !== 'none') {
+                        console.log('🛡️ Confirmed: Safety button still visible');
+                    }
+                }, 1000);
+            }
+        }
         
         // Check if admin tab is active and show safety button
         function checkForAdminTab() {
-            const adminTab = document.querySelector('#admin.tab-pane.active, #admin.tab-pane.show');
-            const adminNavButton = document.querySelector('.nav-link[data-bs-target="#admin"].active');
+            // Check multiple ways to detect admin tab
+            const adminTab = document.querySelector('#admin.tab-pane.active, #admin.tab-pane.show, #admin.active');
+            const adminNavButton = document.querySelector('.nav-link[data-bs-target="#admin"].active, .nav-link.active[href*="admin"]');
+            const urlHasAdmin = window.location.href.includes('admin') || window.location.href.includes('ADMIN');
+            const pageTitle = document.title.includes('प्रशासन विभाग') || document.title.includes('Administration');
             const safetyButton = document.getElementById('adminSafetyButton');
             
-            if ((adminTab || adminNavButton) && safetyButton) {
+            // Show safety button if any admin indicator is found
+            if ((adminTab || adminNavButton || urlHasAdmin || pageTitle) && safetyButton) {
                 safetyButton.style.display = 'block';
-                console.log('✅ Admin tab active - Safety button visible');
+                console.log('✅ Admin detected - Safety button visible');
+                console.log('Admin indicators:', {adminTab: !!adminTab, adminNavButton: !!adminNavButton, urlHasAdmin, pageTitle});
             } else if (safetyButton) {
                 safetyButton.style.display = 'none';
-                console.log('🔒 Non-admin tab - Safety button hidden');
+                console.log('🔒 Non-admin - Safety button hidden');
             }
         }
         
