@@ -30544,16 +30544,135 @@ Check browser console for detailed logs.`);
         });
         
         
-        // EMERGENCY FIX: Force activate tabs on page load
+        // INDIVIDUAL TAB LOGIN SYSTEM FOR SANTHA
+        function createTabLoginSystem() {
+            console.log('🔐 Creating individual tab login system for SANTHA');
+            
+            // Check if in SANTHA department
+            if (!window.location.search.includes('dept=SANTHA')) {
+                return;
+            }
+            
+            // Define individual tab credentials
+            const tabCredentials = {
+                'सर्व': { password: null, name: 'सर्व' }, // No password for overview tab
+                'व्यवस्थापन': { password: 'manage123', name: 'व्यवस्थापन' },
+                'वस्तिगृह': { password: 'hostel123', name: 'वस्तिगृह' },
+                'भोजन': { password: 'meal123', name: 'भोजन' },
+                'मानव संसाधन': { password: 'hr123', name: 'मानव संसाधन' },
+                'कार्य प्रगती': { password: 'progress123', name: 'कार्य प्रगती' },
+                'कार्यक्रम': { password: 'program123', name: 'कार्यक्रम' },
+                'वाहन': { password: 'vehicle123', name: 'वाहन' },
+                'साठा वस्तू': { password: 'store123', name: 'साठा वस्तू' },
+                'वेअर हाऊस': { password: 'warehouse123', name: 'वेअर हाऊस' },
+                'सोशल मीडिया': { password: 'social123', name: 'सोशल मीडिया' },
+                'आरोग्य': { password: 'health123', name: 'आरोग्य' }
+            };
+            
+            // Apply click protection to all nav-link elements
+            const allTabs = document.querySelectorAll('.nav-link');
+            allTabs.forEach(tab => {
+                const tabText = tab.textContent.trim();
+                
+                // Skip if this is the first/overview tab
+                if (tabText === 'सर्व' || tabText.includes('सर्व') || tab.classList.contains('active')) {
+                    return;
+                }
+                
+                // Find matching credential for this tab
+                let tabCred = null;
+                for (const [key, value] of Object.entries(tabCredentials)) {
+                    if (tabText.includes(key) || key.includes(tabText)) {
+                        tabCred = value;
+                        break;
+                    }
+                }
+                
+                if (tabCred && tabCred.password) {
+                    // Add click protection
+                    tab.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        
+                        // Check if already authenticated
+                        const sessionKey = 'santha_' + tabCred.name + '_auth';
+                        if (sessionStorage.getItem(sessionKey) === 'true') {
+                            // Allow normal tab activation
+                            return true;
+                        }
+                        
+                        // Show login prompt
+                        const password = prompt(`🔐 ${tabCred.name} Tab Access\\nPassword टाका:`);
+                        if (password === tabCred.password) {
+                            sessionStorage.setItem(sessionKey, 'true');
+                            alert(`✅ ${tabCred.name} Access Granted!`);
+                            // Manually activate tab after successful login
+                            tab.click();
+                            return true;
+                        } else if (password !== null) {
+                            alert('❌ Wrong Password! कृपया योग्य password टाका.');
+                        }
+                        return false;
+                    }, true);
+                    
+                    console.log(`🔒 Protected tab: ${tabCred.name}`);
+                }
+            });
+        }
+        
+        // EMERGENCY FIX: Force activate tabs AND apply individual login
         setTimeout(() => {
             console.log('🚨 EMERGENCY: Running tab activation fix for SANTHA');
             emergencyTabActivation();
-        }, 200);
+            createTabLoginSystem();
+        }, 500);
         
-        // Run again after 1 second to ensure stability
+        // Run again after 1.5 seconds to ensure stability
         setTimeout(() => {
             emergencyTabActivation();
-        }, 1000);
+            createTabLoginSystem();
+            
+            // Fix Social Media tab access
+            restoreSocialMediaAccess();
+        }, 1500);
+        
+        // Restore Social Media Tab Access
+        function restoreSocialMediaAccess() {
+            console.log('🔄 Restoring Social Media tab access');
+            
+            // Find Social Media tab
+            const socialMediaTabs = document.querySelectorAll('.nav-link');
+            socialMediaTabs.forEach(tab => {
+                const tabText = tab.textContent.trim();
+                if (tabText.includes('सोशल मीडिया') || tabText.includes('Social Media')) {
+                    // Remove any existing event listeners that might be blocking
+                    const newTab = tab.cloneNode(true);
+                    tab.parentNode.replaceChild(newTab, tab);
+                    
+                    // Add proper authentication
+                    newTab.addEventListener('click', function(e) {
+                        const sessionKey = 'social_media_auth';
+                        if (sessionStorage.getItem(sessionKey) !== 'true') {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            
+                            const password = prompt('🔐 Social Media Tab Access\nPassword टाका:');
+                            if (password === 'social123') {
+                                sessionStorage.setItem(sessionKey, 'true');
+                                alert('✅ Social Media Access Granted!');
+                                // Allow normal click behavior
+                                return true;
+                            } else if (password !== null) {
+                                alert('❌ Wrong Password!');
+                                return false;
+                            }
+                        }
+                    });
+                    
+                    console.log('✅ Social Media tab access restored');
+                }
+            });
+        }
         
     </script>
 </body>
