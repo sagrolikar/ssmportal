@@ -103,8 +103,9 @@
         document.addEventListener('DOMContentLoaded', function() {
             console.log('🚀 Dashboard Loaded Successfully!');
             
-            // Check iZest exclusive mode on page load
-            checkiZestExclusiveMode();
+            // Check iZest exclusive mode on page load - DISABLED TO PREVENT AUTO-OPEN
+            // checkiZestExclusiveMode(); // DISABLED - iZest should NOT auto-open
+            console.log('🚫 iZest auto-open disabled at DOMContentLoaded');
             
             // Set department context in session storage for coordination topics
             const departmentName = '{{ department.name if department else "" }}';
@@ -28828,8 +28829,9 @@ Check browser console for detailed logs.`);
                 }, 100);
             }
             
-            // Check and restore iZest exclusive mode if active
-            checkiZestExclusiveMode();
+            // Check and restore iZest exclusive mode if active - DISABLED
+            // checkiZestExclusiveMode(); // DISABLED - Preventing iZest auto-open
+            console.log('🚫 iZest exclusive mode check disabled - no auto-open');
             
             // Check and restore ALL tab exclusive modes if active
             checkAllTabExclusiveModes();
