@@ -72,6 +72,30 @@
     <meta http-equiv="Expires" content="0" />
     <!-- Force browser refresh -->
     <meta name="cache-buster" content="20250721-TAB-FONTS-BIGGER-VISIBLE-{{ range(1000, 9999) | random }}" />
+    
+    <!-- IMMEDIATE SAFETY BUTTON - VISIBLE ON ALL PAGES -->
+    <div id="mainSafetyButton" style="
+        position: fixed;
+        top: 10px;
+        right: 10px;
+        z-index: 999999;
+        background: linear-gradient(135deg, #FF9933, #138808);
+        color: white;
+        padding: 12px 18px;
+        border-radius: 25px;
+        cursor: pointer;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        font-weight: bold;
+        font-size: 16px;
+        text-align: center;
+        min-width: 120px;
+        font-family: 'Noto Sans Devanagari', sans-serif;
+        border: 2px solid white;
+    " onclick="handleMainSafetyClick()" 
+       title="SSM Safety Manager - सर्व data protected आहे">
+        🛡️ Safety System
+    </div>
+    
     <script>
         // Force browser to reload everything - Clear all cache
         localStorage.clear();
