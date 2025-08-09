@@ -689,7 +689,7 @@
                     {% if department.code == 'SANTHA' %}
                     <!-- SANTHA: Ultra-compact department tabs with horizontal scrolling -->
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="purchase-committee-tab" onclick="authenticatePurchaseMainTab('#purchase-committee', this)" type="button" role="tab">
+                        <button class="nav-link ultra-compact-tab" id="purchase-committee-tab" onclick="showPurchaseAuth()" type="button" role="tab">
                             <i class="fas fa-shopping-cart"></i><br><small>खरेदी</small>
                         </button>
                     </li>
@@ -30066,39 +30066,41 @@ Check browser console for detailed logs.`);
         }
         
         // Purchase Committee Authentication (Main Tab)
-        function authenticatePurchaseMainTab(targetTab, buttonElement) {
+        function showPurchaseAuth() {
             // Check if already authenticated
             if (sessionStorage.getItem('purchase_authenticated') === 'true') {
-                // Remove active from all tabs
-                document.querySelectorAll('.ultra-compact-tab').forEach(tab => {
-                    tab.classList.remove('active');
-                    tab.setAttribute('aria-selected', 'false');
-                });
-                
-                // Hide all tab content
-                document.querySelectorAll('.tab-pane').forEach(content => {
-                    content.classList.remove('show', 'active');
-                });
-                
-                // Show target tab content and mark button as active
-                const targetContent = document.querySelector(targetTab);
-                if (targetContent) {
-                    targetContent.classList.add('show', 'active');
-                }
-                buttonElement.classList.add('active');
-                buttonElement.setAttribute('aria-selected', 'true');
+                showPurchaseTab();
                 return;
             }
             
             // Show authentication modal
             const modal = new bootstrap.Modal(document.getElementById('purchaseAuthModal'));
             modal.show();
+        }
+        
+        function showPurchaseTab() {
+            // Remove active from all tabs
+            document.querySelectorAll('.ultra-compact-tab').forEach(tab => {
+                tab.classList.remove('active');
+                tab.setAttribute('aria-selected', 'false');
+            });
             
-            // Store target info for after authentication
-            window.pendingMainTabSwitch = {
-                targetTab: targetTab,
-                buttonElement: buttonElement
-            };
+            // Hide all tab content
+            document.querySelectorAll('.tab-pane').forEach(content => {
+                content.classList.remove('show', 'active');
+            });
+            
+            // Show purchase tab content and mark button as active
+            const targetContent = document.querySelector('#purchase-committee');
+            const buttonElement = document.querySelector('#purchase-committee-tab');
+            
+            if (targetContent) {
+                targetContent.classList.add('show', 'active');
+            }
+            if (buttonElement) {
+                buttonElement.classList.add('active');
+                buttonElement.setAttribute('aria-selected', 'true');
+            }
         }
 
         // Purchase Committee Authentication (HR Sub-tab)
@@ -30139,28 +30141,8 @@ Check browser console for detailed logs.`);
                     window.pendingTabSwitch = null;
                 }
                 
-                // Switch to target tab (Main tab)
-                if (window.pendingMainTabSwitch) {
-                    // Remove active from all tabs
-                    document.querySelectorAll('.ultra-compact-tab').forEach(tab => {
-                        tab.classList.remove('active');
-                        tab.setAttribute('aria-selected', 'false');
-                    });
-                    
-                    // Hide all tab content
-                    document.querySelectorAll('.tab-pane').forEach(content => {
-                        content.classList.remove('show', 'active');
-                    });
-                    
-                    // Show target tab content and mark button as active
-                    const targetContent = document.querySelector(window.pendingMainTabSwitch.targetTab);
-                    if (targetContent) {
-                        targetContent.classList.add('show', 'active');
-                    }
-                    window.pendingMainTabSwitch.buttonElement.classList.add('active');
-                    window.pendingMainTabSwitch.buttonElement.setAttribute('aria-selected', 'true');
-                    window.pendingMainTabSwitch = null;
-                }
+                // Switch to purchase tab after authentication
+                showPurchaseTab();
                 
                 // Show success message
                 showAlert('success', 'खरेदी समिती प्रवेश यशस्वी!');
