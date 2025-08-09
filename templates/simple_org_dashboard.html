@@ -22677,6 +22677,8 @@ Check browser console for detailed logs.`);
         }
         
         function showTabContent(targetTab) {
+            console.log(`🎯 showTabContent called for: ${targetTab}`);
+            
             // Hide all tab content
             document.querySelectorAll('.tab-pane').forEach(pane => {
                 pane.classList.remove('show', 'active');
@@ -22692,13 +22694,22 @@ Check browser console for detailed logs.`);
             const targetPane = document.querySelector(targetTab);
             if (targetPane) {
                 targetPane.classList.add('show', 'active');
+                console.log(`✅ Tab content activated: ${targetTab}`);
+            } else {
+                console.error(`❌ Tab content not found: ${targetTab}`);
             }
             
-            // Activate the clicked tab button
-            const targetButton = document.querySelector(`[href="${targetTab}"]`);
+            // Activate the clicked tab button - try multiple selectors
+            let targetButton = document.querySelector(`[href="${targetTab}"]`) || 
+                               document.querySelector(`[data-bs-target="${targetTab}"]`) ||
+                               document.querySelector(`#${targetTab.replace('#', '')}-tab`);
+            
             if (targetButton) {
                 targetButton.classList.add('active');
                 targetButton.setAttribute('aria-selected', 'true');
+                console.log(`✅ Tab button activated: ${targetButton.id}`);
+            } else {
+                console.error(`❌ Tab button not found for: ${targetTab}`);
             }
         }
         
