@@ -20,3 +20,4 @@ flask-dance
 flask-login
 oauthlib
 pyjwt
+psutil
