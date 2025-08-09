@@ -29047,5 +29047,223 @@ Check browser console for detailed logs.`);
             console.log('✅ SANTHA HR tab switched successfully');
         }
     </script>
+    
+    <!-- SSM Safety & Backup System -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='safety_menu.css') }}">
+    <script src="{{ url_for('static', filename='backup_safety.js') }}"></script>
+    
+    <!-- Safety UI Integration -->
+    <script>
+        // Add safety button to navbar
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(() => {
+                addSafetyButton();
+            }, 1000);
+        });
+        
+        function addSafetyButton() {
+            try {
+                const safetyMenu = document.createElement('div');
+                safetyMenu.className = 'ssm-safety-menu';
+                safetyMenu.innerHTML = `
+                    <!-- Backup Status Indicator -->
+                    <div id="backupIndicator" class="backup-indicator">
+                        🔄 Backup चालू आहे...
+                    </div>
+                    
+                    <!-- Main Safety Button -->
+                    <button class="safety-main-btn" onclick="toggleSafetyMenu()" title="SSM Safety Manager">
+                        🛡️
+                        <div class="safety-status">✓</div>
+                    </button>
+                    
+                    <!-- Safety Submenu -->
+                    <div id="safetySubmenu" class="safety-submenu">
+                        <button class="safety-option" onclick="ssmShowBackupManager()">
+                            <i class="fas fa-history"></i>
+                            <span>Backup Manager</span>
+                        </button>
+                        
+                        <button class="safety-option" onclick="createManualBackup()">
+                            <i class="fas fa-save"></i>
+                            <span>Manual Backup</span>
+                        </button>
+                        
+                        <button class="safety-option" onclick="showSystemStatus()">
+                            <i class="fas fa-chart-line"></i>
+                            <span>System Status</span>
+                        </button>
+                        
+                        <button class="safety-option" onclick="exportAllData()">
+                            <i class="fas fa-download"></i>
+                            <span>Export All Data</span>
+                        </button>
+                        
+                        <button class="safety-option" onclick="showSafetyGuide()">
+                            <i class="fas fa-question-circle"></i>
+                            <span>Safety Guide</span>
+                        </button>
+                        
+                        <hr style="margin: 10px 0; border: 1px solid #eee;">
+                        
+                        <button class="safety-option" onclick="confirmEmergencyReset()" style="color: #dc3545;">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            <span>Emergency Reset</span>
+                        </button>
+                    </div>
+                `;
+                
+                document.body.appendChild(safetyMenu);
+                console.log('🛡️ Enhanced safety menu added to UI');
+                
+                // Close menu when clicking outside
+                document.addEventListener('click', function(e) {
+                    const menu = document.getElementById('safetySubmenu');
+                    const button = document.querySelector('.safety-main-btn');
+                    
+                    if (!menu.contains(e.target) && !button.contains(e.target)) {
+                        menu.classList.remove('active');
+                    }
+                });
+                
+            } catch (error) {
+                console.log('Safety menu could not be added:', error);
+            }
+        }
+        
+        // Safety menu functions
+        function toggleSafetyMenu() {
+            const submenu = document.getElementById('safetySubmenu');
+            submenu.classList.toggle('active');
+        }
+        
+        function createManualBackup() {
+            if (window.ssmSafety) {
+                window.ssmSafety.createBackup();
+                showBackupIndicator('✅ Manual backup created!');
+            }
+            document.getElementById('safetySubmenu').classList.remove('active');
+        }
+        
+        function showSystemStatus() {
+            const backupCount = Object.keys(localStorage).filter(k => k.startsWith('SSM_BACKUP_')).length;
+            const dataSize = JSON.stringify(localStorage).length;
+            
+            alert(`🛡️ SSM System Status:
+            
+✅ Backups: ${backupCount}
+📊 Data Size: ${(dataSize/1024).toFixed(2)} KB
+🔒 Safety System: Active
+⏰ Last Backup: ${localStorage.getItem('SSM_LAST_BACKUP') || 'पहिली बार'}
+            
+सर्व systems चालू आहेत!`);
+            
+            document.getElementById('safetySubmenu').classList.remove('active');
+        }
+        
+        function exportAllData() {
+            try {
+                const allData = {
+                    timestamp: new Date().toISOString(),
+                    localStorage: {},
+                    sessionStorage: {}
+                };
+                
+                // Export localStorage
+                for (let i = 0; i < localStorage.length; i++) {
+                    const key = localStorage.key(i);
+                    allData.localStorage[key] = localStorage.getItem(key);
+                }
+                
+                // Export sessionStorage
+                for (let i = 0; i < sessionStorage.length; i++) {
+                    const key = sessionStorage.key(i);
+                    allData.sessionStorage[key] = sessionStorage.getItem(key);
+                }
+                
+                // Download as JSON file
+                const blob = new Blob([JSON.stringify(allData, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `SSM_Complete_Data_Export_${new Date().toISOString().split('T')[0]}.json`;
+                link.click();
+                
+                showBackupIndicator('📥 Complete data exported!');
+            } catch (error) {
+                alert('Export करताना error आली: ' + error.message);
+            }
+            
+            document.getElementById('safetySubmenu').classList.remove('active');
+        }
+        
+        function showSafetyGuide() {
+            alert(`🛡️ SSM Safety Guide:
+
+🔑 Keyboard Shortcuts:
+• Ctrl+Alt+B = Backup Manager
+• Ctrl+Alt+S = Manual Backup
+
+🔄 Auto Features:
+• हर 5 मिनिटात automatic backup
+• Error detection पर emergency backup
+• सर्व critical data protected
+
+⚠️ Emergency Options:
+• Emergency Reset (सावधानीने वापरा!)
+• Complete data export
+• System status check
+
+📞 Support:
+कोणत्याही समस्येसाठी Safety Manager वापरा.`);
+            
+            document.getElementById('safetySubmenu').classList.remove('active');
+        }
+        
+        function confirmEmergencyReset() {
+            if (confirm('🚨 Emergency Reset सर्व data clear करेल!\n\nBackup तयार करून Emergency Reset करायचे?')) {
+                // Create emergency backup first
+                if (window.ssmSafety) {
+                    window.ssmSafety.createBackup();
+                    setTimeout(() => {
+                        if (confirm('✅ Emergency backup तयार केले.\n\nआता Reset करायचे? (अंतिम पुष्टी)')) {
+                            window.ssmSafety.emergencyReset();
+                        }
+                    }, 1000);
+                }
+            }
+            document.getElementById('safetySubmenu').classList.remove('active');
+        }
+        
+        function showBackupIndicator(message) {
+            const indicator = document.getElementById('backupIndicator');
+            if (indicator) {
+                indicator.textContent = message;
+                indicator.classList.add('show');
+                
+                setTimeout(() => {
+                    indicator.classList.remove('show');
+                }, 3000);
+            }
+        }
+        
+        // Enhanced error recovery
+        window.addEventListener('error', function(e) {
+            console.log('🚨 Error detected, creating emergency backup');
+            if (window.ssmSafety) {
+                window.ssmSafety.createBackup();
+            }
+        });
+        
+        // Tab protection warning system
+        function showTabProtectionWarning() {
+            if (confirm('⚠️ तुम्ही protected tab access करत आहात. Continue करावे?')) {
+                return true;
+            } else {
+                console.log('🛡️ Tab access cancelled by user for safety');
+                return false;
+            }
+        }
+    </script>
 </body>
 </html>
