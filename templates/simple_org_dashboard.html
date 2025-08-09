@@ -689,7 +689,7 @@
                     {% if department.code == 'SANTHA' %}
                     <!-- SANTHA: Ultra-compact department tabs with horizontal scrolling -->
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab purchase-auth-btn" id="purchase-committee-tab" type="button" role="tab">
+                        <button class="nav-link ultra-compact-tab" id="purchase-committee-tab" onclick="authenticateTab('#purchase-committee', {username: 'purchase_user', password: 'purchase123'})" type="button" role="tab">
                             <i class="fas fa-shopping-cart"></i><br><small>खरेदी</small>
                         </button>
                     </li>
@@ -30065,48 +30065,7 @@ Check browser console for detailed logs.`);
             }
         }
         
-        // Purchase Committee Authentication (Main Tab)
-        function showPurchaseAuth() {
-            alert('खरेदी Tab Clicked!');
-            console.log('🔐 Purchase auth clicked!');
-            
-            // Check if already authenticated
-            if (sessionStorage.getItem('purchase_authenticated') === 'true') {
-                console.log('✅ Already authenticated, showing tab');
-                showPurchaseTab();
-                return;
-            }
-            
-            console.log('🚀 Showing authentication modal');
-            // Show authentication modal
-            const modal = new bootstrap.Modal(document.getElementById('purchaseAuthModal'));
-            modal.show();
-        }
-        
-        function showPurchaseTab() {
-            // Remove active from all tabs
-            document.querySelectorAll('.ultra-compact-tab').forEach(tab => {
-                tab.classList.remove('active');
-                tab.setAttribute('aria-selected', 'false');
-            });
-            
-            // Hide all tab content
-            document.querySelectorAll('.tab-pane').forEach(content => {
-                content.classList.remove('show', 'active');
-            });
-            
-            // Show purchase tab content and mark button as active
-            const targetContent = document.querySelector('#purchase-committee');
-            const buttonElement = document.querySelector('#purchase-committee-tab');
-            
-            if (targetContent) {
-                targetContent.classList.add('show', 'active');
-            }
-            if (buttonElement) {
-                buttonElement.classList.add('active');
-                buttonElement.setAttribute('aria-selected', 'true');
-            }
-        }
+
 
         // Purchase Committee Authentication (HR Sub-tab)
         function authenticatePurchaseTab(targetTab, buttonElement, tabName, authType) {
@@ -30179,22 +30138,7 @@ Check browser console for detailed logs.`);
             }, 4000);
         }
         
-        // Add event listener for purchase committee authentication
-        document.addEventListener('DOMContentLoaded', function() {
-            console.log('🚀 Setting up purchase button event listener');
-            const purchaseBtn = document.querySelector('.purchase-auth-btn');
-            if (purchaseBtn) {
-                console.log('✅ Purchase button found, adding click event');
-                purchaseBtn.addEventListener('click', function(e) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    alert('Purchase Button Clicked via Event Listener!');
-                    showPurchaseAuth();
-                });
-            } else {
-                console.log('❌ Purchase button not found');
-            }
-        });
+
     </script>
 
     <!-- Purchase Committee Authentication Modal -->
