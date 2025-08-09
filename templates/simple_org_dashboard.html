@@ -689,7 +689,7 @@
                     {% if department.code == 'SANTHA' %}
                     <!-- SANTHA: Ultra-compact department tabs with horizontal scrolling -->
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="purchase-committee-tab" data-bs-toggle="tab" data-bs-target="#purchase-committee" type="button" role="tab">
+                        <button class="nav-link ultra-compact-tab" id="purchase-committee-tab" onclick="authenticatePurchaseMainTab('#purchase-committee', this)" type="button" role="tab">
                             <i class="fas fa-shopping-cart"></i><br><small>खरेदी</small>
                         </button>
                     </li>
@@ -30065,7 +30065,43 @@ Check browser console for detailed logs.`);
             }
         }
         
-        // Purchase Committee Authentication
+        // Purchase Committee Authentication (Main Tab)
+        function authenticatePurchaseMainTab(targetTab, buttonElement) {
+            // Check if already authenticated
+            if (sessionStorage.getItem('purchase_authenticated') === 'true') {
+                // Remove active from all tabs
+                document.querySelectorAll('.ultra-compact-tab').forEach(tab => {
+                    tab.classList.remove('active');
+                    tab.setAttribute('aria-selected', 'false');
+                });
+                
+                // Hide all tab content
+                document.querySelectorAll('.tab-pane').forEach(content => {
+                    content.classList.remove('show', 'active');
+                });
+                
+                // Show target tab content and mark button as active
+                const targetContent = document.querySelector(targetTab);
+                if (targetContent) {
+                    targetContent.classList.add('show', 'active');
+                }
+                buttonElement.classList.add('active');
+                buttonElement.setAttribute('aria-selected', 'true');
+                return;
+            }
+            
+            // Show authentication modal
+            const modal = new bootstrap.Modal(document.getElementById('purchaseAuthModal'));
+            modal.show();
+            
+            // Store target info for after authentication
+            window.pendingMainTabSwitch = {
+                targetTab: targetTab,
+                buttonElement: buttonElement
+            };
+        }
+
+        // Purchase Committee Authentication (HR Sub-tab)
         function authenticatePurchaseTab(targetTab, buttonElement, tabName, authType) {
             // Check if already authenticated
             if (sessionStorage.getItem(`${authType}_authenticated`) === 'true') {
@@ -30097,10 +30133,33 @@ Check browser console for detailed logs.`);
                 const modal = bootstrap.Modal.getInstance(document.getElementById('purchaseAuthModal'));
                 modal.hide();
                 
-                // Switch to target tab
+                // Switch to target tab (HR sub-tab)
                 if (window.pendingTabSwitch) {
                     switchHRTab(window.pendingTabSwitch.targetTab, window.pendingTabSwitch.buttonElement);
                     window.pendingTabSwitch = null;
+                }
+                
+                // Switch to target tab (Main tab)
+                if (window.pendingMainTabSwitch) {
+                    // Remove active from all tabs
+                    document.querySelectorAll('.ultra-compact-tab').forEach(tab => {
+                        tab.classList.remove('active');
+                        tab.setAttribute('aria-selected', 'false');
+                    });
+                    
+                    // Hide all tab content
+                    document.querySelectorAll('.tab-pane').forEach(content => {
+                        content.classList.remove('show', 'active');
+                    });
+                    
+                    // Show target tab content and mark button as active
+                    const targetContent = document.querySelector(window.pendingMainTabSwitch.targetTab);
+                    if (targetContent) {
+                        targetContent.classList.add('show', 'active');
+                    }
+                    window.pendingMainTabSwitch.buttonElement.classList.add('active');
+                    window.pendingMainTabSwitch.buttonElement.setAttribute('aria-selected', 'true');
+                    window.pendingMainTabSwitch = null;
                 }
                 
                 // Show success message
