@@ -54,6 +54,7 @@ RESOLVED: SCSSV वस्तिगृह tab flash issue completely fixed - user
 - **📦 SYSTEM BACKUP CREATED** - 2.9MB backup file created before login page modification to ensure tab content safety
 - **🎯 SANTHA DIRECT DASHBOARD ACCESS IMPLEMENTED** - SANTHA users now redirect directly to dashboard instead of main page after login
 - **✅ LOGIN SYSTEM RE-ENABLED** - Login functionality restored with SANTHA-specific direct access routing
+- **🔗 SANTHA MAIN PAGE BUTTON UPDATED** - Changed SANTHA Login button to direct dashboard access (/dashboard?dept=SANTHA) bypassing login page
 
 ## System Architecture
 
