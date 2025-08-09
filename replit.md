@@ -52,6 +52,8 @@ RESOLVED: SCSSV वस्तिगृह tab flash issue completely fixed - user
 - **✅ ALL DEPARTMENTS OPERATIONAL** - 15 departments working: ADMIN, SANTHA, SCSHS, SCSSV, BBA, TCS, JBS, MES, ENV, GUESTHOUSE, KVK, NIDHI, UDYAMITA, UTKARSH, VEDA
 - **🔒 LOGIN PAGE DISABLED (Aug 9, 2025)** - User instruction "ha page chi garaj nahi" - Admin login modal disabled to prevent tab content disruption
 - **📦 SYSTEM BACKUP CREATED** - 2.9MB backup file created before login page modification to ensure tab content safety
+- **🎯 SANTHA DIRECT DASHBOARD ACCESS IMPLEMENTED** - SANTHA users now redirect directly to dashboard instead of main page after login
+- **✅ LOGIN SYSTEM RE-ENABLED** - Login functionality restored with SANTHA-specific direct access routing
 
 ## System Architecture
 

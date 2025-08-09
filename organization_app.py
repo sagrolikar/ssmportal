@@ -473,13 +473,9 @@ def department_detail(department_code):
 
 @app.route('/login', methods=['GET', 'POST'])
 def login():
-    """User login - DISABLED to prevent tab disruption"""
-    # DISABLED: User instruction "ha page chi garaj nahi" - this login modal was disturbing tabs
-    flash('या login page ची गरज नाही - Direct dashboard access वापरा', 'info')
-    return redirect(url_for('index'))
+    """User login with SANTHA direct dashboard access"""
     
-    # Original login code preserved but disabled
-    if False and request.method == 'POST':
+    if request.method == 'POST':
         username = request.form.get('username')
         password = request.form.get('password')
         
@@ -557,6 +553,12 @@ def login():
             print(f"🔐 LOGIN SUCCESS: User {username} logged in as department {user.department}")
             next_page = request.args.get('next')
             flash(f'स्वागत आहे, {user.full_name}!', 'success')
+            
+            # SANTHA users get direct dashboard access like educational departments
+            if user.department == 'SANTHA':
+                print(f"🎯 SANTHA LOGIN: Redirecting to direct dashboard access")
+                return redirect(url_for('dashboard', dept='SANTHA'))
+            
             return redirect(next_page) if next_page else redirect(url_for('dashboard'))
         else:
             flash('चुकीची login माहिती! कृपया नियुक्त केलेली username आणि password वापरा.', 'danger')
