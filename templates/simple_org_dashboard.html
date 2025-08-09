@@ -30067,12 +30067,16 @@ Check browser console for detailed logs.`);
         
         // Purchase Committee Authentication (Main Tab)
         function showPurchaseAuth() {
+            console.log('🔐 Purchase auth clicked!');
+            
             // Check if already authenticated
             if (sessionStorage.getItem('purchase_authenticated') === 'true') {
+                console.log('✅ Already authenticated, showing tab');
                 showPurchaseTab();
                 return;
             }
             
+            console.log('🚀 Showing authentication modal');
             // Show authentication modal
             const modal = new bootstrap.Modal(document.getElementById('purchaseAuthModal'));
             modal.show();
