@@ -78,7 +78,14 @@
     <script>
         // Force browser to reload everything - Clear all cache
         localStorage.clear();
-        sessionStorage.clear();
+        
+        // Check if user explicitly logged out from iZest
+        const iZestLoggedOut = sessionStorage.getItem('iZestLoggedOut') === 'true';
+        if (iZestLoggedOut) {
+            console.log('🚪 iZest logout detected - clearing all exclusive modes');
+            sessionStorage.clear(); // Clear everything including iZestExclusiveMode
+        }
+        
         console.log('🔄 Browser cache completely cleared');
         console.log('✅ Fresh page load - all content should be visible now');
         
@@ -23376,6 +23383,9 @@ Check browser console for detailed logs.`);
         
         // Specific logout functions for each department
         function logoutFromiZestTab() {
+            // Set flag to indicate iZest logout for page reload
+            sessionStorage.setItem('iZestLoggedOut', 'true');
+            console.log('🚪 iZest logout flag set - will clear exclusive mode on reload');
             logoutFromAuthenticatedTab('जुनिअर कॉलेज (iZest)', 'iZest');
         }
         
@@ -26242,6 +26252,13 @@ Check browser console for detailed logs.`);
         
         // Check and restore iZest exclusive mode on page load
         function checkiZestExclusiveMode() {
+            // Check if user explicitly logged out - if yes, don't restore exclusive mode
+            if (sessionStorage.getItem('iZestLoggedOut') === 'true') {
+                console.log('🚪 iZest logout detected - skipping exclusive mode restoration');
+                sessionStorage.removeItem('iZestLoggedOut'); // Clear the flag
+                return;
+            }
+            
             if (sessionStorage.getItem('iZestExclusiveMode') === 'true') {
                 console.log('🔒 Restoring iZest exclusive mode on page load');
                 
