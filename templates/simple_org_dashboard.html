@@ -29057,43 +29057,200 @@ Check browser console for detailed logs.`);
         // Add safety button to navbar
         document.addEventListener('DOMContentLoaded', function() {
             setTimeout(() => {
-                addSafetyButton();
-                addSimpleSafetyButton(); // Backup simple button
+                addUniversalSafetyButton(); // Universal safety for all users
             }, 1000);
         });
         
-        function addSafetyButton() {
+        // Universal safety button for all users
+        function addUniversalSafetyButton() {
             try {
-                const safetyMenu = document.createElement('div');
-                safetyMenu.className = 'ssm-safety-menu';
-                safetyMenu.innerHTML = `
-                    <!-- Backup Status Indicator -->
-                    <div id="backupIndicator" class="backup-indicator">
-                        🔄 Backup चालू आहे...
+                // Remove any existing safety buttons
+                const existingButtons = document.querySelectorAll('[data-safety-button="true"]');
+                existingButtons.forEach(btn => btn.remove());
+                
+                // Add universal safety button
+                const safetyButton = document.createElement('div');
+                safetyButton.setAttribute('data-safety-button', 'true');
+                safetyButton.innerHTML = `
+                    <div style="
+                        position: fixed;
+                        top: 10px;
+                        right: 10px;
+                        z-index: 999999;
+                        background: linear-gradient(135deg, #FF9933, #138808);
+                        color: white;
+                        padding: 10px 15px;
+                        border-radius: 25px;
+                        cursor: pointer;
+                        box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+                        font-weight: bold;
+                        font-size: 14px;
+                        text-align: center;
+                        min-width: 100px;
+                        font-family: 'Noto Sans Devanagari', sans-serif;
+                    " onclick="handleSafetyClick()" 
+                       title="SSM Safety Manager - Data Protection & Backup">
+                        🛡️ Safety System
                     </div>
-                    
-                    <!-- Main Safety Button -->
-                    <button class="safety-main-btn" onclick="toggleSafetyMenu()" title="SSM Safety Manager">
-                        🛡️
-                        <div class="safety-status">✓</div>
-                    </button>
-                    
-                    <!-- Safety Submenu -->
-                    <div id="safetySubmenu" class="safety-submenu">
-                        <button class="safety-option" onclick="ssmShowBackupManager()">
-                            <i class="fas fa-history"></i>
-                            <span>Backup Manager</span>
-                        </button>
+                `;
+                
+                document.body.appendChild(safetyButton);
+                console.log('🛡️ Universal safety button added for all users');
+                
+                // Add notification after 2 seconds
+                setTimeout(() => {
+                    showSafetyNotification();
+                }, 2000);
+                
+            } catch (error) {
+                console.log('Safety button error:', error);
+            }
+        }
+        
+        // Handle safety button click
+        function handleSafetyClick() {
+            try {
+                // Create backup first
+                if (window.ssmSafety) {
+                    window.ssmSafety.createBackup();
+                }
+                
+                // Show safety menu
+                const options = `
+🛡️ SSM Safety Manager
+                
+1. ✅ Manual Backup - Instant backup तयार करा
+2. 📊 System Status - App health check करा  
+3. 📥 Export Data - Complete data download करा
+4. 📋 Backup List - सर्व backups पहा
+5. ⚠️ Emergency Reset - सावधानीने!
+
+कोणता option निवडायचा? (1-5)`;
+                
+                const choice = prompt(options);
+                
+                switch(choice) {
+                    case '1':
+                        if (window.ssmSafety) {
+                            window.ssmSafety.createBackup();
+                            alert('✅ Manual backup तयार केले!');
+                        }
+                        break;
                         
-                        <button class="safety-option" onclick="createManualBackup()">
-                            <i class="fas fa-save"></i>
-                            <span>Manual Backup</span>
-                        </button>
+                    case '2':
+                        showSystemStatus();
+                        break;
                         
-                        <button class="safety-option" onclick="showSystemStatus()">
-                            <i class="fas fa-chart-line"></i>
-                            <span>System Status</span>
-                        </button>
+                    case '3':
+                        exportAllData();
+                        break;
+                        
+                    case '4':
+                        if (window.ssmSafety) {
+                            window.ssmSafety.showBackupManager();
+                        } else {
+                            alert('🔄 Safety system loading...');
+                        }
+                        break;
+                        
+                    case '5':
+                        confirmEmergencyReset();
+                        break;
+                        
+                    default:
+                        if (choice !== null) {
+                            alert('कृपया 1-5 मधला number निवडा!');
+                        }
+                }
+                
+            } catch (error) {
+                alert('Safety system error: ' + error.message);
+            }
+        }
+        
+        // Show safety notification
+        function showSafetyNotification() {
+            try {
+                const notification = document.createElement('div');
+                notification.innerHTML = `
+                    <div style="
+                        position: fixed;
+                        top: 60px;
+                        right: 10px;
+                        z-index: 999998;
+                        background: rgba(255, 153, 51, 0.95);
+                        color: white;
+                        padding: 8px 12px;
+                        border-radius: 15px;
+                        font-size: 12px;
+                        animation: slideInNotification 3s ease-in-out;
+                        font-family: 'Noto Sans Devanagari', sans-serif;
+                        max-width: 200px;
+                        text-align: center;
+                    ">
+                        🛡️ Safety System Active<br>
+                        Auto-backup हर 5 मिनिटात
+                    </div>
+                    <style>
+                        @keyframes slideInNotification {
+                            0% { opacity: 0; transform: translateX(100px); }
+                            20%, 80% { opacity: 1; transform: translateX(0); }
+                            100% { opacity: 0; transform: translateX(100px); }
+                        }
+                    </style>
+                `;
+                
+                document.body.appendChild(notification);
+                
+                // Remove notification after animation
+                setTimeout(() => {
+                    if (document.body.contains(notification)) {
+                        document.body.removeChild(notification);
+                    }
+                }, 3500);
+                
+            } catch (error) {
+                console.log('Notification error:', error);
+            }
+        }
+        
+        function addAdminSafetyButton() {
+            try {
+                // Add admin-specific safety button
+                const adminButton = document.createElement('div');
+                adminButton.setAttribute('data-safety-button', 'true');
+                adminButton.innerHTML = `
+                    <div style="
+                        position: fixed;
+                        top: 10px;
+                        right: 10px;
+                        z-index: 999999;
+                        background: linear-gradient(135deg, #FF9933, #138808);
+                        color: white;
+                        padding: 8px 12px;
+                        border-radius: 20px;
+                        cursor: pointer;
+                        box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+                        font-weight: bold;
+                        font-size: 12px;
+                        text-align: center;
+                        min-width: 90px;
+                        border: 2px solid white;
+                    " onclick="if(window.ssmSafety) { window.ssmSafety.createBackup(); alert('✅ Admin Backup Created!'); } else { alert('🛡️ Loading safety system...'); }" 
+                       title="Admin Safety Manager - Click for backup">
+                        🛡️ Admin Safety
+                    </div>
+                `;
+                
+                document.body.appendChild(adminButton);
+                console.log('🛡️ Admin-only safety button added');
+                
+            } catch (error) {
+                console.log('Admin safety button error:', error);
+            }
+        }
+        
+        // Remove old general safety function - now admin-only
                         
                         <button class="safety-option" onclick="exportAllData()">
                             <i class="fas fa-download"></i>
@@ -29198,6 +29355,48 @@ Check browser console for detailed logs.`);
             document.getElementById('safetySubmenu').classList.remove('active');
         }
         
+        // Admin-only safety button
+        function addAdminOnlySafetyButton() {
+            // Check multiple admin authentication methods
+            const currentDept = getCurrentDepartment();
+            const adminDepts = ['ADMIN', 'admin'];
+            const isLoggedInAsAdmin = localStorage.getItem('admin_authenticated') === 'true';
+            const hasAdminPassword = localStorage.getItem('admin_login_success') === 'true';
+            const adminTabActive = document.querySelector('.tab-pane#admin.active') !== null;
+            
+            // Advanced admin detection
+            const isInAdminTab = window.location.href.includes('dept=ADMIN') || 
+                               currentDept === 'ADMIN' ||
+                               adminTabActive;
+            
+            // Check for admin session storage
+            const adminSession = sessionStorage.getItem('current_admin_session');
+            const adminTempUser = localStorage.getItem('tempUser_admin');
+            
+            // Only show for verified admin users
+            const isAdmin = adminDepts.includes(currentDept) || 
+                          isLoggedInAsAdmin || 
+                          hasAdminPassword ||
+                          isInAdminTab ||
+                          adminSession ||
+                          adminTempUser;
+                          
+            if (!isAdmin) {
+                console.log('🔒 Safety button hidden - Admin access required');
+                console.log('Current dept:', currentDept, 'Admin checks:', {isLoggedInAsAdmin, hasAdminPassword, isInAdminTab});
+                return;
+            }
+            
+            console.log('✅ Admin verified - Adding safety button');
+            addSimpleSafetyButton();
+        }
+        
+        // Get current department context
+        function getCurrentDepartment() {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get('dept') || 'unknown';
+        }
+        
         // Simple backup safety button as fallback
         function addSimpleSafetyButton() {
             try {
@@ -29226,9 +29425,9 @@ Check browser console for detailed logs.`);
                 `;
                 
                 document.body.appendChild(simpleButton);
-                console.log('🛡️ Simple safety button added');
+                console.log('🛡️ Admin Safety button added');
                 
-                // Also add desktop notification
+                // Add admin-only notification
                 setTimeout(() => {
                     const notification = document.createElement('div');
                     notification.innerHTML = `
@@ -29237,14 +29436,15 @@ Check browser console for detailed logs.`);
                             top: 70px;
                             right: 10px;
                             z-index: 999998;
-                            background: rgba(255, 153, 51, 0.95);
+                            background: linear-gradient(135deg, #dc3545, #FF9933);
                             color: white;
                             padding: 8px 12px;
                             border-radius: 15px;
                             font-size: 12px;
                             animation: fadeInOut 4s ease-in-out;
+                            border: 2px solid #fff;
                         ">
-                            🛡️ Safety System Active - Auto-backup हर 5 मिनिटात
+                            🔐 Admin Safety Manager - Complete System Control
                         </div>
                         <style>
                             @keyframes fadeInOut {
