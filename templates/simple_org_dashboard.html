@@ -26291,8 +26291,22 @@ Check browser console for detailed logs.`);
             hideOtherTabsForExclusive('iZest');
         }
         
-        // Check and restore iZest exclusive mode on page load
+        // Check and restore iZest exclusive mode on page load - DISABLED TO PREVENT AUTO-OPEN
         function checkiZestExclusiveMode() {
+            // COMPLETELY DISABLED - iZest should NOT auto-open on site load
+            console.log('🚫 iZest exclusive mode check DISABLED - preventing auto-open on site load');
+            
+            // Clear any existing exclusive mode flags to prevent auto-activation
+            sessionStorage.removeItem('iZestExclusiveMode');
+            sessionStorage.removeItem('iZestLoggedIn');
+            localStorage.removeItem('iZestExclusiveMode');
+            localStorage.removeItem('iZestLoggedIn');
+            
+            console.log('✅ iZest auto-open prevention complete - शिक्षण विभाग will be default');
+            return; // Exit immediately - NO AUTO-ACTIVATION EVER
+            
+            // OLD AUTO-OPEN CODE DISABLED:
+            /*
             // Check if ANY user explicitly logged out - if yes, don't restore exclusive mode
             if (sessionStorage.getItem('iZestLoggedOut') === 'true' ||
                 sessionStorage.getItem('skillsLoggedOut') === 'true' ||
@@ -26334,6 +26348,7 @@ Check browser console for detailed logs.`);
                     }
                 }, 300);
             }
+            */
         }
         
         // Show all tabs again when iZest is logged out
