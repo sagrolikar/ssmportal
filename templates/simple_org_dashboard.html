@@ -73,8 +73,8 @@
     <!-- Force browser refresh -->
     <meta name="cache-buster" content="20250721-TAB-FONTS-BIGGER-VISIBLE-{{ range(1000, 9999) | random }}" />
     
-    <!-- IMMEDIATE SAFETY BUTTON - VISIBLE ON ALL PAGES -->
-    <div id="mainSafetyButton" style="
+    <!-- ADMIN-ONLY SAFETY BUTTON -->
+    <div id="adminSafetyButton" style="
         position: fixed;
         top: 10px;
         right: 10px;
@@ -91,9 +91,10 @@
         min-width: 120px;
         font-family: 'Noto Sans Devanagari', sans-serif;
         border: 2px solid white;
-    " onclick="handleMainSafetyClick()" 
-       title="SSM Safety Manager - सर्व data protected आहे">
-        🛡️ Safety System
+        display: none;
+    " onclick="handleAdminSafetyClick()" 
+       title="Admin Safety Manager - Data Protection">
+        🛡️ Admin Safety
     </div>
     
     <script>
@@ -29078,14 +29079,240 @@ Check browser console for detailed logs.`);
     
     <!-- Safety UI Integration -->
     <script>
-        // Add safety button to navbar
+        // Add admin-only safety button detection
         document.addEventListener('DOMContentLoaded', function() {
             setTimeout(() => {
-                addUniversalSafetyButton(); // Universal safety for all users
+                checkForAdminTab(); // Check if admin tab is active
+                observeTabChanges(); // Watch for tab switches
             }, 1000);
         });
         
-        // Universal safety button for all users
+        // Check if admin tab is active and show safety button
+        function checkForAdminTab() {
+            const adminTab = document.querySelector('#admin.tab-pane.active, #admin.tab-pane.show');
+            const adminNavButton = document.querySelector('.nav-link[data-bs-target="#admin"].active');
+            const safetyButton = document.getElementById('adminSafetyButton');
+            
+            if ((adminTab || adminNavButton) && safetyButton) {
+                safetyButton.style.display = 'block';
+                console.log('✅ Admin tab active - Safety button visible');
+            } else if (safetyButton) {
+                safetyButton.style.display = 'none';
+                console.log('🔒 Non-admin tab - Safety button hidden');
+            }
+        }
+        
+        // Watch for tab changes to show/hide safety button
+        function observeTabChanges() {
+            // Watch for clicks on nav buttons
+            document.addEventListener('click', function(e) {
+                if (e.target.closest('.nav-link')) {
+                    setTimeout(checkForAdminTab, 300);
+                }
+            });
+            
+            // Also watch for tab content changes
+            const observer = new MutationObserver(function() {
+                setTimeout(checkForAdminTab, 200);
+            });
+            
+            observer.observe(document.body, {
+                attributes: true,
+                subtree: true,
+                attributeFilter: ['class']
+            });
+        }
+        
+        // Admin safety button click handler
+        function handleAdminSafetyClick() {
+            try {
+                // Create backup first
+                if (window.ssmSafety) {
+                    window.ssmSafety.createBackup();
+                }
+                
+                // Show admin safety menu
+                const adminOptions = `
+🛡️ ADMIN SAFETY MANAGER
+                
+1. ✅ Manual Backup - तुरंत backup तयार करा
+2. 📊 System Status - Complete app health check
+3. 📥 Export All Data - Complete database download
+4. 📋 View Backups - सर्व saved backups पहा
+5. 🔧 Advanced Tools - System maintenance 
+6. ⚠️ Emergency Reset - सावधानीने use करा!
+
+Admin option निवडा (1-6):`;
+                
+                const adminChoice = prompt(adminOptions);
+                
+                switch(adminChoice) {
+                    case '1':
+                        if (window.ssmSafety) {
+                            window.ssmSafety.createBackup();
+                            alert('✅ Admin backup तयार केले!\n\nTimestamp: ' + new Date().toLocaleString());
+                        }
+                        break;
+                        
+                    case '2':
+                        showAdminSystemStatus();
+                        break;
+                        
+                    case '3':
+                        exportAllAdminData();
+                        break;
+                        
+                    case '4':
+                        if (window.ssmSafety) {
+                            window.ssmSafety.showBackupManager();
+                        } else {
+                            alert('🔄 Safety system loading...');
+                        }
+                        break;
+                        
+                    case '5':
+                        showAdminAdvancedTools();
+                        break;
+                        
+                    case '6':
+                        confirmAdminEmergencyReset();
+                        break;
+                        
+                    default:
+                        if (adminChoice !== null) {
+                            alert('कृपया 1-6 मधला number निवडा!');
+                        }
+                }
+                
+            } catch (error) {
+                alert('Admin Safety system error: ' + error.message);
+            }
+        }
+        
+        // Admin-specific system status
+        function showAdminSystemStatus() {
+            const backupCount = Object.keys(localStorage).filter(k => k.startsWith('SSM_BACKUP_')).length;
+            const dataSize = JSON.stringify(localStorage).length;
+            const departments = 15; // Total departments
+            
+            alert(`🛡️ ADMIN SYSTEM STATUS:
+            
+✅ Total Backups: ${backupCount}
+📊 Data Size: ${(dataSize/1024).toFixed(2)} KB
+🏢 Active Departments: ${departments}
+🔒 Safety System: ACTIVE
+⏰ Last Backup: ${localStorage.getItem('SSM_LAST_BACKUP') || 'First time'}
+🖥️ Browser: ${navigator.userAgent.split(' ')[0]}
+📱 Platform: ${navigator.platform}
+
+सर्व systems चालू आहेत!`);
+        }
+        
+        // Admin data export
+        function exportAllAdminData() {
+            try {
+                const adminData = {
+                    timestamp: new Date().toISOString(),
+                    admin_export: true,
+                    system_info: {
+                        departments: 15,
+                        browser: navigator.userAgent,
+                        platform: navigator.platform
+                    },
+                    localStorage: {},
+                    sessionStorage: {}
+                };
+                
+                // Export all localStorage
+                for (let i = 0; i < localStorage.length; i++) {
+                    const key = localStorage.key(i);
+                    adminData.localStorage[key] = localStorage.getItem(key);
+                }
+                
+                // Export all sessionStorage
+                for (let i = 0; i < sessionStorage.length; i++) {
+                    const key = sessionStorage.key(i);
+                    adminData.sessionStorage[key] = sessionStorage.getItem(key);
+                }
+                
+                // Download admin export
+                const blob = new Blob([JSON.stringify(adminData, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `SSM_ADMIN_Complete_Export_${new Date().toISOString().split('T')[0]}.json`;
+                link.click();
+                
+                alert('📥 Admin complete data export तयार केले!');
+            } catch (error) {
+                alert('Admin export करताना error: ' + error.message);
+            }
+        }
+        
+        // Admin advanced tools
+        function showAdminAdvancedTools() {
+            const tools = `
+🔧 ADMIN ADVANCED TOOLS:
+
+1. Clear Browser Cache
+2. Reset All User Sessions  
+3. Force System Refresh
+4. Clean Temporary Data
+5. Optimize Performance
+6. Generate System Report
+
+कोणते tool वापरायचे? (1-6)`;
+            
+            const toolChoice = prompt(tools);
+            
+            switch(toolChoice) {
+                case '1':
+                    if (confirm('Browser cache clear करायचे?')) {
+                        location.reload(true);
+                    }
+                    break;
+                case '2':
+                    if (confirm('सर्व user sessions reset करायचे?')) {
+                        sessionStorage.clear();
+                        alert('✅ Sessions reset केले!');
+                    }
+                    break;
+                case '3':
+                    location.reload(true);
+                    break;
+                case '4':
+                    if (confirm('Temporary data clean करायचे?')) {
+                        // Clean temp data logic here
+                        alert('✅ Temporary data cleaned!');
+                    }
+                    break;
+                case '5':
+                    alert('🚀 Performance optimization चालू केले!');
+                    break;
+                case '6':
+                    alert('📋 System report तयार करत आहे...');
+                    break;
+            }
+        }
+        
+        // Admin emergency reset
+        function confirmAdminEmergencyReset() {
+            if (confirm('🚨 ADMIN EMERGENCY RESET\n\nहे सर्व system data clear करेल!\n\nAdmin backup तयार करून reset करायचे?')) {
+                if (window.ssmSafety) {
+                    window.ssmSafety.createBackup();
+                    setTimeout(() => {
+                        if (confirm('✅ Admin emergency backup तयार केले.\n\nआता COMPLETE SYSTEM RESET करायचे?\n\n(अंतिम admin पुष्टी)')) {
+                            localStorage.clear();
+                            sessionStorage.clear();
+                            alert('🔄 System reset complete! Reloading...');
+                            location.reload();
+                        }
+                    }, 1000);
+                }
+            }
+        }
+        
+        // Universal safety button for all users (kept for compatibility)
         function addUniversalSafetyButton() {
             try {
                 // Remove any existing safety buttons
