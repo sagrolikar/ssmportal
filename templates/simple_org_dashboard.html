@@ -689,7 +689,7 @@
                     {% if department.code == 'SANTHA' %}
                     <!-- SANTHA: Ultra-compact department tabs with horizontal scrolling -->
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="purchase-committee-tab" onclick="showPurchaseAuth()" type="button" role="tab">
+                        <button class="nav-link ultra-compact-tab purchase-auth-btn" id="purchase-committee-tab" type="button" role="tab">
                             <i class="fas fa-shopping-cart"></i><br><small>खरेदी</small>
                         </button>
                     </li>
@@ -30178,6 +30178,23 @@ Check browser console for detailed logs.`);
                 }
             }, 4000);
         }
+        
+        // Add event listener for purchase committee authentication
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🚀 Setting up purchase button event listener');
+            const purchaseBtn = document.querySelector('.purchase-auth-btn');
+            if (purchaseBtn) {
+                console.log('✅ Purchase button found, adding click event');
+                purchaseBtn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    alert('Purchase Button Clicked via Event Listener!');
+                    showPurchaseAuth();
+                });
+            } else {
+                console.log('❌ Purchase button not found');
+            }
+        });
     </script>
 
     <!-- Purchase Committee Authentication Modal -->
