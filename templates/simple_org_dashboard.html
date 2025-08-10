@@ -29237,11 +29237,11 @@ Check browser console for detailed logs.`);
                 sessionStorage.setItem('hostelLoggedIn', 'true');
                 sessionStorage.setItem('hostelExclusiveMode', 'true');
                 
-                // Simply activate hostel tab WITHOUT exclusive mode to prevent missing tabs
+                // Enable FULL exclusive mode - hide ALL other tabs
                 setTimeout(() => {
-                    // Just activate hostel tab - no hiding of other tabs
+                    hideAllTabsExceptHostel();
                     activateHostelTabWithSubTabs();
-                    console.log('🏠 HOSTEL: Tab activated - NO exclusive mode to prevent missing tabs');
+                    console.log('🏠 HOSTEL EXCLUSIVE MODE: ONLY hostel tab visible');
                 }, 150);
                 
             } else {
@@ -29288,34 +29288,93 @@ Check browser console for detailed logs.`);
             }, 300);
         }
 
-        // Hide all tabs except Hostel BUT preserve hostel sub-tabs
-        function hideHostelSiblingTabsPreserveSubTabs() {
-            console.log('🏠 HOSTEL: Hiding other tabs but preserving hostel sub-tabs');
+        // Hide ALL tabs except Hostel - FORCE ALL tabs hidden
+        function hideAllTabsExceptHostel() {
+            console.log('🏠 HOSTEL: FORCE HIDING ALL other tabs for exclusive mode');
             
-            const tabsToHide = [
-                'accounts-tab',
-                'education-tab',
-                'admin-tab', 
-                'stock-tab',
-                'library-tab',
-                'skills-development-tab',
-                'social-media-tab'
-            ];
-            
-            tabsToHide.forEach(tabId => {
-                const tabElement = document.getElementById(tabId);
-                if (tabElement) {
-                    const parentLi = tabElement.closest('li');
+            // Get ALL nav-link elements and hide them except hostel
+            const allTabs = document.querySelectorAll('.nav-link');
+            allTabs.forEach(tab => {
+                const tabId = tab.id;
+                
+                // Only keep hostel-management-tab visible
+                if (tabId !== 'hostel-management-tab' && !tab.closest('#hostelSubTabs')) {
+                    const parentLi = tab.closest('li');
                     if (parentLi) {
-                        parentLi.style.display = 'none';
+                        // Multiple methods to ensure hiding
+                        parentLi.style.display = 'none !important';
                         parentLi.style.visibility = 'hidden';
+                        parentLi.style.opacity = '0';
                         parentLi.classList.add('d-none', 'hostel-hidden');
-                        console.log(`🏠 Hidden tab: ${tabId}`);
+                        
+                        console.log(`🏠 FORCE HIDDEN tab: ${tabId}`);
                     }
                 }
             });
             
-            console.log('✅ HOSTEL: Other tabs hidden - sub-tabs preserved');
+            // Also check for specific problematic tabs and hide them forcefully
+            const specificTabsToHide = [
+                'accounts-tab', 'education-tab', 'admin-tab', 'stock-tab',
+                'library-tab', 'skills-development-tab', 'social-media-tab'
+            ];
+            
+            specificTabsToHide.forEach(tabId => {
+                const tabElement = document.getElementById(tabId);
+                if (tabElement) {
+                    const parentLi = tabElement.closest('li');
+                    if (parentLi) {
+                        parentLi.style.display = 'none !important';
+                        parentLi.style.visibility = 'hidden !important';
+                        parentLi.style.opacity = '0 !important';
+                        parentLi.classList.add('d-none', 'hostel-exclusive-hidden');
+                        console.log(`🏠 SPECIFIC HIDDEN: ${tabId}`);
+                    }
+                }
+            });
+            
+            console.log('✅ HOSTEL: ALL other tabs FORCE HIDDEN - exclusive mode active');
+        }
+
+        // Show ALL tabs after hostel logout - FORCE show everything
+        function showAllTabsAfterHostelLogout() {
+            console.log('🏠 HOSTEL LOGOUT: FORCE SHOWING ALL tabs');
+            
+            // Get ALL nav-link elements and show them
+            const allTabs = document.querySelectorAll('.nav-link');
+            allTabs.forEach(tab => {
+                const parentLi = tab.closest('li');
+                if (parentLi) {
+                    // Multiple methods to ensure showing
+                    parentLi.style.display = 'block';
+                    parentLi.style.visibility = 'visible';
+                    parentLi.style.opacity = '1';
+                    parentLi.classList.remove('d-none', 'hostel-hidden', 'hostel-exclusive-hidden');
+                    
+                    console.log(`🏠 FORCE SHOWN tab: ${tab.id}`);
+                }
+            });
+            
+            // Specifically show problematic tabs that might stay hidden
+            const specificTabsToShow = [
+                'accounts-tab', 'education-tab', 'admin-tab', 'stock-tab',
+                'library-tab', 'skills-development-tab', 'social-media-tab'
+            ];
+            
+            specificTabsToShow.forEach(tabId => {
+                const tabElement = document.getElementById(tabId);
+                if (tabElement) {
+                    const parentLi = tabElement.closest('li');
+                    if (parentLi) {
+                        parentLi.style.display = 'block !important';
+                        parentLi.style.visibility = 'visible !important';
+                        parentLi.style.opacity = '1 !important';
+                        parentLi.classList.remove('d-none', 'hostel-hidden', 'hostel-exclusive-hidden');
+                        console.log(`🏠 SPECIFIC SHOWN: ${tabId}`);
+                    }
+                }
+            });
+            
+            console.log('✅ HOSTEL LOGOUT: ALL tabs FORCE SHOWN - exclusive mode disabled');
         }
 
         // Activate Hostel tab while preserving sub-tabs structure
@@ -29412,7 +29471,7 @@ Check browser console for detailed logs.`);
             sessionStorage.removeItem('hostelExclusiveMode');
             
             // Show all tabs again (reverse exclusive mode)
-            showAllTabsAfterLogout();
+            showAllTabsAfterHostelLogout();
             
             // Activate default शिक्षण विभाग tab
             setTimeout(() => {
