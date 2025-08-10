@@ -26347,6 +26347,79 @@ Check browser console for detailed logs.`);
             return false; // Prevent default tab behavior
         }
         
+        // Show Hostel Authentication Modal
+        function showHostelAuthModal() {
+            console.log('🔐 HOSTEL: Creating authentication modal');
+            
+            // Remove any existing modal
+            const existingBackdrop = document.getElementById('hostelLoginBackdrop');
+            if (existingBackdrop) {
+                existingBackdrop.remove();
+            }
+            
+            // Create modal backdrop
+            const modalBackdrop = document.createElement('div');
+            modalBackdrop.id = 'hostelLoginBackdrop';
+            modalBackdrop.style.cssText = `
+                position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+                background: rgba(0,0,0,0.7); z-index: 9999; display: flex; 
+                align-items: center; justify-content: center;
+            `;
+            
+            // Create modal content
+            const modalContent = document.createElement('div');
+            modalContent.innerHTML = `
+                <div style="background: white; padding: 30px; border-radius: 15px; 
+                            box-shadow: 0 10px 30px rgba(0,0,0,0.3); max-width: 400px; width: 90%;
+                            background: linear-gradient(135deg, #FF9933 0%, #FFFFFF 50%, #138808 100%);">
+                    <form onclick="event.stopPropagation();">
+                        <div style="text-align: center; margin-bottom: 25px;">
+                            <h3 style="color: #2c3e50; margin-bottom: 10px;">🏠 वस्तिगृह व्यवस्थापन</h3>
+                            <p style="color: #6c757d; margin: 0;">प्रवेश करण्यासाठी credentials टाका</p>
+                        </div>
+                        
+                        <div style="margin-bottom: 20px;">
+                            <label style="display: block; margin-bottom: 8px; color: #495057; font-weight: 600;">Username:</label>
+                            <input type="text" id="hostelUsername" 
+                                   style="width: 100%; padding: 12px; border: 2px solid #e9ecef; 
+                                          border-radius: 8px; font-size: 16px; box-sizing: border-box;"
+                                   placeholder="Username टाका" />
+                        </div>
+                        
+                        <div style="margin-bottom: 25px;">
+                            <label style="display: block; margin-bottom: 8px; color: #495057; font-weight: 600;">Password:</label>
+                            <input type="password" id="hostelPassword" 
+                                   style="width: 100%; padding: 12px; border: 2px solid #e9ecef; 
+                                          border-radius: 8px; font-size: 16px; box-sizing: border-box;"
+                                   placeholder="Password टाका" 
+                                   onkeypress="if(event.key==='Enter') submitHostelLogin()" />
+                        </div>
+                        
+                        <div style="display: flex; gap: 15px; justify-content: center;">
+                            <button type="button" onclick="cancelHostelLogin()" 
+                                    style="padding: 12px; background: #6c757d; color: white; border: none; 
+                                           font-weight: 600; border-radius: 8px; font-size: 16px; cursor: pointer;">
+                                रद्द करा
+                            </button>
+                            <button type="button" onclick="submitHostelLogin()" 
+                                    style="padding: 12px; background: linear-gradient(135deg, #FF9933 0%, #138808 100%); 
+                                           color: white; border: none; font-weight: 600; border-radius: 8px; font-size: 16px; cursor: pointer;">
+                                लॉग इन करा
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            `;
+            
+            modalBackdrop.appendChild(modalContent);
+            document.body.appendChild(modalBackdrop);
+            
+            // Focus on username field
+            setTimeout(() => {
+                document.getElementById('hostelUsername')?.focus();
+            }, 100);
+        }
+        
         // Activate hostel tab
         function activateHostelTab() {
             const tabElement = document.getElementById('hostel-management-tab');
