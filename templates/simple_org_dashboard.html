@@ -29750,12 +29750,52 @@ Check browser console for detailed logs.`);
                     document.getElementById('purchaseAuthModal')?.remove();
                 }, 200);
                 
-                // Activate exclusive mode
+                // Activate exclusive mode with content preservation
                 setTimeout(() => {
-                    hideAllTabsExceptPurchase();
-                    activatePurchaseTabWithExclusiveMode();
-                    alert('✅ खरेदी समिती मध्ये यशस्वी login!');
-                }, 300);
+                    // Step 1: Hide other tabs
+                    document.querySelectorAll('.nav-link').forEach(tab => {
+                        if (!tab.id.includes('purchase-committee')) {
+                            tab.style.display = 'none';
+                        }
+                    });
+                    
+                    // Step 2: Activate purchase tab
+                    const purchaseTab = document.getElementById('purchase-committee-tab');
+                    const purchasePane = document.getElementById('purchase-committee');
+                    
+                    if (purchaseTab && purchasePane) {
+                        // Clear all states
+                        document.querySelectorAll('.nav-link').forEach(t => t.classList.remove('active'));
+                        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active', 'show'));
+                        
+                        // Activate purchase
+                        purchaseTab.classList.add('active');
+                        purchasePane.classList.add('active', 'show');
+                        
+                        // Step 3: Force content visibility immediately
+                        const overviewPane = document.getElementById('purchase-overview');
+                        const overviewTab = document.getElementById('purchase-overview-tab');
+                        
+                        if (overviewPane && overviewTab) {
+                            // Clear sub-tab states
+                            document.querySelectorAll('#purchase-committee .nav-link').forEach(st => st.classList.remove('active'));
+                            document.querySelectorAll('#purchase-committee .tab-pane').forEach(sp => sp.classList.remove('active', 'show'));
+                            
+                            // Force overview active
+                            overviewTab.classList.add('active');
+                            overviewPane.classList.add('active', 'show');
+                            
+                            // Ensure all content is visible
+                            overviewPane.style.display = 'block';
+                            overviewPane.style.visibility = 'visible';
+                            overviewPane.style.opacity = '1';
+                            
+                            console.log('🛒 Overview content forced visible');
+                        }
+                    }
+                    
+                    alert('✅ खरेदी समिती login successful! Overview content should be visible now.');
+                }, 500);
             } else {
                 alert('❌ चुकीचे credentials! \n\nTry: purchase/purchase123');
             }
