@@ -29237,11 +29237,11 @@ Check browser console for detailed logs.`);
                 sessionStorage.setItem('hostelLoggedIn', 'true');
                 sessionStorage.setItem('hostelExclusiveMode', 'true');
                 
-                // Enable exclusive mode after small delay
+                // Enable exclusive mode after small delay - PRESERVE SUB-TABS
                 setTimeout(() => {
-                    hideHostelSiblingTabs();
-                    activateHostelTab();
-                    console.log('🏠 HOSTEL EXCLUSIVE MODE: Only hostel tab visible');
+                    hideHostelSiblingTabsPreserveSubTabs();
+                    activateHostelTabWithSubTabs();
+                    console.log('🏠 HOSTEL EXCLUSIVE MODE: Only hostel tab visible WITH SUB-TABS');
                 }, 150);
                 
             } else {
@@ -29286,6 +29286,91 @@ Check browser console for detailed logs.`);
                 activateHostelTab();
                 alert('✅ वस्तिगृह व्यवस्थापन मध्ये यशस्वी login!\n\nExclusive mode enabled - फक्त hostel tab visible आहे.');
             }, 300);
+        }
+
+        // Hide all tabs except Hostel BUT preserve hostel sub-tabs
+        function hideHostelSiblingTabsPreserveSubTabs() {
+            console.log('🏠 HOSTEL: Hiding other tabs but preserving hostel sub-tabs');
+            
+            const tabsToHide = [
+                'accounts-tab',
+                'education-tab',
+                'admin-tab', 
+                'stock-tab',
+                'library-tab',
+                'skills-development-tab',
+                'social-media-tab'
+            ];
+            
+            tabsToHide.forEach(tabId => {
+                const tabElement = document.getElementById(tabId);
+                if (tabElement) {
+                    const parentLi = tabElement.closest('li');
+                    if (parentLi) {
+                        parentLi.style.display = 'none';
+                        parentLi.style.visibility = 'hidden';
+                        parentLi.classList.add('d-none', 'hostel-hidden');
+                        console.log(`🏠 Hidden tab: ${tabId}`);
+                    }
+                }
+            });
+            
+            console.log('✅ HOSTEL: Other tabs hidden - sub-tabs preserved');
+        }
+
+        // Activate Hostel tab while preserving sub-tabs structure
+        function activateHostelTabWithSubTabs() {
+            console.log('🏠 HOSTEL: Force activating hostel tab WITH sub-tabs preservation');
+            
+            // Deactivate all main tabs and panes
+            document.querySelectorAll('.nav-link').forEach(tab => {
+                if (!tab.closest('#hostelSubTabs')) { // Don't affect sub-tabs
+                    tab.classList.remove('active');
+                    tab.setAttribute('aria-selected', 'false');
+                }
+            });
+            
+            document.querySelectorAll('.tab-pane').forEach(pane => {
+                if (!pane.closest('#hostelSubTabContent')) { // Don't affect sub-tab content
+                    pane.classList.remove('active', 'show');
+                }
+            });
+            
+            // Activate hostel tab and pane
+            const hostelTab = document.getElementById('hostel-management-tab');
+            const hostelPane = document.getElementById('hostel-management');
+            
+            if (hostelTab && hostelPane) {
+                hostelTab.classList.add('active');
+                hostelTab.setAttribute('aria-selected', 'true');
+                hostelPane.classList.add('active', 'show');
+                
+                // Ensure sub-tabs are visible and active
+                const subTabsContainer = document.getElementById('hostelSubTabs');
+                const subContentContainer = document.getElementById('hostelSubTabContent');
+                
+                if (subTabsContainer && subContentContainer) {
+                    subTabsContainer.style.display = 'block';
+                    subTabsContainer.style.visibility = 'visible';
+                    subContentContainer.style.display = 'block';
+                    subContentContainer.style.visibility = 'visible';
+                    
+                    // Ensure main overview tab is active
+                    const overviewTab = document.getElementById('hostel-overview-tab');
+                    const overviewPane = document.getElementById('hostel-overview');
+                    
+                    if (overviewTab && overviewPane) {
+                        overviewTab.classList.add('active');
+                        overviewPane.classList.add('active', 'show');
+                        overviewPane.style.display = 'block';
+                        console.log('✅ HOSTEL: Sub-tabs fully preserved and activated');
+                    }
+                }
+                
+                console.log('✅ HOSTEL: Tab activated with sub-tabs intact');
+            } else {
+                console.error('❌ HOSTEL: Tab or pane not found');
+            }
         }
 
         // SCSSV वस्तिगृह Tab Switch - NO FLASH Solution
