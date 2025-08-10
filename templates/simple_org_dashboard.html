@@ -29840,6 +29840,62 @@ Check browser console for detailed logs.`);
             alert('Excel Export:\n\n📋 मागण्यांची Excel file तयार होत आहे...\n📋 सर्व विभागांचा data included\n📋 Complete tracking information\n\n✅ Download सुरू होईल!');
             // You can add actual export functionality here
         }
+
+        // Purchase Logout Function - Show all SANTHA tabs
+        function purchaseLogout() {
+            console.log('🛒 PURCHASE LOGOUT: Clearing session and showing all tabs');
+            
+            // Clear session storage
+            sessionStorage.removeItem('purchaseLoggedIn');
+            sessionStorage.removeItem('purchaseExclusiveMode');
+            
+            // Show all SANTHA tabs again (reverse exclusive mode)
+            showAllSANTHATabs();
+            
+            // Activate first SANTHA tab
+            setTimeout(() => {
+                const firstSanthaTab = document.querySelector('.ultra-compact-tab[data-bs-target]');
+                const firstSanthaPane = document.querySelector(firstSanthaTab?.getAttribute('data-bs-target'));
+                
+                if (firstSanthaTab && firstSanthaPane) {
+                    // Remove active from all tabs
+                    document.querySelectorAll('.nav-link').forEach(tab => tab.classList.remove('active'));
+                    document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active', 'show'));
+                    
+                    // Activate first SANTHA tab
+                    firstSanthaTab.classList.add('active');
+                    firstSanthaPane.classList.add('active', 'show');
+                    console.log('✅ PURCHASE LOGOUT: First SANTHA tab activated');
+                }
+            }, 100);
+            
+            console.log('🏠 PURCHASE LOGOUT COMPLETED: All SANTHA tabs visible');
+        }
+
+        // Show all SANTHA tabs function
+        function showAllSANTHATabs() {
+            console.log('🔄 SHOWING ALL SANTHA TABS: Reversing exclusive mode');
+            
+            // Show all SANTHA tab buttons
+            const allSanthaTabs = document.querySelectorAll('.ultra-compact-tab');
+            allSanthaTabs.forEach(tab => {
+                tab.style.display = 'block';
+                tab.style.visibility = 'visible';
+                tab.style.opacity = '1';
+                tab.classList.remove('d-none', 'hide-tab');
+            });
+            
+            // Show all SANTHA tab content
+            const allSanthaContent = document.querySelectorAll('.tab-pane[id*="santha"], .tab-pane[id*="hr"], .tab-pane[id*="food"], .tab-pane[id*="meal"], .tab-pane[id*="purchase"]');
+            allSanthaContent.forEach(content => {
+                content.style.display = 'block';
+                content.style.visibility = 'visible';
+                content.style.opacity = '1';
+                content.classList.remove('d-none');
+            });
+            
+            console.log('✅ ALL SANTHA TABS RESTORED: Normal mode activated');
+        }
     </script>
     
     <!-- SSM Safety & Backup System -->
