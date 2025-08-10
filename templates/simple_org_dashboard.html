@@ -29237,11 +29237,11 @@ Check browser console for detailed logs.`);
                 sessionStorage.setItem('hostelLoggedIn', 'true');
                 sessionStorage.setItem('hostelExclusiveMode', 'true');
                 
-                // Enable exclusive mode after small delay - PRESERVE SUB-TABS
+                // Simply activate hostel tab WITHOUT exclusive mode to prevent missing tabs
                 setTimeout(() => {
-                    hideHostelSiblingTabsPreserveSubTabs();
+                    // Just activate hostel tab - no hiding of other tabs
                     activateHostelTabWithSubTabs();
-                    console.log('🏠 HOSTEL EXCLUSIVE MODE: Only hostel tab visible WITH SUB-TABS');
+                    console.log('🏠 HOSTEL: Tab activated - NO exclusive mode to prevent missing tabs');
                 }, 150);
                 
             } else {
