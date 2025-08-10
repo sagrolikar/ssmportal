@@ -29651,54 +29651,54 @@ Check browser console for detailed logs.`);
                 console.log('🛒 PURCHASE: Removed existing modal for fresh load');
             }
             
-            // Create iZest exact pattern modal - Clean blue background, no blur
+            // Create Social Media style CLEAN modal - Pure background, clean design
             const modalHtml = `
-                <div class="modal fade" id="purchaseAuthModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" 
-                     style="background: rgba(0,0,0,0.3);">
+                <div class="modal fade" id="purchaseAuthModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static"
+                     style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
                     <div class="modal-dialog modal-dialog-centered">
                         <div class="modal-content border-0 shadow-lg" 
-                             style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 15px;">
-                            <div class="modal-header border-0 text-white text-center">
+                             style="background: white; border-radius: 15px; overflow: hidden;">
+                            <div class="modal-header border-0 text-center bg-white">
                                 <div class="w-100 text-center">
-                                    <button type="button" class="btn-close btn-close-white float-end" data-bs-dismiss="modal"></button>
-                                    <div class="bg-white bg-opacity-20 rounded-circle d-inline-flex align-items-center justify-content-center mx-auto mb-3" 
-                                         style="width: 80px; height: 80px;">
-                                        <i class="fas fa-shopping-cart fa-2x text-white"></i>
+                                    <button type="button" class="btn-close float-end" data-bs-dismiss="modal"></button>
+                                    <div class="bg-success rounded-circle d-inline-flex align-items-center justify-content-center mx-auto mb-3" 
+                                         style="width: 60px; height: 60px;">
+                                        <i class="fas fa-shopping-cart fa-lg text-white"></i>
                                     </div>
-                                    <h5 class="modal-title fw-bold mb-1">खरेदी समिती प्रवेश</h5>
-                                    <small class="text-white-50">संस्था केंद्रीय खरेदी विभाग</small>
+                                    <h5 class="modal-title fw-bold mb-1 text-dark">खरेदी समिती प्रवेश</h5>
+                                    <small class="text-muted">संस्था केंद्रीय खरेदी विभाग व्यवस्थापन</small>
                                 </div>
                             </div>
-                            <div class="modal-body p-4 text-white">
+                            <div class="modal-body p-4 bg-white">
                                 <form id="purchaseAuthForm">
                                     <div class="mb-3">
-                                        <label class="form-label text-white fw-medium">
-                                            <i class="fas fa-user me-2"></i>वापरकर्ता नाव
+                                        <label class="form-label text-warning fw-medium">
+                                            <i class="fas fa-user me-2"></i>Username
                                         </label>
-                                        <input type="text" class="form-control text-dark" 
-                                               id="purchaseUsername" placeholder="खरेदी समिती सदस्य" 
-                                               style="background: rgba(255,255,255,0.9); border: none; border-radius: 8px; padding: 12px; font-size: 14px;"
+                                        <input type="text" class="form-control" 
+                                               id="purchaseUsername" placeholder="खरेदी समिती username" 
+                                               style="border: 1px solid #ddd; border-radius: 8px; padding: 12px; font-size: 14px;"
                                                autocomplete="off" required>
                                     </div>
                                     <div class="mb-4">
-                                        <label class="form-label text-white fw-medium">
-                                            <i class="fas fa-lock me-2"></i>पासवर्ड
+                                        <label class="form-label text-success fw-medium">
+                                            <i class="fas fa-lock me-2"></i>Password
                                         </label>
-                                        <input type="password" class="form-control text-dark" 
-                                               id="purchasePassword" placeholder="पासवर्ड टाका" 
-                                               style="background: rgba(255,255,255,0.9); border: none; border-radius: 8px; padding: 12px; font-size: 14px;"
+                                        <input type="password" class="form-control" 
+                                               id="purchasePassword" placeholder="Password" 
+                                               style="border: 1px solid #ddd; border-radius: 8px; padding: 12px; font-size: 14px;"
                                                autocomplete="off" required>
                                     </div>
                                     
                                     <div class="row">
                                         <div class="col-6">
-                                            <button type="button" class="btn btn-outline-light w-100" data-bs-dismiss="modal">
-                                                <i class="fas fa-times me-1"></i>रद्द करा
+                                            <button type="button" class="btn btn-secondary w-100" data-bs-dismiss="modal">
+                                                रद्द करा
                                             </button>
                                         </div>
                                         <div class="col-6">
-                                            <button type="submit" class="btn btn-light w-100 fw-bold" style="color: #667eea;">
-                                                <i class="fas fa-sign-in-alt me-1"></i>प्रवेश
+                                            <button type="submit" class="btn btn-warning w-100 fw-bold">
+                                                प्रवेश करा
                                             </button>
                                         </div>
                                     </div>
