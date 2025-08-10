@@ -29448,39 +29448,7 @@ Check browser console for detailed logs.`);
             if (purchaseTab && purchasePane) {
                 purchaseTab.classList.add('active');
                 purchasePane.classList.add('active', 'show');
-                
-                // Force show sub-tabs and content (fix hidden content issue)
-                setTimeout(() => {
-                    // Ensure sub-tabs are visible
-                    const subTabsNav = purchasePane.querySelector('.nav.nav-pills');
-                    const subTabContent = purchasePane.querySelector('.tab-content');
-                    
-                    if (subTabsNav) {
-                        subTabsNav.style.display = 'flex';
-                        subTabsNav.style.visibility = 'visible';
-                        subTabsNav.style.opacity = '1';
-                    }
-                    
-                    if (subTabContent) {
-                        subTabContent.style.display = 'block';
-                        subTabContent.style.visibility = 'visible';
-                        subTabContent.style.opacity = '1';
-                    }
-                    
-                    // Ensure overview tab is active
-                    const overviewTab = document.getElementById('purchase-overview-tab');
-                    const overviewPane = document.getElementById('purchase-overview');
-                    
-                    if (overviewTab && overviewPane) {
-                        overviewTab.classList.add('active');
-                        overviewPane.classList.add('active', 'show');
-                        overviewPane.style.display = 'block';
-                        overviewPane.style.visibility = 'visible';
-                        console.log('✅ PURCHASE: Sub-tabs content forced visible');
-                    }
-                }, 100);
-                
-                console.log('✅ PURCHASE: Tab activated with exclusive mode and sub-tabs visible');
+                console.log('✅ PURCHASE: Tab activated with exclusive mode');
             }
         }
 
@@ -29665,140 +29633,76 @@ Check browser console for detailed logs.`);
             console.log('✅ SANTHA Meal tab switched successfully');
         }
 
-        // Purchase Committee Authentication - Completely Fixed Version
+        // Purchase Committee Authentication - Like iZest Pattern
         function authenticatePurchase() {
             console.log('🛒 PURCHASE: Starting authentication process');
             
             // Check if already logged in
             if (sessionStorage.getItem('purchaseLoggedIn') === 'true') {
-                console.log('🛒 PURCHASE: Already authenticated - direct activation');
-                hideAllTabsExceptPurchase();
+                console.log('🛒 PURCHASE: Already authenticated - activating tab');
                 activatePurchaseTabWithExclusiveMode();
                 return;
             }
             
-            // Remove any existing modals
-            document.querySelectorAll('[id*="purchaseAuth"]').forEach(m => m.remove());
-            
-            // Create fresh authentication modal with working inputs
+            // Create beautiful gradient modal like iZest
             const modalHtml = `
-                <div class="modal fade" id="purchaseAuthModal" tabindex="-1" style="backdrop-filter: blur(8px);">
+                <div class="modal fade" id="purchaseAuthModal" tabindex="-1" aria-hidden="true">
                     <div class="modal-dialog modal-dialog-centered">
-                        <div class="modal-content" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 15px; border: none;">
-                            <div class="modal-header border-0">
-                                <div class="w-100 text-center text-white">
-                                    <div class="mb-3">
-                                        <i class="fas fa-shopping-cart fa-3x"></i>
-                                    </div>
-                                    <h4>खरेदी समिती प्रवेश</h4>
-                                    <p class="mb-0">संस्था केंद्रीय खरेदी विभाग</p>
-                                </div>
+                        <div class="modal-content border-0 shadow-lg" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                            <div class="modal-header border-0 text-white">
+                                <h5 class="modal-title fw-bold">
+                                    <i class="fas fa-shopping-cart me-2"></i>खरेदी समिती प्रवेश
+                                </h5>
                                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                             </div>
-                            <div class="modal-body text-white">
-                                <div class="mb-3">
-                                    <label class="form-label">वापरकर्ता नाव</label>
-                                    <input type="text" class="form-control" id="purchaseUsername" value="" style="background: white; color: black;">
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">पासवर्ड</label>
-                                    <input type="password" class="form-control" id="purchasePassword" value="" style="background: white; color: black;">
-                                </div>
-                                <div class="row">
-                                    <div class="col-6">
-                                        <button type="button" class="btn btn-outline-light w-100" data-bs-dismiss="modal">रद्द करा</button>
+                            <div class="modal-body p-4 text-white">
+                                <div class="text-center mb-4">
+                                    <div class="bg-white bg-opacity-20 rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 80px; height: 80px;">
+                                        <i class="fas fa-shopping-cart fa-2x text-white"></i>
                                     </div>
-                                    <div class="col-6">
-                                        <button type="button" class="btn btn-light w-100" onclick="submitPurchaseLogin()">प्रवेश</button>
-                                    </div>
+                                    <h6 class="mt-3 mb-1">खरेदी समिती व्यवस्थापन</h6>
+                                    <small class="text-white-50">संस्था केंद्रीय खरेदी विभाग</small>
                                 </div>
+                                
+                                <form id="purchaseAuthForm">
+                                    <div class="mb-3">
+                                        <label class="form-label text-white">
+                                            <i class="fas fa-user me-2"></i>वापरकर्ता नाव
+                                        </label>
+                                        <input type="text" class="form-control bg-white bg-opacity-20 border-0 text-white" 
+                                               id="purchaseUsername" placeholder="खरेदी समिती सदस्य" style="backdrop-filter: blur(10px);">
+                                    </div>
+                                    <div class="mb-4">
+                                        <label class="form-label text-white">
+                                            <i class="fas fa-lock me-2"></i>पासवर्ड
+                                        </label>
+                                        <input type="password" class="form-control bg-white bg-opacity-20 border-0 text-white" 
+                                               id="purchasePassword" placeholder="••••••••" style="backdrop-filter: blur(10px);">
+                                    </div>
+                                    
+                                    <div class="row">
+                                        <div class="col-6">
+                                            <button type="button" class="btn btn-outline-light w-100" data-bs-dismiss="modal">
+                                                <i class="fas fa-times me-1"></i>रद्द करा
+                                            </button>
+                                        </div>
+                                        <div class="col-6">
+                                            <button type="submit" class="btn btn-light w-100 fw-bold">
+                                                <i class="fas fa-sign-in-alt me-1"></i>प्रवेश
+                                            </button>
+                                        </div>
+                                    </div>
+                                </form>
                             </div>
                         </div>
                     </div>
                 </div>
             `;
             
-            // Show modal
+            // Add modal to page
             document.body.insertAdjacentHTML('beforeend', modalHtml);
             const modal = new bootstrap.Modal(document.getElementById('purchaseAuthModal'));
             modal.show();
-            
-            // Focus username field
-            setTimeout(() => {
-                const usernameInput = document.getElementById('purchaseUsername');
-                if (usernameInput) {
-                    usernameInput.focus();
-                }
-            }, 300);
-        }
-        
-        // Simple login submit function
-        function submitPurchaseLogin() {
-            const username = document.getElementById('purchaseUsername').value;
-            const password = document.getElementById('purchasePassword').value;
-            
-            if (username === 'purchase' && password === 'purchase123') {
-                // Set login flag
-                sessionStorage.setItem('purchaseLoggedIn', 'true');
-                
-                // Close modal
-                const modal = bootstrap.Modal.getInstance(document.getElementById('purchaseAuthModal'));
-                modal.hide();
-                
-                // Remove modal from DOM
-                setTimeout(() => {
-                    document.getElementById('purchaseAuthModal')?.remove();
-                }, 200);
-                
-                // Activate exclusive mode with content preservation
-                setTimeout(() => {
-                    // Step 1: Hide other tabs
-                    document.querySelectorAll('.nav-link').forEach(tab => {
-                        if (!tab.id.includes('purchase-committee')) {
-                            tab.style.display = 'none';
-                        }
-                    });
-                    
-                    // Step 2: Activate purchase tab
-                    const purchaseTab = document.getElementById('purchase-committee-tab');
-                    const purchasePane = document.getElementById('purchase-committee');
-                    
-                    if (purchaseTab && purchasePane) {
-                        // Clear all states
-                        document.querySelectorAll('.nav-link').forEach(t => t.classList.remove('active'));
-                        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active', 'show'));
-                        
-                        // Activate purchase
-                        purchaseTab.classList.add('active');
-                        purchasePane.classList.add('active', 'show');
-                        
-                        // Step 3: Force content visibility immediately
-                        const overviewPane = document.getElementById('purchase-overview');
-                        const overviewTab = document.getElementById('purchase-overview-tab');
-                        
-                        if (overviewPane && overviewTab) {
-                            // Clear sub-tab states
-                            document.querySelectorAll('#purchase-committee .nav-link').forEach(st => st.classList.remove('active'));
-                            document.querySelectorAll('#purchase-committee .tab-pane').forEach(sp => sp.classList.remove('active', 'show'));
-                            
-                            // Force overview active
-                            overviewTab.classList.add('active');
-                            overviewPane.classList.add('active', 'show');
-                            
-                            // Ensure all content is visible
-                            overviewPane.style.display = 'block';
-                            overviewPane.style.visibility = 'visible';
-                            overviewPane.style.opacity = '1';
-                            
-                            console.log('🛒 Overview content forced visible');
-                        }
-                    }
-                    
-                    alert('✅ खरेदी समिती login successful! Overview content should be visible now.');
-                }, 500);
-            } else {
-                alert('❌ चुकीचे credentials! \n\nTry: purchase/purchase123');
-            }
             
             // Handle form submission
             document.getElementById('purchaseAuthForm').addEventListener('submit', function(e) {
@@ -29825,28 +29729,8 @@ Check browser console for detailed logs.`);
                         console.log('🛒 PURCHASE EXCLUSIVE MODE: Only purchase tab visible');
                     }, 150);
                     
-                    // Success alert and force content visibility
+                    // Success alert
                     setTimeout(() => {
-                        // Force all purchase content to be visible after login
-                        const purchasePane = document.getElementById('purchase-committee');
-                        if (purchasePane) {
-                            // Force display all elements inside purchase tab
-                            const allElements = purchasePane.querySelectorAll('*');
-                            allElements.forEach(element => {
-                                if (element.style.display === 'none') {
-                                    element.style.display = '';
-                                }
-                                if (element.style.visibility === 'hidden') {
-                                    element.style.visibility = 'visible';
-                                }
-                                if (element.style.opacity === '0') {
-                                    element.style.opacity = '1';
-                                }
-                            });
-                            
-                            console.log('🛒 PURCHASE: All content forced visible after login');
-                        }
-                        
                         alert('✅ खरेदी समिती मध्ये यशस्वी login!\n\nExclusive mode enabled - फक्त purchase tab visible आहे.');
                     }, 300);
                 } else {
@@ -29854,31 +29738,6 @@ Check browser console for detailed logs.`);
                 }
             });
             
-            // Handle "रद्द करा" button click - return to first available tab
-            document.querySelector('[data-bs-dismiss="modal"]').addEventListener('click', function() {
-                console.log('🛒 PURCHASE: Authentication cancelled - returning to first tab');
-                
-                // Activate first available SANTHA tab after cancel
-                setTimeout(() => {
-                    const firstTab = document.querySelector('.nav-link.ultra-compact-tab[data-bs-target]');
-                    if (firstTab && firstTab.id !== 'purchase-committee-tab') {
-                        const targetId = firstTab.getAttribute('data-bs-target');
-                        const targetPane = document.querySelector(targetId);
-                        
-                        if (targetPane) {
-                            // Remove active from all tabs
-                            document.querySelectorAll('.nav-link').forEach(tab => tab.classList.remove('active'));
-                            document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active', 'show'));
-                            
-                            // Activate first tab
-                            firstTab.classList.add('active');
-                            targetPane.classList.add('active', 'show');
-                            console.log('✅ PURCHASE CANCEL: First tab activated');
-                        }
-                    }
-                }, 200);
-            });
-
             // Clean up modal on hide
             document.getElementById('purchaseAuthModal').addEventListener('hidden.bs.modal', function() {
                 document.body.removeChild(document.getElementById('purchaseAuthModal'));
