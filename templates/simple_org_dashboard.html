@@ -935,7 +935,7 @@
                 {% endif %}
                 {% if department.code == 'SCSSV' %}
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="hostel-management-tab" data-bs-toggle="tab" data-bs-target="#hostel-management" type="button" role="tab">
+                    <button class="nav-link" id="hostel-management-tab" onclick="return checkHostelAccess(event)" type="button" role="tab">
                         <i class="fas fa-bed"></i> वस्तिगृह व्यवस्थापन
                     </button>
                 </li>
@@ -5746,8 +5746,15 @@
                     <div class="row">
                         <div class="col-12">
                             <div class="system-card p-4">
-                                <h4><i class="fas fa-bed text-primary me-2"></i>सैनिकी विद्यालय वस्तिगृह व्यवस्थापन</h4>
-                                <p class="text-muted mb-4">विद्यार्थी डेटा व्यवस्थापन आणि वस्तिगृह विभाग</p>
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <div>
+                                        <h4><i class="fas fa-bed text-primary me-2"></i>सैनिकी विद्यालय वस्तिगृह व्यवस्थापन</h4>
+                                        <p class="text-muted mb-0">विद्यार्थी डेटा व्यवस्थापन आणि वस्तिगृह विभाग</p>
+                                    </div>
+                                    <button class="btn btn-outline-danger btn-sm" onclick="hostelLogout()">
+                                        <i class="fas fa-sign-out-alt"></i> Logout
+                                    </button>
+                                </div>
                                 
                                 <!-- Sub-tabs for Hostel Management -->
                                 <div class="row mb-4">
@@ -26314,6 +26321,51 @@ Check browser console for detailed logs.`);
             hideOtherTabsForExclusive('iZest');
         }
         
+        // Hide all other tabs when Hostel is active
+        function hideHostelSiblingTabs() {
+            hideOtherTabsForExclusive('hostel');
+        }
+        
+        // Check Hostel tab access
+        function checkHostelAccess(event) {
+            console.log('🔐 checkHostelAccess called, checking authentication...');
+            
+            // Check if hostel is already logged in
+            if (sessionStorage.getItem('hostelLoggedIn') === 'true') {
+                console.log('✅ Hostel already authenticated, enabling exclusive mode');
+                
+                // Enable exclusive mode
+                sessionStorage.setItem('hostelExclusiveMode', 'true');
+                hideHostelSiblingTabs();
+                activateHostelTab();
+                return true;
+            }
+            
+            // If not logged in, show authentication modal
+            console.log('🔑 Hostel not authenticated, showing login modal');
+            showHostelAuthModal();
+            return false; // Prevent default tab behavior
+        }
+        
+        // Activate hostel tab
+        function activateHostelTab() {
+            const tabElement = document.getElementById('hostel-management-tab');
+            const targetPane = document.getElementById('hostel-management');
+            
+            // Remove active from all tabs
+            document.querySelectorAll('.nav-link').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active', 'show'));
+            
+            // Activate hostel tab
+            if (tabElement && targetPane) {
+                tabElement.classList.add('active');
+                targetPane.classList.add('active', 'show');
+                console.log('✅ Hostel tab activated successfully in exclusive mode');
+            } else {
+                console.error('❌ Hostel tab elements not found');
+            }
+        }
+        
         // Check and restore iZest exclusive mode on page load - DISABLED TO PREVENT AUTO-OPEN
         function checkiZestExclusiveMode() {
             // COMPLETELY DISABLED - iZest should NOT auto-open on site load
@@ -29050,6 +29102,44 @@ Check browser console for detailed logs.`);
             }, 100);
         }
 
+        // Submit hostel login - NEW WORKING VERSION
+        function submitHostelLogin() {
+            const username = document.getElementById('hostelUsername').value.trim();
+            const password = document.getElementById('hostelPassword').value.trim();
+            
+            if (!username || !password) {
+                alert('कृपया username आणि password भरा!');
+                return;
+            }
+            
+            // Check credentials (hostel/hostel123)
+            if (username === 'hostel' && password === 'hostel123') {
+                console.log('✅ HOSTEL: Valid credentials - enabling exclusive mode');
+                
+                // Close modal
+                const backdrop = document.getElementById('hostelLoginBackdrop');
+                if (backdrop) {
+                    backdrop.remove();
+                }
+                
+                // Set flags for exclusive mode
+                sessionStorage.setItem('hostelLoggedIn', 'true');
+                sessionStorage.setItem('hostelExclusiveMode', 'true');
+                
+                // Enable exclusive mode after small delay
+                setTimeout(() => {
+                    hideHostelSiblingTabs();
+                    activateHostelTab();
+                    console.log('🏠 HOSTEL EXCLUSIVE MODE: Only hostel tab visible');
+                }, 150);
+                
+            } else {
+                alert('⚠️ चुकीचे credentials! योग्य username आणि password टाका.');
+                document.getElementById('hostelPassword').value = '';
+                document.getElementById('hostelUsername').focus();
+            }
+        }
+
         // LEGACY FUNCTION - DO NOT USE  
         function submitHostelLogin_OLD() {
             const username = document.getElementById('hostelUsername').value.trim();
@@ -29073,27 +29163,17 @@ Check browser console for detailed logs.`);
             }
             
             // Success message
-            console.log('✅ Hostel login successful - activating tab');
+            console.log('✅ Hostel login successful - enabling exclusive mode');
             
-            // Activate hostel tab
+            // Set exclusive mode flags
+            sessionStorage.setItem('hostelLoggedIn', 'true');
+            sessionStorage.setItem('hostelExclusiveMode', 'true');
+            
+            // Hide other tabs and activate hostel
             setTimeout(() => {
-                const tabElement = document.getElementById('hostel-management-tab');
-                const targetPane = document.getElementById('hostel-management');
-                
-                // Remove active from all tabs
-                document.querySelectorAll('.nav-link').forEach(tab => tab.classList.remove('active'));
-                document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active', 'show'));
-                
-                // Activate hostel tab
-                if (tabElement && targetPane) {
-                    tabElement.classList.add('active');
-                    targetPane.classList.add('active', 'show');
-                    console.log('✅ Hostel tab activated successfully');
-                } else {
-                    console.error('❌ Hostel tab elements not found');
-                }
-                
-                alert('✅ वस्तिगृह व्यवस्थापन मध्ये यशस्वी login!');
+                hideHostelSiblingTabs();
+                activateHostelTab();
+                alert('✅ वस्तिगृह व्यवस्थापन मध्ये यशस्वी login!\n\nExclusive mode enabled - फक्त hostel tab visible आहे.');
             }, 300);
         }
 
@@ -29125,6 +29205,37 @@ Check browser console for detailed logs.`);
             }
             
             console.log('✅ SCSSV Hostel tab switched successfully');
+        }
+
+        // Hostel Logout Function - Similar to iZest Logout
+        function hostelLogout() {
+            console.log('🔓 HOSTEL LOGOUT: Clearing session and returning to default tabs');
+            
+            // Clear session storage
+            sessionStorage.removeItem('hostelLoggedIn');
+            sessionStorage.removeItem('hostelExclusiveMode');
+            
+            // Show all tabs again (reverse exclusive mode)
+            showAllTabsAfterLogout();
+            
+            // Activate default शिक्षण विभाग tab
+            setTimeout(() => {
+                // Remove active from all tabs
+                document.querySelectorAll('.nav-link').forEach(tab => tab.classList.remove('active'));
+                document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active', 'show'));
+                
+                // Activate शिक्षण विभाग tab (default)
+                const educationTab = document.getElementById('education-tab');
+                const educationPane = document.getElementById('education');
+                
+                if (educationTab && educationPane) {
+                    educationTab.classList.add('active');
+                    educationPane.classList.add('active', 'show');
+                    console.log('✅ HOSTEL LOGOUT: Default शिक्षण विभाग tab activated');
+                }
+            }, 100);
+            
+            console.log('🏠 HOSTEL LOGOUT COMPLETED: All tabs visible, default tab active');
         }
 
         // SANTHA Meal/Food Tab Switch - NO FLASH Solution
