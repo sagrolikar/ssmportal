@@ -29679,15 +29679,19 @@ Check browser console for detailed logs.`);
                                         <label class="form-label text-white fw-bold fs-6">
                                             <i class="fas fa-user me-2"></i>वापरकर्ता नाव
                                         </label>
-                                        <input type="text" class="form-control form-control-lg bg-white bg-opacity-20 border-0 text-white placeholder-light" 
-                                               id="purchaseUsername" placeholder="खरेदी समिती सदस्य" style="backdrop-filter: blur(10px); border-radius: 10px;">
+                                        <input type="text" class="form-control form-control-lg bg-white bg-opacity-30 border-1 border-white text-dark fw-bold" 
+                                               id="purchaseUsername" placeholder="खरेदी समिती सदस्य" 
+                                               style="border-radius: 10px; background-color: rgba(255,255,255,0.9)!important;" 
+                                               autocomplete="username">
                                     </div>
                                     <div class="mb-5">
                                         <label class="form-label text-white fw-bold fs-6">
                                             <i class="fas fa-lock me-2"></i>पासवर्ड
                                         </label>
-                                        <input type="password" class="form-control form-control-lg bg-white bg-opacity-20 border-0 text-white placeholder-light" 
-                                               id="purchasePassword" placeholder="••••••••" style="backdrop-filter: blur(10px); border-radius: 10px;">
+                                        <input type="password" class="form-control form-control-lg bg-white bg-opacity-30 border-1 border-white text-dark fw-bold" 
+                                               id="purchasePassword" placeholder="••••••••" 
+                                               style="border-radius: 10px; background-color: rgba(255,255,255,0.9)!important;" 
+                                               autocomplete="current-password">
                                     </div>
                                     
                                     <div class="row g-3">
@@ -29718,6 +29722,36 @@ Check browser console for detailed logs.`);
             // Add modal to page
             document.body.insertAdjacentHTML('beforeend', modalHtml);
             const modal = new bootstrap.Modal(document.getElementById('purchaseAuthModal'));
+            
+            // Fix input field focus issues (ensure typing works)
+            setTimeout(() => {
+                const usernameInput = document.getElementById('purchaseUsername');
+                const passwordInput = document.getElementById('purchasePassword');
+                
+                // Force enable inputs
+                if (usernameInput) {
+                    usernameInput.disabled = false;
+                    usernameInput.readOnly = false;
+                    usernameInput.style.pointerEvents = 'auto';
+                    usernameInput.tabIndex = 1;
+                    console.log('🛒 Username input enabled for typing');
+                }
+                
+                if (passwordInput) {
+                    passwordInput.disabled = false;
+                    passwordInput.readOnly = false;
+                    passwordInput.style.pointerEvents = 'auto';
+                    passwordInput.tabIndex = 2;
+                    console.log('🛒 Password input enabled for typing');
+                }
+                
+                // Auto-focus on username field
+                if (usernameInput) {
+                    usernameInput.focus();
+                    usernameInput.click();
+                }
+            }, 200);
+            
             modal.show();
             
             // Handle form submission
