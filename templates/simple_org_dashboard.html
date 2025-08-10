@@ -29653,7 +29653,8 @@ Check browser console for detailed logs.`);
             
             // Create iZest exact pattern modal - Clean blue background, no blur
             const modalHtml = `
-                <div class="modal fade" id="purchaseAuthModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+                <div class="modal fade" id="purchaseAuthModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" 
+                     style="background: rgba(0,0,0,0.3);">
                     <div class="modal-dialog modal-dialog-centered">
                         <div class="modal-content border-0 shadow-lg" 
                              style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 15px;">
@@ -29671,20 +29672,22 @@ Check browser console for detailed logs.`);
                             <div class="modal-body p-4 text-white">
                                 <form id="purchaseAuthForm">
                                     <div class="mb-3">
-                                        <label class="form-label text-white">
+                                        <label class="form-label text-white fw-medium">
                                             <i class="fas fa-user me-2"></i>वापरकर्ता नाव
                                         </label>
-                                        <input type="text" class="form-control bg-white bg-opacity-25 border-0 text-white" 
+                                        <input type="text" class="form-control text-dark" 
                                                id="purchaseUsername" placeholder="खरेदी समिती सदस्य" 
-                                               style="border-radius: 8px; padding: 10px;" value="">
+                                               style="background: rgba(255,255,255,0.9); border: none; border-radius: 8px; padding: 12px; font-size: 14px;"
+                                               autocomplete="off" required>
                                     </div>
                                     <div class="mb-4">
-                                        <label class="form-label text-white">
+                                        <label class="form-label text-white fw-medium">
                                             <i class="fas fa-lock me-2"></i>पासवर्ड
                                         </label>
-                                        <input type="password" class="form-control bg-white bg-opacity-25 border-0 text-white" 
+                                        <input type="password" class="form-control text-dark" 
                                                id="purchasePassword" placeholder="पासवर्ड टाका" 
-                                               style="border-radius: 8px; padding: 10px;" value="">
+                                               style="background: rgba(255,255,255,0.9); border: none; border-radius: 8px; padding: 12px; font-size: 14px;"
+                                               autocomplete="off" required>
                                     </div>
                                     
                                     <div class="row">
