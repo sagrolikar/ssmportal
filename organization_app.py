@@ -583,7 +583,7 @@ def dashboard():
     dept_param = request.args.get('dept', '').upper()
     
     if dept_param:
-        # Direct access like /dashboard?dept=SANTHA (bypass login)
+        # FORCE direct access - NO login required for departmental access
         print(f"🎯 Direct department access requested: {dept_param}")
         
         # Create temporary user object for that department
@@ -591,21 +591,26 @@ def dashboard():
             def __init__(self, department):
                 self.department = department
                 self.username = f"{department}_user"
-                self.role = department.lower()
+                self.role = 'user'
+                self.full_name = f"{department} Department User"
             
             def is_authenticated(self):
                 return True
+                
+            def is_active(self):
+                return True
             
             def get_id(self):
-                return self.department
+                return f"{self.department}_direct_access"
         
-        # Override current_user for this request (direct access)
+        # FORCE override current_user for this request (direct access)
         temp_user = TempUser(dept_param)
         session['logged_in_department'] = dept_param
+        session['direct_access'] = True  # Flag for direct access
         
         # Use temp_user instead of current_user for direct access
         current_user_for_template = temp_user
-        print(f"🔓 Direct access granted to {dept_param} dashboard")
+        print(f"🔓 Direct access FORCED for {dept_param} dashboard - NO LOGIN REQUIRED")
         
     elif current_user and current_user.is_authenticated:
         # Normal logged-in user access
