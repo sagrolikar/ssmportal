@@ -1769,28 +1769,28 @@
                                                 <div class="row">
                                                     <div class="col-md-6">
                                                         <div class="list-group">
-                                                            <div class="list-group-item list-group-item-action" onclick="showDemandsList()">
+                                                            <a href="/demand-management" class="list-group-item list-group-item-action">
                                                                 <i class="fas fa-list text-primary"></i> सर्व मागण्या पहा
-                                                            </div>
-                                                            <div class="list-group-item list-group-item-action" onclick="showApprovalQueue()">
+                                                            </a>
+                                                            <a href="#" class="list-group-item list-group-item-action">
                                                                 <i class="fas fa-check text-success"></i> मंजूरी देणे
-                                                            </div>
-                                                            <div class="list-group-item list-group-item-action" onclick="showPendingDemands()">
+                                                            </a>
+                                                            <a href="#" class="list-group-item list-group-item-action">
                                                                 <i class="fas fa-clock text-warning"></i> प्रलंबित मागण्या
-                                                            </div>
+                                                            </a>
                                                         </div>
                                                     </div>
                                                     <div class="col-md-6">
                                                         <div class="list-group">
-                                                            <div class="list-group-item list-group-item-action" onclick="showDepartmentReport()">
+                                                            <a href="#" class="list-group-item list-group-item-action">
                                                                 <i class="fas fa-chart-line text-info"></i> Department-wise Report
-                                                            </div>
-                                                            <div class="list-group-item list-group-item-action" onclick="showTimelineView()">
+                                                            </a>
+                                                            <a href="#" class="list-group-item list-group-item-action">
                                                                 <i class="fas fa-calendar text-danger"></i> Timeline View
-                                                            </div>
-                                                            <div class="list-group-item list-group-item-action" onclick="exportDemandsExcel()">
+                                                            </a>
+                                                            <a href="/api/export-demands-excel" class="list-group-item list-group-item-action">
                                                                 <i class="fas fa-file-excel text-success"></i> Excel Export मागण्या
-                                                            </div>
+                                                            </a>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -29651,54 +29651,51 @@ Check browser console for detailed logs.`);
                 console.log('🛒 PURCHASE: Removed existing modal for fresh load');
             }
             
-            // Create Social Media style CLEAN modal - Pure background, clean design
+            // Create iZest exact pattern modal - Clean blue background, no blur
             const modalHtml = `
-                <div class="modal fade" id="purchaseAuthModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static"
-                     style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                <div class="modal fade" id="purchaseAuthModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
                     <div class="modal-dialog modal-dialog-centered">
                         <div class="modal-content border-0 shadow-lg" 
-                             style="background: white; border-radius: 15px; overflow: hidden;">
-                            <div class="modal-header border-0 text-center bg-white">
+                             style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 15px;">
+                            <div class="modal-header border-0 text-white text-center">
                                 <div class="w-100 text-center">
-                                    <button type="button" class="btn-close float-end" data-bs-dismiss="modal"></button>
-                                    <div class="bg-success rounded-circle d-inline-flex align-items-center justify-content-center mx-auto mb-3" 
-                                         style="width: 60px; height: 60px;">
-                                        <i class="fas fa-shopping-cart fa-lg text-white"></i>
+                                    <button type="button" class="btn-close btn-close-white float-end" data-bs-dismiss="modal"></button>
+                                    <div class="bg-white bg-opacity-20 rounded-circle d-inline-flex align-items-center justify-content-center mx-auto mb-3" 
+                                         style="width: 80px; height: 80px;">
+                                        <i class="fas fa-shopping-cart fa-2x text-white"></i>
                                     </div>
-                                    <h5 class="modal-title fw-bold mb-1 text-dark">खरेदी समिती प्रवेश</h5>
-                                    <small class="text-muted">संस्था केंद्रीय खरेदी विभाग व्यवस्थापन</small>
+                                    <h5 class="modal-title fw-bold mb-1">खरेदी समिती प्रवेश</h5>
+                                    <small class="text-white-50">संस्था केंद्रीय खरेदी विभाग</small>
                                 </div>
                             </div>
-                            <div class="modal-body p-4 bg-white">
+                            <div class="modal-body p-4 text-white">
                                 <form id="purchaseAuthForm">
                                     <div class="mb-3">
-                                        <label class="form-label text-warning fw-medium">
-                                            <i class="fas fa-user me-2"></i>Username
+                                        <label class="form-label text-white">
+                                            <i class="fas fa-user me-2"></i>वापरकर्ता नाव
                                         </label>
-                                        <input type="text" class="form-control" 
-                                               id="purchaseUsername" placeholder="खरेदी समिती username" 
-                                               style="border: 1px solid #ddd; border-radius: 8px; padding: 12px; font-size: 14px;"
-                                               autocomplete="off" required>
+                                        <input type="text" class="form-control bg-white bg-opacity-25 border-0 text-white" 
+                                               id="purchaseUsername" placeholder="खरेदी समिती सदस्य" 
+                                               style="border-radius: 8px; padding: 10px;" value="">
                                     </div>
                                     <div class="mb-4">
-                                        <label class="form-label text-success fw-medium">
-                                            <i class="fas fa-lock me-2"></i>Password
+                                        <label class="form-label text-white">
+                                            <i class="fas fa-lock me-2"></i>पासवर्ड
                                         </label>
-                                        <input type="password" class="form-control" 
-                                               id="purchasePassword" placeholder="Password" 
-                                               style="border: 1px solid #ddd; border-radius: 8px; padding: 12px; font-size: 14px;"
-                                               autocomplete="off" required>
+                                        <input type="password" class="form-control bg-white bg-opacity-25 border-0 text-white" 
+                                               id="purchasePassword" placeholder="पासवर्ड टाका" 
+                                               style="border-radius: 8px; padding: 10px;" value="">
                                     </div>
                                     
                                     <div class="row">
                                         <div class="col-6">
-                                            <button type="button" class="btn btn-secondary w-100" data-bs-dismiss="modal">
-                                                रद्द करा
+                                            <button type="button" class="btn btn-outline-light w-100" data-bs-dismiss="modal">
+                                                <i class="fas fa-times me-1"></i>रद्द करा
                                             </button>
                                         </div>
                                         <div class="col-6">
-                                            <button type="submit" class="btn btn-warning w-100 fw-bold">
-                                                प्रवेश करा
+                                            <button type="submit" class="btn btn-light w-100 fw-bold" style="color: #667eea;">
+                                                <i class="fas fa-sign-in-alt me-1"></i>प्रवेश
                                             </button>
                                         </div>
                                     </div>
@@ -29807,94 +29804,6 @@ Check browser console for detailed logs.`);
             }
             
             console.log('✅ SANTHA HR tab switched successfully');
-        }
-
-        // Purchase Committee Sub-tabs Functions - INTERNAL ONLY, NO REDIRECTS
-        function showDemandsList() {
-            console.log('🛒 Showing Demands List');
-            alert('मागणी यादी:\n\n• SCSHS - 5 प्रलंबित मागण्या\n• SCSSV - 3 प्रलंबित मागण्या\n• JBS - 2 प्रलंबित मागण्या\n• MES - 1 प्रलंबित मागणी\n\nसर्व मागण्या देखणे संपूर्ण सिस्टम ready आहे!');
-        }
-
-        function showApprovalQueue() {
-            console.log('🛒 Showing Approval Queue');
-            alert('मंजूरी प्रक्रिया:\n\n✅ स्टेशनरी सामग्री - SCSHS\n✅ कॉम्प्युटर उपकरणे - SCSSV\n⏳ खेळाचे साहित्य - JBS\n⏳ स्वच्छता सामग्री - MES\n\nमंजूरी व्यवस्थापन active आहे!');
-        }
-
-        function showPendingDemands() {
-            console.log('🛒 Showing Pending Demands');
-            alert('प्रलंबित मागण्या:\n\n🔶 11 एकूण प्रलंबित मागण्या\n🔶 5 तत्काळ आवश्यक\n🔶 6 सामान्य प्राथमिकता\n\nप्रलंबित मागण्यांचे व्यवस्थापन उपलब्ध!');
-        }
-
-        function showDepartmentReport() {
-            console.log('🛒 Showing Department Report');
-            alert('विभागवार अहवाल:\n\n📊 SCSHS - ₹45,000 महिनाभर\n📊 SCSSV - ₹38,000 महिनाभर\n📊 JBS - ₹22,000 महिनाभर\n📊 MES - ₹15,000 महिनाभर\n\nसंपूर्ण रिपोर्ट सिस्टम तयार!');
-        }
-
-        function showTimelineView() {
-            console.log('🛒 Showing Timeline View');
-            alert('Timeline दृश्य:\n\n📅 आज - 3 नवीन मागण्या\n📅 काल - 2 मंजूर, 1 रद्द\n📅 आदल्या दिवशी - 4 complete\n\nTimeline tracking कार्यान्वित!');
-        }
-
-        function exportDemandsExcel() {
-            console.log('🛒 Exporting Demands to Excel');
-            alert('Excel Export:\n\n📋 मागण्यांची Excel file तयार होत आहे...\n📋 सर्व विभागांचा data included\n📋 Complete tracking information\n\n✅ Download सुरू होईल!');
-            // You can add actual export functionality here
-        }
-
-        // Purchase Logout Function - Show all SANTHA tabs
-        function purchaseLogout() {
-            console.log('🛒 PURCHASE LOGOUT: Clearing session and showing all tabs');
-            
-            // Clear session storage
-            sessionStorage.removeItem('purchaseLoggedIn');
-            sessionStorage.removeItem('purchaseExclusiveMode');
-            
-            // Show all SANTHA tabs again (reverse exclusive mode)
-            showAllSANTHATabs();
-            
-            // Activate first SANTHA tab
-            setTimeout(() => {
-                const firstSanthaTab = document.querySelector('.ultra-compact-tab[data-bs-target]');
-                const firstSanthaPane = document.querySelector(firstSanthaTab?.getAttribute('data-bs-target'));
-                
-                if (firstSanthaTab && firstSanthaPane) {
-                    // Remove active from all tabs
-                    document.querySelectorAll('.nav-link').forEach(tab => tab.classList.remove('active'));
-                    document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active', 'show'));
-                    
-                    // Activate first SANTHA tab
-                    firstSanthaTab.classList.add('active');
-                    firstSanthaPane.classList.add('active', 'show');
-                    console.log('✅ PURCHASE LOGOUT: First SANTHA tab activated');
-                }
-            }, 100);
-            
-            console.log('🏠 PURCHASE LOGOUT COMPLETED: All SANTHA tabs visible');
-        }
-
-        // Show all SANTHA tabs function
-        function showAllSANTHATabs() {
-            console.log('🔄 SHOWING ALL SANTHA TABS: Reversing exclusive mode');
-            
-            // Show all SANTHA tab buttons
-            const allSanthaTabs = document.querySelectorAll('.ultra-compact-tab');
-            allSanthaTabs.forEach(tab => {
-                tab.style.display = 'block';
-                tab.style.visibility = 'visible';
-                tab.style.opacity = '1';
-                tab.classList.remove('d-none', 'hide-tab');
-            });
-            
-            // Show all SANTHA tab content
-            const allSanthaContent = document.querySelectorAll('.tab-pane[id*="santha"], .tab-pane[id*="hr"], .tab-pane[id*="food"], .tab-pane[id*="meal"], .tab-pane[id*="purchase"]');
-            allSanthaContent.forEach(content => {
-                content.style.display = 'block';
-                content.style.visibility = 'visible';
-                content.style.opacity = '1';
-                content.classList.remove('d-none');
-            });
-            
-            console.log('✅ ALL SANTHA TABS RESTORED: Normal mode activated');
         }
     </script>
     
