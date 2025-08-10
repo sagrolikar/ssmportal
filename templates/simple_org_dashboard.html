@@ -29448,7 +29448,39 @@ Check browser console for detailed logs.`);
             if (purchaseTab && purchasePane) {
                 purchaseTab.classList.add('active');
                 purchasePane.classList.add('active', 'show');
-                console.log('✅ PURCHASE: Tab activated with exclusive mode');
+                
+                // Force show sub-tabs and content (fix hidden content issue)
+                setTimeout(() => {
+                    // Ensure sub-tabs are visible
+                    const subTabsNav = purchasePane.querySelector('.nav.nav-pills');
+                    const subTabContent = purchasePane.querySelector('.tab-content');
+                    
+                    if (subTabsNav) {
+                        subTabsNav.style.display = 'flex';
+                        subTabsNav.style.visibility = 'visible';
+                        subTabsNav.style.opacity = '1';
+                    }
+                    
+                    if (subTabContent) {
+                        subTabContent.style.display = 'block';
+                        subTabContent.style.visibility = 'visible';
+                        subTabContent.style.opacity = '1';
+                    }
+                    
+                    // Ensure overview tab is active
+                    const overviewTab = document.getElementById('purchase-overview-tab');
+                    const overviewPane = document.getElementById('purchase-overview');
+                    
+                    if (overviewTab && overviewPane) {
+                        overviewTab.classList.add('active');
+                        overviewPane.classList.add('active', 'show');
+                        overviewPane.style.display = 'block';
+                        overviewPane.style.visibility = 'visible';
+                        console.log('✅ PURCHASE: Sub-tabs content forced visible');
+                    }
+                }, 100);
+                
+                console.log('✅ PURCHASE: Tab activated with exclusive mode and sub-tabs visible');
             }
         }
 
@@ -29779,8 +29811,28 @@ Check browser console for detailed logs.`);
                         console.log('🛒 PURCHASE EXCLUSIVE MODE: Only purchase tab visible');
                     }, 150);
                     
-                    // Success alert
+                    // Success alert and force content visibility
                     setTimeout(() => {
+                        // Force all purchase content to be visible after login
+                        const purchasePane = document.getElementById('purchase-committee');
+                        if (purchasePane) {
+                            // Force display all elements inside purchase tab
+                            const allElements = purchasePane.querySelectorAll('*');
+                            allElements.forEach(element => {
+                                if (element.style.display === 'none') {
+                                    element.style.display = '';
+                                }
+                                if (element.style.visibility === 'hidden') {
+                                    element.style.visibility = 'visible';
+                                }
+                                if (element.style.opacity === '0') {
+                                    element.style.opacity = '1';
+                                }
+                            });
+                            
+                            console.log('🛒 PURCHASE: All content forced visible after login');
+                        }
+                        
                         alert('✅ खरेदी समिती मध्ये यशस्वी login!\n\nExclusive mode enabled - फक्त purchase tab visible आहे.');
                     }, 300);
                 } else {
