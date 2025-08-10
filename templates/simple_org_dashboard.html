@@ -107,6 +107,28 @@
             // checkiZestExclusiveMode(); // DISABLED - iZest should NOT auto-open
             console.log('🚫 iZest auto-open disabled at DOMContentLoaded');
             
+            // Force शिक्षण विभाग tab to be default active always
+            setTimeout(() => {
+                const educationTab = document.getElementById('education-tab');
+                const educationPane = document.getElementById('education');
+                
+                if (educationTab && educationPane) {
+                    // Deactivate all tabs first
+                    document.querySelectorAll('.nav-link').forEach(tab => {
+                        tab.classList.remove('active');
+                    });
+                    document.querySelectorAll('.tab-pane').forEach(pane => {
+                        pane.classList.remove('active', 'show');
+                    });
+                    
+                    // Force activate education tab
+                    educationTab.classList.add('active');
+                    educationPane.classList.add('active', 'show');
+                    
+                    console.log('✅ Force activated शिक्षण विभाग as default');
+                }
+            }, 100);
+            
             // Set department context in session storage for coordination topics
             const departmentName = '{{ department.name if department else "" }}';
             const departmentCode = '{{ department.code if department else "" }}';
@@ -906,7 +928,7 @@
                 </li>
                 {% if department.code == 'SCSHS' %}
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="izest-junior-college-tab" onclick="return checkiZestAccess(event)" data-bs-toggle="tab" data-bs-target="#izest-junior-college" type="button" role="tab">
+                    <button class="nav-link" id="izest-junior-college-tab" onclick="return checkiZestAccess(event)" type="button" role="tab">
                         <i class="fas fa-university"></i> जुनिअर कॉलेज (iZest)
                     </button>
                 </li>
@@ -937,7 +959,7 @@
                 {% endif %}
                 {% if department.code == 'SCSHS' %}
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="skills-development-tab" onclick="authenticateSkillsDevelopment(); return false;" data-bs-toggle="tab" data-bs-target="#skills-development" type="button" role="tab">
+                    <button class="nav-link" id="skills-development-tab" onclick="authenticateSkillsDevelopment(); return false;" type="button" role="tab">
                         <i class="fas fa-tools"></i> कौशल्य विकास
                     </button>
                 </li>
