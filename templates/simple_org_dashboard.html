@@ -76,6 +76,142 @@
     <!-- Remove separate admin safety button - will integrate with existing backup system -->
     
     <script>
+        // PURCHASE LOGIN FUNCTIONS - EARLY LOADING TO FIX TAB INACTIVE ISSUE
+        // Check Purchase Login before tab activation - FIXES TAB INACTIVE ISSUE
+        function checkPurchaseLogin(tabButton) {
+            // Check if already logged in
+            if (sessionStorage.getItem('purchaseLoggedIn') === 'true') {
+                // Already logged in, let Bootstrap handle tab switching normally
+                console.log('✅ Purchase already authenticated, allowing tab switch');
+                return true;
+            }
+            
+            // Not logged in, prevent default tab behavior and show login
+            event.preventDefault();
+            showPurchaseLogin();
+            return false;
+        }
+
+        // SANTHA Purchase/खरेदी Login Function - Beautiful Blue Gradient Modal like Social Media
+        function showPurchaseLogin() {
+            console.log('🛒 PURCHASE LOGIN: Showing authentication modal');
+            
+            // Create beautiful modal similar to social media login
+            const modalHtml = `
+            <div class="modal fade" id="purchaseLoginModal" tabindex="-1" aria-labelledby="purchaseLoginModalLabel" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content border-0 shadow-lg" style="border-radius: 15px; overflow: hidden;">
+                        <!-- Beautiful Purple Gradient Header -->
+                        <div class="modal-header text-center p-4" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none;">
+                            <div class="mx-auto">
+                                <div class="mb-3">
+                                    <div style="width: 60px; height: 60px; background: rgba(255,255,255,0.2); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto;">
+                                        <i class="fas fa-shopping-cart" style="font-size: 24px;"></i>
+                                    </div>
+                                </div>
+                                <h4 class="modal-title fw-bold mb-1" id="purchaseLoginModalLabel">खरेदी समिती</h4>
+                                <p class="mb-0 opacity-75" style="font-size: 14px;">सुरक्षित वापरकर्ता आवश्यक</p>
+                            </div>
+                            <button type="button" class="btn-close btn-close-white position-absolute top-0 end-0 m-3" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        
+                        <!-- Login Form -->
+                        <div class="modal-body p-4">
+                            <form id="purchaseLoginForm">
+                                <div class="mb-3">
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-light border-end-0">
+                                            <i class="fas fa-user text-warning"></i>
+                                        </span>
+                                        <input type="text" class="form-control border-start-0 ps-0" id="purchaseUsername" placeholder="तुमचे username" required style="box-shadow: none; border-color: #e9ecef;">
+                                    </div>
+                                </div>
+                                <div class="mb-4">
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-light border-end-0">
+                                            <i class="fas fa-key text-success"></i>
+                                        </span>
+                                        <input type="password" class="form-control border-start-0 ps-0" id="purchasePassword" placeholder="Password" required style="box-shadow: none; border-color: #e9ecef;">
+                                    </div>
+                                </div>
+                                <div class="d-grid gap-2">
+                                    <button type="button" class="btn btn-primary" onclick="processPurchaseLogin()" style="background: linear-gradient(135deg, #ffc107, #ff8c00); border: none; padding: 12px; border-radius: 8px; font-weight: 600;">
+                                        <i class="fas fa-sign-in-alt me-2"></i>प्रवेश करा
+                                    </button>
+                                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" style="border-radius: 8px; padding: 10px;">
+                                        रद्द करा
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+            
+            // Remove existing modal if present
+            const existingModal = document.getElementById('purchaseLoginModal');
+            if (existingModal) {
+                existingModal.remove();
+            }
+            
+            // Add modal to page
+            document.body.insertAdjacentHTML('beforeend', modalHtml);
+            
+            // Show modal
+            const modal = new bootstrap.Modal(document.getElementById('purchaseLoginModal'));
+            modal.show();
+            
+            // Focus on username field when modal is shown
+            document.getElementById('purchaseLoginModal').addEventListener('shown.bs.modal', function() {
+                document.getElementById('purchaseUsername').focus();
+            });
+            
+            console.log('✅ PURCHASE LOGIN: Modal displayed successfully');
+        }
+
+        // Process Purchase Login - Check credentials
+        function processPurchaseLogin() {
+            const username = document.getElementById('purchaseUsername').value.trim();
+            const password = document.getElementById('purchasePassword').value.trim();
+            
+            console.log('🛒 PURCHASE LOGIN: Processing authentication...');
+            
+            // Check credentials - purchase/purchase123
+            if (username === 'purchase' && password === 'purchase123') {
+                console.log('✅ PURCHASE LOGIN: Credentials valid');
+                
+                // Close modal
+                const modal = bootstrap.Modal.getInstance(document.getElementById('purchaseLoginModal'));
+                modal.hide();
+                
+                // Set session storage
+                sessionStorage.setItem('purchaseLoggedIn', 'true');
+                sessionStorage.setItem('purchaseUser', username);
+                
+                // Success message and manual tab activation
+                setTimeout(() => {
+                    // Success message
+                    alert('✅ खरेदी समिती मध्ये यशस्वी login!\n\nआपण खरेदी व्यवस्थापन access करू शकता.');
+                    console.log('✅ PURCHASE LOGIN: Authentication successful');
+                    
+                    // Force trigger Bootstrap tab show event to ensure tab is visible
+                    const purchaseTab = document.getElementById('purchase-committee-tab');
+                    if (purchaseTab) {
+                        purchaseTab.click(); // This will trigger Bootstrap tab functionality properly
+                    }
+                }, 300);
+                
+            } else {
+                console.log('❌ PURCHASE LOGIN: Invalid credentials');
+                alert('❌ चुकीचे login details!\n\nयोग्य username आणि password टाका.');
+                
+                // Clear fields and refocus
+                document.getElementById('purchaseUsername').value = '';
+                document.getElementById('purchasePassword').value = '';
+                document.getElementById('purchaseUsername').focus();
+            }
+        }
+
         // Force browser to reload everything - Clear all cache
         localStorage.clear();
         
