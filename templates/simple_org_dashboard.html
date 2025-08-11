@@ -1709,22 +1709,20 @@
                 
                 <!-- Admin Information Tab for SANTHA - DEFAULT ACTIVE -->
                 <div class="tab-pane fade show active" id="admin-info" role="tabpanel" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 80vh; padding: 0;">
-                    <!-- Admin Login Box -->
-                    <div id="adminLoginBox" style="position: absolute; top: 10px; right: 10px; z-index: 9999; display: block;">
-                        <div class="card" style="width: 220px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); border-radius: 10px; background: linear-gradient(135deg, #667eea, #764ba2);">
+                    <!-- Admin Login Box (Compact) -->
+                    <div id="adminLoginBox" style="position: absolute; top: 60px; right: 10px; z-index: 100; display: block;">
+                        <div class="card" style="width: 180px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); border-radius: 8px; background: linear-gradient(135deg, #667eea, #764ba2);">
                             <div class="card-body p-2">
-                                <h6 class="text-white text-center mb-2">
-                                    <i class="fas fa-user-shield"></i> Admin Login
+                                <h6 class="text-white text-center mb-1" style="font-size: 14px;">
+                                    <i class="fas fa-lock"></i> Admin Login
                                 </h6>
-                                <div class="mb-2">
-                                    <label class="text-white" style="font-size: 12px;">Username</label>
-                                    <input type="text" id="adminUsername" class="form-control form-control-sm" placeholder="Enter username">
+                                <div class="mb-1">
+                                    <input type="text" id="adminUsername" class="form-control form-control-sm" placeholder="Username" style="font-size: 12px;">
                                 </div>
-                                <div class="mb-2">
-                                    <label class="text-white" style="font-size: 12px;">Password</label>
-                                    <input type="password" id="adminPassword" class="form-control form-control-sm" placeholder="Enter password">
+                                <div class="mb-1">
+                                    <input type="password" id="adminPassword" class="form-control form-control-sm" placeholder="Password" style="font-size: 12px;">
                                 </div>
-                                <button onclick="adminLogin()" class="btn btn-warning btn-sm w-100">
+                                <button onclick="adminLogin()" class="btn btn-warning btn-sm w-100" style="font-size: 12px; padding: 3px;">
                                     <i class="fas fa-sign-in-alt"></i> Login
                                 </button>
                             </div>
@@ -28959,13 +28957,21 @@ Check browser console for detailed logs.`);
             tableBody.innerHTML = '';
             
             departments.forEach(dept => {
+                // Get saved password if exists
+                const savedPassword = sessionStorage.getItem(`dept_password_${dept.code}`);
+                const currentPassword = savedPassword || dept.password;
+                
+                // Get saved status
+                const savedStatus = sessionStorage.getItem(`dept_status_${dept.code}`);
+                const isActive = savedStatus !== 'inactive';
+                
                 const row = document.createElement('tr');
                 row.innerHTML = `
                     <td><strong>${dept.name}</strong></td>
                     <td>
-                        <span id="password-${dept.code}">${dept.password}</span>
+                        <span id="password-${dept.code}">${currentPassword}</span>
                     </td>
-                    <td><span class="badge bg-success">Active</span></td>
+                    <td><span class="badge bg-${isActive ? 'success' : 'danger'}">${isActive ? 'Active' : 'Inactive'}</span></td>
                     <td>
                         <button onclick="changePassword('${dept.code}')" class="btn btn-sm btn-primary">
                             <i class="fas fa-edit"></i> Change
@@ -29059,20 +29065,65 @@ Check browser console for detailed logs.`);
                 if (parentLi) {
                     if (isActive) {
                         parentLi.style.display = 'block';
+                        parentLi.classList.remove('tab-inactive');
+                        // Remove onclick restriction
+                        const tabLink = parentLi.querySelector('.nav-link');
+                        if (tabLink) {
+                            tabLink.style.pointerEvents = 'auto';
+                            tabLink.style.opacity = '1';
+                        }
                     } else {
                         parentLi.style.display = 'none';
+                        parentLi.classList.add('tab-inactive');
+                        // Add onclick restriction
+                        const tabLink = parentLi.querySelector('.nav-link');
+                        if (tabLink) {
+                            tabLink.style.pointerEvents = 'none';
+                            tabLink.style.opacity = '0.5';
+                        }
                     }
                 }
             }
             
             // Update the label
-            const label = document.querySelector(`#tab-${tabCode}`).closest('.card').querySelector('small');
-            if (label) {
-                label.className = isActive ? 'text-success' : 'text-danger';
-                label.textContent = isActive ? 'Active' : 'Inactive';
+            const checkbox = document.querySelector(`#tab-${tabCode}`);
+            if (checkbox) {
+                const label = checkbox.closest('.card').querySelector('small');
+                if (label) {
+                    label.className = isActive ? 'text-success' : 'text-danger';
+                    label.textContent = isActive ? 'Active' : 'Inactive';
+                }
             }
             
+            // Store status in sessionStorage for persistence
             sessionStorage.setItem(`tab_status_${tabCode}`, isActive ? 'active' : 'inactive');
+            
+            // Apply status immediately to all tabs
+            applyTabStatuses();
+        }
+        
+        // Apply saved tab statuses on page load
+        function applyTabStatuses() {
+            const tabs = ['construction', 'housing', 'kitchen', 'hr', 'vehicle', 'store', 'warehouse', 'health', 'tracking'];
+            
+            tabs.forEach(tabCode => {
+                const status = sessionStorage.getItem(`tab_status_${tabCode}`);
+                if (status === 'inactive') {
+                    const tabElement = getTabElementByCode(tabCode);
+                    if (tabElement) {
+                        const parentLi = tabElement.closest('li');
+                        if (parentLi) {
+                            parentLi.style.display = 'none';
+                            parentLi.classList.add('tab-inactive');
+                            const tabLink = parentLi.querySelector('.nav-link');
+                            if (tabLink) {
+                                tabLink.style.pointerEvents = 'none';
+                                tabLink.style.opacity = '0.5';
+                            }
+                        }
+                    }
+                }
+            });
         }
         
         // Helper function to get tab element by code
@@ -33195,6 +33246,12 @@ Check browser console for detailed logs.`);
                 console.log('🏠 SANTHA LOGOUT COMPLETED: All tabs visible, SANTHA dashboard active');
             }
         }
+        
+        // Apply tab statuses on page load
+        window.addEventListener('DOMContentLoaded', function() {
+            console.log('🚀 Applying saved tab statuses');
+            applyTabStatuses();
+        });
         
     </script>
 </body>
