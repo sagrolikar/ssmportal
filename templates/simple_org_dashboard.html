@@ -20387,7 +20387,8 @@ Save करायचा का?`;
             teacherSpan.onclick = null;
             
             // Update assigned periods count
-            const assignedCount = document.querySelectorAll('[id^="teacher"]:not(:contains("शिक्षक निवडा"))').length;
+            const assignedCount = Array.from(document.querySelectorAll('[id^="teacher"]')).filter(el => 
+                !el.textContent.includes('शिक्षक निवडा')).length;
             document.getElementById('assignedPeriods').textContent = assignedCount;
             
             // Clear click handlers from all teacher spans
@@ -25900,7 +25901,10 @@ Check browser console for detailed logs.`);
             console.log('🛒 PURCHASE TAB: Fixing logout and navigation issues');
             
             // Find all logout buttons in purchase/demand management section
-            const logoutButtons = document.querySelectorAll('.btn:contains("Logout"), .btn[onclick*="logout"], .btn[href*="/logout"]');
+            const logoutButtons = Array.from(document.querySelectorAll('.btn')).filter(btn => 
+                btn.textContent.includes('Logout') || 
+                (btn.onclick && btn.onclick.toString().includes('logout')) ||
+                (btn.href && btn.href.includes('/logout')));
             
             logoutButtons.forEach(button => {
                 // Remove existing onclick if any
