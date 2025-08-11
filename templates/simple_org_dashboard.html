@@ -143,19 +143,19 @@
                 sessionStorage.setItem('purchaseLoggedIn', 'true');
                 closePurchaseAuth();
                 
+                // DIRECT SIMPLE EXCLUSIVE MODE like iZest
+                alert('✅ खरेदी समिती लॉगिन यशस्वी!');
+                
+                // Hide ALL tabs except purchase - EXACT iZest method
                 setTimeout(() => {
-                    alert('✅ खरेदी समिती प्रमाणीकरण यशस्वी!\n\nExclusive mode activated!');
-                    
-                    // EXCLUSIVE MODE: Hide all other tabs except purchase
-                    hideAllTabsExceptPurchase();
-                    
-                    // Force show purchase content immediately
-                    const purchaseTab = document.getElementById('purchase-committee');
-                    if (purchaseTab) {
-                        purchaseTab.style.display = 'block';
-                        purchaseTab.classList.add('show', 'active');
-                    }
-                }, 300);
+                    const allTabs = document.querySelectorAll('.nav-tabs .nav-item');
+                    allTabs.forEach(tab => {
+                        if (!tab.textContent.includes('खरेदी')) {
+                            tab.style.display = 'none';
+                        }
+                    });
+                    console.log('🔒 Purchase exclusive mode activated');
+                }, 50);
             } else {
                 console.log('❌ Purchase password incorrect:', password);
                 alert(password === '' ? '⚠️ कृपया password टाका!' : '❌ चुकीचा password! योग्य password: purchase123');
@@ -169,69 +169,26 @@
             if (overlay) overlay.remove();
         }
         
-        // EXCLUSIVE MODE: Hide only navigation tabs, NOT content
-        function hideAllTabsExceptPurchase() {
-            console.log('🔒 PURCHASE EXCLUSIVE MODE: Hiding navigation tabs only');
-            
-            // Hide only the top row department icon navigation tabs
-            const topNavTabs = document.querySelectorAll('.nav-tabs .nav-item');
-            topNavTabs.forEach(tab => {
-                const tabText = tab.textContent.trim();
-                console.log('Checking tab:', tabText);
-                
-                // Hide all department navigation tabs except purchase
-                if (!tabText.includes('खरेदी') && tabText !== '' && 
-                    !tabText.includes('Overview') && !tabText.includes('मागणी') && 
-                    !tabText.includes('स्टॉक')) {
-                    tab.style.display = 'none';
-                    console.log('Hidden tab:', tabText);
-                }
-            });
-            
-            // DON'T hide content areas or sub-tabs within purchase
-            console.log('✅ Purchase exclusive mode applied - only navigation hidden');
-        }
-        
-        // RESTORE ALL TABS after purchase logout
-        function showAllTabsAfterPurchaseLogout() {
-            console.log('🔓 PURCHASE LOGOUT: Restoring navigation tabs');
-            
-            // Restore only the navigation tabs that were hidden
-            const allNavTabs = document.querySelectorAll('.nav-tabs .nav-item');
-            allNavTabs.forEach(tab => {
-                tab.style.display = '';
-                console.log('Restored tab:', tab.textContent.trim());
-            });
-            
-            console.log('✅ All navigation tabs restored');
-        }
-        
-        // PURCHASE LOGOUT FUNCTION - Stay in SANTHA dashboard  
+        // SIMPLE LOGOUT like iZest
         function logoutPurchase() {
-            console.log('🚪 PURCHASE LOGOUT: Clearing session and restoring tabs');
-            
-            // Clear purchase authentication
             sessionStorage.removeItem('purchaseLoggedIn');
-            sessionStorage.removeItem('purchaseAuthTime');
             
-            // Restore all navigation tabs
-            showAllTabsAfterPurchaseLogout();
-            
-            // Stay in SANTHA department - activate Overview tab
+            // Show all tabs back
             setTimeout(() => {
-                // Find and click the overview tab to stay in SANTHA dashboard
-                const overviewTab = document.querySelector('[id="overview-tab"]') || 
-                                   document.querySelector('.nav-link.active') ||
-                                   document.querySelector('.nav-pills .nav-link:first-child');
+                const allTabs = document.querySelectorAll('.nav-tabs .nav-item');
+                allTabs.forEach(tab => {
+                    tab.style.display = '';
+                });
                 
-                if (overviewTab && !overviewTab.textContent.includes('खरेदी')) {
-                    overviewTab.click();
-                    console.log('🏠 Activated overview tab, staying in SANTHA dashboard');
-                }
+                // Click overview tab to stay in SANTHA
+                const overviewTab = document.querySelector('[id="overview-tab"]');
+                if (overviewTab) overviewTab.click();
                 
-                alert('✅ खरेदी समिती लॉगआउट यशस्वी!\n\nसंस्था dashboard वर परत आलेत.');
-            }, 200);
+                alert('✅ लॉगआउट यशस्वी!');
+            }, 50);
         }
+        
+
         
         // Check Purchase Login before tab activation - FIXES TAB INACTIVE ISSUE
         function checkPurchaseLogin(tabButton) {
