@@ -173,24 +173,40 @@
         function hideAllTabsExceptPurchase() {
             console.log('🔒 PURCHASE EXCLUSIVE MODE: Hiding all other tabs');
             
-            // Hide all department tabs except SANTHA
-            const allTabs = document.querySelectorAll('.nav-pills .nav-item, .nav-tabs .nav-item');
-            allTabs.forEach(tab => {
-                const tabText = tab.textContent.toLowerCase();
-                if (!tabText.includes('खरेदी') && !tabText.includes('overview') && 
-                    !tabText.includes('मागणी') && !tabText.includes('स्टॉक')) {
-                    tab.style.display = 'none';
+            // Hide main department navigation tabs (all icons in top row)
+            const mainNavTabs = document.querySelectorAll('.nav-tabs .nav-item, .nav-link');
+            mainNavTabs.forEach(tab => {
+                const tabText = tab.textContent;
+                // Hide all department icons except the purchase related ones
+                if (!tabText.includes('खरेदी') && !tabText.includes('Purchase') && 
+                    tab.closest('.nav-tabs')) {
+                    tab.style.display = 'none !important';
+                    tab.style.visibility = 'hidden';
+                    tab.style.opacity = '0';
                 }
             });
             
-            // Hide top-level department navigation if exists
-            const topNavLinks = document.querySelectorAll('.navbar-nav .nav-link, .nav-pills .nav-link');
-            topNavLinks.forEach(link => {
-                const linkText = link.textContent.toLowerCase();
-                if (!linkText.includes('खरेदी') && !linkText.includes('संस्था') && 
-                    !linkText.includes('purchase') && !linkText.includes('santha')) {
-                    const parentLi = link.closest('li');
-                    if (parentLi) parentLi.style.display = 'none';
+            // Force hide all icon-based department tabs
+            const iconTabs = document.querySelectorAll('[data-bs-target]:not([data-bs-target*="purchase"]):not([data-bs-target*="खरेदी"])');
+            iconTabs.forEach(tab => {
+                tab.style.display = 'none !important';
+                tab.style.visibility = 'hidden';
+                const parent = tab.closest('.nav-item');
+                if (parent) {
+                    parent.style.display = 'none !important';
+                    parent.style.visibility = 'hidden';
+                }
+            });
+            
+            // Hide everything except purchase sub-tabs
+            const allNavItems = document.querySelectorAll('.nav-item');
+            allNavItems.forEach(item => {
+                const text = item.textContent.toLowerCase();
+                if (!text.includes('खरेदी') && !text.includes('overview') && 
+                    !text.includes('मागणी') && !text.includes('स्टॉक') && 
+                    !text.includes('purchase')) {
+                    item.style.display = 'none !important';
+                    item.style.visibility = 'hidden';
                 }
             });
         }
@@ -199,17 +215,20 @@
         function showAllTabsAfterPurchaseLogout() {
             console.log('🔓 PURCHASE LOGOUT: Restoring all tabs');
             
-            // Show all hidden tabs
-            const allTabs = document.querySelectorAll('.nav-pills .nav-item, .nav-tabs .nav-item');
-            allTabs.forEach(tab => {
-                tab.style.display = 'block';
+            // Restore all hidden elements
+            const allElements = document.querySelectorAll('[style*="display: none"], [style*="visibility: hidden"]');
+            allElements.forEach(element => {
+                element.style.display = '';
+                element.style.visibility = '';
+                element.style.opacity = '';
             });
             
-            // Show all hidden navigation links
-            const topNavLinks = document.querySelectorAll('.navbar-nav .nav-link, .nav-pills .nav-link');
-            topNavLinks.forEach(link => {
-                const parentLi = link.closest('li');
-                if (parentLi) parentLi.style.display = 'block';
+            // Force show all nav items
+            const allNavItems = document.querySelectorAll('.nav-item, .nav-link');
+            allNavItems.forEach(item => {
+                item.style.display = '';
+                item.style.visibility = '';
+                item.style.opacity = '';
             });
         }
         
@@ -221,15 +240,16 @@
             sessionStorage.removeItem('purchaseLoggedIn');
             sessionStorage.removeItem('purchaseAuthTime');
             
-            // Restore all tabs
+            // Restore all tabs first
             showAllTabsAfterPurchaseLogout();
             
-            // Stay in SANTHA department - activate default department tab
+            // Stay in SANTHA department dashboard - DON'T redirect to home
             setTimeout(() => {
-                // Find and activate first available department tab in SANTHA
-                const firstDeptTab = document.querySelector('.nav-pills .nav-link[data-bs-toggle="pill"]');
-                if (firstDeptTab && !firstDeptTab.textContent.includes('खरेदी')) {
-                    firstDeptTab.click();
+                // Activate the overview tab or first available SANTHA tab
+                const overviewTab = document.querySelector('[data-bs-target="#overview"], .nav-link:first-child');
+                if (overviewTab) {
+                    overviewTab.click();
+                    console.log('🏠 Activated default SANTHA tab after logout');
                 }
                 
                 alert('✅ खरेदी समिती लॉगआउट यशस्वी!\n\nसंस्था dashboard वर परत आलेत.');
