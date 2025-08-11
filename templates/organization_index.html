@@ -364,7 +364,7 @@
                 <nav>
                     <div class="nav nav-tabs nav-justified" id="nav-tab" role="tablist">
                         <button class="nav-link active" id="nav-other-depts-tab" data-bs-toggle="tab" data-bs-target="#nav-other-depts" type="button" role="tab">
-                            <i class="fas fa-building me-2"></i>व्यावसायिक विभाग
+                            <i class="fas fa-building me-2"></i>व्यावसायिक विभाग (Business)
                         </button>
                         <button class="nav-link" id="nav-edu-depts-tab" data-bs-toggle="tab" data-bs-target="#nav-edu-depts" type="button" role="tab">
                             <i class="fas fa-graduation-cap me-2"></i>संस्थेतील सर्व शैक्षणिक विभाग
@@ -458,8 +458,154 @@
                         </div>
                     </div>
                     
-                    <!-- Other Departments Tab -->
-                    <div class="tab-pane fade" id="nav-other-depts" role="tabpanel">
+                    <!-- Business Departments Tab with Admin Login -->
+                    <div class="tab-pane fade show active" id="nav-other-depts" role="tabpanel" style="position: relative;">
+                        <!-- Business Admin Login Box (Fixed Position) -->
+                        <div id="businessAdminLoginBox" style="position: absolute; top: 10px; right: 10px; z-index: 100;">
+                            <div class="card" style="width: 150px; box-shadow: 0 2px 6px rgba(0,0,0,0.15); border-radius: 8px; background: linear-gradient(135deg, #667eea, #764ba2);">
+                                <div class="card-body" style="padding: 8px;">
+                                    <h6 class="text-white text-center mb-1" style="font-size: 12px;">
+                                        <i class="fas fa-lock"></i> Admin Login
+                                    </h6>
+                                    <input type="text" id="businessAdminUsername" class="form-control form-control-sm mb-1" placeholder="Username" style="font-size: 11px; height: 22px;">
+                                    <input type="password" id="businessAdminPassword" class="form-control form-control-sm mb-1" placeholder="Password" style="font-size: 11px; height: 22px;">
+                                    <button onclick="businessAdminLogin()" class="btn btn-warning btn-sm w-100" style="font-size: 11px; padding: 2px; height: 22px;">
+                                        <i class="fas fa-sign-in-alt"></i> Login
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Business Admin Panel (Initially Hidden) -->
+                        <div id="businessAdminPanel" style="display: none; background: rgba(255,255,255,0.95); padding: 20px; border-radius: 10px; margin-bottom: 20px;">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h4 class="text-primary">
+                                    <i class="fas fa-crown text-warning"></i> Business Admin Control Panel
+                                </h4>
+                                <button onclick="businessAdminLogout()" class="btn btn-danger btn-sm">
+                                    <i class="fas fa-sign-out-alt"></i> Logout
+                                </button>
+                            </div>
+                            
+                            <!-- Business Department Password Management -->
+                            <div class="card mb-3">
+                                <div class="card-header bg-primary text-white">
+                                    <i class="fas fa-key"></i> Business Department Passwords
+                                </div>
+                                <div class="card-body">
+                                    <div class="table-responsive">
+                                        <table class="table table-sm">
+                                            <thead>
+                                                <tr>
+                                                    <th>Department</th>
+                                                    <th>Current Password</th>
+                                                    <th>New Password</th>
+                                                    <th>Action</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr>
+                                                    <td>KVK (कृषी)</td>
+                                                    <td id="kvk-current-pwd">kvk123</td>
+                                                    <td><input type="text" id="kvk-new-pwd" class="form-control form-control-sm" placeholder="New password"></td>
+                                                    <td><button onclick="changeBusinessPassword('kvk')" class="btn btn-sm btn-success">Change</button></td>
+                                                </tr>
+                                                <tr>
+                                                    <td>UDYAMITA (उद्यमिता)</td>
+                                                    <td id="udyamita-current-pwd">udyamita123</td>
+                                                    <td><input type="text" id="udyamita-new-pwd" class="form-control form-control-sm" placeholder="New password"></td>
+                                                    <td><button onclick="changeBusinessPassword('udyamita')" class="btn btn-sm btn-success">Change</button></td>
+                                                </tr>
+                                                <tr>
+                                                    <td>UTKARSH (उत्कर्ष)</td>
+                                                    <td id="utkarsh-current-pwd">utkarsh123</td>
+                                                    <td><input type="text" id="utkarsh-new-pwd" class="form-control form-control-sm" placeholder="New password"></td>
+                                                    <td><button onclick="changeBusinessPassword('utkarsh')" class="btn btn-sm btn-success">Change</button></td>
+                                                </tr>
+                                                <tr>
+                                                    <td>NIDHI (निधी)</td>
+                                                    <td id="nidhi-current-pwd">nidhi123</td>
+                                                    <td><input type="text" id="nidhi-new-pwd" class="form-control form-control-sm" placeholder="New password"></td>
+                                                    <td><button onclick="changeBusinessPassword('nidhi')" class="btn btn-sm btn-success">Change</button></td>
+                                                </tr>
+                                                <tr>
+                                                    <td>GUESTHOUSE</td>
+                                                    <td id="guesthouse-current-pwd">guest123</td>
+                                                    <td><input type="text" id="guesthouse-new-pwd" class="form-control form-control-sm" placeholder="New password"></td>
+                                                    <td><button onclick="changeBusinessPassword('guesthouse')" class="btn btn-sm btn-success">Change</button></td>
+                                                </tr>
+                                                <tr>
+                                                    <td>VEDA (वेदायन)</td>
+                                                    <td id="veda-current-pwd">veda123</td>
+                                                    <td><input type="text" id="veda-new-pwd" class="form-control form-control-sm" placeholder="New password"></td>
+                                                    <td><button onclick="changeBusinessPassword('veda')" class="btn btn-sm btn-success">Change</button></td>
+                                                </tr>
+                                                <tr>
+                                                    <td>ENV (पर्यावरण)</td>
+                                                    <td id="env-current-pwd">env123</td>
+                                                    <td><input type="text" id="env-new-pwd" class="form-control form-control-sm" placeholder="New password"></td>
+                                                    <td><button onclick="changeBusinessPassword('env')" class="btn btn-sm btn-success">Change</button></td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Department Activation Control -->
+                            <div class="card">
+                                <div class="card-header bg-info text-white">
+                                    <i class="fas fa-toggle-on"></i> Department Activation Control
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-3 mb-2">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input" type="checkbox" id="kvk-active" checked onchange="toggleBusinessDept('kvk', this.checked)">
+                                                <label class="form-check-label" for="kvk-active">KVK</label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3 mb-2">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input" type="checkbox" id="udyamita-active" checked onchange="toggleBusinessDept('udyamita', this.checked)">
+                                                <label class="form-check-label" for="udyamita-active">UDYAMITA</label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3 mb-2">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input" type="checkbox" id="utkarsh-active" checked onchange="toggleBusinessDept('utkarsh', this.checked)">
+                                                <label class="form-check-label" for="utkarsh-active">UTKARSH</label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3 mb-2">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input" type="checkbox" id="nidhi-active" checked onchange="toggleBusinessDept('nidhi', this.checked)">
+                                                <label class="form-check-label" for="nidhi-active">NIDHI</label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3 mb-2">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input" type="checkbox" id="guesthouse-active" checked onchange="toggleBusinessDept('guesthouse', this.checked)">
+                                                <label class="form-check-label" for="guesthouse-active">GUESTHOUSE</label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3 mb-2">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input" type="checkbox" id="veda-active" checked onchange="toggleBusinessDept('veda', this.checked)">
+                                                <label class="form-check-label" for="veda-active">VEDA</label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3 mb-2">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input" type="checkbox" id="env-active" checked onchange="toggleBusinessDept('env', this.checked)">
+                                                <label class="form-check-label" for="env-active">ENV</label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
                         <div class="row">
                             {% for dept in departments %}
                             {% if dept.code not in ['SCSHS', 'JBS', 'SCSSV', 'MES', 'TCS', 'BBA', 'ADMIN', 'SANTHA'] %}
@@ -915,7 +1061,107 @@
         // Load organization info on page load
         document.addEventListener('DOMContentLoaded', function() {
             loadOrganizationInfo();
+            // Initialize Business department passwords from storage
+            initializeBusinessPasswords();
         });
+        
+        // Business Admin Functions
+        function businessAdminLogin() {
+            const username = document.getElementById('businessAdminUsername').value;
+            const password = document.getElementById('businessAdminPassword').value;
+            
+            if (username === 'admin' && password === 'admin123') {
+                sessionStorage.setItem('businessAdminLoggedIn', 'true');
+                document.getElementById('businessAdminLoginBox').style.display = 'none';
+                document.getElementById('businessAdminPanel').style.display = 'block';
+                alert('✅ Business Admin login successful!');
+            } else {
+                alert('❌ Invalid credentials!');
+            }
+        }
+        
+        function businessAdminLogout() {
+            sessionStorage.removeItem('businessAdminLoggedIn');
+            document.getElementById('businessAdminLoginBox').style.display = 'block';
+            document.getElementById('businessAdminPanel').style.display = 'none';
+        }
+        
+        // Initialize Business passwords from storage
+        function initializeBusinessPasswords() {
+            const depts = ['kvk', 'udyamita', 'utkarsh', 'nidhi', 'guesthouse', 'veda', 'env'];
+            const defaultPasswords = {
+                'kvk': 'kvk123',
+                'udyamita': 'udyamita123',
+                'utkarsh': 'utkarsh123',
+                'nidhi': 'nidhi123',
+                'guesthouse': 'guest123',
+                'veda': 'veda123',
+                'env': 'env123'
+            };
+            
+            depts.forEach(dept => {
+                const storedPassword = sessionStorage.getItem(`business_pwd_${dept}`);
+                if (storedPassword) {
+                    const pwdElement = document.getElementById(`${dept}-current-pwd`);
+                    if (pwdElement) {
+                        pwdElement.textContent = storedPassword;
+                    }
+                } else {
+                    sessionStorage.setItem(`business_pwd_${dept}`, defaultPasswords[dept]);
+                }
+                
+                // Check activation status
+                const isActive = sessionStorage.getItem(`business_active_${dept}`) !== 'false';
+                const checkbox = document.getElementById(`${dept}-active`);
+                if (checkbox) {
+                    checkbox.checked = isActive;
+                }
+            });
+            
+            // Check if admin is already logged in
+            if (sessionStorage.getItem('businessAdminLoggedIn') === 'true') {
+                document.getElementById('businessAdminLoginBox').style.display = 'none';
+                document.getElementById('businessAdminPanel').style.display = 'block';
+            }
+        }
+        
+        // Change Business department password
+        function changeBusinessPassword(dept) {
+            const newPassword = document.getElementById(`${dept}-new-pwd`).value;
+            if (newPassword && newPassword.trim() !== '') {
+                sessionStorage.setItem(`business_pwd_${dept}`, newPassword);
+                document.getElementById(`${dept}-current-pwd`).textContent = newPassword;
+                document.getElementById(`${dept}-new-pwd`).value = '';
+                alert(`✅ Password changed for ${dept.toUpperCase()}`);
+            } else {
+                alert('❌ Please enter a valid password!');
+            }
+        }
+        
+        // Toggle Business department activation
+        function toggleBusinessDept(dept, isActive) {
+            sessionStorage.setItem(`business_active_${dept}`, isActive ? 'true' : 'false');
+            
+            // Find and update the department card visibility
+            const deptCards = document.querySelectorAll('.department-card');
+            deptCards.forEach(card => {
+                const titleElement = card.querySelector('.dept-title');
+                if (titleElement) {
+                    const title = titleElement.textContent.toLowerCase();
+                    if ((dept === 'kvk' && title.includes('कृषी')) ||
+                        (dept === 'udyamita' && title.includes('उद्यमिता')) ||
+                        (dept === 'utkarsh' && title.includes('उत्कर्ष')) ||
+                        (dept === 'nidhi' && title.includes('निधी')) ||
+                        (dept === 'guesthouse' && title.includes('गेस्ट')) ||
+                        (dept === 'veda' && title.includes('वेदायन')) ||
+                        (dept === 'env' && title.includes('पर्यावरण'))) {
+                        card.parentElement.style.display = isActive ? 'block' : 'none';
+                    }
+                }
+            });
+            
+            console.log(`Department ${dept} is now ${isActive ? 'active' : 'inactive'}`);
+        }
     </script>
 </body>
 </html>
