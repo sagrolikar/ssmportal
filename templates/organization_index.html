@@ -459,17 +459,19 @@
                     </div>
                     
                     <!-- Business Departments Tab with Admin Login -->
-                    <div class="tab-pane fade show active" id="nav-other-depts" role="tabpanel" style="position: relative;">
+                    <div class="tab-pane fade show active" id="nav-other-depts" role="tabpanel" style="position: relative; min-height: 600px;">
                         <!-- Business Admin Login Box (Fixed Position) -->
-                        <div id="businessAdminLoginBox" style="position: absolute; top: 10px; right: 10px; z-index: 100;">
-                            <div class="card" style="width: 150px; box-shadow: 0 2px 6px rgba(0,0,0,0.15); border-radius: 8px; background: linear-gradient(135deg, #667eea, #764ba2);">
-                                <div class="card-body" style="padding: 8px;">
-                                    <h6 class="text-white text-center mb-1" style="font-size: 12px;">
+                        <div id="businessAdminLoginBox" style="position: absolute; top: 20px; right: 20px; z-index: 1000; display: block !important;">
+                            <div class="card border-0" style="width: 150px; box-shadow: 0 4px 12px rgba(0,0,0,0.25); border-radius: 8px; background: linear-gradient(135deg, #667eea, #764ba2);">
+                                <div class="card-header text-center py-1 border-0" style="background: transparent;">
+                                    <small class="text-white fw-bold">
                                         <i class="fas fa-lock"></i> Admin Login
-                                    </h6>
-                                    <input type="text" id="businessAdminUsername" class="form-control form-control-sm mb-1" placeholder="Username" style="font-size: 11px; height: 22px;">
-                                    <input type="password" id="businessAdminPassword" class="form-control form-control-sm mb-1" placeholder="Password" style="font-size: 11px; height: 22px;">
-                                    <button onclick="businessAdminLogin()" class="btn btn-warning btn-sm w-100" style="font-size: 11px; padding: 2px; height: 22px;">
+                                    </small>
+                                </div>
+                                <div class="card-body" style="padding: 6px;">
+                                    <input type="text" id="businessAdminUsername" class="form-control form-control-sm mb-1" placeholder="Username" style="font-size: 10px; height: 20px;">
+                                    <input type="password" id="businessAdminPassword" class="form-control form-control-sm mb-1" placeholder="Password" style="font-size: 10px; height: 20px;">
+                                    <button onclick="businessAdminLogin()" class="btn btn-warning btn-sm w-100" style="font-size: 10px; padding: 1px; height: 20px;">
                                         <i class="fas fa-sign-in-alt"></i> Login
                                     </button>
                                 </div>
@@ -1182,8 +1184,18 @@
             
             // Check if admin is already logged in
             if (sessionStorage.getItem('businessAdminLoggedIn') === 'true') {
-                document.getElementById('businessAdminLoginBox').style.display = 'none';
-                document.getElementById('businessAdminPanel').style.display = 'block';
+                const loginBox = document.getElementById('businessAdminLoginBox');
+                const adminPanel = document.getElementById('businessAdminPanel');
+                if (loginBox) loginBox.style.display = 'none';
+                if (adminPanel) adminPanel.style.display = 'block';
+            } else {
+                // Ensure login box is visible
+                const loginBox = document.getElementById('businessAdminLoginBox');
+                if (loginBox) {
+                    loginBox.style.display = 'block';
+                    loginBox.style.visibility = 'visible';
+                    loginBox.style.opacity = '1';
+                }
             }
         }
         
