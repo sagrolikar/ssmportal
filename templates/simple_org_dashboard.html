@@ -78,246 +78,229 @@
     <script>
         // 🔧 ESSENTIAL SANTHA FUNCTIONS - DEFINED FIRST TO FIX "NOT DEFINED" ERRORS
         
-        // SANTHA Tab Access Check Function - EXACT PURCHASE TAB PATTERN 
-        function checkSanthaTabAccess(tabType, event) {
-            console.log(`🔐 SANTHA ${tabType} access check initiated`);
+        // PURCHASE TAB FUNCTION - FIX MISSING FUNCTION ERROR
+        function checkSanthaPurchaseAccess(event) {
+            console.log('🛒 Purchase committee access requested');
             
-            // Check logout status (matching purchase tab pattern)
-            const isLoggedOut1 = sessionStorage.getItem(`santha${tabType}LoggedOut`) === 'true';
-            const isLoggedOut2 = localStorage.getItem(`santha${tabType}LoggedOut`) === 'true';
-            const isLoggedOut3 = sessionStorage.getItem(`santha_${tabType}_tab_logged_out`) === 'YES';
+            // Check if logged out
+            const isLoggedOut1 = sessionStorage.getItem('purchaseCommitteeLoggedOut') === 'true';
+            const isLoggedOut2 = localStorage.getItem('purchaseCommitteeLoggedOut') === 'true';
+            const isLoggedOut3 = sessionStorage.getItem('purchase_committee_tab_logged_out') === 'YES';
             
-            const isExclusiveModeActive = sessionStorage.getItem(`santha${tabType}ExclusiveMode`) === 'true';
-            const isLoggedOut = isLoggedOut1 || isLoggedOut2 || isLoggedOut3;
-            const requiresLogin = isLoggedOut || !isExclusiveModeActive;
-            
-            console.log(`🔐 ${tabType} requires login:`, requiresLogin);
+            const isPurchaseActive = sessionStorage.getItem('purchaseCommitteeExclusiveMode') === 'true';
+            const requiresLogin = isLoggedOut1 || isLoggedOut2 || isLoggedOut3 || !isPurchaseActive;
             
             if (!requiresLogin) {
-                console.log(`✅ SANTHA ${tabType} already authenticated - direct access`);
-                activateSanthaTabExclusive(tabType);
+                console.log('✅ Purchase access granted');
+                activatePurchaseTab();
                 return true;
             }
             
-            console.log(`🔐 Access blocked - showing SANTHA ${tabType} login modal`);
-            
-            // Prevent default tab switching
+            console.log('🔐 Purchase login required');
             if (event) {
                 event.preventDefault();
                 event.stopPropagation();
-                event.stopImmediatePropagation();
             }
             
-            // Show beautiful authentication overlay (matching purchase tab design)
-            showSanthaAuthOverlay(tabType);
+            showPurchaseAuthModal();
             return false;
         }
         
-        // SANTHA Authentication Overlay - EXACT PURCHASE TAB DESIGN
-        function showSanthaAuthOverlay(tabType) {
-            const existingOverlay = document.getElementById('santhaAuthOverlay');
-            if (existingOverlay) {
-                existingOverlay.remove();
-            }
+        // Purchase Tab Authentication Modal
+        function showPurchaseAuthModal() {
+            const existingModal = document.getElementById('purchaseAuthModal');
+            if (existingModal) existingModal.remove();
             
-            const santhaOverlay = document.createElement('div');
-            santhaOverlay.id = 'santhaAuthOverlay';
-            santhaOverlay.style.cssText = `
-                position: fixed;
-                top: 0;
-                left: 0;
-                width: 100%;
-                height: 100vh;
-                background: rgba(0, 0, 0, 0.7);
-                z-index: 9999;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                font-family: 'Noto Sans Devanagari', sans-serif;
-            `;
-            
-            // Department specific icons and titles
-            const deptInfo = {
-                'construction': { icon: 'fas fa-hard-hat', title: 'बांधकाम विभाग व्यवस्थापन', username: 'construction' },
-                'housing': { icon: 'fas fa-home', title: 'वसतीगृह विभाग व्यवस्थापन', username: 'housing' },
-                'kitchen': { icon: 'fas fa-utensils', title: 'भोजन विभाग व्यवस्थापन', username: 'kitchen' },
-                'hr': { icon: 'fas fa-users', title: 'मानव संसाधन विभाग व्यवस्थापन', username: 'hr' }
-            };
-            
-            const dept = deptInfo[tabType];
-            
-            santhaOverlay.innerHTML = `
-                <div style="
-                    background: white;
-                    border-radius: 20px;
-                    padding: 40px;
-                    box-shadow: 0 20px 40px rgba(0,0,0,0.3);
-                    text-align: center;
-                    max-width: 400px;
-                    width: 90%;
-                    animation: slideIn 0.3s ease-out;
-                ">
-                    <div style="margin-bottom: 30px;">
-                        <div style="
-                            width: 80px;
-                            height: 80px;
-                            background: linear-gradient(135deg, #FF9933, #138808);
-                            border-radius: 50%;
-                            margin: 0 auto 20px;
-                            display: flex;
-                            align-items: center;
-                            justify-content: center;
-                            color: white;
-                            font-size: 30px;
-                        ">
-                            <i class="${dept.icon}"></i>
+            const modalHTML = `
+                <div class="modal fade" id="purchaseAuthModal" tabindex="-1">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content" style="border-radius: 15px; border: none;">
+                            <div class="modal-header" style="background: linear-gradient(135deg, #FF9933, #FFFFFF, #138808); border: none;">
+                                <h5 class="modal-title" style="color: #333; font-weight: bold;">
+                                    <i class="fas fa-shopping-cart me-2"></i>खरेदी समिती प्रमाणीकरण
+                                </h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body" style="padding: 30px;">
+                                <form id="purchaseAuthForm">
+                                    <div class="mb-3">
+                                        <label class="form-label"><i class="fas fa-user me-2"></i>Username</label>
+                                        <input type="text" class="form-control" value="purchase" readonly style="background: #f8f9fa;">
+                                    </div>
+                                    <div class="mb-4">
+                                        <label class="form-label"><i class="fas fa-key me-2"></i>Password</label>
+                                        <input type="password" id="purchasePassword" class="form-control" placeholder="Password टाका" required>
+                                    </div>
+                                    <div class="d-grid gap-2">
+                                        <button type="submit" class="btn" style="background: linear-gradient(135deg, #FF9933, #138808); color: white; font-weight: bold;">
+                                            <i class="fas fa-sign-in-alt me-2"></i>प्रवेश करा
+                                        </button>
+                                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">रद्द करा</button>
+                                    </div>
+                                </form>
+                            </div>
                         </div>
-                        <h3 style="color: #333; margin-bottom: 10px; font-weight: 600;">
-                            ${dept.title}
-                        </h3>
-                        <p style="color: #666; margin: 0;">विभाग प्रमाणीकरण आवश्यक</p>
                     </div>
-                    
-                    <form style="text-align: left;">
-                        <div style="margin-bottom: 20px;">
-                            <label style="display: block; margin-bottom: 8px; color: #333; font-weight: 500;">
-                                <i class="fas fa-user" style="margin-right: 8px; color: #FF9933;"></i>Username
-                            </label>
-                            <input type="text" id="santha${tabType}Username" value="${dept.username}" readonly style="
-                                width: 100%;
-                                padding: 12px 15px;
-                                border: 2px solid #e0e0e0;
-                                border-radius: 10px;
-                                font-size: 16px;
-                                background: #f8f9fa;
-                                color: #666;
-                            ">
-                        </div>
-                        <div style="margin-bottom: 25px;">
-                            <label style="display: block; margin-bottom: 8px; color: #333; font-weight: 500;">
-                                <i class="fas fa-key" style="margin-right: 8px; color: #138808;"></i>Password
-                            </label>
-                            <input type="password" id="santha${tabType}Password" placeholder="Password टाका" required style="
-                                width: 100%;
-                                padding: 12px 15px;
-                                border: 2px solid #e0e0e0;
-                                border-radius: 10px;
-                                font-size: 16px;
-                                transition: border-color 0.3s;
-                            " onkeypress="if(event.key==='Enter') verifySantha${tabType}Authentication()">
-                        </div>
-                        
-                        <div style="display: flex; gap: 10px;">
-                            <button type="button" onclick="closeSantha${tabType}AuthOverlay()" style="
-                                flex: 1;
-                                padding: 12px;
-                                background: #6c757d;
-                                color: white;
-                                border: none;
-                                border-radius: 10px;
-                                font-size: 16px;
-                                cursor: pointer;
-                                transition: background 0.3s;
-                            " onmouseover="this.style.background='#5a6268'" onmouseout="this.style.background='#6c757d'">
-                                रद्द करा
-                            </button>
-                            <button type="button" onclick="verifySantha${tabType}Authentication()" style="
-                                flex: 2;
-                                padding: 12px;
-                                background: linear-gradient(135deg, #FF9933, #138808);
-                                color: white;
-                                border: none;
-                                border-radius: 10px;
-                                font-size: 16px;
-                                cursor: pointer;
-                                font-weight: 600;
-                                transition: transform 0.2s;
-                            " onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
-                                <i class="fas fa-sign-in-alt" style="margin-right: 8px;"></i>प्रवेश करा
-                            </button>
-                        </div>
-                    </form>
                 </div>
-                
-                <style>
-                    @keyframes slideIn {
-                        from { transform: scale(0.8); opacity: 0; }
-                        to { transform: scale(1); opacity: 1; }
-                    }
-                    
-                    #santha${tabType}Password:focus {
-                        border-color: #FF9933 !important;
-                        outline: none;
-                        box-shadow: 0 0 0 3px rgba(255, 153, 51, 0.1);
-                    }
-                </style>
             `;
+            document.body.insertAdjacentHTML('beforeend', modalHTML);
             
-            document.body.appendChild(santhaOverlay);
+            const modal = new bootstrap.Modal(document.getElementById('purchaseAuthModal'));
+            modal.show();
             
-            // Focus on password field
-            setTimeout(() => {
-                document.getElementById(`santha${tabType}Password`).focus();
-            }, 100);
+            document.getElementById('purchaseAuthForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                const password = document.getElementById('purchasePassword').value;
+                
+                if (password === 'purchase123') {
+                    sessionStorage.setItem('purchaseCommitteeExclusiveMode', 'true');
+                    sessionStorage.removeItem('purchaseCommitteeLoggedOut');
+                    localStorage.removeItem('purchaseCommitteeLoggedOut');
+                    
+                    modal.hide();
+                    document.getElementById('purchaseAuthModal').remove();
+                    
+                    document.body.innerHTML = '<div style="position: fixed; top: 0; left: 0; width: 100%; height: 100vh; background: linear-gradient(135deg, #FF9933, #FFFFFF, #138808); display: flex; align-items: center; justify-content: center; z-index: 99999;"><div style="text-align: center; color: #333;"><h3>🛒 Purchase Access Granted</h3><div class="spinner-border text-success"></div></div></div>';
+                    setTimeout(() => window.location.reload(), 1500);
+                } else {
+                    alert('❌ Wrong Password! कृपया purchase123 टाका.');
+                }
+            });
         }
-
         
-        // SANTHA Tab Activation Function - EXCLUSIVE MODE LIKE PURCHASE TAB
-        function activateSanthaTabExclusive(tabType) {
-            console.log(`🔧 ACTIVATING SANTHA ${tabType} tab`);
+        function activatePurchaseTab() {
+            const tabButton = document.getElementById('purchase-committee-tab');
+            const tabPane = document.getElementById('purchase-committee');
             
-            // Multiple possible tab button IDs
-            let targetTabButton = document.getElementById(`${tabType}-dept-tab`) || 
-                                  document.getElementById(`action-${tabType}-tab`) ||
-                                  document.getElementById(`${tabType}-tab`) ||
-                                  document.getElementById(`construction-dept-tab`); // Fallback for construction
-            
-            // Multiple possible tab pane IDs  
-            let targetTabPane = document.getElementById(`${tabType}-dept`) ||
-                                document.getElementById(`santha-${tabType}`) ||
-                                document.getElementById(`${tabType}-management`) ||
-                                document.getElementById(`construction-dept`); // Fallback for construction
-            
-            console.log(`🔍 Searching for tab: ${tabType}`);
-            console.log(`🎯 Found button:`, targetTabButton);
-            console.log(`🎯 Found pane:`, targetTabPane);
-            
-            if (targetTabButton && targetTabPane) {
-                // Clear all active tabs
-                document.querySelectorAll('.nav-link').forEach(tab => {
-                    tab.classList.remove('active');
-                });
-                document.querySelectorAll('.tab-pane').forEach(pane => {
-                    pane.classList.remove('active', 'show');
-                });
+            if (tabButton && tabPane) {
+                document.querySelectorAll('.nav-link').forEach(tab => tab.classList.remove('active'));
+                document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active', 'show'));
                 
-                // Activate specific tab with force
-                targetTabButton.classList.add('active');
-                targetTabPane.classList.add('active', 'show');
-                
-                // Force visibility
-                targetTabButton.style.display = 'block';
-                targetTabPane.style.display = 'block';
-                
-                console.log(`✅ SANTHA ${tabType} tab activated successfully`);
-                
-                // Scroll tab into view
-                targetTabButton.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                
-            } else {
-                console.error(`❌ Tab elements not found for ${tabType}`);
-                console.log('🔍 Available buttons:', Array.from(document.querySelectorAll('[id*="dept-tab"]')).map(btn => btn.id));
-                console.log('🔍 Available panes:', Array.from(document.querySelectorAll('[id*="dept"]')).map(pane => pane.id));
+                tabButton.classList.add('active');
+                tabPane.classList.add('active', 'show');
+                console.log('✅ Purchase tab activated');
             }
         }
         
-        // Hide SANTHA sibling tabs (exclusive mode) - ENHANCED VERSION
-        function hideSanthaSiblingTabs() {
-            console.log('🔒 SANTHA: Hiding sibling tabs for exclusive mode');
+        // CONSTRUCTION TAB ONLY - SIMPLIFIED WORKING VERSION
+        function checkSanthaTabAccess(tabType, event) {
+            // Only handle construction for now
+            if (tabType !== 'construction') {
+                alert('❌ Only Construction tab implemented. Please wait for other tabs.');
+                if (event) event.preventDefault();
+                return false;
+            }
             
+            console.log('🏗️ Construction tab access requested');
+            
+            // Check if construction is logged in
+            const isLoggedOut = sessionStorage.getItem('constructionLoggedOut') === 'true';
+            const isLoggedIn = sessionStorage.getItem('constructionExclusiveMode') === 'true';
+            
+            if (isLoggedIn && !isLoggedOut) {
+                console.log('✅ Construction already authenticated');
+                activateConstructionTab();
+                hideOtherTabs();
+                return true;
+            }
+            
+            console.log('🔐 Construction login required');
+            if (event) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            
+            showConstructionAuthModal();
+            return false;
+        }
+        
+        // CONSTRUCTION AUTHENTICATION MODAL - SIMPLE & WORKING
+        function showConstructionAuthModal() {
+            const existingModal = document.getElementById('constructionAuthModal');
+            if (existingModal) existingModal.remove();
+            
+            const modalHTML = `
+                <div class="modal fade" id="constructionAuthModal" tabindex="-1">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content" style="border-radius: 15px; border: none;">
+                            <div class="modal-header" style="background: linear-gradient(135deg, #FF9933, #FFFFFF, #138808); border: none;">
+                                <h5 class="modal-title" style="color: #333; font-weight: bold;">
+                                    <i class="fas fa-hard-hat me-2"></i>बांधकाम विभाग प्रमाणीकरण
+                                </h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body" style="padding: 30px;">
+                                <form id="constructionAuthForm">
+                                    <div class="mb-3">
+                                        <label class="form-label"><i class="fas fa-user me-2"></i>Username</label>
+                                        <input type="text" class="form-control" value="construction" readonly style="background: #f8f9fa;">
+                                    </div>
+                                    <div class="mb-4">
+                                        <label class="form-label"><i class="fas fa-key me-2"></i>Password</label>
+                                        <input type="password" id="constructionPassword" class="form-control" placeholder="Password टाका" required>
+                                    </div>
+                                    <div class="d-grid gap-2">
+                                        <button type="submit" class="btn" style="background: linear-gradient(135deg, #FF9933, #138808); color: white; font-weight: bold;">
+                                            <i class="fas fa-sign-in-alt me-2"></i>प्रवेश करा
+                                        </button>
+                                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">रद्द करा</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.insertAdjacentHTML('beforeend', modalHTML);
+            
+            const modal = new bootstrap.Modal(document.getElementById('constructionAuthModal'));
+            modal.show();
+            
+            document.getElementById('constructionAuthForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                const password = document.getElementById('constructionPassword').value;
+                
+                if (password === 'const123') {
+                    // Set login state
+                    sessionStorage.setItem('constructionExclusiveMode', 'true');
+                    sessionStorage.removeItem('constructionLoggedOut');
+                    
+                    modal.hide();
+                    document.getElementById('constructionAuthModal').remove();
+                    
+                    // Success animation
+                    document.body.innerHTML = '<div style="position: fixed; top: 0; left: 0; width: 100%; height: 100vh; background: linear-gradient(135deg, #FF9933, #FFFFFF, #138808); display: flex; align-items: center; justify-content: center; z-index: 99999;"><div style="text-align: center; color: #333;"><h3>🏗️ Construction Access Granted</h3><p>Activating exclusive mode...</p><div class="spinner-border text-success"></div></div></div>';
+                    setTimeout(() => window.location.reload(), 1500);
+                } else {
+                    alert('❌ Wrong Password! कृपया const123 टाका.');
+                }
+            });
+        }
+        
+        // Activate Construction Tab with Exclusive Mode
+        function activateConstructionTab() {
+            const tabButton = document.getElementById('construction-dept-tab');
+            const tabPane = document.getElementById('construction-dept');
+            
+            if (tabButton && tabPane) {
+                // Clear all active tabs
+                document.querySelectorAll('.nav-link').forEach(tab => tab.classList.remove('active'));
+                document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active', 'show'));
+                
+                // Activate construction tab
+                tabButton.classList.add('active');
+                tabPane.classList.add('active', 'show');
+                
+                console.log('✅ Construction tab activated with exclusive mode');
+            } else {
+                console.error('❌ Construction tab elements not found');
+            }
+        }
+        
+        // Hide Other Tabs (Exclusive Mode)
+        function hideOtherTabs() {
             const tabsToHide = [
-                'purchase-committee-tab',  // Hide purchase when other dept active
-                'construction-dept-tab',
+                'purchase-committee-tab',
                 'housing-dept-tab', 
                 'kitchen-dept-tab',
                 'hr-dept-tab',
@@ -327,42 +310,41 @@
                 'warehouse-tab',
                 'social-media-tab',
                 'health-dept-tab',
-                'admin-info-tab'  // Hide admin tab too
+                'admin-info-tab'
             ];
             
-            // Get currently logged in department and hide others
-            const loggedInDepts = [
-                'santhaconstructionExclusiveMode',
-                'santhahousingExclusiveMode', 
-                'santhakitchenExclusiveMode',
-                'santhahrExclusiveMode'
-            ];
-            
-            let activeDept = null;
-            loggedInDepts.forEach(dept => {
-                if (sessionStorage.getItem(dept) === 'true') {
-                    activeDept = dept.replace('santha', '').replace('ExclusiveMode', '') + '-dept-tab';
-                }
-            });
-            
-            // Hide all SANTHA tabs except the active one
             tabsToHide.forEach(tabId => {
                 const tabElement = document.getElementById(tabId);
-                if (tabElement && tabId !== activeDept) {
-                    tabElement.style.display = 'none !important';
-                    tabElement.style.visibility = 'hidden !important';
-                    
-                    // Also hide corresponding pane
-                    const paneId = tabId.replace('-tab', '');
-                    const paneElement = document.getElementById(paneId);
-                    if (paneElement) {
-                        paneElement.style.display = 'none !important';
-                        paneElement.classList.remove('active', 'show');
-                    }
+                if (tabElement) {
+                    tabElement.style.display = 'none';
                 }
             });
             
-            console.log(`🔒 Active department: ${activeDept}, hiding all others`);
+            console.log('🔒 Other tabs hidden - Construction exclusive mode active');
+        }
+        
+        // Construction Logout Function
+        function logoutFromConstructionTab() {
+            sessionStorage.setItem('constructionLoggedOut', 'true');
+            sessionStorage.removeItem('constructionExclusiveMode');
+            
+            document.body.innerHTML = '<div style="position: fixed; top: 0; left: 0; width: 100%; height: 100vh; background: linear-gradient(135deg, #FF9933, #FFFFFF, #138808); display: flex; align-items: center; justify-content: center; z-index: 99999;"><div style="text-align: center; color: #333;"><h3>🏗️ Construction Logout</h3><p>Returning to dashboard...</p><div class="spinner-border text-success"></div></div></div>';
+            setTimeout(() => window.location.reload(), 1500);
+        }
+        
+        // Check if Construction is logged in on page load
+        window.addEventListener('DOMContentLoaded', function() {
+            const isConstructionLoggedIn = sessionStorage.getItem('constructionExclusiveMode') === 'true';
+            const isLoggedOut = sessionStorage.getItem('constructionLoggedOut') === 'true';
+            
+            if (isConstructionLoggedIn && !isLoggedOut) {
+                console.log('🏗️ Construction exclusive mode detected on page load');
+                setTimeout(() => {
+                    activateConstructionTab();
+                    hideOtherTabs();
+                }, 500);
+            }
+        });
             
             console.log(`🎯 Active department tab: ${activeDept}`);
             
