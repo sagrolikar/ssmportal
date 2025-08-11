@@ -29055,35 +29055,16 @@ Check browser console for detailed logs.`);
         
         // Toggle Tab Function
         function toggleTab(tabCode, isActive) {
-            const tabElement = getTabElementByCode(tabCode);
-            if (tabElement) {
-                const parentLi = tabElement.closest('li');
-                if (parentLi) {
-                    if (isActive) {
-                        parentLi.style.display = 'block';
-                        parentLi.classList.remove('tab-inactive');
-                        // Remove onclick restriction
-                        const tabLink = parentLi.querySelector('.nav-link');
-                        if (tabLink) {
-                            tabLink.style.pointerEvents = 'auto';
-                            tabLink.style.opacity = '1';
-                        }
-                    } else {
-                        parentLi.style.display = 'none';
-                        parentLi.classList.add('tab-inactive');
-                        // Add onclick restriction
-                        const tabLink = parentLi.querySelector('.nav-link');
-                        if (tabLink) {
-                            tabLink.style.pointerEvents = 'none';
-                            tabLink.style.opacity = '0.5';
-                        }
-                    }
-                }
-            }
+            // Store status first
+            sessionStorage.setItem(`tab_status_${tabCode}`, isActive ? 'active' : 'inactive');
             
-            // Update the label
+            // Apply to main dashboard tabs immediately
+            applyMainDashboardTabStatuses();
+            
+            // Update the admin panel UI
             const checkbox = document.querySelector(`#tab-${tabCode}`);
             if (checkbox) {
+                checkbox.checked = isActive;
                 const label = checkbox.closest('.card').querySelector('small');
                 if (label) {
                     label.className = isActive ? 'text-success' : 'text-danger';
@@ -29091,11 +29072,7 @@ Check browser console for detailed logs.`);
                 }
             }
             
-            // Store status in sessionStorage for persistence
-            sessionStorage.setItem(`tab_status_${tabCode}`, isActive ? 'active' : 'inactive');
-            
-            // Apply status immediately to all tabs
-            applyTabStatuses();
+            console.log(`✅ Tab ${tabCode} set to ${isActive ? 'ACTIVE' : 'INACTIVE'} globally`);
         }
         
         // Apply saved tab statuses on page load
@@ -33247,7 +33224,75 @@ Check browser console for detailed logs.`);
         window.addEventListener('DOMContentLoaded', function() {
             console.log('🚀 Applying saved tab statuses');
             applyTabStatuses();
+            
+            // Also apply statuses to main SANTHA tabs
+            applyMainDashboardTabStatuses();
         });
+        
+        // Apply tab statuses to main SANTHA dashboard tabs
+        function applyMainDashboardTabStatuses() {
+            const tabMappings = {
+                'construction': 'construction-dept-tab',
+                'housing': 'housing-dept-tab', 
+                'kitchen': 'kitchen-dept-tab',
+                'hr': 'hr-dept-tab',
+                'vehicle': 'vehicle-dept-tab',
+                'store': 'kumar-store-tab',
+                'warehouse': 'warehouse-tab',
+                'health': 'health-dept-tab',
+                'tracking': 'action-tracking-tab'
+            };
+            
+            Object.keys(tabMappings).forEach(deptCode => {
+                const status = sessionStorage.getItem(`dept_status_${deptCode}`);
+                const tabId = tabMappings[deptCode];
+                const tabElement = document.getElementById(tabId);
+                
+                if (tabElement) {
+                    const parentLi = tabElement.closest('li');
+                    if (parentLi) {
+                        if (status === 'inactive') {
+                            // Make tab completely inaccessible
+                            parentLi.style.display = 'none';
+                            parentLi.classList.add('tab-inactive');
+                            tabElement.style.pointerEvents = 'none';
+                            tabElement.style.opacity = '0.5';
+                            tabElement.setAttribute('data-inactive', 'true');
+                            
+                            // Remove onclick and data-bs-toggle to prevent activation
+                            tabElement.removeAttribute('data-bs-toggle');
+                            tabElement.removeAttribute('data-bs-target');
+                            const originalOnclick = tabElement.getAttribute('onclick');
+                            if (originalOnclick) {
+                                tabElement.setAttribute('data-original-onclick', originalOnclick);
+                                tabElement.setAttribute('onclick', 'event.preventDefault(); alert("❌ This department tab is currently inactive! Contact admin to activate."); return false;');
+                            }
+                            
+                            console.log(`🚫 Tab ${deptCode} set as INACTIVE on main dashboard`);
+                        } else {
+                            // Restore tab if it was previously inactive
+                            parentLi.style.display = 'block';
+                            parentLi.classList.remove('tab-inactive');
+                            tabElement.style.pointerEvents = 'auto';
+                            tabElement.style.opacity = '1';
+                            tabElement.removeAttribute('data-inactive');
+                            
+                            // Restore original onclick if it was saved
+                            const originalOnclick = tabElement.getAttribute('data-original-onclick');
+                            if (originalOnclick) {
+                                tabElement.setAttribute('onclick', originalOnclick);
+                                tabElement.removeAttribute('data-original-onclick');
+                            }
+                            
+                            // Restore data-bs attributes
+                            tabElement.setAttribute('data-bs-toggle', 'tab');
+                            const contentId = tabMappings[deptCode].replace('-tab', '');
+                            tabElement.setAttribute('data-bs-target', `#${contentId}`);
+                        }
+                    }
+                }
+            });
+        }
         
     </script>
 </body>
