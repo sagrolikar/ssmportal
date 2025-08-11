@@ -26271,9 +26271,12 @@ Check browser console for detailed logs.`);
                 console.log('✅ SESSIONS CLEARED');
             }, 100);
             
-            // Step 3: Force redirect with cache busting
+            // Step 3: Force redirect to clean main portal (no department params)
             setTimeout(() => {
-                window.location.replace('/?logout=success&cleared=true&t=' + new Date().getTime());
+                // Clear URL completely and go to main portal
+                const baseUrl = window.location.protocol + '//' + window.location.host + '/';
+                console.log('🏠 REDIRECTING TO:', baseUrl);
+                window.location.replace(baseUrl + '?logout_complete=true&t=' + new Date().getTime());
             }, 1500);
         }
 

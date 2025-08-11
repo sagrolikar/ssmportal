@@ -383,6 +383,11 @@ def add_header(response):
 @app.route('/')
 def index():
     """Main organization homepage"""
+    
+    # Check for logout completion and show success message
+    if request.args.get('logout_complete'):
+        flash('✅ Successfully logged out from खरेदी समिती! सर्व departments आता accessible आहेत.', 'success')
+        print("🏠 MAIN PORTAL: Showing after successful logout")
     try:
         # Get departments directly from database using org_departments table
         from sqlalchemy import text
@@ -594,10 +599,11 @@ def dashboard():
     # Check if this is a cleared logout request
     cleared_param = request.args.get('cleared')
     logout_param = request.args.get('logout')
+    logout_complete_param = request.args.get('logout_complete')
     
-    if cleared_param or logout_param:
+    if cleared_param or logout_param or logout_complete_param:
         # This is a logout redirect, don't allow direct access
-        print(f"🚫 LOGOUT REDIRECT: Blocking direct access after logout")
+        print(f"🚫 LOGOUT REDIRECT: Blocking direct access after logout - redirecting to main portal")
         flash('Successfully logged out from purchase committee! सर्व departments आता accessible आहेत.', 'success')
         return redirect(url_for('index'))
     
@@ -605,6 +611,11 @@ def dashboard():
     dept_param = request.args.get('dept', '').upper()
     
     if dept_param:
+        # Check for any logout-related parameters first
+        if request.args.get('logout_complete') or request.args.get('cleared') or request.args.get('logout'):
+            print(f"🚫 LOGOUT PARAMS DETECTED: Blocking direct access to {dept_param} dashboard")
+            return redirect(url_for('index'))
+        
         # Check if user just logged out from this department
         recent_logout = session.get('recent_logout_dept')
         if recent_logout == dept_param:
