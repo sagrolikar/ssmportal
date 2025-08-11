@@ -212,20 +212,20 @@
             }
         }
 
-        // Purchase Logout Function - Clean logout and return to SANTHA home
+        // Purchase Logout Function - Clean logout and return to main portal
         function logoutPurchase() {
             console.log('🚪 PURCHASE LOGOUT: Starting logout process');
             
-            // Clear session storage
-            sessionStorage.removeItem('purchaseLoggedIn');
-            sessionStorage.removeItem('purchaseUser');
+            // Clear ALL session storage to reset state
+            sessionStorage.clear();
+            localStorage.clear();
             
-            // Success message
-            alert('✅ खरेदी समिती मधून यशस्वी logout!\n\nआपण SANTHA मुख्य पानावर परत आला आहात.');
-            console.log('✅ PURCHASE LOGOUT: Logout successful');
+            // Alert for confirmation
+            alert('✅ खरेदी समिती मधून यशस्वी logout!\n\nआपण मुख्य पोर्टल वर परत जात आहात.');
+            console.log('✅ PURCHASE LOGOUT: Redirecting to main portal');
             
-            // Redirect to main portal (default page) instead of SANTHA
-            window.location.href = '/dashboard';
+            // Force redirect to main portal page (no department parameter = main portal)
+            window.location.replace('/dashboard');
         }
 
         // Fix Modal Background - Prevent Content Visibility Issues
