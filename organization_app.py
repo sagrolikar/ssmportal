@@ -598,6 +598,7 @@ def dashboard():
     if cleared_param or logout_param:
         # This is a logout redirect, don't allow direct access
         print(f"🚫 LOGOUT REDIRECT: Blocking direct access after logout")
+        flash('Successfully logged out from purchase committee! सर्व departments आता accessible आहेत.', 'success')
         return redirect(url_for('index'))
     
     # Handle department parameter for direct access (like educational departments)
