@@ -2170,6 +2170,9 @@
                             <div class="system-card p-4">
                                 <div class="d-flex justify-content-between align-items-center mb-3">
                                     <h4><i class="fas fa-home text-primary me-2"></i>वसतीगृह विभाग व्यवस्थापन</h4>
+                                    <button type="button" class="btn btn-danger btn-sm" onclick="universalSanthaLogout()" title="वसतीगृह विभागातून logout करा">
+                                        <i class="fas fa-sign-out-alt me-1"></i>Logout
+                                    </button>
                                     <button onclick="santhaLogout()" class="btn btn-outline-danger btn-sm">
                                         <i class="fas fa-sign-out-alt me-1"></i>Logout
                                     </button>
@@ -2266,6 +2269,9 @@
                             <div class="system-card p-4">
                                 <div class="d-flex justify-content-between align-items-center mb-3">
                                     <h4><i class="fas fa-hard-hat text-primary me-2"></i>बांधकाम विभाग व्यवस्थापन</h4>
+                                    <button type="button" class="btn btn-danger btn-sm" onclick="universalSanthaLogout()" title="बांधकाम विभागातून logout करा">
+                                        <i class="fas fa-sign-out-alt me-1"></i>Logout
+                                    </button>
                                     <button onclick="santhaLogout()" class="btn btn-outline-danger btn-sm">
                                         <i class="fas fa-sign-out-alt me-1"></i>Logout
                                     </button>
@@ -2362,6 +2368,9 @@
                             <div class="system-card p-4">
                                 <div class="d-flex justify-content-between align-items-center mb-3">
                                     <h4><i class="fas fa-utensils text-primary me-2"></i>भोजन विभाग व्यवस्थापन</h4>
+                                    <button type="button" class="btn btn-danger btn-sm" onclick="universalSanthaLogout()" title="भोजन विभागातून logout करा">
+                                        <i class="fas fa-sign-out-alt me-1"></i>Logout
+                                    </button>
                                     <button onclick="santhaLogout()" class="btn btn-outline-danger btn-sm">
                                         <i class="fas fa-sign-out-alt me-1"></i>Logout
                                     </button>
@@ -2643,6 +2652,9 @@
                             <div class="system-card p-4">
                                 <div class="d-flex justify-content-between align-items-center mb-3">
                                     <h4><i class="fas fa-users text-primary me-2"></i>मानव संसाधन विभाग व्यवस्थापन</h4>
+                                    <button type="button" class="btn btn-danger btn-sm" onclick="universalSanthaLogout()" title="मानव संसाधन विभागातून logout करा">
+                                        <i class="fas fa-sign-out-alt me-1"></i>Logout
+                                    </button>
                                     <button onclick="santhaLogout()" class="btn btn-outline-danger btn-sm">
                                         <i class="fas fa-sign-out-alt me-1"></i>Logout
                                     </button>
@@ -26125,49 +26137,69 @@ Check browser console for detailed logs.`);
 
         // Activate All Inactive Tabs
         function activateAllInactiveTabs() {
-            console.log('⚡ ACTIVATING: All inactive tabs');
+            console.log('⚡ ACTIVATING: All inactive SANTHA tabs - COMPREHENSIVE FIX');
             
-            // List of tabs that should be active
-            const tabsToActivate = [
-                'admin-tab', 'accounts-tab', 'education-tab', 'stock-tab', 
-                'library-tab', 'skills-development-tab', 'social-media-tab',
-                'health-dept-tab', 'hostel-management-tab', 'construction-tab',
-                'bandhkam-tab', 'demands-tab'
+            // CORRECT SANTHA Tab IDs that should be active
+            const santhaTabsToActivate = [
+                'admin-info-tab',
+                'purchase-committee-tab', 
+                'construction-dept-tab',
+                'housing-dept-tab',
+                'kitchen-dept-tab',
+                'hr-dept-tab',
+                'vehicle-transport-tab',
+                'store-warehouse-tab'
             ];
             
-            tabsToActivate.forEach(tabId => {
+            santhaTabsToActivate.forEach(tabId => {
                 const tabElement = document.getElementById(tabId);
                 if (tabElement) {
                     const parentLi = tabElement.closest('li');
                     if (parentLi) {
-                        // Force activate tab
+                        // FORCE ACTIVATE - Remove ALL hiding methods
                         parentLi.style.display = 'block';
                         parentLi.style.visibility = 'visible';
                         parentLi.style.opacity = '1';
-                        parentLi.classList.remove('d-none', 'inactive', 'disabled');
+                        parentLi.classList.remove('d-none', 'inactive', 'disabled', 'hidden', 'purchase-hidden');
                         
-                        // Enable the tab link
-                        tabElement.classList.remove('disabled');
+                        // Enable the tab button
+                        tabElement.classList.remove('disabled', 'btn-secondary');
+                        tabElement.classList.add('nav-link', 'ultra-compact-tab');
                         tabElement.removeAttribute('disabled');
+                        tabElement.style.pointerEvents = 'auto';
+                        tabElement.style.opacity = '1';
                         
-                        console.log(`✅ ACTIVATED: ${tabId}`);
+                        console.log(`✅ SANTHA TAB ACTIVATED: ${tabId}`);
                     }
                 }
             });
             
-            // Special handling for construction/बांधकाम tabs
-            const constructionTabs = document.querySelectorAll('[id*="bandhkam"], [class*="construction"]');
-            constructionTabs.forEach(tab => {
-                const parentLi = tab.closest('li');
+            // Special बांधकाम (Construction) Tab Fix
+            const constructionTab = document.getElementById('construction-dept-tab');
+            if (constructionTab) {
+                const parentLi = constructionTab.closest('li');
                 if (parentLi) {
                     parentLi.style.display = 'block';
                     parentLi.style.visibility = 'visible';
                     parentLi.style.opacity = '1';
-                    parentLi.classList.remove('d-none', 'inactive');
+                    parentLi.classList.remove('d-none', 'inactive', 'disabled');
+                    constructionTab.classList.remove('disabled');
+                    constructionTab.removeAttribute('disabled');
+                    console.log('✅ बांधकाम TAB FORCE ACTIVATED');
+                }
+            }
+            
+            // Activate external माझी विद्यार्थी link
+            const alumniTabs = document.querySelectorAll('a[href="/my-alumni-search"]');
+            alumniTabs.forEach(tab => {
+                const parentLi = tab.closest('li');
+                if (parentLi) {
+                    parentLi.style.display = 'block';
+                    parentLi.classList.remove('d-none', 'inactive', 'purchase-hidden');
                 }
             });
             
-            console.log('✅ ALL TABS: Successfully activated');
+            console.log('✅ ALL SANTHA TABS: Successfully activated - बांधकाम, सर्व departments visible!');
         }
 
         // Fix Tab Navigation System
@@ -26232,14 +26264,24 @@ Check browser console for detailed logs.`);
                 
                 console.log('✅ MASTER FIX: All systems operational');
                 
+                // 🎯 FORCE ACTIVATE ALL TABS immediately after other fixes
+                setTimeout(() => {
+                    activateAllInactiveTabs();
+                    console.log('🚀 TABS ACTIVATED: बांधकाम and all other tabs should now be visible!');
+                }, 600);
+                
             } catch (error) {
                 console.error('❌ MASTER FIX: Error during comprehensive fixes:', error);
             }
         }
 
-        // FORCE PURCHASE LOGOUT - IMMEDIATE ACTION
+        // FORCE PURCHASE LOGOUT - USING UNIVERSAL SYSTEM
         function forcePurchaseLogoutNow() {
-            console.log('🚨 FORCE LOGOUT: Immediate purchase tab logout');
+            console.log('🚨 PURCHASE LOGOUT: Using universal SANTHA logout system');
+            
+            // Use universal logout system for consistent behavior
+            universalSanthaLogout();
+            return;
             
             // Step 1: Hide all content immediately
             document.body.innerHTML = `
@@ -32150,7 +32192,7 @@ Check browser console for detailed logs.`);
         function authenticateSanthaTab(tabType) {
             console.log(`🔐 SANTHA ${tabType} authentication required`);
             
-            // Tab names in Marathi
+            // Tab names and passwords in Marathi
             const tabNames = {
                 'construction': 'बांधकाम विभाग',
                 'housing': 'वसतीगृह विभाग', 
@@ -32160,6 +32202,18 @@ Check browser console for detailed logs.`);
                 'vehicle': 'वाहन व्यवस्थापन',
                 'store': 'कुमार स्टोअर',
                 'warehouse': 'वेअर हाऊस साठा व्यवस्थापन'
+            };
+
+            // Standard passwords for all SANTHA departments 
+            const tabPasswords = {
+                'construction': 'const123',
+                'housing': 'house123', 
+                'kitchen': 'kitchen123',
+                'hr': 'hr123',
+                'tracking': 'track123',
+                'vehicle': 'vehicle123',
+                'store': 'store123',
+                'warehouse': 'warehouse123'
             };
             
             const tabName = tabNames[tabType] || tabType;
@@ -32223,6 +32277,25 @@ Check browser console for detailed logs.`);
                                     padding: 12px 30px;
                                     border: none;
                                     border-radius: 25px;
+                                    font-weight: bold;
+                                    font-size: 16px;
+                                    cursor: pointer;
+                                    transition: transform 0.2s;
+                                " onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+                                    <i class="fas fa-sign-in-alt me-2"></i>प्रवेश करा
+                                </button>
+                                <button type="button" onclick="closeSanthaAuthModal()" style="
+                                    background: linear-gradient(135deg, #dc3545, #c82333);
+                                    color: white;
+                                    padding: 12px 30px;
+                                    border: none;
+                                    border-radius: 25px;
+                                    font-weight: bold;
+                                    font-size: 16px;
+                                    cursor: pointer;
+                                    transition: transform 0.2s;
+                                " onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+                                    <i class="fas fa-times me-2"></i>रद्द करा
                                     font-weight: bold;
                                     cursor: pointer;
                                     font-size: 16px;
@@ -32324,12 +32397,128 @@ Check browser console for detailed logs.`);
             
             if (targetTabButton && targetTabPane) {
                 // Remove active from all SANTHA tabs
-                document.querySelectorAll('#santhaSubTabs .nav-link').forEach(tab => {
+                document.querySelectorAll('.nav-link').forEach(tab => {
                     tab.classList.remove('active');
                 });
-                document.querySelectorAll('#santhaTabContent .tab-pane').forEach(pane => {
+                document.querySelectorAll('.tab-pane').forEach(pane => {
                     pane.classList.remove('active', 'show');
                 });
+                
+                // Activate specific tab
+                targetTabButton.classList.add('active');
+                targetTabPane.classList.add('active', 'show');
+                
+                console.log(`✅ SANTHA ${tabType} tab activated successfully`);
+            } else {
+                console.error(`❌ Tab elements not found for ${tabType}`);
+            }
+        }
+
+        // Hide SANTHA sibling tabs (exclusive mode)
+        function hideSanthaSiblingTabs() {
+            // Hide माझी विद्यार्थी tab during SANTHA exclusive mode
+            const alumniTabs = document.querySelectorAll('a[href="/my-alumni-search"]');
+            alumniTabs.forEach(tab => {
+                const parentLi = tab.closest('li');
+                if (parentLi) {
+                    parentLi.style.display = 'none';
+                    parentLi.classList.add('santha-hidden');
+                }
+            });
+            
+            // Hide Admin tab during exclusive mode (except during logout recovery)
+            const adminTab = document.getElementById('admin-info-tab');
+            if (adminTab && !sessionStorage.getItem('santha_admin_tab_recovery')) {
+                const parentLi = adminTab.closest('li');
+                if (parentLi) {
+                    parentLi.style.display = 'none';
+                    parentLi.classList.add('santha-hidden');
+                }
+            }
+            
+            console.log('🔒 SANTHA exclusive mode: Sibling tabs hidden');
+        }
+
+        // Show all SANTHA tabs after logout
+        function showAllSanthaTabsAfterLogout() {
+            // Show माझी विद्यार्थी tabs again
+            const alumniTabs = document.querySelectorAll('a[href="/my-alumni-search"]');
+            alumniTabs.forEach(tab => {
+                const parentLi = tab.closest('li');
+                if (parentLi) {
+                    parentLi.style.display = 'block';
+                    parentLi.classList.remove('santha-hidden');
+                }
+            });
+            
+            // Show Admin tab again
+            const adminTab = document.getElementById('admin-info-tab');
+            if (adminTab) {
+                const parentLi = adminTab.closest('li');
+                if (parentLi) {
+                    parentLi.style.display = 'block';
+                    parentLi.classList.remove('santha-hidden');
+                }
+            }
+            
+            console.log('✅ All SANTHA tabs restored after logout');
+        }
+
+        // Universal SANTHA Logout Function
+        function universalSanthaLogout() {
+            console.log('🚨 UNIVERSAL SANTHA LOGOUT: Clearing all sessions and redirecting to Admin tab');
+            
+            // Clear all SANTHA login sessions
+            const santhaTabTypes = ['construction', 'housing', 'kitchen', 'hr', 'tracking', 'vehicle', 'store', 'warehouse'];
+            santhaTabTypes.forEach(tabType => {
+                sessionStorage.removeItem(`santha${tabType}LoggedIn`);
+                localStorage.removeItem(`santha${tabType}LoggedIn`);
+            });
+            
+            // Clear purchase committee sessions
+            sessionStorage.removeItem('santhaPurchaseLoggedOut');
+            sessionStorage.removeItem('santhaPurchaseExclusiveMode');
+            sessionStorage.removeItem('santha_purchase_tab_logged_out');
+            localStorage.removeItem('santhaPurchaseLoggedOut');
+            localStorage.removeItem('santha_purchase_tab_logged_out');
+            
+            // Clear exclusive mode
+            sessionStorage.removeItem('santhaExclusiveMode');
+            
+            // Show all tabs again
+            showAllSanthaTabsAfterLogout();
+            
+            // Set admin recovery flag
+            sessionStorage.setItem('santha_admin_tab_recovery', 'true');
+            
+            // Direct Admin tab activation
+            setTimeout(() => {
+                // Remove active from all tabs
+                document.querySelectorAll('.nav-link').forEach(tab => tab.classList.remove('active'));
+                document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active', 'show'));
+                
+                // Force activate Admin tab
+                const adminTabButton = document.getElementById('admin-info-tab');
+                const adminContent = document.getElementById('admin-info');
+                
+                if (adminTabButton && adminContent) {
+                    adminTabButton.classList.add('active');
+                    adminContent.classList.add('active', 'show');
+                    console.log('🎯 UNIVERSAL LOGOUT: Admin tab activated');
+                    
+                    // Success message
+                    setTimeout(() => {
+                        alert('✅ SANTHA विभाग Logout यशस्वी!\n\n🎯 Admin Control Center मध्ये redirect केले\n📋 सर्व departments पुन्हा accessible आहेत');
+                        
+                        // Clear recovery flag
+                        sessionStorage.removeItem('santha_admin_tab_recovery');
+                    }, 500);
+                } else {
+                    console.error('❌ Admin tab elements not found');
+                }
+            }, 300);
+            
+            console.log('🔓 UNIVERSAL SANTHA LOGOUT COMPLETE');
                 
                 // Activate target tab
                 targetTabButton.classList.add('active');
@@ -32446,6 +32635,24 @@ Check browser console for detailed logs.`);
                 console.log('🏠 SANTHA LOGOUT COMPLETED: All tabs visible, SANTHA dashboard active');
             }
         }
+        
+        // 🚀 COMPREHENSIVE SANTHA INITIALIZATION - AUTO-FIX ALL TABS
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🚀 SANTHA AUTO-INITIALIZATION: Starting comprehensive fixes...');
+            
+            setTimeout(() => {
+                // 1. Apply all comprehensive fixes
+                applyComprehensiveFixes();
+                
+                // 2. Check URL parameters for admin default
+                checkURLParameters();
+                
+                // 3. Force activate all tabs (including बांधकाम)
+                activateAllInactiveTabs();
+                
+                console.log('✅ SANTHA AUTO-INIT COMPLETE: बांधकाम विभाग and all tabs activated!');
+            }, 500);
+        });
         
     </script>
 </body>
