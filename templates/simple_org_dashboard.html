@@ -1927,6 +1927,25 @@
                 {% elif department.code == 'SANTHA' %}
                 <!-- Purchase Committee Tab for SANTHA -->
                 <div class="tab-pane fade show active" id="purchase-committee" role="tabpanel">
+                    <!-- Authentication Check for Purchase Committee -->
+                    <script>
+                        document.addEventListener('DOMContentLoaded', function() {
+                            // Check if purchase tab is active and user not authenticated
+                            const purchaseTab = document.getElementById('purchase-committee');
+                            if (purchaseTab && purchaseTab.classList.contains('active')) {
+                                const isAuthenticated = sessionStorage.getItem('purchaseLoggedIn') === 'true';
+                                console.log('🛒 Purchase tab loaded - authenticated: ' + isAuthenticated);
+                                
+                                if (!isAuthenticated) {
+                                    console.log('🔒 Purchase tab not authenticated - showing login modal');
+                                    setTimeout(() => {
+                                        showPurchaseLoginModal();
+                                    }, 500);
+                                }
+                            }
+                        });
+                    </script>
+                    
                     <div class="row">
                         <div class="col-12">
                             <div class="system-card p-4">
