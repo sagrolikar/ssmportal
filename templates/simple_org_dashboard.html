@@ -77,6 +77,65 @@
     
     <script>
         // PURCHASE LOGIN FUNCTIONS - EARLY LOADING TO FIX TAB INACTIVE ISSUE
+        // Enhanced authentication system for Purchase tab (copied from social media system)
+        function authenticatePurchase() {
+            console.log('🛒 Purchase authentication called - showing modal');
+            showPurchaseLoginModal();
+            return false; // Prevent immediate tab switch
+        }
+        
+        // Show Purchase Auth Modal (copied from social media system)
+        function showPurchaseLoginModal() {
+            // Create clean overlay modal (same as social media)
+            const overlay = document.createElement('div');
+            overlay.id = 'purchaseAuthOverlay';
+            overlay.style.cssText = `
+                position: fixed; top: 0; left: 0; width: 100%; height: 100vh;
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                z-index: 10000; display: flex; align-items: center; justify-content: center;
+                font-family: 'Noto Sans Devanagari', sans-serif;
+            `;
+            
+            overlay.innerHTML = `
+                <div style="background: white; border-radius: 20px; padding: 40px; box-shadow: 0 20px 40px rgba(0,0,0,0.3); max-width: 400px; width: 90%; text-align: center;">
+                    <div style="margin-bottom: 30px;">
+                        <i class="fas fa-shopping-cart" style="font-size: 3rem; color: #667eea; margin-bottom: 15px;"></i>
+                        <h3 style="color: #333; margin-bottom: 10px;">खरेदी समिती प्रमाणीकरण</h3>
+                        <p style="color: #666; margin: 0;">Password: purchase123</p>
+                    </div>
+                    <div style="margin-bottom: 25px;">
+                        <input type="password" id="purchasePasswordNew" placeholder="Password टाका..." style="width: 100%; padding: 15px; border: 2px solid #e0e0e0; border-radius: 10px; font-size: 16px; text-align: center; outline: none;" onkeypress="if(event.key==='Enter') processPurchaseAuth()">
+                    </div>
+                    <div style="display: flex; gap: 15px; justify-content: center;">
+                        <button onclick="processPurchaseAuth()" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 12px 25px; border-radius: 25px; font-weight: 600; cursor: pointer;">लॉगिन करा</button>
+                        <button onclick="closePurchaseAuth()" style="background: #dc3545; color: white; border: none; padding: 12px 25px; border-radius: 25px; font-weight: 600; cursor: pointer;">रद्द करा</button>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(overlay);
+            setTimeout(() => document.getElementById('purchasePasswordNew').focus(), 100);
+        }
+        
+        function processPurchaseAuth() {
+            const password = document.getElementById('purchasePasswordNew').value.trim();
+            if (password === 'purchase123') {
+                sessionStorage.setItem('purchaseLoggedIn', 'true');
+                closePurchaseAuth();
+                document.getElementById('purchase-committee-tab').click();
+                setTimeout(() => alert('✅ खरेदी समिती प्रमाणीकरण यशस्वी!'), 300);
+            } else {
+                alert(password === '' ? '⚠️ कृपया password टाका!' : '❌ चुकीचा password!');
+                document.getElementById('purchasePasswordNew').value = '';
+                document.getElementById('purchasePasswordNew').focus();
+            }
+        }
+        
+        function closePurchaseAuth() {
+            const overlay = document.getElementById('purchaseAuthOverlay');
+            if (overlay) overlay.remove();
+        }
+        
         // Check Purchase Login before tab activation - FIXES TAB INACTIVE ISSUE
         function checkPurchaseLogin(tabButton) {
             // Check if already logged in
@@ -212,20 +271,26 @@
             }
         }
 
-        // Purchase Logout Function - Clean logout and return to main portal
+        // Purchase Logout Function - Using educational department pattern
         function logoutPurchase() {
             console.log('🚪 PURCHASE LOGOUT: Starting logout process');
             
-            // Clear ALL session storage to reset state
-            sessionStorage.clear();
-            localStorage.clear();
+            // Clear purchase session data
+            sessionStorage.removeItem('purchaseLoggedIn');
+            sessionStorage.removeItem('purchaseUser');
+            localStorage.removeItem('purchaseAuth');
             
-            // Alert for confirmation
+            // Set logout flag (same pattern as educational departments)
+            sessionStorage.setItem('purchaseLoggedOut', 'true');
+            
+            // Success alert
             alert('✅ खरेदी समिती मधून यशस्वी logout!\n\nआपण मुख्य पोर्टल वर परत जात आहात.');
-            console.log('✅ PURCHASE LOGOUT: Redirecting to main portal');
+            console.log('✅ PURCHASE LOGOUT: Logout successful - redirecting');
             
-            // Force redirect to main portal page (no department parameter = main portal)
-            window.location.replace('/dashboard');
+            // Force page reload with redirect (educational department pattern)
+            setTimeout(() => {
+                window.location.href = '/dashboard';
+            }, 500);
         }
 
         // Fix Modal Background - Prevent Content Visibility Issues
@@ -917,7 +982,7 @@
                     {% if department.code == 'SANTHA' %}
                     <!-- SANTHA: Ultra-compact department tabs with horizontal scrolling -->
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab active" id="purchase-committee-tab" data-bs-toggle="tab" data-bs-target="#purchase-committee" onclick="checkPurchaseLogin(this)" type="button" role="tab">
+                        <button class="nav-link ultra-compact-tab active" id="purchase-committee-tab" onclick="authenticatePurchase(); return false;" data-bs-toggle="tab" data-bs-target="#purchase-committee" type="button" role="tab">
                             <i class="fas fa-shopping-cart"></i><br><small>खरेदी</small>
                         </button>
                     </li>
@@ -934,6 +999,11 @@
                     <li class="nav-item" role="presentation">
                         <button class="nav-link ultra-compact-tab" id="kitchen-dept-tab" data-bs-toggle="tab" data-bs-target="#kitchen-dept" type="button" role="tab">
                             <i class="fas fa-utensils"></i><br><small>भोजन</small>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link ultra-compact-tab" id="social-media-santha-tab" onclick="authenticateSocialMedia(); return false;" data-bs-toggle="tab" data-bs-target="#social-media-santha" type="button" role="tab">
+                            <i class="fas fa-share-alt"></i><br><small>सोशल मीडिया</small>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
