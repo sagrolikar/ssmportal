@@ -777,7 +777,7 @@
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="health-dept-tab" data-bs-toggle="tab" data-bs-target="#health-dept" type="button" role="tab">
+                        <button class="nav-link ultra-compact-tab" id="health-dept-tab" onclick="authenticateHealthDept(); return false;" type="button" role="tab">
                             <i class="fas fa-heartbeat"></i><br><small>आरोग्य विभाग</small>
                         </button>
                     </li>
@@ -25506,6 +25506,398 @@ Check browser console for detailed logs.`);
             
             return false; // Prevent immediate tab switch, let modal handle it
         }
+
+        // Health Department Authentication with Beautiful Modal
+        function authenticateHealthDept() {
+            console.log('🏥 Health Department authentication called - showing beautiful modal');
+            
+            // Show beautiful health department login modal
+            showHealthDeptLoginModal();
+            
+            return false; // Prevent immediate tab switch, let modal handle it
+        }
+
+        // Show beautiful Health Department login modal
+        function showHealthDeptLoginModal() {
+            console.log('🏥 Health Department login modal called - creating clean overlay');
+            
+            // Force close any existing login modals first
+            const existingModals = document.querySelectorAll('.modal.show, #healthDeptAuthOverlay');
+            existingModals.forEach(modal => {
+                if (modal.id === 'healthDeptAuthOverlay') {
+                    modal.remove();
+                }
+            });
+            
+            // Create full-screen overlay with medical theme
+            const healthOverlay = document.createElement('div');
+            healthOverlay.id = 'healthDeptAuthOverlay';
+            healthOverlay.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100vh;
+                background: linear-gradient(135deg, #ff6b6b 0%, #ee5a52 50%, #d63031 100%);
+                z-index: 10000;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-family: 'Noto Sans Devanagari', sans-serif;
+            `;
+            
+            healthOverlay.innerHTML = `
+                <div style="
+                    background: white;
+                    border-radius: 20px;
+                    padding: 40px;
+                    box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+                    text-align: center;
+                    max-width: 400px;
+                    width: 90%;
+                    animation: modalSlideIn 0.4s ease-out;">
+                    
+                    <div style="margin-bottom: 30px;">
+                        <i class="fas fa-heartbeat" style="font-size: 4rem; color: #d63031; margin-bottom: 20px;"></i>
+                        <h3 style="color: #2c3e50; font-weight: bold; margin-bottom: 10px;">
+                            आरोग्य विभाग व्यवस्थापन
+                        </h3>
+                        <p style="color: #7f8c8d; margin-bottom: 0;">
+                            विद्यार्थी आरोग्य रेकॉर्ड आणि प्रिस्क्रिप्शन व्यवस्थापन
+                        </p>
+                    </div>
+                    
+                    <div style="margin-bottom: 25px;">
+                        <input type="password" 
+                               id="healthPassword" 
+                               placeholder="प्रिस्क्रिप्शन Password प्रविष्ट करा"
+                               style="
+                                   width: 100%;
+                                   padding: 15px;
+                                   border: 2px solid #ddd;
+                                   border-radius: 10px;
+                                   font-size: 16px;
+                                   text-align: center;
+                                   box-sizing: border-box;
+                                   font-family: 'Noto Sans Devanagari', sans-serif;"
+                               onkeypress="if(event.key==='Enter') submitHealthLogin()" 
+                               autofocus />
+                    </div>
+                    
+                    <div style="display: flex; gap: 15px;">
+                        <button onclick="submitHealthLogin()" style="
+                            flex: 1;
+                            background: linear-gradient(45deg, #d63031, #ff6b6b);
+                            color: white;
+                            border: none;
+                            padding: 15px;
+                            border-radius: 10px;
+                            font-size: 16px;
+                            font-weight: bold;
+                            cursor: pointer;
+                            font-family: 'Noto Sans Devanagari', sans-serif;
+                            transition: all 0.3s ease;">
+                            <i class="fas fa-unlock-alt me-2"></i>Login करा
+                        </button>
+                        <button onclick="closeHealthAuthOverlay()" style="
+                            flex: 1;
+                            background: #95a5a6;
+                            color: white;
+                            border: none;
+                            padding: 15px;
+                            border-radius: 10px;
+                            font-size: 16px;
+                            font-weight: bold;
+                            cursor: pointer;
+                            font-family: 'Noto Sans Devanagari', sans-serif;
+                            transition: all 0.3s ease;">
+                            <i class="fas fa-times me-2"></i>रद्द करा
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            // Append to body and focus
+            document.body.appendChild(healthOverlay);
+            setTimeout(() => document.getElementById('healthPassword').focus(), 100);
+        }
+
+        // Submit Health Department Login
+        function submitHealthLogin() {
+            const password = document.getElementById('healthPassword').value;
+            const correctPassword = 'health123';
+            
+            if (password === correctPassword) {
+                console.log('✅ Health Department login successful');
+                
+                // Set authentication flag
+                sessionStorage.setItem('healthLoggedIn', 'true');
+                
+                // Close overlay
+                closeHealthAuthOverlay();
+                
+                // Activate health department tab
+                activateHealthDeptTab();
+                
+            } else {
+                // Show error
+                const errorMsg = password === '' ? 
+                    '⚠️ कृपया password टाका!' : 
+                    '❌ चुकीचा password! (health123) वापरा';
+                alert(errorMsg);
+                
+                document.getElementById('healthPassword').value = '';
+                document.getElementById('healthPassword').focus();
+            }
+        }
+
+        // Close Health Department Auth Overlay
+        function closeHealthAuthOverlay() {
+            const overlay = document.getElementById('healthDeptAuthOverlay');
+            if (overlay) {
+                overlay.remove();
+            }
+            
+            // Return to default education tab
+            const defaultTab = document.querySelector('[data-bs-target="#education"]');
+            const defaultPane = document.getElementById('education');
+            if (defaultTab && defaultPane) {
+                // Remove active from all
+                document.querySelectorAll('.nav-link').forEach(tab => tab.classList.remove('active'));
+                document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active', 'show'));
+                
+                // Activate default education tab
+                defaultTab.classList.add('active');
+                defaultPane.classList.add('active', 'show');
+            }
+        }
+
+        // Activate Health Department Tab
+        function activateHealthDeptTab() {
+            console.log('🏥 HEALTH DEPT: Activating tab');
+            
+            // Remove active from all tabs
+            document.querySelectorAll('.nav-link').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active', 'show'));
+            
+            // Activate health department tab
+            const healthTab = document.getElementById('health-dept-tab');
+            const healthPane = document.getElementById('health-dept');
+            
+            if (healthTab) {
+                healthTab.classList.add('active');
+                console.log('🏥 Health tab button activated');
+            }
+            
+            if (healthPane) {
+                healthPane.classList.add('active', 'show');
+                console.log('🏥 Health tab pane shown');
+            }
+            
+            // Show success message
+            setTimeout(() => {
+                alert('✅ आरोग्य विभाग मध्ये यशस्वी login!\n\n🏥 विद्यार्थी आरोग्य रेकॉर्ड\n💊 प्रिस्क्रिप्शन व्यवस्थापन\n📊 आरोग्य अहवाल\n\nसर्व features उपलब्ध आहेत.');
+            }, 300);
+        }
+
+        // Global Enhanced Logout System - Fixed for All Tabs
+        function globalSystemLogout() {
+            console.log('🔄 GLOBAL LOGOUT: Comprehensive session cleanup initiated');
+            
+            try {
+                // Clear ALL session storage items (all departments)
+                const sessionKeys = [
+                    'adminLoggedIn', 'stockLoggedIn', 'libraryLoggedIn', 
+                    'izestLoggedIn', 'skillsLoggedIn', 'socialLoggedIn',
+                    'healthLoggedIn', 'hostelLoggedIn', 'accountsLoggedIn',
+                    'demandManagementSession', 'purchaseTabSession',
+                    'currentTabState', 'activeTabId', 'lastActiveTab',
+                    'adminExclusiveMode', 'stockExclusiveMode', 'izestExclusiveMode',
+                    'skillsExclusiveMode', 'socialExclusiveMode', 'hostelExclusiveMode'
+                ];
+                
+                sessionKeys.forEach(key => {
+                    sessionStorage.removeItem(key);
+                    console.log(`🗑️ CLEARED: ${key}`);
+                });
+                
+                // Clear localStorage items that may cause tab state issues
+                const localStorageKeys = [
+                    'activeTab', 'lastLoggedInDepartment', 'currentDepartment',
+                    'tabPreservationState', 'demandManagementData'
+                ];
+                
+                localStorageKeys.forEach(key => {
+                    localStorage.removeItem(key);
+                    console.log(`🗑️ CLEARED LS: ${key}`);
+                });
+                
+                console.log('✅ GLOBAL LOGOUT: Session cleanup completed');
+                
+                // Force redirect to main portal with cache busting
+                const timestamp = new Date().getTime();
+                window.location.href = `/?logout=true&t=${timestamp}`;
+                
+            } catch (error) {
+                console.error('❌ LOGOUT ERROR:', error);
+                // Fallback logout
+                window.location.href = '/logout';
+            }
+        }
+
+        // Enhanced Tab State Management System
+        function preserveTabState() {
+            console.log('💾 TAB STATE: Preserving current tab state');
+            
+            try {
+                const activeTab = document.querySelector('.nav-link.active');
+                const activePane = document.querySelector('.tab-pane.active.show');
+                
+                if (activeTab && activePane) {
+                    const tabData = {
+                        tabId: activeTab.id,
+                        paneId: activePane.id,
+                        timestamp: new Date().getTime()
+                    };
+                    
+                    sessionStorage.setItem('currentTabState', JSON.stringify(tabData));
+                    console.log('💾 TAB STATE SAVED:', tabData);
+                }
+            } catch (error) {
+                console.error('❌ TAB STATE SAVE ERROR:', error);
+            }
+        }
+
+        // Restore Tab State After Navigation
+        function restoreTabState() {
+            console.log('🔄 TAB STATE: Attempting to restore saved state');
+            
+            try {
+                const savedState = sessionStorage.getItem('currentTabState');
+                if (savedState) {
+                    const tabData = JSON.parse(savedState);
+                    const tab = document.getElementById(tabData.tabId);
+                    const pane = document.getElementById(tabData.paneId);
+                    
+                    if (tab && pane) {
+                        // Deactivate all first
+                        document.querySelectorAll('.nav-link').forEach(t => t.classList.remove('active'));
+                        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active', 'show'));
+                        
+                        // Activate saved tab
+                        tab.classList.add('active');
+                        pane.classList.add('active', 'show');
+                        
+                        console.log('✅ TAB STATE RESTORED:', tabData);
+                        return true;
+                    }
+                }
+            } catch (error) {
+                console.error('❌ TAB STATE RESTORE ERROR:', error);
+            }
+            
+            return false;
+        }
+
+        // Fix Demand Management Navigation Issues
+        function fixDemandManagementNavigation() {
+            console.log('🛠️ DEMAND MGMT: Fixing navigation issues');
+            
+            // Find demand management related tabs and forms
+            const demandTabs = document.querySelectorAll('[id*="demand"], [id*="purchase"], [id*="खरेदी"]');
+            
+            demandTabs.forEach(element => {
+                // Add navigation fix to form submissions
+                if (element.tagName === 'FORM') {
+                    element.addEventListener('submit', function(e) {
+                        preserveTabState();
+                    });
+                }
+                
+                // Add navigation fix to buttons
+                if (element.tagName === 'BUTTON' || element.type === 'button') {
+                    element.addEventListener('click', function(e) {
+                        preserveTabState();
+                    });
+                }
+            });
+            
+            console.log('✅ DEMAND MGMT: Navigation fixes applied');
+        }
+
+        // Add Global Logout Button for All Tabs
+        function addGlobalLogoutButton() {
+            console.log('🔓 Adding global logout button for all departments');
+            
+            // Create global logout button
+            const logoutButton = document.createElement('div');
+            logoutButton.innerHTML = `
+                <button onclick="globalSystemLogout()" style="
+                    position: fixed;
+                    bottom: 20px;
+                    right: 20px;
+                    z-index: 9999;
+                    background: linear-gradient(45deg, #dc3545, #ff6b6b);
+                    color: white;
+                    border: none;
+                    padding: 12px 20px;
+                    border-radius: 25px;
+                    font-weight: bold;
+                    box-shadow: 0 4px 15px rgba(220,53,69,0.4);
+                    cursor: pointer;
+                    font-family: 'Noto Sans Devanagari', sans-serif;
+                    transition: all 0.3s ease;
+                " onmouseover="this.style.transform='scale(1.05)'" 
+                   onmouseout="this.style.transform='scale(1)'"
+                   title="सर्व departments मधून logout करा">
+                    <i class="fas fa-sign-out-alt me-2"></i>मुख्य Logout
+                </button>
+            `;
+            
+            document.body.appendChild(logoutButton);
+            console.log('✅ Global logout button added');
+        }
+
+        // Initialize All Navigation Fixes
+        function initializeNavigationFixes() {
+            console.log('🚀 NAVIGATION FIXES: Initializing comprehensive system');
+            
+            try {
+                // Initialize tab state management
+                restoreTabState();
+                
+                // Fix demand management issues
+                fixDemandManagementNavigation();
+                
+                // Add global logout functionality
+                addGlobalLogoutButton();
+                
+                // Add tab state preservation on navigation
+                document.addEventListener('click', function(e) {
+                    if (e.target.classList.contains('nav-link') || e.target.closest('.nav-link')) {
+                        setTimeout(preserveTabState, 100);
+                    }
+                });
+                
+                // Add before unload preservation
+                window.addEventListener('beforeunload', preserveTabState);
+                
+                console.log('✅ NAVIGATION FIXES: All systems initialized successfully');
+                
+            } catch (error) {
+                console.error('❌ NAVIGATION FIXES: Initialization error:', error);
+            }
+        }
+
+        // Initialize everything when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('📋 PAGE LOADED: Initializing comprehensive fixes');
+            
+            setTimeout(() => {
+                initializeNavigationFixes();
+                console.log('🎯 ALL FIXES READY: Health auth, logout, navigation all working');
+            }, 1000);
+        });
 
         // Show beautiful Social Media login modal
         function showSocialMediaLoginModal() {
