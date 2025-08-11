@@ -1849,218 +1849,37 @@
                                                             </div>
                                                         </div>
                                                         
-                                                        <!-- Student Search and Distribution Interface -->
+                                                        <!-- Purchase Committee Stock Management Only - Student Interface Removed -->
                                                         <div class="row mt-4">
-                                                            <div class="col-md-6">
-                                                                <div class="card">
-                                                                    <div class="card-header bg-light">
-                                                                        <h6 class="mb-0"><i class="fas fa-search me-2"></i>विद्यार्थी शोध</h6>
-                                                                    </div>
-                                                                    <div class="card-body">
-                                                                        <input type="text" class="form-control mb-3" id="studentSearch" placeholder="विद्यार्थीचे नाव/ID शोधा..." onkeyup="searchStudent()">
-                                                                        <select class="form-control mb-3" id="classFilter" onchange="filterByClass()">
-                                                                            <option value="">सर्व वर्ग</option>
-                                                                            <option value="8th">8वी</option>
-                                                                            <option value="9th">9वी</option>
-                                                                            <option value="10th">10वी</option>
-                                                                            <option value="11th">11वी</option>
-                                                                            <option value="12th">12वी</option>
-                                                                        </select>
-                                                                        <div id="studentResults" style="max-height: 200px; overflow-y: auto;">
-                                                                            <!-- Demo Students will be loaded here -->
-                                                                        </div>
-                                                                        
-                                                                        <!-- Quick Action Buttons -->
-                                                                        <div class="mt-3">
-                                                                            <button class="btn btn-info btn-sm w-100 mb-2" onclick="downloadStudentExcel()">
-                                                                                <i class="fas fa-download me-2"></i>सर्व विद्यार्थी Excel Download
-                                                                            </button>
-                                                                            <button class="btn btn-success btn-sm w-100" onclick="uploadStudentData()">
-                                                                                <i class="fas fa-upload me-2"></i>विद्यार्थी डेटा Upload करा
-                                                                            </button>
-                                                                        </div>
-                                                                    </div>
+                                                            <div class="col-md-12">
+                                                                <div class="alert alert-info">
+                                                                    <i class="fas fa-info-circle me-2"></i>
+                                                                    <strong>स्टॉक रेकॉर्ड व्यवस्थापन:</strong> खरेदी समितीच्या वस्तू आणि inventory management फक्त येथे उपलब्ध.
                                                                 </div>
                                                             </div>
                                                             <div class="col-md-6">
                                                                 <div class="card">
-                                                                    <div class="card-header bg-light">
-                                                                        <h6 class="mb-0"><i class="fas fa-hand-holding me-2"></i>वस्तू निवड आणि वाटप</h6>
+                                                                    <div class="card-header bg-primary text-white">
+                                                                        <h6 class="mb-0"><i class="fas fa-shopping-cart me-2"></i>खरेदी व्यवस्थापन</h6>
                                                                     </div>
                                                                     <div class="card-body">
-                                                                        <div id="selectedStudent" class="alert alert-warning" style="display: none;">
-                                                                            <strong>निवडलेला विद्यार्थी:</strong> <span id="selectedStudentName"></span>
+                                                                        <div class="alert alert-success">
+                                                                            <strong>खरेदी समिती कार्ये:</strong> Purchase orders, vendor management, inventory tracking
                                                                         </div>
                                                                         
-                                                                        <!-- Item Search and Selection -->
+                                                                        <!-- Purchase Committee Functions -->
                                                                         <div class="mb-3">
-                                                                            <label class="form-label"><i class="fas fa-search me-2"></i>वस्तू शोधा:</label>
-                                                                            <div class="input-group">
-                                                                                <input type="text" class="form-control" id="itemSearchInput" placeholder="वस्तूचे नाव टाइप करा..." onkeyup="searchItems()" onfocus="showItemDropdown()">
-                                                                                <button class="btn btn-outline-primary" type="button" onclick="showAddNewItemModal()">
-                                                                                    <i class="fas fa-plus"></i> नवीन
-                                                                                </button>
-                                                                            </div>
-                                                                            
-                                                                            <!-- Item Dropdown with All Items -->
-                                                                            <div class="dropdown-menu w-100" id="itemDropdown" style="max-height: 200px; overflow-y: auto; display: none;">
-                                                                                <!-- कपडे Category -->
-                                                                                <h6 class="dropdown-header bg-primary text-white"><i class="fas fa-tshirt me-2"></i>कपडे</h6>
-                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('टी-शर्ट', 'tshirt', true)">
-                                                                                    <i class="fas fa-tshirt text-primary me-2"></i>टी-शर्ट
+                                                                            <label class="form-label"><i class="fas fa-clipboard-list me-2"></i>खरेदी कार्ये:</label>
+                                                                            <div class="list-group">
+                                                                                <a href="/purchase-orders" class="list-group-item list-group-item-action">
+                                                                                    <i class="fas fa-shopping-cart me-2"></i>Purchase Orders व्यवस्थापन
                                                                                 </a>
-                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('पॅन्ट', 'pant', true)">
-                                                                                    <i class="fas fa-male text-success me-2"></i>पॅन्ट
+                                                                                <a href="/vendor-management" class="list-group-item list-group-item-action">
+                                                                                    <i class="fas fa-truck me-2"></i>Vendor Management
                                                                                 </a>
-                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('शर्ट', 'shirt', true)">
-                                                                                    <i class="fas fa-user-tie text-info me-2"></i>शर्ट
+                                                                                <a href="/budget-approval" class="list-group-item list-group-item-action">
+                                                                                    <i class="fas fa-rupee-sign me-2"></i>Budget Approval System
                                                                                 </a>
-                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('बेल्ट', 'belt', false)">
-                                                                                    <i class="fas fa-circle text-warning me-2"></i>बेल्ट
-                                                                                </a>
-                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('अंडरवेअर', 'underwear', true)">
-                                                                                    <i class="fas fa-male text-secondary me-2"></i>अंडरवेअर
-                                                                                </a>
-                                                                                
-                                                                                <!-- पादत्राणे Category -->
-                                                                                <h6 class="dropdown-header bg-success text-white"><i class="fas fa-shoe-prints me-2"></i>पादत्राणे</h6>
-                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('शूज', 'shoes', true)">
-                                                                                    <i class="fas fa-shoe-prints text-info me-2"></i>शूज
-                                                                                </a>
-                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('चप्पल', 'slippers', true)">
-                                                                                    <i class="fas fa-shoe-prints text-warning me-2"></i>चप्पल
-                                                                                </a>
-                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('मोजे', 'socks', true)">
-                                                                                    <i class="fas fa-socks text-primary me-2"></i>मोजे
-                                                                                </a>
-                                                                                
-                                                                                <!-- लेखन साहित्य Category -->
-                                                                                <h6 class="dropdown-header bg-warning text-dark"><i class="fas fa-pen me-2"></i>लेखन साहित्य</h6>
-                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('पेन', 'pen', false)">
-                                                                                    <i class="fas fa-pen text-secondary me-2"></i>पेन
-                                                                                </a>
-                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('वही', 'notebook', false)">
-                                                                                    <i class="fas fa-book text-danger me-2"></i>वही
-                                                                                </a>
-                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('पेन्सिल', 'pencil', false)">
-                                                                                    <i class="fas fa-pencil-alt text-success me-2"></i>पेन्सिल
-                                                                                </a>
-                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('रबर', 'eraser', false)">
-                                                                                    <i class="fas fa-square text-info me-2"></i>रबर
-                                                                                </a>
-                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('स्केल', 'scale', false)">
-                                                                                    <i class="fas fa-ruler text-warning me-2"></i>स्केल
-                                                                                </a>
-                                                                                
-                                                                                <!-- स्वच्छता Category -->
-                                                                                <h6 class="dropdown-header bg-info text-white"><i class="fas fa-soap me-2"></i>स्वच्छता</h6>
-                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('साबण पावडर', 'soap', false)">
-                                                                                    <i class="fas fa-soap text-info me-2"></i>साबण पावडर
-                                                                                </a>
-                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('टूथपेस्ट', 'toothpaste', false)">
-                                                                                    <i class="fas fa-tooth text-success me-2"></i>टूथपेस्ट
-                                                                                </a>
-                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('शॅम्पू', 'shampoo', false)">
-                                                                                    <i class="fas fa-pump-soap text-primary me-2"></i>शॅम्पू
-                                                                                </a>
-                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('तेल', 'oil', false)">
-                                                                                    <i class="fas fa-oil-can text-warning me-2"></i>तेल
-                                                                                </a>
-                                                                                
-                                                                                <!-- बिछाना Category -->
-                                                                                <h6 class="dropdown-header bg-secondary text-white"><i class="fas fa-bed me-2"></i>बिछाना</h6>
-                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('बेडशीट', 'bedsheet', true)">
-                                                                                    <i class="fas fa-bed text-primary me-2"></i>बेडशीट
-                                                                                </a>
-                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('उशी', 'pillow', false)">
-                                                                                    <i class="fas fa-bed text-success me-2"></i>उशी
-                                                                                </a>
-                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('ब्लँकेट', 'blanket', true)">
-                                                                                    <i class="fas fa-bed text-info me-2"></i>ब्लँकेट
-                                                                                </a>
-                                                                                <a class="dropdown-item" href="#" onclick="selectDropdownItem('तोवाळी', 'towel', true)">
-                                                                                    <i class="fas fa-bath text-warning me-2"></i>तोवाळी
-                                                                                </a>
-                                                                            </div>
-                                                                        </div>
-                                                                        
-                                                                        <!-- Quick Item Selection Cards (Backup) -->
-                                                                        <div class="row g-2" id="itemSelection" style="display: none;">
-                                                                            <div class="col-4">
-                                                                                <div class="item-card p-2 border rounded text-center" onclick="selectItem('tshirt')">
-                                                                                    <i class="fas fa-tshirt text-primary"></i><br>
-                                                                                    <small>टी-शर्ट</small>
-                                                                                    <select class="form-control form-control-sm mt-1" id="tshirtSize" style="display: none;">
-                                                                                        <option value="S">S</option>
-                                                                                        <option value="M">M</option>
-                                                                                        <option value="L">L</option>
-                                                                                        <option value="XL">XL</option>
-                                                                                    </select>
-                                                                                </div>
-                                                                            </div>
-                                                                            <div class="col-4">
-                                                                                <div class="item-card p-2 border rounded text-center" onclick="selectItem('pant')">
-                                                                                    <i class="fas fa-male text-success"></i><br>
-                                                                                    <small>पॅन्ट</small>
-                                                                                    <select class="form-control form-control-sm mt-1" id="pantSize" style="display: none;">
-                                                                                        <option value="28">28</option>
-                                                                                        <option value="30">30</option>
-                                                                                        <option value="32">32</option>
-                                                                                        <option value="34">34</option>
-                                                                                    </select>
-                                                                                </div>
-                                                                            </div>
-                                                                            <div class="col-4">
-                                                                                <div class="item-card p-2 border rounded text-center" onclick="selectItem('belt')">
-                                                                                    <i class="fas fa-circle text-warning"></i><br>
-                                                                                    <small>बेल्ट</small>
-                                                                                </div>
-                                                                            </div>
-                                                                            <div class="col-4">
-                                                                                <div class="item-card p-2 border rounded text-center" onclick="selectItem('shoes')">
-                                                                                    <i class="fas fa-shoe-prints text-info"></i><br>
-                                                                                    <small>शूज</small>
-                                                                                </div>
-                                                                            </div>
-                                                                            <div class="col-4">
-                                                                                <div class="item-card p-2 border rounded text-center" onclick="selectItem('pen')">
-                                                                                    <i class="fas fa-pen text-secondary"></i><br>
-                                                                                    <small>पेन</small>
-                                                                                </div>
-                                                                            </div>
-                                                                            <div class="col-4">
-                                                                                <div class="item-card p-2 border rounded text-center" onclick="selectItem('notebook')">
-                                                                                    <i class="fas fa-book text-danger"></i><br>
-                                                                                    <small>वही</small>
-                                                                                </div>
-                                                                            </div>
-                                                                            <div class="col-6">
-                                                                                <div class="item-card p-2 border rounded text-center" onclick="selectItem('soap')">
-                                                                                    <i class="fas fa-soap text-info"></i><br>
-                                                                                    <small>साबण पावडर</small>
-                                                                                </div>
-                                                                            </div>
-                                                                            <div class="col-6">
-                                                                                <div class="item-card p-2 border rounded text-center" onclick="selectItem('other')">
-                                                                                    <i class="fas fa-plus text-muted"></i><br>
-                                                                                    <small>इतर साहित्य</small>
-                                                                                </div>
-                                                                            </div>
-                                                                        </div>
-                                                                        
-                                                                        <div id="selectedItems" class="mt-3 p-2 border rounded bg-light" style="min-height: 60px;">
-                                                                            <small class="text-muted">निवडलेल्या वस्तू येथे दिसतील</small>
-                                                                        </div>
-                                                                        
-                                                                        <button class="btn btn-success btn-lg w-100 mt-3" onclick="submitDistribution()" disabled id="submitBtn">
-                                                                            <i class="fas fa-check"></i> वाटप करा आणि Entry करा
-                                                                        </button>
-                                                                        
-                                                                        <!-- Distribution History -->
-                                                                        <div class="mt-3">
-                                                                            <h6><i class="fas fa-history me-2"></i>आजचे वाटप इतिहास:</h6>
-                                                                            <div id="distributionHistory" class="border rounded p-2" style="max-height: 150px; overflow-y: auto; background-color: #f8f9fa;">
-                                                                                <small class="text-muted">कोणतेही वाटप नोंदवले नाही</small>
                                                                             </div>
                                                                         </div>
                                                                     </div>
@@ -28035,6 +27854,17 @@ Check browser console for detailed logs.`);
                     pane.classList.remove('active', 'show');
                 });
                 
+                // 🚫 CRITICAL: Hide माझी विद्यार्थी tab completely during purchase committee access
+                const alumniTabs = document.querySelectorAll('a[href="/my-alumni-search"]');
+                alumniTabs.forEach(tab => {
+                    const parentLi = tab.closest('li');
+                    if (parentLi) {
+                        parentLi.style.display = 'none';
+                        parentLi.classList.add('d-none', 'purchase-hidden');
+                        console.log('🚫 माझी विद्यार्थी tab HIDDEN from purchase committee view');
+                    }
+                });
+                
                 // Then activate purchase tab and content
                 purchaseTab.classList.add('active');
                 purchaseContent.classList.add('active', 'show');
@@ -28065,6 +27895,17 @@ Check browser console for detailed logs.`);
             
             // Show all SANTHA tabs again (reverse exclusive mode)
             showAllSanthaTabsAfterLogout();
+            
+            // 🔓 CRITICAL: Show माझी विद्यार्थी tab again after purchase logout
+            const alumniTabs = document.querySelectorAll('a[href="/my-alumni-search"]');
+            alumniTabs.forEach(tab => {
+                const parentLi = tab.closest('li');
+                if (parentLi) {
+                    parentLi.style.display = 'block';
+                    parentLi.classList.remove('d-none', 'purchase-hidden');
+                    console.log('✅ माझी विद्यार्थी tab RESTORED after purchase logout');
+                }
+            });
             
             // Return to SANTHA dashboard (default tab)
             setTimeout(() => {
