@@ -76,6 +76,98 @@
     <!-- Remove separate admin safety button - will integrate with existing backup system -->
     
     <script>
+        // 🔧 ESSENTIAL FUNCTIONS - DEFINED AT TOP TO PREVENT ERRORS
+        
+        // BASIC NAVIGATION FUNCTIONS - RESTORE IMMEDIATELY
+        function authenticateSocialMedia() {
+            console.log('🔐 Social media authentication requested');
+            const password = prompt('सोशल मीडिया विभाग Password टाका:');
+            if (password === 'social123') {
+                // Activate social media tab
+                const tabButton = document.getElementById('social-media-tab');
+                const tabPane = document.getElementById('social-media');
+                
+                if (tabButton && tabPane) {
+                    document.querySelectorAll('.nav-link').forEach(tab => tab.classList.remove('active'));
+                    document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active', 'show'));
+                    
+                    tabButton.classList.add('active');
+                    tabPane.classList.add('active', 'show');
+                    console.log('✅ Social media tab activated');
+                    
+                    sessionStorage.setItem('socialMediaExclusiveMode', 'true');
+                    sessionStorage.removeItem('socialMediaLoggedOut');
+                }
+            } else if (password !== null) {
+                alert('❌ Wrong Password! कृपया social123 टाका.');
+            }
+        }
+        
+        function authenticateHealthDept() {
+            console.log('🔐 Health department authentication requested');
+            const password = prompt('आरोग्य विभाग Password टाका:');
+            if (password === 'health123') {
+                const tabButton = document.getElementById('health-dept-tab');
+                const tabPane = document.getElementById('health-dept');
+                
+                if (tabButton && tabPane) {
+                    document.querySelectorAll('.nav-link').forEach(tab => tab.classList.remove('active'));
+                    document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active', 'show'));
+                    
+                    tabButton.classList.add('active');
+                    tabPane.classList.add('active', 'show');
+                    console.log('✅ Health department tab activated');
+                }
+            } else if (password !== null) {
+                alert('❌ Wrong Password! कृपया health123 टाका.');
+            }
+        }
+        
+        // BASIC SANTHA TAB ACCESS - SIMPLE VERSION
+        function checkSanthaTabAccess(tabType, event) {
+            console.log(`🔐 SANTHA ${tabType} access requested`);
+            
+            if (tabType === 'construction') {
+                const isLoggedIn = sessionStorage.getItem('constructionExclusiveMode') === 'true';
+                const isLoggedOut = sessionStorage.getItem('constructionLoggedOut') === 'true';
+                
+                if (isLoggedIn && !isLoggedOut) {
+                    activateConstructionTab();
+                    return true;
+                }
+                
+                const password = prompt('बांधकाम विभाग Password टाका:');
+                if (password === 'const123') {
+                    sessionStorage.setItem('constructionExclusiveMode', 'true');
+                    sessionStorage.removeItem('constructionLoggedOut');
+                    activateConstructionTab();
+                    window.location.reload();
+                    return true;
+                } else if (password !== null) {
+                    alert('❌ Wrong Password! कृपया const123 टाका.');
+                }
+            } else {
+                alert(`❌ ${tabType} tab not yet implemented. Only Construction working.`);
+            }
+            
+            if (event) event.preventDefault();
+            return false;
+        }
+        
+        function activateConstructionTab() {
+            const tabButton = document.getElementById('construction-dept-tab');
+            const tabPane = document.getElementById('construction-dept');
+            
+            if (tabButton && tabPane) {
+                document.querySelectorAll('.nav-link').forEach(tab => tab.classList.remove('active'));
+                document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active', 'show'));
+                
+                tabButton.classList.add('active');
+                tabPane.classList.add('active', 'show');
+                console.log('✅ Construction tab activated');
+            }
+        }
+        
         // 🔧 ESSENTIAL SANTHA FUNCTIONS - DEFINED FIRST TO FIX "NOT DEFINED" ERRORS
         
         // PURCHASE TAB FUNCTION - FIX MISSING FUNCTION ERROR
@@ -345,45 +437,148 @@
                 }, 500);
             }
         });
+        
+        // 🚨 SOCIAL MEDIA & HEALTH AUTHENTICATION FUNCTIONS - RESTORE BROKEN FUNCTIONS
+        function authenticateSocialMedia() {
+            console.log('🔐 Social media authentication requested');
+            const existingModal = document.getElementById('socialAuthModal');
+            if (existingModal) existingModal.remove();
             
-            console.log(`🎯 Active department tab: ${activeDept}`);
+            const modalHTML = `
+                <div class="modal fade" id="socialAuthModal" tabindex="-1">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content" style="border-radius: 15px; border: none;">
+                            <div class="modal-header" style="background: linear-gradient(135deg, #FF9933, #FFFFFF, #138808); border: none;">
+                                <h5 class="modal-title" style="color: #333; font-weight: bold;">
+                                    <i class="fas fa-share-alt me-2"></i>सोशल मीडिया विभाग प्रमाणीकरण
+                                </h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body" style="padding: 30px;">
+                                <form id="socialAuthForm">
+                                    <div class="mb-3">
+                                        <label class="form-label"><i class="fas fa-user me-2"></i>Username</label>
+                                        <input type="text" class="form-control" value="social" readonly style="background: #f8f9fa;">
+                                    </div>
+                                    <div class="mb-4">
+                                        <label class="form-label"><i class="fas fa-key me-2"></i>Password</label>
+                                        <input type="password" id="socialPassword" class="form-control" placeholder="Password टाका" required>
+                                    </div>
+                                    <div class="d-grid gap-2">
+                                        <button type="submit" class="btn" style="background: linear-gradient(135deg, #FF9933, #138808); color: white; font-weight: bold;">
+                                            <i class="fas fa-sign-in-alt me-2"></i>प्रवेश करा
+                                        </button>
+                                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">रद्द करा</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.insertAdjacentHTML('beforeend', modalHTML);
             
-            tabsToHide.forEach(tabId => {
-                // Don't hide the currently active department
-                if (tabId === activeDept) {
-                    console.log(`🟢 Keeping active tab visible: ${tabId}`);
-                    return;
-                }
+            const modal = new bootstrap.Modal(document.getElementById('socialAuthModal'));
+            modal.show();
+            
+            document.getElementById('socialAuthForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                const password = document.getElementById('socialPassword').value;
                 
-                const tabElement = document.getElementById(tabId);
-                if (tabElement) {
-                    const parentLi = tabElement.closest('li');
-                    if (parentLi) {
-                        // Multiple hiding methods for reliability
-                        parentLi.style.display = 'none !important';
-                        parentLi.style.visibility = 'hidden';
-                        parentLi.style.opacity = '0';
-                        parentLi.classList.add('d-none', 'santha-hidden');
+                if (password === 'social123') {
+                    sessionStorage.setItem('socialMediaExclusiveMode', 'true');
+                    sessionStorage.removeItem('socialMediaLoggedOut');
+                    
+                    modal.hide();
+                    document.getElementById('socialAuthModal').remove();
+                    
+                    // Activate social media tab
+                    const tabButton = document.getElementById('social-media-tab');
+                    const tabPane = document.getElementById('social-media');
+                    
+                    if (tabButton && tabPane) {
+                        document.querySelectorAll('.nav-link').forEach(tab => tab.classList.remove('active'));
+                        document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active', 'show'));
                         
-                        console.log(`🔒 Hidden tab: ${tabId}`);
+                        tabButton.classList.add('active');
+                        tabPane.classList.add('active', 'show');
+                        console.log('✅ Social media tab activated');
                     }
+                } else {
+                    alert('❌ Wrong Password! कृपया social123 टाका.');
                 }
             });
+        }
+        
+        function authenticateHealthDept() {
+            console.log('🔐 Health department authentication requested');
+            const existingModal = document.getElementById('healthAuthModal');
+            if (existingModal) existingModal.remove();
             
-            // Also hide main department navigation tabs  
-            const mainTabsToHide = ['admin-info-tab'];
-            mainTabsToHide.forEach(tabId => {
-                const tabElement = document.getElementById(tabId);
-                if (tabElement) {
-                    const parentLi = tabElement.closest('li');
-                    if (parentLi) {
-                        parentLi.style.display = 'none';
-                        parentLi.classList.add('d-none');
+            const modalHTML = `
+                <div class="modal fade" id="healthAuthModal" tabindex="-1">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content" style="border-radius: 15px; border: none;">
+                            <div class="modal-header" style="background: linear-gradient(135deg, #FF9933, #FFFFFF, #138808); border: none;">
+                                <h5 class="modal-title" style="color: #333; font-weight: bold;">
+                                    <i class="fas fa-user-md me-2"></i>आरोग्य विभाग प्रमाणीकरण
+                                </h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body" style="padding: 30px;">
+                                <form id="healthAuthForm">
+                                    <div class="mb-3">
+                                        <label class="form-label"><i class="fas fa-user me-2"></i>Username</label>
+                                        <input type="text" class="form-control" value="health" readonly style="background: #f8f9fa;">
+                                    </div>
+                                    <div class="mb-4">
+                                        <label class="form-label"><i class="fas fa-key me-2"></i>Password</label>
+                                        <input type="password" id="healthPassword" class="form-control" placeholder="Password टाका" required>
+                                    </div>
+                                    <div class="d-grid gap-2">
+                                        <button type="submit" class="btn" style="background: linear-gradient(135deg, #FF9933, #138808); color: white; font-weight: bold;">
+                                            <i class="fas fa-sign-in-alt me-2"></i>प्रवेश करा
+                                        </button>
+                                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">रद्द करा</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.insertAdjacentHTML('beforeend', modalHTML);
+            
+            const modal = new bootstrap.Modal(document.getElementById('healthAuthModal'));
+            modal.show();
+            
+            document.getElementById('healthAuthForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                const password = document.getElementById('healthPassword').value;
+                
+                if (password === 'health123') {
+                    sessionStorage.setItem('healthDeptExclusiveMode', 'true');
+                    sessionStorage.removeItem('healthDeptLoggedOut');
+                    
+                    modal.hide();
+                    document.getElementById('healthAuthModal').remove();
+                    
+                    // Activate health tab
+                    const tabButton = document.getElementById('health-dept-tab');
+                    const tabPane = document.getElementById('health-dept');
+                    
+                    if (tabButton && tabPane) {
+                        document.querySelectorAll('.nav-link').forEach(tab => tab.classList.remove('active'));
+                        document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active', 'show'));
+                        
+                        tabButton.classList.add('active');
+                        tabPane.classList.add('active', 'show');
+                        console.log('✅ Health department tab activated');
                     }
+                } else {
+                    alert('❌ Wrong Password! कृपया health123 टाका.');
                 }
             });
-            
-            console.log('✅ SANTHA exclusive mode: Sibling tabs hidden');
         }
         
         // Check if user is already logged into any SANTHA department on page load
