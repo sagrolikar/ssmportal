@@ -613,9 +613,8 @@ def dashboard():
         # Track logged-in department for tab visibility
         session['logged_in_department'] = current_user.department
     else:
-        # No authentication and no direct access - show default main portal page
-        print("🏠 Showing default main portal (no department specific access)")
-        return render_template('main_portal.html')
+        # No authentication and no direct access - redirect to login
+        return redirect(url_for('login', next=request.url))
     
     # Try to get department from database first (with error handling)
     department = None
