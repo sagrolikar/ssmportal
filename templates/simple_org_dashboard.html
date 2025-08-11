@@ -2170,7 +2170,7 @@
                             <div class="system-card p-4">
                                 <div class="d-flex justify-content-between align-items-center mb-3">
                                     <h4><i class="fas fa-home text-primary me-2"></i>वसतीगृह विभाग व्यवस्थापन</h4>
-                                    <button onclick="santhaLogout()" class="btn btn-outline-danger btn-sm">
+                                    <button onclick="santhaTabLogout('housing')" class="btn btn-outline-danger btn-sm">
                                         <i class="fas fa-sign-out-alt me-1"></i>Logout
                                     </button>
                                 </div>
@@ -2266,7 +2266,7 @@
                             <div class="system-card p-4">
                                 <div class="d-flex justify-content-between align-items-center mb-3">
                                     <h4><i class="fas fa-hard-hat text-primary me-2"></i>बांधकाम विभाग व्यवस्थापन</h4>
-                                    <button onclick="santhaLogout()" class="btn btn-outline-danger btn-sm">
+                                    <button onclick="santhaTabLogout('construction')" class="btn btn-outline-danger btn-sm">
                                         <i class="fas fa-sign-out-alt me-1"></i>Logout
                                     </button>
                                 </div>
@@ -2362,7 +2362,7 @@
                             <div class="system-card p-4">
                                 <div class="d-flex justify-content-between align-items-center mb-3">
                                     <h4><i class="fas fa-utensils text-primary me-2"></i>भोजन विभाग व्यवस्थापन</h4>
-                                    <button onclick="santhaLogout()" class="btn btn-outline-danger btn-sm">
+                                    <button onclick="santhaTabLogout('kitchen')" class="btn btn-outline-danger btn-sm">
                                         <i class="fas fa-sign-out-alt me-1"></i>Logout
                                     </button>
                                 </div>
@@ -2643,7 +2643,7 @@
                             <div class="system-card p-4">
                                 <div class="d-flex justify-content-between align-items-center mb-3">
                                     <h4><i class="fas fa-users text-primary me-2"></i>मानव संसाधन विभाग व्यवस्थापन</h4>
-                                    <button onclick="santhaLogout()" class="btn btn-outline-danger btn-sm">
+                                    <button onclick="santhaTabLogout('hr')" class="btn btn-outline-danger btn-sm">
                                         <i class="fas fa-sign-out-alt me-1"></i>Logout
                                     </button>
                                 </div>
@@ -3112,7 +3112,7 @@
                             <div class="system-card p-4">
                                 <div class="d-flex justify-content-between align-items-center mb-3">
                                     <h4><i class="fas fa-car text-primary me-2"></i>वाहन व्यवस्थापन</h4>
-                                    <button onclick="santhaLogout()" class="btn btn-outline-danger btn-sm">
+                                    <button onclick="santhaTabLogout('vehicle')" class="btn btn-outline-danger btn-sm">
                                         <i class="fas fa-sign-out-alt me-1"></i>Logout
                                     </button>
                                 </div>
@@ -3208,7 +3208,7 @@
                             <div class="system-card p-4">
                                 <div class="d-flex justify-content-between align-items-center mb-3">
                                     <h4><i class="fas fa-store text-primary me-2"></i>कुमार वस्तू भांडार व्यवस्थापन</h4>
-                                    <button onclick="santhaLogout()" class="btn btn-outline-danger btn-sm">
+                                    <button onclick="santhaTabLogout('store')" class="btn btn-outline-danger btn-sm">
                                         <i class="fas fa-sign-out-alt me-1"></i>Logout
                                     </button>
                                 </div>
@@ -3304,7 +3304,7 @@
                             <div class="system-card p-4">
                                 <div class="d-flex justify-content-between align-items-center mb-3">
                                     <h4><i class="fas fa-warehouse text-primary me-2"></i>वेअर हाऊस साठा विभाग व्यवस्थापन</h4>
-                                    <button onclick="santhaLogout()" class="btn btn-outline-danger btn-sm">
+                                    <button onclick="santhaTabLogout('warehouse')" class="btn btn-outline-danger btn-sm">
                                         <i class="fas fa-sign-out-alt me-1"></i>Logout
                                     </button>
                                 </div>
@@ -4197,7 +4197,7 @@
                             <div class="system-card p-4">
                                 <div class="d-flex justify-content-between align-items-center mb-3">
                                     <h4><i class="fas fa-tasks text-success me-2"></i>कार्य प्रगती ट्रॅकिंग सिस्टम</h4>
-                                    <button onclick="santhaLogout()" class="btn btn-outline-danger btn-sm">
+                                    <button onclick="santhaTabLogout('tracking')" class="btn btn-outline-danger btn-sm">
                                         <i class="fas fa-sign-out-alt me-1"></i>Logout
                                     </button>
                                 </div>
@@ -26353,6 +26353,414 @@ Check browser console for detailed logs.`);
             forcePurchaseLogoutNow();
         }
 
+        // COMPREHENSIVE SANTHA TAB AUTHENTICATION SYSTEM
+        function checkSanthaTabAccess(tabName, event) {
+            console.log(`🔐 Checking access for ${tabName} tab...`);
+            
+            // Skip authentication for admin, purchase, and social media tabs
+            if (tabName === 'admin' || tabName === 'purchase' || tabName === 'social') {
+                console.log(`✅ ${tabName} tab - no authentication required`);
+                return true;
+            }
+            
+            // Check if user is already authenticated for this tab
+            const isAuthenticated = sessionStorage.getItem(`santha_${tabName}_authenticated`) === 'true';
+            const exclusiveMode = sessionStorage.getItem(`santha_${tabName}_exclusive`) === 'true';
+            
+            if (!isAuthenticated || !exclusiveMode) {
+                console.log(`🔒 ${tabName} requires authentication`);
+                
+                // Prevent default tab switching
+                if (event) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    event.stopImmediatePropagation();
+                }
+                
+                // Show authentication modal for this tab
+                setTimeout(() => {
+                    showSanthaTabAuthModal(tabName, event);
+                }, 50);
+                
+                return false;
+            }
+            
+            console.log(`✅ ${tabName} access granted`);
+            
+            // Activate exclusive mode for this tab
+            activateSanthaTabExclusiveMode(tabName);
+            
+            return true;
+        }
+        
+        // Show authentication modal for SANTHA tabs
+        function showSanthaTabAuthModal(tabName, originalEvent) {
+            console.log(`🔐 Showing authentication modal for ${tabName}`);
+            
+            // Store original event
+            window[`santha${tabName}OriginalEvent`] = originalEvent;
+            
+            // Tab configuration with passwords
+            const tabConfig = {
+                construction: { 
+                    name: 'बांधकाम विभाग', 
+                    icon: 'fas fa-hard-hat', 
+                    password: 'construction123',
+                    color: '#FF6347'
+                },
+                housing: { 
+                    name: 'वसतीगृह विभाग', 
+                    icon: 'fas fa-home', 
+                    password: 'housing123',
+                    color: '#4169E1'
+                },
+                kitchen: { 
+                    name: 'भोजन विभाग', 
+                    icon: 'fas fa-utensils', 
+                    password: 'kitchen123',
+                    color: '#FF8C00'
+                },
+                hr: { 
+                    name: 'मानव संसाधन विभाग', 
+                    icon: 'fas fa-users', 
+                    password: 'hr123',
+                    color: '#32CD32'
+                },
+                tracking: { 
+                    name: 'कार्य प्रगती विभाग', 
+                    icon: 'fas fa-tasks', 
+                    password: 'tracking123',
+                    color: '#20B2AA'
+                },
+                vehicle: { 
+                    name: 'वाहन विभाग', 
+                    icon: 'fas fa-car', 
+                    password: 'vehicle123',
+                    color: '#FF1493'
+                },
+                store: { 
+                    name: 'कुमार वस्तू विभाग', 
+                    icon: 'fas fa-store', 
+                    password: 'store123',
+                    color: '#9370DB'
+                },
+                warehouse: { 
+                    name: 'वेअर हाऊस साठा', 
+                    icon: 'fas fa-warehouse', 
+                    password: 'warehouse123',
+                    color: '#FF4500'
+                }
+            };
+            
+            const config = tabConfig[tabName];
+            if (!config) {
+                console.error(`Unknown tab: ${tabName}`);
+                return;
+            }
+            
+            // Remove any existing auth overlays
+            const existingOverlay = document.getElementById(`santha${tabName}AuthOverlay`);
+            if (existingOverlay) existingOverlay.remove();
+            
+            // Create beautiful full-screen overlay
+            const authOverlay = document.createElement('div');
+            authOverlay.id = `santha${tabName}AuthOverlay`;
+            authOverlay.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100vh;
+                background: linear-gradient(135deg, ${config.color}99, ${config.color}44);
+                backdrop-filter: blur(10px);
+                z-index: 10000;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-family: 'Noto Sans Devanagari', sans-serif;
+                animation: fadeIn 0.3s ease-out;
+            `;
+            
+            authOverlay.innerHTML = `
+                <div style="
+                    background: white;
+                    border-radius: 20px;
+                    padding: 40px;
+                    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+                    text-align: center;
+                    max-width: 450px;
+                    width: 90%;
+                    animation: slideUp 0.4s ease-out;
+                ">
+                    <div style="margin-bottom: 30px;">
+                        <div style="
+                            width: 90px;
+                            height: 90px;
+                            background: linear-gradient(135deg, ${config.color}, ${config.color}88);
+                            border-radius: 50%;
+                            margin: 0 auto 20px;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            color: white;
+                            font-size: 40px;
+                            box-shadow: 0 10px 25px ${config.color}44;
+                        ">
+                            <i class="${config.icon}"></i>
+                        </div>
+                        <h3 style="color: #333; margin-bottom: 10px; font-weight: 600;">
+                            ${config.name}
+                        </h3>
+                        <p style="color: #666; margin: 0;">प्रवेश करण्यासाठी Password टाका</p>
+                    </div>
+                    
+                    <form style="text-align: left;">
+                        <div style="margin-bottom: 25px;">
+                            <label style="display: block; margin-bottom: 8px; color: #333; font-weight: 500;">
+                                <i class="fas fa-lock" style="margin-right: 8px; color: ${config.color};"></i>Password
+                            </label>
+                            <input type="password" id="santha${tabName}Password" placeholder="Password टाका" required style="
+                                width: 100%;
+                                padding: 14px 18px;
+                                border: 2px solid #e0e0e0;
+                                border-radius: 12px;
+                                font-size: 16px;
+                                transition: all 0.3s;
+                            " onkeypress="if(event.key==='Enter') verifySanthaTabAuth('${tabName}')"
+                               onfocus="this.style.borderColor='${config.color}'; this.style.boxShadow='0 0 0 3px ${config.color}22';"
+                               onblur="this.style.borderColor='#e0e0e0'; this.style.boxShadow='none';">
+                        </div>
+                        
+                        <div style="display: flex; gap: 12px;">
+                            <button type="button" onclick="closeSantha${tabName}AuthOverlay()" style="
+                                flex: 1;
+                                padding: 14px;
+                                background: #6c757d;
+                                color: white;
+                                border: none;
+                                border-radius: 12px;
+                                font-size: 16px;
+                                cursor: pointer;
+                                transition: all 0.3s;
+                                font-weight: 500;
+                            " onmouseover="this.style.background='#5a6268'; this.style.transform='translateY(-2px)';" 
+                               onmouseout="this.style.background='#6c757d'; this.style.transform='translateY(0)';">
+                                <i class="fas fa-times" style="margin-right: 8px;"></i>रद्द करा
+                            </button>
+                            <button type="button" onclick="verifySanthaTabAuth('${tabName}')" style="
+                                flex: 2;
+                                padding: 14px;
+                                background: linear-gradient(135deg, ${config.color}, ${config.color}CC);
+                                color: white;
+                                border: none;
+                                border-radius: 12px;
+                                font-size: 16px;
+                                cursor: pointer;
+                                font-weight: 600;
+                                transition: all 0.3s;
+                                box-shadow: 0 4px 15px ${config.color}44;
+                            " onmouseover="this.style.transform='translateY(-2px); this.style.boxShadow='0 6px 20px ${config.color}66';" 
+                               onmouseout="this.style.transform='translateY(0); this.style.boxShadow='0 4px 15px ${config.color}44';">
+                                <i class="fas fa-sign-in-alt" style="margin-right: 8px;"></i>प्रवेश करा
+                            </button>
+                        </div>
+                    </form>
+                    
+                    <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #eee;">
+                        <small style="color: #999;">
+                            <i class="fas fa-info-circle"></i> सुरक्षित प्रवेश - SANTHA ${config.name}
+                        </small>
+                    </div>
+                </div>
+                
+                <style>
+                    @keyframes fadeIn {
+                        from { opacity: 0; }
+                        to { opacity: 1; }
+                    }
+                    @keyframes slideUp {
+                        from { transform: translateY(30px); opacity: 0; }
+                        to { transform: translateY(0); opacity: 1; }
+                    }
+                </style>
+            `;
+            
+            // Add overlay to document
+            document.body.appendChild(authOverlay);
+            
+            // Create close function dynamically
+            window[`closeSantha${tabName}AuthOverlay`] = function() {
+                const overlay = document.getElementById(`santha${tabName}AuthOverlay`);
+                if (overlay) overlay.remove();
+                console.log(`🚫 ${tabName} authentication cancelled`);
+            };
+            
+            // Focus on password field
+            setTimeout(() => {
+                const passwordField = document.getElementById(`santha${tabName}Password`);
+                if (passwordField) passwordField.focus();
+            }, 300);
+        }
+        
+        // Verify SANTHA tab authentication
+        function verifySanthaTabAuth(tabName) {
+            const tabConfig = {
+                construction: { password: 'construction123', tabId: 'construction-dept-tab', contentId: 'construction-dept' },
+                housing: { password: 'housing123', tabId: 'housing-dept-tab', contentId: 'housing-dept' },
+                kitchen: { password: 'kitchen123', tabId: 'kitchen-dept-tab', contentId: 'kitchen-dept' },
+                hr: { password: 'hr123', tabId: 'hr-dept-tab', contentId: 'hr-dept' },
+                tracking: { password: 'tracking123', tabId: 'action-tracking-tab', contentId: 'action-tracking' },
+                vehicle: { password: 'vehicle123', tabId: 'vehicle-dept-tab', contentId: 'vehicle-dept' },
+                store: { password: 'store123', tabId: 'kumar-store-tab', contentId: 'kumar-store' },
+                warehouse: { password: 'warehouse123', tabId: 'warehouse-tab', contentId: 'warehouse' }
+            };
+            
+            const config = tabConfig[tabName];
+            const passwordField = document.getElementById(`santha${tabName}Password`);
+            const enteredPassword = passwordField ? passwordField.value : '';
+            
+            if (enteredPassword === config.password) {
+                console.log(`✅ ${tabName} authentication successful`);
+                
+                // Set authentication flags
+                sessionStorage.setItem(`santha_${tabName}_authenticated`, 'true');
+                sessionStorage.setItem(`santha_${tabName}_exclusive`, 'true');
+                
+                // Close overlay
+                const closeFunc = window[`closeSantha${tabName}AuthOverlay`];
+                if (closeFunc) closeFunc();
+                
+                // Activate exclusive mode and switch to tab
+                setTimeout(() => {
+                    activateSanthaTabExclusiveMode(tabName);
+                    
+                    // Switch to the authenticated tab
+                    const tabButton = document.getElementById(config.tabId);
+                    const tabContent = document.getElementById(config.contentId);
+                    
+                    if (tabButton && tabContent) {
+                        // Remove active from all tabs
+                        document.querySelectorAll('.nav-link').forEach(tab => tab.classList.remove('active'));
+                        document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active', 'show'));
+                        
+                        // Activate this tab
+                        tabButton.classList.add('active');
+                        tabContent.classList.add('active', 'show');
+                        
+                        console.log(`✅ ${tabName} tab activated with exclusive mode`);
+                    }
+                    
+                    // Show success message
+                    alert(`✅ ${tabName} प्रमाणीकरण यशस्वी!\n\nआपण आता ${tabName} विभागात प्रवेश केला आहे.`);
+                }, 100);
+                
+            } else {
+                // Authentication failed
+                const errorMsg = enteredPassword === '' ? 
+                    '⚠️ कृपया password टाका!' : 
+                    '❌ चुकीचा password! कृपया योग्य password टाका.';
+                alert(errorMsg);
+                
+                if (passwordField) {
+                    passwordField.value = '';
+                    passwordField.focus();
+                }
+            }
+        }
+        
+        // Activate exclusive mode for SANTHA tabs
+        function activateSanthaTabExclusiveMode(tabName) {
+            console.log(`🔒 Activating exclusive mode for ${tabName}`);
+            
+            // Hide other SANTHA tabs except admin, purchase, and social media
+            const tabsToHide = ['construction', 'housing', 'kitchen', 'hr', 'tracking', 'vehicle', 'store', 'warehouse'];
+            
+            tabsToHide.forEach(tab => {
+                if (tab !== tabName) {
+                    const tabButton = document.getElementById(`${tab === 'tracking' ? 'action-tracking' : tab === 'store' ? 'kumar-store' : tab + '-dept'}-tab`);
+                    if (tabButton) {
+                        const parentLi = tabButton.closest('li');
+                        if (parentLi) {
+                            parentLi.style.display = 'none';
+                            console.log(`🔒 Hidden ${tab} tab`);
+                        }
+                    }
+                }
+            });
+            
+            // Also hide माझी विद्यार्थी tab during exclusive mode
+            const alumniTab = document.querySelector('a[href="/my-alumni-search"]');
+            if (alumniTab) {
+                const parentLi = alumniTab.closest('li');
+                if (parentLi) {
+                    parentLi.style.display = 'none';
+                    console.log('🔒 Hidden माझी विद्यार्थी tab');
+                }
+            }
+            
+            console.log(`✅ Exclusive mode activated for ${tabName}`);
+        }
+        
+        // Show all SANTHA tabs after logout
+        function showAllSanthaTabsAfterLogout() {
+            console.log('🔓 Showing all SANTHA tabs after logout');
+            
+            // Clear all authentication flags
+            const tabNames = ['construction', 'housing', 'kitchen', 'hr', 'tracking', 'vehicle', 'store', 'warehouse'];
+            tabNames.forEach(tab => {
+                sessionStorage.removeItem(`santha_${tab}_authenticated`);
+                sessionStorage.removeItem(`santha_${tab}_exclusive`);
+            });
+            
+            // Show all SANTHA tabs
+            const allTabs = document.querySelectorAll('.ultra-compact-tab');
+            allTabs.forEach(tab => {
+                const parentLi = tab.closest('li');
+                if (parentLi) {
+                    parentLi.style.display = 'block';
+                }
+            });
+            
+            // Show माझी विद्यार्थी tab
+            const alumniTab = document.querySelector('a[href="/my-alumni-search"]');
+            if (alumniTab) {
+                const parentLi = alumniTab.closest('li');
+                if (parentLi) {
+                    parentLi.style.display = 'block';
+                }
+            }
+            
+            console.log('✅ All SANTHA tabs restored');
+        }
+        
+        // SANTHA Tab Logout Function
+        function santhaTabLogout(tabName) {
+            console.log(`🚪 Logging out from ${tabName} tab...`);
+            
+            // Clear authentication for this tab
+            sessionStorage.removeItem(`santha_${tabName}_authenticated`);
+            sessionStorage.removeItem(`santha_${tabName}_exclusive`);
+            
+            // Show all SANTHA tabs again
+            showAllSanthaTabsAfterLogout();
+            
+            // Navigate to Admin tab
+            const adminTab = document.getElementById('admin-info-tab');
+            const adminContent = document.getElementById('admin-info');
+            
+            if (adminTab && adminContent) {
+                // Remove active from all tabs
+                document.querySelectorAll('.nav-link').forEach(tab => tab.classList.remove('active'));
+                document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active', 'show'));
+                
+                // Activate Admin tab
+                adminTab.classList.add('active');
+                adminContent.classList.add('active', 'show');
+                
+                console.log('✅ Switched to Admin tab after logout');
+            }
+        }
+        
         // Check URL parameters and activate appropriate tab
         function checkURLParameters() {
             const urlParams = new URLSearchParams(window.location.search);
