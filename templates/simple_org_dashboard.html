@@ -78,105 +78,209 @@
     <script>
         // 🔧 ESSENTIAL SANTHA FUNCTIONS - DEFINED FIRST TO FIX "NOT DEFINED" ERRORS
         
-        // SANTHA Tab Access Check Function - CRITICAL TO BE EARLY
+        // SANTHA Tab Access Check Function - EXACT PURCHASE TAB PATTERN 
         function checkSanthaTabAccess(tabType, event) {
             console.log(`🔐 SANTHA ${tabType} access check initiated`);
             
-            // Check if already logged in to this specific tab
-            const isLoggedIn = sessionStorage.getItem(`santha${tabType}LoggedIn`) === 'true';
-            const isExclusiveModeActive = sessionStorage.getItem('santhaExclusiveMode') === 'true';
+            // Check logout status (matching purchase tab pattern)
+            const isLoggedOut1 = sessionStorage.getItem(`santha${tabType}LoggedOut`) === 'true';
+            const isLoggedOut2 = localStorage.getItem(`santha${tabType}LoggedOut`) === 'true';
+            const isLoggedOut3 = sessionStorage.getItem(`santha_${tabType}_tab_logged_out`) === 'YES';
             
-            if (isLoggedIn && isExclusiveModeActive) {
+            const isExclusiveModeActive = sessionStorage.getItem(`santha${tabType}ExclusiveMode`) === 'true';
+            const isLoggedOut = isLoggedOut1 || isLoggedOut2 || isLoggedOut3;
+            const requiresLogin = isLoggedOut || !isExclusiveModeActive;
+            
+            console.log(`🔐 ${tabType} requires login:`, requiresLogin);
+            
+            if (!requiresLogin) {
                 console.log(`✅ SANTHA ${tabType} already authenticated - direct access`);
-                activateSanthaTab(tabType);
+                activateSanthaTabExclusive(tabType);
                 return true;
             }
             
-            // Show authentication modal
-            const modal = document.createElement('div');
-            modal.innerHTML = `
-                <div class="modal fade" id="santhaAuthModal" tabindex="-1" aria-labelledby="santhaAuthModalLabel" aria-hidden="true">
-                    <div class="modal-dialog modal-dialog-centered">
-                        <div class="modal-content">
-                            <div class="modal-header bg-primary text-white">
-                                <h5 class="modal-title">
-                                    <i class="fas fa-lock me-2"></i>SANTHA ${tabType.toUpperCase()} विभाग - Authentication
-                                </h5>
-                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                            </div>
-                            <div class="modal-body">
-                                <form id="santhaAuthForm">
-                                    <div class="mb-3">
-                                        <label for="santhaPassword" class="form-label">Password Required:</label>
-                                        <input type="password" class="form-control" id="santhaPassword" placeholder="Password टाका..." required>
-                                    </div>
-                                    <div class="d-grid gap-2">
-                                        <button type="submit" class="btn btn-primary">
-                                            <i class="fas fa-sign-in-alt me-2"></i>Login
-                                        </button>
-                                    </div>
-                                </form>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            `;
-            document.body.appendChild(modal);
+            console.log(`🔐 Access blocked - showing SANTHA ${tabType} login modal`);
             
-            const modalInstance = new bootstrap.Modal(document.getElementById('santhaAuthModal'));
-            modalInstance.show();
+            // Prevent default tab switching
+            if (event) {
+                event.preventDefault();
+                event.stopPropagation();
+                event.stopImmediatePropagation();
+            }
             
-            // Handle form submission
-            document.getElementById('santhaAuthForm').addEventListener('submit', function(e) {
-                e.preventDefault();
-                const password = document.getElementById('santhaPassword').value;
-                
-                // Password validation
-                const passwords = {
-                    'construction': 'const123',
-                    'housing': 'house123', 
-                    'kitchen': 'kitchen123',
-                    'hr': 'hr123',
-                    'tracking': 'track123',
-                    'vehicle': 'vehicle123',
-                    'store': 'store123',
-                    'warehouse': 'warehouse123'
-                };
-                
-                if (password === passwords[tabType]) {
-                    console.log(`✅ SANTHA ${tabType} authentication successful`);
-                    
-                    // Set login state
-                    sessionStorage.setItem(`santha${tabType}LoggedIn`, 'true');
-                    sessionStorage.setItem('santhaExclusiveMode', 'true');
-                    
-                    modalInstance.hide();
-                    modal.remove();
-                    
-                    // Activate exclusive mode and tab
-                    hideSanthaSiblingTabs();
-                    activateSanthaTab(tabType);
-                } else {
-                    alert('❌ Wrong Password! कृपया योग्य password टाका.');
-                    document.getElementById('santhaPassword').value = '';
-                    document.getElementById('santhaPassword').focus();
-                }
-            });
-            
-            // Clean up modal on close
-            modalInstance._element.addEventListener('hidden.bs.modal', function() {
-                modal.remove();
-            });
-            
-            return false; // Prevent default tab activation
+            // Show beautiful authentication overlay (matching purchase tab design)
+            showSanthaAuthOverlay(tabType);
+            return false;
         }
         
-        // SANTHA Tab Activation Function
-        function activateSanthaTab(tabType) {
+        // SANTHA Authentication Overlay - EXACT PURCHASE TAB DESIGN
+        function showSanthaAuthOverlay(tabType) {
+            const existingOverlay = document.getElementById('santhaAuthOverlay');
+            if (existingOverlay) {
+                existingOverlay.remove();
+            }
+            
+            const santhaOverlay = document.createElement('div');
+            santhaOverlay.id = 'santhaAuthOverlay';
+            santhaOverlay.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100vh;
+                background: rgba(0, 0, 0, 0.7);
+                z-index: 9999;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-family: 'Noto Sans Devanagari', sans-serif;
+            `;
+            
+            // Department specific icons and titles
+            const deptInfo = {
+                'construction': { icon: 'fas fa-hard-hat', title: 'बांधकाम विभाग व्यवस्थापन', username: 'construction' },
+                'housing': { icon: 'fas fa-home', title: 'वसतीगृह विभाग व्यवस्थापन', username: 'housing' },
+                'kitchen': { icon: 'fas fa-utensils', title: 'भोजन विभाग व्यवस्थापन', username: 'kitchen' },
+                'hr': { icon: 'fas fa-users', title: 'मानव संसाधन विभाग व्यवस्थापन', username: 'hr' }
+            };
+            
+            const dept = deptInfo[tabType];
+            
+            santhaOverlay.innerHTML = `
+                <div style="
+                    background: white;
+                    border-radius: 20px;
+                    padding: 40px;
+                    box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+                    text-align: center;
+                    max-width: 400px;
+                    width: 90%;
+                    animation: slideIn 0.3s ease-out;
+                ">
+                    <div style="margin-bottom: 30px;">
+                        <div style="
+                            width: 80px;
+                            height: 80px;
+                            background: linear-gradient(135deg, #FF9933, #138808);
+                            border-radius: 50%;
+                            margin: 0 auto 20px;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            color: white;
+                            font-size: 30px;
+                        ">
+                            <i class="${dept.icon}"></i>
+                        </div>
+                        <h3 style="color: #333; margin-bottom: 10px; font-weight: 600;">
+                            ${dept.title}
+                        </h3>
+                        <p style="color: #666; margin: 0;">विभाग प्रमाणीकरण आवश्यक</p>
+                    </div>
+                    
+                    <form style="text-align: left;">
+                        <div style="margin-bottom: 20px;">
+                            <label style="display: block; margin-bottom: 8px; color: #333; font-weight: 500;">
+                                <i class="fas fa-user" style="margin-right: 8px; color: #FF9933;"></i>Username
+                            </label>
+                            <input type="text" id="santha${tabType}Username" value="${dept.username}" readonly style="
+                                width: 100%;
+                                padding: 12px 15px;
+                                border: 2px solid #e0e0e0;
+                                border-radius: 10px;
+                                font-size: 16px;
+                                background: #f8f9fa;
+                                color: #666;
+                            ">
+                        </div>
+                        <div style="margin-bottom: 25px;">
+                            <label style="display: block; margin-bottom: 8px; color: #333; font-weight: 500;">
+                                <i class="fas fa-key" style="margin-right: 8px; color: #138808;"></i>Password
+                            </label>
+                            <input type="password" id="santha${tabType}Password" placeholder="Password टाका" required style="
+                                width: 100%;
+                                padding: 12px 15px;
+                                border: 2px solid #e0e0e0;
+                                border-radius: 10px;
+                                font-size: 16px;
+                                transition: border-color 0.3s;
+                            " onkeypress="if(event.key==='Enter') verifySantha${tabType}Authentication()">
+                        </div>
+                        
+                        <div style="display: flex; gap: 10px;">
+                            <button type="button" onclick="closeSantha${tabType}AuthOverlay()" style="
+                                flex: 1;
+                                padding: 12px;
+                                background: #6c757d;
+                                color: white;
+                                border: none;
+                                border-radius: 10px;
+                                font-size: 16px;
+                                cursor: pointer;
+                                transition: background 0.3s;
+                            " onmouseover="this.style.background='#5a6268'" onmouseout="this.style.background='#6c757d'">
+                                रद्द करा
+                            </button>
+                            <button type="button" onclick="verifySantha${tabType}Authentication()" style="
+                                flex: 2;
+                                padding: 12px;
+                                background: linear-gradient(135deg, #FF9933, #138808);
+                                color: white;
+                                border: none;
+                                border-radius: 10px;
+                                font-size: 16px;
+                                cursor: pointer;
+                                font-weight: 600;
+                                transition: transform 0.2s;
+                            " onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+                                <i class="fas fa-sign-in-alt" style="margin-right: 8px;"></i>प्रवेश करा
+                            </button>
+                        </div>
+                    </form>
+                </div>
+                
+                <style>
+                    @keyframes slideIn {
+                        from { transform: scale(0.8); opacity: 0; }
+                        to { transform: scale(1); opacity: 1; }
+                    }
+                    
+                    #santha${tabType}Password:focus {
+                        border-color: #FF9933 !important;
+                        outline: none;
+                        box-shadow: 0 0 0 3px rgba(255, 153, 51, 0.1);
+                    }
+                </style>
+            `;
+            
+            document.body.appendChild(santhaOverlay);
+            
+            // Focus on password field
+            setTimeout(() => {
+                document.getElementById(`santha${tabType}Password`).focus();
+            }, 100);
+        }
+
+        
+        // SANTHA Tab Activation Function - EXCLUSIVE MODE LIKE PURCHASE TAB
+        function activateSanthaTabExclusive(tabType) {
             console.log(`🔧 ACTIVATING SANTHA ${tabType} tab`);
             
-            const targetTabButton = document.getElementById(`${tabType}-dept-tab`) || document.getElementById(`action-${tabType}-tab`);
-            const targetTabPane = document.getElementById(`santha-${tabType}`) || document.getElementById(`${tabType}-management`);
+            // Multiple possible tab button IDs
+            let targetTabButton = document.getElementById(`${tabType}-dept-tab`) || 
+                                  document.getElementById(`action-${tabType}-tab`) ||
+                                  document.getElementById(`${tabType}-tab`) ||
+                                  document.getElementById(`construction-dept-tab`); // Fallback for construction
+            
+            // Multiple possible tab pane IDs  
+            let targetTabPane = document.getElementById(`${tabType}-dept`) ||
+                                document.getElementById(`santha-${tabType}`) ||
+                                document.getElementById(`${tabType}-management`) ||
+                                document.getElementById(`construction-dept`); // Fallback for construction
+            
+            console.log(`🔍 Searching for tab: ${tabType}`);
+            console.log(`🎯 Found button:`, targetTabButton);
+            console.log(`🎯 Found pane:`, targetTabPane);
             
             if (targetTabButton && targetTabPane) {
                 // Clear all active tabs
@@ -187,21 +291,32 @@
                     pane.classList.remove('active', 'show');
                 });
                 
-                // Activate specific tab
+                // Activate specific tab with force
                 targetTabButton.classList.add('active');
                 targetTabPane.classList.add('active', 'show');
                 
+                // Force visibility
+                targetTabButton.style.display = 'block';
+                targetTabPane.style.display = 'block';
+                
                 console.log(`✅ SANTHA ${tabType} tab activated successfully`);
+                
+                // Scroll tab into view
+                targetTabButton.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                
             } else {
                 console.error(`❌ Tab elements not found for ${tabType}`);
+                console.log('🔍 Available buttons:', Array.from(document.querySelectorAll('[id*="dept-tab"]')).map(btn => btn.id));
+                console.log('🔍 Available panes:', Array.from(document.querySelectorAll('[id*="dept"]')).map(pane => pane.id));
             }
         }
         
-        // Hide SANTHA sibling tabs (exclusive mode)
+        // Hide SANTHA sibling tabs (exclusive mode) - ENHANCED VERSION
         function hideSanthaSiblingTabs() {
             console.log('🔒 SANTHA: Hiding sibling tabs for exclusive mode');
             
             const tabsToHide = [
+                'purchase-committee-tab',  // Hide purchase when other dept active
                 'construction-dept-tab',
                 'housing-dept-tab', 
                 'kitchen-dept-tab',
@@ -209,21 +324,223 @@
                 'action-tracking-tab',
                 'vehicle-dept-tab',
                 'kumar-store-tab',
-                'warehouse-tab'
+                'warehouse-tab',
+                'social-media-tab',
+                'health-dept-tab',
+                'admin-info-tab'  // Hide admin tab too
             ];
             
+            // Get currently logged in department and hide others
+            const loggedInDepts = [
+                'santhaconstructionExclusiveMode',
+                'santhahousingExclusiveMode', 
+                'santhakitchenExclusiveMode',
+                'santhahrExclusiveMode'
+            ];
+            
+            let activeDept = null;
+            loggedInDepts.forEach(dept => {
+                if (sessionStorage.getItem(dept) === 'true') {
+                    activeDept = dept.replace('santha', '').replace('ExclusiveMode', '') + '-dept-tab';
+                }
+            });
+            
+            // Hide all SANTHA tabs except the active one
             tabsToHide.forEach(tabId => {
                 const tabElement = document.getElementById(tabId);
-                if (tabElement && !tabElement.classList.contains('active')) {
+                if (tabElement && tabId !== activeDept) {
+                    tabElement.style.display = 'none !important';
+                    tabElement.style.visibility = 'hidden !important';
+                    
+                    // Also hide corresponding pane
+                    const paneId = tabId.replace('-tab', '');
+                    const paneElement = document.getElementById(paneId);
+                    if (paneElement) {
+                        paneElement.style.display = 'none !important';
+                        paneElement.classList.remove('active', 'show');
+                    }
+                }
+            });
+            
+            console.log(`🔒 Active department: ${activeDept}, hiding all others`);
+            
+            console.log(`🎯 Active department tab: ${activeDept}`);
+            
+            tabsToHide.forEach(tabId => {
+                // Don't hide the currently active department
+                if (tabId === activeDept) {
+                    console.log(`🟢 Keeping active tab visible: ${tabId}`);
+                    return;
+                }
+                
+                const tabElement = document.getElementById(tabId);
+                if (tabElement) {
+                    const parentLi = tabElement.closest('li');
+                    if (parentLi) {
+                        // Multiple hiding methods for reliability
+                        parentLi.style.display = 'none !important';
+                        parentLi.style.visibility = 'hidden';
+                        parentLi.style.opacity = '0';
+                        parentLi.classList.add('d-none', 'santha-hidden');
+                        
+                        console.log(`🔒 Hidden tab: ${tabId}`);
+                    }
+                }
+            });
+            
+            // Also hide main department navigation tabs  
+            const mainTabsToHide = ['admin-info-tab'];
+            mainTabsToHide.forEach(tabId => {
+                const tabElement = document.getElementById(tabId);
+                if (tabElement) {
                     const parentLi = tabElement.closest('li');
                     if (parentLi) {
                         parentLi.style.display = 'none';
-                        parentLi.classList.add('d-none', 'santha-hidden');
+                        parentLi.classList.add('d-none');
                     }
                 }
             });
             
             console.log('✅ SANTHA exclusive mode: Sibling tabs hidden');
+        }
+        
+        // Check if user is already logged into any SANTHA department on page load
+        function checkSanthaExclusiveModeOnLoad() {
+            console.log('🔍 Checking SANTHA exclusive mode on page load...');
+            
+            const departments = ['construction', 'housing', 'kitchen', 'hr'];
+            let loggedInDept = null;
+            
+            departments.forEach(dept => {
+                if (sessionStorage.getItem(`santha${dept}LoggedIn`) === 'true') {
+                    loggedInDept = dept;
+                    console.log(`✅ Found logged in department: ${dept}`);
+                }
+            });
+            
+            if (loggedInDept) {
+                console.log(`🔒 Activating exclusive mode for: ${loggedInDept}`);
+                hideSanthaSiblingTabs();
+                activateSanthaTab(loggedInDept);
+            }
+        }
+        
+        // SANTHA LOGOUT FUNCTIONS - PURCHASE TAB PATTERN
+        function logoutFromConstructionTab() {
+            console.log('🚪 Construction logout initiated');
+            sessionStorage.setItem('santhaconstructionLoggedOut', 'true');
+            sessionStorage.removeItem('santhaconstructionExclusiveMode');
+            localStorage.setItem('santhaconstructionLoggedOut', 'true');
+            
+            // Tricolor logout animation  
+            document.body.innerHTML = '<div style="position: fixed; top: 0; left: 0; width: 100%; height: 100vh; background: linear-gradient(135deg, #FF9933, #FFFFFF, #138808); display: flex; align-items: center; justify-content: center; z-index: 99999;"><div style="text-align: center; color: #333;"><h3>🏗️ Construction Logout</h3><p>Returning to Admin...</p><div class="spinner-border text-success"></div></div></div>';
+            setTimeout(() => window.location.reload(), 1500);
+            
+            // Clear login states
+            sessionStorage.removeItem('santhaconstructionLoggedIn');
+            localStorage.removeItem('santhaconstructionLoggedIn');
+            sessionStorage.removeItem('santhaExclusiveMode');
+            localStorage.removeItem('santhaExclusiveMode');
+            
+            // Show success message and reload
+            document.body.innerHTML = `
+                <div style="position: fixed; top: 0; left: 0; width: 100%; height: 100vh;
+                           background: linear-gradient(135deg, #FF9933, #FFFFFF, #138808);
+                           display: flex; align-items: center; justify-content: center;
+                           z-index: 99999; font-family: 'Noto Sans Devanagari', sans-serif;">
+                    <div style="text-align: center; color: #333;">
+                        <div style="font-size: 48px; margin-bottom: 20px;">🚪</div>
+                        <h3>✅ Construction Department Logout Successful</h3>
+                        <p>Returning to Admin Dashboard...</p>
+                        <div class="spinner-border text-success"></div>
+                    </div>
+                </div>
+            `;
+            
+            setTimeout(() => {
+                window.location.href = '?tab=admin';
+            }, 1500);
+        }
+        
+        function logoutFromHousingTab() {
+            console.log('🚪 Logging out from Housing Department...');
+            
+            sessionStorage.removeItem('santhahousingLoggedIn');
+            localStorage.removeItem('santhahousingLoggedIn');
+            sessionStorage.removeItem('santhaExclusiveMode');
+            localStorage.removeItem('santhaExclusiveMode');
+            
+            document.body.innerHTML = `
+                <div style="position: fixed; top: 0; left: 0; width: 100%; height: 100vh;
+                           background: linear-gradient(135deg, #FF9933, #FFFFFF, #138808);
+                           display: flex; align-items: center; justify-content: center;
+                           z-index: 99999; font-family: 'Noto Sans Devanagari', sans-serif;">
+                    <div style="text-align: center; color: #333;">
+                        <div style="font-size: 48px; margin-bottom: 20px;">🏠</div>
+                        <h3>✅ Housing Department Logout Successful</h3>
+                        <p>Returning to Admin Dashboard...</p>
+                        <div class="spinner-border text-success"></div>
+                    </div>
+                </div>
+            `;
+            
+            setTimeout(() => {
+                window.location.href = '?tab=admin';
+            }, 1500);
+        }
+        
+        function logoutFromKitchenTab() {
+            console.log('🚪 Logging out from Kitchen Department...');
+            
+            sessionStorage.removeItem('santhakitchenLoggedIn');
+            localStorage.removeItem('santhakitchenLoggedIn');
+            sessionStorage.removeItem('santhaExclusiveMode');
+            localStorage.removeItem('santhaExclusiveMode');
+            
+            document.body.innerHTML = `
+                <div style="position: fixed; top: 0; left: 0; width: 100%; height: 100vh;
+                           background: linear-gradient(135deg, #FF9933, #FFFFFF, #138808);
+                           display: flex; align-items: center; justify-content: center;
+                           z-index: 99999; font-family: 'Noto Sans Devanagari', sans-serif;">
+                    <div style="text-align: center; color: #333;">
+                        <div style="font-size: 48px; margin-bottom: 20px;">🍽️</div>
+                        <h3>✅ Kitchen Department Logout Successful</h3>
+                        <p>Returning to Admin Dashboard...</p>
+                        <div class="spinner-border text-success"></div>
+                    </div>
+                </div>
+            `;
+            
+            setTimeout(() => {
+                window.location.href = '?tab=admin';
+            }, 1500);
+        }
+        
+        function logoutFromHRTab() {
+            console.log('🚪 Logging out from HR Department...');
+            
+            sessionStorage.removeItem('santhahrLoggedIn');
+            localStorage.removeItem('santhahrLoggedIn');
+            sessionStorage.removeItem('santhaExclusiveMode');
+            localStorage.removeItem('santhaExclusiveMode');
+            
+            document.body.innerHTML = `
+                <div style="position: fixed; top: 0; left: 0; width: 100%; height: 100vh;
+                           background: linear-gradient(135deg, #FF9933, #FFFFFF, #138808);
+                           display: flex; align-items: center; justify-content: center;
+                           z-index: 99999; font-family: 'Noto Sans Devanagari', sans-serif;">
+                    <div style="text-align: center; color: #333;">
+                        <div style="font-size: 48px; margin-bottom: 20px;">👥</div>
+                        <h3>✅ HR Department Logout Successful</h3>
+                        <p>Returning to Admin Dashboard...</p>
+                        <div class="spinner-border text-success"></div>
+                    </div>
+                </div>
+            `;
+            
+            setTimeout(() => {
+                window.location.href = '?tab=admin';
+            }, 1500);
         }
         
         // Force browser to reload everything - Clear all cache
@@ -256,6 +573,11 @@
             // Check iZest exclusive mode on page load - DISABLED TO PREVENT AUTO-OPEN
             // checkiZestExclusiveMode(); // DISABLED - iZest should NOT auto-open
             console.log('🚫 iZest auto-open disabled at DOMContentLoaded');
+            
+            // Check SANTHA exclusive mode on page load
+            setTimeout(() => {
+                checkSanthaExclusiveModeOnLoad();
+            }, 500);
             
             // Force शिक्षण विभाग tab to be default active always
             setTimeout(() => {
@@ -2419,10 +2741,7 @@
                             <div class="system-card p-4">
                                 <div class="d-flex justify-content-between align-items-center mb-3">
                                     <h4><i class="fas fa-hard-hat text-primary me-2"></i>बांधकाम विभाग व्यवस्थापन</h4>
-                                    <button type="button" class="btn btn-danger btn-sm" onclick="universalSanthaLogout()" title="बांधकाम विभागातून logout करा">
-                                        <i class="fas fa-sign-out-alt me-1"></i>Logout
-                                    </button>
-                                    <button onclick="santhaLogout()" class="btn btn-outline-danger btn-sm">
+                                    <button onclick="logoutFromConstructionTab()" class="btn btn-outline-danger btn-sm">
                                         <i class="fas fa-sign-out-alt me-1"></i>Logout
                                     </button>
                                 </div>
@@ -32382,16 +32701,10 @@ Check browser console for detailed logs.`);
         setInterval(forceTabActivation, 10000);
 
         // ======================================
-        // SANTHA EXCLUSIVE MODE SYSTEM - Like iZest 
+        // SANTHA EXCLUSIVE MODE SYSTEM - PURCHASE TAB PATTERN
         // ======================================
 
-        // SANTHA Tab Authentication Check
-        function checkSanthaTabAccess(tabType, event) {
-            console.log(`🔐 SANTHA ${tabType} access check initiated`);
-            
-            // Check if already logged in to this specific tab
-            const isLoggedIn = sessionStorage.getItem(`santha${tabType}LoggedIn`) === 'true';
-            const isExclusiveModeActive = sessionStorage.getItem('santhaExclusiveMode') === 'true';
+        // DUPLICATE FUNCTION REMOVED - USING SINGLE VERSION AT TOP
             
             if (isLoggedIn && isExclusiveModeActive) {
                 console.log(`✅ SANTHA ${tabType} already authenticated - direct access`);
