@@ -30776,8 +30776,37 @@ Check browser console for detailed logs.`);
             }
         }
 
+        // Force activate SANTHA tab on page load if no active tab
+        function forceActivateSANTHATab() {
+            setTimeout(() => {
+                const activeTab = document.querySelector('.nav-link.active');
+                if (!activeTab) {
+                    // No active tab detected, activate first SANTHA tab
+                    const firstSanthaTab = document.querySelector('#purchase-committee-tab');
+                    if (firstSanthaTab) {
+                        // Don't login, just show tab structure
+                        const purchasePane = document.getElementById('purchase-committee');
+                        
+                        // Clear all active states
+                        document.querySelectorAll('.nav-link').forEach(tab => tab.classList.remove('active'));
+                        document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active', 'show'));
+                        
+                        // Show tab content without login requirement for visibility
+                        if (purchasePane) {
+                            purchasePane.classList.add('active', 'show');
+                        }
+                        
+                        console.log('🔧 FORCE: SANTHA tab structure activated (no login required for visibility)');
+                    }
+                }
+            }, 1000);
+        }
+
         // Initialize recovery system
         enableAutoTabRecovery();
+        
+        // Force activate SANTHA tab if needed
+        forceActivateSANTHATab();
         
         // Check every 10 seconds for inactive tabs
         setInterval(forceTabActivation, 10000);
