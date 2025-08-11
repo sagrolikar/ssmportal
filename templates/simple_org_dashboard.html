@@ -26311,12 +26311,56 @@ Check browser console for detailed logs.`);
                 console.log('✅ SESSIONS CLEARED');
             }, 100);
             
-            // Step 3: Force redirect to clean main portal (no department params)
+            // Step 3: Redirect to Admin tab instead of main portal
             setTimeout(() => {
-                // Clear URL completely and go to main portal
-                const baseUrl = window.location.protocol + '//' + window.location.host + '/';
-                console.log('🏠 REDIRECTING TO:', baseUrl);
-                window.location.replace(baseUrl + '?logout_complete=true&t=' + new Date().getTime());
+                // Show all SANTHA tabs again
+                showAllSanthaTabsAfterLogout();
+                
+                // Show Admin and माझी विद्यार्थी tabs
+                const alumniTabs = document.querySelectorAll('a[href="/my-alumni-search"]');
+                alumniTabs.forEach(tab => {
+                    const parentLi = tab.closest('li');
+                    if (parentLi) {
+                        parentLi.style.display = 'block';
+                        parentLi.classList.remove('d-none', 'purchase-hidden');
+                    }
+                });
+                
+                const adminTab = document.getElementById('admin-info-tab');
+                if (adminTab) {
+                    const parentLi = adminTab.closest('li');
+                    if (parentLi) {
+                        parentLi.style.display = 'block';
+                        parentLi.classList.remove('d-none', 'purchase-hidden');
+                    }
+                }
+                
+                // Stay on SANTHA dashboard and activate Admin tab
+                const currentUrl = window.location.href;
+                if (currentUrl.includes('SANTHA') || currentUrl.includes('dashboard?dept=SANTHA')) {
+                    // Restore the dashboard content
+                    window.location.reload();
+                    
+                    // After reload, activate Admin tab
+                    setTimeout(() => {
+                        const adminTabButton = document.getElementById('admin-info-tab');
+                        const adminContent = document.getElementById('admin-info');
+                        
+                        if (adminTabButton && adminContent) {
+                            // Remove active from all tabs
+                            document.querySelectorAll('.nav-link').forEach(tab => tab.classList.remove('active'));
+                            document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active', 'show'));
+                            
+                            // Activate Admin tab
+                            adminTabButton.classList.add('active');
+                            adminContent.classList.add('active', 'show');
+                            console.log('🎯 FORCE LOGOUT: Admin tab activated as DEFAULT');
+                        }
+                    }, 500);
+                } else {
+                    // Fallback: go to SANTHA dashboard with Admin tab active
+                    window.location.replace('/dashboard?dept=SANTHA&tab=admin');
+                }
             }, 1500);
         }
 
@@ -26332,12 +26376,74 @@ Check browser console for detailed logs.`);
             forcePurchaseLogoutNow();
         }
 
+        // Check URL parameters and activate appropriate tab
+        function checkURLParameters() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const tabParam = urlParams.get('tab');
+            
+            if (tabParam === 'admin') {
+                console.log('🎯 URL PARAM: Admin tab requested');
+                setTimeout(() => {
+                    const adminTabButton = document.getElementById('admin-info-tab');
+                    const adminContent = document.getElementById('admin-info');
+                    
+                    if (adminTabButton && adminContent) {
+                        // Remove active from all tabs
+                        document.querySelectorAll('.nav-link').forEach(tab => tab.classList.remove('active'));
+                        document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active', 'show'));
+                        
+                        // Activate Admin tab
+                        adminTabButton.classList.add('active');
+                        adminContent.classList.add('active', 'show');
+                        console.log('✅ URL PARAM: Admin tab activated from URL');
+                        
+                        // Clean URL (remove tab parameter)
+                        const cleanUrl = window.location.href.split('?')[0] + '?dept=SANTHA';
+                        window.history.replaceState({}, '', cleanUrl);
+                    }
+                }, 200);
+                return true;
+            }
+            return false;
+        }
+
         // Initialize everything when page loads
         document.addEventListener('DOMContentLoaded', function() {
             console.log('📋 PAGE LOADED: Initializing comprehensive fixes');
             
+            // Check URL parameters first
+            const urlHandled = checkURLParameters();
+            
             setTimeout(() => {
                 applyComprehensiveFixes();
+                
+                // If no URL parameter handled, check if we should set Admin as default
+                if (!urlHandled) {
+                    const deptCode = document.body.getAttribute('data-department-code');
+                    if (deptCode === 'SANTHA') {
+                        // Check if purchase logout happened recently
+                        const purchaseLoggedOut = sessionStorage.getItem('santha_purchase_tab_logged_out');
+                        if (purchaseLoggedOut === 'YES') {
+                            console.log('🎯 PURCHASE LOGOUT DETECTED: Setting Admin as default');
+                            setTimeout(() => {
+                                const adminTabButton = document.getElementById('admin-info-tab');
+                                const adminContent = document.getElementById('admin-info');
+                                
+                                if (adminTabButton && adminContent) {
+                                    // Remove active from all tabs
+                                    document.querySelectorAll('.nav-link').forEach(tab => tab.classList.remove('active'));
+                                    document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active', 'show'));
+                                    
+                                    // Activate Admin tab
+                                    adminTabButton.classList.add('active');
+                                    adminContent.classList.add('active', 'show');
+                                    console.log('✅ POST-LOGOUT: Admin tab activated as default');
+                                }
+                            }, 300);
+                        }
+                    }
+                }
+                
                 console.log('🎯 ALL FIXES READY: Purchase logout, navigation, all issues resolved');
             }, 1000);
         });
