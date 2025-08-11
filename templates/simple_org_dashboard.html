@@ -1710,21 +1710,21 @@
                 <!-- Admin Information Tab for SANTHA - DEFAULT ACTIVE -->
                 <div class="tab-pane fade show active" id="admin-info" role="tabpanel" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 80vh; padding: 0;">
                     <!-- Admin Login Box -->
-                    <div id="adminLoginBox" class="position-fixed" style="top: 20px; right: 20px; z-index: 9999; display: block;">
-                        <div class="card" style="width: 300px; box-shadow: 0 8px 32px rgba(0,0,0,0.2); border-radius: 15px; background: linear-gradient(135deg, #667eea, #764ba2);">
-                            <div class="card-body p-4">
-                                <h5 class="text-white text-center mb-3">
+                    <div id="adminLoginBox" style="position: absolute; top: 10px; right: 10px; z-index: 9999; display: block;">
+                        <div class="card" style="width: 220px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); border-radius: 10px; background: linear-gradient(135deg, #667eea, #764ba2);">
+                            <div class="card-body p-2">
+                                <h6 class="text-white text-center mb-2">
                                     <i class="fas fa-user-shield"></i> Admin Login
-                                </h5>
-                                <div class="mb-3">
-                                    <label class="text-white small">Username</label>
-                                    <input type="text" id="adminUsername" class="form-control" placeholder="Enter username">
+                                </h6>
+                                <div class="mb-2">
+                                    <label class="text-white" style="font-size: 12px;">Username</label>
+                                    <input type="text" id="adminUsername" class="form-control form-control-sm" placeholder="Enter username">
                                 </div>
-                                <div class="mb-3">
-                                    <label class="text-white small">Password</label>
-                                    <input type="password" id="adminPassword" class="form-control" placeholder="Enter password">
+                                <div class="mb-2">
+                                    <label class="text-white" style="font-size: 12px;">Password</label>
+                                    <input type="password" id="adminPassword" class="form-control form-control-sm" placeholder="Enter password">
                                 </div>
-                                <button onclick="adminLogin()" class="btn btn-warning w-100">
+                                <button onclick="adminLogin()" class="btn btn-warning btn-sm w-100">
                                     <i class="fas fa-sign-in-alt"></i> Login
                                 </button>
                             </div>
@@ -26454,6 +26454,17 @@ Check browser console for detailed logs.`);
         function checkSanthaTabAccess(tabName, event) {
             console.log(`🔐 Checking access for ${tabName} tab...`);
             
+            // Check if department is inactive first
+            const deptStatus = sessionStorage.getItem(`dept_status_${tabName}`);
+            if (deptStatus === 'inactive') {
+                if (event) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+                alert('❌ This department tab is currently inactive! Contact admin to activate.');
+                return false;
+            }
+            
             // Skip authentication for admin, purchase, and social media tabs
             if (tabName === 'admin' || tabName === 'purchase' || tabName === 'social') {
                 console.log(`✅ ${tabName} tab - no authentication required`);
@@ -26723,7 +26734,20 @@ Check browser console for detailed logs.`);
             const passwordField = document.getElementById(`santha${tabName}Password`);
             const enteredPassword = passwordField ? passwordField.value : '';
             
-            if (enteredPassword === config.password) {
+            // Check if department is inactive
+            const deptStatus = sessionStorage.getItem(`dept_status_${tabName}`);
+            if (deptStatus === 'inactive') {
+                alert('❌ This department tab is currently inactive! Contact admin to activate.');
+                const closeFunc = window[`closeSantha${tabName}AuthOverlay`];
+                if (closeFunc) closeFunc();
+                return;
+            }
+            
+            // Get custom password if set
+            const customPassword = sessionStorage.getItem(`dept_password_${tabName}`);
+            const correctPassword = customPassword || config.password;
+            
+            if (enteredPassword === correctPassword) {
                 console.log(`✅ ${tabName} authentication successful`);
                 
                 // Set authentication flags
