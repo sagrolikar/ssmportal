@@ -169,70 +169,44 @@
             if (overlay) overlay.remove();
         }
         
-        // EXCLUSIVE MODE: Hide all other tabs except purchase
+        // EXCLUSIVE MODE: Hide only navigation tabs, NOT content
         function hideAllTabsExceptPurchase() {
-            console.log('🔒 PURCHASE EXCLUSIVE MODE: Hiding all other tabs');
+            console.log('🔒 PURCHASE EXCLUSIVE MODE: Hiding navigation tabs only');
             
-            // Hide main department navigation tabs (all icons in top row)
-            const mainNavTabs = document.querySelectorAll('.nav-tabs .nav-item, .nav-link');
-            mainNavTabs.forEach(tab => {
-                const tabText = tab.textContent;
-                // Hide all department icons except the purchase related ones
-                if (!tabText.includes('खरेदी') && !tabText.includes('Purchase') && 
-                    tab.closest('.nav-tabs')) {
-                    tab.style.display = 'none !important';
-                    tab.style.visibility = 'hidden';
-                    tab.style.opacity = '0';
+            // Hide only the top row department icon navigation tabs
+            const topNavTabs = document.querySelectorAll('.nav-tabs .nav-item');
+            topNavTabs.forEach(tab => {
+                const tabText = tab.textContent.trim();
+                console.log('Checking tab:', tabText);
+                
+                // Hide all department navigation tabs except purchase
+                if (!tabText.includes('खरेदी') && tabText !== '' && 
+                    !tabText.includes('Overview') && !tabText.includes('मागणी') && 
+                    !tabText.includes('स्टॉक')) {
+                    tab.style.display = 'none';
+                    console.log('Hidden tab:', tabText);
                 }
             });
             
-            // Force hide all icon-based department tabs
-            const iconTabs = document.querySelectorAll('[data-bs-target]:not([data-bs-target*="purchase"]):not([data-bs-target*="खरेदी"])');
-            iconTabs.forEach(tab => {
-                tab.style.display = 'none !important';
-                tab.style.visibility = 'hidden';
-                const parent = tab.closest('.nav-item');
-                if (parent) {
-                    parent.style.display = 'none !important';
-                    parent.style.visibility = 'hidden';
-                }
-            });
-            
-            // Hide everything except purchase sub-tabs
-            const allNavItems = document.querySelectorAll('.nav-item');
-            allNavItems.forEach(item => {
-                const text = item.textContent.toLowerCase();
-                if (!text.includes('खरेदी') && !text.includes('overview') && 
-                    !text.includes('मागणी') && !text.includes('स्टॉक') && 
-                    !text.includes('purchase')) {
-                    item.style.display = 'none !important';
-                    item.style.visibility = 'hidden';
-                }
-            });
+            // DON'T hide content areas or sub-tabs within purchase
+            console.log('✅ Purchase exclusive mode applied - only navigation hidden');
         }
         
         // RESTORE ALL TABS after purchase logout
         function showAllTabsAfterPurchaseLogout() {
-            console.log('🔓 PURCHASE LOGOUT: Restoring all tabs');
+            console.log('🔓 PURCHASE LOGOUT: Restoring navigation tabs');
             
-            // Restore all hidden elements
-            const allElements = document.querySelectorAll('[style*="display: none"], [style*="visibility: hidden"]');
-            allElements.forEach(element => {
-                element.style.display = '';
-                element.style.visibility = '';
-                element.style.opacity = '';
+            // Restore only the navigation tabs that were hidden
+            const allNavTabs = document.querySelectorAll('.nav-tabs .nav-item');
+            allNavTabs.forEach(tab => {
+                tab.style.display = '';
+                console.log('Restored tab:', tab.textContent.trim());
             });
             
-            // Force show all nav items
-            const allNavItems = document.querySelectorAll('.nav-item, .nav-link');
-            allNavItems.forEach(item => {
-                item.style.display = '';
-                item.style.visibility = '';
-                item.style.opacity = '';
-            });
+            console.log('✅ All navigation tabs restored');
         }
         
-        // PURCHASE LOGOUT FUNCTION - Stay in SANTHA dashboard
+        // PURCHASE LOGOUT FUNCTION - Stay in SANTHA dashboard  
         function logoutPurchase() {
             console.log('🚪 PURCHASE LOGOUT: Clearing session and restoring tabs');
             
@@ -240,20 +214,23 @@
             sessionStorage.removeItem('purchaseLoggedIn');
             sessionStorage.removeItem('purchaseAuthTime');
             
-            // Restore all tabs first
+            // Restore all navigation tabs
             showAllTabsAfterPurchaseLogout();
             
-            // Stay in SANTHA department dashboard - DON'T redirect to home
+            // Stay in SANTHA department - activate Overview tab
             setTimeout(() => {
-                // Activate the overview tab or first available SANTHA tab
-                const overviewTab = document.querySelector('[data-bs-target="#overview"], .nav-link:first-child');
-                if (overviewTab) {
+                // Find and click the overview tab to stay in SANTHA dashboard
+                const overviewTab = document.querySelector('[id="overview-tab"]') || 
+                                   document.querySelector('.nav-link.active') ||
+                                   document.querySelector('.nav-pills .nav-link:first-child');
+                
+                if (overviewTab && !overviewTab.textContent.includes('खरेदी')) {
                     overviewTab.click();
-                    console.log('🏠 Activated default SANTHA tab after logout');
+                    console.log('🏠 Activated overview tab, staying in SANTHA dashboard');
                 }
                 
                 alert('✅ खरेदी समिती लॉगआउट यशस्वी!\n\nसंस्था dashboard वर परत आलेत.');
-            }, 300);
+            }, 200);
         }
         
         // Check Purchase Login before tab activation - FIXES TAB INACTIVE ISSUE
