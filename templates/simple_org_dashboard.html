@@ -32636,24 +32636,90 @@ Check browser console for detailed logs.`);
             }
         }
         
-        // 🚀 COMPREHENSIVE SANTHA INITIALIZATION - AUTO-FIX ALL TABS
-        document.addEventListener('DOMContentLoaded', function() {
-            console.log('🚀 SANTHA AUTO-INITIALIZATION: Starting comprehensive fixes...');
+        // 🚀 DIRECT TAB ACTIVATION - NO DELAYS
+        window.addEventListener('load', function() {
+            console.log('🚀 IMMEDIATE TAB ACTIVATION: Force activating all tabs NOW');
             
-            setTimeout(() => {
-                // 1. Apply all comprehensive fixes
-                applyComprehensiveFixes();
-                
-                // 2. Check URL parameters for admin default
-                checkURLParameters();
-                
-                // 3. Force activate all tabs (including बांधकाम)
-                activateAllInactiveTabs();
-                
-                console.log('✅ SANTHA AUTO-INIT COMPLETE: बांधकाम विभाग and all tabs activated!');
-            }, 500);
+            // DIRECT FORCE ACTIVATION - No complex functions
+            const tabsToShow = [
+                'construction-dept-tab',
+                'housing-dept-tab', 
+                'kitchen-dept-tab',
+                'hr-dept-tab',
+                'vehicle-dept-tab',
+                'kumar-store-tab',
+                'admin-info-tab'
+            ];
+            
+            tabsToShow.forEach(tabId => {
+                const tabElement = document.getElementById(tabId);
+                if (tabElement) {
+                    const parentLi = tabElement.closest('li');
+                    if (parentLi) {
+                        parentLi.style.display = 'block';
+                        parentLi.style.visibility = 'visible';
+                        parentLi.style.opacity = '1';
+                        parentLi.classList.remove('d-none', 'hidden', 'inactive');
+                        
+                        tabElement.style.display = 'block';
+                        tabElement.style.visibility = 'visible';
+                        tabElement.disabled = false;
+                        
+                        console.log(`✅ TAB ACTIVATED: ${tabId}`);
+                    }
+                }
+            });
+            
+            console.log('✅ DIRECT ACTIVATION COMPLETE: All tabs should be visible now!');
         });
         
+        // ALSO RUN ON DOM READY - Double insurance
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🔄 DOM READY: Running backup activation...');
+            activateAllInactiveTabs();
+            checkURLParameters();
+        });
+        
+    </script>
+    
+    <!-- 🚀 IMMEDIATE TAB ACTIVATION SCRIPT - RUNS RIGHT NOW -->
+    <script>
+        (function() {
+            console.log('⚡ INSTANT ACTIVATION: Running immediate tab fixes...');
+            
+            // Wait for very short time then activate
+            setTimeout(function() {
+                const santhaTabIds = [
+                    'construction-dept-tab',
+                    'housing-dept-tab',
+                    'kitchen-dept-tab', 
+                    'hr-dept-tab',
+                    'vehicle-dept-tab',
+                    'kumar-store-tab'
+                ];
+                
+                santhaTabIds.forEach(function(tabId) {
+                    const tabElement = document.getElementById(tabId);
+                    if (tabElement) {
+                        const parentLi = tabElement.closest('li');
+                        if (parentLi) {
+                            // FORCE SHOW - Multiple methods
+                            parentLi.style.display = 'block !important';
+                            parentLi.style.visibility = 'visible !important';
+                            parentLi.style.opacity = '1 !important';
+                            parentLi.classList.remove('d-none', 'hidden', 'inactive', 'disabled');
+                            
+                            tabElement.disabled = false;
+                            tabElement.style.pointerEvents = 'auto';
+                            
+                            console.log('✅ INSTANT: ' + tabId + ' activated');
+                        }
+                    }
+                });
+                
+                console.log('🎯 INSTANT ACTIVATION DONE: बांधकाम tab should be visible!');
+            }, 100);
+        })();
     </script>
 </body>
 </html>
