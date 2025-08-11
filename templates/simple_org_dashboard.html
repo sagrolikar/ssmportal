@@ -224,8 +224,8 @@
             alert('✅ खरेदी समिती मधून यशस्वी logout!\n\nआपण SANTHA मुख्य पानावर परत आला आहात.');
             console.log('✅ PURCHASE LOGOUT: Logout successful');
             
-            // Force redirect to SANTHA dashboard (clean reload)
-            window.location.href = '/dashboard?dept=SANTHA';
+            // Redirect to main portal (default page) instead of SANTHA
+            window.location.href = '/dashboard';
         }
 
         // Fix Modal Background - Prevent Content Visibility Issues
