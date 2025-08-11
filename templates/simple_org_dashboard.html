@@ -143,13 +143,15 @@
                 sessionStorage.setItem('purchaseLoggedIn', 'true');
                 closePurchaseAuth();
                 
-                // Remove the tab click since it's already active
-                // document.getElementById('purchase-committee-tab').click();
-                
                 setTimeout(() => {
                     alert('✅ खरेदी समिती प्रमाणीकरण यशस्वी!');
-                    // Refresh page to show authenticated content
-                    window.location.reload();
+                    
+                    // Force show purchase content immediately without page reload
+                    const purchaseTab = document.getElementById('purchase-committee');
+                    if (purchaseTab) {
+                        purchaseTab.style.display = 'block';
+                        purchaseTab.classList.add('show', 'active');
+                    }
                 }, 300);
             } else {
                 console.log('❌ Purchase password incorrect:', password);
@@ -299,7 +301,7 @@
             }
         }
 
-        // Purchase Logout Function - Using educational department pattern
+        // Purchase Logout Function - Copy of iZest pattern with tab restoration
         function logoutPurchase() {
             console.log('🚪 PURCHASE LOGOUT: Starting logout process');
             
@@ -308,17 +310,43 @@
             sessionStorage.removeItem('purchaseUser');
             localStorage.removeItem('purchaseAuth');
             
-            // Set logout flag (same pattern as educational departments)
+            // Set logout flag
             sessionStorage.setItem('purchaseLoggedOut', 'true');
             
-            // Success alert
-            alert('✅ खरेदी समिती मधून यशस्वी logout!\n\nआपण मुख्य पोर्टल वर परत जात आहात.');
-            console.log('✅ PURCHASE LOGOUT: Logout successful - redirecting');
+            // Restore all tabs before logout (like iZest pattern)
+            showAllTabsAfterPurchaseLogout();
             
-            // Force page reload with redirect (educational department pattern)
+            // Success alert
+            alert('✅ खरेदी समिती मधून यशस्वी logout!\n\nसर्व tabs पुन्हा दिसत आहेत.');
+            console.log('✅ PURCHASE LOGOUT: Logout successful - tabs restored');
+            
+            // Redirect to main portal like education departments
             setTimeout(() => {
-                window.location.href = '/dashboard';
-            }, 500);
+                window.location.href = '/';
+            }, 1000);
+        }
+        
+        // Restore All Tabs After Purchase Logout - Copy of iZest pattern
+        function showAllTabsAfterPurchaseLogout() {
+            console.log('🔄 Restoring all tabs after Purchase logout');
+            
+            const allTabs = document.querySelectorAll('.nav-link');
+            allTabs.forEach(tab => {
+                tab.style.display = '';
+                tab.style.visibility = '';
+                tab.style.opacity = '';
+                tab.classList.remove('d-none');
+            });
+            
+            // Set default tab (like education department pattern)
+            setTimeout(() => {
+                const firstTab = document.querySelector('.nav-link:not(#purchase-committee-tab)');
+                if (firstTab) {
+                    firstTab.click();
+                }
+            }, 100);
+            
+            console.log('✅ All tabs restored to visibility');
         }
 
         // Fix Modal Background - Prevent Content Visibility Issues
@@ -359,6 +387,68 @@
             }, 150);
         }
 
+        // Purchase Authentication Function - Copy of iZest pattern
+        function authenticatePurchase() {
+            console.log('🛒 Purchase tab clicked - checking authentication');
+            
+            // Check if already authenticated  
+            const isAuthenticated = sessionStorage.getItem('purchaseLoggedIn') === 'true';
+            if (isAuthenticated) {
+                console.log('✅ Purchase already authenticated - activating tab');
+                activatePurchaseTab();
+                return true;
+            }
+            
+            console.log('🔒 Purchase not authenticated - showing login modal');
+            showPurchaseLoginModal();
+            return false;
+        }
+        
+        // Activate Purchase Tab - Copy of iZest exclusive mode pattern
+        function activatePurchaseTab() {
+            console.log('🎯 Activating Purchase tab with exclusive mode');
+            
+            // Hide all other tabs using iZest pattern
+            hideAllTabsExceptPurchase();
+            
+            // Force activate purchase tab
+            setTimeout(() => {
+                const purchaseTab = document.getElementById('purchase-committee-tab');
+                const purchasePane = document.getElementById('purchase-committee');
+                
+                if (purchaseTab && purchasePane) {
+                    // Deactivate all first
+                    document.querySelectorAll('.nav-link').forEach(tab => {
+                        tab.classList.remove('active');
+                    });
+                    document.querySelectorAll('.tab-pane').forEach(pane => {
+                        pane.classList.remove('active', 'show');
+                    });
+                    
+                    // Force activate purchase
+                    purchaseTab.classList.add('active');
+                    purchasePane.classList.add('active', 'show');
+                    
+                    console.log('✅ Purchase tab forcefully activated');
+                }
+            }, 50);
+        }
+        
+        // Hide All Tabs Except Purchase - Copy of iZest exclusive mode
+        function hideAllTabsExceptPurchase() {
+            console.log('🚫 Hiding all tabs except Purchase');
+            
+            const allTabs = document.querySelectorAll('.nav-link:not(#purchase-committee-tab)');
+            allTabs.forEach(tab => {
+                tab.style.display = 'none';
+                tab.style.visibility = 'hidden';
+                tab.style.opacity = '0';
+                tab.classList.add('d-none');
+            });
+            
+            console.log('✅ All other tabs hidden - Purchase exclusive mode active');
+        }
+        
         // Force browser to reload everything - Clear all cache
         localStorage.clear();
         
@@ -390,12 +480,22 @@
             // checkiZestExclusiveMode(); // DISABLED - iZest should NOT auto-open
             console.log('🚫 iZest auto-open disabled at DOMContentLoaded');
             
-            // Force शिक्षण विभाग tab to be default active always
+            // Force default tab activation - NOT purchase tab
             setTimeout(() => {
-                const educationTab = document.getElementById('education-tab');
-                const educationPane = document.getElementById('education');
+                // Check if user logged out from purchase
+                const purchaseLoggedOut = sessionStorage.getItem('purchaseLoggedOut') === 'true';
                 
-                if (educationTab && educationPane) {
+                if (purchaseLoggedOut) {
+                    console.log('🔄 Purchase logged out - restoring normal tab state');
+                    sessionStorage.removeItem('purchaseLoggedOut');
+                    showAllTabsAfterPurchaseLogout();
+                }
+                
+                // Force activate first non-purchase tab as default
+                const firstTab = document.querySelector('.nav-link:not(#purchase-committee-tab)');
+                const firstPane = firstTab ? document.querySelector(firstTab.getAttribute('data-bs-target')) : null;
+                
+                if (firstTab && firstPane) {
                     // Deactivate all tabs first
                     document.querySelectorAll('.nav-link').forEach(tab => {
                         tab.classList.remove('active');
@@ -404,11 +504,11 @@
                         pane.classList.remove('active', 'show');
                     });
                     
-                    // Force activate education tab
-                    educationTab.classList.add('active');
-                    educationPane.classList.add('active', 'show');
+                    // Force activate first non-purchase tab
+                    firstTab.classList.add('active');
+                    firstPane.classList.add('active', 'show');
                     
-                    console.log('✅ Force activated शिक्षण विभाग as default');
+                    console.log('✅ Force activated first non-purchase tab as default');
                 }
             }, 100);
             
@@ -1010,7 +1110,7 @@
                     {% if department.code == 'SANTHA' %}
                     <!-- SANTHA: Ultra-compact department tabs with horizontal scrolling -->
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab active" id="purchase-committee-tab" onclick="authenticatePurchase(); return false;" data-bs-toggle="tab" data-bs-target="#purchase-committee" type="button" role="tab">
+                        <button class="nav-link ultra-compact-tab" id="purchase-committee-tab" onclick="authenticatePurchase(); return false;" type="button" role="tab">
                             <i class="fas fa-shopping-cart"></i><br><small>खरेदी</small>
                         </button>
                     </li>
@@ -1954,24 +2054,21 @@
                 
                 {% elif department.code == 'SANTHA' %}
                 <!-- Purchase Committee Tab for SANTHA -->
-                <div class="tab-pane fade show active" id="purchase-committee" role="tabpanel">
+                <div class="tab-pane fade" id="purchase-committee" role="tabpanel">
                     <!-- Authentication Check for Purchase Committee -->
                     <script>
-                        document.addEventListener('DOMContentLoaded', function() {
-                            // Check if purchase tab is active and user not authenticated
-                            const purchaseTab = document.getElementById('purchase-committee');
-                            if (purchaseTab && purchaseTab.classList.contains('active')) {
-                                const isAuthenticated = sessionStorage.getItem('purchaseLoggedIn') === 'true';
-                                console.log('🛒 Purchase tab loaded - authenticated: ' + isAuthenticated);
-                                
-                                if (!isAuthenticated) {
-                                    console.log('🔒 Purchase tab not authenticated - showing login modal');
-                                    setTimeout(() => {
-                                        showPurchaseLoginModal();
-                                    }, 500);
-                                }
+                        // Check authentication when purchase tab is clicked
+                        function checkPurchaseAuth() {
+                            const isAuthenticated = sessionStorage.getItem('purchaseLoggedIn') === 'true';
+                            console.log('🛒 Purchase tab clicked - authenticated: ' + isAuthenticated);
+                            
+                            if (!isAuthenticated) {
+                                console.log('🔒 Purchase tab not authenticated - showing login modal');
+                                showPurchaseLoginModal();
+                                return false; // Prevent tab activation
                             }
-                        });
+                            return true; // Allow tab activation
+                        }
                     </script>
                     
                     <div class="row">
