@@ -461,7 +461,7 @@
                     <!-- Business Departments Tab with Admin Login -->
                     <div class="tab-pane fade show active" id="nav-other-depts" role="tabpanel" style="position: relative;">
                         <!-- Business Admin Login Box (Fixed Position) -->
-                        <div id="businessAdminLoginBox" style="position: absolute; top: 10px; right: 10px; z-index: 100;">
+                        <div id="businessAdminLoginBox" style="position: absolute; top: -45px; right: 20px; z-index: 100;">
                             <div class="card" style="width: 150px; box-shadow: 0 2px 6px rgba(0,0,0,0.15); border-radius: 8px; background: linear-gradient(135deg, #667eea, #764ba2);">
                                 <div class="card-body" style="padding: 8px;">
                                     <h6 class="text-white text-center mb-1" style="font-size: 12px;">
@@ -663,11 +663,11 @@
                     </div>
                     
                     {% if dept.code == 'KVK' %}
-                    <a href="/kvk-direct" class="login-btn">
+                    <a href="#" onclick="showDeptLogin('kvk'); return false;" class="login-btn">
                         <i class="fas fa-leaf"></i> कृषी डॅशबोर्ड
                     </a>
                     {% elif dept.code == 'UDYAMITA' %}
-                    <a href="/udyamita-direct" class="login-btn">
+                    <a href="#" onclick="showDeptLogin('udyamita'); return false;" class="login-btn">
                         <i class="fas fa-rocket"></i> उद्यमिता डॅशबोर्ड
                     </a>
                     {% elif dept.code == 'TCS' %}
@@ -680,7 +680,7 @@
                         <div class="badge bg-primary me-1">₹50K विक्री</div>
                         <div class="badge bg-warning">150 बिल</div>
                     </div>
-                    <a href="/utkarsh-direct" class="login-btn">
+                    <a href="#" onclick="showDeptLogin('utkarsh'); return false;" class="login-btn">
                         <i class="fas fa-industry"></i> उत्कर्ष डॅशबोर्ड
                     </a>
                     {% elif dept.code == 'NIDHI' %}
@@ -689,7 +689,7 @@
                         <div class="badge bg-primary me-1">₹25L निधी</div>
                         <div class="badge bg-warning">24 प्रपोजल</div>
                     </div>
-                    <a href="/nidhi-direct" class="login-btn">
+                    <a href="#" onclick="showDeptLogin('nidhi'); return false;" class="login-btn">
                         <i class="fas fa-hand-holding-usd"></i> निधी व्यवस्थापन
                     </a>
                     {% elif dept.code == 'GUESTHOUSE' %}
@@ -698,7 +698,7 @@
                         <div class="badge bg-primary me-1">25 पाहुणे</div>
                         <div class="badge bg-warning">8 भरलेल्या</div>
                     </div>
-                    <a href="/guesthouse-direct" class="login-btn">
+                    <a href="#" onclick="showDeptLogin('guesthouse'); return false;" class="login-btn">
                         <i class="fas fa-bed"></i> गेस्ट हाऊस डॅशबोर्ड
                     </a>
                     {% elif dept.code == 'VEDA' %}
@@ -707,7 +707,7 @@
                         <div class="badge bg-primary me-1">15 उपकरणे</div>
                         <div class="badge bg-warning">5 प्रयोगशाळा</div>
                     </div>
-                    <a href="/veda-direct" class="login-btn">
+                    <a href="#" onclick="showDeptLogin('veda'); return false;" class="login-btn">
                         <i class="fas fa-atom"></i> वेदायन डॅशबोर्ड
                     </a>
                     {% elif dept.code == 'BBA' %}
@@ -725,7 +725,7 @@
                         <div class="badge bg-primary me-1">25 प्रकल्प</div>
                         <div class="badge bg-warning">85% यशस्वी</div>
                     </div>
-                    <a href="/env-direct" class="login-btn">
+                    <a href="#" onclick="showDeptLogin('env'); return false;" class="login-btn">
                         <i class="fas fa-leaf"></i> पर्यावरण डॅशबोर्ड
                     </a>
                     {% else %}
@@ -950,6 +950,35 @@
         </div>
     </div>
 
+    <!-- Department Login Modal -->
+    <div class="modal fade" id="deptLoginModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content" style="border-radius: 15px; overflow: hidden;">
+                <div class="modal-header" id="deptModalHeader" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none;">
+                    <h5 class="modal-title text-white">
+                        <i class="fas fa-lock me-2"></i>
+                        <span id="deptModalTitle">Department Login</span>
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="text-center mb-3">
+                        <i id="deptModalIcon" class="fas fa-building fa-3x" style="color: #667eea;"></i>
+                    </div>
+                    <form id="deptLoginForm">
+                        <div class="mb-3">
+                            <label class="form-label">Password</label>
+                            <input type="password" id="deptPassword" class="form-control" placeholder="Enter department password" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-sign-in-alt me-2"></i>Login
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         // Load organization information from API
@@ -1161,6 +1190,89 @@
             });
             
             console.log(`Department ${dept} is now ${isActive ? 'active' : 'inactive'}`);
+        }
+        
+        // Department Login Functions
+        let currentDept = '';
+        
+        function showDeptLogin(dept) {
+            currentDept = dept;
+            const modal = new bootstrap.Modal(document.getElementById('deptLoginModal'));
+            
+            // Set department-specific info
+            const deptInfo = {
+                'kvk': { title: 'KVK Login - कृषी विज्ञान केंद्र', icon: 'fa-seedling', color: '#28A745' },
+                'udyamita': { title: 'UDYAMITA Login - उद्यमिता विकास केंद्र', icon: 'fa-rocket', color: '#9C27B0' },
+                'utkarsh': { title: 'UTKARSH Login - उत्कर्ष ऍग्रो', icon: 'fa-industry', color: '#28A745' },
+                'nidhi': { title: 'NIDHI Login - निधी संकलन विभाग', icon: 'fa-hand-holding-usd', color: '#6f42c1' },
+                'guesthouse': { title: 'Guest House Login - गेस्ट हाऊस', icon: 'fa-bed', color: '#8B4513' },
+                'veda': { title: 'VEDA Login - वेदायन सायन्स सेंटर', icon: 'fa-atom', color: '#FF6B35' },
+                'env': { title: 'ENV Login - पर्यावरण व ग्रामीण विकास', icon: 'fa-leaf', color: '#228B22' }
+            };
+            
+            const info = deptInfo[dept];
+            if (info) {
+                document.getElementById('deptModalTitle').textContent = info.title;
+                const iconElement = document.getElementById('deptModalIcon');
+                iconElement.className = `fas ${info.icon} fa-3x`;
+                iconElement.style.color = info.color;
+                document.getElementById('deptModalHeader').style.background = `linear-gradient(135deg, ${info.color}, #764ba2)`;
+            }
+            
+            // Check if department is active
+            const isActive = sessionStorage.getItem(`business_active_${dept}`) !== 'false';
+            if (!isActive) {
+                alert('❌ This department is currently inactive. Contact admin to activate.');
+                return;
+            }
+            
+            // Clear password field
+            document.getElementById('deptPassword').value = '';
+            
+            modal.show();
+        }
+        
+        // Handle department login form submission
+        document.getElementById('deptLoginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const password = document.getElementById('deptPassword').value;
+            const storedPassword = sessionStorage.getItem(`business_pwd_${currentDept}`) || getDefaultPassword(currentDept);
+            
+            if (password === storedPassword) {
+                // Close modal
+                bootstrap.Modal.getInstance(document.getElementById('deptLoginModal')).hide();
+                
+                // Redirect to department dashboard
+                const redirectMap = {
+                    'kvk': '/kvk-direct',
+                    'udyamita': '/udyamita-direct',
+                    'utkarsh': '/utkarsh-direct',
+                    'nidhi': '/nidhi-direct',
+                    'guesthouse': '/guesthouse-direct',
+                    'veda': '/veda-direct',
+                    'env': '/env-direct'
+                };
+                
+                if (redirectMap[currentDept]) {
+                    window.location.href = redirectMap[currentDept];
+                }
+            } else {
+                alert('❌ Invalid password! Please try again.');
+            }
+        });
+        
+        function getDefaultPassword(dept) {
+            const defaults = {
+                'kvk': 'kvk123',
+                'udyamita': 'udyamita123',
+                'utkarsh': 'utkarsh123',
+                'nidhi': 'nidhi123',
+                'guesthouse': 'guest123',
+                'veda': 'veda123',
+                'env': 'env123'
+            };
+            return defaults[dept] || '';
         }
     </script>
 </body>
