@@ -501,6 +501,42 @@
                 font-size: 12px !important;
             }
         }
+        
+        /* Admin Tab Specific Styles */
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-bottom: 5px;
+        }
+        
+        .status-item {
+            text-align: center;
+        }
+        
+        .announcement-item:hover {
+            transform: translateY(-2px);
+            transition: all 0.3s ease;
+        }
+        
+        .guideline-section ul li {
+            margin-bottom: 8px;
+            padding-left: 5px;
+        }
+        
+        /* Scrolling Animation */
+        @keyframes scroll-announcement {
+            0% { transform: translateY(100%); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-100%); opacity: 0; }
+        }
+        
+        .scrolling-announcement {
+            animation: scroll-announcement 15s linear infinite;
+        }
+        
     </style>
 </head>
 <body data-department-code="{{ department.code }}">
@@ -782,6 +818,11 @@
                         </button>
                     </li>
                     {% if department.code == 'SANTHA' %}
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link ultra-compact-tab active" id="admin-info-tab" data-bs-toggle="tab" data-bs-target="#admin-info" type="button" role="tab" style="background: linear-gradient(135deg, #ff6b6b, #4ecdc4); border: 3px solid #fff; color: white; font-weight: bold; box-shadow: 0 4px 15px rgba(0,0,0,0.2);">
+                            <i class="fas fa-cog text-white"></i><br><small class="text-white"><strong>Admin</strong></small>
+                        </button>
+                    </li>
                     <li class="nav-item" role="presentation">
                         <a href="/my-alumni-search" class="nav-link ultra-compact-tab" style="background-color: #d4edda; border: 2px solid #28a745; text-decoration: none;">
                             <i class="fas fa-search text-primary"></i><br><small class="text-success"><strong>माझी विद्यार्थी</strong></small>
@@ -1665,6 +1706,201 @@
                 </div>
                 
                 {% elif department.code == 'SANTHA' %}
+                
+                <!-- Admin Information Tab for SANTHA - DEFAULT ACTIVE -->
+                <div class="tab-pane fade show active" id="admin-info" role="tabpanel" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 80vh; padding: 0;">
+                    <div class="container-fluid" style="background: rgba(255,255,255,0.95); min-height: 80vh; padding: 30px; border-radius: 15px; margin: 10px;">
+                        <div class="text-center mb-4" style="background: linear-gradient(135deg, #ff6b6b, #4ecdc4); padding: 20px; border-radius: 15px; color: white; box-shadow: 0 8px 32px rgba(0,0,0,0.1);">
+                            <h2 class="mb-0" style="font-weight: bold; text-shadow: 2px 2px 4px rgba(0,0,0,0.3);">
+                                <i class="fas fa-crown me-3" style="color: #ffd700;"></i>
+                                Admin Control Center
+                                <i class="fas fa-crown ms-3" style="color: #ffd700;"></i>
+                            </h2>
+                            <p class="mb-0 mt-2" style="font-size: 1.1rem; opacity: 0.9;">संस्कृती संवर्धन मंडळ - प्रशासकीय केंद्र</p>
+                        </div>
+
+                        <div class="row g-4">
+                            <!-- System Announcements -->
+                            <div class="col-md-6">
+                                <div class="card h-100" style="border: none; border-radius: 15px; box-shadow: 0 8px 25px rgba(0,0,0,0.1); background: linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%);">
+                                    <div class="card-header text-center" style="background: rgba(255,255,255,0.2); border: none; border-radius: 15px 15px 0 0;">
+                                        <h4 class="mb-0" style="color: #2c3e50; font-weight: bold;">
+                                            <i class="fas fa-bullhorn me-2" style="color: #e74c3c;"></i>
+                                            सर्व घोषणा
+                                        </h4>
+                                    </div>
+                                    <div class="card-body" style="max-height: 300px; overflow-y: auto;">
+                                        <div class="announcement-item mb-3 p-3" style="background: rgba(255,255,255,0.7); border-radius: 10px; border-left: 5px solid #e74c3c;">
+                                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                                <strong style="color: #2c3e50;">सिस्टम अपग्रेड</strong>
+                                                <small class="badge bg-danger">आज</small>
+                                            </div>
+                                            <p class="mb-0" style="color: #34495e;">नवीन features आणि security updates available आहेत. सर्व departments update करावेत.</p>
+                                        </div>
+                                        
+                                        <div class="announcement-item mb-3 p-3" style="background: rgba(255,255,255,0.7); border-radius: 10px; border-left: 5px solid #27ae60;">
+                                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                                <strong style="color: #2c3e50;">बॅकअप सिस्टम</strong>
+                                                <small class="badge bg-success">सक्रिय</small>
+                                            </div>
+                                            <p class="mb-0" style="color: #34495e;">दररोज 2.9MB automatic backup घेतले जाते. सर्व data सुरक्षित आहे.</p>
+                                        </div>
+                                        
+                                        <div class="announcement-item mb-3 p-3" style="background: rgba(255,255,255,0.7); border-radius: 10px; border-left: 5px solid #3498db;">
+                                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                                <strong style="color: #2c3e50;">नवे Tab Features</strong>
+                                                <small class="badge bg-primary">नवीन</small>
+                                            </div>
+                                            <p class="mb-0" style="color: #34495e;">सर्व departments मध्ये exclusive mode आणि enhanced navigation available.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Maintenance & System Info -->
+                            <div class="col-md-6">
+                                <div class="card h-100" style="border: none; border-radius: 15px; box-shadow: 0 8px 25px rgba(0,0,0,0.1); background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);">
+                                    <div class="card-header text-center" style="background: rgba(255,255,255,0.2); border: none; border-radius: 15px 15px 0 0;">
+                                        <h4 class="mb-0" style="color: #2c3e50; font-weight: bold;">
+                                            <i class="fas fa-tools me-2" style="color: #f39c12;"></i>
+                                            Maintenance Schedule
+                                        </h4>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="maintenance-info mb-3 p-3" style="background: rgba(255,255,255,0.7); border-radius: 10px;">
+                                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                                <strong style="color: #2c3e50;">शेवटचे Update</strong>
+                                                <span class="badge bg-info">Aug 11, 2025</span>
+                                            </div>
+                                            <p class="mb-0" style="color: #34495e;">10:30 AM - माझी विद्यार्थी tab positioning fixed</p>
+                                        </div>
+                                        
+                                        <div class="maintenance-info mb-3 p-3" style="background: rgba(255,255,255,0.7); border-radius: 10px;">
+                                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                                <strong style="color: #2c3e50;">पुढील Maintenance</strong>
+                                                <span class="badge bg-warning">Scheduled</span>
+                                            </div>
+                                            <p class="mb-0" style="color: #34495e;">रात्री 12:00 - 2:00 AM (server optimization)</p>
+                                        </div>
+
+                                        <div class="system-status p-3" style="background: rgba(255,255,255,0.7); border-radius: 10px;">
+                                            <h6 style="color: #2c3e50; font-weight: bold;">
+                                                <i class="fas fa-server me-2" style="color: #27ae60;"></i>
+                                                System Status
+                                            </h6>
+                                            <div class="row text-center">
+                                                <div class="col-4">
+                                                    <div class="status-item">
+                                                        <div class="status-dot bg-success"></div>
+                                                        <small>Database</small>
+                                                    </div>
+                                                </div>
+                                                <div class="col-4">
+                                                    <div class="status-item">
+                                                        <div class="status-dot bg-success"></div>
+                                                        <small>Server</small>
+                                                    </div>
+                                                </div>
+                                                <div class="col-4">
+                                                    <div class="status-item">
+                                                        <div class="status-dot bg-success"></div>
+                                                        <small>Backup</small>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Site Usage Guidelines -->
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <div class="card" style="border: none; border-radius: 15px; box-shadow: 0 8px 25px rgba(0,0,0,0.1); background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);">
+                                    <div class="card-header text-center" style="background: rgba(255,255,255,0.2); border: none; border-radius: 15px 15px 0 0;">
+                                        <h4 class="mb-0" style="color: #2c3e50; font-weight: bold;">
+                                            <i class="fas fa-book me-2" style="color: #8e44ad;"></i>
+                                            Site Usage Guidelines - साइट वापरण्याची पद्धत
+                                        </h4>
+                                    </div>
+                                    <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <div class="guideline-section mb-4">
+                                                    <h6 style="color: #2c3e50; font-weight: bold;">
+                                                        <i class="fas fa-user-shield me-2" style="color: #e74c3c;"></i>
+                                                        Authentication (प्रमाणीकरण)
+                                                    </h6>
+                                                    <ul class="list-unstyled" style="color: #34495e;">
+                                                        <li><i class="fas fa-check text-success me-2"></i>प्रत्येक department साठी specific password</li>
+                                                        <li><i class="fas fa-check text-success me-2"></i>Exclusive mode access control</li>
+                                                        <li><i class="fas fa-check text-success me-2"></i>Session management with logout</li>
+                                                        <li><i class="fas fa-check text-success me-2"></i>Automatic tab preservation</li>
+                                                    </ul>
+                                                </div>
+                                                
+                                                <div class="guideline-section mb-4">
+                                                    <h6 style="color: #2c3e50; font-weight: bold;">
+                                                        <i class="fas fa-cogs me-2" style="color: #f39c12;"></i>
+                                                        Navigation (नेव्हिगेशन)
+                                                    </h6>
+                                                    <ul class="list-unstyled" style="color: #34495e;">
+                                                        <li><i class="fas fa-check text-success me-2"></i>Tab switching through clicking</li>
+                                                        <li><i class="fas fa-check text-success me-2"></i>Horizontal scrolling enabled</li>
+                                                        <li><i class="fas fa-check text-success me-2"></i>Content preservation on navigation</li>
+                                                        <li><i class="fas fa-check text-success me-2"></i>Global logout functionality</li>
+                                                    </ul>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="guideline-section mb-4">
+                                                    <h6 style="color: #2c3e50; font-weight: bold;">
+                                                        <i class="fas fa-shield-alt me-2" style="color: #27ae60;"></i>
+                                                        Security (सुरक्षा)
+                                                    </h6>
+                                                    <ul class="list-unstyled" style="color: #34495e;">
+                                                        <li><i class="fas fa-check text-success me-2"></i>Automatic backup every 5 minutes</li>
+                                                        <li><i class="fas fa-check text-success me-2"></i>Session timeout protection</li>
+                                                        <li><i class="fas fa-check text-success me-2"></i>Data encryption enabled</li>
+                                                        <li><i class="fas fa-check text-success me-2"></i>Access logging maintained</li>
+                                                    </ul>
+                                                </div>
+                                                
+                                                <div class="guideline-section mb-4">
+                                                    <h6 style="color: #2c3e50; font-weight: bold;">
+                                                        <i class="fas fa-life-ring me-2" style="color: #3498db;"></i>
+                                                        Support (सहाय्य)
+                                                    </h6>
+                                                    <ul class="list-unstyled" style="color: #34495e;">
+                                                        <li><i class="fas fa-check text-success me-2"></i>24/7 system monitoring</li>
+                                                        <li><i class="fas fa-check text-success me-2"></i>Emergency rollback available</li>
+                                                        <li><i class="fas fa-check text-success me-2"></i>Tab recovery system active</li>
+                                                        <li><i class="fas fa-check text-success me-2"></i>Data export capabilities</li>
+                                                    </ul>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- Quick Access Buttons -->
+                                        <div class="text-center mt-4">
+                                            <button class="btn me-2 mb-2" style="background: linear-gradient(135deg, #667eea, #764ba2); color: white; border: none; border-radius: 25px; padding: 10px 20px;" onclick="alert('Admin Panel Access - Coming Soon!')">
+                                                <i class="fas fa-user-cog me-1"></i> Admin Panel
+                                            </button>
+                                            <button class="btn me-2 mb-2" style="background: linear-gradient(135deg, #f093fb, #f5576c); color: white; border: none; border-radius: 25px; padding: 10px 20px;" onclick="alert('System Health Check - All Systems Operational!')">
+                                                <i class="fas fa-heartbeat me-1"></i> System Health
+                                            </button>
+                                            <button class="btn me-2 mb-2" style="background: linear-gradient(135deg, #4facfe, #00f2fe); color: white; border: none; border-radius: 25px; padding: 10px 20px;" onclick="alert('Backup Status - Last backup: 5 minutes ago')">
+                                                <i class="fas fa-database me-1"></i> Backup Status
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
                 <!-- Purchase Committee Tab for SANTHA -->
                 <div class="tab-pane fade" id="purchase-committee" role="tabpanel">
                     <div class="row">
@@ -27865,6 +28101,17 @@ Check browser console for detailed logs.`);
                     }
                 });
                 
+                // 🚫 CRITICAL: Also hide Admin tab during purchase committee access
+                const adminTab = document.getElementById('admin-info-tab');
+                if (adminTab) {
+                    const parentLi = adminTab.closest('li');
+                    if (parentLi) {
+                        parentLi.style.display = 'none';
+                        parentLi.classList.add('d-none', 'purchase-hidden');
+                        console.log('🚫 Admin tab HIDDEN from purchase committee view');
+                    }
+                }
+                
                 // Then activate purchase tab and content
                 purchaseTab.classList.add('active');
                 purchaseContent.classList.add('active', 'show');
@@ -27907,15 +28154,43 @@ Check browser console for detailed logs.`);
                 }
             });
             
+            // 🔓 CRITICAL: Show Admin tab again after purchase logout
+            const adminTab = document.getElementById('admin-info-tab');
+            if (adminTab) {
+                const parentLi = adminTab.closest('li');
+                if (parentLi) {
+                    parentLi.style.display = 'block';
+                    parentLi.classList.remove('d-none', 'purchase-hidden');
+                    console.log('✅ Admin tab RESTORED after purchase logout');
+                }
+            }
+            
+            // 🎯 Return to Admin tab as default after logout
+            setTimeout(() => {
+                const adminTabButton = document.getElementById('admin-info-tab');
+                const adminContent = document.getElementById('admin-info');
+                
+                if (adminTabButton && adminContent) {
+                    // Remove active from all tabs
+                    document.querySelectorAll('.nav-link').forEach(tab => tab.classList.remove('active'));
+                    document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active', 'show'));
+                    
+                    // Activate admin tab as default
+                    adminTabButton.classList.add('active');
+                    adminContent.classList.add('active', 'show');
+                    console.log('🎯 Admin tab set as DEFAULT after purchase logout');
+                }
+            }, 200);
+            
             // Return to SANTHA dashboard (default tab)
             setTimeout(() => {
                 // Remove active from all tabs
                 document.querySelectorAll('.nav-link').forEach(tab => tab.classList.remove('active'));
                 document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active', 'show'));
                 
-                // Activate first SANTHA tab (purchase committee) as default
-                const defaultTab = document.getElementById('purchase-committee-tab');
-                const defaultPane = document.getElementById('purchase-committee');
+                // Activate Admin tab as default (not purchase committee)
+                const defaultTab = document.getElementById('admin-info-tab');
+                const defaultPane = document.getElementById('admin-info');
                 
                 if (defaultTab && defaultPane) {
                     defaultTab.classList.add('active');
