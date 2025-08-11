@@ -461,7 +461,7 @@
                     <!-- Business Departments Tab with Admin Login -->
                     <div class="tab-pane fade show active" id="nav-other-depts" role="tabpanel" style="position: relative;">
                         <!-- Business Admin Login Box (Fixed Position) -->
-                        <div id="businessAdminLoginBox" style="position: absolute; top: -45px; right: 20px; z-index: 100;">
+                        <div id="businessAdminLoginBox" style="position: absolute; top: 10px; right: 10px; z-index: 100;">
                             <div class="card" style="width: 150px; box-shadow: 0 2px 6px rgba(0,0,0,0.15); border-radius: 8px; background: linear-gradient(135deg, #667eea, #764ba2);">
                                 <div class="card-body" style="padding: 8px;">
                                     <h6 class="text-white text-center mb-1" style="font-size: 12px;">
@@ -1092,6 +1092,39 @@
             loadOrganizationInfo();
             // Initialize Business department passwords from storage
             initializeBusinessPasswords();
+            
+            // Initialize department login form handler
+            const deptLoginForm = document.getElementById('deptLoginForm');
+            if (deptLoginForm) {
+                deptLoginForm.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    
+                    const password = document.getElementById('deptPassword').value;
+                    const storedPassword = sessionStorage.getItem(`business_pwd_${currentDept}`) || getDefaultPassword(currentDept);
+                    
+                    if (password === storedPassword) {
+                        // Close modal
+                        bootstrap.Modal.getInstance(document.getElementById('deptLoginModal')).hide();
+                        
+                        // Redirect to department dashboard
+                        const redirectMap = {
+                            'kvk': '/kvk-direct',
+                            'udyamita': '/udyamita-direct',
+                            'utkarsh': '/utkarsh-direct',
+                            'nidhi': '/nidhi-direct',
+                            'guesthouse': '/guesthouse-direct',
+                            'veda': '/veda-direct',
+                            'env': '/env-direct'
+                        };
+                        
+                        if (redirectMap[currentDept]) {
+                            window.location.href = redirectMap[currentDept];
+                        }
+                    } else {
+                        alert('❌ Invalid password! Please try again.');
+                    }
+                });
+            }
         });
         
         // Business Admin Functions
@@ -1232,35 +1265,7 @@
             modal.show();
         }
         
-        // Handle department login form submission
-        document.getElementById('deptLoginForm').addEventListener('submit', function(e) {
-            e.preventDefault();
-            
-            const password = document.getElementById('deptPassword').value;
-            const storedPassword = sessionStorage.getItem(`business_pwd_${currentDept}`) || getDefaultPassword(currentDept);
-            
-            if (password === storedPassword) {
-                // Close modal
-                bootstrap.Modal.getInstance(document.getElementById('deptLoginModal')).hide();
-                
-                // Redirect to department dashboard
-                const redirectMap = {
-                    'kvk': '/kvk-direct',
-                    'udyamita': '/udyamita-direct',
-                    'utkarsh': '/utkarsh-direct',
-                    'nidhi': '/nidhi-direct',
-                    'guesthouse': '/guesthouse-direct',
-                    'veda': '/veda-direct',
-                    'env': '/env-direct'
-                };
-                
-                if (redirectMap[currentDept]) {
-                    window.location.href = redirectMap[currentDept];
-                }
-            } else {
-                alert('❌ Invalid password! Please try again.');
-            }
-        });
+
         
         function getDefaultPassword(dept) {
             const defaults = {
