@@ -212,6 +212,60 @@
             }
         }
 
+        // Purchase Logout Function - Clean logout and return to SANTHA home
+        function logoutPurchase() {
+            console.log('🚪 PURCHASE LOGOUT: Starting logout process');
+            
+            // Clear session storage
+            sessionStorage.removeItem('purchaseLoggedIn');
+            sessionStorage.removeItem('purchaseUser');
+            
+            // Success message
+            alert('✅ खरेदी समिती मधून यशस्वी logout!\n\nआपण SANTHA मुख्य पानावर परत आला आहात.');
+            console.log('✅ PURCHASE LOGOUT: Logout successful');
+            
+            // Force redirect to SANTHA dashboard (clean reload)
+            window.location.href = '/dashboard?dept=SANTHA';
+        }
+
+        // Fix Modal Background - Prevent Content Visibility Issues
+        function addModalBackgroundFix() {
+            setTimeout(() => {
+                const modalElement = document.getElementById('purchaseLoginModal');
+                if (modalElement) {
+                    console.log('🎨 FIXING PURCHASE MODAL: Applying background fixes...');
+                    
+                    // Force completely dark background
+                    modalElement.style.backgroundColor = 'rgba(0,0,0,0.95)';
+                    modalElement.style.backdropFilter = 'blur(10px)';
+                    
+                    // Hide all page content behind modal
+                    const pageBody = document.body;
+                    const allContent = document.querySelector('.container-fluid');
+                    if (allContent) {
+                        allContent.style.filter = 'blur(15px)';
+                        allContent.style.opacity = '0.1';
+                        allContent.style.pointerEvents = 'none';
+                    }
+                    
+                    // Ensure modal content is crystal clear and prominent  
+                    const modalContent = modalElement.querySelector('.modal-content');
+                    if (modalContent) {
+                        modalContent.style.backgroundColor = '#ffffff';
+                        modalContent.style.zIndex = '999999';
+                        modalContent.style.position = 'relative';
+                        modalContent.style.boxShadow = '0 15px 60px rgba(0,0,0,0.8)';
+                        modalContent.style.border = '3px solid #667eea';
+                    }
+                    
+                    // Lock body scroll
+                    pageBody.style.overflow = 'hidden';
+                    
+                    console.log('✅ PURCHASE MODAL: Background fixed successfully');
+                }
+            }, 150);
+        }
+
         // Force browser to reload everything - Clear all cache
         localStorage.clear();
         
@@ -1806,8 +1860,15 @@
                     <div class="row">
                         <div class="col-12">
                             <div class="system-card p-4">
-                                <h4><i class="fas fa-shopping-cart text-primary me-2"></i>खरेदी समिती व्यवस्थापन</h4>
-                                <p class="text-muted mb-4">सर्व शैक्षणिक संस्थांच्या मागण्यांचे केंद्रीकृत खरेदी व्यवस्थापन</p>
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <div>
+                                        <h4><i class="fas fa-shopping-cart text-primary me-2"></i>खरेदी समिती व्यवस्थापन</h4>
+                                        <p class="text-muted mb-0">सर्व शैक्षणिक संस्थांच्या मागण्यांचे केंद्रीकृत खरेदी व्यवस्थापन</p>
+                                    </div>
+                                    <button class="btn btn-danger btn-sm" onclick="logoutPurchase()" title="खरेदी समिती लॉगआउट">
+                                        <i class="fas fa-sign-out-alt"></i> लॉगआउट
+                                    </button>
+                                </div>
                                 
                                 <!-- Sub-tabs for Purchase Committee -->
                                 <ul class="nav nav-pills mb-4" role="tablist">
