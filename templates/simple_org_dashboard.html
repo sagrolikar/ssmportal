@@ -76,6 +76,156 @@
     <!-- Remove separate admin safety button - will integrate with existing backup system -->
     
     <script>
+        // 🔧 ESSENTIAL SANTHA FUNCTIONS - DEFINED FIRST TO FIX "NOT DEFINED" ERRORS
+        
+        // SANTHA Tab Access Check Function - CRITICAL TO BE EARLY
+        function checkSanthaTabAccess(tabType, event) {
+            console.log(`🔐 SANTHA ${tabType} access check initiated`);
+            
+            // Check if already logged in to this specific tab
+            const isLoggedIn = sessionStorage.getItem(`santha${tabType}LoggedIn`) === 'true';
+            const isExclusiveModeActive = sessionStorage.getItem('santhaExclusiveMode') === 'true';
+            
+            if (isLoggedIn && isExclusiveModeActive) {
+                console.log(`✅ SANTHA ${tabType} already authenticated - direct access`);
+                activateSanthaTab(tabType);
+                return true;
+            }
+            
+            // Show authentication modal
+            const modal = document.createElement('div');
+            modal.innerHTML = `
+                <div class="modal fade" id="santhaAuthModal" tabindex="-1" aria-labelledby="santhaAuthModalLabel" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-header bg-primary text-white">
+                                <h5 class="modal-title">
+                                    <i class="fas fa-lock me-2"></i>SANTHA ${tabType.toUpperCase()} विभाग - Authentication
+                                </h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <form id="santhaAuthForm">
+                                    <div class="mb-3">
+                                        <label for="santhaPassword" class="form-label">Password Required:</label>
+                                        <input type="password" class="form-control" id="santhaPassword" placeholder="Password टाका..." required>
+                                    </div>
+                                    <div class="d-grid gap-2">
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="fas fa-sign-in-alt me-2"></i>Login
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+            
+            const modalInstance = new bootstrap.Modal(document.getElementById('santhaAuthModal'));
+            modalInstance.show();
+            
+            // Handle form submission
+            document.getElementById('santhaAuthForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                const password = document.getElementById('santhaPassword').value;
+                
+                // Password validation
+                const passwords = {
+                    'construction': 'const123',
+                    'housing': 'house123', 
+                    'kitchen': 'kitchen123',
+                    'hr': 'hr123',
+                    'tracking': 'track123',
+                    'vehicle': 'vehicle123',
+                    'store': 'store123',
+                    'warehouse': 'warehouse123'
+                };
+                
+                if (password === passwords[tabType]) {
+                    console.log(`✅ SANTHA ${tabType} authentication successful`);
+                    
+                    // Set login state
+                    sessionStorage.setItem(`santha${tabType}LoggedIn`, 'true');
+                    sessionStorage.setItem('santhaExclusiveMode', 'true');
+                    
+                    modalInstance.hide();
+                    modal.remove();
+                    
+                    // Activate exclusive mode and tab
+                    hideSanthaSiblingTabs();
+                    activateSanthaTab(tabType);
+                } else {
+                    alert('❌ Wrong Password! कृपया योग्य password टाका.');
+                    document.getElementById('santhaPassword').value = '';
+                    document.getElementById('santhaPassword').focus();
+                }
+            });
+            
+            // Clean up modal on close
+            modalInstance._element.addEventListener('hidden.bs.modal', function() {
+                modal.remove();
+            });
+            
+            return false; // Prevent default tab activation
+        }
+        
+        // SANTHA Tab Activation Function
+        function activateSanthaTab(tabType) {
+            console.log(`🔧 ACTIVATING SANTHA ${tabType} tab`);
+            
+            const targetTabButton = document.getElementById(`${tabType}-dept-tab`) || document.getElementById(`action-${tabType}-tab`);
+            const targetTabPane = document.getElementById(`santha-${tabType}`) || document.getElementById(`${tabType}-management`);
+            
+            if (targetTabButton && targetTabPane) {
+                // Clear all active tabs
+                document.querySelectorAll('.nav-link').forEach(tab => {
+                    tab.classList.remove('active');
+                });
+                document.querySelectorAll('.tab-pane').forEach(pane => {
+                    pane.classList.remove('active', 'show');
+                });
+                
+                // Activate specific tab
+                targetTabButton.classList.add('active');
+                targetTabPane.classList.add('active', 'show');
+                
+                console.log(`✅ SANTHA ${tabType} tab activated successfully`);
+            } else {
+                console.error(`❌ Tab elements not found for ${tabType}`);
+            }
+        }
+        
+        // Hide SANTHA sibling tabs (exclusive mode)
+        function hideSanthaSiblingTabs() {
+            console.log('🔒 SANTHA: Hiding sibling tabs for exclusive mode');
+            
+            const tabsToHide = [
+                'construction-dept-tab',
+                'housing-dept-tab', 
+                'kitchen-dept-tab',
+                'hr-dept-tab',
+                'action-tracking-tab',
+                'vehicle-dept-tab',
+                'kumar-store-tab',
+                'warehouse-tab'
+            ];
+            
+            tabsToHide.forEach(tabId => {
+                const tabElement = document.getElementById(tabId);
+                if (tabElement && !tabElement.classList.contains('active')) {
+                    const parentLi = tabElement.closest('li');
+                    if (parentLi) {
+                        parentLi.style.display = 'none';
+                        parentLi.classList.add('d-none', 'santha-hidden');
+                    }
+                }
+            });
+            
+            console.log('✅ SANTHA exclusive mode: Sibling tabs hidden');
+        }
+        
         // Force browser to reload everything - Clear all cache
         localStorage.clear();
         
