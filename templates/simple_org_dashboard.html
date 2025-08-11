@@ -104,7 +104,7 @@
                         <p style="color: #666; margin: 0;">Password: purchase123</p>
                     </div>
                     <div style="margin-bottom: 25px;">
-                        <input type="password" id="purchasePasswordNew" placeholder="Password टाका..." style="width: 100%; padding: 15px; border: 2px solid #e0e0e0; border-radius: 10px; font-size: 16px; text-align: center; outline: none;" onkeypress="if(event.key==='Enter') processPurchaseAuth()">
+                        <input type="password" id="purchasePasswordNew" placeholder="Password टाका..." style="width: 100%; padding: 15px; border: 2px solid #e0e0e0; border-radius: 10px; font-size: 16px; text-align: center; outline: none; z-index: 99999; position: relative;" onkeypress="if(event.key==='Enter') processPurchaseAuth()" onclick="this.focus()" autofocus>
                     </div>
                     <div style="display: flex; gap: 15px; justify-content: center;">
                         <button onclick="processPurchaseAuth()" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 12px 25px; border-radius: 25px; font-weight: 600; cursor: pointer;">लॉगिन करा</button>
@@ -114,7 +114,24 @@
             `;
             
             document.body.appendChild(overlay);
-            setTimeout(() => document.getElementById('purchasePasswordNew').focus(), 100);
+            
+            // Multiple focus attempts to ensure input is properly focused
+            setTimeout(() => {
+                const input = document.getElementById('purchasePasswordNew');
+                if (input) {
+                    input.focus();
+                    input.click();
+                    console.log('🔍 Purchase password field focused');
+                }
+            }, 200);
+            
+            setTimeout(() => {
+                const input = document.getElementById('purchasePasswordNew');
+                if (input) {
+                    input.focus();
+                    input.select();
+                }
+            }, 500);
         }
         
         function processPurchaseAuth() {
