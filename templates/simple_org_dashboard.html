@@ -1709,7 +1709,99 @@
                 
                 <!-- Admin Information Tab for SANTHA - DEFAULT ACTIVE -->
                 <div class="tab-pane fade show active" id="admin-info" role="tabpanel" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 80vh; padding: 0;">
-                    <div class="container-fluid" style="background: rgba(255,255,255,0.95); min-height: 80vh; padding: 30px; border-radius: 15px; margin: 10px;">
+                    <!-- Admin Login Box -->
+                    <div id="adminLoginBox" class="position-fixed" style="top: 20px; right: 20px; z-index: 9999; display: block;">
+                        <div class="card" style="width: 300px; box-shadow: 0 8px 32px rgba(0,0,0,0.2); border-radius: 15px; background: linear-gradient(135deg, #667eea, #764ba2);">
+                            <div class="card-body p-4">
+                                <h5 class="text-white text-center mb-3">
+                                    <i class="fas fa-user-shield"></i> Admin Login
+                                </h5>
+                                <div class="mb-3">
+                                    <label class="text-white small">Username</label>
+                                    <input type="text" id="adminUsername" class="form-control" placeholder="Enter username">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="text-white small">Password</label>
+                                    <input type="password" id="adminPassword" class="form-control" placeholder="Enter password">
+                                </div>
+                                <button onclick="adminLogin()" class="btn btn-warning w-100">
+                                    <i class="fas fa-sign-in-alt"></i> Login
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Admin Content (Initially Hidden) -->
+                    <div id="adminContent" style="display: none;">
+                        <div class="container-fluid" style="background: rgba(255,255,255,0.95); min-height: 80vh; padding: 30px; border-radius: 15px; margin: 10px;">
+                            <div class="d-flex justify-content-between align-items-center mb-4" style="background: linear-gradient(135deg, #ff6b6b, #4ecdc4); padding: 20px; border-radius: 15px; color: white; box-shadow: 0 8px 32px rgba(0,0,0,0.1);">
+                                <div>
+                                    <h2 class="mb-0" style="font-weight: bold; text-shadow: 2px 2px 4px rgba(0,0,0,0.3);">
+                                        <i class="fas fa-crown me-3" style="color: #ffd700;"></i>
+                                        Admin Control Panel
+                                        <i class="fas fa-crown ms-3" style="color: #ffd700;"></i>
+                                    </h2>
+                                    <p class="mb-0 mt-2" style="font-size: 1.1rem; opacity: 0.9;">संस्कृती संवर्धन मंडळ - प्रशासकीय नियंत्रण</p>
+                                </div>
+                                <button onclick="adminLogout()" class="btn btn-danger">
+                                    <i class="fas fa-sign-out-alt"></i> Logout
+                                </button>
+                            </div>
+
+                            <!-- Department Password Management -->
+                            <div class="row mb-4">
+                                <div class="col-12">
+                                    <div class="card" style="border: none; border-radius: 15px; box-shadow: 0 8px 25px rgba(0,0,0,0.1);">
+                                        <div class="card-header text-center" style="background: linear-gradient(135deg, #f093fb, #f5576c); color: white; border-radius: 15px 15px 0 0;">
+                                            <h4 class="mb-0">
+                                                <i class="fas fa-key me-2"></i>
+                                                Department Password Management
+                                            </h4>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="table-responsive">
+                                                <table class="table table-hover">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>Department</th>
+                                                            <th>Current Password</th>
+                                                            <th>Status</th>
+                                                            <th>Actions</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody id="departmentPasswordTable">
+                                                        <!-- Will be populated by JavaScript -->
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Tab Activation Management -->
+                            <div class="row">
+                                <div class="col-12">
+                                    <div class="card" style="border: none; border-radius: 15px; box-shadow: 0 8px 25px rgba(0,0,0,0.1);">
+                                        <div class="card-header text-center" style="background: linear-gradient(135deg, #4facfe, #00f2fe); color: white; border-radius: 15px 15px 0 0;">
+                                            <h4 class="mb-0">
+                                                <i class="fas fa-toggle-on me-2"></i>
+                                                Tab Activation Control
+                                            </h4>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="row" id="tabActivationControls">
+                                                <!-- Will be populated by JavaScript -->
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Default Admin Info Content (Shown when not logged in) -->
+                    <div id="adminDefaultContent" class="container-fluid" style="background: rgba(255,255,255,0.95); min-height: 80vh; padding: 30px; border-radius: 15px; margin: 10px;">
                         <div class="text-center mb-4" style="background: linear-gradient(135deg, #ff6b6b, #4ecdc4); padding: 20px; border-radius: 15px; color: white; box-shadow: 0 8px 32px rgba(0,0,0,0.1);">
                             <h2 class="mb-0" style="font-weight: bold; text-shadow: 2px 2px 4px rgba(0,0,0,0.3);">
                                 <i class="fas fa-crown me-3" style="color: #ffd700;"></i>
@@ -28785,6 +28877,198 @@ Check browser console for detailed logs.`);
             console.log('Reports & Certificates Opened');
         }
 
+        // Admin Login Function
+        function adminLogin() {
+            const username = document.getElementById('adminUsername').value;
+            const password = document.getElementById('adminPassword').value;
+            
+            if (username === 'admin' && password === 'admin123') {
+                // Hide login box
+                document.getElementById('adminLoginBox').style.display = 'none';
+                // Hide default content
+                document.getElementById('adminDefaultContent').style.display = 'none';
+                // Show admin panel
+                document.getElementById('adminContent').style.display = 'block';
+                
+                // Load department passwords
+                loadDepartmentPasswords();
+                // Load tab controls
+                loadTabControls();
+                
+                alert('✅ Admin login successful!');
+            } else {
+                alert('❌ Invalid username or password!');
+                document.getElementById('adminUsername').value = '';
+                document.getElementById('adminPassword').value = '';
+            }
+        }
+        
+        // Admin Logout Function
+        function adminLogout() {
+            // Show login box
+            document.getElementById('adminLoginBox').style.display = 'block';
+            // Show default content
+            document.getElementById('adminDefaultContent').style.display = 'block';
+            // Hide admin panel
+            document.getElementById('adminContent').style.display = 'none';
+            
+            // Clear form
+            document.getElementById('adminUsername').value = '';
+            document.getElementById('adminPassword').value = '';
+        }
+        
+        // Load Department Passwords
+        function loadDepartmentPasswords() {
+            const departments = [
+                { name: 'बांधकाम विभाग', code: 'construction', password: 'construction123' },
+                { name: 'वसतिगृह विभाग', code: 'housing', password: 'housing123' },
+                { name: 'भोजन विभाग', code: 'kitchen', password: 'kitchen123' },
+                { name: 'मानव संसाधन विभाग', code: 'hr', password: 'hr123' },
+                { name: 'वाहन विभाग', code: 'vehicle', password: 'vehicle123' },
+                { name: 'कुमार स्टोअर', code: 'store', password: 'store123' },
+                { name: 'वेअर हाऊस', code: 'warehouse', password: 'warehouse123' },
+                { name: 'आरोग्य विभाग', code: 'health', password: 'health123' },
+                { name: 'कार्य प्रगती', code: 'tracking', password: 'tracking123' }
+            ];
+            
+            const tableBody = document.getElementById('departmentPasswordTable');
+            tableBody.innerHTML = '';
+            
+            departments.forEach(dept => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><strong>${dept.name}</strong></td>
+                    <td>
+                        <span id="password-${dept.code}">${dept.password}</span>
+                    </td>
+                    <td><span class="badge bg-success">Active</span></td>
+                    <td>
+                        <button onclick="changePassword('${dept.code}')" class="btn btn-sm btn-primary">
+                            <i class="fas fa-edit"></i> Change
+                        </button>
+                        <button onclick="toggleDepartment('${dept.code}')" class="btn btn-sm btn-warning">
+                            <i class="fas fa-toggle-on"></i> Toggle
+                        </button>
+                    </td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+        
+        // Load Tab Controls
+        function loadTabControls() {
+            const tabs = [
+                { name: 'बांधकाम', code: 'construction', active: true },
+                { name: 'वसतिगृह', code: 'housing', active: true },
+                { name: 'भोजन', code: 'kitchen', active: true },
+                { name: 'HR', code: 'hr', active: true },
+                { name: 'वाहन', code: 'vehicle', active: true },
+                { name: 'स्टोअर', code: 'store', active: true },
+                { name: 'गोदाम', code: 'warehouse', active: true },
+                { name: 'आरोग्य', code: 'health', active: true },
+                { name: 'प्रगती', code: 'tracking', active: true },
+                { name: 'खरेदी', code: 'purchase', active: true },
+                { name: 'Social', code: 'social', active: true }
+            ];
+            
+            const controlsDiv = document.getElementById('tabActivationControls');
+            controlsDiv.innerHTML = '';
+            
+            tabs.forEach(tab => {
+                const col = document.createElement('div');
+                col.className = 'col-md-3 mb-3';
+                col.innerHTML = `
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h6>${tab.name}</h6>
+                            <div class="form-check form-switch d-flex justify-content-center">
+                                <input class="form-check-input" type="checkbox" id="tab-${tab.code}" 
+                                    ${tab.active ? 'checked' : ''} 
+                                    onchange="toggleTab('${tab.code}', this.checked)">
+                            </div>
+                            <small class="${tab.active ? 'text-success' : 'text-danger'}">
+                                ${tab.active ? 'Active' : 'Inactive'}
+                            </small>
+                        </div>
+                    </div>
+                `;
+                controlsDiv.appendChild(col);
+            });
+        }
+        
+        // Change Password Function
+        function changePassword(deptCode) {
+            const newPassword = prompt('Enter new password:');
+            if (newPassword && newPassword.length >= 4) {
+                document.getElementById(`password-${deptCode}`).textContent = newPassword;
+                // Store in session storage for persistence
+                sessionStorage.setItem(`dept_password_${deptCode}`, newPassword);
+                alert('✅ Password changed successfully!');
+            } else if (newPassword) {
+                alert('❌ Password must be at least 4 characters!');
+            }
+        }
+        
+        // Toggle Department Function
+        function toggleDepartment(deptCode) {
+            const row = document.getElementById(`password-${deptCode}`).closest('tr');
+            const statusBadge = row.querySelector('.badge');
+            
+            if (statusBadge.classList.contains('bg-success')) {
+                statusBadge.classList.remove('bg-success');
+                statusBadge.classList.add('bg-danger');
+                statusBadge.textContent = 'Inactive';
+                sessionStorage.setItem(`dept_status_${deptCode}`, 'inactive');
+            } else {
+                statusBadge.classList.remove('bg-danger');
+                statusBadge.classList.add('bg-success');
+                statusBadge.textContent = 'Active';
+                sessionStorage.setItem(`dept_status_${deptCode}`, 'active');
+            }
+        }
+        
+        // Toggle Tab Function
+        function toggleTab(tabCode, isActive) {
+            const tabElement = getTabElementByCode(tabCode);
+            if (tabElement) {
+                const parentLi = tabElement.closest('li');
+                if (parentLi) {
+                    if (isActive) {
+                        parentLi.style.display = 'block';
+                    } else {
+                        parentLi.style.display = 'none';
+                    }
+                }
+            }
+            
+            // Update the label
+            const label = document.querySelector(`#tab-${tabCode}`).closest('.card').querySelector('small');
+            if (label) {
+                label.className = isActive ? 'text-success' : 'text-danger';
+                label.textContent = isActive ? 'Active' : 'Inactive';
+            }
+            
+            sessionStorage.setItem(`tab_status_${tabCode}`, isActive ? 'active' : 'inactive');
+        }
+        
+        // Helper function to get tab element by code
+        function getTabElementByCode(code) {
+            const tabMap = {
+                'construction': 'construction-dept-tab',
+                'housing': 'housing-dept-tab',
+                'kitchen': 'kitchen-dept-tab',
+                'hr': 'hr-dept-tab',
+                'vehicle': 'vehicle-dept-tab',
+                'store': 'kumar-store-tab',
+                'warehouse': 'warehouse-tab',
+                'health': 'health-dept-tab',
+                'tracking': 'action-tracking-tab',
+                'purchase': 'purchase-committee-tab',
+                'social': 'social-media-tab'
+            };
+            return document.getElementById(tabMap[code]);
+        }
+        
         // Force cache clear for instant updates
         function forceCacheClear() {
             // Clear all browser caches
