@@ -515,6 +515,9 @@
                 <span class="navbar-text me-3 text-white">
                     स्वागत आहे, <strong>{{ user.full_name }}</strong>
                 </span>
+                <a href="/my-alumni-search" class="btn btn-success me-2" style="background-color: #28a745; border: none;">
+                    <i class="fas fa-search"></i> माझी विद्यार्थी
+                </a>
                 <a href="{{ url_for('index') }}" class="btn btn-outline-light">
                     <i class="fas fa-home"></i> मुख्य पोर्टल
                 </a>
@@ -782,11 +785,7 @@
                         </button>
                     </li>
                     {% if department.code == 'SANTHA' %}
-                    <li class="nav-item" role="presentation">
-                        <a href="/my-alumni-search" class="nav-link ultra-compact-tab" style="background-color: #d4edda; border: 2px solid #28a745; text-decoration: none;">
-                            <i class="fas fa-search text-primary"></i><br><small class="text-success"><strong>माझी विद्यार्थी</strong></small>
-                        </a>
-                    </li>
+                    <!-- माझी विद्यार्थी moved to main navigation area -->
                     {% endif %}
 
                 
