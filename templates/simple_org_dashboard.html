@@ -727,7 +727,7 @@
                     {% if department.code == 'SANTHA' %}
                     <!-- SANTHA: Ultra-compact department tabs with horizontal scrolling -->
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="purchase-committee-tab" onclick="showPurchaseLogin()" type="button" role="tab">
+                        <button class="nav-link ultra-compact-tab active" id="purchase-committee-tab" data-bs-toggle="tab" data-bs-target="#purchase-committee" onclick="checkPurchaseLogin(this)" type="button" role="tab">
                             <i class="fas fa-shopping-cart"></i><br><small>खरेदी</small>
                         </button>
                     </li>
@@ -1666,7 +1666,7 @@
                 
                 {% elif department.code == 'SANTHA' %}
                 <!-- Purchase Committee Tab for SANTHA -->
-                <div class="tab-pane fade" id="purchase-committee" role="tabpanel">
+                <div class="tab-pane fade show active" id="purchase-committee" role="tabpanel">
                     <div class="row">
                         <div class="col-12">
                             <div class="system-card p-4">
@@ -30648,6 +30648,21 @@ Check browser console for detailed logs.`);
             }
         }
 
+        // Check Purchase Login before tab activation - FIXES TAB INACTIVE ISSUE
+        function checkPurchaseLogin(tabButton) {
+            // Check if already logged in
+            if (sessionStorage.getItem('purchaseLoggedIn') === 'true') {
+                // Already logged in, let Bootstrap handle tab switching normally
+                console.log('✅ Purchase already authenticated, allowing tab switch');
+                return true;
+            }
+            
+            // Not logged in, prevent default tab behavior and show login
+            event.preventDefault();
+            showPurchaseLogin();
+            return false;
+        }
+
         // SANTHA Purchase/खरेदी Login Function - Beautiful Blue Gradient Modal like Social Media
         function showPurchaseLogin() {
             console.log('🛒 PURCHASE LOGIN: Showing authentication modal');
@@ -30744,24 +30759,16 @@ Check browser console for detailed logs.`);
                 sessionStorage.setItem('purchaseLoggedIn', 'true');
                 sessionStorage.setItem('purchaseUser', username);
                 
-                // Switch to purchase tab with success message
+                // Success message and manual tab activation
                 setTimeout(() => {
-                    // Remove active from all tabs
-                    document.querySelectorAll('.nav-link').forEach(tab => tab.classList.remove('active'));
-                    document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active', 'show'));
+                    // Success message
+                    alert('✅ खरेदी समिती मध्ये यशस्वी login!\n\nआपण खरेदी व्यवस्थापन access करू शकता.');
+                    console.log('✅ PURCHASE LOGIN: Authentication successful');
                     
-                    // Activate purchase tab
+                    // Force trigger Bootstrap tab show event to ensure tab is visible
                     const purchaseTab = document.getElementById('purchase-committee-tab');
-                    const purchasePane = document.getElementById('purchase-committee');
-                    
-                    if (purchaseTab && purchasePane) {
-                        purchaseTab.classList.add('active');
-                        purchasePane.classList.add('active', 'show');
-                        
-                        // Success message
-                        alert('✅ खरेदी समिती मध्ये यशस्वी login!\n\nआपण खरेदी व्यवस्थापन access करू शकता.');
-                        
-                        console.log('✅ PURCHASE LOGIN: Tab activated successfully');
+                    if (purchaseTab) {
+                        purchaseTab.click(); // This will trigger Bootstrap tab functionality properly
                     }
                 }, 300);
                 
