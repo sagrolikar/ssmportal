@@ -384,10 +384,9 @@ def add_header(response):
 def index():
     """Main organization homepage"""
     
-    # Check for logout completion and show success message
+    # Check for logout completion (removed notification as per user request)
     if request.args.get('logout_complete'):
-        flash('✅ Successfully logged out from खरेदी समिती! सर्व departments आता accessible आहेत.', 'success')
-        print("🏠 MAIN PORTAL: Showing after successful logout")
+        print("🏠 MAIN PORTAL: Showing after successful logout (no notification displayed)")
     try:
         # Get departments directly from database using org_departments table
         from sqlalchemy import text
@@ -604,7 +603,6 @@ def dashboard():
     if cleared_param or logout_param or logout_complete_param:
         # This is a logout redirect, don't allow direct access
         print(f"🚫 LOGOUT REDIRECT: Blocking direct access after logout - redirecting to main portal")
-        flash('Successfully logged out from purchase committee! सर्व departments आता accessible आहेत.', 'success')
         return redirect(url_for('index'))
     
     # Handle department parameter for direct access (like educational departments)
