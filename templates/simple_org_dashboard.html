@@ -25932,49 +25932,59 @@ Check browser console for detailed logs.`);
         function purchaseTabCompleteLogout() {
             console.log('🔄 PURCHASE LOGOUT: Complete logout with content clearing');
             
-            if (confirm('खरेदी समिती मधून logout करायचे?\n\nसर्व content clear होऊन मुख्य dashboard वर जाल.')) {
-                
-                // Step 1: Clear all purchase/demand related content
-                clearPurchaseTabContent();
-                
-                // Step 2: Clear all sessions and prevent direct access
-                clearAllSessionsAndDirectAccess();
-                
-                // Step 3: Force redirect to main portal
-                forceRedirectToMainPortal();
-                
-                console.log('✅ PURCHASE LOGOUT: Complete logout successful');
-            }
+            // Skip confirmation for faster logout
+            console.log('🚀 FAST LOGOUT: Direct logout without confirmation');
+            
+            // Step 1: Clear all purchase/demand related content
+            clearPurchaseTabContent();
+            
+            // Step 2: Clear all sessions and prevent direct access
+            clearAllSessionsAndDirectAccess();
+            
+            // Step 3: Force redirect to main portal
+            forceRedirectToMainPortal();
+            
+            console.log('✅ PURCHASE LOGOUT: Complete logout successful');
         }
 
         // Clear Purchase Tab Content Completely
         function clearPurchaseTabContent() {
             console.log('🧹 CLEARING: Purchase tab content completely');
             
-            // Find and clear all purchase/demand related content
+            // Find and clear all purchase/demand related content AND SANTHA specific content
             const contentSelectors = [
                 '#demand-management',
                 '#purchase-management', 
+                '#purchase-committee',
                 '.demand-content',
                 '.purchase-content',
                 '[id*="demand"]',
                 '[id*="purchase"]',
                 '[class*="demand"]',
-                '[class*="purchase"]'
+                '[class*="purchase"]',
+                '[id*="santha"]',
+                '[class*="santha"]'
             ];
             
             contentSelectors.forEach(selector => {
                 const elements = document.querySelectorAll(selector);
                 elements.forEach(element => {
                     if (element && element.innerHTML) {
-                        element.innerHTML = '<div class="text-center p-5"><h4>Content Cleared</h4><p>Please refresh or navigate to access content.</p></div>';
+                        element.innerHTML = '<div class="text-center p-5 text-success"><h4>✅ Logout Successful</h4><p>Redirecting to main portal...</p><div class="spinner-border text-primary mt-3" role="status"></div></div>';
                         console.log('🗑️ CLEARED:', selector);
                     }
                 });
             });
             
+            // Clear the main dashboard content area for SANTHA  
+            const santhaContent = document.querySelector('.tab-pane.active.show');
+            if (santhaContent) {
+                santhaContent.innerHTML = '<div class="text-center p-5"><h2>🔄 Logging Out...</h2><p>सर्व sessions clear करत आहे...</p></div>';
+                console.log('🗑️ MAIN CONTENT: SANTHA dashboard content cleared');
+            }
+            
             // Clear any cached data
-            ['purchaseData', 'demandData', 'purchaseSession', 'demandSession'].forEach(key => {
+            ['purchaseData', 'demandData', 'purchaseSession', 'demandSession', 'santhaData', 'santhaSession'].forEach(key => {
                 sessionStorage.removeItem(key);
                 localStorage.removeItem(key);
             });
@@ -26224,6 +26234,18 @@ Check browser console for detailed logs.`);
             } catch (error) {
                 console.error('❌ MASTER FIX: Error during comprehensive fixes:', error);
             }
+        }
+
+        // SANTHA Purchase Committee Logout - Missing Function Fix
+        function santhaPurchaseLogout() {
+            console.log('🛒 SANTHA PURCHASE LOGOUT: Called from button');
+            purchaseTabCompleteLogout();
+        }
+
+        // SANTHA General Logout - Missing Function Fix  
+        function santhaLogout() {
+            console.log('🏢 SANTHA GENERAL LOGOUT: Called from button');
+            purchaseTabCompleteLogout();
         }
 
         // Initialize everything when page loads
