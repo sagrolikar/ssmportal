@@ -143,18 +143,27 @@
                 sessionStorage.setItem('purchaseLoggedIn', 'true');
                 closePurchaseAuth();
                 
-                // DIRECT SIMPLE EXCLUSIVE MODE like iZest
+                // DIRECT SIMPLE EXCLUSIVE MODE like iZest - FORCE DEBUG
+                console.log('🛒 Purchase login success - starting exclusive mode');
                 alert('✅ खरेदी समिती लॉगिन यशस्वी!');
                 
-                // Hide ALL tabs except purchase - EXACT iZest method
+                // Hide ALL tabs except purchase - EXACT iZest method with FORCE DEBUG
                 setTimeout(() => {
                     const allTabs = document.querySelectorAll('.nav-tabs .nav-item');
-                    allTabs.forEach(tab => {
-                        if (!tab.textContent.includes('खरेदी')) {
+                    console.log('🔍 Found tabs:', allTabs.length);
+                    
+                    allTabs.forEach((tab, index) => {
+                        const tabText = tab.textContent.trim();
+                        console.log(`Tab ${index}: "${tabText}"`);
+                        
+                        if (!tabText.includes('खरेदी')) {
                             tab.style.display = 'none';
+                            console.log(`✅ Hidden: "${tabText}"`);
+                        } else {
+                            console.log(`👀 Kept visible: "${tabText}"`);
                         }
                     });
-                    console.log('🔒 Purchase exclusive mode activated');
+                    console.log('🔒 Purchase exclusive mode activated - DONE');
                 }, 50);
             } else {
                 console.log('❌ Purchase password incorrect:', password);
@@ -169,22 +178,30 @@
             if (overlay) overlay.remove();
         }
         
-        // SIMPLE LOGOUT like iZest
+        // SIMPLE LOGOUT like iZest - WITH DEBUG
         function logoutPurchase() {
+            console.log('🚪 Purchase logout started');
             sessionStorage.removeItem('purchaseLoggedIn');
             
             // Show all tabs back
             setTimeout(() => {
                 const allTabs = document.querySelectorAll('.nav-tabs .nav-item');
-                allTabs.forEach(tab => {
+                console.log('🔄 Restoring tabs:', allTabs.length);
+                
+                allTabs.forEach((tab, index) => {
                     tab.style.display = '';
+                    console.log(`🔄 Restored tab ${index}:`, tab.textContent.trim());
                 });
                 
                 // Click overview tab to stay in SANTHA
                 const overviewTab = document.querySelector('[id="overview-tab"]');
-                if (overviewTab) overviewTab.click();
+                if (overviewTab) {
+                    overviewTab.click();
+                    console.log('🏠 Clicked overview tab');
+                }
                 
                 alert('✅ लॉगआउट यशस्वी!');
+                console.log('✅ Purchase logout complete');
             }, 50);
         }
         
