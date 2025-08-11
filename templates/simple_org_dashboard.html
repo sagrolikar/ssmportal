@@ -782,11 +782,7 @@
                         </button>
                     </li>
                     {% if department.code == 'SANTHA' %}
-                    <li class="nav-item" role="presentation">
-                        <a href="/my-alumni-search" class="nav-link ultra-compact-tab" style="background-color: #d4edda; border: 2px solid #28a745; text-decoration: none;">
-                            <i class="fas fa-search text-primary"></i><br><small class="text-success"><strong>माझी विद्यार्थी</strong></small>
-                        </a>
-                    </li>
+                    <!-- माझी विद्यार्थी removed from purchase committee area as requested by user -->
                     {% endif %}
 
                 
@@ -26059,28 +26055,9 @@ Check browser console for detailed logs.`);
             }, 2000);
         }
 
-        // Remove Wrong Content from Purchase Tab
+        // Clean Purchase Tab - Remove any unwanted content (Fixed by removing from HTML)
         function cleanPurchaseTabContent() {
-            console.log('🧹 PURCHASE TAB: Cleaning wrong content');
-            
-            // Find and remove "माझी विद्यार्थी" content from purchase tab
-            const wrongStudentContent = document.querySelectorAll('[id*="student"], [class*="student"], [href*="alumni"]');
-            
-            wrongStudentContent.forEach(element => {
-                // Check if it's inside purchase/demand management section
-                const isInPurchaseSection = element.closest('[id*="demand"], [id*="purchase"], [class*="purchase"]');
-                
-                if (isInPurchaseSection && (
-                    element.textContent.includes('माझी विद्यार्थी') || 
-                    element.textContent.includes('Student') ||
-                    element.href && element.href.includes('alumni')
-                )) {
-                    console.log('🗑️ REMOVING wrong student content:', element);
-                    element.remove();
-                }
-            });
-            
-            console.log('✅ PURCHASE TAB: Wrong content cleaned');
+            console.log('✅ PURCHASE TAB: Already cleaned - माझी विद्यार्थी permanently removed from navigation');
         }
 
         // Activate All Inactive Tabs
