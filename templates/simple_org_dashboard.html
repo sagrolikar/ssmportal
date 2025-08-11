@@ -144,9 +144,12 @@
                 closePurchaseAuth();
                 
                 setTimeout(() => {
-                    alert('✅ खरेदी समिती प्रमाणीकरण यशस्वी!');
+                    alert('✅ खरेदी समिती प्रमाणीकरण यशस्वी!\n\nExclusive mode activated!');
                     
-                    // Force show purchase content immediately without page reload
+                    // EXCLUSIVE MODE: Hide all other tabs except purchase
+                    hideAllTabsExceptPurchase();
+                    
+                    // Force show purchase content immediately
                     const purchaseTab = document.getElementById('purchase-committee');
                     if (purchaseTab) {
                         purchaseTab.style.display = 'block';
@@ -164,6 +167,73 @@
         function closePurchaseAuth() {
             const overlay = document.getElementById('purchaseAuthOverlay');
             if (overlay) overlay.remove();
+        }
+        
+        // EXCLUSIVE MODE: Hide all other tabs except purchase
+        function hideAllTabsExceptPurchase() {
+            console.log('🔒 PURCHASE EXCLUSIVE MODE: Hiding all other tabs');
+            
+            // Hide all department tabs except SANTHA
+            const allTabs = document.querySelectorAll('.nav-pills .nav-item, .nav-tabs .nav-item');
+            allTabs.forEach(tab => {
+                const tabText = tab.textContent.toLowerCase();
+                if (!tabText.includes('खरेदी') && !tabText.includes('overview') && 
+                    !tabText.includes('मागणी') && !tabText.includes('स्टॉक')) {
+                    tab.style.display = 'none';
+                }
+            });
+            
+            // Hide top-level department navigation if exists
+            const topNavLinks = document.querySelectorAll('.navbar-nav .nav-link, .nav-pills .nav-link');
+            topNavLinks.forEach(link => {
+                const linkText = link.textContent.toLowerCase();
+                if (!linkText.includes('खरेदी') && !linkText.includes('संस्था') && 
+                    !linkText.includes('purchase') && !linkText.includes('santha')) {
+                    const parentLi = link.closest('li');
+                    if (parentLi) parentLi.style.display = 'none';
+                }
+            });
+        }
+        
+        // RESTORE ALL TABS after purchase logout
+        function showAllTabsAfterPurchaseLogout() {
+            console.log('🔓 PURCHASE LOGOUT: Restoring all tabs');
+            
+            // Show all hidden tabs
+            const allTabs = document.querySelectorAll('.nav-pills .nav-item, .nav-tabs .nav-item');
+            allTabs.forEach(tab => {
+                tab.style.display = 'block';
+            });
+            
+            // Show all hidden navigation links
+            const topNavLinks = document.querySelectorAll('.navbar-nav .nav-link, .nav-pills .nav-link');
+            topNavLinks.forEach(link => {
+                const parentLi = link.closest('li');
+                if (parentLi) parentLi.style.display = 'block';
+            });
+        }
+        
+        // PURCHASE LOGOUT FUNCTION - Stay in SANTHA dashboard
+        function logoutPurchase() {
+            console.log('🚪 PURCHASE LOGOUT: Clearing session and restoring tabs');
+            
+            // Clear purchase authentication
+            sessionStorage.removeItem('purchaseLoggedIn');
+            sessionStorage.removeItem('purchaseAuthTime');
+            
+            // Restore all tabs
+            showAllTabsAfterPurchaseLogout();
+            
+            // Stay in SANTHA department - activate default department tab
+            setTimeout(() => {
+                // Find and activate first available department tab in SANTHA
+                const firstDeptTab = document.querySelector('.nav-pills .nav-link[data-bs-toggle="pill"]');
+                if (firstDeptTab && !firstDeptTab.textContent.includes('खरेदी')) {
+                    firstDeptTab.click();
+                }
+                
+                alert('✅ खरेदी समिती लॉगआउट यशस्वी!\n\nसंस्था dashboard वर परत आलेत.');
+            }, 300);
         }
         
         // Check Purchase Login before tab activation - FIXES TAB INACTIVE ISSUE
