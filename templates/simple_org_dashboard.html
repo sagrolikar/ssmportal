@@ -727,47 +727,47 @@
                     {% if department.code == 'SANTHA' %}
                     <!-- SANTHA: Ultra-compact department tabs with horizontal scrolling -->
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="purchase-committee-tab" data-bs-toggle="tab" data-bs-target="#purchase-committee" type="button" role="tab">
+                        <button class="nav-link ultra-compact-tab" id="purchase-committee-tab" onclick="return checkSanthaPurchaseAccess(event)" type="button" role="tab">
                             <i class="fas fa-shopping-cart"></i><br><small>खरेदी</small>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="construction-dept-tab" data-bs-toggle="tab" data-bs-target="#construction-dept" type="button" role="tab">
+                        <button class="nav-link ultra-compact-tab" id="construction-dept-tab" onclick="return checkSanthaTabAccess('construction', event)" type="button" role="tab">
                             <i class="fas fa-hard-hat"></i><br><small>बांधकाम</small>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="housing-dept-tab" data-bs-toggle="tab" data-bs-target="#housing-dept" type="button" role="tab">
+                        <button class="nav-link ultra-compact-tab" id="housing-dept-tab" onclick="return checkSanthaTabAccess('housing', event)" type="button" role="tab">
                             <i class="fas fa-home"></i><br><small>वसतीगृह</small>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="kitchen-dept-tab" data-bs-toggle="tab" data-bs-target="#kitchen-dept" type="button" role="tab">
+                        <button class="nav-link ultra-compact-tab" id="kitchen-dept-tab" onclick="return checkSanthaTabAccess('kitchen', event)" type="button" role="tab">
                             <i class="fas fa-utensils"></i><br><small>भोजन</small>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="hr-dept-tab" data-bs-toggle="tab" data-bs-target="#hr-dept" type="button" role="tab">
+                        <button class="nav-link ultra-compact-tab" id="hr-dept-tab" onclick="return checkSanthaTabAccess('hr', event)" type="button" role="tab">
                             <i class="fas fa-users"></i><br><small>मानव संसाधन</small>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="action-tracking-tab" data-bs-toggle="tab" data-bs-target="#action-tracking" type="button" role="tab" style="background-color: #e8f5e8; border: 2px solid #28a745;">
+                        <button class="nav-link ultra-compact-tab" id="action-tracking-tab" onclick="return checkSanthaTabAccess('tracking', event)" type="button" role="tab" style="background-color: #e8f5e8; border: 2px solid #28a745;">
                             <i class="fas fa-tasks"></i><br><small style="font-weight: bold;">कार्य प्रगती</small>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="vehicle-dept-tab" data-bs-toggle="tab" data-bs-target="#vehicle-dept" type="button" role="tab">
+                        <button class="nav-link ultra-compact-tab" id="vehicle-dept-tab" onclick="return checkSanthaTabAccess('vehicle', event)" type="button" role="tab">
                             <i class="fas fa-car"></i><br><small>वाहन</small>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="kumar-store-tab" data-bs-toggle="tab" data-bs-target="#kumar-store" type="button" role="tab">
+                        <button class="nav-link ultra-compact-tab" id="kumar-store-tab" onclick="return checkSanthaTabAccess('store', event)" type="button" role="tab">
                             <i class="fas fa-store"></i><br><small>कुमार वस्तू</small>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="warehouse-tab" data-bs-toggle="tab" data-bs-target="#warehouse" type="button" role="tab">
+                        <button class="nav-link ultra-compact-tab" id="warehouse-tab" onclick="return checkSanthaTabAccess('warehouse', event)" type="button" role="tab">
                             <i class="fas fa-warehouse"></i><br><small>वेअर हाऊस साठा</small>
                         </button>
                     </li>
@@ -1670,8 +1670,15 @@
                     <div class="row">
                         <div class="col-12">
                             <div class="system-card p-4">
-                                <h4><i class="fas fa-shopping-cart text-primary me-2"></i>खरेदी समिती व्यवस्थापन</h4>
-                                <p class="text-muted mb-4">सर्व शैक्षणिक संस्थांच्या मागण्यांचे केंद्रीकृत खरेदी व्यवस्थापन</p>
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <div>
+                                        <h4><i class="fas fa-shopping-cart text-primary me-2"></i>खरेदी समिती व्यवस्थापन</h4>
+                                        <p class="text-muted mb-0">सर्व शैक्षणिक संस्थांच्या मागण्यांचे केंद्रीकृत खरेदी व्यवस्थापन</p>
+                                    </div>
+                                    <button class="btn btn-outline-danger" onclick="santhaPurchaseLogout()">
+                                        <i class="fas fa-sign-out-alt me-1"></i>Logout
+                                    </button>
+                                </div>
                                 
                                 <!-- Sub-tabs for Purchase Committee -->
                                 <ul class="nav nav-pills mb-4" role="tablist">
@@ -2106,7 +2113,12 @@
                     <div class="row">
                         <div class="col-12">
                             <div class="system-card p-4">
-                                <h4><i class="fas fa-home text-primary me-2"></i>वसतीगृह विभाग व्यवस्थापन</h4>
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h4><i class="fas fa-home text-primary me-2"></i>वसतीगृह विभाग व्यवस्थापन</h4>
+                                    <button onclick="santhaLogout()" class="btn btn-outline-danger btn-sm">
+                                        <i class="fas fa-sign-out-alt me-1"></i>Logout
+                                    </button>
+                                </div>
                                 <p class="text-muted mb-4">संस्थेच्या सर्व वसतीगृह सुविधा आणि निवासी व्यवस्थापन</p>
                                 
                                 <div class="row">
@@ -2197,7 +2209,12 @@
                     <div class="row">
                         <div class="col-12">
                             <div class="system-card p-4">
-                                <h4><i class="fas fa-hard-hat text-primary me-2"></i>बांधकाम विभाग व्यवस्थापन</h4>
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h4><i class="fas fa-hard-hat text-primary me-2"></i>बांधकाम विभाग व्यवस्थापन</h4>
+                                    <button onclick="santhaLogout()" class="btn btn-outline-danger btn-sm">
+                                        <i class="fas fa-sign-out-alt me-1"></i>Logout
+                                    </button>
+                                </div>
                                 <p class="text-muted mb-4">संस्थेच्या सर्व बांधकाम प्रकल्प आणि देखभाल कामांचे व्यवस्थापन</p>
                                 
                                 <div class="row">
@@ -2288,7 +2305,12 @@
                     <div class="row">
                         <div class="col-12">
                             <div class="system-card p-4">
-                                <h4><i class="fas fa-utensils text-primary me-2"></i>भोजन विभाग व्यवस्थापन</h4>
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h4><i class="fas fa-utensils text-primary me-2"></i>भोजन विभाग व्यवस्थापन</h4>
+                                    <button onclick="santhaLogout()" class="btn btn-outline-danger btn-sm">
+                                        <i class="fas fa-sign-out-alt me-1"></i>Logout
+                                    </button>
+                                </div>
                                 <p class="text-muted mb-4">संस्थेच्या सर्व मेस व्यवस्थापन आणि आहार गुणवत्ता नियंत्रण</p>
                                 
                                 <!-- Sub-Department Tabs - NO FLASH VERSION -->
@@ -2564,7 +2586,12 @@
                     <div class="row">
                         <div class="col-12">
                             <div class="system-card p-4">
-                                <h4><i class="fas fa-users text-primary me-2"></i>मानव संसाधन विभाग व्यवस्थापन</h4>
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h4><i class="fas fa-users text-primary me-2"></i>मानव संसाधन विभाग व्यवस्थापन</h4>
+                                    <button onclick="santhaLogout()" class="btn btn-outline-danger btn-sm">
+                                        <i class="fas fa-sign-out-alt me-1"></i>Logout
+                                    </button>
+                                </div>
                                 <p class="text-muted mb-4">संस्थेच्या सर्व कर्मचारी व्यवस्थापन, भरती प्रक्रिया आणि HR धोरणे</p>
                                 
                                 <!-- HR Sub-tabs - NO FLASH VERSION -->
@@ -3028,7 +3055,12 @@
                     <div class="row">
                         <div class="col-12">
                             <div class="system-card p-4">
-                                <h4><i class="fas fa-car text-primary me-2"></i>वाहन व्यवस्थापन</h4>
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h4><i class="fas fa-car text-primary me-2"></i>वाहन व्यवस्थापन</h4>
+                                    <button onclick="santhaLogout()" class="btn btn-outline-danger btn-sm">
+                                        <i class="fas fa-sign-out-alt me-1"></i>Logout
+                                    </button>
+                                </div>
                                 <p class="text-muted mb-4">संस्थेच्या सर्व वाहनांची नोंदणी, देखभाल आणि परवाना व्यवस्थापन</p>
                                 
                                 <div class="row">
@@ -3119,7 +3151,12 @@
                     <div class="row">
                         <div class="col-12">
                             <div class="system-card p-4">
-                                <h4><i class="fas fa-store text-primary me-2"></i>कुमार वस्तू भांडार व्यवस्थापन</h4>
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h4><i class="fas fa-store text-primary me-2"></i>कुमार वस्तू भांडार व्यवस्थापन</h4>
+                                    <button onclick="santhaLogout()" class="btn btn-outline-danger btn-sm">
+                                        <i class="fas fa-sign-out-alt me-1"></i>Logout
+                                    </button>
+                                </div>
                                 <p class="text-muted mb-4">संस्थेच्या मुख्य वस्तू भांडाराचे संपूर्ण inventory व्यवस्थापन</p>
                                 
                                 <div class="row">
@@ -3210,7 +3247,12 @@
                     <div class="row">
                         <div class="col-12">
                             <div class="system-card p-4">
-                                <h4><i class="fas fa-warehouse text-primary me-2"></i>वेअर हाऊस साठा विभाग व्यवस्थापन</h4>
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h4><i class="fas fa-warehouse text-primary me-2"></i>वेअर हाऊस साठा विभाग व्यवस्थापन</h4>
+                                    <button onclick="santhaLogout()" class="btn btn-outline-danger btn-sm">
+                                        <i class="fas fa-sign-out-alt me-1"></i>Logout
+                                    </button>
+                                </div>
                                 
                                 <!-- Direct Stock Entry Modal -->
                                 <div class="modal fade" id="stockEntryModal" tabindex="-1">
@@ -4098,7 +4140,12 @@
                     <div class="row">
                         <div class="col-12">
                             <div class="system-card p-4">
-                                <h4><i class="fas fa-tasks text-success me-2"></i>कार्य प्रगती ट्रॅकिंग सिस्टम</h4>
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h4><i class="fas fa-tasks text-success me-2"></i>कार्य प्रगती ट्रॅकिंग सिस्टम</h4>
+                                    <button onclick="santhaLogout()" class="btn btn-outline-danger btn-sm">
+                                        <i class="fas fa-sign-out-alt me-1"></i>Logout
+                                    </button>
+                                </div>
                                 <p class="text-muted mb-4">समन्वय समितीच्या विषयांवर आधारित कार्य प्रगती, जबाबदारी आणि कार्य पूर्ण होण्याचा कालावधी व्यवस्थापन</p>
                                 
                                 <!-- Action Tracking Statistics -->
@@ -26635,6 +26682,62 @@ Check browser console for detailed logs.`);
             
             return true; // Allow access
         }
+
+        // SANTHA Purchase Committee Tab Authentication - Following iZest Pattern
+        function checkSanthaPurchaseAccess(event) {
+            console.log('🔐 checkSanthaPurchaseAccess called, checking logout status...');
+            
+            // Check multiple logout flags for reliability
+            const isLoggedOut1 = sessionStorage.getItem('santhaPurchaseLoggedOut') === 'true';
+            const isLoggedOut2 = localStorage.getItem('santhaPurchaseLoggedOut') === 'true';
+            const isLoggedOut3 = sessionStorage.getItem('santha_purchase_tab_logged_out') === 'YES';
+            const isLoggedOut4 = localStorage.getItem('santha_purchase_tab_logged_out') === 'YES';
+            
+            // Check if this is a fresh session (no exclusive mode set yet)
+            const isExclusiveModeActive = sessionStorage.getItem('santhaPurchaseExclusiveMode') === 'true';
+            
+            const isLoggedOut = isLoggedOut1 || isLoggedOut2 || isLoggedOut3 || isLoggedOut4;
+            const requiresLogin = isLoggedOut || !isExclusiveModeActive;
+            
+            console.log('🔐 Session santhaPurchaseLoggedOut:', isLoggedOut1);
+            console.log('🔐 Local santhaPurchaseLoggedOut:', isLoggedOut2);
+            console.log('🔐 Session santha_purchase_tab_logged_out:', isLoggedOut3);
+            console.log('🔐 Local santha_purchase_tab_logged_out:', isLoggedOut4);
+            console.log('🔐 Exclusive mode active:', isExclusiveModeActive);
+            console.log('🔐 Final logout status:', isLoggedOut);
+            console.log('🔐 Requires login:', requiresLogin);
+            
+            if (requiresLogin) {
+                console.log('🔐 Access blocked - showing SANTHA purchase login modal');
+                
+                // Prevent default tab switching completely
+                if (event) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    event.stopImmediatePropagation();
+                }
+                
+                // Show beautiful login modal
+                setTimeout(() => {
+                    showSanthaPurchaseLoginModal(event);
+                }, 50);
+                
+                return false;
+            }
+            
+            console.log('🔐 Access allowed - authenticated session active');
+            
+            // Ensure exclusive mode is active when accessing SANTHA purchase
+            if (!isExclusiveModeActive) {
+                sessionStorage.setItem('santhaPurchaseExclusiveMode', 'true');
+                setTimeout(() => {
+                    hideSanthaSiblingTabs();
+                    activateSanthaPurchaseTab();
+                }, 100);
+            }
+            
+            return true; // Allow access
+        }
         
         // Show beautiful iZest login modal with clean full-screen background
         function showiZestLoginModal(originalEvent) {
@@ -26859,6 +26962,349 @@ Check browser console for detailed logs.`);
             }
         }
 
+        // SANTHA Purchase Login Modal - Following iZest Pattern Exactly
+        function showSanthaPurchaseLoginModal(originalEvent) {
+            console.log('🔐 SANTHA Purchase login modal called - creating clean overlay');
+            
+            // Store original event for later use
+            window.santhaPurchaseOriginalEvent = originalEvent;
+            
+            // Force close any existing login modals first
+            const existingModals = document.querySelectorAll('.modal.show, #loginModal, #santhaPurchaseAuthOverlay');
+            existingModals.forEach(modal => {
+                if (modal.id === 'loginModal') {
+                    const bootstrapModal = bootstrap.Modal.getInstance(modal);
+                    if (bootstrapModal) {
+                        bootstrapModal.hide();
+                    }
+                    modal.style.display = 'none';
+                    modal.classList.remove('show');
+                } else if (modal.id === 'santhaPurchaseAuthOverlay') {
+                    modal.remove();
+                }
+            });
+            
+            // Create full-screen overlay with clean background like iZest
+            const santhaOverlay = document.createElement('div');
+            santhaOverlay.id = 'santhaPurchaseAuthOverlay';
+            santhaOverlay.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100vh;
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                z-index: 10000;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-family: 'Noto Sans Devanagari', sans-serif;
+            `;
+            
+            santhaOverlay.innerHTML = `
+                <div style="
+                    background: white;
+                    border-radius: 20px;
+                    padding: 40px;
+                    box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+                    text-align: center;
+                    max-width: 400px;
+                    width: 90%;
+                    animation: slideIn 0.3s ease-out;
+                ">
+                    <div style="margin-bottom: 30px;">
+                        <div style="
+                            width: 80px;
+                            height: 80px;
+                            background: linear-gradient(135deg, #FF9933, #138808);
+                            border-radius: 50%;
+                            margin: 0 auto 20px;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            color: white;
+                            font-size: 30px;
+                        ">
+                            <i class="fas fa-shopping-cart"></i>
+                        </div>
+                        <h3 style="color: #333; margin-bottom: 10px; font-weight: 600;">
+                            खरेदी समिती व्यवस्थापन
+                        </h3>
+                        <p style="color: #666; margin: 0;">विभाग प्रमाणीकरण आवश्यक</p>
+                    </div>
+                    
+                    <form style="text-align: left;">
+                        <div style="margin-bottom: 20px;">
+                            <label style="display: block; margin-bottom: 8px; color: #333; font-weight: 500;">
+                                <i class="fas fa-user" style="margin-right: 8px; color: #FF9933;"></i>Username
+                            </label>
+                            <input type="text" id="santhaPurchaseUsername" value="purchase" readonly style="
+                                width: 100%;
+                                padding: 12px 15px;
+                                border: 2px solid #e0e0e0;
+                                border-radius: 10px;
+                                font-size: 16px;
+                                background: #f8f9fa;
+                                color: #666;
+                            ">
+                        </div>
+                        <div style="margin-bottom: 25px;">
+                            <label style="display: block; margin-bottom: 8px; color: #333; font-weight: 500;">
+                                <i class="fas fa-key" style="margin-right: 8px; color: #138808;"></i>Password
+                            </label>
+                            <input type="password" id="santhaPurchasePassword" placeholder="Password टाका" required style="
+                                width: 100%;
+                                padding: 12px 15px;
+                                border: 2px solid #e0e0e0;
+                                border-radius: 10px;
+                                font-size: 16px;
+                                transition: border-color 0.3s;
+                            " onkeypress="if(event.key==='Enter') verifySanthaPurchaseAuthentication()">
+                        </div>
+                        
+                        <div style="display: flex; gap: 10px;">
+                            <button type="button" onclick="closeSanthaPurchaseAuthOverlay()" style="
+                                flex: 1;
+                                padding: 12px;
+                                background: #6c757d;
+                                color: white;
+                                border: none;
+                                border-radius: 10px;
+                                font-size: 16px;
+                                cursor: pointer;
+                                transition: background 0.3s;
+                            " onmouseover="this.style.background='#5a6268'" onmouseout="this.style.background='#6c757d'">
+                                रद्द करा
+                            </button>
+                            <button type="button" onclick="verifySanthaPurchaseAuthentication()" style="
+                                flex: 2;
+                                padding: 12px;
+                                background: linear-gradient(135deg, #FF9933, #138808);
+                                color: white;
+                                border: none;
+                                border-radius: 10px;
+                                font-size: 16px;
+                                cursor: pointer;
+                                font-weight: 600;
+                                transition: transform 0.2s;
+                            " onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+                                <i class="fas fa-sign-in-alt" style="margin-right: 8px;"></i>प्रवेश करा
+                            </button>
+                        </div>
+                    </form>
+                </div>
+                
+                <style>
+                    @keyframes slideIn {
+                        from { transform: scale(0.8); opacity: 0; }
+                        to { transform: scale(1); opacity: 1; }
+                    }
+                    
+                    #santhaPurchasePassword:focus {
+                        border-color: #FF9933 !important;
+                        outline: none;
+                        box-shadow: 0 0 0 3px rgba(255, 153, 51, 0.1);
+                    }
+                </style>
+            `;
+            
+            // Add to document
+            document.body.appendChild(santhaOverlay);
+            
+            // Focus on password field
+            setTimeout(() => {
+                document.getElementById('santhaPurchasePassword').focus();
+            }, 300);
+        }
+
+        // Close SANTHA Purchase auth overlay
+        function closeSanthaPurchaseAuthOverlay() {
+            const overlay = document.getElementById('santhaPurchaseAuthOverlay');
+            if (overlay) {
+                overlay.remove();
+            }
+            console.log('🚫 SANTHA Purchase authentication cancelled by user');
+        }
+
+        // Verify SANTHA Purchase authentication
+        function verifySanthaPurchaseAuthentication() {
+            const password = document.getElementById('santhaPurchasePassword').value;
+            
+            if (password === 'purchase123') {
+                // Authentication successful
+                console.log('✅ SANTHA Purchase authentication successful');
+                
+                // Set exclusive mode immediately for fresh logins
+                sessionStorage.setItem('santhaPurchaseExclusiveMode', 'true');
+                console.log('🔐 SANTHA Purchase exclusive mode set for fresh login');
+                
+                // Close overlay
+                closeSanthaPurchaseAuthOverlay();
+                
+                // IMMEDIATE ACTION: Hide tabs first, then show success
+                console.log('🔒 IMMEDIATE SANTHA Purchase exclusive mode activation...');
+                hideSanthaSiblingTabs();
+                
+                // Force activate SANTHA Purchase tab immediately
+                activateSanthaPurchaseTab();
+                
+                // Show success message after tabs are handled
+                setTimeout(() => {
+                    alert('✅ खरेदी समिती प्रमाणीकरण यशस्वी!\n\nExclusive mode enabled - फक्त खरेदी tab visible आहे.');
+                }, 300);
+                
+            } else {
+                // Show error and keep overlay open
+                const errorMsg = password === '' ? 
+                    '⚠️ कृपया password टाका!' : 
+                    '❌ चुकीचा password! कृपया योग्य password टाका.';
+                alert(errorMsg);
+                
+                document.getElementById('santhaPurchasePassword').value = '';
+                document.getElementById('santhaPurchasePassword').focus();
+            }
+        }
+        
+        // SANTHA Exclusive Mode Functions - Following iZest Pattern
+        function hideSanthaSiblingTabs() {
+            console.log('🔒 SANTHA: Hiding all other tabs for exclusive mode');
+            
+            // Get all SANTHA tab nav items and hide them except purchase
+            const santhaTabsToHide = [
+                'construction-dept-tab',
+                'housing-dept-tab', 
+                'kitchen-dept-tab',
+                'hr-dept-tab',
+                'action-tracking-tab',
+                'vehicle-dept-tab',
+                'kumar-store-tab',
+                'warehouse-tab',
+                'social-media-tab',
+                'health-dept-tab'
+            ];
+            
+            santhaTabsToHide.forEach(tabId => {
+                const tabElement = document.getElementById(tabId);
+                if (tabElement) {
+                    const parentLi = tabElement.closest('li');
+                    if (parentLi) {
+                        // Multiple methods to ensure hiding like iZest
+                        parentLi.style.display = 'none !important';
+                        parentLi.style.visibility = 'hidden';
+                        parentLi.style.opacity = '0';
+                        parentLi.classList.add('d-none', 'santha-hidden');
+                        
+                        console.log(`🔒 SANTHA Hidden tab: ${tabId}`);
+                    }
+                }
+            });
+            
+            console.log('✅ SANTHA: All other tabs hidden - exclusive mode active');
+        }
+
+        // Show all SANTHA tabs after logout
+        function showAllSanthaTabsAfterLogout() {
+            console.log('🔓 SANTHA LOGOUT: FORCE SHOWING ALL tabs');
+            
+            const santhaTabsToShow = [
+                'purchase-committee-tab',
+                'construction-dept-tab',
+                'housing-dept-tab', 
+                'kitchen-dept-tab',
+                'hr-dept-tab',
+                'action-tracking-tab',
+                'vehicle-dept-tab',
+                'kumar-store-tab',
+                'warehouse-tab',
+                'social-media-tab',
+                'health-dept-tab'
+            ];
+            
+            santhaTabsToShow.forEach(tabId => {
+                const tabElement = document.getElementById(tabId);
+                if (tabElement) {
+                    const parentLi = tabElement.closest('li');
+                    if (parentLi) {
+                        // Multiple methods to ensure showing
+                        parentLi.style.display = 'block';
+                        parentLi.style.visibility = 'visible';
+                        parentLi.style.opacity = '1';
+                        parentLi.classList.remove('d-none', 'santha-hidden');
+                        
+                        console.log(`🔓 SANTHA SHOWN tab: ${tabId}`);
+                    }
+                }
+            });
+            
+            console.log('✅ SANTHA LOGOUT: ALL tabs FORCE SHOWN - exclusive mode disabled');
+        }
+
+        // Activate SANTHA Purchase tab
+        function activateSanthaPurchaseTab() {
+            console.log('🛒 Activating SANTHA Purchase tab');
+            
+            const purchaseTab = document.getElementById('purchase-committee-tab');
+            const purchaseContent = document.getElementById('purchase-committee');
+            
+            if (purchaseTab && purchaseContent) {
+                // Deactivate all other tabs first
+                document.querySelectorAll('.nav-link.active').forEach(tab => {
+                    tab.classList.remove('active');
+                });
+                document.querySelectorAll('.tab-pane.active').forEach(pane => {
+                    pane.classList.remove('active', 'show');
+                });
+                
+                // Then activate purchase tab and content
+                purchaseTab.classList.add('active');
+                purchaseContent.classList.add('active', 'show');
+                
+                console.log('✅ SANTHA Purchase tab FORCE activated - exclusive mode ON!');
+                
+                // Force page style recalculation to ensure visibility changes apply
+                document.body.offsetHeight; // Force reflow
+            }
+        }
+
+        // SANTHA Purchase Logout Function
+        function santhaPurchaseLogout() {
+            console.log('🔓 SANTHA PURCHASE LOGOUT: Clearing session and returning to SANTHA dashboard');
+            
+            // Clear session storage
+            sessionStorage.removeItem('santhaPurchaseLoggedOut');
+            sessionStorage.removeItem('santhaPurchaseExclusiveMode');
+            sessionStorage.removeItem('santha_purchase_tab_logged_out');
+            localStorage.removeItem('santhaPurchaseLoggedOut');
+            localStorage.removeItem('santha_purchase_tab_logged_out');
+            
+            // Set logout flags
+            sessionStorage.setItem('santhaPurchaseLoggedOut', 'true');
+            localStorage.setItem('santhaPurchaseLoggedOut', 'true');
+            sessionStorage.setItem('santha_purchase_tab_logged_out', 'YES');
+            localStorage.setItem('santha_purchase_tab_logged_out', 'YES');
+            
+            // Show all SANTHA tabs again (reverse exclusive mode)
+            showAllSanthaTabsAfterLogout();
+            
+            // Return to SANTHA dashboard (default tab)
+            setTimeout(() => {
+                // Remove active from all tabs
+                document.querySelectorAll('.nav-link').forEach(tab => tab.classList.remove('active'));
+                document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active', 'show'));
+                
+                // Activate first SANTHA tab (purchase committee) as default
+                const defaultTab = document.getElementById('purchase-committee-tab');
+                const defaultPane = document.getElementById('purchase-committee');
+                
+                if (defaultTab && defaultPane) {
+                    defaultTab.classList.add('active');
+                    defaultPane.classList.add('active', 'show');
+                    console.log('✅ SANTHA LOGOUT: Returned to SANTHA dashboard - all tabs accessible');
+                }
+            }, 100);
+            
+            console.log('🛒 SANTHA PURCHASE LOGOUT COMPLETED: Dashboard accessible, other tabs can be logged into');
+        }
         
         // End of iZest authentication functions
         
@@ -30653,6 +31099,337 @@ Check browser console for detailed logs.`);
         
         // Check every 10 seconds for inactive tabs
         setInterval(forceTabActivation, 10000);
+
+        // ======================================
+        // SANTHA EXCLUSIVE MODE SYSTEM - Like iZest 
+        // ======================================
+
+        // SANTHA Tab Authentication Check
+        function checkSanthaTabAccess(tabType, event) {
+            console.log(`🔐 SANTHA ${tabType} access check initiated`);
+            
+            // Check if already logged in to this specific tab
+            const isLoggedIn = sessionStorage.getItem(`santha${tabType}LoggedIn`) === 'true';
+            const isExclusiveModeActive = sessionStorage.getItem('santhaExclusiveMode') === 'true';
+            
+            if (isLoggedIn && isExclusiveModeActive) {
+                console.log(`✅ SANTHA ${tabType} already authenticated - direct access`);
+                activateSanthaTab(tabType);
+                return true;
+            }
+            
+            // Prevent default tab switching
+            if (event) {
+                event.preventDefault();
+                event.stopPropagation();
+                event.stopImmediatePropagation();
+            }
+            
+            // Show SANTHA authentication modal
+            authenticateSanthaTab(tabType);
+            return false;
+        }
+
+        // SANTHA Authentication Modal - Like iZest
+        function authenticateSanthaTab(tabType) {
+            console.log(`🔐 SANTHA ${tabType} authentication required`);
+            
+            // Tab names in Marathi
+            const tabNames = {
+                'construction': 'बांधकाम विभाग',
+                'housing': 'वसतीगृह विभाग', 
+                'kitchen': 'भोजन विभाग',
+                'hr': 'मानव संसाधन विभाग',
+                'tracking': 'कार्य प्रगती ट्रॅकिंग',
+                'vehicle': 'वाहन व्यवस्थापन',
+                'store': 'कुमार स्टोअर',
+                'warehouse': 'वेअर हाऊस साठा व्यवस्थापन'
+            };
+            
+            const tabName = tabNames[tabType] || tabType;
+            
+            // Create authentication modal like iZest
+            const authOverlay = document.createElement('div');
+            authOverlay.id = 'santhaAuthOverlay';
+            authOverlay.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0, 0, 0, 0.8);
+                backdrop-filter: blur(10px);
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                z-index: 9999;
+                animation: fadeIn 0.3s ease-in-out;
+            `;
+            
+            authOverlay.innerHTML = `
+                <div style="
+                    background: linear-gradient(135deg, #FF9933 0%, #FFFFFF 50%, #138808 100%);
+                    padding: 3px;
+                    border-radius: 15px;
+                    box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+                    animation: slideIn 0.3s ease-out;
+                ">
+                    <div style="
+                        background: white;
+                        padding: 40px;
+                        border-radius: 12px;
+                        text-align: center;
+                        max-width: 450px;
+                        width: 90vw;
+                    ">
+                        <div style="margin-bottom: 30px;">
+                            <i class="fas fa-theater-masks" style="font-size: 4rem; color: #FF9933; margin-bottom: 20px;"></i>
+                            <h3 style="color: #333; margin-bottom: 10px; font-weight: bold;">संस्कृती संवर्धन मंडळ</h3>
+                            <h4 style="color: #FF9933; margin-bottom: 20px;">${tabName}</h4>
+                            <p style="color: #666; margin-bottom: 30px;">कृपया प्रवेशासाठी आपली credentials द्या</p>
+                        </div>
+                        
+                        <form id="santhaAuthForm" style="margin-bottom: 20px;">
+                            <div style="margin-bottom: 20px;">
+                                <input type="text" id="santhaUsername" placeholder="वापरकर्ता नाव" 
+                                    style="width: 100%; padding: 15px; border: 2px solid #ddd; border-radius: 8px; font-size: 16px; text-align: center;"
+                                    autocomplete="off" required>
+                            </div>
+                            <div style="margin-bottom: 25px;">
+                                <input type="password" id="santhaPassword" placeholder="पासवर्ड" 
+                                    style="width: 100%; padding: 15px; border: 2px solid #ddd; border-radius: 8px; font-size: 16px; text-align: center;"
+                                    autocomplete="off" required>
+                            </div>
+                            <div style="display: flex; gap: 15px; justify-content: center;">
+                                <button type="submit" style="
+                                    background: linear-gradient(135deg, #FF9933, #138808);
+                                    color: white;
+                                    padding: 12px 30px;
+                                    border: none;
+                                    border-radius: 25px;
+                                    font-weight: bold;
+                                    cursor: pointer;
+                                    font-size: 16px;
+                                ">
+                                    <i class="fas fa-sign-in-alt me-2"></i>प्रवेश करा
+                                </button>
+                                <button type="button" onclick="closeSanthaAuthModal()" style="
+                                    background: linear-gradient(135deg, #6c757d, #495057);
+                                    color: white;
+                                    padding: 12px 30px;
+                                    border: none;
+                                    border-radius: 25px;
+                                    font-weight: bold;
+                                    cursor: pointer;
+                                    font-size: 16px;
+                                ">
+                                    <i class="fas fa-times me-2"></i>रद्द करा
+                                </button>
+                            </div>
+                        </form>
+                        
+                        <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #eee;">
+                            <small style="color: #999;">
+                                <i class="fas fa-shield-alt me-1"></i>सुरक्षित SANTHA प्रवेश
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(authOverlay);
+            
+            // Focus on username field
+            setTimeout(() => {
+                document.getElementById('santhaUsername').focus();
+            }, 100);
+            
+            // Handle form submission
+            document.getElementById('santhaAuthForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                const username = document.getElementById('santhaUsername').value.trim();
+                const password = document.getElementById('santhaPassword').value.trim();
+                
+                // SANTHA credentials - same for all tabs for simplicity
+                if (username === 'santha' && password === 'santha123') {
+                    console.log(`✅ SANTHA ${tabType} authentication successful`);
+                    
+                    // Set login flags
+                    sessionStorage.setItem(`santha${tabType}LoggedIn`, 'true');
+                    sessionStorage.setItem('santhaExclusiveMode', 'true');
+                    
+                    // Remove modal
+                    document.body.removeChild(authOverlay);
+                    
+                    // Enable exclusive mode
+                    setTimeout(() => {
+                        hideSanthaSiblingTabs();
+                        activateSanthaTab(tabType);
+                        console.log(`🏠 SANTHA ${tabType} EXCLUSIVE MODE ENABLED`);
+                        
+                        // Success message
+                        setTimeout(() => {
+                            alert(`✅ ${tabName} मध्ये यशस्वी login!\n\nExclusive mode enabled - फक्त SANTHA tabs visible आहेत.`);
+                        }, 300);
+                    }, 150);
+                } else {
+                    alert('❌ चुकीची credentials!\n\nUsername: santha\nPassword: santha123');
+                    document.getElementById('santhaUsername').value = '';
+                    document.getElementById('santhaPassword').value = '';
+                    document.getElementById('santhaUsername').focus();
+                }
+            });
+        }
+
+        // Close SANTHA Authentication Modal
+        function closeSanthaAuthModal() {
+            const modal = document.getElementById('santhaAuthOverlay');
+            if (modal) {
+                document.body.removeChild(modal);
+            }
+        }
+
+        // Activate SANTHA Tab
+        function activateSanthaTab(tabType) {
+            const tabMappings = {
+                'construction': 'construction-dept',
+                'housing': 'housing-dept',
+                'kitchen': 'kitchen-dept', 
+                'hr': 'hr-dept',
+                'tracking': 'action-tracking',
+                'vehicle': 'vehicle-dept',
+                'store': 'kumar-store',
+                'warehouse': 'warehouse'
+            };
+            
+            const targetTabId = tabMappings[tabType];
+            const targetTabButton = document.getElementById(`${targetTabId}-tab`);
+            const targetTabPane = document.getElementById(targetTabId);
+            
+            if (targetTabButton && targetTabPane) {
+                // Remove active from all SANTHA tabs
+                document.querySelectorAll('#santhaSubTabs .nav-link').forEach(tab => {
+                    tab.classList.remove('active');
+                });
+                document.querySelectorAll('#santhaTabContent .tab-pane').forEach(pane => {
+                    pane.classList.remove('active', 'show');
+                });
+                
+                // Activate target tab
+                targetTabButton.classList.add('active');
+                targetTabPane.classList.add('active', 'show');
+                
+                console.log(`✅ SANTHA ${tabType} tab activated successfully`);
+            }
+        }
+
+        // Hide All Tabs Except SANTHA - Exclusive Mode
+        function hideSanthaSiblingTabs() {
+            console.log('🏠 SANTHA: FORCE HIDING ALL other tabs for exclusive mode');
+            
+            // Get ALL nav-link elements and hide them except SANTHA main tab
+            const allTabs = document.querySelectorAll('.nav-link');
+            allTabs.forEach(tab => {
+                const tabId = tab.id;
+                
+                // Only keep main SANTHA tab visible (not SANTHA sub-tabs)
+                if (!tabId.includes('santha') && !tab.closest('#santhaSubTabs')) {
+                    const parentLi = tab.closest('li');
+                    if (parentLi) {
+                        // Multiple methods to ensure hiding
+                        parentLi.style.display = 'none !important';
+                        parentLi.style.visibility = 'hidden';
+                        parentLi.style.opacity = '0';
+                        parentLi.classList.add('d-none', 'santha-hidden');
+                        
+                        console.log(`🏠 FORCE HIDDEN tab: ${tabId}`);
+                    }
+                }
+            });
+            
+            // Hide specific main department tabs
+            const mainTabsToHide = [
+                'accounts-tab', 'education-tab', 'admin-tab', 'stock-tab',
+                'library-tab', 'skills-development-tab', 'social-media-tab',
+                'hostel-management-tab', 'izest-junior-college-tab'
+            ];
+            
+            mainTabsToHide.forEach(tabId => {
+                const tabElement = document.getElementById(tabId);
+                if (tabElement) {
+                    const parentLi = tabElement.closest('li');
+                    if (parentLi) {
+                        parentLi.style.display = 'none !important';
+                        parentLi.style.visibility = 'hidden !important';
+                        parentLi.style.opacity = '0 !important';
+                        parentLi.classList.add('d-none', 'santha-exclusive-hidden');
+                        console.log(`🏠 SPECIFIC HIDDEN: ${tabId}`);
+                    }
+                }
+            });
+            
+            console.log('✅ SANTHA: ALL other tabs FORCE HIDDEN - exclusive mode active');
+        }
+
+        // Show ALL tabs after SANTHA logout
+        function showSanthaSiblingTabs() {
+            console.log('🏠 SANTHA LOGOUT: FORCE SHOWING ALL tabs');
+            
+            // Get ALL nav-link elements and show them
+            const allTabs = document.querySelectorAll('.nav-link');
+            allTabs.forEach(tab => {
+                const parentLi = tab.closest('li');
+                if (parentLi) {
+                    // Multiple methods to ensure showing
+                    parentLi.style.display = 'block';
+                    parentLi.style.visibility = 'visible';
+                    parentLi.style.opacity = '1';
+                    parentLi.classList.remove('d-none', 'santha-hidden', 'santha-exclusive-hidden');
+                }
+            });
+            
+            console.log('✅ SANTHA LOGOUT: ALL tabs FORCE SHOWN - exclusive mode disabled');
+        }
+
+        // SANTHA Logout Function
+        function santhaLogout() {
+            console.log('🔓 SANTHA LOGOUT: Clearing session and returning to SANTHA dashboard');
+            
+            if (confirm('तुम्ही SANTHA मधून logout करू इच्छिता?\n\nसर्व tabs पुन्हा visible होतील.')) {
+                // Clear all SANTHA session storage
+                sessionStorage.removeItem('santhaconstructionLoggedIn');
+                sessionStorage.removeItem('santhahousingLoggedIn');
+                sessionStorage.removeItem('santhakitchenLoggedIn');
+                sessionStorage.removeItem('santhahrLoggedIn');
+                sessionStorage.removeItem('santhatrackingLoggedIn');
+                sessionStorage.removeItem('santhavehicleLoggedIn');
+                sessionStorage.removeItem('santhastoreLoggedIn');
+                sessionStorage.removeItem('santhawarehouseLoggedIn');
+                sessionStorage.removeItem('santhaExclusiveMode');
+                
+                // Show all tabs again
+                showSanthaSiblingTabs();
+                
+                // Return to SANTHA dashboard (main tab)
+                setTimeout(() => {
+                    // Remove active from all tabs
+                    document.querySelectorAll('.nav-link').forEach(tab => tab.classList.remove('active'));
+                    document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active', 'show'));
+                    
+                    // Activate SANTHA main dashboard
+                    const santhaTab = document.querySelector('[data-bs-target="#santha"], [href="#santha"]');
+                    const santhaPane = document.getElementById('santha');
+                    
+                    if (santhaTab && santhaPane) {
+                        santhaTab.classList.add('active');
+                        santhaPane.classList.add('active', 'show');
+                        console.log('✅ SANTHA LOGOUT: Back to SANTHA dashboard');
+                    }
+                }, 100);
+                
+                console.log('🏠 SANTHA LOGOUT COMPLETED: All tabs visible, SANTHA dashboard active');
+            }
+        }
         
     </script>
 </body>
