@@ -136,13 +136,24 @@
         
         function processPurchaseAuth() {
             const password = document.getElementById('purchasePasswordNew').value.trim();
+            console.log('🛒 Purchase password entered:', password);
+            
             if (password === 'purchase123') {
+                console.log('✅ Purchase password correct - logging in');
                 sessionStorage.setItem('purchaseLoggedIn', 'true');
                 closePurchaseAuth();
-                document.getElementById('purchase-committee-tab').click();
-                setTimeout(() => alert('✅ खरेदी समिती प्रमाणीकरण यशस्वी!'), 300);
+                
+                // Remove the tab click since it's already active
+                // document.getElementById('purchase-committee-tab').click();
+                
+                setTimeout(() => {
+                    alert('✅ खरेदी समिती प्रमाणीकरण यशस्वी!');
+                    // Refresh page to show authenticated content
+                    window.location.reload();
+                }, 300);
             } else {
-                alert(password === '' ? '⚠️ कृपया password टाका!' : '❌ चुकीचा password!');
+                console.log('❌ Purchase password incorrect:', password);
+                alert(password === '' ? '⚠️ कृपया password टाका!' : '❌ चुकीचा password! योग्य password: purchase123');
                 document.getElementById('purchasePasswordNew').value = '';
                 document.getElementById('purchasePasswordNew').focus();
             }
