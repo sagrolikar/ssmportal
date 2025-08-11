@@ -26364,11 +26364,19 @@ Check browser console for detailed logs.`);
                 sessionStorage.setItem('santha_purchase_tab_logged_out', 'YES');
                 localStorage.setItem('santha_purchase_tab_logged_out', 'YES');
                 
-                // Restore page without going to main portal
+                // DON'T RELOAD - Direct Admin tab activation 
                 setTimeout(() => {
-                    // Just reload current page to restore content
-                    window.location.reload();
-                }, 1000);
+                    // Clear the loading screen first
+                    document.body.innerHTML = '';
+                    
+                    // Force page refresh to restore content, but prevent main page redirect
+                    const currentUrl = window.location.href;
+                    if (currentUrl.includes('dashboard?dept=SANTHA')) {
+                        window.location.replace('/dashboard?dept=SANTHA&admin_default=true');
+                    } else {
+                        window.location.replace('/dashboard?dept=SANTHA&admin_default=true');
+                    }
+                }, 800);
             }, 1500);
         }
 
@@ -26388,9 +26396,10 @@ Check browser console for detailed logs.`);
         function checkURLParameters() {
             const urlParams = new URLSearchParams(window.location.search);
             const tabParam = urlParams.get('tab');
+            const adminDefault = urlParams.get('admin_default');
             
-            if (tabParam === 'admin') {
-                console.log('🎯 URL PARAM: Admin tab requested');
+            if (tabParam === 'admin' || adminDefault === 'true') {
+                console.log('🎯 URL PARAM: Admin tab requested via', adminDefault ? 'admin_default' : 'tab parameter');
                 setTimeout(() => {
                     const adminTabButton = document.getElementById('admin-info-tab');
                     const adminContent = document.getElementById('admin-info');
@@ -26405,9 +26414,16 @@ Check browser console for detailed logs.`);
                         adminContent.classList.add('active', 'show');
                         console.log('✅ URL PARAM: Admin tab activated from URL');
                         
-                        // Clean URL (remove tab parameter)
+                        // Clean URL (remove admin_default parameter)
                         const cleanUrl = window.location.href.split('?')[0] + '?dept=SANTHA';
                         window.history.replaceState({}, '', cleanUrl);
+                        
+                        // Show success message for purchase logout
+                        if (adminDefault === 'true') {
+                            setTimeout(() => {
+                                alert('✅ खरेदी समिती Logout यशस्वी!\n\n🎯 Admin Control Center मध्ये redirect केले\n📋 मुख्य page वर गेले नाही - SANTHA dashboard मध्येच राहिले');
+                            }, 500);
+                        }
                     }
                 }, 200);
                 return true;
