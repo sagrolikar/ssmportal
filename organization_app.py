@@ -559,16 +559,28 @@ def login():
     return render_template('organization_login.html')
 
 @app.route('/logout')
-@login_required
 def logout():
-    # Store current department before logout
-    current_dept = current_user.department if current_user.is_authenticated else None
-    print(f"🔐 LOGOUT: User from department {current_dept} logging out")
+    # Store current department before logout (if any)
+    current_dept = None
+    if current_user and current_user.is_authenticated:
+        current_dept = current_user.department
+        print(f"🔐 LOGOUT: User from department {current_dept} logging out")
+        logout_user()
+    else:
+        # Handle session-based logout
+        current_dept = session.get('logged_in_department')
+        print(f"🔐 LOGOUT: Session logout from department {current_dept}")
     
-    logout_user()
+    # Mark recent logout to prevent immediate direct access
+    if current_dept:
+        session['recent_logout_dept'] = current_dept
     
     # Clear ALL session data to reset tab visibility
+    session_backup = session.get('recent_logout_dept')  # Preserve this
     session.clear()
+    if session_backup:
+        session['recent_logout_dept'] = session_backup
+        
     flash('तुम्ही successfully logout झाला आहात!', 'info')
     
     print(f"🔐 LOGOUT REDIRECT: Redirecting to main portal (all tabs visible)")
@@ -577,12 +589,28 @@ def logout():
 
 @app.route('/dashboard')
 def dashboard():
-    """User dashboard based on department - with direct access support"""
+    """User dashboard based on department - with controlled direct access"""
+    
+    # Check if this is a cleared logout request
+    cleared_param = request.args.get('cleared')
+    logout_param = request.args.get('logout')
+    
+    if cleared_param or logout_param:
+        # This is a logout redirect, don't allow direct access
+        print(f"🚫 LOGOUT REDIRECT: Blocking direct access after logout")
+        return redirect(url_for('index'))
     
     # Handle department parameter for direct access (like educational departments)
     dept_param = request.args.get('dept', '').upper()
     
     if dept_param:
+        # Check if user just logged out from this department
+        recent_logout = session.get('recent_logout_dept')
+        if recent_logout == dept_param:
+            print(f"🚫 DIRECT ACCESS BLOCKED: Recent logout from {dept_param}")
+            session.pop('recent_logout_dept', None)
+            return redirect(url_for('index'))
+        
         # Direct access like /dashboard?dept=SANTHA (bypass login)
         print(f"🎯 Direct department access requested: {dept_param}")
         

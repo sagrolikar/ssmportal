@@ -25713,7 +25713,8 @@ Check browser console for detailed logs.`);
                     'demandManagementSession', 'purchaseTabSession',
                     'currentTabState', 'activeTabId', 'lastActiveTab',
                     'adminExclusiveMode', 'stockExclusiveMode', 'izestExclusiveMode',
-                    'skillsExclusiveMode', 'socialExclusiveMode', 'hostelExclusiveMode'
+                    'skillsExclusiveMode', 'socialExclusiveMode', 'hostelExclusiveMode',
+                    'santhaLoggedIn', 'santhaSession', 'logged_in_department'
                 ];
                 
                 sessionKeys.forEach(key => {
@@ -25724,7 +25725,7 @@ Check browser console for detailed logs.`);
                 // Clear localStorage items that may cause tab state issues
                 const localStorageKeys = [
                     'activeTab', 'lastLoggedInDepartment', 'currentDepartment',
-                    'tabPreservationState', 'demandManagementData'
+                    'tabPreservationState', 'demandManagementData', 'purchaseData'
                 ];
                 
                 localStorageKeys.forEach(key => {
@@ -25732,11 +25733,17 @@ Check browser console for detailed logs.`);
                     console.log(`🗑️ CLEARED LS: ${key}`);
                 });
                 
+                // Clear content from active tab to prevent cached display
+                const activePane = document.querySelector('.tab-pane.active.show');
+                if (activePane && activePane.innerHTML) {
+                    activePane.innerHTML = '<div class="text-center p-5"><h4>Logged Out</h4><p>Redirecting to main portal...</p></div>';
+                }
+                
                 console.log('✅ GLOBAL LOGOUT: Session cleanup completed');
                 
                 // Force redirect to main portal with cache busting
                 const timestamp = new Date().getTime();
-                window.location.href = `/?logout=true&t=${timestamp}`;
+                window.location.href = `/?logout=true&cleared=true&t=${timestamp}`;
                 
             } catch (error) {
                 console.error('❌ LOGOUT ERROR:', error);
@@ -25904,8 +25911,8 @@ Check browser console for detailed logs.`);
                 // Add proper global logout functionality
                 button.onclick = function(e) {
                     e.preventDefault();
-                    console.log('🛒 PURCHASE LOGOUT: Triggering global logout');
-                    globalSystemLogout();
+                    console.log('🛒 PURCHASE LOGOUT: Triggering comprehensive logout with content clearing');
+                    purchaseTabCompleteLogout();
                 };
             });
             
@@ -25914,11 +25921,132 @@ Check browser console for detailed logs.`);
             logoutLinks.forEach(link => {
                 link.onclick = function(e) {
                     e.preventDefault();
-                    globalSystemLogout();
+                    purchaseTabCompleteLogout();
                 };
             });
             
             console.log('✅ PURCHASE TAB: Logout fixes applied');
+        }
+
+        // Purchase Tab Complete Logout - Clear Content & Prevent Direct Access
+        function purchaseTabCompleteLogout() {
+            console.log('🔄 PURCHASE LOGOUT: Complete logout with content clearing');
+            
+            if (confirm('खरेदी समिती मधून logout करायचे?\n\nसर्व content clear होऊन मुख्य dashboard वर जाल.')) {
+                
+                // Step 1: Clear all purchase/demand related content
+                clearPurchaseTabContent();
+                
+                // Step 2: Clear all sessions and prevent direct access
+                clearAllSessionsAndDirectAccess();
+                
+                // Step 3: Force redirect to main portal
+                forceRedirectToMainPortal();
+                
+                console.log('✅ PURCHASE LOGOUT: Complete logout successful');
+            }
+        }
+
+        // Clear Purchase Tab Content Completely
+        function clearPurchaseTabContent() {
+            console.log('🧹 CLEARING: Purchase tab content completely');
+            
+            // Find and clear all purchase/demand related content
+            const contentSelectors = [
+                '#demand-management',
+                '#purchase-management', 
+                '.demand-content',
+                '.purchase-content',
+                '[id*="demand"]',
+                '[id*="purchase"]',
+                '[class*="demand"]',
+                '[class*="purchase"]'
+            ];
+            
+            contentSelectors.forEach(selector => {
+                const elements = document.querySelectorAll(selector);
+                elements.forEach(element => {
+                    if (element && element.innerHTML) {
+                        element.innerHTML = '<div class="text-center p-5"><h4>Content Cleared</h4><p>Please refresh or navigate to access content.</p></div>';
+                        console.log('🗑️ CLEARED:', selector);
+                    }
+                });
+            });
+            
+            // Clear any cached data
+            ['purchaseData', 'demandData', 'purchaseSession', 'demandSession'].forEach(key => {
+                sessionStorage.removeItem(key);
+                localStorage.removeItem(key);
+            });
+        }
+
+        // Clear All Sessions and Prevent Direct Access
+        function clearAllSessionsAndDirectAccess() {
+            console.log('🔒 CLEARING: All sessions and direct access prevention');
+            
+            // Clear all authentication sessions
+            const allSessionKeys = [
+                'adminLoggedIn', 'stockLoggedIn', 'libraryLoggedIn', 
+                'izestLoggedIn', 'skillsLoggedIn', 'socialLoggedIn',
+                'healthLoggedIn', 'hostelLoggedIn', 'accountsLoggedIn',
+                'demandManagementSession', 'purchaseTabSession',
+                'santhaLoggedIn', 'santhaSession', 'currentDepartment',
+                'logged_in_department', 'current_user_department'
+            ];
+            
+            allSessionKeys.forEach(key => {
+                sessionStorage.removeItem(key);
+                localStorage.removeItem(key);
+                console.log('🗑️ SESSION CLEARED:', key);
+            });
+            
+            // Clear URL parameters to prevent direct access
+            if (window.history && window.history.replaceState) {
+                const cleanUrl = window.location.protocol + "//" + window.location.host + window.location.pathname;
+                window.history.replaceState(null, null, cleanUrl);
+                console.log('🧹 URL CLEANED: Direct access parameters removed');
+            }
+        }
+
+        // Force Redirect to Main Portal
+        function forceRedirectToMainPortal() {
+            console.log('🏠 REDIRECTING: Force redirect to main portal');
+            
+            // Show loading message
+            document.body.innerHTML = `
+                <div style="
+                    position: fixed;
+                    top: 0;
+                    left: 0;
+                    width: 100%;
+                    height: 100vh;
+                    background: linear-gradient(135deg, #FF9933, #FFFFFF, #138808);
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    z-index: 99999;
+                    font-family: 'Noto Sans Devanagari', sans-serif;
+                ">
+                    <div style="text-align: center; color: #333;">
+                        <div style="font-size: 3rem; margin-bottom: 20px;">🔄</div>
+                        <h3 style="margin-bottom: 15px;">Logout Successful</h3>
+                        <p style="margin-bottom: 20px;">मुख्य portal वर redirect करत आहे...</p>
+                        <div class="spinner-border text-primary" role="status"></div>
+                    </div>
+                </div>
+            `;
+            
+            // Clear any cached data one more time
+            setTimeout(() => {
+                sessionStorage.clear();
+                localStorage.clear();
+            }, 500);
+            
+            // Redirect with cache busting
+            setTimeout(() => {
+                const timestamp = new Date().getTime();
+                window.location.href = `/?cleared=true&t=${timestamp}`;
+            }, 2000);
         }
 
         // Remove Wrong Content from Purchase Tab
