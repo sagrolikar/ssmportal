@@ -4606,7 +4606,7 @@ def submit_department_demand():
             'श्री छत्रपति शाहू सैनिक विद्यालय': 'SCSSV', 
             'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल': 'JBS',
             'मिलिनियम स्कूल': 'MES',
-            'संस्कृति संवर्धन मंडळ - संथा': 'SANTHA',
+            'संस्कृति संवर्धन मंडळ - संस्था': 'SANTHA',
             'प्रशासन विभाग': 'ADMIN'
         }
         
@@ -4623,7 +4623,7 @@ def submit_department_demand():
             estimated_amount=float(data.get('estimated_cost', 0)),
             description=data.get('usage_info', ''),
             priority=data.get('priority', 'medium').lower(),
-            contractor_name=data.get('contractor', ''),
+            contractor_details=data.get('contractor', ''),
             required_date=required_date,
             requested_by=data.get('requester'),
             status='pending'
