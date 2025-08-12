@@ -4486,7 +4486,7 @@ def download_demands_excel():
             },
             {
                 'अनुक्रमांक': 4,
-                'विभागाचे_नाव': 'SANTHA - संस्कृती संवर्धन मंडळ',
+                'विभागाचे_नाव': 'SANTHA - संस्कृति संवर्धन मंडळ',
                 'वस्तूचे_नाव': 'सांस्कृतिक कार्यक्रम साहित्य',
                 'किमत': '12,000',
                 'कशासाठी_लागणार_आहे': 'वार्षिक सांस्कृतिक उत्सव व कार्यक्रमांसाठी',
@@ -4537,7 +4537,7 @@ def download_demands_excel():
                 
                 # Add headers
                 if user_dept == 'SANTHA':
-                    title = 'संस्कृती संवर्धन मंडळ - सर्व विभागांची मागणी यादी'
+                    title = 'संस्कृति संवर्धन मंडळ - सर्व विभागांची मागणी यादी'
                 else:
                     title = f'{user_dept} - विभागीय मागणी यादी'
                 
@@ -6076,7 +6076,7 @@ def download_all_alumni_data():
                 worksheet = writer.sheets['Alumni_Data']
                 
                 # Add headers
-                worksheet['A1'] = 'संस्कृती संवर्धन मंडळ - संपूर्ण माजी विद्यार्थी डेटाबेस'
+                worksheet['A1'] = 'संस्कृति संवर्धन मंडळ - संपूर्ण माजी विद्यार्थी डेटाबेस'
                 worksheet['A2'] = f'एकूण माजी विद्यार्थी: {len(all_alumni)} | डाउनलोड दिनांक: {datetime.now().strftime("%d/%m/%Y %H:%M")}'
                 
                 # Format headers with colors and professional styling
@@ -6755,7 +6755,7 @@ def download_project_report():
             <div class="header">
                 <h1>{project_data['title']}</h1>
                 <p>दिनांक: {project_data['date']}</p>
-                <p>संस्कृती संवर्धन मंडळ - पर्यावरण व ग्रामीण विकास विभाग</p>
+                <p>संस्कृति संवर्धन मंडळ - पर्यावरण व ग्रामीण विकास विभाग</p>
             </div>
             
             <h2>प्रकल्प विवरण</h2>
