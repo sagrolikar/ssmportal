@@ -5217,7 +5217,7 @@
                                                         <i class="fas fa-chart-line fa-2x text-success mb-2"></i>
                                                         <h6>Student Report Management</h6>
                                                         <p class="text-muted small mb-2">विद्यार्थी कामगिरी आणि अहवाल</p>
-                                                        <button class="btn btn-success btn-sm" onclick="showTeacherLoginModal()">
+                                                        <button class="btn btn-success btn-sm" onclick="openStudentReportSystem()">
                                                             <i class="fas fa-chart-line"></i> Student Report System उघडा
                                                         </button>
                                                     </div>
@@ -22653,23 +22653,33 @@ Check browser console for detailed logs.`);
             }
         }
 
-        // Teacher Authentication for Student Report System
-        function showTeacherLoginModal() {
-            console.log('🎯 Teacher Login Modal - Database Authentication System');
+        // CONSOLIDATED EDUCATIONAL SYSTEM: Single login function for all educational features
+        function openStudentReportSystem() {
+            console.log('🎯 Opening Student Report System - No Duplicate Login Required');
             
+            // Check if education tab is already accessible
+            const isEducationActive = document.querySelector('#education.active.show');
+            if (isEducationActive) {
+                console.log('✅ Education tab already active - opening student report system directly');
+                openStudentReportDashboard();
+                return;
+            }
+            
+            // Simple confirmation modal instead of duplicate login
             const modal = document.createElement('div');
             modal.className = 'modal fade';
-            modal.id = 'teacherAuthModal';
+            modal.id = 'teacherAccessModal';
             modal.innerHTML = '<div class="modal-dialog">' +
                 '<div class="modal-content">' +
                     '<div class="modal-header bg-success text-white">' +
-                        '<h5 class="modal-title"><i class="fas fa-chalkboard-teacher me-2"></i>शिक्षक Login - Student Report System</h5>' +
+                        '<h5 class="modal-title"><i class="fas fa-graduation-cap me-2"></i>Student Report System</h5>' +
                         '<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>' +
                     '</div>' +
-                    '<div class="modal-body">' +
-                        '<div class="alert alert-info">' +
-                            '<i class="fas fa-info-circle"></i> <strong>तुमच्या वर्गातील विद्यार्थ्यांचे अहवाल पाहण्यासाठी Login करा</strong><br>' +
-                            '<small>शाळा प्रशासन विभागातून मिळालेले Login credentials वापरा</small>' +
+                    '<div class="modal-body text-center">' +
+                        '<div class="alert alert-success">' +
+                            '<i class="fas fa-check-circle fa-2x mb-3"></i><br>' +
+                            '<strong>तुम्ही आधीपासून शिक्षण विभागामध्ये Login आहात!</strong><br>' +
+                            '<small class="text-muted">Student Report System उघडत आहे...</small>' +
                         '</div>' +
                         '<div class="alert alert-warning">' +
                             '<strong>💡 Available Test Credentials:</strong><br>' +
