@@ -16037,22 +16037,8 @@
             // Initialize Bootstrap tabs and ensure alumni tab is active for SANTHA
             const santhaTabs = document.querySelectorAll('#advanced-alumni-tab');
             if (santhaTabs.length > 0) {
-                setTimeout(() => {
-                    // Make sure alumni tab is active
-                    const alumniTab = document.getElementById('advanced-alumni-tab');
-                    const alumniContent = document.getElementById('advanced-alumni');
-                    
-                    if (alumniTab && alumniContent) {
-                        // Force activate alumni tab
-                        alumniTab.classList.add('active');
-                        alumniTab.setAttribute('aria-selected', 'true');
-                        
-                        // Show alumni content
-                        alumniContent.classList.add('show', 'active');
-                        
-                        console.log('Alumni tab successfully activated for SANTHA');
-                    }
-                }, 100);
+                console.log('Alumni tab found - authentication required, no auto-activation');
+                // Remove auto-activation - alumni tab requires authentication
             }
         });
         
