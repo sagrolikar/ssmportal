@@ -22943,9 +22943,17 @@ Check browser console for detailed logs.`);
         function authenticateTab(targetTab, credentials) {
             // Check if iZest exclusive mode is active - if yes, block all other authentications
             const isExclusiveModeActive = sessionStorage.getItem('iZestExclusiveMode') === 'true';
+            const isStockExclusiveModeActive = sessionStorage.getItem('stockExclusiveMode') === 'true';
+            
             if (isExclusiveModeActive) {
                 console.log(`🔒 Authentication blocked - iZest exclusive mode active`);
                 alert('⚠️ iZest Junior College Exclusive Mode सक्रिय आहे!\n\nइतर विभागांमध्ये प्रवेश करण्यासाठी iZest मधून logout करा.');
+                return; // Block authentication for other tabs
+            }
+            
+            if (isStockExclusiveModeActive && targetTab !== '#stock') {
+                console.log(`🔒 Authentication blocked - Stock exclusive mode active`);
+                alert('⚠️ स्टॉक रेकॉर्ड Exclusive Mode सक्रिय आहे!\n\nइतर विभागांमध्ये प्रवेश करण्यासाठी स्टॉक मधून logout करा.');
                 return; // Block authentication for other tabs
             }
             
@@ -23530,6 +23538,12 @@ Check browser console for detailed logs.`);
                 // Close overlay
                 closeAuthOverlay();
                 
+                // Check if this is stock tab and activate exclusive mode
+                if (targetTab === '#stock') {
+                    console.log('🔒 स्टॉक रेकॉर्ड Exclusive Mode Activating...');
+                    activateStockExclusiveMode();
+                }
+                
                 // Show the authenticated tab content
                 showTabContent(targetTab);
                 
@@ -23666,12 +23680,55 @@ Check browser console for detailed logs.`);
         function logoutFromStockTab() {
             console.log('🔐 Stock logout initiated - comprehensive cleanup');
             if (confirm('तुम्ही स्टॉक व्यवस्थापन मधून logout करू इच्छिता?\n\nसर्व tabs पुन्हा visible होतील.')) {
+                // Deactivate stock exclusive mode first
+                deactivateStockExclusiveMode();
+                
                 sessionStorage.setItem('stockLoggedOut', 'true');
                 sessionStorage.removeItem('stockLoggedIn');
                 sessionStorage.removeItem('stockExclusiveMode');
                 showAllHiddenTabs();
                 setTimeout(() => { window.location.reload(); }, 500);
             }
+        }
+        
+        // Stock Tab Exclusive Mode Functions
+        function activateStockExclusiveMode() {
+            console.log('🔒 Activating Stock Exclusive Mode...');
+            
+            // Set stock exclusive mode flag
+            sessionStorage.setItem('stockExclusiveMode', 'true');
+            
+            // Hide all other tabs except stock tab
+            const allTabs = document.querySelectorAll('.nav-item');
+            allTabs.forEach(tabItem => {
+                const tabButton = tabItem.querySelector('button');
+                if (tabButton) {
+                    const tabId = tabButton.id;
+                    
+                    // Hide all tabs except stock tab
+                    if (tabId !== 'stock-tab') {
+                        console.log(`🚫 Hidden tab: ${tabId} (via parent li)`);
+                        tabItem.style.display = 'none';
+                    }
+                }
+            });
+            
+            console.log('✅ Stock Exclusive Mode Activated - Only Stock tab visible');
+        }
+        
+        function deactivateStockExclusiveMode() {
+            console.log('🔓 Deactivating Stock Exclusive Mode...');
+            
+            // Remove stock exclusive mode flag
+            sessionStorage.removeItem('stockExclusiveMode');
+            
+            // Show all tabs again
+            const allTabs = document.querySelectorAll('.nav-item');
+            allTabs.forEach(tabItem => {
+                tabItem.style.display = '';
+            });
+            
+            console.log('✅ Stock Exclusive Mode Deactivated - All tabs visible again');
         }
         
         function logoutFromLibraryTab() {
