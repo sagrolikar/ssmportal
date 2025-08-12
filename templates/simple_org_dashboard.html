@@ -864,7 +864,7 @@
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link compact-tab" id="social-media-udyamita-tab" onclick="return checkSocialMediaAccess('social-media-udyamita', event)" type="button" role="tab">
+                    <button class="nav-link compact-tab" id="social-media-udyamita-tab" data-bs-toggle="tab" data-bs-target="#social-media-udyamita" type="button" role="tab">
                         <i class="fas fa-share-alt me-1"></i> सोशल मीडिया
                     </button>
                 </li>
@@ -981,19 +981,19 @@
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="social-media-scssv-tab" onclick="return checkSocialMediaAccess('social-media-scssv', event)" type="button" role="tab">
+                    <button class="nav-link" id="social-media-scssv-tab" data-bs-toggle="tab" data-bs-target="#social-media-scssv" type="button" role="tab">
                         <i class="fas fa-share-alt"></i> सोशल मीडिया
                     </button>
                 </li>
                 {% elif department.code == 'JBS' %}
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="social-media-jbs-tab" onclick="return checkSocialMediaAccess('social-media-jbs', event)" type="button" role="tab">
+                    <button class="nav-link" id="social-media-jbs-tab" data-bs-toggle="tab" data-bs-target="#social-media-jbs" type="button" role="tab">
                         <i class="fas fa-share-alt"></i> सोशल मीडिया
                     </button>
                 </li>
                 {% elif department.code == 'MES' %}
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="social-media-mes-tab" onclick="return checkSocialMediaAccess('social-media-mes', event)" type="button" role="tab">
+                    <button class="nav-link" id="social-media-mes-tab" data-bs-toggle="tab" data-bs-target="#social-media-mes" type="button" role="tab">
                         <i class="fas fa-share-alt"></i> सोशल मीडिया
                     </button>
                 </li>
@@ -1005,7 +1005,7 @@
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="social-media-tab" onclick="return checkSocialMediaAccess('social-media', event)" type="button" role="tab">
+                    <button class="nav-link" id="social-media-tab" data-bs-toggle="tab" data-bs-target="#social-media" type="button" role="tab">
                         <i class="fas fa-share-alt"></i> सोशल मीडिया
                     </button>
                 </li>
@@ -27559,11 +27559,11 @@ Check browser console for detailed logs.`);
         }
 
         // Show authenticated social media content
-        function showAuthenticatedSocialMediaContent(targetTab) {
-            console.log('🎯 Showing authenticated social media content for:', targetTab);
+        function showAuthenticatedSocialMediaContent(socialTargetTab) {
+            console.log('🎯 Showing authenticated social media content for:', socialTargetTab);
             
             // Show the target tab content
-            const tabContent = document.getElementById(targetTab);
+            const tabContent = document.getElementById(socialTargetTab);
             if (tabContent) {
                 // Hide all other tab panes first
                 document.querySelectorAll('.tab-pane.active').forEach(pane => {
@@ -27574,7 +27574,7 @@ Check browser console for detailed logs.`);
                 tabContent.classList.add('active', 'show');
                 
                 // Update tab button state
-                const tabButton = document.getElementById(`${targetTab}-tab`);
+                const tabButton = document.getElementById(`${socialTargetTab}-tab`);
                 if (tabButton) {
                     document.querySelectorAll('.nav-link.active').forEach(btn => {
                         btn.classList.remove('active');
@@ -27611,15 +27611,15 @@ Check browser console for detailed logs.`);
                 console.log('✅ Social Media authentication successful');
                 
                 // Get the target tab from stored variable
-                const targetTab = window.socialMediaTargetTab || 'social-media';
+                const socialTargetTab = window.socialMediaTargetTab || 'social-media';
                 
                 // Set Social Media exclusive mode immediately
                 sessionStorage.setItem('socialMediaExclusiveMode', 'true');
                 console.log('🔐 Social Media exclusive mode activated');
                 
                 // Add specific tab to authenticated tabs set
-                authenticatedTabs.add(targetTab);
-                if (targetTab === 'social-media') {
+                authenticatedTabs.add(socialTargetTab);
+                if (socialTargetTab === 'social-media') {
                     authenticatedTabs.add('social-media-udyamita');
                 }
                 
@@ -27627,18 +27627,18 @@ Check browser console for detailed logs.`);
                 closeSocialAuthOverlay();
                 
                 // IMMEDIATE ACTION: Hide all other tabs first based on which card we're in
-                if (targetTab === 'social-media') {
+                if (socialTargetTab === 'social-media') {
                     // Education card social media
                     setTimeout(() => {
                         hideEducationSocialMediaSiblingTabs();
                         // Show the authenticated content
-                        showAuthenticatedSocialMediaContent(targetTab);
+                        showAuthenticatedSocialMediaContent(socialTargetTab);
                     }, 100);
                 } else {
                     // SANTHA card social media
                     hideSocialMediaSiblingTabs();
                     setTimeout(() => {
-                        showAuthenticatedSocialMediaContent(targetTab);
+                        showAuthenticatedSocialMediaContent(socialTargetTab);
                     }, 100);
                 }
                 
