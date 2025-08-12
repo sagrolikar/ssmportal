@@ -27410,21 +27410,30 @@ Check browser console for detailed logs.`);
         // Verify Social Media authentication
         // Hide all sibling tabs when Social Media is active
         function hideSocialMediaSiblingTabs() {
-            console.log('🔒 SOCIAL MEDIA EXCLUSIVE MODE: Hiding all sibling tabs...');
+            console.log('🔒 SOCIAL MEDIA EXCLUSIVE MODE: Hiding ALL tabs except social media...');
             
-            // Get all navigation tabs
+            // Get all navigation tabs from ALL cards
             const allNavTabs = document.querySelectorAll('.nav-tabs .nav-link');
             
             allNavTabs.forEach(tab => {
                 const tabId = tab.getAttribute('id');
                 
-                // Keep only social-media tab visible, hide all others
-                if (tabId === 'social-media-tab') {
-                    tab.style.display = 'block';
-                    tab.classList.add('active');
-                } else {
+                // Hide ALL tabs except social media and admin related
+                if (!tabId.includes('social-media') && 
+                    !tabId.includes('admin') && 
+                    !tabId.includes('super-admin')) {
+                    // Hide non-social media tabs
                     tab.style.display = 'none';
                     tab.classList.remove('active');
+                    if (tab.closest('li')) {
+                        tab.closest('li').style.display = 'none';
+                    }
+                } else {
+                    // Keep social media and admin tabs visible
+                    tab.style.display = 'block';
+                    if (tab.closest('li')) {
+                        tab.closest('li').style.display = 'block';
+                    }
                 }
             });
             
@@ -27629,21 +27638,13 @@ Check browser console for detailed logs.`);
                 // Close overlay
                 closeSocialAuthOverlay();
                 
-                // IMMEDIATE ACTION: Hide all other tabs first based on which card we're in
-                if (socialTargetTab === 'social-media') {
-                    // Education card social media
-                    setTimeout(() => {
-                        hideEducationSocialMediaSiblingTabs();
-                        // Show the authenticated content
-                        showAuthenticatedSocialMediaContent(socialTargetTab);
-                    }, 100);
-                } else {
-                    // SANTHA card social media
-                    hideSocialMediaSiblingTabs();
-                    setTimeout(() => {
-                        showAuthenticatedSocialMediaContent(socialTargetTab);
-                    }, 100);
-                }
+                // IMMEDIATE ACTION: Hide all other tabs first and activate exclusive mode
+                console.log('🔒 IMMEDIATE Social Media exclusive mode activation...');
+                hideSocialMediaSiblingTabs();
+                
+                setTimeout(() => {
+                    showAuthenticatedSocialMediaContent(socialTargetTab);
+                }, 100);
                 
                 // Get the target tab that was originally clicked
                 const targetTab = window.socialMediaTargetTab || 'social-media';
