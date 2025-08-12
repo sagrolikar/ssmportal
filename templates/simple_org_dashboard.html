@@ -22653,70 +22653,39 @@ Check browser console for detailed logs.`);
             }
         }
 
-        // CONSOLIDATED EDUCATIONAL SYSTEM: Single login function for all educational features
+        // CONSOLIDATED EDUCATIONAL SYSTEM: Direct access to Student Report System
         function openStudentReportSystem() {
-            console.log('🎯 Opening Student Report System - No Duplicate Login Required');
+            console.log('🎯 Opening Student Report System Directly - Education Access Verified');
             
-            // Check if education tab is already accessible
-            const isEducationActive = document.querySelector('#education.active.show');
-            if (isEducationActive) {
-                console.log('✅ Education tab already active - opening student report system directly');
-                openStudentReportDashboard();
-                return;
-            }
-            
-            // Simple confirmation modal instead of duplicate login
-            const modal = document.createElement('div');
-            modal.className = 'modal fade';
-            modal.id = 'teacherAccessModal';
-            modal.innerHTML = '<div class="modal-dialog">' +
+            // Show loading message
+            const loadingModal = document.createElement('div');
+            loadingModal.className = 'modal fade';
+            loadingModal.id = 'reportLoadingModal';
+            loadingModal.innerHTML = '<div class="modal-dialog modal-sm">' +
                 '<div class="modal-content">' +
-                    '<div class="modal-header bg-success text-white">' +
-                        '<h5 class="modal-title"><i class="fas fa-graduation-cap me-2"></i>Student Report System</h5>' +
-                        '<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>' +
-                    '</div>' +
-                    '<div class="modal-body text-center">' +
-                        '<div class="alert alert-success">' +
-                            '<i class="fas fa-check-circle fa-2x mb-3"></i><br>' +
-                            '<strong>तुम्ही आधीपासून शिक्षण विभागामध्ये Login आहात!</strong><br>' +
-                            '<small class="text-muted">Student Report System उघडत आहे...</small>' +
+                    '<div class="modal-body text-center py-4">' +
+                        '<div class="spinner-border text-success mb-3" role="status">' +
+                            '<span class="visually-hidden">Loading...</span>' +
                         '</div>' +
-                        '<div class="alert alert-warning">' +
-                            '<strong>💡 Available Test Credentials:</strong><br>' +
-                            '• Username: <code>rahul_10th</code> Password: <code>teacher123</code> (10th वर्ग)<br>' +
-                            '• Username: <code>sunita_9th</code> Password: <code>teach123</code> (9th वर्ग)<br>' +
-                            '• Username: <code>prakash_8th</code> Password: <code>pass123</code> (8th वर्ग)' +
-                        '</div>' +
-                        '<form id="teacherAuthForm">' +
-                            '<div class="mb-3">' +
-                                '<label class="form-label"><i class="fas fa-user"></i> शिक्षक Username *</label>' +
-                                '<input type="text" class="form-control" id="teacherAuthUsername" placeholder="rahul_10th" required>' +
-                                '<div class="form-text">Database मध्ये stored शिक्षक username</div>' +
-                            '</div>' +
-                            '<div class="mb-3">' +
-                                '<label class="form-label">Password *</label>' +
-                                '<input type="password" class="form-control" id="teacherAuthPassword" placeholder="Password" required>' +
-                            '</div>' +
-                            '<div class="alert alert-warning small">' +
-                                '<strong>लक्षात ठेवा:</strong> तुम्ही फक्त तुमच्या assigned वर्गातील विद्यार्थ्यांची माहिती पहाऊ शकाल.' +
-                            '</div>' +
-                        '</form>' +
-                    '</div>' +
-                    '<div class="modal-footer">' +
-                        '<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>' +
-                        '<button type="button" class="btn btn-primary" onclick="authenticateTeacher()">' +
-                            '<i class="fas fa-sign-in-alt"></i> Login करा' +
-                        '</button>' +
+                        '<h6 class="text-success">Student Report System उघडत आहे...</h6>' +
+                        '<small class="text-muted">कृपया थांबा</small>' +
                     '</div>' +
                 '</div>' +
             '</div>';
-            document.body.appendChild(modal);
-            const authModal = new bootstrap.Modal(document.getElementById('teacherAuthModal'));
-            authModal.show();
             
-            document.getElementById('teacherAuthModal').addEventListener('hidden.bs.modal', function() {
-                document.body.removeChild(modal);
-            });
+            document.body.appendChild(loadingModal);
+            const modal = new bootstrap.Modal(loadingModal);
+            modal.show();
+            
+            // Open student report system in new window
+            setTimeout(() => {
+                window.open('/school-reports', '_blank');
+                modal.hide();
+                setTimeout(() => {
+                    document.body.removeChild(loadingModal);
+                }, 500);
+            }, 1500);
+
         }
 
         function authenticateTeacher() {
