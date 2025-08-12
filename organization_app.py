@@ -267,10 +267,10 @@ class OrganizationInfo(db.Model):
     __tablename__ = 'organization_info'
     
     id = db.Column(db.Integer, primary_key=True)
-    name = db.Column(db.String(200), nullable=False, default='संस्कृती संवर्धन मंडळ')
+    name = db.Column(db.String(200), nullable=False, default='संस्कृति संवर्धन मंडळ')
     english_name = db.Column(db.String(200), default='Sanskruti Samvardhan Mandal')
     established_year = db.Column(db.Integer, default=1995)
-    purpose = db.Column(db.Text, default='शिक्षण, संस्कृती आणि सामाजिक विकास')
+    purpose = db.Column(db.Text, default='शिक्षण, संस्कृति आणि सामाजिक विकास')
     address = db.Column(db.Text, default='शार्दानगर सागरोली, महाराष्ट्र')
     headquarters = db.Column(db.String(200), default='महाराष्ट्र, भारत')
     phone = db.Column(db.String(20), default='')
@@ -363,8 +363,8 @@ def get_departments_for_homepage():
     
     # Fallback to default departments
     return [
-        {'id': 'scshs', 'name': 'SCSHS', 'full_name': 'संस्कृती चंद्रशेखर सामाजिक हायस्कूल', 'color': '#FF6B35'},
-        {'id': 'scssv', 'name': 'SCSSV', 'full_name': 'संस्कृती चंद्रशेखर सैनिक विद्यालय', 'color': '#004E89'},
+        {'id': 'scshs', 'name': 'SCSHS', 'full_name': 'संस्कृति चंद्रशेखर सामाजिक हायस्कूल', 'color': '#FF6B35'},
+        {'id': 'scssv', 'name': 'SCSSV', 'full_name': 'संस्कृति चंद्रशेखर सैनिक विद्यालय', 'color': '#004E89'},
         {'id': 'jbs', 'name': 'JBS', 'full_name': 'जूनियर बेसिक स्कूल', 'color': '#009639'},
         {'id': 'santha', 'name': 'SANTHA', 'full_name': 'सांस्कृतिक विभाग', 'color': '#7209B7'},
         {'id': 'admin', 'name': 'ADMIN', 'full_name': 'प्रशासकीय विभाग', 'color': '#A0153E'}
@@ -668,7 +668,7 @@ def dashboard():
             'SCSHS': {'name': 'Sanskruti Cultural Social High School', 'marathi_name': 'श्री छत्रपति शिवाजी हायस्कूल'},
             'SCSSV': {'name': 'Sanskruti Cultural Sainik Vidyalaya', 'marathi_name': 'श्री छत्रपति शाहू सैनिक विद्यालय'},
             'JBS': {'name': 'Junior Basic School', 'marathi_name': 'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल'},
-            'SANTHA': {'name': 'Santha Cultural Department', 'marathi_name': 'संस्कृती संवर्धन मंडळ - संथा'},
+            'SANTHA': {'name': 'Santha Cultural Department', 'marathi_name': 'संस्कृति संवर्धन मंडळ - संथा'},
             'ADMIN': {'name': 'Administration Department', 'marathi_name': 'प्रशासन विभाग'},
             'MES': {'name': 'Millennium School', 'marathi_name': 'मिलिनियम स्कूल'},
             'KVK': {'name': 'Krishi Vigyan Kendra', 'marathi_name': 'कृषी विज्ञान केंद्र'},
@@ -819,7 +819,7 @@ def admin_access_department(department_code):
             'SCSHS': {'name': 'Sanskruti Cultural Social High School & Junior College', 'marathi_name': 'श्री छत्रपति शिवाजी हायस्कूल अँड ज्युनिअर कॉलेज'},
             'SCSSV': {'name': 'Sanskruti Cultural Sainik Vidyalaya', 'marathi_name': 'श्री छत्रपति शाहू सैनिक विद्यालय'},
             'JBS': {'name': 'Junior Basic School', 'marathi_name': 'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल'},
-            'SANTHA': {'name': 'Santha Cultural Department', 'marathi_name': 'संस्कृती संवर्धन मंडळ - संथा'},
+            'SANTHA': {'name': 'Santha Cultural Department', 'marathi_name': 'संस्कृति संवर्धन मंडळ - संथा'},
             'MES': {'name': 'Millennium School', 'marathi_name': 'मिलिनियम स्कूल'}
         }
         
@@ -1509,7 +1509,7 @@ def create_default_data():
         {
             'code': 'SANTHA',
             'name': 'Sanskruti Samvardhan Mandal - Santha',
-            'marathi_name': 'संस्कृती संवर्धन मंडळ - संथा',
+            'marathi_name': 'संस्कृति संवर्धन मंडळ - संथा',
             'description': 'Cultural and Social Activities Department',
             'established_year': 1975
         },
@@ -2303,7 +2303,7 @@ def download_students_excel():
                 worksheet = writer.sheets['Students_Data']
                 
                 # Add simple headers
-                worksheet['A1'] = 'संस्कृती संवर्धन मंडळ - Student Database'
+                worksheet['A1'] = 'संस्कृति संवर्धन मंडळ - Student Database'
                 worksheet['A2'] = f'Class: 8वा अ | Total Students: {len(students_data)} | Date: {datetime.now().strftime("%d/%m/%Y")}'
                 
                 # Basic formatting
@@ -2705,7 +2705,7 @@ def download_all_sms_sheets():
                 worksheet = writer.sheets['All_SMS_Sheets']
                 
                 # Add headers
-                worksheet['A1'] = f'संस्कृती संवर्धन मंडळ - संपूर्ण SMS शीट'
+                worksheet['A1'] = f'संस्कृति संवर्धन मंडळ - संपूर्ण SMS शीट'
                 worksheet['A2'] = f'All Classes | Total Students: {len(all_sms_data)} | Date: {datetime.now().strftime("%d/%m/%Y")}'
                 
                 # Format headers
