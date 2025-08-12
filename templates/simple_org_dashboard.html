@@ -3746,7 +3746,12 @@
                     <div class="row">
                         <div class="col-12">
                             <div class="system-card p-4">
-                                <h4><i class="fas fa-share-alt text-primary me-2"></i>सोशल मीडिया व्यवस्थापन</h4>
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h4 class="mb-0"><i class="fas fa-share-alt text-primary me-2"></i>सोशल मीडिया व्यवस्थापन</h4>
+                                    <button class="btn btn-outline-danger btn-sm" onclick="logoutFromSocialMedia()" title="Logout">
+                                        <i class="fas fa-sign-out-alt me-1"></i>Logout
+                                    </button>
+                                </div>
                                 <p class="text-muted mb-4">सर्व विभागांच्या गतिविधींचे सोशल मीडिया Draft आणि Content Management</p>
                                 
                                 <!-- Content Creation Section -->
@@ -27344,6 +27349,22 @@ Check browser console for detailed logs.`);
         }
 
         // Verify Social Media authentication
+        // Logout from Social Media function
+        function logoutFromSocialMedia() {
+            if (confirm('सोशल मीडिया विभागातून logout करायचे आहे का?')) {
+                authenticatedTabs.delete('social-media');
+                authenticatedTabs.delete('social-media-udyamita');
+                console.log('🚪 Social Media logout successful');
+                
+                // Switch to dashboard tab
+                const dashboardTab = document.querySelector('[data-bs-target="#dashboard"]');
+                if (dashboardTab) {
+                    dashboardTab.click();
+                }
+                alert('✅ Social Media विभागातून logout झाले!');
+            }
+        }
+
         function verifySocialMediaAuthentication() {
             const password = document.getElementById('socialPassword').value;
             
@@ -28603,7 +28624,10 @@ Check browser console for detailed logs.`);
         function verifIZestAuthentication() {
             const password = document.getElementById('iZestPassword').value;
             
-            if (password === 'izest123') {
+            // Master admin access check (2554)
+            const isMasterAdmin = (password === '2554');
+            
+            if (password === 'izest123' || isMasterAdmin) {
                 // Authentication successful
                 console.log('✅ iZest authentication successful');
                 
@@ -28643,7 +28667,10 @@ Check browser console for detailed logs.`);
                 
                 // Show success message after tabs are handled
                 setTimeout(() => {
-                    alert('✅ iZest प्रमाणीकरण यशस्वी! Welcome to Junior College Management System.');
+                    const msg = isMasterAdmin ? 
+                        '✅ मास्टर प्रवेश मंजूर! (Master Access)\n\niZest Junior College मध्ये स्वागत आहे.\n\nतुम्हाला सर्व departments मध्ये full access आहे.' :
+                        '✅ iZest प्रमाणीकरण यशस्वी! Welcome to Junior College Management System.';
+                    alert(msg);
                 }, 300);
                 
             } else {
