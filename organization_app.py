@@ -426,7 +426,7 @@ def index():
             FakeDept('JBS', 'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल', '#009639', 'Junior Basic School'),
             FakeDept('MES', 'मिलिनियम स्कूल', '#17A2B8', 'Millennium School'),
             FakeDept('TCS', 'कन्सेप्ट स्कूल', '#FD7E14', 'The Concept School'),
-            FakeDept('SANTHA', 'संस्कृती संवर्धन मंडळ - संथा', '#7209B7', 'Santha Cultural Department'),
+            FakeDept('SANTHA', 'संस्कृति संवर्धन मंडळ - संथा', '#7209B7', 'Santha Cultural Department'),
             FakeDept('KVK', 'कृषी विज्ञान केंद्र', '#28A745', 'Krishi Vigyan Kendra'),
             FakeDept('UDYAMITA', 'उद्यमिता विकास केंद्र', '#6C757D', 'Entrepreneurship Development Center'),
             FakeDept('UTKARSH', 'उत्कर्ष ऍग्रो कंपनी फूड प्रोसेसिंग युनिट', '#28A745', 'Utkarsh Agro Company Food Processing Unit'),
