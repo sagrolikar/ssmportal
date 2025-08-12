@@ -6616,7 +6616,12 @@
                     <div class="row">
                         <div class="col-12">
                             <div class="system-card p-4">
-                                <h4><i class="fas fa-share-alt text-primary me-2"></i>सैनिक विद्यालय - सोशल मीडिया व्यवस्थापन</h4>
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h4 class="mb-0"><i class="fas fa-share-alt text-primary me-2"></i>सैनिक विद्यालय - सोशल मीडिया व्यवस्थापन</h4>
+                                    <button class="btn btn-outline-danger btn-sm" onclick="logoutFromEducationSocialMedia('SCSSV')" title="Logout">
+                                        <i class="fas fa-sign-out-alt me-1"></i>Logout
+                                    </button>
+                                </div>
                                 <p class="text-muted mb-4">सोशल मीडिया पोस्ट तयार करा आणि व्यवस्थापित करा - सर्व पोस्ट मुख्य संस्थेच्या सोशल मीडिया टॅबमध्ये दिसतील</p>
                                 
                                 <!-- Post Type Cards -->
@@ -6702,7 +6707,12 @@
                     <div class="row">
                         <div class="col-12">
                             <div class="system-card p-4">
-                                <h4><i class="fas fa-share-alt text-primary me-2"></i>जुनियर बेसिक स्कूल - सोशल मीडिया व्यवस्थापन</h4>
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h4 class="mb-0"><i class="fas fa-share-alt text-primary me-2"></i>जुनियर बेसिक स्कूल - सोशल मीडिया व्यवस्थापन</h4>
+                                    <button class="btn btn-outline-danger btn-sm" onclick="logoutFromEducationSocialMedia('JBS')" title="Logout">
+                                        <i class="fas fa-sign-out-alt me-1"></i>Logout
+                                    </button>
+                                </div>
                                 <p class="text-muted mb-4">सोशल मीडिया पोस्ट तयार करा आणि व्यवस्थापित करा - सर्व पोस्ट मुख्य संस्थेच्या सोशल मीडिया टॅबमध्ये दिसतील</p>
                                 
                                 <!-- Post Type Cards -->
@@ -21546,8 +21556,13 @@ Check browser console for detailed logs.`);
             displayReceivedPosts(allPostsData);
         }
 
-        // SCSSV Social Media Functions
+        // SCSSV Social Media Functions with Authentication
         function showVidyaVratSCSSV() {
+            // Check authentication first
+            if (!authenticatedTabs.has('social-media-scssv')) {
+                showSCSSVSocialAuthOverlay('showVidyaVratSCSSV');
+                return;
+            }
             const modal = document.createElement('div');
             modal.innerHTML = '<div class="modal fade" id="vidyaVratSCSSVModal" tabindex="-1">' +
                 '<div class="modal-dialog modal-lg">' +
@@ -21666,6 +21681,11 @@ Check browser console for detailed logs.`);
         }
 
         function showRegularActivitySCSSV() {
+            // Check authentication first
+            if (!authenticatedTabs.has('social-media-scssv')) {
+                showSCSSVSocialAuthOverlay('showRegularActivitySCSSV');
+                return;
+            }
             const modal = document.createElement('div');
             modal.innerHTML = '<div class="modal fade" id="regularActivitySCSSVModal" tabindex="-1">' +
                 '<div class="modal-dialog modal-lg">' +
@@ -21781,6 +21801,11 @@ Check browser console for detailed logs.`);
         }
 
         function showOtherProgramsSCSSV() {
+            // Check authentication first
+            if (!authenticatedTabs.has('social-media-scssv')) {
+                showSCSSVSocialAuthOverlay('showOtherProgramsSCSSV');
+                return;
+            }
             const modal = document.createElement('div');
             modal.innerHTML = '<div class="modal fade" id="otherProgramsSCSSVModal" tabindex="-1">' +
                 '<div class="modal-dialog modal-lg">' +
@@ -24363,8 +24388,13 @@ Check browser console for detailed logs.`);
             alert('सर्व MES सोशल मीडिया पोस्ट मुख्य संस्थेच्या सोशल मीडिया टॅबमध्ये उपलब्ध आहेत.');
         }
 
-        // JBS Social Media Functions
+        // JBS Social Media Functions with Authentication  
         function showVidyaVratJBS() {
+            // Check authentication first
+            if (!authenticatedTabs.has('social-media-jbs')) {
+                showJBSSocialAuthOverlay('showVidyaVratJBS');
+                return;
+            }
             const modal = document.createElement('div');
             modal.innerHTML = '<div class="modal fade" id="vidyaVratJBSModal" tabindex="-1">' +
                 '<div class="modal-dialog modal-lg">' +
@@ -24434,6 +24464,11 @@ Check browser console for detailed logs.`);
         }
 
         function showRegularActivityJBS() {
+            // Check authentication first
+            if (!authenticatedTabs.has('social-media-jbs')) {
+                showJBSSocialAuthOverlay('showRegularActivityJBS');
+                return;
+            }
             const modal = document.createElement('div');
             modal.innerHTML = '<div class="modal fade" id="regularActivityJBSModal" tabindex="-1">' +
                 '<div class="modal-dialog modal-lg">' +
@@ -24502,6 +24537,11 @@ Check browser console for detailed logs.`);
         }
 
         function showOtherProgramsJBS() {
+            // Check authentication first
+            if (!authenticatedTabs.has('social-media-jbs')) {
+                showJBSSocialAuthOverlay('showOtherProgramsJBS');
+                return;
+            }
             const modal = document.createElement('div');
             modal.innerHTML = '<div class="modal fade" id="otherProgramsJBSModal" tabindex="-1">' +
                 '<div class="modal-dialog modal-lg">' +
@@ -27178,6 +27218,15 @@ Check browser console for detailed logs.`);
             
             console.log('🔐 Access allowed - authenticated session active');
             
+            // If this is Education card social media, activate exclusive mode
+            if (targetTab === 'social-media') {
+                console.log('🔐 Education Social Media - activating exclusive mode');
+                sessionStorage.setItem('socialMediaExclusiveMode', 'true');
+                setTimeout(() => {
+                    hideEducationSocialMediaSiblingTabs();
+                }, 100);
+            }
+            
             // Show content after authentication
             setTimeout(() => {
                 const targetElement = document.getElementById(targetTab);
@@ -27389,6 +27438,65 @@ Check browser console for detailed logs.`);
             console.log('✅ Social Media exclusive mode: All other tabs hidden');
         }
 
+        // Education Social Media Logout Function
+        function logoutFromEducationSocialMedia(school) {
+            const schoolName = school === 'SCSSV' ? 'सैनिक विद्यालय' : 'जुनियर बेसिक स्कूल';
+            if (confirm(`${schoolName} सोशल मीडिया विभागातून logout करायचे आहे का?`)) {
+                // Clear authentication for specific school
+                if (school === 'SCSSV') {
+                    authenticatedTabs.delete('social-media-scssv');
+                } else if (school === 'JBS') {
+                    authenticatedTabs.delete('social-media-jbs');
+                }
+                
+                console.log(`🚪 ${school} Social Media logout successful`);
+                
+                // Restore all tabs visibility
+                showAllTabsAfterSocialMediaLogout();
+                
+                alert(`✅ ${schoolName} सोशल मीडिया विभागातून logout झाले!`);
+            }
+        }
+
+        // Hide all sibling tabs when Education Social Media is active
+        function hideEducationSocialMediaSiblingTabs() {
+            console.log('🔒 EDUCATION SOCIAL MEDIA EXCLUSIVE MODE: Hiding all sibling tabs...');
+            
+            // Get all education navigation tabs
+            const educationNavContainer = document.querySelector('#education .nav-tabs');
+            if (!educationNavContainer) {
+                console.log('❌ Education nav container not found');
+                return;
+            }
+            
+            const allEducationTabs = educationNavContainer.querySelectorAll('.nav-link');
+            
+            allEducationTabs.forEach(tab => {
+                const tabId = tab.getAttribute('id');
+                
+                // Keep only social-media tab visible, hide all others
+                if (tabId === 'social-media-tab') {
+                    tab.style.display = 'block';
+                    tab.classList.add('active');
+                } else {
+                    tab.style.display = 'none';
+                    tab.classList.remove('active');
+                }
+            });
+            
+            // Hide all education tab content except social media
+            const educationTabContent = document.querySelectorAll('#education .tab-pane');
+            educationTabContent.forEach(content => {
+                if (content.id === 'social-media') {
+                    content.classList.add('active', 'show');
+                } else {
+                    content.classList.remove('active', 'show');
+                }
+            });
+            
+            console.log('✅ Education Social Media exclusive mode: All other tabs hidden');
+        }
+
         // Show all tabs when logging out from Social Media
         function showAllTabsAfterSocialMediaLogout() {
             console.log('🔓 SOCIAL MEDIA LOGOUT: Restoring all tabs visibility...');
@@ -27396,28 +27504,55 @@ Check browser console for detailed logs.`);
             // Clear exclusive mode
             sessionStorage.removeItem('socialMediaExclusiveMode');
             
-            // Show all navigation tabs
-            const allNavTabs = document.querySelectorAll('.nav-tabs .nav-link');
-            allNavTabs.forEach(tab => {
-                tab.style.display = 'block';
-            });
-            
-            // Switch to dashboard tab
-            const dashboardTab = document.querySelector('[data-bs-target="#dashboard"]');
-            const dashboardContent = document.getElementById('dashboard');
-            
-            if (dashboardTab && dashboardContent) {
-                // Clear all active states
-                document.querySelectorAll('.nav-link.active').forEach(tab => {
-                    tab.classList.remove('active');
-                });
-                document.querySelectorAll('.tab-pane.active').forEach(content => {
-                    content.classList.remove('active', 'show');
+            // Check if we're in Education card and restore education tabs
+            const educationNavContainer = document.querySelector('#education .nav-tabs');
+            if (educationNavContainer) {
+                const allEducationTabs = educationNavContainer.querySelectorAll('.nav-link');
+                allEducationTabs.forEach(tab => {
+                    tab.style.display = 'block';
                 });
                 
-                // Activate dashboard
-                dashboardTab.classList.add('active');
-                dashboardContent.classList.add('active', 'show');
+                // Switch to first education tab (शिक्षण विभाग)
+                const firstTab = educationNavContainer.querySelector('.nav-link');
+                const firstContent = document.querySelector('#education .tab-pane');
+                
+                if (firstTab && firstContent) {
+                    // Clear all active states
+                    document.querySelectorAll('#education .nav-link.active').forEach(tab => {
+                        tab.classList.remove('active');
+                    });
+                    document.querySelectorAll('#education .tab-pane.active').forEach(content => {
+                        content.classList.remove('active', 'show');
+                    });
+                    
+                    // Activate first tab
+                    firstTab.classList.add('active');
+                    firstContent.classList.add('active', 'show');
+                }
+            } else {
+                // Show all navigation tabs (for SANTHA card)
+                const allNavTabs = document.querySelectorAll('.nav-tabs .nav-link');
+                allNavTabs.forEach(tab => {
+                    tab.style.display = 'block';
+                });
+                
+                // Switch to dashboard tab
+                const dashboardTab = document.querySelector('[data-bs-target="#dashboard"]');
+                const dashboardContent = document.getElementById('dashboard');
+                
+                if (dashboardTab && dashboardContent) {
+                    // Clear all active states
+                    document.querySelectorAll('.nav-link.active').forEach(tab => {
+                        tab.classList.remove('active');
+                    });
+                    document.querySelectorAll('.tab-pane.active').forEach(content => {
+                        content.classList.remove('active', 'show');
+                    });
+                    
+                    // Activate dashboard
+                    dashboardTab.classList.add('active');
+                    dashboardContent.classList.add('active', 'show');
+                }
             }
             
             console.log('✅ All tabs restored after Social Media logout');
@@ -29175,6 +29310,270 @@ Check browser console for detailed logs.`);
             console.log('🛒 SANTHA PURCHASE LOGOUT COMPLETED: Dashboard accessible, other tabs can be logged into');
         }
         
+        // SCSSV Social Media Authentication Modal
+        function showSCSSVSocialAuthOverlay(callbackFunction) {
+            console.log('🔐 SCSSV Social Media authentication overlay called');
+            
+            // Force close any existing overlays
+            const existingOverlays = document.querySelectorAll('#scssvSocialAuthOverlay');
+            existingOverlays.forEach(overlay => overlay.remove());
+            
+            // Create full-screen overlay
+            const authOverlay = document.createElement('div');
+            authOverlay.id = 'scssvSocialAuthOverlay';
+            authOverlay.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100vh;
+                background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+                z-index: 10000;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-family: 'Noto Sans Devanagari', sans-serif;
+            `;
+            
+            authOverlay.innerHTML = `
+                <div style="
+                    background: white;
+                    border-radius: 15px;
+                    padding: 30px;
+                    box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+                    text-align: center;
+                    max-width: 400px;
+                    width: 90%;
+                ">
+                    <div style="color: #1e3c72; margin-bottom: 20px;">
+                        <i class="fas fa-share-alt" style="font-size: 48px;"></i>
+                    </div>
+                    <h4 style="color: #333; margin-bottom: 10px; font-weight: 600;">सैनिक विद्यालय सोशल मीडिया</h4>
+                    <p style="color: #666; margin-bottom: 25px;">सोशल मीडिया व्यवस्थापनासाठी प्रवेश आवश्यक</p>
+                    
+                    <div class="mb-3">
+                        <input type="password" 
+                               id="scssvSocialPassword" 
+                               class="form-control" 
+                               placeholder="Password द्या"
+                               style="padding: 12px; border: 2px solid #ddd; border-radius: 8px; text-align: center; font-size: 16px;">
+                    </div>
+                    
+                    <div style="display: flex; gap: 10px; justify-content: center;">
+                        <button onclick="verifySCSSVSocialAuthentication('${callbackFunction}')" 
+                                class="btn" 
+                                style="background: #1e3c72; color: white; border: none; padding: 12px 24px; border-radius: 8px; font-weight: 500;">
+                            <i class="fas fa-sign-in-alt me-2"></i>Login
+                        </button>
+                        <button onclick="closeSCSSVSocialAuthOverlay()" 
+                                class="btn btn-secondary" 
+                                style="padding: 12px 24px; border-radius: 8px;">
+                            Cancel
+                        </button>
+                    </div>
+                    
+                    <div style="margin-top: 15px; font-size: 12px; color: #888;">
+                        Password: social123 किंवा Master Key
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(authOverlay);
+            
+            // Focus password input
+            setTimeout(() => {
+                document.getElementById('scssvSocialPassword').focus();
+            }, 100);
+            
+            // Enter key support
+            document.getElementById('scssvSocialPassword').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    verifySCSSVSocialAuthentication(callbackFunction);
+                }
+            });
+        }
+
+        function closeSCSSVSocialAuthOverlay() {
+            const overlay = document.getElementById('scssvSocialAuthOverlay');
+            if (overlay) overlay.remove();
+            console.log('🚫 SCSSV Social Media authentication cancelled');
+        }
+
+        function verifySCSSVSocialAuthentication(callbackFunction) {
+            const password = document.getElementById('scssvSocialPassword').value;
+            
+            // Master admin access check (2554)
+            const isMasterAdmin = (password === '2554');
+            
+            if (password === 'social123' || isMasterAdmin) {
+                console.log('✅ SCSSV Social Media authentication successful');
+                
+                // Set Social Media exclusive mode immediately
+                sessionStorage.setItem('socialMediaExclusiveMode', 'true');
+                console.log('🔐 Social Media exclusive mode activated for SCSSV');
+                
+                // Add to authenticated tabs
+                authenticatedTabs.add('social-media-scssv');
+                
+                // Close overlay
+                closeSCSSVSocialAuthOverlay();
+                
+                // Hide all other tabs first
+                hideSocialMediaSiblingTabs();
+                
+                // Execute the original function
+                setTimeout(() => {
+                    window[callbackFunction]();
+                }, 100);
+                
+                // Success message
+                const msg = isMasterAdmin ? 
+                    '✅ मास्टर प्रवेश मंजूर! (Master Access)\n\nसैनिक विद्यालय सोशल मीडिया मध्ये स्वागत आहे.' :
+                    '✅ सैनिक विद्यालय सोशल मीडिया प्रमाणीकरण यशस्वी!';
+                setTimeout(() => alert(msg), 300);
+                
+            } else {
+                const errorMsg = password === '' ? 
+                    '⚠️ कृपया password टाका!' : 
+                    '❌ चुकीचा password! कृपया योग्य password टाका.';
+                alert(errorMsg);
+                document.getElementById('scssvSocialPassword').value = '';
+                document.getElementById('scssvSocialPassword').focus();
+            }
+        }
+
+        // JBS Social Media Authentication Modal
+        function showJBSSocialAuthOverlay(callbackFunction) {
+            console.log('🔐 JBS Social Media authentication overlay called');
+            
+            // Force close any existing overlays
+            const existingOverlays = document.querySelectorAll('#jbsSocialAuthOverlay');
+            existingOverlays.forEach(overlay => overlay.remove());
+            
+            // Create full-screen overlay
+            const authOverlay = document.createElement('div');
+            authOverlay.id = 'jbsSocialAuthOverlay';
+            authOverlay.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100vh;
+                background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+                z-index: 10000;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-family: 'Noto Sans Devanagari', sans-serif;
+            `;
+            
+            authOverlay.innerHTML = `
+                <div style="
+                    background: white;
+                    border-radius: 15px;
+                    padding: 30px;
+                    box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+                    text-align: center;
+                    max-width: 400px;
+                    width: 90%;
+                ">
+                    <div style="color: #ff6b6b; margin-bottom: 20px;">
+                        <i class="fas fa-share-alt" style="font-size: 48px;"></i>
+                    </div>
+                    <h4 style="color: #333; margin-bottom: 10px; font-weight: 600;">जुनियर बेसिक स्कूल सोशल मीडिया</h4>
+                    <p style="color: #666; margin-bottom: 25px;">सोशल मीडिया व्यवस्थापनासाठी प्रवेश आवश्यक</p>
+                    
+                    <div class="mb-3">
+                        <input type="password" 
+                               id="jbsSocialPassword" 
+                               class="form-control" 
+                               placeholder="Password द्या"
+                               style="padding: 12px; border: 2px solid #ddd; border-radius: 8px; text-align: center; font-size: 16px;">
+                    </div>
+                    
+                    <div style="display: flex; gap: 10px; justify-content: center;">
+                        <button onclick="verifyJBSSocialAuthentication('${callbackFunction}')" 
+                                class="btn" 
+                                style="background: #ff6b6b; color: white; border: none; padding: 12px 24px; border-radius: 8px; font-weight: 500;">
+                            <i class="fas fa-sign-in-alt me-2"></i>Login
+                        </button>
+                        <button onclick="closeJBSSocialAuthOverlay()" 
+                                class="btn btn-secondary" 
+                                style="padding: 12px 24px; border-radius: 8px;">
+                            Cancel
+                        </button>
+                    </div>
+                    
+                    <div style="margin-top: 15px; font-size: 12px; color: #888;">
+                        Password: social123 किंवा Master Key
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(authOverlay);
+            
+            // Focus password input
+            setTimeout(() => {
+                document.getElementById('jbsSocialPassword').focus();
+            }, 100);
+            
+            // Enter key support
+            document.getElementById('jbsSocialPassword').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    verifyJBSSocialAuthentication(callbackFunction);
+                }
+            });
+        }
+
+        function closeJBSSocialAuthOverlay() {
+            const overlay = document.getElementById('jbsSocialAuthOverlay');
+            if (overlay) overlay.remove();
+            console.log('🚫 JBS Social Media authentication cancelled');
+        }
+
+        function verifyJBSSocialAuthentication(callbackFunction) {
+            const password = document.getElementById('jbsSocialPassword').value;
+            
+            // Master admin access check (2554)
+            const isMasterAdmin = (password === '2554');
+            
+            if (password === 'social123' || isMasterAdmin) {
+                console.log('✅ JBS Social Media authentication successful');
+                
+                // Set Social Media exclusive mode immediately
+                sessionStorage.setItem('socialMediaExclusiveMode', 'true');
+                console.log('🔐 Social Media exclusive mode activated for JBS');
+                
+                // Add to authenticated tabs
+                authenticatedTabs.add('social-media-jbs');
+                
+                // Close overlay
+                closeJBSSocialAuthOverlay();
+                
+                // Hide all other tabs first
+                hideSocialMediaSiblingTabs();
+                
+                // Execute the original function
+                setTimeout(() => {
+                    window[callbackFunction]();
+                }, 100);
+                
+                // Success message
+                const msg = isMasterAdmin ? 
+                    '✅ मास्टर प्रवेश मंजूर! (Master Access)\n\nजुनियर बेसिक स्कूल सोशल मीडिया मध्ये स्वागत आहे.' :
+                    '✅ जुनियर बेसिक स्कूल सोशल मीडिया प्रमाणीकरण यशस्वी!';
+                setTimeout(() => alert(msg), 300);
+                
+            } else {
+                const errorMsg = password === '' ? 
+                    '⚠️ कृपया password टाका!' : 
+                    '❌ चुकीचा password! कृपया योग्य password टाका.';
+                alert(errorMsg);
+                document.getElementById('jbsSocialPassword').value = '';
+                document.getElementById('jbsSocialPassword').focus();
+            }
+        }
+
         // End of iZest authentication functions
         
         // Original logout function for main navigation
