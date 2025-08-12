@@ -27195,8 +27195,8 @@ Check browser console for detailed logs.`);
         function checkSocialMediaAccess(targetTab, event) {
             console.log('📱 Social Media access check called for:', targetTab);
             
-            // Check if already authenticated
-            const isAuthenticated = authenticatedTabs.has('social-media') || authenticatedTabs.has('social-media-udyamita');
+            // Check if already authenticated for the specific tab
+            const isAuthenticated = authenticatedTabs.has(targetTab);
             
             if (!isAuthenticated) {
                 console.log('🔐 Access blocked - showing social media login modal');
@@ -27558,6 +27558,34 @@ Check browser console for detailed logs.`);
             console.log('✅ All tabs restored after Social Media logout');
         }
 
+        // Show authenticated social media content
+        function showAuthenticatedSocialMediaContent(targetTab) {
+            console.log('🎯 Showing authenticated social media content for:', targetTab);
+            
+            // Show the target tab content
+            const tabContent = document.getElementById(targetTab);
+            if (tabContent) {
+                // Hide all other tab panes first
+                document.querySelectorAll('.tab-pane.active').forEach(pane => {
+                    pane.classList.remove('active', 'show');
+                });
+                
+                // Show target content
+                tabContent.classList.add('active', 'show');
+                
+                // Update tab button state
+                const tabButton = document.getElementById(`${targetTab}-tab`);
+                if (tabButton) {
+                    document.querySelectorAll('.nav-link.active').forEach(btn => {
+                        btn.classList.remove('active');
+                    });
+                    tabButton.classList.add('active');
+                }
+                
+                console.log('✅ Social media content displayed successfully');
+            }
+        }
+
         // Logout from Social Media function
         function logoutFromSocialMedia() {
             if (confirm('सोशल मीडिया विभागातून logout करायचे आहे का?')) {
@@ -27582,19 +27610,37 @@ Check browser console for detailed logs.`);
                 // Authentication successful
                 console.log('✅ Social Media authentication successful');
                 
+                // Get the target tab from stored variable
+                const targetTab = window.socialMediaTargetTab || 'social-media';
+                
                 // Set Social Media exclusive mode immediately
                 sessionStorage.setItem('socialMediaExclusiveMode', 'true');
                 console.log('🔐 Social Media exclusive mode activated');
                 
-                // Add to authenticated tabs set
-                authenticatedTabs.add('social-media');
-                authenticatedTabs.add('social-media-udyamita');
+                // Add specific tab to authenticated tabs set
+                authenticatedTabs.add(targetTab);
+                if (targetTab === 'social-media') {
+                    authenticatedTabs.add('social-media-udyamita');
+                }
                 
                 // Close overlay
                 closeSocialAuthOverlay();
                 
-                // IMMEDIATE ACTION: Hide all other tabs first
-                hideSocialMediaSiblingTabs();
+                // IMMEDIATE ACTION: Hide all other tabs first based on which card we're in
+                if (targetTab === 'social-media') {
+                    // Education card social media
+                    setTimeout(() => {
+                        hideEducationSocialMediaSiblingTabs();
+                        // Show the authenticated content
+                        showAuthenticatedSocialMediaContent(targetTab);
+                    }, 100);
+                } else {
+                    // SANTHA card social media
+                    hideSocialMediaSiblingTabs();
+                    setTimeout(() => {
+                        showAuthenticatedSocialMediaContent(targetTab);
+                    }, 100);
+                }
                 
                 // Get the target tab that was originally clicked
                 const targetTab = window.socialMediaTargetTab || 'social-media';
