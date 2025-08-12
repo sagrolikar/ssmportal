@@ -4626,11 +4626,14 @@ def submit_department_demand():
             estimated_amount=float(data.get('estimated_cost', 0)),
             description=data.get('usage_info', ''),
             priority=data.get('priority', 'medium').lower(),
-            contractor_details=data.get('contractor', ''),
             required_date=required_date,
             requested_by=data.get('requester'),
             status='pending'
         )
+        
+        # Set contractor details separately if provided
+        if data.get('contractor'):
+            demand.contractor_details = data.get('contractor')
         
         db.session.add(demand)
         db.session.commit()

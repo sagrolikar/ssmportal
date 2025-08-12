@@ -25,6 +25,13 @@ CRITICAL: Purchase logout should NOT redirect to main page - user preference "na
 - Modal headers and form submissions
 - Department-specific social media functions (SCSSV, JBS, GUESTHOUSE, etc.)
 
+✅ DEMAND SUBMISSION SYSTEM FIXED (Aug 12, 2025): Resolved critical authentication and field mapping issues in demand management system:
+- Fixed contractor_details field parameter issue in DemandRequest model
+- Removed @login_required decorator and implemented session-based authentication  
+- Corrected department name spelling from "संस्कृती संवर्धन मंडळ - संथा" to "संस्कृति संवर्धन मंडळ - संस्था"
+- Added comprehensive error logging and debugging
+- System now successfully accepts and saves demand requests from all departments to SANTHA purchase committee
+
 ## System Architecture
 
 ### Backend
