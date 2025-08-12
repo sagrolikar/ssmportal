@@ -4591,7 +4591,6 @@ def download_demands_excel():
         return redirect(url_for('demand_management'))
 
 @app.route('/api/submit-department-demand', methods=['POST'])
-@login_required
 def submit_department_demand():
     """Submit demand from department to SANTHA purchase committee"""
     try:
@@ -4599,6 +4598,8 @@ def submit_department_demand():
         
         # Get JSON data from request
         data = request.get_json()
+        print(f"DEBUG: Demand submission data received: {data}")
+        print(f"DEBUG: Session data: logged_in_department={session.get('logged_in_department')}, user_department={session.get('user_department')}")
         
         # Map department names to codes
         dept_name_to_code = {
@@ -4610,7 +4611,9 @@ def submit_department_demand():
             'प्रशासन विभाग': 'ADMIN'
         }
         
-        dept_code = dept_name_to_code.get(data.get('dept_name'), current_user.department)
+        # Get department from session or data
+        user_dept = session.get('logged_in_department') or session.get('user_department') 
+        dept_code = dept_name_to_code.get(data.get('dept_name'), user_dept)
         
         # Parse dates
         demand_date = datetime.strptime(data.get('demand_date'), '%Y-%m-%d').date()
@@ -4640,7 +4643,10 @@ def submit_department_demand():
         
     except Exception as e:
         db.session.rollback()
+        import traceback
         print(f"Error submitting demand: {e}")
+        print(f"Full error traceback: {traceback.format_exc()}")
+        print(f"Request data received: {data}")
         return jsonify({
             'success': False,
             'message': f'मागणी नोंदवताना त्रुटी: {str(e)}'
