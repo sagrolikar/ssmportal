@@ -864,7 +864,7 @@
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link compact-tab" id="social-media-udyamita-tab" data-bs-toggle="tab" data-bs-target="#social-media-udyamita" type="button" role="tab">
+                    <button class="nav-link compact-tab" id="social-media-udyamita-tab" onclick="authenticateSocialMedia(); return false;" type="button" role="tab">
                         <i class="fas fa-share-alt me-1"></i> सोशल मीडिया
                     </button>
                 </li>
@@ -981,19 +981,19 @@
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="social-media-scssv-tab" data-bs-toggle="tab" data-bs-target="#social-media-scssv" type="button" role="tab">
+                    <button class="nav-link" id="social-media-scssv-tab" onclick="authenticateSocialMedia(); return false;" type="button" role="tab">
                         <i class="fas fa-share-alt"></i> सोशल मीडिया
                     </button>
                 </li>
                 {% elif department.code == 'JBS' %}
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="social-media-jbs-tab" data-bs-toggle="tab" data-bs-target="#social-media-jbs" type="button" role="tab">
+                    <button class="nav-link" id="social-media-jbs-tab" onclick="authenticateSocialMedia(); return false;" type="button" role="tab">
                         <i class="fas fa-share-alt"></i> सोशल मीडिया
                     </button>
                 </li>
                 {% elif department.code == 'MES' %}
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="social-media-mes-tab" data-bs-toggle="tab" data-bs-target="#social-media-mes" type="button" role="tab">
+                    <button class="nav-link" id="social-media-mes-tab" onclick="authenticateSocialMedia(); return false;" type="button" role="tab">
                         <i class="fas fa-share-alt"></i> सोशल मीडिया
                     </button>
                 </li>
@@ -1005,7 +1005,7 @@
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="social-media-tab" data-bs-toggle="tab" data-bs-target="#social-media" type="button" role="tab">
+                    <button class="nav-link" id="social-media-tab" onclick="authenticateSocialMedia(); return false;" type="button" role="tab">
                         <i class="fas fa-share-alt"></i> सोशल मीडिया
                     </button>
                 </li>
@@ -25816,6 +25816,9 @@ Check browser console for detailed logs.`);
         // Enhanced authentication system for Social Media tab with beautiful modal
         function authenticateSocialMedia() {
             console.log('📱 Social Media authentication called - showing beautiful modal');
+            
+            // Store context for which tab was clicked
+            window.socialMediaTargetTab = 'social-media';
             
             // Show beautiful social media login modal
             showSocialMediaLoginModal();
