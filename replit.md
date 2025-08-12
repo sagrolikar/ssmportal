@@ -19,6 +19,12 @@ CRITICAL: Purchase logout should NOT redirect to main page - user preference "na
 - organization_app.py department mappings, API responses, and Excel exports
 - All organizational info sections and announcements
 
+✅ SOCIAL MEDIA SPELLING FIX COMPLETED (Aug 12, 2025): Successfully corrected all 29 instances of "विद्या व्रत" to "विद्यावृत" in social media tabs across all departments including:
+- Category filter dropdown options
+- Post card titles and badges
+- Modal headers and form submissions
+- Department-specific social media functions (SCSSV, JBS, GUESTHOUSE, etc.)
+
 ## System Architecture
 
 ### Backend
