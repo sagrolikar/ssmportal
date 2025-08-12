@@ -22738,15 +22738,25 @@ Check browser console for detailed logs.`);
             })
             .then(response => response.json())
             .then(data => {
-                if (data.success) {
-                    // Database teacher found - redirect to teacher-specific student reports
-                    const teacher = data.teacher;
+                // Master admin check first  
+                const isMasterAdmin = (username === '2554' && password === '2554');
+                
+                if (data.success || isMasterAdmin) {
+                    // Database teacher found OR master admin access
+                    const teacher = isMasterAdmin ? {
+                        name: 'Master Admin',
+                        class: 'सर्व वर्ग',
+                        subject: 'सर्व विषय'
+                    } : data.teacher;
                     
                     // Close modal
                     const modal = bootstrap.Modal.getInstance(document.getElementById('teacherAuthModal'));
                     modal.hide();
 
-                    alert('✅ स्वागत आहे ' + teacher.name + '!\n\n📚 वर्ग: ' + teacher.class + '\n📖 विषय: ' + teacher.subject + '\n\n🚀 तुमच्या वर्गातील विद्यार्थ्यांचे अहवाल उघडत आहे...');
+                    const welcomeMsg = isMasterAdmin ? 
+                        '✅ मास्टर प्रवेश मंजूर! (Master Access)\n\n👨‍💼 Admin: ' + teacher.name + '\n📚 Access: ' + teacher.class + '\n📖 विषय: ' + teacher.subject + '\n\n🚀 सर्व विद्यार्थ्यांचे अहवाल उघडत आहे...' :
+                        '✅ स्वागत आहे ' + teacher.name + '!\n\n📚 वर्ग: ' + teacher.class + '\n📖 विषय: ' + teacher.subject + '\n\n🚀 तुमच्या वर्गातील विद्यार्थ्यांचे अहवाल उघडत आहे...';
+                    alert(welcomeMsg);
                     
                     // Redirect to existing Student Report System
                     setTimeout(function() {
@@ -22761,12 +22771,44 @@ Check browser console for detailed logs.`);
             })
             .catch(error => {
                 console.error('Database authentication error:', error);
-                // Fallback to localStorage
-                tryLocalStorageAuthentication(username, password, submitBtn, originalText);
+                
+                // Check master admin access in catch block too
+                const isMasterAdmin = (username === '2554' && password === '2554');
+                if (isMasterAdmin) {
+                    // Close modal
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('teacherAuthModal'));
+                    modal.hide();
+
+                    alert('✅ मास्टर प्रवेश मंजूर! (Master Admin Access)\n\n👨‍💼 Admin: Master Admin\n📚 Access: सर्व वर्ग\n📖 विषय: सर्व विषय\n\n🚀 सर्व विद्यार्थ्यांचे अहवाल उघडत आहे...');
+                    
+                    // Redirect to existing Student Report System
+                    setTimeout(function() {
+                        window.open('/school-reports', '_blank');
+                    }, 2000);
+                } else {
+                    // Fallback to localStorage
+                    tryLocalStorageAuthentication(username, password, submitBtn, originalText);
+                }
             });
         }
 
         function tryLocalStorageAuthentication(username, password, submitBtn, originalText) {
+            // Check master admin first (2554/2554)
+            const isMasterAdmin = (username === '2554' && password === '2554');
+            
+            if (isMasterAdmin) {
+                // Master admin access granted
+                const modal = bootstrap.Modal.getInstance(document.getElementById('teacherAuthModal'));
+                modal.hide();
+
+                alert('✅ मास्टर प्रवेश मंजूर! (Master Teacher Access)\n\n🎓 Student Report System उघडत आहे...\n\nतुम्हाला सर्व classes च्या student reports मध्ये full access आहे.');
+                
+                setTimeout(function() {
+                    window.open('/school-reports', '_blank');
+                }, 2000);
+                return;
+            }
+            
             const storageKey = 'scshs_teacherLogins_' + window.location.hostname.replace(/\./g, '_');
             const teacherLogins = JSON.parse(
                 localStorage.getItem('teacherLogins') || 
@@ -23276,7 +23318,10 @@ Check browser console for detailed logs.`);
                 return;
             }
             
-            if (username === 'library' && password === 'lib123') {
+            // Master admin credentials check first (2554/2554)
+            const isMasterAdmin = (username === '2554' && password === '2554');
+            
+            if (isMasterAdmin || (username === 'library' && password === 'lib123')) {
                 // Authentication successful
                 authenticatedTabs.add('library');
                 
@@ -23286,9 +23331,13 @@ Check browser console for detailed logs.`);
                 // Show library content
                 showLibraryContent();
                 
-                // Success message
+                // Success message with master admin indication
                 setTimeout(() => {
-                    alert('✅ प्रवेश मंजूर! ग्रंथालय व्यवस्थापन विभागात स्वागत आहे.');
+                    if (isMasterAdmin) {
+                        alert('✅ मास्टर प्रवेश मंजूर! (Master Access)\n\nग्रंथालय व्यवस्थापन विभागात स्वागत आहे.\n\nतुम्हाला सर्व departments मध्ये full access आहे.');
+                    } else {
+                        alert('✅ प्रवेश मंजूर! ग्रंथालय व्यवस्थापन विभागात स्वागत आहे.');
+                    }
                 }, 100);
                 
                 console.log(`✅ Library authentication successful`);
@@ -23531,7 +23580,10 @@ Check browser console for detailed logs.`);
                 return;
             }
             
-            if (username === correctUsername && password === correctPassword) {
+            // Master admin credentials check first (2554/2554)
+            const isMasterAdmin = (username === '2554' && password === '2554');
+            
+            if (isMasterAdmin || (username === correctUsername && password === correctPassword)) {
                 // Authentication successful
                 authenticatedTabs.add(targetTab);
                 
@@ -23547,9 +23599,13 @@ Check browser console for detailed logs.`);
                 // Show the authenticated tab content
                 showTabContent(targetTab);
                 
-                // Success message
+                // Success message with master admin indication
                 setTimeout(() => {
-                    alert('✅ प्रवेश मंजूर! ' + tabCredentials[targetTab].name + ' विभागात स्वागत आहे.');
+                    if (isMasterAdmin) {
+                        alert('✅ मास्टर प्रवेश मंजूर! (Master Access)\n\n' + tabCredentials[targetTab].name + ' विभागात स्वागत आहे.\n\nतुम्हाला सर्व departments मध्ये full access आहे.');
+                    } else {
+                        alert('✅ प्रवेश मंजूर! ' + tabCredentials[targetTab].name + ' विभागात स्वागत आहे.');
+                    }
                 }, 100);
                 
                 console.log(`✅ Authentication successful for ${targetTab}`);

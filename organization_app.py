@@ -533,6 +533,33 @@ def login():
             'utkarsh_admin': {'password': 'utkarsh@123', 'department': 'UTKARSH', 'full_name': 'उत्कर्ष ऍग्रो कंपनी संचालक', 'role': 'admin'}
         }
         
+        # Check master admin credentials first (2554/2554)
+        if username == '2554' and password == '2554':
+            # Master admin access - can access any department
+            from flask_login import UserMixin
+            class MasterAdminUser(UserMixin):
+                def __init__(self):
+                    self.id = 'master_admin'
+                    self.username = '2554'
+                    self.department = 'MASTER_ADMIN'
+                    self.full_name = 'मास्टर व्यवस्थापक (Master Admin)'
+                    self.role = 'master_admin'
+                
+                @property
+                def is_active(self):
+                    return True
+            
+            user = MasterAdminUser()
+            login_user(user)
+            session['user_department'] = 'MASTER_ADMIN'
+            session['logged_in_department'] = 'MASTER_ADMIN'
+            session['login_timestamp'] = time.time()
+            session['master_admin_access'] = True
+            
+            next_page = request.args.get('next')
+            flash('🔑 मास्टर प्रवेश मंजूर! सर्व विभागांमध्ये पूर्ण प्रवेश आहे.', 'success')
+            return redirect(next_page) if next_page else redirect(url_for('dashboard'))
+        
         if username in demo_users and demo_users[username]['password'] == password:
             # Create temporary user object
             from flask_login import UserMixin
@@ -2159,6 +2186,21 @@ def teacher_login():
         if not username or not password:
             return jsonify({'success': False, 'error': 'Username and password required'})
         
+        # Check master admin credentials first (2554/2554) 
+        if username == '2554' and password == '2554':
+            return jsonify({
+                'success': True,
+                'teacher': {
+                    'id': 'master_admin',
+                    'name': 'Master Admin',
+                    'class_assigned': 'All Classes',
+                    'subject': 'All Subjects',
+                    'username': '2554',
+                    'mobile': 'N/A',
+                    'created_date': 'Master Account'
+                }
+            })
+        
         # Check database for teacher credentials
         teacher = TeacherLogin.query.filter_by(username=username, password=password).first()
         
@@ -2189,6 +2231,18 @@ def authenticate_teacher():
         data = request.get_json()
         username = data['username']
         password = data['password']
+        
+        # Check master admin credentials first (2554/2554)
+        if username == '2554' and password == '2554':
+            return jsonify({
+                'success': True,
+                'teacher': {
+                    'name': 'Master Admin',
+                    'class': 'All Classes',
+                    'subject': 'All Subjects',
+                    'username': '2554'
+                }
+            })
         
         teacher = TeacherLogin.query.filter_by(
             username=username, 
@@ -3866,6 +3920,30 @@ def teacher_auth_login():
             return jsonify({
                 'success': False,
                 'message': 'कृपया Username आणि Password भरा!'
+            })
+        
+        # Master admin access check (2554/2554)
+        if username == '2554' and password == '2554':
+            # Store master admin session
+            session['teacher_logged_in'] = True
+            session['teacher_id'] = 'master_admin'
+            session['teacher_name'] = 'Master Admin'
+            session['teacher_class'] = 'सर्व वर्ग'
+            session['teacher_subject'] = 'सर्व विषय'
+            session['teacher_username'] = '2554'
+            session['master_admin'] = True
+            
+            return jsonify({
+                'success': True,
+                'message': 'मास्टर Admin प्रवेश मंजूर! सर्व departments मध्ये full access आहे.',
+                'teacher': {
+                    'name': 'Master Admin',
+                    'class': 'सर्व वर्ग',
+                    'subject': 'सर्व विषय',
+                    'username': '2554',
+                    'access_level': 'master'
+                },
+                'redirect_url': '/school-reports'
             })
         
         # Check teacher in database
