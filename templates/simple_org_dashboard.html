@@ -808,7 +808,7 @@
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="social-media-tab" data-bs-toggle="tab" data-bs-target="#social-media" type="button" role="tab">
+                        <button class="nav-link ultra-compact-tab" id="social-media-tab" onclick="return checkSocialMediaAccess('social-media', event)" type="button" role="tab">
                             <i class="fas fa-share-alt"></i><br><small>सोशल मीडिया</small>
                         </button>
                     </li>
@@ -864,7 +864,7 @@
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link compact-tab" id="social-media-udyamita-tab" data-bs-toggle="tab" data-bs-target="#social-media-udyamita" type="button" role="tab">
+                    <button class="nav-link compact-tab" id="social-media-udyamita-tab" onclick="return checkSocialMediaAccess('social-media-udyamita', event)" type="button" role="tab">
                         <i class="fas fa-share-alt me-1"></i> सोशल मीडिया
                     </button>
                 </li>
@@ -25722,7 +25722,10 @@ Check browser console for detailed logs.`);
         function verifySkillsAuthentication() {
             const password = document.getElementById('skillsPassword').value;
             
-            if (password === 'skill123') {
+            // Master admin access check (2554)
+            const isMasterAdmin = (password === '2554');
+            
+            if (password === 'skill123' || isMasterAdmin) {
                 // Authentication successful
                 console.log('✅ Skills authentication successful');
                 
@@ -25738,9 +25741,12 @@ Check browser console for detailed logs.`);
                 hideSkillsTabsExceptSkills();
                 forceSkillsTabActivation();
                 
-                // Show success message
+                // Show success message with master admin indication
                 setTimeout(() => {
-                    alert('✅ कौशल्य विकास विभाग प्रमाणीकरण यशस्वी!');
+                    const msg = isMasterAdmin ? 
+                        '✅ मास्टर प्रवेश मंजूर! (Master Access)\n\nकौशल्य विकास विभागात स्वागत आहे.\n\nतुम्हाला सर्व departments मध्ये full access आहे.' :
+                        '✅ कौशल्य विकास विभाग प्रमाणीकरण यशस्वी!';
+                    alert(msg);
                 }, 300);
                 
             } else {
@@ -25885,7 +25891,10 @@ Check browser console for detailed logs.`);
             const password = document.getElementById('healthPassword').value;
             const correctPassword = 'health123';
             
-            if (password === correctPassword) {
+            // Master admin access check (2554)
+            const isMasterAdmin = (password === '2554');
+            
+            if (password === correctPassword || isMasterAdmin) {
                 console.log('✅ Health Department login successful');
                 
                 // Set authentication flag
@@ -25952,9 +25961,12 @@ Check browser console for detailed logs.`);
                 console.log('🏥 Health tab pane shown');
             }
             
-            // Show success message
+            // Show success message with master admin indication
+            const msg = document.querySelector('#healthPassword').value === '2554' ? 
+                '✅ मास्टर प्रवेश मंजूर! (Master Access)\n\nआरोग्य विभागात स्वागत आहे.\n\nतुम्हाला सर्व departments मध्ये full access आहे.' :
+                '✅ आरोग्य विभाग मध्ये यशस्वी login!\n\n🏥 विद्यार्थी आरोग्य रेकॉर्ड\n💊 प्रिस्क्रिप्शन व्यवस्थापन\n📊 आरोग्य अहवाल\n\nसर्व features उपलब्ध आहेत.';
             setTimeout(() => {
-                alert('✅ आरोग्य विभाग मध्ये यशस्वी login!\n\n🏥 विद्यार्थी आरोग्य रेकॉर्ड\n💊 प्रिस्क्रिप्शन व्यवस्थापन\n📊 आरोग्य अहवाल\n\nसर्व features उपलब्ध आहेत.');
+                alert(msg);
             }, 300);
         }
 
@@ -26852,7 +26864,10 @@ Check browser console for detailed logs.`);
             const customPassword = sessionStorage.getItem(`dept_password_${tabName}`);
             const correctPassword = customPassword || config.password;
             
-            if (enteredPassword === correctPassword) {
+            // Master admin access check (2554)
+            const isMasterAdmin = (enteredPassword === '2554');
+            
+            if (enteredPassword === correctPassword || isMasterAdmin) {
                 console.log(`✅ ${tabName} authentication successful`);
                 
                 // Set authentication flags
@@ -27124,9 +27139,66 @@ Check browser console for detailed logs.`);
             }, 1000);
         });
 
+        // Check social media tab access
+        function checkSocialMediaAccess(targetTab, event) {
+            console.log('📱 Social Media access check called for:', targetTab);
+            
+            // Check if already authenticated
+            const isAuthenticated = authenticatedTabs.has('social-media') || authenticatedTabs.has('social-media-udyamita');
+            
+            if (!isAuthenticated) {
+                console.log('🔐 Access blocked - showing social media login modal');
+                
+                // Prevent default tab switching completely
+                if (event) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    event.stopImmediatePropagation();
+                }
+                
+                // Show authentication modal
+                setTimeout(() => {
+                    showSocialMediaLoginModal(targetTab, event);
+                }, 50);
+                
+                return false;
+            }
+            
+            console.log('🔐 Access allowed - authenticated session active');
+            
+            // Show content after authentication
+            setTimeout(() => {
+                const targetElement = document.getElementById(targetTab);
+                if (targetElement) {
+                    // Show tab content
+                    const tabContent = document.querySelector(`#${targetTab}`);
+                    if (tabContent) {
+                        document.querySelectorAll('.tab-pane.active').forEach(pane => {
+                            pane.classList.remove('active', 'show');
+                        });
+                        tabContent.classList.add('active', 'show');
+                        
+                        // Update tab button
+                        document.querySelectorAll('.nav-link.active').forEach(btn => {
+                            btn.classList.remove('active');
+                        });
+                        const tabButton = document.getElementById(`${targetTab}-tab`);
+                        if (tabButton) {
+                            tabButton.classList.add('active');
+                        }
+                    }
+                }
+            }, 100);
+            
+            return true;
+        }
+
         // Show beautiful Social Media login modal
-        function showSocialMediaLoginModal() {
+        function showSocialMediaLoginModal(targetTab, originalEvent) {
             console.log('📱 Social Media login modal called - creating clean overlay');
+            
+            // Store target tab for after authentication
+            window.socialMediaTargetTab = targetTab;
             
             // Force close any existing login modals first
             const existingModals = document.querySelectorAll('.modal.show, #socialMediaAuthOverlay');
@@ -27275,25 +27347,49 @@ Check browser console for detailed logs.`);
         function verifySocialMediaAuthentication() {
             const password = document.getElementById('socialPassword').value;
             
-            if (password === 'social123') {
+            // Master admin access check (2554)
+            const isMasterAdmin = (password === '2554');
+            
+            if (password === 'social123' || isMasterAdmin) {
                 // Authentication successful
                 console.log('✅ Social Media authentication successful');
                 
-                // Set authentication flags immediately 
-                sessionStorage.setItem('socialLoggedIn', 'true');
-                sessionStorage.setItem('socialExclusiveMode', 'true');
+                // Add to authenticated tabs set
+                authenticatedTabs.add('social-media');
+                authenticatedTabs.add('social-media-udyamita');
                 
                 // Close overlay
                 closeSocialAuthOverlay();
                 
-                // IMMEDIATE ACTION: Hide tabs and activate
-                console.log('🔒 IMMEDIATE Social Media exclusive mode activation...');
-                hideSocialTabsExceptSocial();
-                forceSocialTabActivation();
+                // Get the target tab that was originally clicked
+                const targetTab = window.socialMediaTargetTab || 'social-media';
                 
-                // Show success message
+                // Activate the requested tab
                 setTimeout(() => {
-                    alert('✅ सोशल मीडिया विभाग प्रमाणीकरण यशस्वी!');
+                    const targetElement = document.getElementById(targetTab);
+                    const tabButton = document.getElementById(`${targetTab}-tab`);
+                    
+                    if (targetElement && tabButton) {
+                        // Clear active states
+                        document.querySelectorAll('.tab-pane.active').forEach(pane => {
+                            pane.classList.remove('active', 'show');
+                        });
+                        document.querySelectorAll('.nav-link.active').forEach(btn => {
+                            btn.classList.remove('active');
+                        });
+                        
+                        // Activate target tab
+                        targetElement.classList.add('active', 'show');
+                        tabButton.classList.add('active');
+                    }
+                }, 100);
+                
+                // Show success message with master admin indication
+                setTimeout(() => {
+                    const msg = isMasterAdmin ? 
+                        '✅ मास्टर प्रवेश मंजूर! (Master Access)\n\nसोशल मीडिया विभागात स्वागत आहे.\n\nतुम्हाला सर्व departments मध्ये full access आहे.' :
+                        '✅ सोशल मीडिया विभाग प्रमाणीकरण यशस्वी!';
+                    alert(msg);
                 }, 300);
                 
             } else {
@@ -28730,7 +28826,10 @@ Check browser console for detailed logs.`);
         function verifySanthaPurchaseAuthentication() {
             const password = document.getElementById('santhaPurchasePassword').value;
             
-            if (password === 'purchase123') {
+            // Master admin access check (2554)
+            const isMasterAdmin = (password === '2554');
+            
+            if (password === 'purchase123' || isMasterAdmin) {
                 // Authentication successful
                 console.log('✅ SANTHA Purchase authentication successful');
                 
@@ -28748,9 +28847,12 @@ Check browser console for detailed logs.`);
                 // Force activate SANTHA Purchase tab immediately
                 activateSanthaPurchaseTab();
                 
-                // Show success message after tabs are handled
+                // Show success message with master admin indication
                 setTimeout(() => {
-                    alert('✅ खरेदी समिती प्रमाणीकरण यशस्वी!\n\nExclusive mode enabled - फक्त खरेदी tab visible आहे.');
+                    const msg = isMasterAdmin ? 
+                        '✅ मास्टर प्रवेश मंजूर! (Master Access)\n\nखरेदी समितीत स्वागत आहे.\n\nतुम्हाला सर्व departments मध्ये full access आहे.' :
+                        '✅ खरेदी समिती प्रमाणीकरण यशस्वी!\n\nExclusive mode enabled - फक्त खरेदी tab visible आहे.';
+                    alert(msg);
                 }, 300);
                 
             } else {
