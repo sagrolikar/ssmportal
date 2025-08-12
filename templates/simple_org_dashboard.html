@@ -27418,21 +27418,19 @@ Check browser console for detailed logs.`);
             allNavTabs.forEach(tab => {
                 const tabId = tab.getAttribute('id');
                 
-                // Hide ALL tabs except social media and admin related
-                if (!tabId.includes('social-media') && 
-                    !tabId.includes('admin') && 
-                    !tabId.includes('super-admin')) {
-                    // Hide non-social media tabs
+                // Hide ALL tabs except ONLY social media tabs
+                if (tabId.includes('social-media')) {
+                    // Keep ONLY social media tabs visible
+                    tab.style.display = 'block';
+                    if (tab.closest('li')) {
+                        tab.closest('li').style.display = 'block';
+                    }
+                } else {
+                    // Hide ALL other tabs including admin/प्रशासन
                     tab.style.display = 'none';
                     tab.classList.remove('active');
                     if (tab.closest('li')) {
                         tab.closest('li').style.display = 'none';
-                    }
-                } else {
-                    // Keep social media and admin tabs visible
-                    tab.style.display = 'block';
-                    if (tab.closest('li')) {
-                        tab.closest('li').style.display = 'block';
                     }
                 }
             });
