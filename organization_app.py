@@ -3473,9 +3473,12 @@ def school_students():
     return render_template('school_students_report.html', students=students)
 
 @app.route('/school-reports/upload-students', methods=['GET', 'POST'])
-@login_required
 def upload_students():
-    """Excel Upload for Student Data"""
+    """Excel Upload for Student Data - Teacher Session Access"""
+    # Check teacher session first instead of organizational login
+    if not session.get('teacher_logged_in'):
+        flash('कृपया आधी शिक्षक Login करा', 'warning')
+        return redirect('/teacher-login')
     if request.method == 'POST':
         if 'file' not in request.files:
             flash('कोणतीही फाइल निवडली नाही!', 'danger')
@@ -3527,7 +3530,13 @@ def upload_students():
             flash('कृपया .xlsx किंवा .xls फाइल upload करा!', 'danger')
             return redirect(request.url)
     
-    return render_template('student_upload.html')
+    # Get teacher info for template
+    teacher_class = session.get('teacher_class')
+    teacher_name = session.get('teacher_name')
+    
+    return render_template('student_upload.html', 
+                         teacher_class=teacher_class, 
+                         teacher_name=teacher_name)
 
 def process_student_excel_data(df):
     """Process the Excel data according to the provided format"""
