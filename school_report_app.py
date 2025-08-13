@@ -49,17 +49,31 @@ class TeacherLogin(db.Model):
     created_by = db.Column(db.String(50), default='admin')
     is_active = db.Column(db.Boolean, default=True)
 
-# Sample school data
+# Sample school data - Extended for better testing
 SCHOOL_DATA = {
     'students': [
-        {'id': 1, 'name': 'राहुल शर्मा', 'class': '10', 'division': 'अ', 'roll_no': '001', 'marks': {'मराठी': 85, 'गणित': 92, 'विज्ञान': 88, 'इंग्रजी': 76}},
-        {'id': 2, 'name': 'प्रिया पाटील', 'class': '10', 'division': 'अ', 'roll_no': '002', 'marks': {'मराठी': 90, 'गणित': 85, 'विज्ञान': 93, 'इंग्रजी': 89}},
-        {'id': 3, 'name': 'अमित देसाई', 'class': '9', 'division': 'ब', 'roll_no': '003', 'marks': {'मराठी': 78, 'गणित': 82, 'विज्ञान': 76, 'इंग्रजी': 84}},
-        {'id': 4, 'name': 'सुनीता कुमार', 'class': '11', 'division': 'अ', 'roll_no': '004', 'marks': {'मराठी': 95, 'गणित': 88, 'विज्ञान': 91, 'इंग्रजी': 87}},
-        {'id': 5, 'name': 'विकास जोशी', 'class': '8', 'division': 'ब', 'roll_no': '005', 'marks': {'मराठी': 72, 'गणित': 75, 'विज्ञान': 79, 'इंग्रजी': 73}},
+        # 6th Class A Students
+        {'id': 1, 'name': 'राहुल शर्मा', 'class': '6th', 'division': 'A', 'roll_no': '001', 'marks': {'मराठी': 85, 'गणित': 92, 'विज्ञान': 88, 'इंग्रजी': 76}},
+        {'id': 2, 'name': 'प्रिया पाटील', 'class': '6th', 'division': 'A', 'roll_no': '002', 'marks': {'मराठी': 90, 'गणित': 85, 'विज्ञान': 93, 'इंग्रजी': 89}},
+        {'id': 3, 'name': 'अर्जुन देसाई', 'class': '6th', 'division': 'A', 'roll_no': '003', 'marks': {'मराठी': 78, 'गणित': 82, 'विज्ञान': 76, 'इंग्रजी': 84}},
+        
+        # 6th Class B Students  
+        {'id': 4, 'name': 'सुनीता कुमार', 'class': '6th', 'division': 'B', 'roll_no': '004', 'marks': {'मराठी': 95, 'गणित': 88, 'विज्ञान': 91, 'इंग्रजी': 87}},
+        {'id': 5, 'name': 'विकास जोशी', 'class': '6th', 'division': 'B', 'roll_no': '005', 'marks': {'मराठी': 72, 'गणित': 75, 'विज्ञान': 79, 'इंग्रजी': 73}},
+        
+        # 8th Class Students
+        {'id': 6, 'name': 'अनिता शिंदे', 'class': '8th', 'division': 'A', 'roll_no': '006', 'marks': {'मराठी': 88, 'गणित': 90, 'विज्ञान': 85, 'इंग्रजी': 82}},
+        {'id': 7, 'name': 'रोहित मेहता', 'class': '8th', 'division': 'A', 'roll_no': '007', 'marks': {'मराठी': 76, 'गणित': 78, 'विज्ञान': 80, 'इंग्रजी': 75}},
+        
+        # 9th Class Students
+        {'id': 8, 'name': 'मीरा खान', 'class': '9th', 'division': 'A', 'roll_no': '008', 'marks': {'मराठी': 92, 'गणित': 89, 'विज्ञान': 94, 'इंग्रजी': 86}},
+        
+        # 10th Class Students
+        {'id': 9, 'name': 'संजय राव', 'class': '10th', 'division': 'A', 'roll_no': '009', 'marks': {'मराठी': 85, 'गणित': 92, 'विज्ञान': 88, 'इंग्रजी': 76}},
+        {'id': 10, 'name': 'कविता लोखंडे', 'class': '10th', 'division': 'B', 'roll_no': '010', 'marks': {'मराठी': 90, 'गणित': 85, 'विज्ञान': 93, 'इंग्रजी': 89}},
     ],
-    'classes': ['8', '9', '10', '11', '12'],
-    'divisions': ['अ', 'ब', 'क'],
+    'classes': ['6th', '7th', '8th', '9th', '10th', '11th', '12th'],
+    'divisions': ['A', 'B', 'C'],
     'subjects': ['मराठी', 'गणित', 'विज्ञान', 'इंग्रजी', 'समाजशास्त्र', 'इतिहास']
 }
 
@@ -187,17 +201,67 @@ def teacher_logout():
 
 @school_app.route('/students')
 def students():
-    """Student Performance Report"""
+    """Student Performance Report - Class-based Access Control"""
+    # Check if teacher is logged in
+    teacher_class = session.get('teacher_class')
+    teacher_name = session.get('teacher_name')
+    
+    if not teacher_name:
+        flash('कृपया आधी शिक्षक Login करा', 'warning')
+        return redirect('/teacher-login')
+    
+    # Filter students based on teacher's assigned class
+    if teacher_name == 'Master Admin':
+        # Master admin sees all students
+        filtered_students = SCHOOL_DATA['students']
+        available_classes = SCHOOL_DATA['classes']
+    else:
+        # Regular teacher sees only their class students
+        # Match both class and division (e.g., "6th A" matches class="6th" and division="A")
+        if teacher_class and ' ' in teacher_class:
+            class_name, division = teacher_class.split(' ', 1)
+            filtered_students = [
+                student for student in SCHOOL_DATA['students'] 
+                if student['class'] == class_name and student['division'] == division
+            ]
+        else:
+            # If teacher_class doesn't have division, show all divisions of that class
+            filtered_students = [
+                student for student in SCHOOL_DATA['students'] 
+                if student['class'] == teacher_class
+            ]
+        available_classes = [teacher_class] if teacher_class else []
+    
     return render_template('school_students_report.html', 
-                         students=SCHOOL_DATA['students'],
-                         classes=SCHOOL_DATA['classes'])
+                         students=filtered_students,
+                         classes=available_classes,
+                         teacher_class=teacher_class,
+                         teacher_name=teacher_name)
 
 @school_app.route('/class-analysis')
 def class_analysis():
-    """Class-wise Performance Analysis"""
+    """Class-wise Performance Analysis - Class-based Access Control"""
+    teacher_class = session.get('teacher_class')
+    teacher_name = session.get('teacher_name')
+    
+    if not teacher_name:
+        flash('कृपया आधी शिक्षक Login करा', 'warning')
+        return redirect('/teacher-login')
+    
+    # Filter students based on teacher's assigned class
+    if teacher_name == 'Master Admin':
+        # Master admin sees all classes
+        students_to_analyze = SCHOOL_DATA['students']
+    else:
+        # Regular teacher sees only their class
+        students_to_analyze = [
+            student for student in SCHOOL_DATA['students'] 
+            if student['class'] == teacher_class
+        ]
+    
     # Group students by class
     class_data = {}
-    for student in SCHOOL_DATA['students']:
+    for student in students_to_analyze:
         class_name = student['class']
         if class_name not in class_data:
             class_data[class_name] = {'students': [], 'avg_marks': 0}
@@ -215,7 +279,10 @@ def class_analysis():
             data['avg_marks'] = round(class_avg, 2)
             data['student_count'] = len(data['students'])
     
-    return render_template('school_class_analysis.html', class_data=class_data)
+    return render_template('school_class_analysis.html', 
+                         class_data=class_data,
+                         teacher_class=teacher_class,
+                         teacher_name=teacher_name)
 
 @school_app.route('/subject-wise')
 def subject_wise():

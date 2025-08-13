@@ -76,12 +76,36 @@
     </nav>
 
     <div class="container">
+        <!-- Teacher Access Information -->
+        {% if teacher_name %}
+        <div class="alert alert-info mb-4">
+            <div class="d-flex align-items-center">
+                <i class="fas fa-user-shield me-2"></i>
+                <span>
+                    <strong>प्रवेश:</strong> {{ teacher_name }}
+                    {% if teacher_class and teacher_name != 'Master Admin' %}
+                        - <strong>वर्ग:</strong> {{ teacher_class }}
+                        <small class="text-muted ms-2">(फक्त {{ teacher_class }} च्या विद्यार्थ्यांची माहिती)</small>
+                    {% elif teacher_name == 'Master Admin' %}
+                        <small class="text-muted ms-2">(सर्व वर्गांची माहिती उपलब्ध)</small>
+                    {% endif %}
+                </span>
+            </div>
+        </div>
+        {% endif %}
+        
         <!-- Page Header -->
         <div class="content-card p-4 mb-4">
             <div class="row align-items-center">
                 <div class="col-md-8">
                     <h2><i class="fas fa-user-graduate text-primary"></i> विद्यार्थी कामगिरी अहवाल</h2>
-                    <p class="text-muted mb-0">सर्व विद्यार्थ्यांची व्यक्तिगत कामगिरी आणि गुण विश्लेषण</p>
+                    <p class="text-muted mb-0">
+                        {% if teacher_name != 'Master Admin' and teacher_class %}
+                            {{ teacher_class }} वर्गाच्या विद्यार्थ्यांची शैक्षणिक कामगिरी
+                        {% else %}
+                            सर्व विद्यार्थ्यांची व्यक्तिगत कामगिरी आणि गुण विश्लेषण
+                        {% endif %}
+                    </p>
                 </div>
                 <div class="col-md-4 text-end">
                     <a href="/school-reports/export/students" class="btn btn-gradient me-2">
@@ -96,6 +120,11 @@
 
         <!-- Students List -->
         <div class="content-card p-4">
+            {% if students %}
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5><i class="fas fa-users me-2"></i>विद्यार्थी यादी</h5>
+                <span class="badge bg-primary">{{ students | length }} विद्यार्थी</span>
+            </div>
             <div class="row">
                 {% for student in students %}
                 <div class="col-md-6 mb-3">
@@ -148,6 +177,17 @@
                 </div>
                 {% endfor %}
             </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-user-slash fa-3x text-muted mb-3"></i>
+                <h5 class="text-muted">विद्यार्थी आढळले नाहीत</h5>
+                {% if teacher_class %}
+                <p class="text-muted">{{ teacher_class }} वर्गामध्ये कोणतेही विद्यार्थी नाहीत</p>
+                {% else %}
+                <p class="text-muted">कृपया शिक्षक login करा</p>
+                {% endif %}
+            </div>
+            {% endif %}
         </div>
 
         <!-- Summary Statistics -->
