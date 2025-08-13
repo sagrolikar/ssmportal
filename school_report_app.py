@@ -11,10 +11,43 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import datetime, date
 import json
 import pandas as pd
+from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy.orm import DeclarativeBase
+
+class Base(DeclarativeBase):
+    pass
+
+# Database setup for accessing teacher data
+db = SQLAlchemy(model_class=Base)
 
 # School Report App
 school_app = Flask(__name__)
 school_app.secret_key = os.environ.get("SESSION_SECRET", "school_report_secret_key")
+
+# Database configuration
+school_app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get("DATABASE_URL")
+school_app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+    "pool_recycle": 300,
+    "pool_pre_ping": True,
+}
+db.init_app(school_app)
+
+# Teacher Login model (same as in main organization_app.py)
+class TeacherLogin(db.Model):
+    __tablename__ = 'teacher_logins'
+    id = db.Column(db.Integer, primary_key=True)
+    teacher_id = db.Column(db.String(100), unique=True, nullable=False)
+    name = db.Column(db.String(100), nullable=False)
+    class_assigned = db.Column(db.String(50), nullable=False)
+    username = db.Column(db.String(50), unique=True, nullable=False)
+    password = db.Column(db.String(100), nullable=False)
+    subject = db.Column(db.String(100), default='सर्वसाधारण')
+    mobile = db.Column(db.String(15))
+    status = db.Column(db.String(20), default='Active')
+    department = db.Column(db.String(50), default='SCSHS')
+    created_date = db.Column(db.DateTime, default=datetime.now)
+    created_by = db.Column(db.String(50), default='admin')
+    is_active = db.Column(db.Boolean, default=True)
 
 # Sample school data
 SCHOOL_DATA = {
