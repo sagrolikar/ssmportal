@@ -71,8 +71,17 @@
             </a>
             <div class="navbar-nav ms-auto">
                 <span class="navbar-text me-3 text-white">
-                    शिक्षण विभाग - संस्कृती संवर्धन मंडळ
+                    शिक्षण विभाग - संस्कृति संवर्धन मंडळ
                 </span>
+                {% if session.teacher_name %}
+                <a href="/teacher-logout" class="btn btn-outline-light me-2">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </a>
+                {% else %}
+                <a href="/teacher-login" class="btn btn-outline-light me-2">
+                    <i class="fas fa-sign-in-alt"></i> Teacher Login
+                </a>
+                {% endif %}
                 <a href="javascript:window.close()" class="btn btn-outline-light">
                     <i class="fas fa-times"></i> बंद करा
                 </a>
@@ -81,6 +90,29 @@
     </nav>
 
     <div class="container">
+        <!-- Welcome Section with Logged-in Teachers -->
+        {% if logged_in_teachers %}
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card bg-gradient text-white" style="background: linear-gradient(135deg, #FF9933, #138808);">
+                    <div class="card-body text-center">
+                        <h4 class="fw-bold mb-3">
+                            <i class="fas fa-users me-2"></i>स्वागत आहे, School Report System मध्ये
+                        </h4>
+                        <h6 class="mb-3">सध्या सक्रिय शिक्षक:</h6>
+                        <div class="d-flex flex-wrap justify-content-center gap-3">
+                            {% for teacher in logged_in_teachers %}
+                            <span class="badge bg-light text-dark px-3 py-2 fs-6">
+                                <i class="fas fa-user me-1"></i>{{ teacher }}
+                            </span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
         <!-- Header Stats -->
         <div class="row mb-4">
             <div class="col-md-3">

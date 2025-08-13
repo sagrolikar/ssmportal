@@ -90,11 +90,100 @@ def index():
     present_count = sum(1 for record in ATTENDANCE_DATA if record['status'] == 'Present')
     attendance_percentage = (present_count / len(ATTENDANCE_DATA)) * 100 if ATTENDANCE_DATA else 0
     
+    # Get currently logged-in teacher names
+    logged_in_teachers = get_logged_in_teachers()
+    
     return render_template('school_report_dashboard.html',
                          total_students=total_students,
                          total_classes=total_classes,
                          avg_performance=round(avg_performance, 2),
-                         attendance_percentage=round(attendance_percentage, 2))
+                         attendance_percentage=round(attendance_percentage, 2),
+                         logged_in_teachers=logged_in_teachers)
+
+def get_logged_in_teachers():
+    """Get list of currently logged-in teachers from active sessions"""
+    try:
+        logged_teachers = []
+        
+        # Check if current user is a teacher in this session
+        current_teacher = session.get('teacher_name')
+        if current_teacher:
+            logged_teachers.append(current_teacher)
+        
+        # In a real application, you would query a sessions table or Redis store
+        # For now, we'll show current session teacher only
+        return logged_teachers
+            
+    except Exception as e:
+        print(f"Error getting logged-in teachers: {e}")
+        return []
+
+@school_app.route('/teacher-login', methods=['GET', 'POST'])
+def teacher_login():
+    """Handle teacher login for School Report System"""
+    if request.method == 'POST':
+        data = request.get_json()
+        username = data.get('username')
+        password = data.get('password')
+        
+        try:
+            # Check master admin first
+            if username == '2554' and password == '2554':
+                session['teacher_name'] = 'Master Admin'
+                session['teacher_username'] = '2554'
+                session['login_time'] = datetime.now().isoformat()
+                return jsonify({
+                    'success': True,
+                    'teacher': {
+                        'name': 'Master Admin',
+                        'username': '2554'
+                    }
+                })
+            
+            # Check database for teacher
+            teacher = TeacherLogin.query.filter_by(
+                username=username, 
+                password=password, 
+                is_active=True
+            ).first()
+            
+            if teacher:
+                session['teacher_name'] = teacher.name
+                session['teacher_username'] = teacher.username
+                session['teacher_class'] = teacher.class_assigned
+                session['login_time'] = datetime.now().isoformat()
+                
+                return jsonify({
+                    'success': True,
+                    'teacher': {
+                        'name': teacher.name,
+                        'username': teacher.username,
+                        'class': teacher.class_assigned
+                    }
+                })
+            else:
+                return jsonify({
+                    'success': False,
+                    'message': 'चुकीची Username किंवा Password'
+                })
+                
+        except Exception as e:
+            print(f"Teacher login error: {e}")
+            return jsonify({
+                'success': False,
+                'message': 'Database connection समस्या'
+            })
+    
+    return render_template('teacher_login.html')
+
+@school_app.route('/teacher-logout')
+def teacher_logout():
+    """Logout teacher from School Report System"""
+    session.pop('teacher_name', None)
+    session.pop('teacher_username', None)
+    session.pop('teacher_class', None)
+    session.pop('login_time', None)
+    return redirect('/')
 
 @school_app.route('/students')
 def students():
