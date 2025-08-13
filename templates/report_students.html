@@ -62,10 +62,31 @@
     </nav>
 
     <div class="container">
+        <!-- Teacher Access Information -->
+        {% if teacher_name %}
+        <div class="content-card p-3 mb-4">
+            <div class="alert alert-primary mb-0 d-flex align-items-center">
+                <i class="fas fa-user-shield me-2"></i>
+                <div>
+                    <strong>शिक्षक प्रवेश:</strong> {{ teacher_name }}
+                    {% if teacher_class %}
+                        | <strong>वर्ग:</strong> {{ teacher_class }}
+                        <small class="text-muted ms-2">(फक्त {{ teacher_class }} च्या विद्यार्थ्यांची माहिती)</small>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        
         <!-- Header -->
         <div class="content-card p-4 mb-4">
             <div class="d-flex justify-content-between align-items-center">
-                <h2><i class="fas fa-users"></i> विद्यार्थी व्यवस्थापन</h2>
+                <div>
+                    <h2><i class="fas fa-users"></i> विद्यार्थी व्यवस्थापन</h2>
+                    {% if teacher_class %}
+                    <p class="text-muted mb-0">{{ teacher_class }} वर्गाच्या विद्यार्थ्यांची यादी</p>
+                    {% endif %}
+                </div>
                 <div>
                     <a href="/school-reports/sms-sheet" class="btn me-2" style="background: linear-gradient(135deg, #28a745, #20c997); color: white; border: none;">
                         <i class="fas fa-sms"></i> SMS शीट डाउनलोड
@@ -83,7 +104,7 @@
         <!-- Search and Actions -->
         <div class="content-card p-4 mb-4">
             <div class="row align-items-center">
-                <div class="col-md-4">
+                <div class="col-md-6">
                     <div class="input-group">
                         <input type="text" class="form-control" id="studentSearch" placeholder="विद्यार्थी शोधा (नाव, रोल नंबर, प्रवेश क्रमांक)">
                         <button class="btn btn-outline-primary" onclick="searchStudents()">
@@ -91,23 +112,15 @@
                         </button>
                     </div>
                 </div>
-                <div class="col-md-4">
-                    <select class="form-select" id="classFilter" onchange="filterByClass()">
-                        <option value="">सर्व वर्ग</option>
-                        <option value="8th">8th</option>
-                        <option value="9th">9th</option>
-                        <option value="10th">10th</option>
-                    </select>
-                </div>
-                <div class="col-md-4 text-end">
+                <div class="col-md-6 text-end">
                     <a href="/school-reports/sms-sheet" class="btn btn-success me-2" style="background: linear-gradient(135deg, #28a745, #20c997);">
                         <i class="fas fa-sms"></i> SMS शीट
                     </a>
                     <button class="btn btn-primary me-2" onclick="downloadStudentData()">
                         <i class="fas fa-download"></i> Excel Download
                     </button>
-                    <button class="btn btn-warning" onclick="clearFilters()">
-                        <i class="fas fa-refresh"></i> Clear
+                    <button class="btn btn-warning" onclick="clearSearch()">
+                        <i class="fas fa-refresh"></i> Clear Search
                     </button>
                 </div>
             </div>
@@ -124,6 +137,15 @@
 
         <!-- Students Table -->
         <div class="content-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="mb-0"><i class="fas fa-list-ul"></i> विद्यार्थी यादी 
+                {% if teacher_class %}
+                <span class="badge bg-primary ms-2">{{ teacher_class }}</span>
+                {% endif %}
+                </h5>
+                <span class="badge bg-secondary">{{ students|length }} विद्यार्थी</span>
+            </div>
+            {% if students %}
             <div class="table-responsive">
                 <table class="table table-hover">
                     <thead>
@@ -167,6 +189,15 @@
                     </tbody>
                 </table>
             </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-user-slash fa-3x text-muted mb-3"></i>
+                <h5 class="text-muted">विद्यार्थी आढळले नाहीत</h5>
+                {% if teacher_class %}
+                <p class="text-muted">{{ teacher_class }} वर्गामध्ये कोणतेही विद्यार्थी नाहीत</p>
+                {% endif %}
+            </div>
+            {% endif %}
         </div>
     </div>
 
@@ -306,26 +337,10 @@
             alert(`${filtered.length} विद्यार्थी सापडले!`);
         }
         
-        function filterByClass() {
-            const selectedClass = document.getElementById('classFilter').value;
-            if (selectedClass === '') {
-                displayStudents(allStudents);
-                return;
-            }
-            
-            const filtered = allStudents.filter(student => 
-                student.standard.includes(selectedClass.replace('th', ''))
-            );
-            
-            displayStudents(filtered);
-            alert(`${selectedClass} वर्गाचे ${filtered.length} विद्यार्थी!`);
-        }
-        
-        function clearFilters() {
+        function clearSearch() {
             document.getElementById('studentSearch').value = '';
-            document.getElementById('classFilter').value = '';
             displayStudents(allStudents);
-            alert('सर्व filters clear केले!');
+            alert('Search clear केला!');
         }
         
         function downloadStudentData() {
