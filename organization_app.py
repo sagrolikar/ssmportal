@@ -1921,32 +1921,55 @@ def school_report_students():
     # Master admin check
     is_master_admin = (session.get('teacher_username') == '2554')
     
-    # Extended student data for better testing
-    all_students = [
-        # 6th A Students (for dhanjay user)
-        {'id': 1, 'name': 'राहुल शर्मा', 'standard': '6th', 'division': 'A', 'roll_number': '001', 'admission_number': 'ADM001', 'father_name': 'श्री राम शर्मा', 'mobile_number': '9876543210',
-         'subjects': {'मराठी': 85, 'गणित': 92, 'विज्ञान': 88, 'इंग्रजी': 76, 'इतिहास': 82}},
-        {'id': 2, 'name': 'प्रिया पाटील', 'standard': '6th', 'division': 'A', 'roll_number': '002', 'admission_number': 'ADM002', 'father_name': 'श्री सुनील पाटील', 'mobile_number': '9876543211',
-         'subjects': {'मराठी': 90, 'गणित': 85, 'विज्ञान': 93, 'इंग्रजी': 89, 'इतिहास': 87}},
-        {'id': 3, 'name': 'अर्जुन देसाई', 'standard': '6th', 'division': 'A', 'roll_number': '003', 'admission_number': 'ADM003', 'father_name': 'श्री रमेश देसाई', 'mobile_number': '9876543212',
-         'subjects': {'मराठी': 78, 'गणित': 82, 'विज्ञान': 76, 'इंग्रजी': 84, 'इतिहास': 80}},
-        
-        # 6th B Students
-        {'id': 4, 'name': 'सुनीता जोशी', 'standard': '6th', 'division': 'B', 'roll_number': '004', 'admission_number': 'ADM004', 'father_name': 'श्री विनोद जोशी', 'mobile_number': '9876543213',
-         'subjects': {'मराठी': 88, 'गणित': 79, 'विज्ञान': 91, 'इंग्रजी': 82, 'इतिहास': 85}},
-         
-        # Other classes
-        {'id': 5, 'name': 'अनिता कुमार', 'standard': '8th', 'division': 'A', 'roll_number': '005', 'admission_number': 'ADM005', 'father_name': 'श्री राज कुमार', 'mobile_number': '9876543214',
-         'subjects': {'मराठी': 82, 'गणित': 88, 'विज्ञान': 85, 'इंग्रजी': 79, 'इतिहास': 83}},
-        {'id': 6, 'name': 'संजय मेहता', 'standard': '9th', 'division': 'A', 'roll_number': '006', 'admission_number': 'ADM006', 'father_name': 'श्री प्रकाश मेहता', 'mobile_number': '9876543215',
-         'subjects': {'मराठी': 77, 'गणित': 84, 'विज्ञान': 80, 'इंग्रजी': 81, 'इतिहास': 78}},
-        {'id': 7, 'name': 'रीता शर्मा', 'standard': '10th', 'division': 'A', 'roll_number': '007', 'admission_number': 'ADM007', 'father_name': 'श्री रमेश शर्मा', 'mobile_number': '9876543216',
-         'subjects': {'मराठी': 91, 'गणित': 87, 'विज्ञान': 89, 'इंग्रजी': 85, 'इतिहास': 88}},
-        {'id': 5, 'name': 'विकास मोरे', 'standard': '8th', 'division': 'ब', 'roll_number': '005', 'admission_number': 'ADM005', 'father_name': 'श्री अनिल मोरे', 'mobile_number': '9876543214',
-         'subjects': {'मराठी': 84, 'गणित': 87, 'विज्ञान': 80, 'इंग्रजी': 75, 'इतिहास': 78}},
-        {'id': 6, 'name': 'अनिता कुमार', 'standard': '8th', 'division': 'अ', 'roll_number': '006', 'admission_number': 'ADM006', 'father_name': 'श्री सुरेश कुमार', 'mobile_number': '9876543215',
-         'subjects': {'मराठी': 82, 'गणित': 88, 'विज्ञान': 85, 'इंग्रजी': 79, 'इतिहास': 83}}
-    ]
+    # Load uploaded student data FIRST (priority)
+    import json
+    import os
+    
+    all_students = []
+    temp_file = os.path.join('temp_uploads', 'latest_upload.json')
+    
+    if os.path.exists(temp_file):
+        try:
+            with open(temp_file, 'r', encoding='utf-8') as f:
+                uploaded_data = json.load(f)
+            
+            # Convert uploaded data to standard format
+            for i, student in enumerate(uploaded_data, 1):
+                student_dict = {
+                    'id': i,
+                    'name': student.get('marathi_name', student.get('english_name', f'विद्यार्थी {i}')),
+                    'english_name': student.get('english_name', ''),
+                    'standard': student.get('standard', '6th'),
+                    'division': 'A',  # Default division from uploaded data
+                    'roll_number': str(student.get('roll_no', f'{i:03d}')),
+                    'admission_number': str(student.get('gr_no', f'GR{i:03d}')),
+                    'father_name': student.get('father_name_marathi', student.get('father_name_english', '')),
+                    'mother_name': student.get('mother_name_marathi', student.get('mother_name_english', '')),
+                    'mobile_number': str(student.get('mobile', '')),
+                    'address': student.get('address', ''),
+                    'date_of_birth': str(student.get('date_of_birth', '')),
+                    'caste': student.get('caste', ''),
+                    'category': student.get('category', ''),
+                    'subjects': {'मराठी': 0, 'गणित': 0, 'विज्ञान': 0, 'इंग्रजी': 0, 'इतिहास': 0}  # Default empty marks
+                }
+                all_students.append(student_dict)
+                
+            flash(f'✅ {len(all_students)} uploaded विद्यार्थी loaded!', 'info')
+            
+        except Exception as e:
+            flash(f'Uploaded data वाचण्यात त्रुटी: {str(e)}', 'warning')
+    
+    # Fallback to demo data if no uploaded data
+    if not all_students:
+        all_students = [
+            # 6th A Students (for dhanjay user)
+            {'id': 1, 'name': 'राहुल शर्मा', 'standard': '6th', 'division': 'A', 'roll_number': '001', 'admission_number': 'ADM001', 'father_name': 'श्री राम शर्मा', 'mobile_number': '9876543210',
+             'subjects': {'मराठी': 85, 'गणित': 92, 'विज्ञान': 88, 'इंग्रजी': 76, 'इतिहास': 82}},
+            {'id': 2, 'name': 'प्रिया पाटील', 'standard': '6th', 'division': 'A', 'roll_number': '002', 'admission_number': 'ADM002', 'father_name': 'श्री सुनील पाटील', 'mobile_number': '9876543211',
+             'subjects': {'मराठी': 90, 'गणित': 85, 'विज्ञान': 93, 'इंग्रजी': 89, 'इतिहास': 87}},
+            {'id': 3, 'name': 'अर्जुन देसाई', 'standard': '6th', 'division': 'A', 'roll_number': '003', 'admission_number': 'ADM003', 'father_name': 'श्री रमेश देसाई', 'mobile_number': '9876543212',
+             'subjects': {'मराठी': 78, 'गणित': 82, 'विज्ञान': 76, 'इंग्रजी': 84, 'इतिहास': 80}}
+        ]
     
     # Class-based filtering - STRICT enforcement 
     if is_master_admin:
@@ -2101,19 +2124,43 @@ def result_entry():
     teacher_name = session.get('teacher_name')
     is_master_admin = (session.get('teacher_username') == '2554')
     
-    # All students data with proper divisions
-    all_students = [
-        # 6th A Students
-        {'id': 1, 'name': 'राहुल शर्मा', 'roll': '001', 'standard': '6th', 'division': 'A'},
-        {'id': 2, 'name': 'प्रिया पाटील', 'roll': '002', 'standard': '6th', 'division': 'A'},
-        {'id': 3, 'name': 'अर्जुन देसाई', 'roll': '003', 'standard': '6th', 'division': 'A'},
-        
-        # Other classes
-        {'id': 4, 'name': 'सुनीता देशमुख', 'roll': '004', 'standard': '8th', 'division': 'A'},
-        {'id': 5, 'name': 'विकास मोरे', 'roll': '005', 'standard': '9th', 'division': 'A'},
-        {'id': 6, 'name': 'अनिता कुमार', 'roll': '006', 'standard': '10th', 'division': 'A'},
-        {'id': 7, 'name': 'संजय जोशी', 'roll': '007', 'standard': '10th', 'division': 'B'}
-    ]
+    # Load uploaded student data FIRST (for marks entry)
+    import json
+    import os
+    
+    all_students = []
+    temp_file = os.path.join('temp_uploads', 'latest_upload.json')
+    
+    if os.path.exists(temp_file):
+        try:
+            with open(temp_file, 'r', encoding='utf-8') as f:
+                uploaded_data = json.load(f)
+            
+            # Convert uploaded data to marks entry format
+            for i, student in enumerate(uploaded_data, 1):
+                student_dict = {
+                    'id': i,
+                    'name': student.get('marathi_name', student.get('english_name', f'विद्यार्थी {i}')),
+                    'roll': str(student.get('roll_no', f'{i:03d}')),
+                    'standard': student.get('standard', '6th'),
+                    'division': 'A',  # Default division
+                    'gr_no': str(student.get('gr_no', f'GR{i:03d}')),
+                    'father_name': student.get('father_name_marathi', ''),
+                    'marks': {}  # Empty marks for entry
+                }
+                all_students.append(student_dict)
+                
+        except Exception as e:
+            flash(f'Uploaded data error: {str(e)}', 'warning')
+    
+    # Fallback to demo data if no uploaded data
+    if not all_students:
+        all_students = [
+            # 6th A Students
+            {'id': 1, 'name': 'राहुल शर्मा', 'roll': '001', 'standard': '6th', 'division': 'A'},
+            {'id': 2, 'name': 'प्रिया पाटील', 'roll': '002', 'standard': '6th', 'division': 'A'},
+            {'id': 3, 'name': 'अर्जुन देसाई', 'roll': '003', 'standard': '6th', 'division': 'A'}
+        ]
     
     # Filter students - STRICT class-based filtering
     if is_master_admin:
