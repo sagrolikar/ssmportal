@@ -26767,24 +26767,46 @@ Check browser console for detailed logs.`);
                 }
             });
             
-            // MEGA FIX: Prevent ANY button deactivation
-            const allButtons = document.querySelectorAll('button, .btn, .nav-link, .list-group-item');
-            allButtons.forEach(btn => {
-                btn.classList.remove('disabled', 'inactive', 'btn-secondary');
-                btn.removeAttribute('disabled');
-                btn.style.pointerEvents = 'auto';
-                btn.style.opacity = '1';
-                btn.style.cursor = 'pointer';
+            // MEGA FIX: Prevent ANY button/tab deactivation - Enhanced
+            const allInteractiveElements = document.querySelectorAll('button, .btn, .nav-link, .list-group-item, .nav-tabs .nav-link, #admin-tab-content .nav-link');
+            allInteractiveElements.forEach(element => {
+                // Remove ALL possible disabled/inactive states
+                element.classList.remove('disabled', 'inactive', 'btn-secondary', 'text-muted');
+                element.removeAttribute('disabled');
+                element.style.pointerEvents = 'auto';
+                element.style.opacity = '1';
+                element.style.cursor = 'pointer';
+                element.style.color = '';
+                
+                // Special activation for admin tab elements
+                if (element.closest('#admin-tab-content') || element.id === 'createTeacherBtn') {
+                    element.style.backgroundColor = '';
+                    element.style.borderColor = '';
+                }
             });
             
-            // Clear session keys causing deactivation
+            // Force activate all nav tabs specifically
+            const navTabs = document.querySelectorAll('.nav-tabs .nav-link, .nav-pills .nav-link');
+            navTabs.forEach(tab => {
+                tab.classList.remove('disabled', 'inactive');
+                tab.removeAttribute('disabled');
+                tab.style.pointerEvents = 'auto';
+                tab.style.opacity = '1';
+                const parentLi = tab.closest('li');
+                if (parentLi) {
+                    parentLi.style.display = 'block';
+                    parentLi.classList.remove('d-none', 'disabled');
+                }
+            });
+            
+            // Clear ALL session storage causing deactivation
             Object.keys(sessionStorage).forEach(key => {
-                if (key.includes('dept_status') || key.includes('inactive')) {
+                if (key.includes('dept_status') || key.includes('inactive') || key.includes('tab_status')) {
                     sessionStorage.removeItem(key);
                 }
             });
             
-            console.log('✅ MEGA ACTIVATION: All elements restored & working');
+            console.log('✅ MEGA ACTIVATION: All tabs, buttons & elements permanently active');
         }
 
         // Fix Tab Navigation System
@@ -34404,10 +34426,52 @@ Check browser console for detailed logs.`);
             }
         }
         
-        // Run fix immediately and continuously
+        // Enhanced fix for ALL admin tabs and buttons
+        function megaTabActivation() {
+            // Fix teacher button
+            const teacherBtn = document.getElementById('createTeacherBtn');
+            if (teacherBtn) {
+                teacherBtn.classList.remove('disabled', 'inactive', 'btn-secondary');
+                teacherBtn.removeAttribute('disabled');
+                teacherBtn.style.pointerEvents = 'auto';
+                teacherBtn.style.opacity = '1';
+                teacherBtn.style.cursor = 'pointer';
+                teacherBtn.style.backgroundColor = '#d4edda';
+                teacherBtn.style.borderColor = '#28a745';
+            }
+            
+            // Fix ALL admin tab elements
+            const adminElements = document.querySelectorAll('#admin-tab-content button, #admin-tab-content .btn, #admin-tab-content .nav-link, #admin-tab-content .list-group-item');
+            adminElements.forEach(element => {
+                element.classList.remove('disabled', 'inactive', 'text-muted');
+                element.removeAttribute('disabled');
+                element.style.pointerEvents = 'auto';
+                element.style.opacity = '1';
+                element.style.cursor = 'pointer';
+            });
+            
+            // Force activate all navigation tabs in admin section
+            const allNavTabs = document.querySelectorAll('.nav-tabs .nav-link, .nav-pills .nav-link');
+            allNavTabs.forEach(tab => {
+                if (tab.closest('#admin-tab-content')) {
+                    tab.classList.remove('disabled', 'inactive');
+                    tab.removeAttribute('disabled');
+                    tab.style.pointerEvents = 'auto';
+                    tab.style.opacity = '1';
+                    const li = tab.closest('li');
+                    if (li) li.style.display = 'block';
+                }
+            });
+        }
+        
+        // Run mega activation immediately and continuously
+        megaTabActivation();
+        setInterval(megaTabActivation, 100);
+        document.addEventListener('DOMContentLoaded', megaTabActivation);
+        
+        // Also run the original teacher button fix
         teacherButtonForceFix();
         setInterval(teacherButtonForceFix, 100);
-        document.addEventListener('DOMContentLoaded', teacherButtonForceFix);
     </script>
 </body>
 </html>
