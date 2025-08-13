@@ -22585,6 +22585,12 @@ Check browser console for detailed logs.`);
                 updateData.password = teacherPassword;
             }
             
+            // Show loading state
+            const updateBtn = document.getElementById('updateTeacherBtn');
+            const originalBtnText = updateBtn.innerHTML;
+            updateBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Update करत आहे...';
+            updateBtn.disabled = true;
+            
             fetch('/api/teacher-login/update', {
                 method: 'POST',
                 headers: {
@@ -22595,7 +22601,7 @@ Check browser console for detailed logs.`);
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
-                    showAlert('शिक्षकाची माहिती यशस्वीरीत्या update केली!', 'success');
+                    showAlert('✅ शिक्षकाची माहिती यशस्वीरीत्या update केली!', 'success');
                     
                     // Close modal
                     const modal = bootstrap.Modal.getInstance(document.getElementById('editTeacherModal'));
@@ -22603,12 +22609,17 @@ Check browser console for detailed logs.`);
                     
                     console.log('✅ Teacher updated successfully');
                 } else {
-                    showAlert('Error: ' + (data.message || 'शिक्षकाची माहिती update करताना समस्या'), 'danger');
+                    showAlert('❌ Error: ' + (data.message || 'शिक्षकाची माहिती update करताना समस्या'), 'danger');
                 }
             })
             .catch(error => {
                 console.error('Error updating teacher:', error);
-                showAlert('शिक्षकाची माहिती update करताना समस्या आली', 'danger');
+                showAlert('❌ Database connection समस्या. कृपया पुन्हा प्रयत्न करा', 'danger');
+            })
+            .finally(() => {
+                // Restore button state
+                updateBtn.innerHTML = originalBtnText;
+                updateBtn.disabled = false;
             });
         }
 

@@ -4171,7 +4171,20 @@ def update_teacher_login():
                 'message': 'Teacher ID required'
             }), 400
         
-        teacher = TeacherLogin.query.get(teacher_id)
+        # Add retry logic for database connection
+        import time
+        for attempt in range(3):
+            try:
+                teacher = TeacherLogin.query.get(teacher_id)
+                break
+            except Exception as conn_error:
+                if attempt < 2 and ('SSL' in str(conn_error) or 'connection' in str(conn_error).lower()):
+                    print(f"Database connection retry {attempt + 1}/3: {conn_error}")
+                    time.sleep(1)
+                    db.session.rollback()  # Clear any bad connection state
+                    continue
+                else:
+                    raise conn_error
         if not teacher:
             return jsonify({
                 'success': False,
@@ -4204,8 +4217,9 @@ def update_teacher_login():
                 # If divisions field doesn't exist, store in subject field for now
                 teacher.subject = f"{teacher.subject or 'सर्वसाधारण'} (Div: {data['divisions']})"
         
-        # Update timestamp
-        teacher.updated_date = datetime.now()
+        # Update timestamp (handle if field exists)
+        if hasattr(teacher, 'updated_date'):
+            teacher.updated_date = datetime.now()
         
         db.session.commit()
         
@@ -4225,9 +4239,17 @@ def update_teacher_login():
     except Exception as e:
         db.session.rollback()
         print(f"Error updating teacher: {e}")
+        
+        # Provide user-friendly error message
+        error_msg = 'शिक्षकाची माहिती update करताना database error आली'
+        if 'SSL connection' in str(e):
+            error_msg = 'Database connection समस्या. कृपया पुन्हा प्रयत्न करा'
+        elif 'username' in str(e).lower():
+            error_msg = 'Username आधीच वापरात आहे'
+        
         return jsonify({
             'success': False,
-            'message': f'Database error: {str(e)}'
+            'message': error_msg
         }), 500
 
 @app.route('/api/teacher-login/export-excel')
