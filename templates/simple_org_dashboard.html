@@ -7231,7 +7231,7 @@
                                     </div>
                                     <div class="card-body py-2">
                                         <div class="list-group list-group-flush">
-                                            <button class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.8em; background-color: #d4edda; border: 2px solid #28a745; cursor: pointer; pointer-events: auto; opacity: 1;" onclick="showCreateTeacherLoginModal()" id="createTeacherBtn">
+                                            <button class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.8em; background-color: #d4edda; border: 2px solid #28a745; cursor: pointer;" onclick="showCreateTeacherLoginModal()" id="createTeacherBtn">
                                                 <i class="fas fa-user-plus text-success me-2"></i><strong>नवीन शिक्षक Login तयार करा</strong>
                                             </button>
                                             <button class="list-group-item list-group-item-action py-0 px-1" style="font-size: 0.7em;" onclick="showAllTeacherLogins()">
@@ -22344,33 +22344,11 @@ Check browser console for detailed logs.`);
                                         '<label class="form-label">वर्ग निवडा *</label>' +
                                         '<select class="form-select" id="teacherClass" required>' +
                                             '<option value="">वर्ग निवडा</option>' +
-                                            '
-<option value="1st">1st (पहिली)</option>
-<option value="2nd">2nd (दुसरी)</option>
-<option value="3rd">3rd (तिसरी)</option>
-<option value="4th">4th (चौथी)</option>
-<option value="5th">5th (पाचवी)</option>
-<option value="6th">6th (सहावी)</option>
-<option value="7th">7th (सातवी)</option>
-<option value="8th">8th (आठवी)</option>' +
+                                            '<option value="8th">8th (आठवी)</option>' +
                                             '<option value="9th">9th (नववी)</option>' +
                                             '<option value="10th">10th (दहावी)</option>' +
                                             '<option value="11th">11th (अकरावी)</option>' +
                                             '<option value="12th">12th (बारावी)</option>' +
-                                        '</select>' +
-                                    '</div>' +
-                                '</div>' +
-                            '</div>' +
-                                '<div class="col-md-6">' +
-                                    '<div class="mb-3">' +
-                                        '<label class="form-label">विभाग निवडा *</label>' +
-                                        '<select class="form-select" id="teacherDivision" required>' +
-                                            '<option value="">विभाग निवडा</option>' +
-                                            '<option value="A">A</option>' +
-                                            '<option value="B">B</option>' +
-                                            '<option value="C">C</option>' +
-                                            '<option value="D">D</option>' +
-                                            '<option value="E">E</option>' +
                                         '</select>' +
                                     '</div>' +
                                 '</div>' +
@@ -22443,13 +22421,12 @@ Check browser console for detailed logs.`);
             
             const teacherName = document.getElementById('teacherName').value.trim();
             const teacherClass = document.getElementById('teacherClass').value;
-            const teacherDivision = document.getElementById('teacherDivision').value;
             const teacherUsername = document.getElementById('teacherUsername').value.trim();
             const teacherPassword = document.getElementById('teacherPassword').value.trim();
             const teacherSubject = document.getElementById('teacherSubject').value;
             const teacherMobile = document.getElementById('teacherMobile').value.trim();
 
-            if (!teacherName || !teacherClass || !teacherDivision || !teacherUsername || !teacherPassword) {
+            if (!teacherName || !teacherClass || !teacherUsername || !teacherPassword) {
                 alert('⚠️ कृपया सर्व आवश्यक माहिती भरा!');
                 return;
             }
@@ -22463,7 +22440,6 @@ Check browser console for detailed logs.`);
                 body: JSON.stringify({
                     name: teacherName,
                     class: teacherClass,
-                    division: teacherDivision,
                     username: teacherUsername,
                     password: teacherPassword,
                     subject: teacherSubject || 'सर्वसाधारण',
@@ -22480,7 +22456,6 @@ Check browser console for detailed logs.`);
                     const successMessage = '🎉 Teacher Login DATABASE मध्ये Save झाले!\n\n' +
                         '👨‍🏫 नाव: ' + teacher.name + '\n' +
                         '🎯 वर्ग: ' + teacher.class + '\n' +
-                        '📋 विभाग: ' + teacher.division + '\n' +
                         '🔑 Username: ' + teacher.username + '\n' +
                         '🔐 Password: ' + teacher.password + '\n' +
                         '📚 विषय: ' + teacher.subject + '\n\n' +
@@ -22570,15 +22545,7 @@ Check browser console for detailed logs.`);
                                         '<label class="form-label"><strong>वर्ग निवडा *</strong></label>' +
                                         '<select class="form-select" id="teacherClass" required>' +
                                             '<option value="">वर्ग निवडा</option>' +
-                                            '
-<option value="1st">1st (पहिली)</option>
-<option value="2nd">2nd (दुसरी)</option>
-<option value="3rd">3rd (तिसरी)</option>
-<option value="4th">4th (चौथी)</option>
-<option value="5th">5th (पाचवी)</option>
-<option value="6th">6th (सहावी)</option>
-<option value="7th">7th (सातवी)</option>
-<option value="8th">8th (आठवी)</option>' +
+                                            '<option value="8th">8th (आठवी)</option>' +
                                             '<option value="9th">9th (नववी)</option>' +
                                             '<option value="10th">10th (दहावी)</option>' +
                                             '<option value="11th">11th (अकरावी)</option>' +
@@ -26725,7 +26692,7 @@ Check browser console for detailed logs.`);
 
         // Activate All Inactive Tabs
         function activateAllInactiveTabs() {
-            console.log('⚡ MEGA ACTIVATION: All buttons, tabs & elements');
+            console.log('⚡ ACTIVATING: All inactive tabs');
             
             // List of tabs that should be active
             const tabsToActivate = [
@@ -26767,46 +26734,7 @@ Check browser console for detailed logs.`);
                 }
             });
             
-            // MEGA FIX: Prevent ANY button/tab deactivation - Enhanced
-            const allInteractiveElements = document.querySelectorAll('button, .btn, .nav-link, .list-group-item, .nav-tabs .nav-link, #admin-tab-content .nav-link');
-            allInteractiveElements.forEach(element => {
-                // Remove ALL possible disabled/inactive states
-                element.classList.remove('disabled', 'inactive', 'btn-secondary', 'text-muted');
-                element.removeAttribute('disabled');
-                element.style.pointerEvents = 'auto';
-                element.style.opacity = '1';
-                element.style.cursor = 'pointer';
-                element.style.color = '';
-                
-                // Special activation for admin tab elements
-                if (element.closest('#admin-tab-content') || element.id === 'createTeacherBtn') {
-                    element.style.backgroundColor = '';
-                    element.style.borderColor = '';
-                }
-            });
-            
-            // Force activate all nav tabs specifically
-            const navTabs = document.querySelectorAll('.nav-tabs .nav-link, .nav-pills .nav-link');
-            navTabs.forEach(tab => {
-                tab.classList.remove('disabled', 'inactive');
-                tab.removeAttribute('disabled');
-                tab.style.pointerEvents = 'auto';
-                tab.style.opacity = '1';
-                const parentLi = tab.closest('li');
-                if (parentLi) {
-                    parentLi.style.display = 'block';
-                    parentLi.classList.remove('d-none', 'disabled');
-                }
-            });
-            
-            // Clear ALL session storage causing deactivation
-            Object.keys(sessionStorage).forEach(key => {
-                if (key.includes('dept_status') || key.includes('inactive') || key.includes('tab_status')) {
-                    sessionStorage.removeItem(key);
-                }
-            });
-            
-            console.log('✅ MEGA ACTIVATION: All tabs, buttons & elements permanently active');
+            console.log('✅ ALL TABS: Successfully activated');
         }
 
         // Fix Tab Navigation System
@@ -26996,9 +26924,16 @@ Check browser console for detailed logs.`);
         function checkSanthaTabAccess(tabName, event) {
             console.log(`🔐 Checking access for ${tabName} tab...`);
             
-            // Skip inactive check - allow all tabs to function normally
-            // Removed department status check to prevent button deactivation
-            console.log(`✅ Tab ${tabName} - status check bypassed`);
+            // Check if department is inactive first
+            const deptStatus = sessionStorage.getItem(`dept_status_${tabName}`);
+            if (deptStatus === 'inactive') {
+                if (event) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+                alert('❌ This department tab is currently inactive! Contact admin to activate.');
+                return false;
+            }
             
             // Skip authentication for admin, purchase, and social media tabs
             if (tabName === 'admin' || tabName === 'purchase' || tabName === 'social') {
@@ -30156,8 +30091,7 @@ Check browser console for detailed logs.`);
                 statusBadge.classList.remove('bg-success');
                 statusBadge.classList.add('bg-danger');
                 statusBadge.textContent = 'Inactive';
-                // Disabled department deactivation - buttons stay active
-                console.log(`📝 Department ${deptCode} status noted but buttons remain active`);
+                sessionStorage.setItem(`dept_status_${deptCode}`, 'inactive');
             } else {
                 statusBadge.classList.remove('bg-danger');
                 statusBadge.classList.add('bg-success');
@@ -34407,71 +34341,6 @@ Check browser console for detailed logs.`);
             });
         }
         
-    </script>
-    
-    <script>
-        // TEACHER BUTTON FORCE ACTIVATION
-        function teacherButtonForceFix() {
-            const teacherBtn = document.getElementById('createTeacherBtn');
-            if (teacherBtn) {
-                teacherBtn.classList.remove('disabled', 'inactive', 'btn-secondary');
-                teacherBtn.removeAttribute('disabled');
-                teacherBtn.style.pointerEvents = 'auto';
-                teacherBtn.style.opacity = '1';
-                teacherBtn.style.cursor = 'pointer';
-                teacherBtn.style.backgroundColor = '#d4edda';
-                teacherBtn.style.borderColor = '#28a745';
-                teacherBtn.style.color = '#000';
-                console.log('✅ Teacher button forcefully activated');
-            }
-        }
-        
-        // Enhanced fix for ALL admin tabs and buttons
-        function megaTabActivation() {
-            // Fix teacher button
-            const teacherBtn = document.getElementById('createTeacherBtn');
-            if (teacherBtn) {
-                teacherBtn.classList.remove('disabled', 'inactive', 'btn-secondary');
-                teacherBtn.removeAttribute('disabled');
-                teacherBtn.style.pointerEvents = 'auto';
-                teacherBtn.style.opacity = '1';
-                teacherBtn.style.cursor = 'pointer';
-                teacherBtn.style.backgroundColor = '#d4edda';
-                teacherBtn.style.borderColor = '#28a745';
-            }
-            
-            // Fix ALL admin tab elements
-            const adminElements = document.querySelectorAll('#admin-tab-content button, #admin-tab-content .btn, #admin-tab-content .nav-link, #admin-tab-content .list-group-item');
-            adminElements.forEach(element => {
-                element.classList.remove('disabled', 'inactive', 'text-muted');
-                element.removeAttribute('disabled');
-                element.style.pointerEvents = 'auto';
-                element.style.opacity = '1';
-                element.style.cursor = 'pointer';
-            });
-            
-            // Force activate all navigation tabs in admin section
-            const allNavTabs = document.querySelectorAll('.nav-tabs .nav-link, .nav-pills .nav-link');
-            allNavTabs.forEach(tab => {
-                if (tab.closest('#admin-tab-content')) {
-                    tab.classList.remove('disabled', 'inactive');
-                    tab.removeAttribute('disabled');
-                    tab.style.pointerEvents = 'auto';
-                    tab.style.opacity = '1';
-                    const li = tab.closest('li');
-                    if (li) li.style.display = 'block';
-                }
-            });
-        }
-        
-        // Run mega activation immediately and continuously
-        megaTabActivation();
-        setInterval(megaTabActivation, 100);
-        document.addEventListener('DOMContentLoaded', megaTabActivation);
-        
-        // Also run the original teacher button fix
-        teacherButtonForceFix();
-        setInterval(teacherButtonForceFix, 100);
     </script>
 </body>
 </html>
