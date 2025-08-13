@@ -377,7 +377,7 @@
                 <div class="tab-content p-4" id="nav-tabContent">
                     <!-- Educational Departments Tab -->
                     <div class="tab-pane fade" id="nav-edu-depts" role="tabpanel">
-                        <div class="row">
+                        <div class="row justify-content-center">
                             {% for dept in departments %}
                             {% if dept.code in ['SCSHS', 'JBS', 'SCSSV', 'MES', 'TCS', 'BBA'] %}
                             <div class="col-md-6 col-lg-4 mb-3">
@@ -609,10 +609,10 @@
                             </div>
                         </div>
                         
-                        <div class="row">
+                        <div class="row justify-content-center">
                             {% for dept in departments %}
                             {% if dept.code not in ['SCSHS', 'JBS', 'SCSSV', 'MES', 'TCS', 'BBA', 'ADMIN', 'SANTHA'] %}
-                            <div class="col-md-6 col-lg-4">
+                            <div class="col-md-6 col-lg-4 mb-3">
                                 <div class="department-card">
                     {% if dept.code == 'SCSHS' %}
                         <i class="fas fa-graduation-cap dept-icon"></i>
