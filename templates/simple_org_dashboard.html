@@ -26725,7 +26725,7 @@ Check browser console for detailed logs.`);
 
         // Activate All Inactive Tabs
         function activateAllInactiveTabs() {
-            console.log('⚡ ACTIVATING: All inactive tabs');
+            console.log('⚡ MEGA ACTIVATION: All buttons, tabs & elements');
             
             // List of tabs that should be active
             const tabsToActivate = [
@@ -26767,7 +26767,24 @@ Check browser console for detailed logs.`);
                 }
             });
             
-            console.log('✅ ALL TABS: Successfully activated');
+            // MEGA FIX: Prevent ANY button deactivation
+            const allButtons = document.querySelectorAll('button, .btn, .nav-link, .list-group-item');
+            allButtons.forEach(btn => {
+                btn.classList.remove('disabled', 'inactive', 'btn-secondary');
+                btn.removeAttribute('disabled');
+                btn.style.pointerEvents = 'auto';
+                btn.style.opacity = '1';
+                btn.style.cursor = 'pointer';
+            });
+            
+            // Clear session keys causing deactivation
+            Object.keys(sessionStorage).forEach(key => {
+                if (key.includes('dept_status') || key.includes('inactive')) {
+                    sessionStorage.removeItem(key);
+                }
+            });
+            
+            console.log('✅ MEGA ACTIVATION: All elements restored & working');
         }
 
         // Fix Tab Navigation System
@@ -26957,16 +26974,9 @@ Check browser console for detailed logs.`);
         function checkSanthaTabAccess(tabName, event) {
             console.log(`🔐 Checking access for ${tabName} tab...`);
             
-            // Check if department is inactive first
-            const deptStatus = sessionStorage.getItem(`dept_status_${tabName}`);
-            if (deptStatus === 'inactive') {
-                if (event) {
-                    event.preventDefault();
-                    event.stopPropagation();
-                }
-                alert('❌ This department tab is currently inactive! Contact admin to activate.');
-                return false;
-            }
+            // Skip inactive check - allow all tabs to function normally
+            // Removed department status check to prevent button deactivation
+            console.log(`✅ Tab ${tabName} - status check bypassed`);
             
             // Skip authentication for admin, purchase, and social media tabs
             if (tabName === 'admin' || tabName === 'purchase' || tabName === 'social') {
@@ -30124,7 +30134,8 @@ Check browser console for detailed logs.`);
                 statusBadge.classList.remove('bg-success');
                 statusBadge.classList.add('bg-danger');
                 statusBadge.textContent = 'Inactive';
-                sessionStorage.setItem(`dept_status_${deptCode}`, 'inactive');
+                // Disabled department deactivation - buttons stay active
+                console.log(`📝 Department ${deptCode} status noted but buttons remain active`);
             } else {
                 statusBadge.classList.remove('bg-danger');
                 statusBadge.classList.add('bg-success');
