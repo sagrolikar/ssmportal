@@ -7234,6 +7234,9 @@
                                             <button class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.8em; background-color: #d4edda; border: 2px solid #28a745; cursor: pointer;" onclick="showCreateTeacherLoginModal()" id="createTeacherBtn">
                                                 <i class="fas fa-user-plus text-success me-2"></i><strong>नवीन शिक्षक Login तयार करा</strong>
                                             </button>
+                                            <button class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.8em; background-color: #fff3cd; border: 2px solid #ffc107; cursor: pointer;" onclick="showEditTeacherModal()" id="editTeacherBtn">
+                                                <i class="fas fa-user-edit text-warning me-2"></i><strong>शिक्षक Edit करा</strong>
+                                            </button>
                                             <button class="list-group-item list-group-item-action py-0 px-1" style="font-size: 0.7em;" onclick="showAllTeacherLogins()">
                                                 <i class="fas fa-list text-primary me-1"></i>सर्व शिक्षक Login यादी
                                             </button>
@@ -22320,6 +22323,295 @@ Check browser console for detailed logs.`);
         }
 
         // Teacher Login Management Functions
+        function showEditTeacherModal() {
+            console.log('🎯 Opening Teacher Edit Modal');
+            
+            // First fetch all teachers to show in dropdown
+            fetch('/api/teacher-login/list')
+            .then(response => response.json())
+            .then(data => {
+                if (data.success && data.teachers.length > 0) {
+                    createEditTeacherModal(data.teachers);
+                } else {
+                    showAlert('कोणतेही शिक्षक सापडले नाहीत. पहिले काही शिक्षक login तयार करा.', 'warning');
+                }
+            })
+            .catch(error => {
+                console.error('Error loading teachers:', error);
+                showAlert('शिक्षक यादी लोड करताना समस्या आली', 'danger');
+            });
+        }
+        
+        function createEditTeacherModal(teachers) {
+            const modal = document.createElement('div');
+            modal.className = 'modal fade';
+            modal.id = 'editTeacherModal';
+            
+            let teacherOptions = '';
+            teachers.forEach(teacher => {
+                teacherOptions += `<option value="${teacher.id}">${teacher.name} (${teacher.username}) - ${teacher.classes}</option>`;
+            });
+            
+            modal.innerHTML = `
+                <div class="modal-dialog modal-lg">
+                    <div class="modal-content">
+                        <div class="modal-header bg-warning text-dark">
+                            <h5 class="modal-title">
+                                <i class="fas fa-user-edit me-2"></i>शिक्षक Edit करा
+                            </h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle me-2"></i>
+                                पहिले कोणत्या शिक्षकाची माहिती बदलायची ते निवडा
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">शिक्षक निवडा:</label>
+                                <select class="form-select" id="selectTeacherToEdit" onchange="loadTeacherDataForEdit()">
+                                    <option value="">-- शिक्षक निवडा --</option>
+                                    ${teacherOptions}
+                                </select>
+                            </div>
+                            
+                            <div id="editTeacherForm" style="display: none;">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label class="form-label">शिक्षकाचे नाव:</label>
+                                            <input type="text" class="form-control" id="editTeacherName" placeholder="शिक्षकाचे पूर्ण नाव">
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label class="form-label">Username:</label>
+                                            <input type="text" class="form-control" id="editTeacherUsername" placeholder="Username">
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label class="form-label">नवीन Password:</label>
+                                            <input type="text" class="form-control" id="editTeacherPassword" placeholder="Password (रिकामे ठेवल्यास बदलणार नाही)">
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label class="form-label">मुख्य वर्ग:</label>
+                                            <select class="form-select" id="editTeacherClass">
+                                                <option value="">-- वर्ग निवडा --</option>
+                                                <option value="1st">१ली (1st)</option>
+                                                <option value="2nd">२ री (2nd)</option>
+                                                <option value="3rd">३ री (3rd)</option>
+                                                <option value="4th">४ थी (4th)</option>
+                                                <option value="5th">५ वी (5th)</option>
+                                                <option value="6th">६ वी (6th)</option>
+                                                <option value="7th">७ वी (7th)</option>
+                                                <option value="8th">८ वी (8th)</option>
+                                                <option value="9th">९ वी (9th)</option>
+                                                <option value="10th">१० वी (10th)</option>
+                                                <option value="11th">११ वी (11th)</option>
+                                                <option value="12th">१२ वी (12th)</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label">विभाग (Divisions) - एकापेक्षा जास्त असल्यास कॉमाने वेगळे करा:</label>
+                                    <div class="row">
+                                        <div class="col-md-12">
+                                            <div class="form-check-inline">
+                                                <input class="form-check-input" type="checkbox" id="editDivA" value="A">
+                                                <label class="form-check-label" for="editDivA">A</label>
+                                            </div>
+                                            <div class="form-check-inline">
+                                                <input class="form-check-input" type="checkbox" id="editDivB" value="B">
+                                                <label class="form-check-label" for="editDivB">B</label>
+                                            </div>
+                                            <div class="form-check-inline">
+                                                <input class="form-check-input" type="checkbox" id="editDivC" value="C">
+                                                <label class="form-check-label" for="editDivC">C</label>
+                                            </div>
+                                            <div class="form-check-inline">
+                                                <input class="form-check-input" type="checkbox" id="editDivD" value="D">
+                                                <label class="form-check-label" for="editDivD">D</label>
+                                            </div>
+                                            <div class="form-check-inline">
+                                                <input class="form-check-input" type="checkbox" id="editDivE" value="E">
+                                                <label class="form-check-label" for="editDivE">E</label>
+                                            </div>
+                                            <div class="form-check-inline">
+                                                <input class="form-check-input" type="checkbox" id="editDivART" value="ART">
+                                                <label class="form-check-label" for="editDivART">ART</label>
+                                            </div>
+                                            <div class="form-check-inline">
+                                                <input class="form-check-input" type="checkbox" id="editDivSCIENCE" value="SCIENCE">
+                                                <label class="form-check-label" for="editDivSCIENCE">SCIENCE</label>
+                                            </div>
+                                            <div class="form-check-inline">
+                                                <input class="form-check-input" type="checkbox" id="editDivVOCATIONAL" value="HSC VOCATIONAL">
+                                                <label class="form-check-label" for="editDivVOCATIONAL">HSC VOCATIONAL</label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                                <i class="fas fa-times"></i> बंद करा
+                            </button>
+                            <button type="button" class="btn btn-warning" onclick="updateTeacherLogin()" id="updateTeacherBtn" style="display: none;">
+                                <i class="fas fa-save"></i> शिक्षक माहिती Update करा
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(modal);
+            const bootstrapModal = new bootstrap.Modal(modal);
+            bootstrapModal.show();
+            
+            modal.addEventListener('hidden.bs.modal', function () {
+                document.body.removeChild(modal);
+            });
+        }
+        
+        function loadTeacherDataForEdit() {
+            const teacherId = document.getElementById('selectTeacherToEdit').value;
+            const formDiv = document.getElementById('editTeacherForm');
+            const updateBtn = document.getElementById('updateTeacherBtn');
+            
+            if (!teacherId) {
+                formDiv.style.display = 'none';
+                updateBtn.style.display = 'none';
+                return;
+            }
+            
+            // Show form and update button
+            formDiv.style.display = 'block';
+            updateBtn.style.display = 'block';
+            
+            // Fetch teacher details from server
+            fetch(`/api/teacher-login/get/${teacherId}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    const teacher = data.teacher;
+                    
+                    // Populate form fields
+                    document.getElementById('editTeacherName').value = teacher.name || '';
+                    document.getElementById('editTeacherUsername').value = teacher.username || '';
+                    document.getElementById('editTeacherPassword').value = ''; // Keep password empty
+                    document.getElementById('editTeacherClass').value = teacher.main_class || '';
+                    
+                    // Clear all division checkboxes first
+                    ['A', 'B', 'C', 'D', 'E', 'ART', 'SCIENCE', 'VOCATIONAL'].forEach(div => {
+                        const checkbox = document.getElementById(`editDiv${div}`);
+                        if (checkbox) checkbox.checked = false;
+                    });
+                    
+                    // Set division checkboxes based on teacher data
+                    if (teacher.divisions) {
+                        const divisions = teacher.divisions.split(',').map(d => d.trim());
+                        divisions.forEach(division => {
+                            let checkboxId = `editDiv${division}`;
+                            if (division === 'HSC VOCATIONAL') {
+                                checkboxId = 'editDivVOCATIONAL';
+                            }
+                            const checkbox = document.getElementById(checkboxId);
+                            if (checkbox) checkbox.checked = true;
+                        });
+                    }
+                } else {
+                    showAlert('शिक्षकाची माहिती लोड करताना समस्या आली', 'danger');
+                }
+            })
+            .catch(error => {
+                console.error('Error loading teacher details:', error);
+                showAlert('शिक्षकाची माहिती लोड करताना समस्या आली', 'danger');
+            });
+        }
+        
+        function updateTeacherLogin() {
+            console.log('🎯 Updating teacher login');
+            
+            const teacherId = document.getElementById('selectTeacherToEdit').value;
+            const teacherName = document.getElementById('editTeacherName').value.trim();
+            const teacherUsername = document.getElementById('editTeacherUsername').value.trim();
+            const teacherPassword = document.getElementById('editTeacherPassword').value.trim();
+            const teacherClass = document.getElementById('editTeacherClass').value;
+            
+            if (!teacherId || !teacherName || !teacherUsername || !teacherClass) {
+                showAlert('सर्व आवश्यक माहिती भरा', 'warning');
+                return;
+            }
+            
+            // Collect selected divisions
+            const selectedDivisions = [];
+            ['A', 'B', 'C', 'D', 'E', 'ART', 'SCIENCE'].forEach(div => {
+                const checkbox = document.getElementById(`editDiv${div}`);
+                if (checkbox && checkbox.checked) {
+                    selectedDivisions.push(div);
+                }
+            });
+            
+            // Handle HSC VOCATIONAL separately
+            const vocationalCheckbox = document.getElementById('editDivVOCATIONAL');
+            if (vocationalCheckbox && vocationalCheckbox.checked) {
+                selectedDivisions.push('HSC VOCATIONAL');
+            }
+            
+            if (selectedDivisions.length === 0) {
+                showAlert('किमान एक विभाग निवडा', 'warning');
+                return;
+            }
+            
+            const updateData = {
+                teacher_id: teacherId,
+                name: teacherName,
+                username: teacherUsername,
+                main_class: teacherClass,
+                divisions: selectedDivisions.join(', ')
+            };
+            
+            // Only include password if it's provided
+            if (teacherPassword) {
+                updateData.password = teacherPassword;
+            }
+            
+            fetch('/api/teacher-login/update', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(updateData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showAlert('शिक्षकाची माहिती यशस्वीरीत्या update केली!', 'success');
+                    
+                    // Close modal
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('editTeacherModal'));
+                    modal.hide();
+                    
+                    console.log('✅ Teacher updated successfully');
+                } else {
+                    showAlert('Error: ' + (data.message || 'शिक्षकाची माहिती update करताना समस्या'), 'danger');
+                }
+            })
+            .catch(error => {
+                console.error('Error updating teacher:', error);
+                showAlert('शिक्षकाची माहिती update करताना समस्या आली', 'danger');
+            });
+        }
+
         function showCreateTeacherLoginModal() {
             const modal = document.createElement('div');
             modal.className = 'modal fade';

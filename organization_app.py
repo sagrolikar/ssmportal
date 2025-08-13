@@ -2161,11 +2161,12 @@ def get_teacher_logins():
             teacher_list.append({
                 'id': teacher.id,
                 'name': teacher.name,
-                'class': teacher.class_assigned,
+                'classes': teacher.class_assigned,  # Changed to 'classes' to match frontend expectation
                 'username': teacher.username,
                 'password': teacher.password,
                 'subject': teacher.subject,
                 'mobile': teacher.mobile,
+                'divisions': getattr(teacher, 'divisions', ''),  # Handle divisions field
                 'status': teacher.status,
                 'created_date': teacher.created_date.strftime('%d/%m/%Y') if teacher.created_date else 'N/A'
             })
@@ -4119,6 +4120,111 @@ def list_teacher_logins():
         })
         
     except Exception as e:
+        return jsonify({
+            'success': False,
+            'message': f'Database error: {str(e)}'
+        }), 500
+
+@app.route('/api/teacher-login/get/<int:teacher_id>', methods=['GET'])
+def get_teacher_by_id(teacher_id):
+    """Get individual teacher details for editing"""
+    try:
+        teacher = TeacherLogin.query.get(teacher_id)
+        if not teacher:
+            return jsonify({
+                'success': False,
+                'message': 'Teacher not found'
+            }), 404
+        
+        return jsonify({
+            'success': True,
+            'teacher': {
+                'id': teacher.id,
+                'name': teacher.name,
+                'username': teacher.username,
+                'main_class': teacher.class_assigned,
+                'divisions': getattr(teacher, 'divisions', ''),  # Handle if divisions field exists
+                'subject': teacher.subject,
+                'mobile': teacher.mobile,
+                'department': teacher.department,
+                'created_date': teacher.created_date.strftime('%d/%m/%Y') if teacher.created_date else None
+            }
+        })
+        
+    except Exception as e:
+        print(f"Error fetching teacher {teacher_id}: {e}")
+        return jsonify({
+            'success': False,
+            'message': f'Error fetching teacher: {str(e)}'
+        }), 500
+
+@app.route('/api/teacher-login/update', methods=['POST'])
+def update_teacher_login():
+    """Update teacher login details"""
+    try:
+        data = request.json
+        teacher_id = data.get('teacher_id')
+        
+        if not teacher_id:
+            return jsonify({
+                'success': False,
+                'message': 'Teacher ID required'
+            }), 400
+        
+        teacher = TeacherLogin.query.get(teacher_id)
+        if not teacher:
+            return jsonify({
+                'success': False,
+                'message': 'Teacher not found'
+            }), 404
+        
+        # Check if username is being changed and if it already exists
+        if data.get('username') and data['username'] != teacher.username:
+            existing_teacher = TeacherLogin.query.filter_by(username=data['username']).first()
+            if existing_teacher and existing_teacher.id != teacher_id:
+                return jsonify({
+                    'success': False,
+                    'message': 'Username आधीच वापरात आहे! दुसरे Username निवडा.'
+                })
+        
+        # Update teacher fields
+        if data.get('name'):
+            teacher.name = data['name']
+        if data.get('username'):
+            teacher.username = data['username']
+        if data.get('password'):  # Only update password if provided
+            teacher.password = data['password']
+        if data.get('main_class'):
+            teacher.class_assigned = data['main_class']
+        if data.get('divisions'):
+            # Store divisions - if the model has divisions field
+            if hasattr(teacher, 'divisions'):
+                teacher.divisions = data['divisions']
+            else:
+                # If divisions field doesn't exist, store in subject field for now
+                teacher.subject = f"{teacher.subject or 'सर्वसाधारण'} (Div: {data['divisions']})"
+        
+        # Update timestamp
+        teacher.updated_date = datetime.now()
+        
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': 'शिक्षकाची माहिती यशस्वीरीत्या update केली गेली!',
+            'teacher': {
+                'id': teacher.id,
+                'name': teacher.name,
+                'username': teacher.username,
+                'class_assigned': teacher.class_assigned,
+                'subject': teacher.subject,
+                'mobile': teacher.mobile
+            }
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error updating teacher: {e}")
         return jsonify({
             'success': False,
             'message': f'Database error: {str(e)}'
