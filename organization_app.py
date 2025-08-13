@@ -1908,39 +1908,60 @@ def school_reports_dashboard():
 @app.route('/school-reports/students')
 def school_report_students():
     """Student Performance Report Page with Teacher Authentication & Class Filtering"""
-    # Check teacher session first
-    if session.get('teacher_logged_in'):
-        # Teacher access - show only their class
-        teacher_class = session.get('teacher_class')
-        teacher_name = session.get('teacher_name') 
-        teacher_subject = session.get('teacher_subject')
-    else:
-        # URL parameters or general access
-        teacher_class = request.args.get('teacherClass', '')
-        teacher_name = request.args.get('teacherName', '')
-        teacher_subject = ''
+    # Check teacher session first - ENFORCED SESSION CHECK
+    if not session.get('teacher_logged_in'):
+        flash('कृपया आधी शिक्षक Login करा', 'warning')
+        return redirect('/teacher-login')
     
-    # All students data
+    # Get teacher info from session - ONLY session data, not URL
+    teacher_class = session.get('teacher_class')
+    teacher_name = session.get('teacher_name') 
+    teacher_subject = session.get('teacher_subject')
+    
+    # Master admin check
+    is_master_admin = (session.get('teacher_username') == '2554')
+    
+    # Extended student data for better testing
     all_students = [
-        {'id': 1, 'name': 'राहुल शर्मा', 'standard': '10th', 'division': 'अ', 'roll_number': '001', 'admission_number': 'ADM001', 'father_name': 'श्री राम शर्मा', 'mobile_number': '9876543210',
+        # 6th A Students (for dhanjay user)
+        {'id': 1, 'name': 'राहुल शर्मा', 'standard': '6th', 'division': 'A', 'roll_number': '001', 'admission_number': 'ADM001', 'father_name': 'श्री राम शर्मा', 'mobile_number': '9876543210',
          'subjects': {'मराठी': 85, 'गणित': 92, 'विज्ञान': 88, 'इंग्रजी': 76, 'इतिहास': 82}},
-        {'id': 2, 'name': 'प्रिया पाटील', 'standard': '10th', 'division': 'अ', 'roll_number': '002', 'admission_number': 'ADM002', 'father_name': 'श्री सुनील पाटील', 'mobile_number': '9876543211',
+        {'id': 2, 'name': 'प्रिया पाटील', 'standard': '6th', 'division': 'A', 'roll_number': '002', 'admission_number': 'ADM002', 'father_name': 'श्री सुनील पाटील', 'mobile_number': '9876543211',
          'subjects': {'मराठी': 90, 'गणित': 85, 'विज्ञान': 93, 'इंग्रजी': 89, 'इतिहास': 87}},
-        {'id': 3, 'name': 'अमित देसाई', 'standard': '9th', 'division': 'ब', 'roll_number': '003', 'admission_number': 'ADM003', 'father_name': 'श्री रमेश देसाई', 'mobile_number': '9876543212',
+        {'id': 3, 'name': 'अर्जुन देसाई', 'standard': '6th', 'division': 'A', 'roll_number': '003', 'admission_number': 'ADM003', 'father_name': 'श्री रमेश देसाई', 'mobile_number': '9876543212',
          'subjects': {'मराठी': 78, 'गणित': 82, 'विज्ञान': 76, 'इंग्रजी': 84, 'इतिहास': 80}},
-        {'id': 4, 'name': 'सुनीता जोशी', 'standard': '9th', 'division': 'अ', 'roll_number': '004', 'admission_number': 'ADM004', 'father_name': 'श्री विनोद जोशी', 'mobile_number': '9876543213',
+        
+        # 6th B Students
+        {'id': 4, 'name': 'सुनीता जोशी', 'standard': '6th', 'division': 'B', 'roll_number': '004', 'admission_number': 'ADM004', 'father_name': 'श्री विनोद जोशी', 'mobile_number': '9876543213',
          'subjects': {'मराठी': 88, 'गणित': 79, 'विज्ञान': 91, 'इंग्रजी': 82, 'इतिहास': 85}},
+         
+        # Other classes
+        {'id': 5, 'name': 'अनिता कुमार', 'standard': '8th', 'division': 'A', 'roll_number': '005', 'admission_number': 'ADM005', 'father_name': 'श्री राज कुमार', 'mobile_number': '9876543214',
+         'subjects': {'मराठी': 82, 'गणित': 88, 'विज्ञान': 85, 'इंग्रजी': 79, 'इतिहास': 83}},
+        {'id': 6, 'name': 'संजय मेहता', 'standard': '9th', 'division': 'A', 'roll_number': '006', 'admission_number': 'ADM006', 'father_name': 'श्री प्रकाश मेहता', 'mobile_number': '9876543215',
+         'subjects': {'मराठी': 77, 'गणित': 84, 'विज्ञान': 80, 'इंग्रजी': 81, 'इतिहास': 78}},
+        {'id': 7, 'name': 'रीता शर्मा', 'standard': '10th', 'division': 'A', 'roll_number': '007', 'admission_number': 'ADM007', 'father_name': 'श्री रमेश शर्मा', 'mobile_number': '9876543216',
+         'subjects': {'मराठी': 91, 'गणित': 87, 'विज्ञान': 89, 'इंग्रजी': 85, 'इतिहास': 88}},
         {'id': 5, 'name': 'विकास मोरे', 'standard': '8th', 'division': 'ब', 'roll_number': '005', 'admission_number': 'ADM005', 'father_name': 'श्री अनिल मोरे', 'mobile_number': '9876543214',
          'subjects': {'मराठी': 84, 'गणित': 87, 'विज्ञान': 80, 'इंग्रजी': 75, 'इतिहास': 78}},
         {'id': 6, 'name': 'अनिता कुमार', 'standard': '8th', 'division': 'अ', 'roll_number': '006', 'admission_number': 'ADM006', 'father_name': 'श्री सुरेश कुमार', 'mobile_number': '9876543215',
          'subjects': {'मराठी': 82, 'गणित': 88, 'विज्ञान': 85, 'इंग्रजी': 79, 'इतिहास': 83}}
     ]
     
-    # Filter students by teacher's class if specified
-    if teacher_class:
-        filtered_students = [s for s in all_students if s['standard'] == teacher_class]
-    else:
+    # Class-based filtering - STRICT enforcement 
+    if is_master_admin:
+        # Master admin sees all students  
         filtered_students = all_students
+    elif teacher_class and ' ' in teacher_class:
+        # Split class and division (e.g., "6th A" -> class="6th", division="A")
+        class_name, division = teacher_class.split(' ', 1)
+        filtered_students = [
+            s for s in all_students 
+            if s['standard'] == class_name and s['division'] == division
+        ]
+    else:
+        # If no proper class assigned, show empty
+        filtered_students = []
     
     # Convert dictionaries to objects with attributes
     class StudentObj:
@@ -1965,16 +1986,38 @@ def school_report_students():
 
 @app.route('/school-reports/subjects')  
 def school_report_subjects():
-    """Subject Management Page"""
+    """Subject Management Page with Class-based Access Control"""
     from datetime import datetime
     
-    subjects = [
-        {'id': 1, 'name': 'मराठी', 'code': 'MAR101', 'standard': '10th', 'max_marks': 100, 'teacher': 'श्रीमती वर्मा', 'students': 45, 'avg_marks': 84.2, 'created_at': datetime.now()},
-        {'id': 2, 'name': 'गणित', 'code': 'MATH101', 'standard': '10th', 'max_marks': 100, 'teacher': 'श्री पांडे', 'students': 45, 'avg_marks': 78.5, 'created_at': datetime.now()},
-        {'id': 3, 'name': 'विज्ञान', 'code': 'SCI101', 'standard': '10th', 'max_marks': 100, 'teacher': 'श्रीमती शर्मा', 'students': 45, 'avg_marks': 82.1, 'created_at': datetime.now()},
-        {'id': 4, 'name': 'इंग्रजी', 'code': 'ENG101', 'standard': '10th', 'max_marks': 100, 'teacher': 'श्री जॉन्सन', 'students': 45, 'avg_marks': 75.8, 'created_at': datetime.now()},
-        {'id': 5, 'name': 'इतिहास', 'code': 'HIS101', 'standard': '10th', 'max_marks': 100, 'teacher': 'श्री देशपांडे', 'students': 45, 'avg_marks': 79.3, 'created_at': datetime.now()}
+    # Check teacher session first
+    if not session.get('teacher_logged_in'):
+        flash('कृपया आधी शिक्षक Login करा', 'warning')
+        return redirect('/teacher-login')
+    
+    # Get teacher info from session
+    teacher_class = session.get('teacher_class')
+    is_master_admin = (session.get('teacher_username') == '2554')
+    
+    all_subjects = [
+        # 6th A subjects
+        {'id': 1, 'name': 'मराठी', 'code': 'MAR601', 'standard': '6th', 'division': 'A', 'max_marks': 100, 'teacher': 'dhanjay', 'students': 3, 'avg_marks': 84.2, 'created_at': datetime.now()},
+        {'id': 2, 'name': 'गणित', 'code': 'MATH601', 'standard': '6th', 'division': 'A', 'max_marks': 100, 'teacher': 'dhanjay', 'students': 3, 'avg_marks': 86.3, 'created_at': datetime.now()},
+        {'id': 3, 'name': 'विज्ञान', 'code': 'SCI601', 'standard': '6th', 'division': 'A', 'max_marks': 100, 'teacher': 'dhanjay', 'students': 3, 'avg_marks': 85.7, 'created_at': datetime.now()},
+        {'id': 4, 'name': 'इंग्रजी', 'code': 'ENG601', 'standard': '6th', 'division': 'A', 'max_marks': 100, 'teacher': 'dhanjay', 'students': 3, 'avg_marks': 78.3, 'created_at': datetime.now()},
+        
+        # Other classes
+        {'id': 5, 'name': 'मराठी', 'code': 'MAR801', 'standard': '8th', 'division': 'A', 'max_marks': 100, 'teacher': 'श्रीमती पाटील', 'students': 2, 'avg_marks': 83.5, 'created_at': datetime.now()},
+        {'id': 6, 'name': 'गणित', 'code': 'MATH1001', 'standard': '10th', 'division': 'A', 'max_marks': 100, 'teacher': 'श्री देसाई', 'students': 1, 'avg_marks': 89.0, 'created_at': datetime.now()},
     ]
+    
+    # Filter subjects by teacher's class
+    if is_master_admin:
+        subjects = all_subjects
+    elif teacher_class and ' ' in teacher_class:
+        class_name, division = teacher_class.split(' ', 1)
+        subjects = [s for s in all_subjects if s['standard'] == class_name and s['division'] == division]
+    else:
+        subjects = []
     
     # Convert dictionaries to objects with attributes
     class SubjectObj:
@@ -1987,19 +2030,39 @@ def school_report_subjects():
 
 @app.route('/school-reports/exams')
 def school_report_exams():
-    """Exam Management Page"""
+    """Exam Management Page with Class-based Access Control"""
     from datetime import datetime, date
     
-    exams = [
-        {'id': 1, 'name': 'प्रथम सत्र परीक्षा', 'exam_date': date(2024, 9, 15), 'standard': '10th', 'status': 'पूर्ण', 'subject_name': 'मराठी', 'start_time': '10:00', 'max_marks': 100, 'exam_type': 'प्रथम सत्र'},
-        {'id': 2, 'name': 'द्वितीय सत्र परीक्षा', 'exam_date': date(2024, 12, 10), 'standard': '10th', 'status': 'नियोजित', 'subject_name': 'गणित', 'start_time': '10:00', 'max_marks': 100, 'exam_type': 'द्वितीय सत्र'},
-        {'id': 3, 'name': 'घटक चाचणी', 'exam_date': date(2024, 8, 20), 'standard': '10th', 'status': 'पूर्ण', 'subject_name': 'विज्ञान', 'start_time': '11:00', 'max_marks': 50, 'exam_type': 'घटक चाचणी'},
-        {'id': 4, 'name': 'प्रथम सत्र परीक्षा', 'exam_date': date(2024, 9, 12), 'standard': '9th', 'status': 'पूर्ण', 'subject_name': 'इंग्रजी', 'start_time': '10:00', 'max_marks': 100, 'exam_type': 'प्रथम सत्र'},
-        {'id': 5, 'name': 'घटक चाचणी', 'exam_date': date(2024, 8, 18), 'standard': '9th', 'status': 'पूर्ण', 'subject_name': 'गणित', 'start_time': '11:00', 'max_marks': 50, 'exam_type': 'घटक चाचणी'},
-        {'id': 6, 'name': 'द्वितीय सत्र परीक्षा', 'exam_date': date(2024, 12, 8), 'standard': '9th', 'status': 'नियोजित', 'subject_name': 'मराठी', 'start_time': '10:00', 'max_marks': 100, 'exam_type': 'द्वितीय सत्र'},
-        {'id': 7, 'name': 'घटक चाचणी', 'exam_date': date(2024, 11, 5), 'standard': '8th', 'status': 'नियोजित', 'subject_name': 'इतिहास', 'start_time': '11:00', 'max_marks': 50, 'exam_type': 'घटक चाचणी'},
-        {'id': 8, 'name': 'प्रथम सत्र परीक्षा', 'exam_date': date(2024, 9, 10), 'standard': '8th', 'status': 'पूर्ण', 'subject_name': 'भूगोल', 'start_time': '10:00', 'max_marks': 100, 'exam_type': 'प्रथम सत्र'}
+    # Check teacher session first
+    if not session.get('teacher_logged_in'):
+        flash('कृपया आधी शिक्षक Login करा', 'warning')
+        return redirect('/teacher-login')
+    
+    # Get teacher info from session
+    teacher_class = session.get('teacher_class')
+    is_master_admin = (session.get('teacher_username') == '2554')
+    
+    all_exams = [
+        # 6th A exams
+        {'id': 1, 'name': 'प्रथम सत्र परीक्षा', 'exam_date': date(2024, 9, 15), 'standard': '6th', 'division': 'A', 'status': 'पूर्ण', 'subject_name': 'मराठी', 'start_time': '10:00', 'max_marks': 100, 'exam_type': 'प्रथम सत्र'},
+        {'id': 2, 'name': 'द्वितीय सत्र परीक्षा', 'exam_date': date(2024, 12, 10), 'standard': '6th', 'division': 'A', 'status': 'नियोजित', 'subject_name': 'गणित', 'start_time': '10:00', 'max_marks': 100, 'exam_type': 'द्वितीय सत्र'},
+        {'id': 3, 'name': 'घटक चाचणी', 'exam_date': date(2024, 8, 20), 'standard': '6th', 'division': 'A', 'status': 'पूर्ण', 'subject_name': 'विज्ञान', 'start_time': '11:00', 'max_marks': 50, 'exam_type': 'घटक चाचणी'},
+        {'id': 4, 'name': 'इंग्रजी चाचणी', 'exam_date': date(2024, 10, 5), 'standard': '6th', 'division': 'A', 'status': 'नियोजित', 'subject_name': 'इंग्रजी', 'start_time': '10:00', 'max_marks': 50, 'exam_type': 'घटक चाचणी'},
+        
+        # Other classes
+        {'id': 5, 'name': 'प्रथम सत्र परीक्षा', 'exam_date': date(2024, 9, 12), 'standard': '8th', 'division': 'A', 'status': 'पूर्ण', 'subject_name': 'इतिहास', 'start_time': '11:00', 'max_marks': 100, 'exam_type': 'प्रथम सत्र'},
+        {'id': 6, 'name': 'गणित चाचणी', 'exam_date': date(2024, 8, 18), 'standard': '9th', 'division': 'A', 'status': 'पूर्ण', 'subject_name': 'गणित', 'start_time': '11:00', 'max_marks': 50, 'exam_type': 'घटक चाचणी'},
+        {'id': 7, 'name': 'द्वितीय सत्र परीक्षा', 'exam_date': date(2024, 12, 8), 'standard': '10th', 'division': 'A', 'status': 'नियोजित', 'subject_name': 'भूगोल', 'start_time': '10:00', 'max_marks': 100, 'exam_type': 'द्वितीय सत्र'},
     ]
+    
+    # Filter exams by teacher's class
+    if is_master_admin:
+        exams = all_exams
+    elif teacher_class and ' ' in teacher_class:
+        class_name, division = teacher_class.split(' ', 1)
+        exams = [e for e in all_exams if e['standard'] == class_name and e['division'] == division]
+    else:
+        exams = []
     
     # Convert dictionaries to objects with attributes
     class ExamObj:
@@ -2027,27 +2090,39 @@ def exam_schedule():
 
 @app.route('/school-reports/result-entry')
 def result_entry():
-    """Result Entry Page with Tabs - Class Filtered for Teachers"""
-    # Get teacher class filter from URL parameters
-    teacher_class = request.args.get('teacherClass', '')
-    teacher_name = request.args.get('teacherName', '')
+    """Result Entry Page with Tabs - STRICT Class Filtering"""
+    # Check teacher session first
+    if not session.get('teacher_logged_in'):
+        flash('कृपया आधी शिक्षक Login करा', 'warning')
+        return redirect('/teacher-login')
     
-    # All students data
+    # Get teacher info from session - NO URL parameters
+    teacher_class = session.get('teacher_class')
+    teacher_name = session.get('teacher_name')
+    is_master_admin = (session.get('teacher_username') == '2554')
+    
+    # All students data with proper divisions
     all_students = [
-        {'id': 1, 'name': 'राहुल शर्मा', 'roll': '001', 'standard': '10th', 'division': 'अ'},
-        {'id': 2, 'name': 'प्रिया पटेल', 'roll': '002', 'standard': '10th', 'division': 'अ'},
-        {'id': 3, 'name': 'अमित कुमार', 'roll': '003', 'standard': '10th', 'division': 'ब'},
-        {'id': 4, 'name': 'सुनीता देशमुख', 'roll': '004', 'standard': '9th', 'division': 'अ'},
-        {'id': 5, 'name': 'विकास मोरे', 'roll': '005', 'standard': '9th', 'division': 'ब'},
-        {'id': 6, 'name': 'अनिता कुमार', 'roll': '006', 'standard': '8th', 'division': 'अ'},
-        {'id': 7, 'name': 'संजय जोशी', 'roll': '007', 'standard': '8th', 'division': 'ब'}
+        # 6th A Students
+        {'id': 1, 'name': 'राहुल शर्मा', 'roll': '001', 'standard': '6th', 'division': 'A'},
+        {'id': 2, 'name': 'प्रिया पाटील', 'roll': '002', 'standard': '6th', 'division': 'A'},
+        {'id': 3, 'name': 'अर्जुन देसाई', 'roll': '003', 'standard': '6th', 'division': 'A'},
+        
+        # Other classes
+        {'id': 4, 'name': 'सुनीता देशमुख', 'roll': '004', 'standard': '8th', 'division': 'A'},
+        {'id': 5, 'name': 'विकास मोरे', 'roll': '005', 'standard': '9th', 'division': 'A'},
+        {'id': 6, 'name': 'अनिता कुमार', 'roll': '006', 'standard': '10th', 'division': 'A'},
+        {'id': 7, 'name': 'संजय जोशी', 'roll': '007', 'standard': '10th', 'division': 'B'}
     ]
     
-    # Filter students by teacher's class if specified
-    if teacher_class:
-        filtered_students = [s for s in all_students if s['standard'] == teacher_class]
-    else:
+    # Filter students - STRICT class-based filtering
+    if is_master_admin:
         filtered_students = all_students
+    elif teacher_class and ' ' in teacher_class:
+        class_name, division = teacher_class.split(' ', 1)
+        filtered_students = [s for s in all_students if s['standard'] == class_name and s['division'] == division]
+    else:
+        filtered_students = []
     
     subjects = ['मराठी', 'गणित', 'विज्ञान', 'इंग्रजी', 'इतिहास', 'भूगोल']
     
