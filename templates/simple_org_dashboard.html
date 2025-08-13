@@ -22344,11 +22344,33 @@ Check browser console for detailed logs.`);
                                         '<label class="form-label">वर्ग निवडा *</label>' +
                                         '<select class="form-select" id="teacherClass" required>' +
                                             '<option value="">वर्ग निवडा</option>' +
-                                            '<option value="8th">8th (आठवी)</option>' +
+                                            '
+<option value="1st">1st (पहिली)</option>
+<option value="2nd">2nd (दुसरी)</option>
+<option value="3rd">3rd (तिसरी)</option>
+<option value="4th">4th (चौथी)</option>
+<option value="5th">5th (पाचवी)</option>
+<option value="6th">6th (सहावी)</option>
+<option value="7th">7th (सातवी)</option>
+<option value="8th">8th (आठवी)</option>' +
                                             '<option value="9th">9th (नववी)</option>' +
                                             '<option value="10th">10th (दहावी)</option>' +
                                             '<option value="11th">11th (अकरावी)</option>' +
                                             '<option value="12th">12th (बारावी)</option>' +
+                                        '</select>' +
+                                    '</div>' +
+                                '</div>' +
+                            '</div>' +
+                                '<div class="col-md-6">' +
+                                    '<div class="mb-3">' +
+                                        '<label class="form-label">विभाग निवडा *</label>' +
+                                        '<select class="form-select" id="teacherDivision" required>' +
+                                            '<option value="">विभाग निवडा</option>' +
+                                            '<option value="A">A</option>' +
+                                            '<option value="B">B</option>' +
+                                            '<option value="C">C</option>' +
+                                            '<option value="D">D</option>' +
+                                            '<option value="E">E</option>' +
                                         '</select>' +
                                     '</div>' +
                                 '</div>' +
@@ -22421,12 +22443,13 @@ Check browser console for detailed logs.`);
             
             const teacherName = document.getElementById('teacherName').value.trim();
             const teacherClass = document.getElementById('teacherClass').value;
+            const teacherDivision = document.getElementById('teacherDivision').value;
             const teacherUsername = document.getElementById('teacherUsername').value.trim();
             const teacherPassword = document.getElementById('teacherPassword').value.trim();
             const teacherSubject = document.getElementById('teacherSubject').value;
             const teacherMobile = document.getElementById('teacherMobile').value.trim();
 
-            if (!teacherName || !teacherClass || !teacherUsername || !teacherPassword) {
+            if (!teacherName || !teacherClass || !teacherDivision || !teacherUsername || !teacherPassword) {
                 alert('⚠️ कृपया सर्व आवश्यक माहिती भरा!');
                 return;
             }
@@ -22440,6 +22463,7 @@ Check browser console for detailed logs.`);
                 body: JSON.stringify({
                     name: teacherName,
                     class: teacherClass,
+                    division: teacherDivision,
                     username: teacherUsername,
                     password: teacherPassword,
                     subject: teacherSubject || 'सर्वसाधारण',
@@ -22456,6 +22480,7 @@ Check browser console for detailed logs.`);
                     const successMessage = '🎉 Teacher Login DATABASE मध्ये Save झाले!\n\n' +
                         '👨‍🏫 नाव: ' + teacher.name + '\n' +
                         '🎯 वर्ग: ' + teacher.class + '\n' +
+                        '📋 विभाग: ' + teacher.division + '\n' +
                         '🔑 Username: ' + teacher.username + '\n' +
                         '🔐 Password: ' + teacher.password + '\n' +
                         '📚 विषय: ' + teacher.subject + '\n\n' +
@@ -22545,7 +22570,15 @@ Check browser console for detailed logs.`);
                                         '<label class="form-label"><strong>वर्ग निवडा *</strong></label>' +
                                         '<select class="form-select" id="teacherClass" required>' +
                                             '<option value="">वर्ग निवडा</option>' +
-                                            '<option value="8th">8th (आठवी)</option>' +
+                                            '
+<option value="1st">1st (पहिली)</option>
+<option value="2nd">2nd (दुसरी)</option>
+<option value="3rd">3rd (तिसरी)</option>
+<option value="4th">4th (चौथी)</option>
+<option value="5th">5th (पाचवी)</option>
+<option value="6th">6th (सहावी)</option>
+<option value="7th">7th (सातवी)</option>
+<option value="8th">8th (आठवी)</option>' +
                                             '<option value="9th">9th (नववी)</option>' +
                                             '<option value="10th">10th (दहावी)</option>' +
                                             '<option value="11th">11th (अकरावी)</option>' +
