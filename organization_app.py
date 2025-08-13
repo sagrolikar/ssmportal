@@ -2124,17 +2124,22 @@ def result_entry():
     teacher_name = session.get('teacher_name')
     is_master_admin = (session.get('teacher_username') == '2554')
     
-    # Load uploaded student data FIRST (for marks entry)
+    # Load uploaded student data FIRST (for marks entry) - WITH DEBUG
     import json
     import os
     
     all_students = []
     temp_file = os.path.join('temp_uploads', 'latest_upload.json')
     
+    print(f"DEBUG: Checking temp file: {temp_file}")
+    print(f"DEBUG: File exists: {os.path.exists(temp_file)}")
+    
     if os.path.exists(temp_file):
         try:
             with open(temp_file, 'r', encoding='utf-8') as f:
                 uploaded_data = json.load(f)
+            
+            print(f"DEBUG: Loaded {len(uploaded_data)} students from upload file")
             
             # Convert uploaded data to marks entry format
             for i, student in enumerate(uploaded_data, 1):
@@ -2149,9 +2154,21 @@ def result_entry():
                     'marks': {}  # Empty marks for entry
                 }
                 all_students.append(student_dict)
+            
+            print(f"DEBUG: Converted {len(all_students)} students for marks entry")
+            
+            # Skip the header row which has been incorrectly processed
+            if all_students and 'Roll No' in str(all_students[0].get('name', '')):
+                all_students = all_students[1:]  # Remove header row
+                print(f"DEBUG: Removed header row, now {len(all_students)} students")
+            
+            flash(f'✅ {len(all_students)} uploaded विद्यार्थी loaded for marks entry!', 'success')
                 
         except Exception as e:
+            print(f"DEBUG: Error loading uploaded data: {str(e)}")
             flash(f'Uploaded data error: {str(e)}', 'warning')
+    else:
+        print("DEBUG: No uploaded data file found, using demo data")
     
     # Fallback to demo data if no uploaded data
     if not all_students:
@@ -3589,13 +3606,19 @@ def process_student_excel_data(df):
     """Process the Excel data according to the provided format"""
     students = []
     
-    # Skip first row if it contains headers
-    start_row = 1 if df.iloc[0].iloc[0] == 1 else 0
+    # Always skip first row as it contains headers (Roll No / रोल नंबर, etc.)
+    start_row = 1
+    print(f"DEBUG: DataFrame shape: {df.shape}")
+    print(f"DEBUG: Starting from row: {start_row}")
     
     for index, row in df.iloc[start_row:].iterrows():
         try:
-            # Extract data according to Excel structure
+            # Skip empty rows or header-like rows
             roll_no = str(row.iloc[0]) if pd.notna(row.iloc[0]) else ''
+            if not roll_no or roll_no.lower().startswith(('roll', 'रोल')):
+                continue
+                
+            # Extract data according to Excel structure
             standard = str(row.iloc[1]) if pd.notna(row.iloc[1]) else ''
             gr_no = str(row.iloc[2]) if pd.notna(row.iloc[2]) else ''
             student_id = str(row.iloc[3]) if pd.notna(row.iloc[3]) else ''
