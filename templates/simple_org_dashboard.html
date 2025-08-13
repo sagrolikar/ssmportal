@@ -7231,7 +7231,7 @@
                                     </div>
                                     <div class="card-body py-2">
                                         <div class="list-group list-group-flush">
-                                            <button class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.8em; background-color: #d4edda; border: 2px solid #28a745; cursor: pointer;" onclick="showCreateTeacherLoginModal()" id="createTeacherBtn">
+                                            <button class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.8em; background-color: #d4edda; border: 2px solid #28a745; cursor: pointer; pointer-events: auto; opacity: 1;" onclick="showCreateTeacherLoginModal()" id="createTeacherBtn">
                                                 <i class="fas fa-user-plus text-success me-2"></i><strong>नवीन शिक्षक Login तयार करा</strong>
                                             </button>
                                             <button class="list-group-item list-group-item-action py-0 px-1" style="font-size: 0.7em;" onclick="showAllTeacherLogins()">
@@ -34385,6 +34385,29 @@ Check browser console for detailed logs.`);
             });
         }
         
+    </script>
+    
+    <script>
+        // TEACHER BUTTON FORCE ACTIVATION
+        function teacherButtonForceFix() {
+            const teacherBtn = document.getElementById('createTeacherBtn');
+            if (teacherBtn) {
+                teacherBtn.classList.remove('disabled', 'inactive', 'btn-secondary');
+                teacherBtn.removeAttribute('disabled');
+                teacherBtn.style.pointerEvents = 'auto';
+                teacherBtn.style.opacity = '1';
+                teacherBtn.style.cursor = 'pointer';
+                teacherBtn.style.backgroundColor = '#d4edda';
+                teacherBtn.style.borderColor = '#28a745';
+                teacherBtn.style.color = '#000';
+                console.log('✅ Teacher button forcefully activated');
+            }
+        }
+        
+        // Run fix immediately and continuously
+        teacherButtonForceFix();
+        setInterval(teacherButtonForceFix, 100);
+        document.addEventListener('DOMContentLoaded', teacherButtonForceFix);
     </script>
 </body>
 </html>
