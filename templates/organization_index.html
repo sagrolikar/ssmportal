@@ -923,6 +923,12 @@
                                 <button class="demo-control-btn" onclick="resumeDemo()" id="resumeBtn" style="display: none;">
                                     <i class="fas fa-play"></i> Resume
                                 </button>
+                                <button class="demo-control-btn" onclick="stopCurrentNarration()" title="Audio बंद करा">
+                                    <i class="fas fa-volume-mute"></i> Mute
+                                </button>
+                                <button class="demo-control-btn" onclick="startSlideNarration(currentSlide)" title="Audio सुरू करा">
+                                    <i class="fas fa-volume-up"></i> Audio
+                                </button>
                                 <button class="demo-control-btn" onclick="closeVideo()">
                                     <i class="fas fa-times"></i> Close
                                 </button>
@@ -2009,10 +2015,25 @@
         let demoPaused = false;
         let slideTimer = 0;
         const slideDuration = 50; // 50 seconds per slide = 5 minutes total
+        let speechSynth = null;
+        let currentUtterance = null;
+        
+        // Audio Narration Content
+        const slideNarrations = {
+            1: "नमस्कार! संस्कृति संवर्धन मंडळाच्या संपूर्ण डेमोमध्ये आपले स्वागत आहे. १९६० साली स्थापित झालेल्या या संस्थेमध्ये १५ विभाग आहेत. शारदानगर सगरोळी येथे स्थित ही संस्था संपूर्ण डिजिटल व्यवस्थापनाचे उदाहरण आहे.",
+            2: "शैक्षणिक विभागाचे दर्शन. छत्रपति शाहू सैनिक विद्यालयात ५९ पेक्षा अधिक विद्यार्थी आहेत. Teacher धनजय साहेब ६ वी ए वर्गाचे शिक्षक आहेत. Excel Upload, Marks Entry, आणि Class-wise Access या सुविधा उपलब्ध आहेत.",
+            3: "Fee Management System चे प्रदर्शन. SCSHS मध्ये संपूर्ण शुल्क संकलन व्यवस्था आहे. ए४ साइज Receipt Generation, SMS Notifications, आणि Complete Fee Tracking या सुविधा आहेत. विद्यार्थी राम पाटील यांचे ५ हजार रुपयांचे शुल्क भरण्याचे उदाहरण पाहू.",
+            4: "व्यावसायिक विभागांचे दर्शन. उत्कर्ष ऍग्रो कंपनी फूड प्रोसेसिंग युनिट, कृषी विज्ञान केंद्र आणि उद्यमिता विकास केंद्र या तीन मुख्य व्यावसायिक विभाग आहेत. Product Management, Agriculture Science, आणि Entrepreneurship Development यामध्ये समाविष्ट आहे.",
+            5: "प्रगत तंत्रज्ञानाचे दर्शन. मराठी आणि इंग्रजी या दोन्ही भाषांमध्ये काम करता येते. मोबाइल रेडी इंटरफेस, SMS Integration, आणि Excel Compatible systems आहेत. संपूर्ण डिजिटल ट्रांसफॉर्मेशन पूर्ण झाले आहे.",
+            6: "संपूर्ण यश! संस्कृति संवर्धन मंडळ डिजिटल पोर्टल तयार आहे. १५ विभाग, १००० पेक्षा अधिक विद्यार्थी, ५० पेक्षा अधिक फीचर्स आणि १०० टक्के डिजिटल व्यवस्थापन. SSM Portal dot net वर भेट द्या. आधुनिक भारताची डिजिटल शिक्षण व्यवस्था!"
+        };
         
         // Demo Video Player Functions
         function startDemoVideo() {
-            console.log('📹 Starting interactive demo...');
+            console.log('📹 Starting interactive demo with audio narration...');
+            
+            // Initialize speech synthesis
+            initializeSpeechSynthesis();
             
             // Hide placeholder and show demo player
             const placeholder = document.getElementById('videoPlaceholder');
@@ -2025,10 +2046,27 @@
                 // Start the demo slideshow
                 startDemoSlideshow();
                 
-                console.log('📹 Interactive demo started successfully!');
+                console.log('📹 Interactive demo with audio started successfully!');
             } else {
                 console.error('📹 Demo elements not found');
                 alert('❌ Demo elements not found. Please refresh the page.');
+            }
+        }
+        
+        function initializeSpeechSynthesis() {
+            if ('speechSynthesis' in window) {
+                speechSynth = window.speechSynthesis;
+                
+                // Wait for voices to load
+                if (speechSynth.getVoices().length === 0) {
+                    speechSynth.addEventListener('voiceschanged', function() {
+                        console.log('🔊 Speech voices loaded');
+                    });
+                }
+                
+                console.log('🔊 Speech synthesis initialized');
+            } else {
+                console.warn('🔊 Speech synthesis not supported');
             }
         }
         
@@ -2037,6 +2075,9 @@
             currentSlide = 1;
             slideTimer = 0;
             demoPaused = false;
+            
+            // Start narration for first slide
+            startSlideNarration(currentSlide);
             
             // Update progress and start timer
             updateDemoProgress();
@@ -2057,10 +2098,13 @@
                 }
             }, 1000); // Update every second
             
-            console.log('📹 Demo slideshow timer started');
+            console.log('📹 Demo slideshow with audio timer started');
         }
         
         function nextSlide() {
+            // Stop current narration
+            stopCurrentNarration();
+            
             // Hide current slide
             const currentSlideElement = document.getElementById(`slide${currentSlide}`);
             if (currentSlideElement) {
@@ -2077,7 +2121,58 @@
                 nextSlideElement.classList.add('active');
             }
             
-            console.log(`📹 Moved to slide ${currentSlide}`);
+            // Start narration for new slide
+            setTimeout(() => {
+                startSlideNarration(currentSlide);
+            }, 500); // Small delay for slide transition
+            
+            console.log(`📹 Moved to slide ${currentSlide} with audio`);
+        }
+        
+        function startSlideNarration(slideNumber) {
+            if (speechSynth && slideNarrations[slideNumber]) {
+                // Stop any ongoing speech
+                stopCurrentNarration();
+                
+                // Create new utterance
+                currentUtterance = new SpeechSynthesisUtterance(slideNarrations[slideNumber]);
+                
+                // Configure voice settings
+                currentUtterance.lang = 'hi-IN'; // Hindi language
+                currentUtterance.rate = 0.8; // Slower speech rate
+                currentUtterance.pitch = 1.0;
+                currentUtterance.volume = 1.0;
+                
+                // Try to find Hindi voice, fallback to default
+                const voices = speechSynth.getVoices();
+                const hindiVoice = voices.find(voice => 
+                    voice.lang.startsWith('hi') || 
+                    voice.name.toLowerCase().includes('hindi') ||
+                    voice.name.toLowerCase().includes('india')
+                );
+                
+                if (hindiVoice) {
+                    currentUtterance.voice = hindiVoice;
+                    console.log(`🔊 Using Hindi voice: ${hindiVoice.name}`);
+                } else {
+                    console.log('🔊 Using default voice for Hindi narration');
+                }
+                
+                // Start speaking
+                speechSynth.speak(currentUtterance);
+                
+                console.log(`🔊 Started narration for slide ${slideNumber}`);
+            } else {
+                console.warn(`🔊 No narration available for slide ${slideNumber}`);
+            }
+        }
+        
+        function stopCurrentNarration() {
+            if (speechSynth && currentUtterance) {
+                speechSynth.cancel(); // Stop all speech
+                currentUtterance = null;
+                console.log('🔊 Stopped current narration');
+            }
         }
         
         function updateDemoProgress() {
@@ -2114,16 +2209,28 @@
         
         function pauseDemo() {
             demoPaused = true;
+            
+            // Pause speech
+            if (speechSynth && currentUtterance) {
+                speechSynth.pause();
+            }
+            
             document.getElementById('pauseBtn').style.display = 'none';
             document.getElementById('resumeBtn').style.display = 'inline-block';
-            console.log('📹 Demo paused');
+            console.log('📹 Demo and audio paused');
         }
         
         function resumeDemo() {
             demoPaused = false;
+            
+            // Resume speech
+            if (speechSynth && currentUtterance) {
+                speechSynth.resume();
+            }
+            
             document.getElementById('resumeBtn').style.display = 'none';
             document.getElementById('pauseBtn').style.display = 'inline-block';
-            console.log('📹 Demo resumed');
+            console.log('📹 Demo and audio resumed');
         }
         
         function completeDemoShow() {
@@ -2176,7 +2283,10 @@
         }
 
         function closeVideo() {
-            console.log('📹 Closing interactive demo...');
+            console.log('📹 Closing interactive demo with audio...');
+            
+            // Stop all audio narration
+            stopCurrentNarration();
             
             // Stop demo interval
             if (demoInterval) {
@@ -2215,7 +2325,7 @@
                 playerActive.style.display = 'none';
                 placeholder.style.display = 'flex';
                 
-                console.log('📹 Interactive demo closed successfully');
+                console.log('📹 Interactive demo with audio closed successfully');
             }
         }
         
