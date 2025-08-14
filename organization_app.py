@@ -4587,13 +4587,17 @@ def central_demand_tracking():
         return render_template('central_demand_tracking.html', demands=[], stats={'total_demands': 0, 'pending_demands': 0, 'approved_demands': 0, 'rejected_demands': 0}, user_department='SANTHA')
 
 @app.route('/demand-management')
-@login_required
 def demand_management():
-    """Demand management page - shows demands based on user's department"""
+    """Demand management page - shows demands based on user's department - Session Based Auth"""
     try:
-        # Get current user's department
-        user_dept = current_user.department if hasattr(current_user, 'department') and current_user.department else 'SANTHA'
-        print(f"Demand management - user_dept: {user_dept}, current_user: {current_user}")
+        # Check department session instead of Flask-Login
+        if not session.get('logged_in_department'):
+            flash('कृपया आधी विभागात Login करा', 'warning')
+            return redirect('/')
+        
+        # Get current user's department from session
+        user_dept = session.get('logged_in_department', 'SANTHA')
+        print(f"Demand management - session_dept: {user_dept}, logged_in_department: {session.get('logged_in_department')}")
         
         # Fetch real demands from database
         from sqlalchemy import text
@@ -4669,11 +4673,14 @@ def demand_management():
         return render_template('demand_management.html', demands=[], stats=None, user_department='SANTHA')
 
 @app.route('/api/demand/<int:demand_id>/status', methods=['POST'])
-@login_required
 def update_demand_status(demand_id):
-    """Update demand status (SANTHA only)"""
+    """Update demand status (SANTHA only) - Session Based Auth"""
     try:
-        user_dept = current_user.department if hasattr(current_user, 'department') else 'SANTHA'
+        # Check department session instead of Flask-Login
+        if not session.get('logged_in_department'):
+            return jsonify({'success': False, 'message': 'कृपया आधी विभागात Login करा'})
+        
+        user_dept = session.get('logged_in_department', 'SANTHA')
         
         if user_dept != 'SANTHA':
             return jsonify({'success': False, 'message': 'फक्त खरेदी समिती demand status update करू शकते'})
@@ -4709,7 +4716,7 @@ def update_demand_status(demand_id):
             db.session.execute(query, {
                 'status': new_status, 
                 'id': demand_id,
-                'approved_by': f"{current_user.full_name} ({user_dept})",
+                'approved_by': f"SANTHA Admin ({user_dept})",
                 'approved_at': datetime.now(),
                 'remarks': approval_remarks
             })
@@ -4731,10 +4738,13 @@ def update_demand_status(demand_id):
         return jsonify({'success': False, 'message': 'स्थिती अपडेट करताना त्रुटी'})
 
 @app.route('/api/demand/<int:demand_id>/delete', methods=['DELETE'])
-@login_required  
 def delete_demand_api(demand_id):
-    """Delete demand"""
+    """Delete demand - Session Based Auth"""
     try:
+        # Check department session instead of Flask-Login
+        if not session.get('logged_in_department'):
+            return jsonify({'success': False, 'message': 'कृपया आधी विभागात Login करा'})
+        
         # Delete demand from database
         from sqlalchemy import text
         query = text("DELETE FROM demand_requests WHERE id = :id")
@@ -5016,11 +5026,15 @@ def submit_department_demand():
         }), 500
 
 @app.route('/api/export-demands-excel')
-@login_required
 def export_demands_excel():
-    """Download all demands as Excel file for SANTHA department"""
+    """Download all demands as Excel file for SANTHA department - Session Based Auth"""
     try:
-        user_dept = current_user.department if hasattr(current_user, 'department') else 'SANTHA'
+        # Check department session instead of Flask-Login
+        if not session.get('logged_in_department'):
+            flash('कृपया आधी विभागात Login करा', 'warning')
+            return redirect('/')
+        
+        user_dept = session.get('logged_in_department', 'SANTHA')
         
         # Only SANTHA can export
         if user_dept != 'SANTHA':
