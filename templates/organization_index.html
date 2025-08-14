@@ -244,6 +244,20 @@
 </head>
 <body>
     <div class="container mt-2">
+        <!-- Live Digital Clock - Top Left Corner -->
+        <div class="position-fixed" style="top: 20px; left: 20px; z-index: 1000;">
+            <div id="liveDateTimeBox" class="bg-gradient rounded-3 shadow-lg border-0" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 8px 12px; min-width: 140px; backdrop-filter: blur(10px);">
+                <div class="text-center">
+                    <div class="d-flex align-items-center justify-content-center mb-1">
+                        <i class="fas fa-clock text-white me-1" style="font-size: 10px;"></i>
+                        <span class="text-white fw-bold" style="font-size: 9px; letter-spacing: 0.5px;">LIVE CLOCK</span>
+                    </div>
+                    <div id="currentTime" class="text-white fw-bold" style="font-size: 14px; letter-spacing: 1px; font-family: 'Courier New', monospace; margin-bottom: 2px;"></div>
+                    <div id="currentDate" class="text-white-50" style="font-size: 9px; line-height: 1;"></div>
+                </div>
+            </div>
+        </div>
+
         <!-- Main Header with Organization Logos -->
         <div class="main-header">
             <div class="row align-items-center">
@@ -251,7 +265,7 @@
                     <img src="/static/uploads/baba_100.jpg" alt="Baba Logo" class="img-fluid rounded-circle" style="width: 80px; height: 80px; object-fit: cover; border: 3px solid white;">
                 </div>
                 <div class="col-md-2">
-                    <!-- Left side empty -->
+                    <!-- Left side now has live clock in fixed position -->
                 </div>
                 <div class="col-md-6 text-center">
                     <h1>संस्कृति संवर्धन मंडळ</h1>
@@ -259,13 +273,6 @@
                     <p class="mb-0 small">SSM Central Management System</p>
                 </div>
                 <div class="col-md-2 position-relative d-flex flex-column align-items-end">
-                    <!-- Live Date Time Display Box -->
-                    <div id="liveDateTimeBox" class="bg-white border border-2 border-warning rounded p-2 mb-2 text-center shadow-sm" style="min-width: 140px; border-radius: 8px;">
-                        <div id="currentDate" class="fw-bold text-primary" style="font-size: 12px;"></div>
-                        <div id="currentTime" class="text-dark" style="font-size: 14px; font-weight: 600;"></div>
-                        <div class="text-muted" style="font-size: 10px;">Live</div>
-                    </div>
-                    
                     <!-- Notification Button - Right Side -->
                     <button id="notificationBtn" class="btn btn-warning mb-2" style="border-radius: 25px; padding: 6px 12px; border: none; box-shadow: 0 4px 8px rgba(255, 193, 7, 0.4); font-weight: bold; font-size: 12px;" onclick="showNotifications()">
                         <i class="fas fa-bell me-1" style="font-size: 12px;"></i>New Changes
@@ -1671,24 +1678,25 @@
         function updateLiveDateTime() {
             const now = new Date();
             
-            // Date in Marathi format 
-            const dayNames = ['रविवार', 'सोमवार', 'मंगळवार', 'बुधवार', 'गुरूवार', 'शुक्रवार', 'शनिवार'];
-            const monthNames = ['जानेवारी', 'फेब्रुवारी', 'मार्च', 'एप्रिल', 'मे', 'जून', 'जुलै', 'ऑगस्ट', 'सप्टेंबर', 'ऑक्टोबर', 'नोव्हेंबर', 'डिसेंबर'];
+            // Date in compact Marathi format 
+            const dayNames = ['रवि', 'सोम', 'मंगळ', 'बुध', 'गुरू', 'शुक्र', 'शनि'];
+            const monthNames = ['जान', 'फेब', 'मार्च', 'एप्रिल', 'मे', 'जून', 'जुलै', 'ऑग', 'सप्टें', 'ऑक्टो', 'नोव्हें', 'डिसें'];
             
             const day = dayNames[now.getDay()];
             const date = now.getDate();
             const month = monthNames[now.getMonth()];
             const year = now.getFullYear();
             
-            // Time in 12-hour format
+            // Time in digital clock format
             let hours = now.getHours();
             const minutes = now.getMinutes().toString().padStart(2, '0');
             const seconds = now.getSeconds().toString().padStart(2, '0');
             const ampm = hours >= 12 ? 'PM' : 'AM';
             hours = hours % 12;
             hours = hours ? hours : 12; // 0 should be 12
+            hours = hours.toString().padStart(2, '0');
             
-            const currentDate = `${day}, ${date} ${month} ${year}`;
+            const currentDate = `${day} ${date} ${month} ${year}`;
             const currentTime = `${hours}:${minutes}:${seconds} ${ampm}`;
             
             // Update display elements
