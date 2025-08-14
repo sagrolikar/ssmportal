@@ -246,14 +246,14 @@
     <div class="container mt-2">
         <!-- Live Digital Clock - Top Left Corner -->
         <div class="position-fixed" style="top: 20px; left: 20px; z-index: 1000;">
-            <div id="liveDateTimeBox" class="bg-gradient rounded-3 shadow-lg border-0" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 8px 12px; min-width: 140px; backdrop-filter: blur(10px);">
+            <div id="liveDateTimeBox" class="rounded-3 shadow-lg border border-2 border-light" style="background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%); padding: 8px 12px; min-width: 140px;">
                 <div class="text-center">
                     <div class="d-flex align-items-center justify-content-center mb-1">
-                        <i class="fas fa-clock text-white me-1" style="font-size: 10px;"></i>
-                        <span class="text-white fw-bold" style="font-size: 9px; letter-spacing: 0.5px;">LIVE CLOCK</span>
+                        <i class="fas fa-clock text-warning me-1" style="font-size: 10px;"></i>
+                        <span class="text-warning fw-bold" style="font-size: 9px; letter-spacing: 0.5px;">LIVE CLOCK</span>
                     </div>
-                    <div id="currentTime" class="text-white fw-bold" style="font-size: 14px; letter-spacing: 1px; font-family: 'Courier New', monospace; margin-bottom: 2px;"></div>
-                    <div id="currentDate" class="text-white-50" style="font-size: 9px; line-height: 1;"></div>
+                    <div id="currentTime" class="text-white fw-bold" style="font-size: 16px; letter-spacing: 1px; font-family: 'Courier New', monospace; margin-bottom: 2px; text-shadow: 1px 1px 2px rgba(0,0,0,0.5);"></div>
+                    <div id="currentDate" class="text-light" style="font-size: 10px; line-height: 1; text-shadow: 1px 1px 1px rgba(0,0,0,0.3);"></div>
                 </div>
             </div>
         </div>
@@ -261,11 +261,12 @@
         <!-- Main Header with Organization Logos -->
         <div class="main-header">
             <div class="row align-items-center">
-                <div class="col-md-2">
+                <div class="col-md-2" style="padding-left: 180px;">
+                    <!-- Shifted right to avoid clock overlap -->
                     <img src="/static/uploads/baba_100.jpg" alt="Baba Logo" class="img-fluid rounded-circle" style="width: 80px; height: 80px; object-fit: cover; border: 3px solid white;">
                 </div>
                 <div class="col-md-2">
-                    <!-- Left side now has live clock in fixed position -->
+                    <!-- Space for clock positioning -->
                 </div>
                 <div class="col-md-6 text-center">
                     <h1>संस्कृति संवर्धन मंडळ</h1>
