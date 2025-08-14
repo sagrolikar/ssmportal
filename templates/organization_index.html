@@ -253,7 +253,15 @@
                 <div class="col-md-2">
                     <!-- Left side empty -->
                 </div>
-                <div class="col-md-6 text-center">
+                <div class="col-md-6 text-center position-relative">
+                    <!-- Notification Button - Yellow -->
+                    <button id="notificationBtn" class="btn btn-warning position-absolute" style="top: 10px; right: 10px; border-radius: 50%; width: 50px; height: 50px; border: none; box-shadow: 0 4px 8px rgba(255, 193, 7, 0.4);" onclick="showNotifications()">
+                        <i class="fas fa-bell" style="font-size: 18px;"></i>
+                        <span id="notificationBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="display: none; font-size: 10px;">
+                            0
+                        </span>
+                    </button>
+                    
                     <h1>संस्कृति संवर्धन मंडळ</h1>
                     <p class="fs-6 mb-1">केंद्रीय व्यवस्थापन प्रणाली</p>
                     <p class="mb-0 small">SSM Central Management System</p>
@@ -991,6 +999,34 @@
         </div>
     </div>
 
+    <!-- Notification Modal -->
+    <div class="modal fade" id="notificationModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header bg-warning">
+                    <h5 class="modal-title">
+                        <i class="fas fa-bell me-2"></i>ताजे बदल (Recent Changes)
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="notificationContent">
+                        <div class="text-center">
+                            <div class="spinner-border text-warning" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            <p class="mt-2">Changes लोड होत आहेत...</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">बंद करा</button>
+                    <button type="button" class="btn btn-warning" onclick="markAllRead()">सर्व वाचले म्हणा</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         // Load organization information from API
@@ -1301,6 +1337,112 @@
             };
             return defaults[dept] || '';
         }
+
+        // Notification System Functions
+        function showNotifications() {
+            // Show modal
+            const modal = new bootstrap.Modal(document.getElementById('notificationModal'));
+            modal.show();
+            
+            // Load recent changes
+            loadRecentChanges();
+        }
+
+        function loadRecentChanges() {
+            fetch('/api/get-recent-changes')
+                .then(response => response.json())
+                .then(data => {
+                    const content = document.getElementById('notificationContent');
+                    
+                    if (data.changes && data.changes.length > 0) {
+                        let html = '<div class="list-group">';
+                        data.changes.forEach(change => {
+                            const changeDate = new Date(change.created_at).toLocaleDateString('mr-IN');
+                            html += `
+                                <div class="list-group-item ${change.is_read ? '' : 'list-group-item-warning'}">
+                                    <div class="d-flex w-100 justify-content-between">
+                                        <h6 class="mb-1">
+                                            <i class="fas fa-${getDepartmentIcon(change.department)} me-2"></i>
+                                            ${change.department}
+                                        </h6>
+                                        <small>${changeDate}</small>
+                                    </div>
+                                    <p class="mb-1">${change.description}</p>
+                                    ${!change.is_read ? '<span class="badge bg-warning text-dark">नवीन</span>' : ''}
+                                </div>
+                            `;
+                        });
+                        html += '</div>';
+                        content.innerHTML = html;
+                        
+                        // Update badge
+                        const unreadCount = data.changes.filter(c => !c.is_read).length;
+                        updateNotificationBadge(unreadCount);
+                    } else {
+                        content.innerHTML = '<div class="text-center text-muted"><i class="fas fa-check-circle fa-3x mb-3"></i><p>कोणतेही नवीन बदल नाहीत</p></div>';
+                        updateNotificationBadge(0);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading changes:', error);
+                    document.getElementById('notificationContent').innerHTML = '<div class="alert alert-danger">बदल लोड करण्यात समस्या आली</div>';
+                });
+        }
+
+        function markAllRead() {
+            fetch('/api/mark-changes-read', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    updateNotificationBadge(0);
+                    loadRecentChanges(); // Refresh the list
+                }
+            })
+            .catch(error => {
+                console.error('Error marking changes as read:', error);
+            });
+        }
+
+        function updateNotificationBadge(count) {
+            const badge = document.getElementById('notificationBadge');
+            if (count > 0) {
+                badge.textContent = count;
+                badge.style.display = 'block';
+            } else {
+                badge.style.display = 'none';
+            }
+        }
+
+        function getDepartmentIcon(department) {
+            const icons = {
+                'SANTHA': 'university',
+                'ADMIN': 'cogs',
+                'KVK': 'seedling',
+                'UTKARSH': 'industry',
+                'NIDHI': 'coins',
+                'ENV': 'leaf',
+                'BBA': 'graduation-cap',
+                'GUESTHOUSE': 'home',
+                'VEDA': 'microscope',
+                'SCSHS': 'school',
+                'SCSSV': 'shield-alt',
+                'JBS': 'child',
+                'TCS': 'laptop',
+                'MES': 'book-open'
+            };
+            return icons[department] || 'building';
+        }
+
+        // Load notification count on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            // Load notifications when page loads
+            setTimeout(loadRecentChanges, 1000);
+        });
     </script>
 
     <!-- Change Notification Modal -->
