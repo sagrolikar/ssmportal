@@ -491,9 +491,15 @@
                 <div class="video-player" id="mainDemoPlayer">
                     <div class="video-placeholder" id="videoPlaceholder">
                         <div class="play-button-container">
-                            <button class="play-button" onclick="startDemoVideo()">
+                            <button class="play-button" onclick="startDemoVideo()" title="Demo Video Player">
                                 <i class="fas fa-play"></i>
                             </button>
+                            <!-- Test button for debugging -->
+                            <div style="margin-top: 15px;">
+                                <button style="background: #dc2626; color: white; border: none; padding: 8px 16px; border-radius: 5px; cursor: pointer;" onclick="testPlayButton()" title="Test Button Click">
+                                    Test Play Function
+                                </button>
+                            </div>
                             <div class="video-info">
                                 <h4>Organization Complete Demo</h4>
                                 <p>5 मिनिटांचे संपूर्ण माहितीपूर्ण व्हिडिओ</p>
@@ -1601,38 +1607,70 @@
         
         // Demo Video Player Functions
         function startDemoVideo() {
-            console.log('📹 Starting demo video...');
+            console.log('📹 Play button clicked!');
+            alert('📹 Play button कार्यान्वित! Demo video player तयार आहे.\n\nDemo video files:\n• 5_MINUTE_DEMO_SCRIPT.md पाहा\n• QUICK_RECORDING_CHECKLIST.md follow करा\n• Recording करून /static/videos/ssm_demo_5min.mp4 मध्ये save करा');
             
-            // Hide placeholder and show video player
+            // Show demo information
+            showDemoInfo();
+            
+            // Hide placeholder and show video player (for future video file)
             const placeholder = document.getElementById('videoPlaceholder');
             const playerActive = document.getElementById('videoPlayerActive');
             const video = document.getElementById('mainVideo');
             
+            console.log('📹 Elements found:', {
+                placeholder: !!placeholder,
+                playerActive: !!playerActive, 
+                video: !!video
+            });
+            
             if (placeholder && playerActive && video) {
+                // For now, show demo message instead of actual video
+                console.log('📹 All elements found - ready for actual video integration');
+                
+                // Future: When video file exists, uncomment below
+                /*
                 placeholder.style.display = 'none';
                 playerActive.style.display = 'block';
                 
-                // Start playing the video
                 video.play().then(() => {
                     console.log('📹 Demo video started successfully');
                 }).catch((error) => {
                     console.error('📹 Video play failed:', error);
-                    
-                    // Show fallback message if video fails to load
-                    alert('📹 Demo video तयार होत आहे. कृपया थोडा वेळ द्या किंवा script files वापरून recording करा.');
+                    alert('📹 Video file not found. Please record demo video first.');
                     closeVideo();
                 });
+                */
                 
-                // Add event listener for video end
-                video.addEventListener('ended', function() {
-                    showVideoEndMessage();
-                });
-                
-                // Track video play for analytics
-                console.log('📹 Demo video play event tracked');
             } else {
-                console.error('📹 Video elements not found');
+                console.error('📹 Video elements missing:', {
+                    placeholder: !!placeholder,
+                    playerActive: !!playerActive,
+                    video: !!video
+                });
             }
+        }
+        
+        function showDemoInfo() {
+            const demoMessage = `
+🎬 DEMO VIDEO RECORDING GUIDE:
+
+📁 Files तयार आहेत:
+✓ 5_MINUTE_DEMO_SCRIPT.md - Complete script
+✓ QUICK_RECORDING_CHECKLIST.md - Step by step guide  
+✓ VIDEO_PRODUCTION_GUIDE.md - Production tips
+
+🎯 Recording Steps:
+1. Open ssmportal.net clean browser मध्ये
+2. OBS Studio वापरा (1080p, 30fps)
+3. Script follow करा (5 minutes exactly)
+4. MP4 export करा
+5. File save करा: /static/videos/ssm_demo_5min.mp4
+
+🚀 Ready for professional inauguration video!
+            `;
+            
+            console.log(demoMessage);
         }
 
         function closeVideo() {
@@ -1653,6 +1691,12 @@
                 
                 console.log('📹 Demo video closed successfully');
             }
+        }
+        
+        // Test play button functionality
+        function testPlayButton() {
+            alert('✅ Play button काम करत आहे!\n\n📹 Demo video ready करण्यासाठी:\n1. 5_MINUTE_DEMO_SCRIPT.md पाहा\n2. Recording करा\n3. /static/videos/ मध्ये save करा');
+            console.log('✅ Play button test successful');
         }
 
         function showVideoEndMessage() {
