@@ -1334,10 +1334,12 @@
                 .then(data => {
                     if (data.status === 'success' && data.count > 0) {
                         showChangeNotificationBadge(data.count);
-                        // Auto-show popup if critical changes exist
-                        const criticalChanges = data.changes.filter(change => change.is_critical);
-                        if (criticalChanges.length > 0) {
-                            showChangeNotificationPopup(data.changes);
+                        // Only show badge, no auto-popup
+                    } else {
+                        // Remove badge if no changes
+                        const badge = document.getElementById('changesBadge');
+                        if (badge) {
+                            badge.remove();
                         }
                     }
                 })
@@ -1355,7 +1357,7 @@
                 badge.className = 'position-fixed top-0 end-0 m-3';
                 badge.style.zIndex = '1050';
                 badge.innerHTML = `
-                    <button class="btn btn-warning btn-sm position-relative" onclick="showChangeNotificationPopup()">
+                    <button class="btn btn-warning btn-sm position-relative" onclick="showChangeNotificationPopup()" title="नवीन बदल पहा">
                         <i class="fas fa-bell"></i> बदल
                         <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
                             ${count}
@@ -1364,6 +1366,12 @@
                     </button>
                 `;
                 document.body.appendChild(badge);
+            } else {
+                // Update count if badge already exists
+                const countBadge = badge.querySelector('.badge');
+                if (countBadge) {
+                    countBadge.textContent = count;
+                }
             }
         }
         
