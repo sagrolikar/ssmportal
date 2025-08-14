@@ -383,7 +383,7 @@ def get_departments_for_homepage():
     # Fallback to default departments
     return [
         {'id': 'scshs', 'name': 'SCSHS', 'full_name': 'संस्कृति चंद्रशेखर सामाजिक हायस्कूल', 'color': '#FF6B35'},
-        {'id': 'scssv', 'name': 'SCSSV', 'full_name': 'संस्कृति चंद्रशेखर सैनिक विद्यालय', 'color': '#004E89'},
+        {'id': 'scssv', 'name': 'SCSSV', 'full_name': 'राजश्री श्री छत्रपति शाहू सैनिक विद्यालय', 'color': '#004E89'},
         {'id': 'jbs', 'name': 'JBS', 'full_name': 'जूनियर बेसिक स्कूल', 'color': '#009639'},
         {'id': 'santha', 'name': 'SANTHA', 'full_name': 'सांस्कृतिक विभाग', 'color': '#7209B7'},
         {'id': 'admin', 'name': 'ADMIN', 'full_name': 'प्रशासकीय विभाग', 'color': '#A0153E'}
@@ -441,12 +441,12 @@ def index():
         
         departments = [
             FakeDept('SCSHS', 'श्री छत्रपति शिवाजी हायस्कूल', '#FF6B35', 'Sanskruti Cultural Social High School'),
-            FakeDept('SCSSV', 'श्री छत्रपति शाहू सैनिक विद्यालय', '#004E89', 'Sanskruti Cultural Sainik Vidyalaya'),
+            FakeDept('SCSSV', 'राजश्री श्री छत्रपति शाहू सैनिक विद्यालय', '#004E89', 'Sanskruti Cultural Sainik Vidyalaya'),
             FakeDept('JBS', 'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल', '#009639', 'Junior Basic School'),
             FakeDept('MES', 'मिलिनियम स्कूल', '#17A2B8', 'Millennium School'),
             FakeDept('TCS', 'कन्सेप्ट स्कूल', '#FD7E14', 'The Concept School'),
             FakeDept('SANTHA', 'संस्कृति संवर्धन मंडळ - संथा', '#7209B7', 'Santha Cultural Department'),
-            FakeDept('KVK', 'कृषी विज्ञान केंद्र', '#28A745', 'Krishi Vigyan Kendra'),
+            FakeDept('KVV', 'कृषी विज्ञान केंद्र', '#28A745', 'Krishi Vigyan Kendra'),
             FakeDept('UDYAMITA', 'उद्यमिता विकास केंद्र', '#6C757D', 'Entrepreneurship Development Center'),
             FakeDept('UTKARSH', 'उत्कर्ष ऍग्रो कंपनी फूड प्रोसेसिंग युनिट', '#28A745', 'Utkarsh Agro Company Food Processing Unit'),
             FakeDept('ADMIN', 'प्रशासन विभाग', '#A0153E', 'Administration Department'),
@@ -1492,7 +1492,7 @@ def get_department_name(dept_code):
     """Helper function to get department name from code"""
     dept_names = {
         'SCSHS': 'श्री छत्रपति शिवाजी हायस्कूल',
-        'SCSSV': 'श्री छत्रपति शाहू सैनिक विद्यालय',
+        'SCSSV': 'राजश्री श्री छत्रपति शाहू सैनिक विद्यालय',
         'JBS': 'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल',
         'MES': 'मिलिनियम एज्युकेशनल स्कूल',
         'SANTHA': 'सांस्कृतिक विभाग',
@@ -4557,7 +4557,7 @@ def central_demand_tracking():
         all_demands = []
         department_mapping = {
             'SCSHS': 'श्री छत्रपति शिवाजी हायस्कूल',
-            'SCSSV': 'श्री छत्रपति शाहू सैनिक विद्यालय', 
+            'SCSSV': 'राजश्री श्री छत्रपति शाहू सैनिक विद्यालय', 
             'JBS': 'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल',
             'MES': 'मिलिनियम स्कूल',
             'SANTHA': 'संस्कृति संवर्धन मंडळ - संथा'
@@ -4636,7 +4636,7 @@ def demand_management():
         all_demands = []
         department_mapping = {
             'SCSHS': 'श्री छत्रपति शिवाजी हायस्कूल',
-            'SCSSV': 'श्री छत्रपति शाहू सैनिक विद्यालय', 
+            'SCSSV': 'राजश्री श्री छत्रपति शाहू सैनिक विद्यालय', 
             'JBS': 'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल',
             'MES': 'मिलिनियम स्कूल',
             'SANTHA': 'संस्कृति संवर्धन मंडळ - संथा'
@@ -5106,7 +5106,7 @@ def export_demands_excel():
         # Department mapping
         department_mapping = {
             'SCSHS': 'श्री छत्रपति शिवाजी हायस्कूल',
-            'SCSSV': 'श्री छत्रपति शाहू सैनिक विद्यालय', 
+            'SCSSV': 'राजश्री श्री छत्रपति शाहू सैनिक विद्यालय', 
             'JBS': 'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल',
             'MES': 'मिलिनियम स्कूल',
             'SANTHA': 'संस्कृति संवर्धन मंडळ - संथा'
