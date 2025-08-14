@@ -1,0 +1,363 @@
+<!-- Demo Video Player Component -->
+<div class="demo-video-section">
+    <div class="container">
+        <div class="video-container">
+            <div class="video-header">
+                <h2 class="video-title">
+                    <i class="fas fa-play-circle"></i>
+                    संस्कृति संवर्धन मंडळ - संपूर्ण डेमो
+                </h2>
+                <p class="video-subtitle">
+                    सर्व 15 विभागांचे कार्य, फीचर्स आणि भविष्यातील योजना पाहा
+                </p>
+            </div>
+            
+            <div class="video-player" id="mainDemoPlayer">
+                <div class="video-placeholder" id="videoPlaceholder">
+                    <div class="play-button-container">
+                        <button class="play-button" onclick="startDemoVideo()">
+                            <i class="fas fa-play"></i>
+                        </button>
+                        <div class="video-info">
+                            <h4>Organization Complete Demo</h4>
+                            <p>5 मिनिटांचे संपूर्ण माहितीपूर्ण व्हिडिओ</p>
+                            <div class="video-features">
+                                <span class="feature-tag"><i class="fas fa-users"></i> 15 विभाग</span>
+                                <span class="feature-tag"><i class="fas fa-graduation-cap"></i> शैक्षणिक व्यवस्था</span>
+                                <span class="feature-tag"><i class="fas fa-briefcase"></i> व्यावसायिक युनिट</span>
+                                <span class="feature-tag"><i class="fas fa-chart-line"></i> भविष्य योजना</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Actual Video Player (Hidden Initially) -->
+                <div class="video-player-active" id="videoPlayerActive" style="display: none;">
+                    <video 
+                        controls 
+                        autoplay 
+                        width="100%" 
+                        height="100%" 
+                        id="mainVideo"
+                        poster="https://via.placeholder.com/1920x1080/FF9933/FFFFFF?text=SSM+Portal+Demo">
+                        
+                        <!-- For now, using sample video - replace with actual demo video -->
+                        <source src="/static/videos/ssm_demo.mp4" type="video/mp4">
+                        <source src="/static/videos/ssm_demo.webm" type="video/webm">
+                        
+                        <!-- Fallback for browsers that don't support video -->
+                        <p>तुमचा browser video playback support करत नाही. कृपया browser update करा.</p>
+                    </video>
+                    
+                    <div class="video-controls-overlay">
+                        <button class="close-video" onclick="closeVideo()" title="बंद करा">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Video Description -->
+            <div class="video-description">
+                <div class="row">
+                    <div class="col-md-8">
+                        <h5>या व्हिडिओमध्ये पाहा:</h5>
+                        <ul class="demo-highlights">
+                            <li><i class="fas fa-check-circle text-success"></i> सर्व 15 विभागांची कार्यप्रणाली</li>
+                            <li><i class="fas fa-check-circle text-success"></i> विद्यार्थी व्यवस्थापन सिस्टम</li>
+                            <li><i class="fas fa-check-circle text-success"></i> Fee collection व receipt generation</li>
+                            <li><i class="fas fa-check-circle text-success"></i> SMS integration व Excel compatibility</li>
+                            <li><i class="fas fa-check-circle text-success"></i> Business modules व admin features</li>
+                            <li><i class="fas fa-check-circle text-success"></i> Multi-language support व mobile responsive</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="video-stats">
+                            <div class="stat-item">
+                                <h6>⏱️ कालावधी</h6>
+                                <span>5 मिनिटे</span>
+                            </div>
+                            <div class="stat-item">
+                                <h6>🏢 विभाग</h6>
+                                <span>15 मुख्य</span>
+                            </div>
+                            <div class="stat-item">
+                                <h6>🎯 वैशिष्ट्ये</h6>
+                                <span>50+ फीचर्स</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .demo-video-section {
+        background: rgba(255, 255, 255, 0.95);
+        margin: 20px auto;
+        border-radius: 15px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+    }
+
+    .video-container {
+        padding: 30px;
+    }
+
+    .video-header {
+        text-align: center;
+        margin-bottom: 30px;
+    }
+
+    .video-title {
+        color: #1e40af;
+        font-size: 2rem;
+        font-weight: bold;
+        margin-bottom: 10px;
+    }
+
+    .video-title i {
+        color: #dc2626;
+        margin-right: 10px;
+    }
+
+    .video-subtitle {
+        color: #6b7280;
+        font-size: 1.1rem;
+        margin-bottom: 0;
+    }
+
+    .video-player {
+        position: relative;
+        width: 100%;
+        height: 500px;
+        background: linear-gradient(135deg, #1e3a8a, #3b82f6);
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+    }
+
+    .video-placeholder {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        text-align: center;
+    }
+
+    .play-button-container {
+        max-width: 600px;
+        padding: 40px;
+    }
+
+    .play-button {
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #dc2626, #f59e0b);
+        border: none;
+        color: white;
+        font-size: 2.5rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        margin-bottom: 30px;
+        box-shadow: 0 8px 20px rgba(220, 38, 38, 0.3);
+    }
+
+    .play-button:hover {
+        transform: scale(1.1);
+        box-shadow: 0 12px 30px rgba(220, 38, 38, 0.4);
+    }
+
+    .video-info h4 {
+        font-size: 1.8rem;
+        margin-bottom: 15px;
+        font-weight: bold;
+    }
+
+    .video-info p {
+        font-size: 1.2rem;
+        opacity: 0.9;
+        margin-bottom: 25px;
+    }
+
+    .video-features {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 15px;
+        justify-content: center;
+    }
+
+    .feature-tag {
+        background: rgba(255, 255, 255, 0.2);
+        padding: 8px 15px;
+        border-radius: 25px;
+        font-size: 0.9rem;
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .feature-tag i {
+        margin-right: 8px;
+    }
+
+    .video-player-active {
+        width: 100%;
+        height: 100%;
+        position: relative;
+    }
+
+    .video-controls-overlay {
+        position: absolute;
+        top: 15px;
+        right: 15px;
+    }
+
+    .close-video {
+        background: rgba(0, 0, 0, 0.7);
+        color: white;
+        border: none;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .close-video:hover {
+        background: rgba(220, 38, 38, 0.8);
+        transform: scale(1.1);
+    }
+
+    .video-description {
+        margin-top: 30px;
+        padding-top: 30px;
+        border-top: 2px solid #e5e7eb;
+    }
+
+    .demo-highlights {
+        list-style: none;
+        padding: 0;
+    }
+
+    .demo-highlights li {
+        padding: 8px 0;
+        font-size: 1.1rem;
+    }
+
+    .demo-highlights i {
+        margin-right: 10px;
+    }
+
+    .video-stats {
+        background: linear-gradient(135deg, #f8fafc, #e2e8f0);
+        padding: 25px;
+        border-radius: 12px;
+        border: 2px solid #cbd5e1;
+    }
+
+    .stat-item {
+        margin-bottom: 20px;
+        text-align: center;
+    }
+
+    .stat-item h6 {
+        color: #475569;
+        font-weight: bold;
+        margin-bottom: 5px;
+        font-size: 1rem;
+    }
+
+    .stat-item span {
+        color: #1e40af;
+        font-weight: bold;
+        font-size: 1.2rem;
+    }
+
+    /* Responsive Design */
+    @media (max-width: 768px) {
+        .video-player {
+            height: 300px;
+        }
+        
+        .play-button {
+            width: 80px;
+            height: 80px;
+            font-size: 1.8rem;
+        }
+        
+        .video-title {
+            font-size: 1.5rem;
+        }
+        
+        .video-features {
+            justify-content: center;
+        }
+        
+        .feature-tag {
+            font-size: 0.8rem;
+            padding: 6px 12px;
+        }
+    }
+</style>
+
+<script>
+    function startDemoVideo() {
+        // Hide placeholder and show video player
+        document.getElementById('videoPlaceholder').style.display = 'none';
+        document.getElementById('videoPlayerActive').style.display = 'block';
+        
+        // Start playing the video
+        const video = document.getElementById('mainVideo');
+        video.play();
+        
+        // Add event listener for video end
+        video.addEventListener('ended', function() {
+            showVideoEndMessage();
+        });
+        
+        // Track video play for analytics
+        console.log('📹 Demo video started playing');
+    }
+
+    function closeVideo() {
+        // Hide video player and show placeholder
+        document.getElementById('videoPlayerActive').style.display = 'none';
+        document.getElementById('videoPlaceholder').style.display = 'flex';
+        
+        // Pause and reset video
+        const video = document.getElementById('mainVideo');
+        video.pause();
+        video.currentTime = 0;
+        
+        console.log('📹 Demo video closed');
+    }
+
+    function showVideoEndMessage() {
+        // Show a message when video ends
+        alert('🎉 Demo video पूर्ण झाला! आता विभिन्न departments explore करा.');
+    }
+
+    // Auto-play prevention and user interaction
+    document.addEventListener('DOMContentLoaded', function() {
+        const video = document.getElementById('mainVideo');
+        
+        // Prevent auto-play on mobile
+        if (window.innerWidth <= 768) {
+            video.removeAttribute('autoplay');
+        }
+        
+        // Add loading state
+        video.addEventListener('loadstart', function() {
+            console.log('📹 Video loading started...');
+        });
+        
+        video.addEventListener('canplay', function() {
+            console.log('📹 Video ready to play');
+        });
+    });
+</script>
