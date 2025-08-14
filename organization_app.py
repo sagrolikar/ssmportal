@@ -329,6 +329,25 @@ class Event(db.Model):
     is_active = db.Column(db.Boolean, default=True)
     created_by = db.Column(db.Integer, db.ForeignKey('organization_users.id'))
 
+# Change tracking for department modifications
+class ChangeLog(db.Model):
+    """Track changes made to different departments and their content"""
+    __tablename__ = 'change_logs'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    department_code = db.Column(db.String(20), nullable=False)  # SCSHS, SCSSV, etc.
+    department_name = db.Column(db.String(100), nullable=False)  # Display name
+    change_type = db.Column(db.String(50), nullable=False)  # 'content_update', 'setting_change', 'teacher_login', etc.
+    change_description = db.Column(db.String(300), nullable=False)  # Brief description in Marathi
+    tab_section = db.Column(db.String(100))  # Which tab/section was affected
+    changed_by = db.Column(db.String(100), default='system')
+    change_timestamp = db.Column(db.DateTime, default=datetime.utcnow)
+    is_critical = db.Column(db.Boolean, default=False)  # Important changes
+    is_read = db.Column(db.Boolean, default=False)  # Has admin seen this notification
+    
+    def __repr__(self):
+        return f'<ChangeLog {self.department_code}: {self.change_type}>'
+
 class DemandRequest(db.Model):
     """Model for department demand requests"""
     __tablename__ = 'demand_requests'
@@ -7590,6 +7609,83 @@ def mes_dashboard():
                          stats=stats,
                          today=today,
                          logged_in_department='MES')
+
+# Change tracking utility functions
+def log_department_change(dept_code, dept_name, change_type, description, tab_section=None, changed_by='system', is_critical=False):
+    """Log changes made to departments for notification system"""
+    try:
+        change_log = ChangeLog(
+            department_code=dept_code,
+            department_name=dept_name,
+            change_type=change_type,
+            change_description=description,
+            tab_section=tab_section,
+            changed_by=changed_by,
+            is_critical=is_critical
+        )
+        db.session.add(change_log)
+        db.session.commit()
+        print(f"📝 CHANGE LOGGED: {dept_code} - {description}")
+    except Exception as e:
+        print(f"❌ Change log error: {e}")
+        db.session.rollback()
+
+def get_recent_changes(limit=10):
+    """Get recent changes for notification popup"""
+    try:
+        changes = ChangeLog.query.filter_by(is_read=False).order_by(ChangeLog.change_timestamp.desc()).limit(limit).all()
+        return changes
+    except Exception as e:
+        print(f"❌ Error fetching recent changes: {e}")
+        return []
+
+def mark_changes_as_read():
+    """Mark all notifications as read"""
+    try:
+        ChangeLog.query.filter_by(is_read=False).update({ChangeLog.is_read: True})
+        db.session.commit()
+        return True
+    except Exception as e:
+        print(f"❌ Error marking changes as read: {e}")
+        db.session.rollback()
+        return False
+
+# API route for popup notifications
+@app.route('/api/get-recent-changes')
+def api_get_recent_changes():
+    """API to get recent changes for popup notification"""
+    try:
+        changes = get_recent_changes(15)
+        changes_data = []
+        
+        for change in changes:
+            changes_data.append({
+                'id': change.id,
+                'department_code': change.department_code,
+                'department_name': change.department_name,
+                'change_type': change.change_type,
+                'description': change.change_description,
+                'tab_section': change.tab_section,
+                'changed_by': change.changed_by,
+                'timestamp': change.change_timestamp.strftime('%d/%m/%Y %H:%M'),
+                'is_critical': change.is_critical
+            })
+            
+        return {'status': 'success', 'changes': changes_data, 'count': len(changes_data)}
+    except Exception as e:
+        return {'status': 'error', 'message': str(e)}
+
+@app.route('/api/mark-changes-read', methods=['POST'])
+def api_mark_changes_read():
+    """API to mark all change notifications as read"""
+    try:
+        success = mark_changes_as_read()
+        if success:
+            return {'status': 'success', 'message': 'Changes marked as read'}
+        else:
+            return {'status': 'error', 'message': 'Failed to mark as read'}
+    except Exception as e:
+        return {'status': 'error', 'message': str(e)}
 
 if __name__ == '__main__':
     with app.app_context():

@@ -1295,5 +1295,217 @@
             return defaults[dept] || '';
         }
     </script>
+
+    <!-- Change Notification Modal -->
+    <div class="modal fade" id="changeNotificationModal" tabindex="-1" aria-labelledby="changeNotificationModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header" style="background: linear-gradient(135deg, #FF6B35 0%, #F7931E 100%); color: white;">
+                    <h5 class="modal-title" id="changeNotificationModalLabel">
+                        <i class="fas fa-bell me-2"></i>नवीन बदल सूचना
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="changeNotificationContent">
+                    <div class="text-center">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p class="mt-2">बदल सूचना लोड करत आहे...</p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">बंद करा</button>
+                    <button type="button" class="btn btn-primary" onclick="markAllChangesRead()">
+                        <i class="fas fa-check me-1"></i>सर्व वाचले म्हणून चिन्हांकित करा
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Change notification system
+        let changeNotificationModal;
+        
+        function checkForChanges() {
+            fetch('/api/get-recent-changes')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'success' && data.count > 0) {
+                        showChangeNotificationBadge(data.count);
+                        // Auto-show popup if critical changes exist
+                        const criticalChanges = data.changes.filter(change => change.is_critical);
+                        if (criticalChanges.length > 0) {
+                            showChangeNotificationPopup(data.changes);
+                        }
+                    }
+                })
+                .catch(error => {
+                    console.error('Changes check error:', error);
+                });
+        }
+        
+        function showChangeNotificationBadge(count) {
+            // Add notification badge to header if not exists
+            let badge = document.getElementById('changesBadge');
+            if (!badge) {
+                badge = document.createElement('div');
+                badge.id = 'changesBadge';
+                badge.className = 'position-fixed top-0 end-0 m-3';
+                badge.style.zIndex = '1050';
+                badge.innerHTML = `
+                    <button class="btn btn-warning btn-sm position-relative" onclick="showChangeNotificationPopup()">
+                        <i class="fas fa-bell"></i> बदल
+                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                            ${count}
+                            <span class="visually-hidden">नवीन बदल</span>
+                        </span>
+                    </button>
+                `;
+                document.body.appendChild(badge);
+            }
+        }
+        
+        function showChangeNotificationPopup(changes = null) {
+            if (!changeNotificationModal) {
+                changeNotificationModal = new bootstrap.Modal(document.getElementById('changeNotificationModal'));
+            }
+            
+            if (changes) {
+                displayChanges(changes);
+            } else {
+                // Fetch changes if not provided
+                document.getElementById('changeNotificationContent').innerHTML = `
+                    <div class="text-center">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p class="mt-2">बदल सूचना लोड करत आहे...</p>
+                    </div>
+                `;
+                
+                fetch('/api/get-recent-changes')
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.status === 'success') {
+                            displayChanges(data.changes);
+                        } else {
+                            document.getElementById('changeNotificationContent').innerHTML = `
+                                <div class="alert alert-warning">
+                                    <i class="fas fa-exclamation-triangle me-2"></i>बदल सूचना लोड करणे शक्य झाले नाही.
+                                </div>
+                            `;
+                        }
+                    })
+                    .catch(error => {
+                        document.getElementById('changeNotificationContent').innerHTML = `
+                            <div class="alert alert-danger">
+                                <i class="fas fa-exclamation-circle me-2"></i>त्रुटी: ${error.message}
+                            </div>
+                        `;
+                    });
+            }
+            
+            changeNotificationModal.show();
+        }
+        
+        function displayChanges(changes) {
+            let html = '';
+            
+            if (changes.length === 0) {
+                html = `
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>कोणतेही नवीन बदल नाहीत.
+                    </div>
+                `;
+            } else {
+                html = '<div class="list-group">';
+                
+                changes.forEach(change => {
+                    const priorityClass = change.is_critical ? 'list-group-item-danger' : 'list-group-item-light';
+                    const icon = getChangeTypeIcon(change.change_type);
+                    
+                    html += `
+                        <div class="list-group-item ${priorityClass}">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1">
+                                    <i class="${icon} me-2"></i>${change.department_name}
+                                    ${change.is_critical ? '<span class="badge bg-danger ms-2">महत्वाचे</span>' : ''}
+                                </h6>
+                                <small>${change.timestamp}</small>
+                            </div>
+                            <p class="mb-1">${change.description}</p>
+                            <small>
+                                <strong>प्रकार:</strong> ${getChangeTypeText(change.change_type)} |
+                                <strong>विभाग:</strong> ${change.tab_section || 'N/A'} |
+                                <strong>बदलकर्ता:</strong> ${change.changed_by}
+                            </small>
+                        </div>
+                    `;
+                });
+                
+                html += '</div>';
+            }
+            
+            document.getElementById('changeNotificationContent').innerHTML = html;
+        }
+        
+        function getChangeTypeIcon(type) {
+            const icons = {
+                'content_update': 'fas fa-edit',
+                'setting_change': 'fas fa-cog',
+                'teacher_login': 'fas fa-user-graduate',
+                'demand_request': 'fas fa-shopping-cart',
+                'data_import': 'fas fa-file-import',
+                'system_update': 'fas fa-sync-alt'
+            };
+            return icons[type] || 'fas fa-info-circle';
+        }
+        
+        function getChangeTypeText(type) {
+            const texts = {
+                'content_update': 'सामग्री अपडेट',
+                'setting_change': 'सेटिंग बदल',
+                'teacher_login': 'शिक्षक लॉगिन',
+                'demand_request': 'मागणी विनंती',
+                'data_import': 'डेटा आयात',
+                'system_update': 'सिस्टम अपडेट'
+            };
+            return texts[type] || type;
+        }
+        
+        function markAllChangesRead() {
+            fetch('/api/mark-changes-read', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    // Remove badge
+                    const badge = document.getElementById('changesBadge');
+                    if (badge) {
+                        badge.remove();
+                    }
+                    // Close modal
+                    changeNotificationModal.hide();
+                } else {
+                    alert('बदल चिन्हांकित करण्यात त्रुटी: ' + data.message);
+                }
+            })
+            .catch(error => {
+                alert('त्रुटी: ' + error.message);
+            });
+        }
+        
+        // Check for changes every 30 seconds
+        setInterval(checkForChanges, 30000);
+        
+        // Check immediately on page load
+        setTimeout(checkForChanges, 2000);
+    </script>
 </body>
 </html>
