@@ -383,12 +383,12 @@
                                             <th>टक्केवारी</th>
                                             <th>श्रेणी</th>
                                             <th>निकाल</th>
-                                            <th>Print/PDF</th>
+                                            <th>Print/PDF/Delete</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         {% for student in students %}
-                                        <tr>
+                                        <tr id="student-row-{{ student.roll_no }}">
                                             <td>{{ student.roll_no }}</td>
                                             <td>
                                                 <a href="/school-reports/print-student-report/{{ student.roll_no }}" 
@@ -428,6 +428,11 @@
                                                        target="_blank" class="btn btn-outline-danger btn-sm">
                                                         <i class="fas fa-file-pdf"></i> PDF
                                                     </a>
+                                                    <button class="btn btn-outline-warning btn-sm" 
+                                                            onclick="confirmDeleteStudent({{ student.roll_no }}, '{{ student.name }}')"
+                                                            title="विद्यार्थी डिलीट करा">
+                                                        <i class="fas fa-trash"></i> Delete
+                                                    </button>
                                                 </div>
                                             </td>
                                         </tr>
@@ -484,12 +489,12 @@
                                             <th>एकूण गुण</th>
                                             <th>टक्केवारी</th>
                                             <th>परिणाम</th>
-                                            <th>Print/PDF</th>
+                                            <th>Print/PDF/Delete</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         {% for student in students %}
-                                        <tr>
+                                        <tr id="student-unit-row-{{ student.roll_no }}">
                                             <td>{{ student.roll_no }}</td>
                                             <td>
                                                 <a href="/school-reports/print-student-report/{{ student.roll_no }}" 
@@ -523,6 +528,11 @@
                                                        title="Download PDF">
                                                         <i class="fas fa-file-pdf"></i> PDF
                                                     </a>
+                                                    <button class="btn btn-outline-warning btn-sm" 
+                                                            onclick="confirmDeleteStudent({{ student.roll_no }}, '{{ student.name }}')"
+                                                            title="विद्यार्थी डिलीट करा">
+                                                        <i class="fas fa-trash"></i> Delete
+                                                    </button>
                                                 </div>
                                             </td>
                                         </tr>
@@ -775,6 +785,55 @@
                         आहवाल तयार करण्यात त्रुटी: ${error.message}
                     </div>
                 `;
+            }
+        }
+
+        // Delete Student Function
+        async function confirmDeleteStudent(rollNo, studentName) {
+            const confirmation = confirm(`⚠️ खात्री करा: विद्यार्थी "${studentName}" (Roll ${rollNo}) डिलीट करायचा?\n\nहा क्रिया अपरिवर्तनीय आहे!`);
+            
+            if (confirmation) {
+                try {
+                    const response = await fetch(`/school-reports/delete-student/${rollNo}`, {
+                        method: 'DELETE',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        }
+                    });
+                    
+                    if (response.ok) {
+                        // Remove row from both tables
+                        const row1 = document.getElementById(`student-row-${rollNo}`);
+                        const row2 = document.getElementById(`student-unit-row-${rollNo}`);
+                        
+                        if (row1) {
+                            row1.style.backgroundColor = '#ffebee';
+                            row1.style.transition = 'all 0.5s ease';
+                            setTimeout(() => row1.remove(), 500);
+                        }
+                        
+                        if (row2) {
+                            row2.style.backgroundColor = '#ffebee';
+                            row2.style.transition = 'all 0.5s ease';
+                            setTimeout(() => row2.remove(), 500);
+                        }
+                        
+                        // Show success message
+                        alert(`✅ विद्यार्थी "${studentName}" यशस्वीरीत्या डिलीट झाला!`);
+                        
+                        // Optionally reload the page to refresh data
+                        setTimeout(() => {
+                            window.location.reload();
+                        }, 1000);
+                        
+                    } else {
+                        const errorData = await response.json();
+                        alert(`❌ Error: ${errorData.message || 'विद्यार्थी डिलीट करण्यात त्रुटी'}`);
+                    }
+                } catch (error) {
+                    console.error('Delete error:', error);
+                    alert(`❌ विद्यार्थी डिलीट करण्यात त्रुटी: ${error.message}`);
+                }
             }
         }
     </script>

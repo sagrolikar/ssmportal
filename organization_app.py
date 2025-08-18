@@ -2619,6 +2619,110 @@ def print_student_report(roll_no):
     # Regular HTML view
     return render_template('student_report_print.html', student=student)
 
+@app.route('/school-reports/delete-student/<int:roll_no>', methods=['DELETE'])
+def delete_student(roll_no):
+    """Delete a student from the teacher's data and all associated marks"""
+    try:
+        # Check teacher session
+        if not session.get('teacher_logged_in'):
+            return jsonify({'success': False, 'message': 'Teacher login required'}), 401
+        
+        teacher_id = session.get('teacher_username', 'unknown')
+        teacher_class = session.get('teacher_class', '5th')
+        
+        # Delete from teacher's uploaded data
+        import json
+        import os
+        import glob
+        
+        # Find teacher's data file
+        temp_dir = 'temp_uploads'
+        teacher_pattern = os.path.join(temp_dir, f'students_{teacher_id}_*.json')
+        teacher_files = glob.glob(teacher_pattern)
+        
+        student_deleted = False
+        
+        if teacher_files:
+            try:
+                teacher_file = teacher_files[0]
+                
+                with open(teacher_file, 'r', encoding='utf-8') as f:
+                    students_data = json.load(f)
+                
+                # Find and remove student by roll number
+                original_count = len(students_data)
+                students_data = [s for i, s in enumerate(students_data) if (i + 1) != roll_no]
+                
+                if len(students_data) < original_count:
+                    # Save updated data
+                    with open(teacher_file, 'w', encoding='utf-8') as f:
+                        json.dump(students_data, f, ensure_ascii=False, indent=2)
+                    
+                    student_deleted = True
+                    print(f"✅ Deleted student roll {roll_no} from {teacher_file}")
+                
+            except Exception as e:
+                print(f"Error deleting from teacher file: {e}")
+        
+        # Delete associated marks from student_marks directory
+        marks_deleted = 0
+        try:
+            marks_pattern = f"student_marks/ghatak_{teacher_class}_A_*_चाचणी 1_*.json"
+            marks_files = glob.glob(marks_pattern)
+            
+            for marks_file in marks_files:
+                try:
+                    with open(marks_file, 'r', encoding='utf-8') as f:
+                        marks_data = json.load(f)
+                    
+                    # Remove marks for this roll number
+                    original_marks_count = len(marks_data.get('marks_data', []))
+                    marks_data['marks_data'] = [
+                        m for m in marks_data.get('marks_data', []) 
+                        if m.get('roll_no') != roll_no
+                    ]
+                    
+                    if len(marks_data['marks_data']) < original_marks_count:
+                        # Update total count
+                        marks_data['test_info']['total_students'] = len(marks_data['marks_data'])
+                        
+                        # Save updated marks
+                        with open(marks_file, 'w', encoding='utf-8') as f:
+                            json.dump(marks_data, f, ensure_ascii=False, indent=2)
+                        
+                        marks_deleted += 1
+                        print(f"✅ Deleted marks for roll {roll_no} from {marks_file}")
+                        
+                except Exception as e:
+                    print(f"Error deleting marks from {marks_file}: {e}")
+                    
+        except Exception as e:
+            print(f"Error finding marks files: {e}")
+        
+        if student_deleted or marks_deleted > 0:
+            message = f"विद्यार्थी roll {roll_no} डिलीट झाला"
+            if marks_deleted > 0:
+                message += f" आणि {marks_deleted} subjects चे marks डिलीट झाले"
+            
+            return jsonify({
+                'success': True, 
+                'message': message,
+                'student_deleted': student_deleted,
+                'marks_deleted': marks_deleted
+            })
+        else:
+            return jsonify({
+                'success': False, 
+                'message': f'विद्यार्थी roll {roll_no} आढळला नाही'
+            }), 404
+            
+    except Exception as e:
+        print(f"Error deleting student: {e}")
+        return jsonify({
+            'success': False, 
+            'message': f'Delete करण्यात त्रुटी: {str(e)}'
+        }), 500
+
 @app.route('/school-reports/result-entry')
 def result_entry():
     """Result Entry Page with Tabs - STRICT Class Filtering"""
