@@ -217,7 +217,88 @@
                         </div>
                         
                         <div id="firstTermReportContent">
-                            <!-- Generated report will appear here -->
+                            <!-- Students Table with Clickable Names -->
+                            <div class="table-responsive">
+                                <h5 class="text-center mb-3">
+                                    <i class="fas fa-users text-primary"></i> विद्यार्थी यादी व आहवाल
+                                    <small class="text-muted d-block">विद्यार्थ्याच्या नावावर click करा print करण्यासाठी</small>
+                                </h5>
+                                
+                                <table class="table table-bordered table-hover">
+                                    <thead class="table-warning">
+                                        <tr>
+                                            <th>अनु. क्र.</th>
+                                            <th>विद्यार्थीचे नाव</th>
+                                            <th>वर्ग</th>
+                                            <th>मराठी</th>
+                                            <th>इंग्रजी</th>
+                                            <th>गणित</th>
+                                            <th>विज्ञान</th>
+                                            <th>इतिहास</th>
+                                            <th>भूगोल</th>
+                                            <th>एकूण</th>
+                                            <th>टक्केवारी</th>
+                                            <th>श्रेणी</th>
+                                            <th>निकाल</th>
+                                            <th>प्रिंट</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for student in students %}
+                                        <tr>
+                                            <td>{{ student.roll_no }}</td>
+                                            <td>
+                                                <a href="/school-reports/print-student-report/{{ student.roll_no }}" 
+                                                   target="_blank" class="text-decoration-none fw-bold text-primary"
+                                                   title="Click करा print करण्यासाठी">
+                                                    <i class="fas fa-user me-1"></i>{{ student.name }}
+                                                </a>
+                                            </td>
+                                            <td>{{ student.standard }} {{ student.division }}</td>
+                                            <td>{{ student.marathi }}</td>
+                                            <td>{{ student.english }}</td>
+                                            <td>{{ student.mathematics }}</td>
+                                            <td>{{ student.science }}</td>
+                                            <td>{{ student.history }}</td>
+                                            <td>{{ student.geography }}</td>
+                                            <td class="fw-bold text-primary">{{ student.total_marks }}</td>
+                                            <td class="fw-bold text-success">{{ student.percentage }}%</td>
+                                            <td>
+                                                <span class="badge 
+                                                    {% if student.grade == 'A+' %}bg-success
+                                                    {% elif student.grade == 'A' %}bg-primary  
+                                                    {% elif student.grade == 'B+' %}bg-info
+                                                    {% elif student.grade == 'B' %}bg-warning
+                                                    {% else %}bg-secondary{% endif %}">
+                                                    {{ student.grade }}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <span class="badge 
+                                                    {% if student.result == 'उत्तीर्ण' %}bg-success
+                                                    {% else %}bg-danger{% endif %}">
+                                                    {{ student.result }}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <a href="/school-reports/print-student-report/{{ student.roll_no }}" 
+                                                   target="_blank" class="btn btn-outline-primary btn-sm"
+                                                   title="Print Report">
+                                                    <i class="fas fa-print"></i>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                                
+                                <div class="text-center mt-4">
+                                    <p class="text-muted">
+                                        <i class="fas fa-info-circle"></i> 
+                                        विद्यार्थ्याच्या नावावर click करा detailed report print करण्यासाठी
+                                    </p>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
