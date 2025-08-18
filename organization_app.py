@@ -2244,6 +2244,83 @@ def class_profile():
     
     return render_template('class_profile.html', profile=profile_data)
 
+@app.route('/school-reports/clean-all-data', methods=['POST'])
+def clean_all_student_data():
+    """Clean All Student Data from All Tabs - Complete Reset"""
+    import json
+    import os
+    import glob
+    from flask import jsonify
+    
+    try:
+        # List of files to clean
+        files_to_clean = []
+        
+        # 1. Main student data files
+        main_files = glob.glob('temp_uploads/students_*.json')
+        files_to_clean.extend(main_files)
+        
+        # 2. Exam participation files
+        exam_participation_dir = 'temp_uploads/exam_participation'
+        if os.path.exists(exam_participation_dir):
+            participation_files = glob.glob(f'{exam_participation_dir}/*.json')
+            files_to_clean.extend(participation_files)
+        
+        # 3. Latest upload file
+        latest_upload = 'temp_uploads/latest_upload.json'
+        if os.path.exists(latest_upload):
+            files_to_clean.append(latest_upload)
+        
+        # 4. Any other temp student files
+        other_temp_files = glob.glob('temp_uploads/temp_*.json')
+        files_to_clean.extend(other_temp_files)
+        
+        # Delete all found files
+        deleted_count = 0
+        for file_path in files_to_clean:
+            try:
+                if os.path.exists(file_path):
+                    os.remove(file_path)
+                    deleted_count += 1
+                    print(f"🗑️ Deleted: {file_path}")
+            except Exception as e:
+                print(f"❌ Error deleting {file_path}: {str(e)}")
+        
+        # Recreate empty participation files for each exam type
+        exam_types = [
+            'unit_test_1_participation.json',
+            'unit_test_2_participation.json', 
+            'unit_test_3_participation.json',
+            'unit_test_4_participation.json',
+            'first_exam_participation.json',
+            'second_exam_participation.json'
+        ]
+        
+        # Ensure exam participation directory exists
+        os.makedirs(exam_participation_dir, exist_ok=True)
+        
+        # Create empty participation files
+        for exam_file in exam_types:
+            file_path = os.path.join(exam_participation_dir, exam_file)
+            with open(file_path, 'w', encoding='utf-8') as f:
+                json.dump([], f, ensure_ascii=False, indent=2)
+            print(f"✅ Created empty: {file_path}")
+        
+        print(f"🎯 Clean Data Complete: Deleted {deleted_count} files, recreated {len(exam_types)} empty participation files")
+        
+        return jsonify({
+            'success': True, 
+            'message': f'Successfully deleted {deleted_count} data files and reset all exam participation data',
+            'deleted_files': deleted_count
+        })
+        
+    except Exception as e:
+        print(f"❌ Clean Data Error: {str(e)}")
+        return jsonify({
+            'success': False,
+            'message': f'Error cleaning data: {str(e)}'
+        }), 500
+
 @app.route('/school-reports/ahwal')
 def school_reports_ahwal():
     """आहवाल (Reports) Page - Direct Student Loading with Existing Marks"""
