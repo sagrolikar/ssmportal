@@ -2323,7 +2323,7 @@ def clean_all_student_data():
 
 @app.route('/school-reports/ahwal')
 def school_reports_ahwal():
-    """आहवाल (Reports) Page - Direct Student Loading with Existing Marks"""
+    """आहवाल (Reports) Page - Direct Student Loading with Test-Specific Marks"""
     # Get teacher info from session
     teacher_class = session.get('teacher_class')
     teacher_name = session.get('teacher_name') 
@@ -2331,6 +2331,10 @@ def school_reports_ahwal():
     
     # Master admin check
     is_master_admin = (session.get('teacher_username') == '2554')
+    
+    # Get selected test number from request params - CRITICAL FOR TEST ISOLATION
+    test_num = request.args.get('test', '1')
+    test_name = f"चाचणी {test_num}"
     
     # Load existing student data with marks
     import json
@@ -2376,22 +2380,26 @@ def school_reports_ahwal():
                     'science': 0, 'sanskrit': 0, 'history': 0, 'geography': 0
                 }
                 
-                # Load marks from saved marks files in student_marks directory
+                # Load marks from saved marks files in student_marks directory - TEST SPECIFIC
                 marks_dir = 'student_marks'
                 if os.path.exists(marks_dir):
-                    # Find latest saved marks files for this class - handle both "5th" and "5" format
-                    pattern1 = os.path.join(marks_dir, f'ghatak_{standard}th_{division}_*.json')  # e.g. "5th"
-                    pattern2 = os.path.join(marks_dir, f'ghatak_{standard}_{division}_*.json')     # e.g. "5"
+                    # Find TEST-SPECIFIC saved marks files for this class and test
+                    pattern1 = os.path.join(marks_dir, f'ghatak_{standard}th_{division}_*_{test_name}_*.json')  # e.g. "5th_A_मराठी_चाचणी 1"
+                    pattern2 = os.path.join(marks_dir, f'ghatak_{standard}_{division}_*_{test_name}_*.json')     # e.g. "5_A_मराठी_चाचणी 1"
                     marks_files = glob.glob(pattern1) + glob.glob(pattern2)
                     
-                    # Group files by subject and get latest for each subject
+                    # Group files by subject and get latest for each subject FOR THIS SPECIFIC TEST
                     subject_files = {}
                     for marks_file in marks_files:
                         try:
                             with open(marks_file, 'r', encoding='utf-8') as f:
                                 marks_data = json.load(f)
-                            subject_name = marks_data.get('test_info', {}).get('subject', '')
-                            if subject_name:
+                            test_info = marks_data.get('test_info', {})
+                            subject_name = test_info.get('subject', '')
+                            file_test_no = test_info.get('test_no', '')
+                            
+                            # ONLY load marks if they match the requested test number
+                            if subject_name and file_test_no == test_name:
                                 if subject_name not in subject_files or marks_file > subject_files[subject_name]:
                                     subject_files[subject_name] = marks_file
                         except Exception as e:
