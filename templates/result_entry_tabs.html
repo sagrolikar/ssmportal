@@ -183,14 +183,19 @@
                     <div class="row mb-3">
                         <div class="col-md-4">
                             <label class="form-label">विषय निवडा:</label>
-                            <select class="form-select" id="firstTermSubject">
-                                <option>मराठी</option>
-                                <option>गणित</option>
-                                <option>विज्ञान</option>
-                                <option>इंग्रजी</option>
-                                <option>इतिहास</option>
-                                <option>भूगोल</option>
-                            </select>
+                            <div class="d-flex gap-1">
+                                <select class="form-select" id="firstTermSubject">
+                                    <option>मराठी</option>
+                                    <option>गणित</option>
+                                    <option>विज्ञान</option>
+                                    <option>इंग्रजी</option>
+                                    <option>इतिहास</option>
+                                    <option>भूगोल</option>
+                                </select>
+                                <button class="btn btn-outline-success btn-sm" onclick="addNewSubject('first')" title="नवा विषय जोडा">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
                         </div>
                         <div class="col-md-4">
                             {% if teacher_class %}
@@ -250,14 +255,19 @@
                     <div class="row mb-3">
                         <div class="col-md-4">
                             <label class="form-label">विषय निवडा:</label>
-                            <select class="form-select" id="secondTermSubject">
-                                <option>मराठी</option>
-                                <option>गणित</option>
-                                <option>विज्ञान</option>
-                                <option>इंग्रजी</option>
-                                <option>इतिहास</option>
-                                <option>भूगोल</option>
-                            </select>
+                            <div class="d-flex gap-1">
+                                <select class="form-select" id="secondTermSubject">
+                                    <option>मराठी</option>
+                                    <option>गणित</option>
+                                    <option>विज्ञान</option>
+                                    <option>इंग्रजी</option>
+                                    <option>इतिहास</option>
+                                    <option>भूगोल</option>
+                                </select>
+                                <button class="btn btn-outline-success btn-sm" onclick="addNewSubject('second')" title="नवा विषय जोडा">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
                         </div>
                         <div class="col-md-4">
                             {% if teacher_class %}
@@ -329,14 +339,19 @@
                             </div>
                             <div class="col-md-2">
                                 <label class="form-label">विषय:</label>
-                                <select class="form-select" id="ghatakSubject">
-                                    <option>मराठी</option>
-                                    <option>गणित</option>
-                                    <option>विज्ञान</option>
-                                    <option>इंग्रजी</option>
-                                    <option>इतिहास</option>
-                                    <option>भूगोल</option>
-                                </select>
+                                <div class="d-flex gap-1">
+                                    <select class="form-select" id="ghatakSubject">
+                                        <option>मराठी</option>
+                                        <option>गणित</option>
+                                        <option>विज्ञान</option>
+                                        <option>इंग्रजी</option>
+                                        <option>इतिहास</option>
+                                        <option>भूगोल</option>
+                                    </select>
+                                    <button class="btn btn-outline-success btn-sm" onclick="addNewSubject('ghatak')" title="नवा विषय जोडा">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                </div>
                             </div>
                             <div class="col-md-2">
                                 {% if teacher_class %}
@@ -673,6 +688,66 @@
             }
         }
         
+        // Add new subject function
+        function addNewSubject(examType) {
+            const subjectName = prompt('नवा विषय नाव टाका:');
+            
+            if (subjectName && subjectName.trim() !== '') {
+                const trimmedSubject = subjectName.trim();
+                
+                // Get the appropriate dropdown based on exam type
+                let dropdownId = '';
+                switch(examType) {
+                    case 'first':
+                        dropdownId = 'firstTermSubject';
+                        break;
+                    case 'second':
+                        dropdownId = 'secondTermSubject';
+                        break;
+                    case 'ghatak':
+                        dropdownId = 'ghatakSubject';
+                        break;
+                    default:
+                        alert('Invalid exam type');
+                        return;
+                }
+                
+                const dropdown = document.getElementById(dropdownId);
+                
+                // Check if subject already exists
+                const existingOptions = Array.from(dropdown.options);
+                const subjectExists = existingOptions.some(option => 
+                    option.text.toLowerCase() === trimmedSubject.toLowerCase()
+                );
+                
+                if (subjectExists) {
+                    alert(`"${trimmedSubject}" हा विषय आधीपासूनच आहे!`);
+                    return;
+                }
+                
+                // Add new option
+                const newOption = document.createElement('option');
+                newOption.value = trimmedSubject;
+                newOption.text = trimmedSubject;
+                dropdown.appendChild(newOption);
+                
+                // Select the newly added subject
+                dropdown.value = trimmedSubject;
+                
+                // Save to localStorage for persistence
+                const storageKey = `customSubjects_${examType}`;
+                let customSubjects = JSON.parse(localStorage.getItem(storageKey) || '[]');
+                if (!customSubjects.includes(trimmedSubject)) {
+                    customSubjects.push(trimmedSubject);
+                    localStorage.setItem(storageKey, JSON.stringify(customSubjects));
+                }
+                
+                alert(`✅ "${trimmedSubject}" विषय successfully जोडला गेला!`);
+            } else if (subjectName !== null) {
+                alert('कृपया valid विषय नाव टाका!');
+            }
+        }
+
         function clearAllMarks() {
             const marksInputs = document.querySelectorAll('#ghatakStudents .marks-input-20');
             marksInputs.forEach((input, index) => {
@@ -902,9 +977,44 @@
             }
         }
         
-        // Auto-load students for first tab on page load
+        // Load custom subjects from localStorage on page load
         document.addEventListener('DOMContentLoaded', function() {
             loadFirstTermStudents();
+            
+            // Load custom subjects for all tabs
+            ['first', 'second', 'ghatak'].forEach(examType => {
+                const storageKey = `customSubjects_${examType}`;
+                const customSubjects = JSON.parse(localStorage.getItem(storageKey) || '[]');
+                
+                let dropdownId = '';
+                switch(examType) {
+                    case 'first':
+                        dropdownId = 'firstTermSubject';
+                        break;
+                    case 'second':
+                        dropdownId = 'secondTermSubject';
+                        break;
+                    case 'ghatak':
+                        dropdownId = 'ghatakSubject';
+                        break;
+                }
+                
+                const dropdown = document.getElementById(dropdownId);
+                if (dropdown && customSubjects.length > 0) {
+                    customSubjects.forEach(subject => {
+                        // Check if subject doesn't already exist
+                        const existingOptions = Array.from(dropdown.options);
+                        const subjectExists = existingOptions.some(option => option.text === subject);
+                        
+                        if (!subjectExists) {
+                            const newOption = document.createElement('option');
+                            newOption.value = subject;
+                            newOption.text = subject;
+                            dropdown.appendChild(newOption);
+                        }
+                    });
+                }
+            });
         });
     </script>
 </body>
