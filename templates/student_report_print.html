@@ -224,36 +224,37 @@
         <div class="report-title">{{ student.exam_type }}</div>
 
         {% if student.is_term_exam %}
-        <!-- Professional Result Card Format -->
-        <div style="max-width: 700px; margin: 20px auto; border: 3px solid #dc3545; background: linear-gradient(to bottom, #ffffff 0%, #f8f9fa 100%); font-family: Arial, sans-serif;">
+        <!-- Professional Result Card Format - A5 Size -->
+        <div style="width: 148mm; height: 210mm; margin: 20px auto; border: 3px solid #dc3545; background: linear-gradient(to bottom, #ffffff 0%, #f8f9fa 100%); font-family: Arial, sans-serif; page-break-after: always;">
             
             <!-- Header Section -->
-            <div style="background: linear-gradient(45deg, #dc3545 0%, #e74c3c 100%); color: white; text-align: center; padding: 8px; position: relative;">
-                <div style="font-size: 18px; font-weight: bold; letter-spacing: 1px; text-shadow: 1px 1px 2px rgba(0,0,0,0.3);">RESULT CARD</div>
+            <div style="background: linear-gradient(45deg, #dc3545 0%, #e74c3c 100%); color: white; text-align: center; padding: 6px; position: relative;">
+                <div style="font-size: 14px; font-weight: bold; letter-spacing: 1px; text-shadow: 1px 1px 2px rgba(0,0,0,0.3);">RESULT CARD</div>
             </div>
             
             <!-- School Info Section -->
-            <div style="background: #f8f9fa; text-align: center; padding: 12px; border-bottom: 2px solid #dc3545;">
-                <div style="font-size: 16px; font-weight: bold; color: #dc3545; margin-bottom: 3px;">श्री छत्रपति शिवाजी हायस्कूल</div>
+            <div style="background: #f8f9fa; text-align: center; padding: 8px; border-bottom: 2px solid #dc3545;">
+                <div style="font-size: 12px; font-weight: bold; color: #dc3545; margin-bottom: 2px;">संस्कृती संवर्धन मंडळ</div>
+                <div style="font-size: 11px; font-weight: bold; color: #dc3545; margin-bottom: 2px;">श्री छत्रपति शिवाजी हायस्कूल अँड जूनियर कॉलेज</div>
+                <div style="font-size: 10px; color: #6c757d; margin-bottom: 2px;">सागरोली</div>
                 {% if student.profile_logo %}
-                <div style="margin: 5px 0;">
-                    <img src="{{ student.profile_logo }}" alt="School Logo" style="height: 40px; width: auto;">
+                <div style="margin: 3px 0;">
+                    <img src="{{ student.profile_logo }}" alt="School Logo" style="height: 30px; width: auto;">
                 </div>
                 {% endif %}
-                <div style="font-size: 11px; color: #6c757d;">शारदानगर, सुमराळी</div>
-                <div style="font-size: 10px; color: #495057; margin-top: 2px;">Registration No: 719/E.D.O</div>
-                <div style="background: #dc3545; color: white; padding: 3px 8px; display: inline-block; margin-top: 3px; font-size: 9px;">
-                    Chak # 32/W.B Vehari 0307-6858415
+                <div style="font-size: 9px; color: #495057; margin-top: 2px;">Registration No: 719/E.D.O</div>
+                <div style="background: #dc3545; color: white; padding: 2px 6px; display: inline-block; margin-top: 2px; font-size: 8px;">
+                    Contact: 0307-6858415
                 </div>
             </div>
             
             <!-- Student Information -->
-            <div style="padding: 8px 15px; background: white;">
-                <div style="display: grid; grid-template-columns: 1fr auto; gap: 20px; margin-bottom: 8px; font-size: 11px;">
+            <div style="padding: 6px 10px; background: white;">
+                <div style="display: grid; grid-template-columns: 1fr auto; gap: 15px; margin-bottom: 6px; font-size: 10px;">
                     <div><strong>Name:</strong> {{ student.name }}</div>
                     <div><strong>S/o, D/o:</strong> _________________</div>
                 </div>
-                <div style="display: grid; grid-template-columns: 1fr auto auto; gap: 20px; margin-bottom: 8px; font-size: 11px;">
+                <div style="display: grid; grid-template-columns: 1fr auto auto; gap: 15px; margin-bottom: 6px; font-size: 10px;">
                     <div><strong>Class:</strong> {{ student.standard }}वा {{ student.division }}</div>
                     <div><strong>Examination:</strong> {{ student.exam_type }}</div>
                     <div><strong>20{{ student.academic_year.split('-')[0] }}:</strong></div>
@@ -261,70 +262,54 @@
             </div>
             
             <!-- Marks Table -->
-            <table style="width: 100%; border-collapse: collapse; font-size: 10px; background: white;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 9px; background: white; margin: 8px 0;">
                 <thead>
                     <tr style="background: linear-gradient(45deg, #007bff 0%, #0056b3 100%); color: white;">
-                        <th style="border: 1px solid #333; padding: 4px; text-align: center; width: 40px;">Sr.#</th>
-                        <th style="border: 1px solid #333; padding: 4px; text-align: left;">SUBJECTS</th>
-                        <th style="border: 1px solid #333; padding: 4px; text-align: center; width: 60px;">Full Marks</th>
-                        <th style="border: 1px solid #333; padding: 4px; text-align: center; width: 60px;">Marks Obtained</th>
-                        <th style="border: 1px solid #333; padding: 4px; text-align: left; width: 120px;">Observation</th>
+                        <th style="border: 1px solid #333; padding: 3px; text-align: center; width: 30px;">Sr.#</th>
+                        <th style="border: 1px solid #333; padding: 3px; text-align: left;">SUBJECTS</th>
+                        <th style="border: 1px solid #333; padding: 3px; text-align: center; width: 50px;">Full Marks</th>
+                        <th style="border: 1px solid #333; padding: 3px; text-align: center; width: 50px;">Marks Obtained</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for subject in student.subjects %}
                     <tr>
-                        <td style="border: 1px solid #333; padding: 3px; text-align: center; font-weight: bold;">{{ loop.index }}-</td>
-                        <td style="border: 1px solid #333; padding: 3px; text-align: left; font-weight: bold;">{{ subject.name }}</td>
-                        <td style="border: 1px solid #333; padding: 3px; text-align: center;">{{ subject.max_marks }}</td>
-                        <td style="border: 1px solid #333; padding: 3px; text-align: center; font-weight: bold;">{{ subject.marks }}</td>
-                        <td style="border: 1px solid #333; padding: 3px; font-size: 8px;">
-                            {% if loop.index <= 5 %}
-                                <strong>Discipline</strong><br>
-                                A: Attendance ________________<br>
-                                B: Home Work ________________<br>
-                                C: Hand Writing ______________
-                            {% else %}
-                                <strong>Cleanliness</strong><br>
-                                A: Uniform ___________________<br>
-                                B: Hair ______________________<br>
-                                C: Nail ______________________<br>
-                                D: Shoes ____________________
-                            {% endif %}
-                        </td>
+                        <td style="border: 1px solid #333; padding: 2px; text-align: center; font-weight: bold;">{{ loop.index }}</td>
+                        <td style="border: 1px solid #333; padding: 2px; text-align: left; font-weight: bold;">{{ subject.name }}</td>
+                        <td style="border: 1px solid #333; padding: 2px; text-align: center;">{{ subject.max_marks }}</td>
+                        <td style="border: 1px solid #333; padding: 2px; text-align: center; font-weight: bold;">{{ subject.marks }}</td>
                     </tr>
                     {% endfor %}
                     <tr style="background: #f8f9fa; font-weight: bold;">
-                        <td style="border: 1px solid #333; padding: 3px; text-align: center;">Total</td>
-                        <td style="border: 1px solid #333; padding: 3px;"></td>
-                        <td style="border: 1px solid #333; padding: 3px; text-align: center;">{{ student.max_total }}</td>
-                        <td style="border: 1px solid #333; padding: 3px; text-align: center;">{{ student.total_marks }}</td>
-                        <td style="border: 1px solid #333; padding: 3px;"></td>
+                        <td style="border: 1px solid #333; padding: 2px; text-align: center;">Total</td>
+                        <td style="border: 1px solid #333; padding: 2px;"></td>
+                        <td style="border: 1px solid #333; padding: 2px; text-align: center;">{{ student.max_total }}</td>
+                        <td style="border: 1px solid #333; padding: 2px; text-align: center;">{{ student.total_marks }}</td>
                     </tr>
                 </tbody>
             </table>
             
             <!-- Result Summary -->
-            <div style="padding: 8px 15px; background: white; font-size: 10px;">
-                <div style="display: grid; grid-template-columns: 1fr auto; gap: 20px; margin-bottom: 5px;">
+            <div style="padding: 6px 10px; background: white; font-size: 9px;">
+                <div style="display: grid; grid-template-columns: 1fr auto; gap: 15px; margin-bottom: 4px;">
                     <div><strong>Student:</strong> ______________________________</div>
-                    <div><strong>The Exam With Grade:</strong> ______________________________</div>
+                    <div><strong>Grade:</strong> ______________________________</div>
                 </div>
-                <div style="margin-bottom: 8px;">
+                <div style="margin-bottom: 6px;">
                     <strong>General Remarks:</strong> ________________________________________________________________________
                 </div>
             </div>
             
             <!-- Footer Signatures -->
-            <div style="padding: 8px 15px; background: #f8f9fa; border-top: 1px solid #dee2e6;">
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 40px; font-size: 10px;">
+            <div style="padding: 6px 10px; background: #f8f9fa; border-top: 1px solid #dee2e6;">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; font-size: 9px;">
                     <div style="text-align: center;">
-                        <div style="margin-top: 20px; border-top: 1px solid #333; padding-top: 3px;">
+                        <div style="margin-top: 15px; border-top: 1px solid #333; padding-top: 2px;">
                             <strong>Teacher's Signature</strong>
                         </div>
                     </div>
                     <div style="text-align: center;">
-                        <div style="margin-top: 20px; border-top: 1px solid #333; padding-top: 3px;">
+                        <div style="margin-top: 15px; border-top: 1px solid #333; padding-top: 2px;">
                             <strong>Principal</strong>
                         </div>
                     </div>

@@ -233,14 +233,17 @@
                                     <small class="text-muted d-block">विद्यार्थ्याच्या नावावर click करा print करण्यासाठी</small>
                                 </h5>
                                 
-                                <!-- Bulk Delete Controls for First Term -->
-                                <div class="mb-3 d-flex justify-content-between align-items-center">
-                                    <div class="d-flex gap-2">
+                                <!-- Bulk Delete & Download Controls for First Term -->
+                                <div class="mb-3 d-flex justify-content-between align-items-center flex-wrap">
+                                    <div class="d-flex gap-2 mb-2 mb-md-0">
                                         <button class="btn btn-danger btn-sm" id="deleteSelectedFirst" onclick="deleteSelectedStudents('first')" disabled>
                                             <i class="fas fa-trash-alt me-1"></i>निवडलेले विद्यार्थी डिलीट करा (<span id="selectedCountFirst">0</span>)
                                         </button>
                                         <button class="btn btn-warning btn-sm" onclick="clearAllMarksFirstTerm()" title="प्रथम सत्र marks clear करा">
                                             <i class="fas fa-eraser me-1"></i>Marks Clear
+                                        </button>
+                                        <button class="btn btn-success btn-sm" onclick="downloadAllStudentsPDF('प्रथम सत्र')" title="सर्व विद्यार्थ्यांचे PDF एकत्रित डाउनलोड करा">
+                                            <i class="fas fa-download me-1"></i>सर्व PDF डाउनलोड
                                         </button>
                                     </div>
                                     <div class="text-muted">
@@ -409,14 +412,17 @@
                                     <small class="text-muted d-block">विद्यार्थ्याच्या नावावर click करा print करण्यासाठी</small>
                                 </h5>
                                 
-                                <!-- Bulk Delete Controls for Second Term -->
-                                <div class="mb-3 d-flex justify-content-between align-items-center">
-                                    <div class="d-flex gap-2">
+                                <!-- Bulk Delete & Download Controls for Second Term -->
+                                <div class="mb-3 d-flex justify-content-between align-items-center flex-wrap">
+                                    <div class="d-flex gap-2 mb-2 mb-md-0">
                                         <button class="btn btn-danger btn-sm" id="deleteSelectedSecond" onclick="deleteSelectedStudents('second')" disabled>
                                             <i class="fas fa-trash-alt me-1"></i>निवडलेले विद्यार्थी डिलीट करा (<span id="selectedCountSecond">0</span>)
                                         </button>
                                         <button class="btn btn-warning btn-sm" onclick="clearAllMarksSecondTerm()" title="द्वितीय सत्र marks clear करा">
                                             <i class="fas fa-eraser me-1"></i>Marks Clear
+                                        </button>
+                                        <button class="btn btn-success btn-sm" onclick="downloadAllStudentsPDF('द्वितीय सत्र')" title="सर्व विद्यार्थ्यांचे PDF एकत्रित डाउनलोड करा">
+                                            <i class="fas fa-download me-1"></i>सर्व PDF डाउनलोड
                                         </button>
                                     </div>
                                     <div class="text-muted">
@@ -1793,6 +1799,130 @@
                 }
             }
             return 'unit_test_1';  // Default fallback
+        }
+
+        // Bulk PDF Download Function for All Students
+        async function downloadAllStudentsPDF(examType) {
+            try {
+                // Show loading state
+                const button = event.target;
+                const originalText = button.innerHTML;
+                button.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>तयार करत आहे...';
+                button.disabled = true;
+                
+                // Get current class and year info
+                let classValue, year;
+                if (examType === 'प्रथम सत्र') {
+                    classValue = document.getElementById('firstTermClass').value || '5th A';
+                    year = document.getElementById('firstTermYear').value || '2024-25';
+                } else if (examType === 'द्वितीय सत्र') {
+                    classValue = document.getElementById('secondTermClass').value || '5th A'; 
+                    year = document.getElementById('secondTermYear').value || '2024-25';
+                }
+                
+                // Get all student rows from current tab
+                const studentLinks = document.querySelectorAll('a[href*="/school-reports/print-student-report/"]');
+                
+                if (studentLinks.length === 0) {
+                    alert('कोणतेही विद्यार्थी सापडले नाहीत!');
+                    return;
+                }
+                
+                // Create a confirmation dialog
+                const confirmation = confirm(`${studentLinks.length} विद्यार्थ्यांचे ${examType} PDF एकत्रित तयार करायचे?\n\nClass: ${classValue}\nYear: ${year}\n\nहे काही वेळ घेऊ शकते...`);
+                
+                if (!confirmation) {
+                    return;
+                }
+                
+                // Create a new window for combined PDFs
+                const combinedWindow = window.open('', '_blank');
+                combinedWindow.document.write(`
+                    <!DOCTYPE html>
+                    <html>
+                    <head>
+                        <title>${examType} - सर्व विद्यार्थी PDF</title>
+                        <style>
+                            body { font-family: 'Noto Sans Devanagari', Arial, sans-serif; margin: 0; padding: 0; }
+                            .loading { text-align: center; padding: 50px; font-size: 18px; }
+                            @media print { .no-print { display: none !important; } }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="loading">
+                            <h2>${examType} - सर्व विद्यार्थी Result Cards</h2>
+                            <p>कृपया थांबा, PDF तयार करत आहे...</p>
+                            <div style="margin: 20px 0;">
+                                <button class="no-print" onclick="window.print()" style="padding: 10px 20px; font-size: 16px; background: #007bff; color: white; border: none; border-radius: 5px;">
+                                    <i class="fas fa-print"></i> Print All PDFs
+                                </button>
+                            </div>
+                        </div>
+                        <div id="pdf-content"></div>
+                    </body>
+                    </html>
+                `);
+                
+                // Fetch each student's result card HTML
+                let allContentHTML = '';
+                let loadedCount = 0;
+                
+                for (const link of studentLinks) {
+                    try {
+                        const rollNo = link.href.split('/').pop();
+                        const response = await fetch(`/school-reports/print-student-report/${rollNo}?exam_type=${encodeURIComponent(examType)}`);
+                        
+                        if (response.ok) {
+                            const html = await response.text();
+                            
+                            // Extract the result card content
+                            const parser = new DOMParser();
+                            const doc = parser.parseFromString(html, 'text/html');
+                            const resultCard = doc.querySelector('.result-card, [style*="width: 148mm"]');
+                            
+                            if (resultCard) {
+                                allContentHTML += resultCard.outerHTML + '<div style="page-break-after: always;"></div>';
+                                loadedCount++;
+                            }
+                        }
+                        
+                        // Update progress in the new window
+                        if (combinedWindow && !combinedWindow.closed) {
+                            combinedWindow.document.querySelector('.loading p').innerHTML = 
+                                `प्रगती: ${loadedCount}/${studentLinks.length} विद्यार्थी तयार झाले...`;
+                        }
+                        
+                    } catch (error) {
+                        console.error('Error loading student:', error);
+                    }
+                }
+                
+                // Add all content to the new window
+                if (combinedWindow && !combinedWindow.closed) {
+                    combinedWindow.document.getElementById('pdf-content').innerHTML = allContentHTML;
+                    combinedWindow.document.querySelector('.loading').innerHTML = `
+                        <h2>✅ ${loadedCount} विद्यार्थ्यांचे Result Cards तयार!</h2>
+                        <p>${examType} - Class: ${classValue} | Year: ${year}</p>
+                        <button class="no-print" onclick="window.print()" style="padding: 10px 20px; font-size: 16px; background: #28a745; color: white; border: none; border-radius: 5px; margin: 10px;">
+                            <i class="fas fa-print"></i> Print All Result Cards
+                        </button>
+                        <button class="no-print" onclick="window.close()" style="padding: 10px 20px; font-size: 16px; background: #dc3545; color: white; border: none; border-radius: 5px; margin: 10px;">
+                            <i class="fas fa-times"></i> Close
+                        </button>
+                    `;
+                }
+                
+                alert(`✅ ${loadedCount} विद्यार्थ्यांचे ${examType} Result Cards तयार झाले!\n\nनवीन window मध्ये सर्व PDFs उपलब्ध आहेत.`);
+                
+            } catch (error) {
+                console.error('Bulk PDF download error:', error);
+                alert(`❌ PDF तयार करण्यात त्रुटी: ${error.message}`);
+            } finally {
+                // Reset button
+                const button = event.target;
+                button.innerHTML = '<i class="fas fa-download me-1"></i>सर्व PDF डाउनलोड';
+                button.disabled = false;
+            }
         }
 
         // Update unit test display when selection changes
