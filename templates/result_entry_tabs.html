@@ -726,13 +726,71 @@
             alert('द्वितीय सत्र परीक्षेचे गुण जतन केले! (Demo Mode)');
         }
         
-        function saveGhatakMarks() {
+        async function saveGhatakMarks() {
             const testNo = document.getElementById('ghatakTestNo').value;
             const subject = document.getElementById('ghatakSubject').value;
             const standard = document.getElementById('ghatakClass').value;
             const division = document.getElementById('ghatakDivision').value;
             
-            alert(`${testNo} - ${subject} विषयाचे ${standard} ${division} वर्गाचे घटक चाचणी गुण जतन केले! (Demo Mode)`);
+            // Collect all marks from the form
+            const marksData = [];
+            const marksInputs = document.querySelectorAll('#ghatakStudents .marks-input-20');
+            const studentRows = document.querySelectorAll('#ghatakStudents tr');
+            
+            studentRows.forEach((row, index) => {
+                const rollCell = row.children[0];
+                const nameCell = row.children[1];
+                const marksInput = row.children[3].querySelector('input');
+                const gradeCell = row.children[4];
+                const statusCell = row.children[5];
+                
+                if (rollCell && nameCell && marksInput) {
+                    const studentData = {
+                        roll_no: rollCell.textContent.trim(),
+                        name: nameCell.textContent.trim(),
+                        marks: parseInt(marksInput.value) || 0,
+                        grade: gradeCell.textContent.trim(),
+                        status: statusCell.textContent.trim(),
+                        test_type: 'घटक चाचणी',
+                        test_no: testNo,
+                        subject: subject,
+                        standard: standard,
+                        division: division
+                    };
+                    marksData.push(studentData);
+                }
+            });
+            
+            if (marksData.length === 0) {
+                alert('कोणतेही गुण भरलेले नाहीत!');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/save-ghatak-marks', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        test_no: testNo,
+                        subject: subject,
+                        standard: standard,
+                        division: division,
+                        marks_data: marksData
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    alert(`✅ ${testNo} - ${subject} विषयाचे ${standard} ${division} वर्गाचे घटक चाचणी गुण जतन केले!\n\n${marksData.length} विद्यार्थ्यांचे गुण save झाले.`);
+                } else {
+                    alert(`❌ गुण जतन करण्यात त्रुटी: ${result.error || 'Unknown error'}`);
+                }
+            } catch (error) {
+                alert(`❌ Server error: ${error.message}`);
+            }
         }
         
         // Auto-load students for first tab on page load

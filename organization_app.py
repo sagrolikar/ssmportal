@@ -2446,6 +2446,65 @@ def get_students_api():
     
     return jsonify(filtered_students)
 
+@app.route('/api/save-ghatak-marks', methods=['POST'])
+def save_ghatak_marks():
+    """Save घटक चाचणी marks to database"""
+    try:
+        data = request.get_json()
+        
+        test_no = data.get('test_no')
+        subject = data.get('subject') 
+        standard = data.get('standard')
+        division = data.get('division')
+        marks_data = data.get('marks_data', [])
+        
+        print(f"DEBUG: Saving Ghatak marks - {test_no}, {subject}, {standard} {division}")
+        print(f"DEBUG: {len(marks_data)} students' marks to save")
+        
+        # Here you can implement actual database saving
+        # For now, we'll create a simple JSON file to store the marks
+        import json
+        import os
+        from datetime import datetime
+        
+        # Create marks directory if not exists
+        marks_dir = 'student_marks'
+        if not os.path.exists(marks_dir):
+            os.makedirs(marks_dir)
+        
+        # Create filename with timestamp
+        timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+        filename = f"ghatak_{standard}_{division}_{subject}_{test_no}_{timestamp}.json"
+        filepath = os.path.join(marks_dir, filename)
+        
+        # Save marks data
+        save_data = {
+            'test_info': {
+                'test_no': test_no,
+                'subject': subject,
+                'standard': standard,
+                'division': division,
+                'saved_at': datetime.now().isoformat(),
+                'total_students': len(marks_data)
+            },
+            'marks_data': marks_data
+        }
+        
+        with open(filepath, 'w', encoding='utf-8') as f:
+            json.dump(save_data, f, ensure_ascii=False, indent=2)
+        
+        print(f"DEBUG: Ghatak marks saved to {filepath}")
+        
+        return jsonify({
+            'success': True,
+            'message': f'{len(marks_data)} विद्यार्थ्यांचे गुण जतन केले',
+            'file_saved': filename
+        })
+        
+    except Exception as e:
+        print(f"ERROR: Failed to save Ghatak marks: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
 # API routes defined below
 
 @app.route('/api/teacher-login/list')
