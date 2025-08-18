@@ -2370,24 +2370,60 @@ def school_reports_ahwal():
                     standard = full_standard
                     division = 'A'
                 
+                # Load actual saved marks from participation files - NO DEMO DATA
+                saved_marks = {
+                    'marathi': 0, 'english': 0, 'mathematics': 0, 
+                    'science': 0, 'social_science': 0, 'history': 0, 'geography': 0
+                }
+                
+                # Try to load marks from each exam participation file
+                exam_participation_dir = 'temp_uploads/exam_participation'
+                exam_files = [
+                    'unit_test_1_participation.json',
+                    'unit_test_2_participation.json', 
+                    'unit_test_3_participation.json',
+                    'unit_test_4_participation.json',
+                    'first_exam_participation.json',
+                    'second_exam_participation.json'
+                ]
+                
+                for exam_file in exam_files:
+                    exam_path = os.path.join(exam_participation_dir, exam_file)
+                    if os.path.exists(exam_path):
+                        try:
+                            with open(exam_path, 'r', encoding='utf-8') as f:
+                                participation_data = json.load(f)
+                            
+                            # Find marks for current student
+                            for participant in participation_data:
+                                if str(participant.get('roll_no')) == str(actual_roll_no):
+                                    # Add marks from this exam (use latest saved marks)
+                                    saved_marks['marathi'] += participant.get('marathi', 0)
+                                    saved_marks['mathematics'] += participant.get('ganit', 0)
+                                    saved_marks['science'] += participant.get('vidyan', 0) 
+                                    saved_marks['english'] += participant.get('english', 0)
+                                    saved_marks['history'] += participant.get('itihas', 0)
+                                    break
+                        except:
+                            pass
+                
                 student_dict = {
-                    'roll_no': actual_roll_no,  # Use actual roll number
+                    'roll_no': actual_roll_no,
                     'name': student_name,
-                    'standard': standard,  # Only the number part
-                    'division': division,  # Only the division part
-                    # Existing marks from different subjects
-                    'marathi': student.get('marathi', 85),
-                    'english': student.get('english', 78),
-                    'mathematics': student.get('mathematics', 92),
-                    'science': student.get('science', 88),
-                    'social_science': student.get('social_science', 84),
-                    'history': student.get('history', 79),
-                    'geography': student.get('geography', 82),
-                    # Calculate totals and percentages
-                    'total_marks': 0,  # Will calculate below
+                    'standard': standard,
+                    'division': division,
+                    # Use ACTUAL saved marks - not demo data
+                    'marathi': saved_marks['marathi'],
+                    'english': saved_marks['english'], 
+                    'mathematics': saved_marks['mathematics'],
+                    'science': saved_marks['science'],
+                    'social_science': saved_marks['social_science'],
+                    'history': saved_marks['history'],
+                    'geography': saved_marks['geography'],
+                    'total_marks': 0,
                     'percentage': 0.0,
-                    'grade': 'A',
-                    'result': 'उत्तीर्ण'
+                    'grade': 'D',
+                    'result': 'मार्क्स भरा'
                 }
                 
                 # Calculate total marks (out of 700 total)
