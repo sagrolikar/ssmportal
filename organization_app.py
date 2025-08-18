@@ -3214,6 +3214,19 @@ def save_ghatak_marks():
         if not os.path.exists(marks_dir):
             os.makedirs(marks_dir)
         
+        # Check for existing marks files for same test/subject/class
+        import glob
+        existing_pattern = f"ghatak_{standard}_{division}_{subject}_{test_no}_*.json"
+        existing_files = glob.glob(os.path.join(marks_dir, existing_pattern))
+        
+        if existing_files:
+            return jsonify({
+                'success': False,
+                'duplicate_warning': True,
+                'message': f'⚠️ {subject} - {test_no} चे marks आधीपासून save केले आहेत!\n\nकृपया आधी आहवाल केंद्रातून "Marks Clear" करा, मग नवे marks save करा.',
+                'existing_files': len(existing_files)
+            }), 409
+        
         # Create filename with timestamp
         timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
         filename = f"ghatak_{standard}_{division}_{subject}_{test_no}_{timestamp}.json"

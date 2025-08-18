@@ -969,8 +969,15 @@
                 
                 if (response.ok) {
                     alert(`✅ ${testNo} - ${subject} विषयाचे ${standard} ${division} वर्गाचे घटक चाचणी गुण जतन केले!\n\n${marksData.length} विद्यार्थ्यांचे गुण save झाले.`);
+                } else if (result.duplicate_warning) {
+                    // Handle duplicate marks warning
+                    const userChoice = confirm(`${result.message}\n\nआता आहवाल केंद्रावर जायचे आहे का?`);
+                    if (userChoice) {
+                        // Redirect to आहवाल केंद्र
+                        window.open('/school-reports/ahwal', '_blank');
+                    }
                 } else {
-                    alert(`❌ गुण जतन करण्यात त्रुटी: ${result.error || 'Unknown error'}`);
+                    alert(`❌ गुण जतन करण्यात त्रुटी: ${result.error || result.message || 'Unknown error'}`);
                 }
             } catch (error) {
                 alert(`❌ Server error: ${error.message}`);
