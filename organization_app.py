@@ -2164,6 +2164,51 @@ def exam_schedule():
     ]
     return render_template('exam_schedule.html', schedule=schedule)
 
+@app.route('/school-reports/class-profile', methods=['GET', 'POST'])
+def class_profile():
+    """Class Profile Settings - Teacher, Supervisor, Principal Names"""
+    import json
+    import os
+    
+    profile_file = 'class_profile.json'
+    
+    if request.method == 'POST':
+        # Save profile data
+        profile_data = {
+            'teacher_name': request.form.get('teacher_name'),
+            'supervisor_name': request.form.get('supervisor_name'),
+            'principal_name': request.form.get('principal_name'),
+            'school_name': request.form.get('school_name', 'श्री छत्रपति शिवाजी हायस्कूल')
+        }
+        
+        try:
+            with open(profile_file, 'w', encoding='utf-8') as f:
+                json.dump(profile_data, f, ensure_ascii=False, indent=2)
+            
+            # Also save in session for immediate use
+            session['class_profile'] = profile_data
+            
+            return render_template('class_profile.html', 
+                                 profile=profile_data, 
+                                 success='Profile successfully saved! आता print मध्ये ही नावे दिसणार आहेत.')
+        except Exception as e:
+            print(f"Error saving profile: {e}")
+            return render_template('class_profile.html', 
+                                 profile=profile_data,
+                                 error='Profile save करताना error आली.')
+    
+    # Load existing profile
+    profile_data = {}
+    if os.path.exists(profile_file):
+        try:
+            with open(profile_file, 'r', encoding='utf-8') as f:
+                profile_data = json.load(f)
+            session['class_profile'] = profile_data
+        except Exception as e:
+            print(f"Error loading profile: {e}")
+    
+    return render_template('class_profile.html', profile=profile_data)
+
 @app.route('/school-reports/ahwal')
 def school_reports_ahwal():
     """आहवाल (Reports) Page - Direct Student Loading with Existing Marks"""
@@ -2305,6 +2350,29 @@ def school_reports_ahwal():
                          teacher_subject=teacher_subject,
                          is_master_admin=is_master_admin)
 
+def get_profile_name(field_name, default_name):
+    """Get name from saved class profile or return default"""
+    import json
+    import os
+    
+    profile_file = 'class_profile.json'
+    
+    # Try session first
+    if 'class_profile' in session and session['class_profile'].get(field_name):
+        return session['class_profile'][field_name]
+    
+    # Try file
+    if os.path.exists(profile_file):
+        try:
+            with open(profile_file, 'r', encoding='utf-8') as f:
+                profile_data = json.load(f)
+                session['class_profile'] = profile_data  # Cache in session
+                return profile_data.get(field_name, default_name)
+        except Exception as e:
+            print(f"Error loading profile: {e}")
+    
+    return default_name
+
 @app.route('/school-reports/print-student-report/<int:roll_no>')
 def print_student_report(roll_no):
     """Generate Printable Student Report - Excel Format Style with PDF Download Option"""
@@ -2340,9 +2408,9 @@ def print_student_report(roll_no):
                     'academic_year': '2024-25',
                     'exam_type': 'Unit Test 1',
                     'exam_date': '15-01-2025',
-                    'teacher_name': session.get('teacher_name', 'श्री. राज पाटील'),
-                    'supervisor_name': 'श्री. विकास देसाई (पर्यवेक्षक)',
-                    'principal_name': 'डॉ. सुनीता शर्मा (मुख्याध्यापिका)',
+                    'teacher_name': get_profile_name('teacher_name', session.get('teacher_name', 'श्री. राज पाटील')),
+                    'supervisor_name': get_profile_name('supervisor_name', 'श्री. विकास देसाई'),
+                    'principal_name': get_profile_name('principal_name', 'डॉ. सुनीता शर्मा'),
                     
                     # Subject wise marks (out of 20)
                     'subjects': [
@@ -2383,9 +2451,9 @@ def print_student_report(roll_no):
             'academic_year': '2024-25',
             'exam_type': 'Unit Test 1',
             'exam_date': '15-01-2025',
-            'teacher_name': session.get('teacher_name', 'श्री. राज पाटील'),
-            'supervisor_name': 'श्री. विकास देसाई (पर्यवेक्षक)',
-            'principal_name': 'डॉ. सुनीता शर्मा (मुख्याध्यापिका)',
+            'teacher_name': get_profile_name('teacher_name', session.get('teacher_name', 'श्री. राज पाटील')),
+            'supervisor_name': get_profile_name('supervisor_name', 'श्री. विकास देसाई'),
+            'principal_name': get_profile_name('principal_name', 'डॉ. सुनीता शर्मा'),
             'subjects': [
                 {'name': 'मराठी', 'marks': 17, 'max_marks': 20, 'grade': 'A'},
                 {'name': 'संस्कृत', 'marks': 16, 'max_marks': 20, 'grade': 'A'},
