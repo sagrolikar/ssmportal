@@ -1959,14 +1959,36 @@ def school_report_students():
             
             print(f"DEBUG: Found teacher-specific data: {len(uploaded_data)} students")
             
-            # Convert uploaded data to standard format
+            # Convert uploaded data to standard format with proper class standardization
             for i, student in enumerate(uploaded_data, 1):
+                # Normalize the standard field from upload data
+                original_standard = student.get('standard', '')
+                if '10 वा' in original_standard or '10वा' in original_standard:
+                    normalized_standard = '10th'
+                elif '9 वा' in original_standard or '9वा' in original_standard:
+                    normalized_standard = '9th'
+                elif '8 वा' in original_standard or '8वा' in original_standard:
+                    normalized_standard = '8th'
+                elif '7 वा' in original_standard or '7वा' in original_standard:
+                    normalized_standard = '7th'
+                elif '6 वा' in original_standard or '6वा' in original_standard:
+                    normalized_standard = '6th'
+                else:
+                    normalized_standard = teacher_class if teacher_class else '6th'
+                
+                # Extract division from original standard (अ, ब, etc.)
+                division = 'A'  # Default
+                if ' अ' in original_standard:
+                    division = 'A'
+                elif ' ब' in original_standard:
+                    division = 'B'
+                
                 student_dict = {
                     'id': i,
                     'name': student.get('marathi_name', student.get('english_name', f'विद्यार्थी {i}')),
                     'english_name': student.get('english_name', ''),
-                    'standard': student.get('standard', teacher_class.split()[0] if teacher_class else '6th'),
-                    'division': teacher_class.split()[1] if teacher_class and ' ' in teacher_class else 'A',
+                    'standard': normalized_standard,
+                    'division': division,
                     'roll_number': str(student.get('roll_no', f'{i:03d}')),
                     'admission_number': str(student.get('gr_no', f'GR{i:03d}')),
                     'father_name': student.get('father_name_marathi', student.get('father_name_english', '')),
@@ -1998,19 +2020,23 @@ def school_report_students():
              'subjects': {'मराठी': 78, 'गणित': 82, 'विज्ञान': 76, 'इंग्रजी': 84, 'इतिहास': 80}}
         ]
     
-    # Class-based filtering - STRICT enforcement 
+    # Class-based filtering - FLEXIBLE enforcement for teacher class formats
     if is_master_admin:
         # Master admin sees all students  
         filtered_students = all_students
-    elif teacher_class and ' ' in teacher_class:
-        # Split class and division (e.g., "6th A" -> class="6th", division="A")
-        class_name, division = teacher_class.split(' ', 1)
-        filtered_students = [
-            s for s in all_students 
-            if s['standard'] == class_name and s['division'] == division
-        ]
+    elif teacher_class:
+        # Handle different teacher class formats: "10th", "10th A", "6th A"
+        if ' ' in teacher_class:
+            # Format: "6th A" -> split to standard and division
+            class_name, division = teacher_class.split(' ', 1)
+            filtered_students = [s for s in all_students if s['standard'] == class_name and s['division'] == division]
+        else:
+            # Format: "10th" -> show all students of that standard regardless of division
+            filtered_students = [s for s in all_students if s['standard'] == teacher_class]
+        
+        print(f"DEBUG: Teacher class '{teacher_class}' filtered to {len(filtered_students)} students")
     else:
-        # If no proper class assigned, show empty
+        # If no class assigned, show empty
         filtered_students = []
     
     # Convert dictionaries to objects with attributes
