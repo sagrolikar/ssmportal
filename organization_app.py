@@ -2246,28 +2246,57 @@ def school_reports_ahwal():
         except Exception as e:
             print(f"Error loading student data: {e}")
     
-    # If no uploaded data, use sample data
+    # If no uploaded data, use sample data with different marks for different tests
     if not all_students:
-        all_students = [
-            {
-                'roll_no': 1, 'name': 'राज पाटील', 'standard': '8', 'division': 'A',
-                'marathi': 85, 'english': 78, 'mathematics': 92, 'science': 88, 
-                'social_science': 84, 'history': 79, 'geography': 82,
-                'total_marks': 588, 'percentage': 84.0, 'grade': 'A', 'result': 'उत्तीर्ण'
-            },
-            {
-                'roll_no': 2, 'name': 'सुनीता शर्मा', 'standard': '8', 'division': 'A',
-                'marathi': 88, 'english': 85, 'mathematics': 89, 'science': 91, 
-                'social_science': 87, 'history': 83, 'geography': 85,
-                'total_marks': 608, 'percentage': 86.9, 'grade': 'A', 'result': 'उत्तीर्ण'
-            },
-            {
-                'roll_no': 3, 'name': 'विकास देसाई', 'standard': '8', 'division': 'A',
-                'marathi': 82, 'english': 74, 'mathematics': 95, 'science': 89, 
-                'social_science': 81, 'history': 76, 'geography': 80,
-                'total_marks': 577, 'percentage': 82.4, 'grade': 'A', 'result': 'उत्तीर्ण'
+        # Get selected test number from request params
+        test_num = request.args.get('test', '1')
+        
+        # Different marks for different tests
+        test_marks = {
+            '1': [  # Test 1 marks
+                {'marathi': 85, 'english': 78, 'mathematics': 92, 'science': 88, 'history': 79, 'geography': 82},
+                {'marathi': 88, 'english': 85, 'mathematics': 89, 'science': 91, 'history': 83, 'geography': 85},
+                {'marathi': 82, 'english': 74, 'mathematics': 95, 'science': 89, 'history': 76, 'geography': 80}
+            ],
+            '2': [  # Test 2 marks  
+                {'marathi': 90, 'english': 82, 'mathematics': 88, 'science': 85, 'history': 84, 'geography': 87},
+                {'marathi': 84, 'english': 88, 'mathematics': 91, 'science': 89, 'history': 86, 'geography': 82},
+                {'marathi': 87, 'english': 79, 'mathematics': 93, 'science': 91, 'history': 81, 'geography': 85}
+            ],
+            '3': [  # Test 3 marks
+                {'marathi': 92, 'english': 85, 'mathematics': 90, 'science': 87, 'history': 88, 'geography': 89},
+                {'marathi': 89, 'english': 91, 'mathematics': 85, 'science': 93, 'history': 90, 'geography': 88},
+                {'marathi': 85, 'english': 83, 'mathematics': 97, 'science': 89, 'history': 85, 'geography': 87}
+            ],
+            '4': [  # Test 4 marks
+                {'marathi': 88, 'english': 87, 'mathematics': 94, 'science': 90, 'history': 92, 'geography': 91},
+                {'marathi': 91, 'english': 89, 'mathematics': 87, 'science': 95, 'history': 88, 'geography': 93},
+                {'marathi': 89, 'english': 85, 'mathematics': 99, 'science': 92, 'history': 89, 'geography': 89}
+            ]
+        }
+        
+        # Student names
+        names = ['राज पाटील', 'सुनीता शर्मा', 'विकास देसाई']
+        
+        # Get marks for selected test
+        selected_marks = test_marks.get(test_num, test_marks['1'])
+        
+        all_students = []
+        for i, (name, marks) in enumerate(zip(names, selected_marks), 1):
+            marks_sum = sum(marks.values())
+            student_dict = {
+                'roll_no': i, 
+                'name': name, 
+                'standard': '8', 
+                'division': 'A',
+                **marks,
+                'social_science': marks['science'] - 4,  # Just for variety
+                'total_marks': marks_sum,
+                'percentage': round((marks_sum / 700) * 100, 2),
+                'grade': 'A' if marks_sum > 580 else 'B+',
+                'result': 'उत्तीर्ण'
             }
-        ]
+            all_students.append(student_dict)
     
     return render_template('school_reports_ahwal.html', 
                          students=all_students,
