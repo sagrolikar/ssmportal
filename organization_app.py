@@ -2408,6 +2408,87 @@ def get_profile_name(field_name, default_name):
     
     return default_name
 
+def load_student_saved_marks(roll_no, standard, test_name):
+    """Load saved marks for a specific student from all subjects"""
+    import json
+    import os
+    import glob
+    
+    try:
+        # Define subjects to look for
+        subjects = ['मराठी', 'गणित', 'विज्ञान', 'इंग्रजी', 'इतिहास', 'भूगोल']
+        student_subjects = []
+        
+        # Load marks from each subject file
+        for subject in subjects:
+            marks_pattern = f"student_marks/ghatak_{standard}_A_{subject}_{test_name}_*.json"
+            subject_files = glob.glob(marks_pattern)
+            
+            if subject_files:
+                # Get the latest file (by filename)
+                latest_file = sorted(subject_files)[-1]
+                
+                try:
+                    with open(latest_file, 'r', encoding='utf-8') as f:
+                        marks_data = json.load(f)
+                    
+                    # Find marks for this specific roll number
+                    marks_list = marks_data.get('marks_data', [])
+                    student_mark = None
+                    
+                    for student in marks_list:
+                        if student.get('roll_no') == roll_no:
+                            student_mark = student.get('marks', 0)
+                            break
+                    
+                    if student_mark is not None:
+                        # Calculate grade based on marks (out of 20)
+                        if student_mark >= 18:
+                            grade = 'A+'
+                        elif student_mark >= 16:
+                            grade = 'A'
+                        elif student_mark >= 14:
+                            grade = 'B+'
+                        elif student_mark >= 12:
+                            grade = 'B'
+                        elif student_mark >= 10:
+                            grade = 'C+'
+                        elif student_mark >= 8:
+                            grade = 'C'
+                        else:
+                            grade = 'D'
+                        
+                        student_subjects.append({
+                            'name': subject,
+                            'marks': student_mark,
+                            'max_marks': 20,
+                            'grade': grade
+                        })
+                        print(f"✅ Loaded {subject}: {student_mark}/20 for roll {roll_no}")
+                    else:
+                        # No marks found for this student in this subject
+                        student_subjects.append({
+                            'name': subject,
+                            'marks': 0,
+                            'max_marks': 20,
+                            'grade': 'N/A'
+                        })
+                        print(f"❌ No marks found for {subject} - roll {roll_no}")
+                        
+                except Exception as e:
+                    print(f"Error reading {latest_file}: {e}")
+        
+        if student_subjects:
+            print(f"✅ Successfully loaded marks for {len(student_subjects)} subjects for roll {roll_no}")
+            return student_subjects
+        else:
+            print(f"❌ No saved marks found for roll {roll_no}")
+            return None
+            
+    except Exception as e:
+        print(f"Error loading student saved marks: {e}")
+        return None
+
 @app.route('/school-reports/print-student-report/<int:roll_no>')
 def print_student_report(roll_no):
     """Generate Printable Student Report - Excel Format Style with PDF Download Option"""
@@ -2434,32 +2515,32 @@ def print_student_report(roll_no):
             if roll_no <= len(uploaded_data):
                 student_data = uploaded_data[roll_no - 1]  # roll_no is 1-indexed
                 
+                # Load saved marks from student_marks directory
+                teacher_class = session.get('teacher_class', '5th')
+                student_marks = load_student_saved_marks(roll_no, teacher_class, 'चाचणी 1')
+                
                 # Create detailed student report
                 student = {
                     'roll_no': roll_no,
                     'name': student_data.get('name', f'Student {roll_no}'),
-                    'standard': student_data.get('standard', '8'),
+                    'standard': student_data.get('standard', teacher_class),
                     'division': student_data.get('division', 'A'),
                     'academic_year': '2024-25',
-                    'exam_type': 'Unit Test 1',
+                    'exam_type': 'चाचणी 1',
                     'exam_date': '15-01-2025',
                     'teacher_name': get_profile_name('teacher_name', session.get('teacher_name', 'श्री. राज पाटील')),
                     'supervisor_name': get_profile_name('supervisor_name', 'श्री. विकास देसाई'),
                     'principal_name': get_profile_name('principal_name', 'डॉ. सुनीता शर्मा'),
                     'profile_logo': get_profile_name('logo_path', ''),
                     
-                    # Subject wise marks (out of 20)
-                    'subjects': [
-                        {'name': 'मराठी', 'marks': round((student_data.get('marathi', 85) / 5)), 'max_marks': 20, 'grade': 'A'},
-                        {'name': 'संस्कृत', 'marks': round((student_data.get('sanskrit', 80) / 5)), 'max_marks': 20, 'grade': 'A'},
-                        {'name': 'इंग्रजी', 'marks': round((student_data.get('english', 78) / 5)), 'max_marks': 20, 'grade': 'B+'},
-                        {'name': 'गणित', 'marks': round((student_data.get('mathematics', 92) / 5)), 'max_marks': 20, 'grade': 'A+'},
-                        {'name': 'विज्ञान', 'marks': round((student_data.get('science', 88) / 5)), 'max_marks': 20, 'grade': 'A'},
-                        {'name': 'इतिहास', 'marks': round((student_data.get('history', 79) / 5)), 'max_marks': 20, 'grade': 'B+'},
-                        {'name': 'भूगोल', 'marks': round((student_data.get('geography', 82) / 5)), 'max_marks': 20, 'grade': 'A'},
-                        {'name': 'नागरिकशास्त्र', 'marks': round((student_data.get('civics', 84) / 5)), 'max_marks': 20, 'grade': 'A'},
-                        {'name': 'कामगिरी', 'marks': round((student_data.get('performance', 75) / 5)), 'max_marks': 20, 'grade': 'B+'},
-                        {'name': 'परिणाम', 'marks': round((student_data.get('result', 88) / 5)), 'max_marks': 20, 'grade': 'A'}
+                    # Subject wise marks (from saved marks or default)
+                    'subjects': student_marks if student_marks else [
+                        {'name': 'मराठी', 'marks': 0, 'max_marks': 20, 'grade': 'N/A'},
+                        {'name': 'गणित', 'marks': 0, 'max_marks': 20, 'grade': 'N/A'},
+                        {'name': 'विज्ञान', 'marks': 0, 'max_marks': 20, 'grade': 'N/A'},
+                        {'name': 'इंग्रजी', 'marks': 0, 'max_marks': 20, 'grade': 'N/A'},
+                        {'name': 'इतिहास', 'marks': 0, 'max_marks': 20, 'grade': 'N/A'},
+                        {'name': 'भूगोल', 'marks': 0, 'max_marks': 20, 'grade': 'N/A'}
                     ]
                 }
                 
