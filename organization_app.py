@@ -2169,6 +2169,8 @@ def class_profile():
     """Class Profile Settings - Teacher, Supervisor, Principal Names"""
     import json
     import os
+    import time
+    from werkzeug.utils import secure_filename
     
     profile_file = 'class_profile.json'
     
@@ -2181,6 +2183,39 @@ def class_profile():
             'school_name': request.form.get('school_name', 'श्री छत्रपति शिवाजी हायस्कूल')
         }
         
+        # Handle logo upload
+        if 'school_logo' in request.files:
+            logo_file = request.files['school_logo']
+            if logo_file and logo_file.filename != '':
+                # Create uploads/logos directory if it doesn't exist
+                logo_dir = 'static/uploads/logos'
+                os.makedirs(logo_dir, exist_ok=True)
+                
+                # Save file with secure filename
+                filename = secure_filename(logo_file.filename)
+                # Add timestamp to avoid conflicts
+                timestamp = str(int(time.time()))
+                name, ext = os.path.splitext(filename)
+                filename = f"school_logo_{timestamp}{ext}"
+                
+                logo_path = os.path.join(logo_dir, filename)
+                logo_file.save(logo_path)
+                
+                # Store relative path for web access
+                profile_data['logo_path'] = f'/static/uploads/logos/{filename}'
+                print(f"✅ Logo saved: {logo_path}")
+        
+        # Load existing data to preserve logo if no new upload
+        try:
+            if os.path.exists(profile_file):
+                with open(profile_file, 'r', encoding='utf-8') as f:
+                    existing_data = json.load(f)
+                    # Keep existing logo if no new upload
+                    if 'logo_path' not in profile_data and 'logo_path' in existing_data:
+                        profile_data['logo_path'] = existing_data['logo_path']
+        except:
+            pass
+        
         try:
             with open(profile_file, 'w', encoding='utf-8') as f:
                 json.dump(profile_data, f, ensure_ascii=False, indent=2)
@@ -2190,7 +2225,7 @@ def class_profile():
             
             return render_template('class_profile.html', 
                                  profile=profile_data, 
-                                 success='Profile successfully saved! आता print मध्ये ही नावे दिसणार आहेत.')
+                                 success='Profile successfully saved! Logo print reports मध्ये येईल ✅')
         except Exception as e:
             print(f"Error saving profile: {e}")
             return render_template('class_profile.html', 
@@ -2411,6 +2446,7 @@ def print_student_report(roll_no):
                     'teacher_name': get_profile_name('teacher_name', session.get('teacher_name', 'श्री. राज पाटील')),
                     'supervisor_name': get_profile_name('supervisor_name', 'श्री. विकास देसाई'),
                     'principal_name': get_profile_name('principal_name', 'डॉ. सुनीता शर्मा'),
+                    'profile_logo': get_profile_name('logo_path', ''),
                     
                     # Subject wise marks (out of 20)
                     'subjects': [
@@ -2454,6 +2490,7 @@ def print_student_report(roll_no):
             'teacher_name': get_profile_name('teacher_name', session.get('teacher_name', 'श्री. राज पाटील')),
             'supervisor_name': get_profile_name('supervisor_name', 'श्री. विकास देसाई'),
             'principal_name': get_profile_name('principal_name', 'डॉ. सुनीता शर्मा'),
+            'profile_logo': get_profile_name('logo_path', ''),
             'subjects': [
                 {'name': 'मराठी', 'marks': 17, 'max_marks': 20, 'grade': 'A'},
                 {'name': 'संस्कृत', 'marks': 16, 'max_marks': 20, 'grade': 'A'},

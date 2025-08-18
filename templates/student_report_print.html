@@ -148,6 +148,11 @@
     <div class="report-container">
         <!-- School Header -->
         <div class="school-header">
+            {% if student.profile_logo %}
+            <div style="text-align: center; margin-bottom: 10px;">
+                <img src="{{ student.profile_logo }}" alt="School Logo" style="max-height: 80px; max-width: 200px;">
+            </div>
+            {% endif %}
             <div class="school-name">Sanskruti Sanwardhan Mandal, Sagroli</div>
             <div class="school-subtitle">Shri. Chatrapati Shivaji High School</div>
         </div>
