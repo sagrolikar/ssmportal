@@ -242,8 +242,8 @@
                                         <button class="btn btn-warning btn-sm" onclick="clearAllMarksFirstTerm()" title="प्रथम सत्र marks clear करा">
                                             <i class="fas fa-eraser me-1"></i>Marks Clear
                                         </button>
-                                        <button class="btn btn-success btn-sm" onclick="downloadAllStudentsPDF('प्रथम सत्र')" title="सर्व विद्यार्थ्यांचे PDF एकत्रित डाउनलोड करा">
-                                            <i class="fas fa-download me-1"></i>सर्व PDF डाउनलोड
+                                        <button class="btn btn-success btn-sm" onclick="downloadSelectedStudentsPDF('प्रथम सत्र')" title="निवडलेले विद्यार्थ्यांचे PDF एकत्रित डाउनलोड करा" id="downloadSelectedFirst" disabled>
+                                            <i class="fas fa-download me-1"></i>निवडलेले PDF डाउनलोड (<span id="downloadCountFirst">0</span>)
                                         </button>
                                     </div>
                                     <div class="text-muted">
@@ -284,7 +284,7 @@
                                             <td>
                                                 <div class="form-check">
                                                     <input class="form-check-input student-checkbox-first" type="checkbox" 
-                                                           value="{{ student.roll_no }}" onchange="updateSelectedCount('first')">
+                                                           name="studentSelectFirst" value="{{ student.roll_no }}" onchange="updateSelectedCount('first')">
                                                 </div>
                                             </td>
                                             <td>{{ student.roll_no }}</td>
@@ -421,8 +421,8 @@
                                         <button class="btn btn-warning btn-sm" onclick="clearAllMarksSecondTerm()" title="द्वितीय सत्र marks clear करा">
                                             <i class="fas fa-eraser me-1"></i>Marks Clear
                                         </button>
-                                        <button class="btn btn-success btn-sm" onclick="downloadAllStudentsPDF('द्वितीय सत्र')" title="सर्व विद्यार्थ्यांचे PDF एकत्रित डाउनलोड करा">
-                                            <i class="fas fa-download me-1"></i>सर्व PDF डाउनलोड
+                                        <button class="btn btn-success btn-sm" onclick="downloadSelectedStudentsPDF('द्वितीय सत्र')" title="निवडलेले विद्यार्थ्यांचे PDF एकत्रित डाउनलोड करा" id="downloadSelectedSecond" disabled>
+                                            <i class="fas fa-download me-1"></i>निवडलेले PDF डाउनलोड (<span id="downloadCountSecond">0</span>)
                                         </button>
                                     </div>
                                     <div class="text-muted">
@@ -463,7 +463,7 @@
                                             <td>
                                                 <div class="form-check">
                                                     <input class="form-check-input student-checkbox-second" type="checkbox" 
-                                                           value="{{ student.roll_no }}" onchange="updateSelectedCount('second')">
+                                                           name="studentSelectSecond" value="{{ student.roll_no }}" onchange="updateSelectedCount('second')">
                                                 </div>
                                             </td>
                                             <td>{{ student.roll_no }}</td>
@@ -1668,6 +1668,9 @@
             if (deleteButton) {
                 deleteButton.disabled = count === 0;
             }
+            
+            // Update download button as well
+            updateDownloadButtons(tabType);
         }
         
         async function deleteSelectedStudents(tabType) {
@@ -1799,6 +1802,121 @@
                 }
             }
             return 'unit_test_1';  // Default fallback
+        }
+
+        // Update Download Button Count
+        function updateDownloadButtons(examType) {
+            const prefix = examType === 'first' ? 'First' : 'Second';
+            const checkboxes = document.querySelectorAll(`input[name="studentSelect${prefix}"]:checked`);
+            const count = checkboxes.length;
+            
+            const downloadBtn = document.getElementById(`downloadSelected${prefix}`);
+            const countSpan = document.getElementById(`downloadCount${prefix}`);
+            
+            if (downloadBtn && countSpan) {
+                downloadBtn.disabled = count === 0;
+                countSpan.textContent = count;
+                
+                if (count > 0) {
+                    downloadBtn.classList.remove('btn-success');
+                    downloadBtn.classList.add('btn-primary');
+                } else {
+                    downloadBtn.classList.remove('btn-primary');
+                    downloadBtn.classList.add('btn-success');
+                }
+            }
+        }
+
+        // Handle individual checkbox changes
+        function handleStudentCheckboxChange(examType) {
+            updateBulkButtons(examType);
+            updateDownloadButtons(examType);
+        }
+
+        // Bulk PDF Download Function for Selected Students Only
+        async function downloadSelectedStudentsPDF(examType) {
+            try {
+                const prefix = examType === 'प्रथम सत्र' ? 'First' : 'Second';
+                const checkboxes = document.querySelectorAll(`input[name="studentSelect${prefix}"]:checked`);
+                
+                if (checkboxes.length === 0) {
+                    alert('कृपया पहिले विद्यार्थी निवडा!');
+                    return;
+                }
+                
+                // Show loading state
+                const button = event.target;
+                const originalText = button.innerHTML;
+                button.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>तयार करत आहे...';
+                button.disabled = true;
+                
+                const selectedRollNos = Array.from(checkboxes).map(cb => cb.value);
+                
+                // Detect current active tab and get appropriate values
+                let classValue, year, actualExamType;
+                
+                if (examType === 'प्रथम सत्र') {
+                    classValue = document.getElementById('firstTermClass').value || '5th A';
+                    year = document.getElementById('firstTermYear').value || '2024-25';
+                    actualExamType = 'प्रथम सत्र परीक्षा';
+                } else if (examType === 'द्वितीय सत्र') {
+                    classValue = document.getElementById('secondTermClass').value || '5th A'; 
+                    year = document.getElementById('secondTermYear').value || '2024-25';
+                    actualExamType = 'द्वितीय सत्र परीक्षा';
+                }
+                
+                console.log(`📋 Selected ${selectedRollNos.length} students: ${selectedRollNos.join(', ')}`);
+                
+                // Create combined PDF
+                let combinedPDFContent = '';
+                let processedCount = 0;
+                
+                for (const rollNo of selectedRollNos) {
+                    try {
+                        // Update progress
+                        button.innerHTML = `<i class="fas fa-spinner fa-spin me-1"></i>प्रगती (${processedCount + 1}/${selectedRollNos.length})`;
+                        
+                        const response = await fetch(`/school-reports/print-student-report/${rollNo}?examType=${encodeURIComponent(actualExamType)}&class=${encodeURIComponent(classValue)}&year=${encodeURIComponent(year)}`);
+                        
+                        if (response.ok) {
+                            const htmlContent = await response.text();
+                            combinedPDFContent += htmlContent;
+                            processedCount++;
+                        } else {
+                            console.warn(`Failed to fetch report for roll ${rollNo}`);
+                        }
+                    } catch (error) {
+                        console.warn(`Error processing roll ${rollNo}:`, error);
+                    }
+                }
+                
+                if (combinedPDFContent) {
+                    // Open combined PDF in new window
+                    const newWindow = window.open('', '_blank');
+                    newWindow.document.write(combinedPDFContent);
+                    newWindow.document.close();
+                    
+                    // Auto-print after a short delay
+                    setTimeout(() => {
+                        newWindow.print();
+                    }, 1000);
+                    
+                    alert(`✅ ${processedCount} विद्यार्थ्यांचे PDF तयार झाले!\n\nनवीन window मध्ये उघडले आहे.`);
+                } else {
+                    alert('❌ कोणतेही PDF तयार झाले नाहीत. कृपया पुन्हा प्रयत्न करा.');
+                }
+                
+            } catch (error) {
+                console.error('Selected PDF download error:', error);
+                alert(`❌ PDF download करण्यात त्रुटी: ${error.message}`);
+            } finally {
+                // Reset button
+                const button = event.target;
+                const examPrefix = examType === 'प्रथम सत्र' ? 'First' : 'Second';
+                const count = document.querySelectorAll(`input[name="studentSelect${examPrefix}"]:checked`).length;
+                button.innerHTML = `<i class="fas fa-download me-1"></i>निवडलेले PDF डाउनलोड (${count})`;
+                button.disabled = count === 0;
+            }
         }
 
         // Bulk PDF Download Function for All Students
