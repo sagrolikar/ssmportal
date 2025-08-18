@@ -721,6 +721,41 @@
             }
         });
         
+        // Add tab switching event listeners to reload data with correct tab parameter
+        document.querySelectorAll('#reportTabs button[data-bs-toggle="tab"]').forEach(function(tabButton) {
+            tabButton.addEventListener('shown.bs.tab', function(event) {
+                const targetTab = event.target.getAttribute('data-bs-target');
+                let tabParam = 'ghatak'; // default
+                
+                // Map tab targets to backend tab parameters
+                if (targetTab === '#first-term') {
+                    tabParam = 'first';
+                } else if (targetTab === '#second-term') {
+                    tabParam = 'second'; 
+                } else if (targetTab === '#unit-test') {
+                    tabParam = 'ghatak';
+                }
+                
+                // Reload page with correct tab parameter to fetch appropriate data
+                const baseUrl = window.location.pathname;
+                const urlParams = new URLSearchParams(window.location.search);
+                urlParams.set('tab', tabParam);
+                
+                // Preserve test parameter for unit tests
+                if (tabParam === 'ghatak') {
+                    const currentTest = urlParams.get('test') || '1';
+                    urlParams.set('test', currentTest);
+                }
+                
+                const newUrl = baseUrl + '?' + urlParams.toString() + '#' + targetTab.substring(1);
+                
+                // Reload with new parameters to fetch correct data
+                if (window.location.search !== '?' + urlParams.toString()) {
+                    window.location.href = newUrl;
+                }
+            });
+        });
+        
         // Generate First Term Report
         async function generateFirstTermReport() {
             const classValue = document.getElementById('firstTermClass').value;
