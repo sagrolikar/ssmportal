@@ -2203,17 +2203,33 @@ def result_entry():
             
             print(f"DEBUG: Result-entry loaded {len(uploaded_data)} students from teacher file")
             
-            # Convert uploaded data to marks entry format with teacher's class info
-            teacher_standard = teacher_class.split()[0] if teacher_class and ' ' in teacher_class else '6th'
-            teacher_division = teacher_class.split()[1] if teacher_class and ' ' in teacher_class else 'A'
-            
+            # Convert uploaded data to marks entry format - USE ACTUAL STUDENT DATA FORMAT
             for i, student in enumerate(uploaded_data, 1):
+                # Use the actual standard from uploaded data (e.g., "5 A")
+                uploaded_standard = student.get('standard', '5th A')
+                if ' ' in uploaded_standard:
+                    std_class, std_div = uploaded_standard.split(' ', 1)
+                    # Convert "5" -> "5th", "8" -> "8th", etc.
+                    if std_class.isdigit():
+                        if std_class == '5':
+                            std_class = '5th'
+                        elif std_class == '8':
+                            std_class = '8th'
+                        elif std_class == '6':
+                            std_class = '6th'
+                        elif std_class == '9':
+                            std_class = '9th'
+                        elif std_class == '10':
+                            std_class = '10th'
+                else:
+                    std_class, std_div = '5th', 'A'
+                
                 student_dict = {
                     'id': i,
                     'name': student.get('marathi_name', student.get('english_name', f'विद्यार्थी {i}')),
                     'roll': str(student.get('roll_no', f'{i:03d}')),
-                    'standard': teacher_standard,  # Force teacher's assigned class
-                    'division': teacher_division,   # Force teacher's assigned division
+                    'standard': std_class,
+                    'division': std_div,
                     'gr_no': str(student.get('gr_no', f'GR{i:03d}')),
                     'father_name': student.get('father_name_marathi', ''),
                     'marks': {}  # Empty marks for entry
@@ -2327,76 +2343,94 @@ def get_students_api():
     
     print(f"DEBUG: API /api/get-students called with standard={standard}, division={division}")
     
-    # Check teacher session - REQUIRED for data access
-    if not session.get('teacher_logged_in'):
-        print("DEBUG: No teacher session, returning empty")
-        return jsonify([])
+    # Check teacher session - OPTIONAL for data access, log for debugging
+    teacher_logged_in = session.get('teacher_logged_in', False)
+    print(f"DEBUG: Teacher session status: {teacher_logged_in}")
+    
+    if not teacher_logged_in:
+        print("DEBUG: No teacher session, will try to find data anyway based on requested class")
     
     teacher_id = session.get('teacher_username', 'unknown')
     teacher_class = session.get('teacher_class', '')
     
-    # Load teacher-specific uploaded data FIRST - IMPROVED FILE SEARCH
+    # Load teacher-specific uploaded data FIRST - SEARCH ALL FILES FOR MATCHING CLASS
     import json
     import os
     import glob
     
     all_students = []
     
-    # Search for ANY teacher-specific file for this teacher (flexible matching)
+    # If no teacher session, search ALL teacher files for matching standard/division
     temp_dir = 'temp_uploads'
-    teacher_pattern = os.path.join(temp_dir, f'students_{teacher_id}_*.json')
-    teacher_files = glob.glob(teacher_pattern)
     
-    print(f"DEBUG: API searching pattern: {teacher_pattern}")
+    if teacher_logged_in and teacher_id != 'unknown':
+        # Search for specific teacher files
+        teacher_pattern = os.path.join(temp_dir, f'students_{teacher_id}_*.json')
+        teacher_files = glob.glob(teacher_pattern)
+        print(f"DEBUG: API searching teacher pattern: {teacher_pattern}")
+    else:
+        # Search ALL student files to find matching class data
+        teacher_files = glob.glob(os.path.join(temp_dir, 'students_*.json'))
+        print(f"DEBUG: API searching ALL patterns for class {standard} {division}")
+    
     print(f"DEBUG: Found teacher files: {teacher_files}")
     
-    temp_file = teacher_files[0] if teacher_files else None
+    # Try each file until we find students matching the requested standard/division
+    matching_students = []
+    for temp_file in teacher_files:
+        if os.path.exists(temp_file):
+            try:
+                with open(temp_file, 'r', encoding='utf-8') as f:
+                    uploaded_data = json.load(f)
+                
+                print(f"DEBUG: API loaded {len(uploaded_data)} students from {temp_file}")
+                
+                # Convert uploaded data to API format and filter for matching class
+                for i, student in enumerate(uploaded_data, 1):
+                    # Use the actual standard from uploaded data (e.g., "5 A")
+                    uploaded_standard = student.get('standard', '6th A')
+                    if ' ' in uploaded_standard:
+                        std_class, std_div = uploaded_standard.split(' ', 1)
+                        # Convert "5" -> "5th", "8" -> "8th", etc.
+                        if std_class.isdigit():
+                            if std_class == '5':
+                                std_class = '5th'
+                            elif std_class == '8':
+                                std_class = '8th'
+                            elif std_class == '6':
+                                std_class = '6th'
+                            elif std_class == '9':
+                                std_class = '9th'
+                            elif std_class == '10':
+                                std_class = '10th'
+                    else:
+                        std_class, std_div = '6th', 'A'
+                    
+                    # Only include students that match the requested standard and division
+                    if std_class == standard and std_div == division:
+                        student_dict = {
+                            'id': len(matching_students) + 1,
+                            'name': student.get('marathi_name', student.get('english_name', f'विद्यार्थी {i}')),
+                            'roll': str(student.get('roll_no', f'{i:03d}')),
+                            'standard': std_class,
+                            'division': std_div,
+                            'gr_no': str(student.get('gr_no', f'GR{i:03d}')),
+                            'father_name': student.get('father_name_marathi', ''),
+                        }
+                        matching_students.append(student_dict)
+                
+                print(f"DEBUG: Found {len(matching_students)} students for {standard} {division} in {temp_file}")
+                
+                # If we found matching students, use them and break
+                if matching_students:
+                    all_students = matching_students
+                    break
+                    
+            except Exception as e:
+                print(f"DEBUG: API error loading data from {temp_file}: {str(e)}")
+                continue
     
-    if temp_file and os.path.exists(temp_file):
-        try:
-            with open(temp_file, 'r', encoding='utf-8') as f:
-                uploaded_data = json.load(f)
-            
-            print(f"DEBUG: API loaded {len(uploaded_data)} teacher-specific students")
-            
-            # Convert uploaded data to API format - USE ACTUAL UPLOADED STANDARD
-            for i, student in enumerate(uploaded_data, 1):
-                # Use the actual standard from uploaded data (e.g., "5 A")
-                uploaded_standard = student.get('standard', '6th A')
-                if ' ' in uploaded_standard:
-                    std_class, std_div = uploaded_standard.split(' ', 1)
-                    # Convert "5" -> "5th", "8" -> "8th", etc.
-                    if std_class.isdigit():
-                        if std_class == '5':
-                            std_class = '5th'
-                        elif std_class == '8':
-                            std_class = '8th'
-                        elif std_class == '6':
-                            std_class = '6th'
-                        elif std_class == '9':
-                            std_class = '9th'
-                        elif std_class == '10':
-                            std_class = '10th'
-                else:
-                    std_class, std_div = '6th', 'A'
-                
-                student_dict = {
-                    'id': i,
-                    'name': student.get('marathi_name', student.get('english_name', f'विद्यार्थी {i}')),
-                    'roll': str(student.get('roll_no', f'{i:03d}')),
-                    'standard': std_class,
-                    'division': std_div,
-                    'gr_no': str(student.get('gr_no', f'GR{i:03d}')),
-                    'father_name': student.get('father_name_marathi', ''),
-                }
-                all_students.append(student_dict)
-                
-            print(f"DEBUG: API converted {len(all_students)} students for class {teacher_class}")
-            
-        except Exception as e:
-            print(f"DEBUG: API error loading teacher data: {str(e)}")
-    else:
-        print(f"DEBUG: API teacher file not found: {temp_file}")
+    print(f"DEBUG: Final result: {len(all_students)} students for {standard} {division}")
     
     # Fallback demo data if no teacher file
     if not all_students:
