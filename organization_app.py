@@ -2709,7 +2709,7 @@ def load_first_term_marks(roll_no, class_standard):
                     
                     # Find student marks by roll number
                     for student_data in data:
-                        if str(student_data.get('roll_no', '')) == str(roll_no):
+                        if isinstance(student_data, dict) and str(student_data.get('roll_no', '')) == str(roll_no):
                             marks[subject] = student_data.get('marks', 0)
                             break
                             
@@ -2750,7 +2750,7 @@ def load_second_term_marks(roll_no, class_standard):
                     
                     # Find student marks by roll number
                     for student_data in data:
-                        if str(student_data.get('roll_no', '')) == str(roll_no):
+                        if isinstance(student_data, dict) and str(student_data.get('roll_no', '')) == str(roll_no):
                             marks[subject] = student_data.get('marks', 0)
                             break
                             
