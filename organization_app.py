@@ -2164,6 +2164,28 @@ def exam_schedule():
     ]
     return render_template('exam_schedule.html', schedule=schedule)
 
+@app.route('/school-reports/ahwal')
+def school_reports_ahwal():
+    """आहवाल (Reports) Page with Three Tabs - Teacher Authentication Required"""
+    # Check teacher session first - ENFORCED SESSION CHECK
+    if not session.get('teacher_logged_in'):
+        flash('कृपया आधी शिक्षक Login करा', 'warning')
+        return redirect('/teacher-login')
+    
+    # Get teacher info from session
+    teacher_class = session.get('teacher_class')
+    teacher_name = session.get('teacher_name') 
+    teacher_subject = session.get('teacher_subject')
+    
+    # Master admin check
+    is_master_admin = (session.get('teacher_username') == '2554')
+    
+    return render_template('school_reports_ahwal.html', 
+                         teacher_class=teacher_class,
+                         teacher_name=teacher_name,
+                         teacher_subject=teacher_subject,
+                         is_master_admin=is_master_admin)
+
 @app.route('/school-reports/result-entry')
 def result_entry():
     """Result Entry Page with Tabs - STRICT Class Filtering"""

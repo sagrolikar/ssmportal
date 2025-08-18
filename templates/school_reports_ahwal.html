@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>आहवाल - Report Generation</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans Devanagari', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        .container {
+            padding-top: 20px;
+            padding-bottom: 50px;
+        }
+        
+        .main-header {
+            background: linear-gradient(135deg, #FF6B35 0%, #F7931E 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+        }
+        
+        .content-card {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        
+        .nav-tabs .nav-link {
+            color: #495057;
+            font-weight: 600;
+            border: none;
+            padding: 15px 25px;
+            margin: 0 5px;
+            border-radius: 10px 10px 0 0;
+            background: #f8f9fa;
+        }
+        
+        .nav-tabs .nav-link.active {
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            color: white;
+            border: none;
+        }
+        
+        .report-header {
+            text-align: center;
+            border-bottom: 3px solid #FF6B35;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .school-logo {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 10px;
+        }
+        
+        .report-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #2c3e50;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+        
+        .unit-test-report {
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            padding: 20px;
+            background: #fafafa;
+        }
+        
+        .report-controls {
+            background: #e8f5e8;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .marks-table {
+            margin-top: 20px;
+        }
+        
+        .marks-table th {
+            background: linear-gradient(135deg, #6c757d 0%, #495057 100%);
+            color: white;
+            text-align: center;
+            padding: 12px;
+            font-weight: 600;
+        }
+        
+        .marks-table td {
+            text-align: center;
+            padding: 10px;
+            border: 1px solid #dee2e6;
+        }
+        
+        .print-btn {
+            background: linear-gradient(135deg, #FF6B35 0%, #F7931E 100%);
+            border: none;
+            color: white;
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-weight: 600;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        
+        .print-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+        
+        @media print {
+            body { background: white !important; }
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            .content-card { box-shadow: none !important; border: 1px solid #ddd; }
+        }
+        
+        .print-only { display: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="main-header text-center">
+            <h1><i class="fas fa-chart-line"></i> आहवाल केंद्र (Report Center)</h1>
+            <p class="mb-0">परीक्षा परिणाम आणि विद्यार्थी कामगिरी आहवाल</p>
+            {% if teacher_class %}
+            <div class="mt-2">
+                <span class="badge bg-white text-dark p-2">
+                    <i class="fas fa-user-tie"></i> {{ teacher_name }} | 
+                    <i class="fas fa-users"></i> वर्ग: {{ teacher_class }}
+                </span>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Report Tabs -->
+        <div class="content-card">
+            <ul class="nav nav-tabs" id="reportTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="first-term-tab" data-bs-toggle="tab" 
+                            data-bs-target="#first-term" type="button" role="tab">
+                        <i class="fas fa-clipboard-list text-success"></i> प्रथम सत्र परीक्षा आहवाल
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="second-term-tab" data-bs-toggle="tab" 
+                            data-bs-target="#second-term" type="button" role="tab">
+                        <i class="fas fa-clipboard-check text-primary"></i> द्वितीय सत्र परीक्षा आहवाल
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="unit-test-tab" data-bs-toggle="tab" 
+                            data-bs-target="#unit-test" type="button" role="tab">
+                        <i class="fas fa-file-alt text-warning"></i> घटक चाचणी आहवाल
+                    </button>
+                </li>
+            </ul>
+
+            <div class="tab-content" id="reportTabsContent">
+                <!-- प्रथम सत्र परीक्षा आहवाल -->
+                <div class="tab-pane fade show active" id="first-term" role="tabpanel">
+                    <div class="p-4">
+                        <div class="report-header">
+                            <h4><i class="fas fa-graduation-cap text-success"></i> प्रथम सत्र परीक्षा आहवाल</h4>
+                        </div>
+                        
+                        <div class="report-controls">
+                            <div class="row">
+                                <div class="col-md-3">
+                                    <label class="form-label fw-bold">वर्ग निवडा:</label>
+                                    <select class="form-select" id="firstTermClass">
+                                        {% if teacher_class %}
+                                        <option value="{{ teacher_class }}">{{ teacher_class }}</option>
+                                        {% else %}
+                                        <option value="5th A">5th A</option>
+                                        <option value="6th A">6th A</option>
+                                        <option value="7th A">7th A</option>
+                                        <option value="8th A">8th A</option>
+                                        <option value="9th A">9th A</option>
+                                        <option value="10th A">10th A</option>
+                                        {% endif %}
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label fw-bold">महिना निवडा:</label>
+                                    <select class="form-select" id="firstTermMonth">
+                                        <option value="सप्टेंबर">सप्टेंबर</option>
+                                        <option value="ऑक्टोबर">ऑक्टोबर</option>
+                                        <option value="नोव्हेंबर">नोव्हेंबर</option>
+                                        <option value="डिसेंबर">डिसेंबर</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label fw-bold">वर्ष:</label>
+                                    <select class="form-select" id="firstTermYear">
+                                        <option value="2024-25">2024-25</option>
+                                        <option value="2023-24">2023-24</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3 d-flex align-items-end">
+                                    <button class="btn print-btn w-100" onclick="generateFirstTermReport()">
+                                        <i class="fas fa-file-pdf"></i> आहवाल तयार करा
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div id="firstTermReportContent">
+                            <!-- Generated report will appear here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- द्वितीय सत्र परीक्षा आहवाल -->
+                <div class="tab-pane fade" id="second-term" role="tabpanel">
+                    <div class="p-4">
+                        <div class="report-header">
+                            <h4><i class="fas fa-award text-primary"></i> द्वितीय सत्र परीक्षा आहवाल</h4>
+                        </div>
+                        
+                        <div class="report-controls">
+                            <div class="row">
+                                <div class="col-md-3">
+                                    <label class="form-label fw-bold">वर्ग निवडा:</label>
+                                    <select class="form-select" id="secondTermClass">
+                                        {% if teacher_class %}
+                                        <option value="{{ teacher_class }}">{{ teacher_class }}</option>
+                                        {% else %}
+                                        <option value="5th A">5th A</option>
+                                        <option value="6th A">6th A</option>
+                                        <option value="7th A">7th A</option>
+                                        <option value="8th A">8th A</option>
+                                        <option value="9th A">9th A</option>
+                                        <option value="10th A">10th A</option>
+                                        {% endif %}
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label fw-bold">महिना निवडा:</label>
+                                    <select class="form-select" id="secondTermMonth">
+                                        <option value="फेब्रुवारी">फेब्रुवारी</option>
+                                        <option value="मार्च">मार्च</option>
+                                        <option value="एप्रिल">एप्रिल</option>
+                                        <option value="मे">मे</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label fw-bold">वर्ष:</label>
+                                    <select class="form-select" id="secondTermYear">
+                                        <option value="2024-25">2024-25</option>
+                                        <option value="2023-24">2023-24</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3 d-flex align-items-end">
+                                    <button class="btn print-btn w-100" onclick="generateSecondTermReport()">
+                                        <i class="fas fa-file-pdf"></i> आहवाल तयार करा
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div id="secondTermReportContent">
+                            <!-- Generated report will appear here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- घटक चाचणी आहवाल -->
+                <div class="tab-pane fade" id="unit-test" role="tabpanel">
+                    <div class="p-4">
+                        <div class="report-header">
+                            <h4><i class="fas fa-clipboard-check text-warning"></i> घटक चाचणी आहवाल</h4>
+                        </div>
+                        
+                        <div class="report-controls">
+                            <div class="row">
+                                <div class="col-md-2">
+                                    <label class="form-label fw-bold">चाचणी क्रमांक:</label>
+                                    <select class="form-select" id="unitTestNo">
+                                        <option value="चाचणी 1">चाचणी 1</option>
+                                        <option value="चाचणी 2">चाचणी 2</option>
+                                        <option value="चाचणी 3">चाचणी 3</option>
+                                        <option value="चाचणी 4">चाचणी 4</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label fw-bold">विषय:</label>
+                                    <select class="form-select" id="unitTestSubject">
+                                        <option value="मराठी">मराठी</option>
+                                        <option value="हिंदी">हिंदी</option>
+                                        <option value="इंग्रजी">इंग्रजी</option>
+                                        <option value="गणित">गणित</option>
+                                        <option value="विज्ञान">विज्ञान</option>
+                                        <option value="सामाजिक">सामाजिक</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label fw-bold">वर्ग:</label>
+                                    <select class="form-select" id="unitTestClass">
+                                        {% if teacher_class %}
+                                        <option value="{{ teacher_class }}">{{ teacher_class }}</option>
+                                        {% else %}
+                                        <option value="5th A">5th A</option>
+                                        <option value="6th A">6th A</option>
+                                        <option value="7th A">7th A</option>
+                                        <option value="8th A">8th A</option>
+                                        <option value="9th A">9th A</option>
+                                        <option value="10th A">10th A</option>
+                                        {% endif %}
+                                    </select>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label fw-bold">तारीख:</label>
+                                    <input type="date" class="form-control" id="unitTestDate" value="2025-01-15">
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label fw-bold">कमाल गुण:</label>
+                                    <input type="number" class="form-control" id="unitTestMaxMarks" value="20" readonly>
+                                </div>
+                                <div class="col-md-2 d-flex align-items-end">
+                                    <button class="btn print-btn w-100" onclick="generateUnitTestReport()">
+                                        <i class="fas fa-file-pdf"></i> आहवाल तयार करा
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div id="unitTestReportContent">
+                            <!-- Generated report will appear here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Back Button -->
+        <div class="text-center mt-3 no-print">
+            <a href="/education-dashboard" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> मुख्य डॅशबोर्डवर परत जा
+            </a>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Generate First Term Report
+        async function generateFirstTermReport() {
+            const classValue = document.getElementById('firstTermClass').value;
+            const month = document.getElementById('firstTermMonth').value;
+            const year = document.getElementById('firstTermYear').value;
+            
+            document.getElementById('firstTermReportContent').innerHTML = `
+                <div class="unit-test-report">
+                    <div class="text-center mb-4">
+                        <h3 style="color: #FF6B35; font-weight: bold;">संस्कृति संवर्धन मंडळ, सागरोळी</h3>
+                        <h4 style="color: #2c3e50;">श्री छत्रपति शिवाजी हायस्कूल</h4>
+                        <h5 class="mt-3" style="color: #4CAF50; font-weight: bold;">प्रथम सत्र परीक्षा परिणाम</h5>
+                        <p><strong>वर्ग:</strong> ${classValue} | <strong>महिना:</strong> ${month} | <strong>वर्ष:</strong> ${year}</p>
+                    </div>
+                    <p class="text-center text-muted">प्रथम सत्र परीक्षेचा आहवाल तयार होत आहे...</p>
+                    <div class="text-center mt-3 no-print">
+                        <button class="btn print-btn" onclick="window.print()">
+                            <i class="fas fa-print"></i> प्रिंट काढा
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Generate Second Term Report
+        async function generateSecondTermReport() {
+            const classValue = document.getElementById('secondTermClass').value;
+            const month = document.getElementById('secondTermMonth').value;
+            const year = document.getElementById('secondTermYear').value;
+            
+            document.getElementById('secondTermReportContent').innerHTML = `
+                <div class="unit-test-report">
+                    <div class="text-center mb-4">
+                        <h3 style="color: #FF6B35; font-weight: bold;">संस्कृति संवर्धन मंडळ, सागरोळी</h3>
+                        <h4 style="color: #2c3e50;">श्री छत्रपति शिवाजी हायस्कूल</h4>
+                        <h5 class="mt-3" style="color: #2196F3; font-weight: bold;">द्वितीय सत्र परीक्षा परिणाम</h5>
+                        <p><strong>वर्ग:</strong> ${classValue} | <strong>महिना:</strong> ${month} | <strong>वर्ष:</strong> ${year}</p>
+                    </div>
+                    <p class="text-center text-muted">द्वितीय सत्र परीक्षेचा आहवाल तयार होत आहे...</p>
+                    <div class="text-center mt-3 no-print">
+                        <button class="btn print-btn" onclick="window.print()">
+                            <i class="fas fa-print"></i> प्रिंट काढा
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Generate Unit Test Report (Based on Excel format)
+        async function generateUnitTestReport() {
+            const testNo = document.getElementById('unitTestNo').value;
+            const subject = document.getElementById('unitTestSubject').value;
+            const classValue = document.getElementById('unitTestClass').value;
+            const testDate = document.getElementById('unitTestDate').value;
+            const maxMarks = document.getElementById('unitTestMaxMarks').value;
+            
+            // Split class into standard and division
+            const [standard, division] = classValue.split(' ');
+            
+            try {
+                // Fetch students data from the API
+                const response = await fetch(`/api/get-students?standard=${standard}&division=${division}`);
+                const students = await response.json();
+                
+                if (students.length === 0) {
+                    document.getElementById('unitTestReportContent').innerHTML = `
+                        <div class="alert alert-warning text-center">
+                            <i class="fas fa-exclamation-triangle"></i> 
+                            ${classValue} वर्गासाठी विद्यार्थी मिळाले नाहीत. कृपया आधी विद्यार्थी अपलोड करा.
+                        </div>
+                    `;
+                    return;
+                }
+                
+                // Generate report HTML based on Excel format
+                let reportHTML = `
+                    <div class="unit-test-report">
+                        <div class="text-center mb-4">
+                            <h3 style="color: #FF6B35; font-weight: bold;">संस्कृति संवर्धन मंडळ, सागरोळी</h3>
+                            <h4 style="color: #2c3e50;">श्री छत्रपति शिवाजी हायस्कूल</h4>
+                            <h5 class="mt-3" style="color: #FF9800; font-weight: bold;">घटक चाचणी परिणाम</h5>
+                            <div class="row mt-3">
+                                <div class="col-md-6"><strong>वर्ग:</strong> ${classValue}</div>
+                                <div class="col-md-6"><strong>विषय:</strong> ${subject}</div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6"><strong>${testNo}</strong></div>
+                                <div class="col-md-6"><strong>तारीख:</strong> ${new Date(testDate).toLocaleDateString('mr-IN')}</div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6"><strong>कमाल गुण:</strong> ${maxMarks}</div>
+                                <div class="col-md-6"><strong>उत्तीर्णांक:</strong> ${Math.ceil(maxMarks * 0.35)}</div>
+                            </div>
+                        </div>
+                        
+                        <table class="table table-bordered marks-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 8%;">अ.क्र.</th>
+                                    <th style="width: 35%;">विद्यार्थ्याचे नाव</th>
+                                    <th style="width: 12%;">रोल नं.</th>
+                                    <th style="width: 12%;">गुण</th>
+                                    <th style="width: 10%;">श्रेणी</th>
+                                    <th style="width: 12%;">स्थिती</th>
+                                    <th style="width: 11%;">टीप</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                `;
+                
+                // Add student rows
+                students.forEach((student, index) => {
+                    const marks = Math.floor(Math.random() * 20) + 1; // Demo marks
+                    const percentage = (marks / maxMarks) * 100;
+                    const grade = percentage >= 90 ? 'A+' : percentage >= 80 ? 'A' : percentage >= 70 ? 'B+' : percentage >= 60 ? 'B' : percentage >= 50 ? 'C+' : percentage >= 35 ? 'C' : 'D';
+                    const status = percentage >= 35 ? 'उत्तीर्ण' : 'अनुत्तीर्ण';
+                    
+                    reportHTML += `
+                        <tr>
+                            <td>${index + 1}</td>
+                            <td style="text-align: left; padding-left: 10px;">${student.name}</td>
+                            <td>${student.roll}</td>
+                            <td>${marks}</td>
+                            <td><span class="badge ${percentage >= 70 ? 'bg-success' : percentage >= 35 ? 'bg-warning' : 'bg-danger'}">${grade}</span></td>
+                            <td><span class="badge ${status === 'उत्तीर्ण' ? 'bg-success' : 'bg-danger'}">${status}</span></td>
+                            <td></td>
+                        </tr>
+                    `;
+                });
+                
+                reportHTML += `
+                            </tbody>
+                        </table>
+                        
+                        <div class="row mt-4">
+                            <div class="col-md-4">
+                                <strong>एकूण विद्यार्थी:</strong> ${students.length}
+                            </div>
+                            <div class="col-md-4">
+                                <strong>उत्तीर्ण:</strong> ${students.filter((s, i) => (Math.floor(Math.random() * 20) + 1) >= Math.ceil(maxMarks * 0.35)).length}
+                            </div>
+                            <div class="col-md-4">
+                                <strong>अनुत्तीर्ण:</strong> ${students.length - students.filter((s, i) => (Math.floor(Math.random() * 20) + 1) >= Math.ceil(maxMarks * 0.35)).length}
+                            </div>
+                        </div>
+                        
+                        <div class="text-center mt-4">
+                            <p><strong>वर्ग शिक्षक:</strong> {{ teacher_name or 'श्री/श्रीमती _______' }}</p>
+                            <p><strong>मुख्याध्यापक:</strong> _______________</p>
+                        </div>
+                        
+                        <div class="text-center mt-3 no-print">
+                            <button class="btn print-btn" onclick="window.print()">
+                                <i class="fas fa-print"></i> प्रिंट काढा
+                            </button>
+                        </div>
+                    </div>
+                `;
+                
+                document.getElementById('unitTestReportContent').innerHTML = reportHTML;
+                
+            } catch (error) {
+                document.getElementById('unitTestReportContent').innerHTML = `
+                    <div class="alert alert-danger text-center">
+                        <i class="fas fa-exclamation-circle"></i> 
+                        आहवाल तयार करण्यात त्रुटी: ${error.message}
+                    </div>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>
