@@ -2278,7 +2278,7 @@ def school_reports_ahwal():
 
 @app.route('/school-reports/print-student-report/<int:roll_no>')
 def print_student_report(roll_no):
-    """Generate Printable Student Report - Excel Format Style"""
+    """Generate Printable Student Report - Excel Format Style with PDF Download Option"""
     # Load the same student data as in ahwal
     teacher_id = session.get('teacher_username', 'unknown')
     temp_dir = 'temp_uploads'
@@ -2366,6 +2366,34 @@ def print_student_report(roll_no):
             'percentage': 83.1
         }
     
+    # Check if PDF download is requested
+    download_pdf = request.args.get('download') == 'pdf'
+    
+    if download_pdf:
+        # Generate PDF using WeasyPrint
+        try:
+            from flask import make_response
+            import weasyprint
+            
+            # Render HTML first
+            html_content = render_template('student_report_print.html', student=student, is_pdf=True)
+            
+            # Create PDF
+            pdf = weasyprint.HTML(string=html_content, base_url=request.base_url).write_pdf()
+            
+            # Create response
+            response = make_response(pdf)
+            response.headers['Content-Type'] = 'application/pdf'
+            response.headers['Content-Disposition'] = f'attachment; filename="Student_Report_{student["name"]}_{student["roll_no"]}.pdf"'
+            
+            return response
+            
+        except Exception as e:
+            print(f"PDF generation error: {e}")
+            # Fall back to regular HTML view
+            return render_template('student_report_print.html', student=student)
+    
+    # Regular HTML view
     return render_template('student_report_print.html', student=student)
 
 @app.route('/school-reports/result-entry')
