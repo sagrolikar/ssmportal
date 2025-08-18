@@ -1940,17 +1940,24 @@ def school_report_students():
     # Master admin check
     is_master_admin = (session.get('teacher_username') == '2554')
     
-    # Load uploaded student data FIRST (priority)
+    # Load teacher-specific uploaded student data FIRST (priority)
     import json
     import os
     
     all_students = []
-    temp_file = os.path.join('temp_uploads', 'latest_upload.json')
+    # Try teacher-specific file first
+    teacher_id = session.get('teacher_username', 'unknown')
+    teacher_class_file = session.get('teacher_class', 'unknown').replace(' ', '_')  # 6th A -> 6th_A
+    temp_file = os.path.join('temp_uploads', f'students_{teacher_id}_{teacher_class_file}.json')
+    
+    print(f"DEBUG: Looking for teacher data file: {temp_file}")
     
     if os.path.exists(temp_file):
         try:
             with open(temp_file, 'r', encoding='utf-8') as f:
                 uploaded_data = json.load(f)
+            
+            print(f"DEBUG: Found teacher-specific data: {len(uploaded_data)} students")
             
             # Convert uploaded data to standard format
             for i, student in enumerate(uploaded_data, 1):
@@ -1958,8 +1965,8 @@ def school_report_students():
                     'id': i,
                     'name': student.get('marathi_name', student.get('english_name', f'विद्यार्थी {i}')),
                     'english_name': student.get('english_name', ''),
-                    'standard': student.get('standard', '6th'),
-                    'division': 'A',  # Default division from uploaded data
+                    'standard': student.get('standard', teacher_class.split()[0] if teacher_class else '6th'),
+                    'division': teacher_class.split()[1] if teacher_class and ' ' in teacher_class else 'A',
                     'roll_number': str(student.get('roll_no', f'{i:03d}')),
                     'admission_number': str(student.get('gr_no', f'GR{i:03d}')),
                     'father_name': student.get('father_name_marathi', student.get('father_name_english', '')),
@@ -1973,10 +1980,11 @@ def school_report_students():
                 }
                 all_students.append(student_dict)
                 
-            flash(f'✅ {len(all_students)} uploaded विद्यार्थी loaded!', 'info')
+            flash(f'✅ {len(all_students)} uploaded विद्यार्थी loaded for {teacher_class}!', 'success')
             
         except Exception as e:
-            flash(f'Uploaded data वाचण्यात त्रुटी: {str(e)}', 'warning')
+            print(f"DEBUG: Error loading teacher data: {str(e)}")
+            flash(f'Teacher data वाचण्यात त्रुटी: {str(e)}', 'warning')
     
     # Fallback to demo data if no uploaded data
     if not all_students:
@@ -2143,14 +2151,17 @@ def result_entry():
     teacher_name = session.get('teacher_name')
     is_master_admin = (session.get('teacher_username') == '2554')
     
-    # Load uploaded student data FIRST (for marks entry) - WITH DEBUG
+    # Load teacher-specific uploaded student data FIRST (for marks entry) - WITH DEBUG
     import json
     import os
     
     all_students = []
-    temp_file = os.path.join('temp_uploads', 'latest_upload.json')
+    # Try teacher-specific file first
+    teacher_id = session.get('teacher_username', 'unknown')
+    teacher_class_file = session.get('teacher_class', 'unknown').replace(' ', '_')
+    temp_file = os.path.join('temp_uploads', f'students_{teacher_id}_{teacher_class_file}.json')
     
-    print(f"DEBUG: Checking temp file: {temp_file}")
+    print(f"DEBUG: Result-entry checking teacher file: {temp_file}")
     print(f"DEBUG: File exists: {os.path.exists(temp_file)}")
     
     if os.path.exists(temp_file):
@@ -2158,36 +2169,34 @@ def result_entry():
             with open(temp_file, 'r', encoding='utf-8') as f:
                 uploaded_data = json.load(f)
             
-            print(f"DEBUG: Loaded {len(uploaded_data)} students from upload file")
+            print(f"DEBUG: Result-entry loaded {len(uploaded_data)} students from teacher file")
             
-            # Convert uploaded data to marks entry format
+            # Convert uploaded data to marks entry format with teacher's class info
+            teacher_standard = teacher_class.split()[0] if teacher_class and ' ' in teacher_class else '6th'
+            teacher_division = teacher_class.split()[1] if teacher_class and ' ' in teacher_class else 'A'
+            
             for i, student in enumerate(uploaded_data, 1):
                 student_dict = {
                     'id': i,
                     'name': student.get('marathi_name', student.get('english_name', f'विद्यार्थी {i}')),
                     'roll': str(student.get('roll_no', f'{i:03d}')),
-                    'standard': student.get('standard', '6th'),
-                    'division': 'A',  # Default division
+                    'standard': teacher_standard,  # Force teacher's assigned class
+                    'division': teacher_division,   # Force teacher's assigned division
                     'gr_no': str(student.get('gr_no', f'GR{i:03d}')),
                     'father_name': student.get('father_name_marathi', ''),
                     'marks': {}  # Empty marks for entry
                 }
                 all_students.append(student_dict)
             
-            print(f"DEBUG: Converted {len(all_students)} students for marks entry")
+            print(f"DEBUG: Result-entry converted {len(all_students)} students for class {teacher_class}")
             
-            # Skip the header row which has been incorrectly processed
-            if all_students and 'Roll No' in str(all_students[0].get('name', '')):
-                all_students = all_students[1:]  # Remove header row
-                print(f"DEBUG: Removed header row, now {len(all_students)} students")
-            
-            flash(f'✅ {len(all_students)} uploaded विद्यार्थी loaded for marks entry!', 'success')
+            flash(f'✅ {len(all_students)} uploaded विद्यार्थी loaded for marks entry in {teacher_class}!', 'success')
                 
         except Exception as e:
-            print(f"DEBUG: Error loading uploaded data: {str(e)}")
-            flash(f'Uploaded data error: {str(e)}', 'warning')
+            print(f"DEBUG: Result-entry error loading teacher data: {str(e)}")
+            flash(f'Teacher data error: {str(e)}', 'warning')
     else:
-        print("DEBUG: No uploaded data file found, using demo data")
+        print(f"DEBUG: Result-entry no teacher file found, using demo data for {teacher_class}")
     
     # Fallback to demo data if no uploaded data
     if not all_students:
@@ -3584,7 +3593,7 @@ def upload_students():
                 session['uploaded_students'] = processed_students[:10]  # Preview first 10
                 session['total_students'] = len(processed_students)
                 
-                # Write full data to temp file instead of session to avoid cookie size limit
+                # Write full data to temp file AND save teacher-specific data to database
                 import json
                 import tempfile
                 import os
@@ -3594,12 +3603,18 @@ def upload_students():
                 if not os.path.exists(temp_dir):
                     os.makedirs(temp_dir)
                 
-                # Save full student data to file
-                temp_file = os.path.join(temp_dir, 'latest_upload.json')
+                # Save full student data to teacher-specific file (class-based)
+                teacher_id = session.get('teacher_username', 'unknown')
+                teacher_class = session.get('teacher_class', 'unknown').replace(' ', '_')  # 6th A -> 6th_A
+                temp_file = os.path.join(temp_dir, f'students_{teacher_id}_{teacher_class}.json')
+                
                 with open(temp_file, 'w', encoding='utf-8') as f:
                     json.dump(processed_students, f, ensure_ascii=False, indent=2)
                 
                 session['has_uploaded_data'] = True
+                session['teacher_data_file'] = temp_file
+                print(f"DEBUG: Teacher {teacher_id} uploaded {len(processed_students)} students for class {teacher_class}")
+                print(f"DEBUG: Data saved to: {temp_file}")
                 
                 flash(f'✓ Excel फाइल यशस्वीरित्या वाचली! {len(processed_students)} विद्यार्थी आढळले.', 'success')
                 return render_template('student_upload_preview.html', 

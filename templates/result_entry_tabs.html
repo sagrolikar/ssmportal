@@ -181,7 +181,8 @@
                     </h5>
                     
                     <div class="row mb-3">
-                        <div class="col-md-3">
+                        <div class="col-md-4">
+                            <label class="form-label">विषय निवडा:</label>
                             <select class="form-select" id="firstTermSubject">
                                 <option>मराठी</option>
                                 <option>गणित</option>
@@ -191,26 +192,24 @@
                                 <option>भूगोल</option>
                             </select>
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-md-4">
+                            {% if teacher_class %}
+                            <label class="form-label">आपला वर्ग (Fixed):</label>
+                            <input class="form-control" value="{{ teacher_class }}" readonly style="background-color: #e9ecef;">
+                            <input type="hidden" id="firstTermClass" value="{{ teacher_class }}">
+                            {% else %}
+                            <label class="form-label">वर्ग निवडा:</label>
                             <select class="form-select" id="firstTermClass">
-                                {% if teacher_class %}
-                                <option selected>{{ teacher_class }}</option>
-                                {% else %}
-                                <option>10th</option>
-                                <option>9th</option>
-                                <option>8th</option>
-                                {% endif %}
+                                <option>10th A</option>
+                                <option>9th A</option>
+                                <option>8th A</option>
                             </select>
+                            {% endif %}
                         </div>
-                        <div class="col-md-3">
-                            <select class="form-select" id="firstTermDivision">
-                                <option>अ</option>
-                                <option>ब</option>
-                            </select>
-                        </div>
-                        <div class="col-md-3">
-                            <button class="btn btn-primary w-100" onclick="loadFirstTermStudents()">
-                                <i class="fas fa-search"></i> विद्यार्थी लोड करा
+                        <div class="col-md-4">
+                            <label class="form-label">&nbsp;</label>
+                            <button class="btn btn-success w-100" onclick="loadFirstTermStudents()" style="margin-top: 8px;">
+                                <i class="fas fa-users"></i> आपल्या वर्गातील विद्यार्थी लोड करा
                             </button>
                         </div>
                     </div>
@@ -249,7 +248,8 @@
                     </h5>
                     
                     <div class="row mb-3">
-                        <div class="col-md-3">
+                        <div class="col-md-4">
+                            <label class="form-label">विषय निवडा:</label>
                             <select class="form-select" id="secondTermSubject">
                                 <option>मराठी</option>
                                 <option>गणित</option>
@@ -259,26 +259,24 @@
                                 <option>भूगोल</option>
                             </select>
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-md-4">
+                            {% if teacher_class %}
+                            <label class="form-label">आपला वर्ग (Fixed):</label>
+                            <input class="form-control" value="{{ teacher_class }}" readonly style="background-color: #e9ecef;">
+                            <input type="hidden" id="secondTermClass" value="{{ teacher_class }}">
+                            {% else %}
+                            <label class="form-label">वर्ग निवडा:</label>
                             <select class="form-select" id="secondTermClass">
-                                {% if teacher_class %}
-                                <option selected>{{ teacher_class }}</option>
-                                {% else %}
-                                <option>10th</option>
-                                <option>9th</option>
-                                <option>8th</option>
-                                {% endif %}
+                                <option>10th A</option>
+                                <option>9th A</option>
+                                <option>8th A</option>
                             </select>
+                            {% endif %}
                         </div>
-                        <div class="col-md-3">
-                            <select class="form-select" id="secondTermDivision">
-                                <option>अ</option>
-                                <option>ब</option>
-                            </select>
-                        </div>
-                        <div class="col-md-3">
-                            <button class="btn btn-primary w-100" onclick="loadSecondTermStudents()">
-                                <i class="fas fa-search"></i> विद्यार्थी लोड करा
+                        <div class="col-md-4">
+                            <label class="form-label">&nbsp;</label>
+                            <button class="btn btn-success w-100" onclick="loadSecondTermStudents()" style="margin-top: 8px;">
+                                <i class="fas fa-users"></i> आपल्या वर्गातील विद्यार्थी लोड करा
                             </button>
                         </div>
                     </div>
@@ -341,23 +339,18 @@
                                 </select>
                             </div>
                             <div class="col-md-2">
+                                {% if teacher_class %}
+                                <label class="form-label">आपला वर्ग:</label>
+                                <input class="form-control" value="{{ teacher_class }}" readonly style="background-color: #e9ecef; color: #000;">
+                                <input type="hidden" id="ghatakClass" value="{{ teacher_class }}">
+                                {% else %}
                                 <label class="form-label">वर्ग:</label>
                                 <select class="form-select" id="ghatakClass">
-                                    {% if teacher_class %}
-                                    <option value="{{ teacher_class }}" selected>{{ teacher_class }}</option>
-                                    {% else %}
-                                    <option value="10th">10th</option>
-                                    <option value="9th">9th</option>
-                                    <option value="8th">8th</option>
-                                    {% endif %}
+                                    <option value="10th A">10th A</option>
+                                    <option value="9th A">9th A</option>
+                                    <option value="8th A">8th A</option>
                                 </select>
-                            </div>
-                            <div class="col-md-2">
-                                <label class="form-label">तुकडी:</label>
-                                <select class="form-select" id="ghatakDivision">
-                                    <option value="अ">अ</option>
-                                    <option value="ब">ब</option>
-                                </select>
+                                {% endif %}
                             </div>
                             <div class="col-md-2">
                                 <label class="form-label">बॅच मार्क्स:</label>
@@ -417,11 +410,19 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        // Load students for different exam types
+        // Load students for different exam types - TEACHER CLASS ONLY
         async function loadFirstTermStudents() {
             const subject = document.getElementById('firstTermSubject').value;
-            const standard = document.getElementById('firstTermClass').value;
-            const division = document.getElementById('firstTermDivision').value;
+            const classValue = document.getElementById('firstTermClass').value;
+            
+            // Extract standard and division from teacher's assigned class (e.g., "6th A" -> standard="6th", division="A")
+            let standard, division;
+            if (classValue && classValue.includes(' ')) {
+                [standard, division] = classValue.split(' ');
+            } else {
+                standard = classValue || '6th';
+                division = 'A';
+            }
             
             try {
                 const response = await fetch(`/api/get-students?standard=${standard}&division=${division}`);
@@ -459,8 +460,16 @@
         
         async function loadSecondTermStudents() {
             const subject = document.getElementById('secondTermSubject').value;
-            const standard = document.getElementById('secondTermClass').value;
-            const division = document.getElementById('secondTermDivision').value;
+            const classValue = document.getElementById('secondTermClass').value;
+            
+            // Extract standard and division from teacher's assigned class
+            let standard, division;
+            if (classValue && classValue.includes(' ')) {
+                [standard, division] = classValue.split(' ');
+            } else {
+                standard = classValue || '6th';
+                division = 'A';
+            }
             
             try {
                 const response = await fetch(`/api/get-students?standard=${standard}&division=${division}`);
@@ -499,8 +508,16 @@
         async function loadGhatakStudents() {
             const testNo = document.getElementById('ghatakTestNo').value;
             const subject = document.getElementById('ghatakSubject').value;
-            const standard = document.getElementById('ghatakClass').value;
-            const division = document.getElementById('ghatakDivision').value;
+            const classValue = document.getElementById('ghatakClass').value;
+            
+            // Extract standard and division from teacher's assigned class
+            let standard, division;
+            if (classValue && classValue.includes(' ')) {
+                [standard, division] = classValue.split(' ');
+            } else {
+                standard = classValue || '6th';
+                division = 'A';
+            }
             
             try {
                 const response = await fetch(`/api/get-students?standard=${standard}&division=${division}`);
