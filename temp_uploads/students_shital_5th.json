@@ -2,51 +2,581 @@
   {
     "roll_number": "1",
     "roll_no": "1",
-    "name": "राज पाटील",
     "standard": "5th",
     "division": "A",
-    "admission_number": "28151",
-    "father_name": "श्री राम पाटील",
-    "mobile_number": "9876543210"
+    "name": "Govindraj Ananddrao Chavan",
+    "admission_number": "GR1",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
   },
   {
     "roll_number": "2",
-    "roll_no": "2", 
-    "name": "सुनीता शर्मा",
+    "roll_no": "2",
     "standard": "5th",
     "division": "A",
-    "admission_number": "28152",
-    "father_name": "श्री सुनील शर्मा",
-    "mobile_number": "9876543211"
+    "name": "Sonal Shamrao Chillare",
+    "admission_number": "28206.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
   },
   {
     "roll_number": "3",
     "roll_no": "3",
-    "name": "विजय गुलेवार",
-    "standard": "5th", 
+    "standard": "5th",
     "division": "A",
-    "admission_number": "28119",
-    "father_name": "श्री राजेश गुलेवार",
-    "mobile_number": "9876543212"
+    "name": "Aniket Shivdas Fulewad",
+    "admission_number": "27975.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
   },
   {
     "roll_number": "4",
     "roll_no": "4",
-    "name": "गणेश साखारे",
     "standard": "5th",
-    "division": "A", 
-    "admission_number": "28205",
-    "father_name": "श्री संजय साखारे",
-    "mobile_number": "9876543213"
+    "division": "A",
+    "name": "Inamdar Rahat Abbas",
+    "admission_number": "28077.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
   },
   {
     "roll_number": "5",
     "roll_no": "5",
-    "name": "राम गोपाड",
     "standard": "5th",
     "division": "A",
-    "admission_number": "27945", 
-    "father_name": "श्री हरिमंत गोपाड",
-    "mobile_number": "9876543214"
+    "name": "Mohanrao Suresh Lavhale",
+    "admission_number": "28128.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "6",
+    "roll_no": "6",
+    "standard": "5th",
+    "division": "A",
+    "name": "Vishal Vitthal Kudkewar",
+    "admission_number": "28151.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "7",
+    "roll_no": "7",
+    "standard": "5th",
+    "division": "A",
+    "name": "Sachin Rajeshwar Gullewar",
+    "admission_number": "GR7",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "8",
+    "roll_no": "8",
+    "standard": "5th",
+    "division": "A",
+    "name": "Kiran Bhimrao Misale",
+    "admission_number": "27972.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "9",
+    "roll_no": "9",
+    "standard": "5th",
+    "division": "A",
+    "name": "Mayuri Madhav Mhetri",
+    "admission_number": "27941.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "10",
+    "roll_no": "10",
+    "standard": "5th",
+    "division": "A",
+    "name": "Rohan Balaji Ghayale",
+    "admission_number": "28119.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "11",
+    "roll_no": "11",
+    "standard": "5th",
+    "division": "A",
+    "name": "Rohan Balaji Ghayale",
+    "admission_number": "28119.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "12",
+    "roll_no": "12",
+    "standard": "5th",
+    "division": "A",
+    "name": "Chaitanya Gangadhar Gubge",
+    "admission_number": "27985.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "13",
+    "roll_no": "13",
+    "standard": "5th",
+    "division": "A",
+    "name": "Chunnamwar Arav Narasappa",
+    "admission_number": "28214.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "14",
+    "roll_no": "14",
+    "standard": "5th",
+    "division": "A",
+    "name": "Sakshi Subhash Dubukwad",
+    "admission_number": "27823.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "15",
+    "roll_no": "15",
+    "standard": "5th",
+    "division": "A",
+    "name": "Radhika Ram Ibitwar",
+    "admission_number": "27810.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "16",
+    "roll_no": "16",
+    "standard": "5th",
+    "division": "A",
+    "name": "Vaibhavi Shrinivas Surkutlawar",
+    "admission_number": "27759.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "17",
+    "roll_no": "17",
+    "standard": "5th",
+    "division": "A",
+    "name": "Amit Irvant Bhure",
+    "admission_number": "28074.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "18",
+    "roll_no": "18",
+    "standard": "5th",
+    "division": "A",
+    "name": "Aarita Nagnath Jakkareddy",
+    "admission_number": "27940.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "19",
+    "roll_no": "19",
+    "standard": "5th",
+    "division": "A",
+    "name": "Ganesh Sanjay Sakhare",
+    "admission_number": "28205.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "20",
+    "roll_no": "20",
+    "standard": "5th",
+    "division": "A",
+    "name": "Yuvraj Umakant Hande",
+    "admission_number": "GR20",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "21",
+    "roll_no": "21",
+    "standard": "5th",
+    "division": "A",
+    "name": "Shivling Shankar Swami",
+    "admission_number": "28202.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "22",
+    "roll_no": "22",
+    "standard": "5th",
+    "division": "A",
+    "name": "Yuvraj Shivaji Jadhav",
+    "admission_number": "GR22",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "23",
+    "roll_no": "23",
+    "standard": "5th",
+    "division": "A",
+    "name": "Irfan Ismail Shaikh",
+    "admission_number": "27964.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "24",
+    "roll_no": "24",
+    "standard": "5th",
+    "division": "A",
+    "name": "Ashish Irvant Bhure",
+    "admission_number": "28076.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "25",
+    "roll_no": "25",
+    "standard": "5th",
+    "division": "A",
+    "name": "Dhanjay Madhav Rasmalle",
+    "admission_number": "27989.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "26",
+    "roll_no": "26",
+    "standard": "5th",
+    "division": "A",
+    "name": "Bhagyashri Chandrakant Kaulaskar",
+    "admission_number": "27815.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "27",
+    "roll_no": "27",
+    "standard": "5th",
+    "division": "A",
+    "name": "Ram Hanmant Gopad",
+    "admission_number": "27945.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "28",
+    "roll_no": "28",
+    "standard": "5th",
+    "division": "A",
+    "name": "Sarguru Ahil Abdul",
+    "admission_number": "28207.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "29",
+    "roll_no": "29",
+    "standard": "5th",
+    "division": "A",
+    "name": "Sidhant Vyankat Gadlod",
+    "admission_number": "27947.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "30",
+    "roll_no": "30",
+    "standard": "5th",
+    "division": "A",
+    "name": "Shaikh Habibsab Chandpasha",
+    "admission_number": "28196.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "31",
+    "roll_no": "31",
+    "standard": "5th",
+    "division": "A",
+    "name": "Kirtika Devidas Bhalerav",
+    "admission_number": "27829.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "32",
+    "roll_no": "32",
+    "standard": "5th",
+    "division": "A",
+    "name": "Samarth Vijay Nugrawar",
+    "admission_number": "GR32",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "33",
+    "roll_no": "33",
+    "standard": "5th",
+    "division": "A",
+    "name": "Aditya Ram Ankamwar",
+    "admission_number": "27906.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "34",
+    "roll_no": "34",
+    "standard": "5th",
+    "division": "A",
+    "name": "Pawan Govind Wadje",
+    "admission_number": "GR34",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "35",
+    "roll_no": "35",
+    "standard": "5th",
+    "division": "A",
+    "name": "Prasad Vitthal Bhandare",
+    "admission_number": "27778.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "36",
+    "roll_no": "36",
+    "standard": "5th",
+    "division": "A",
+    "name": "Prasad Vitthal Bhandare",
+    "admission_number": "27778.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "37",
+    "roll_no": "37",
+    "standard": "5th",
+    "division": "A",
+    "name": "Lagdam Radhika Yadv",
+    "admission_number": "27827.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "38",
+    "roll_no": "38",
+    "standard": "5th",
+    "division": "A",
+    "name": "Shreya Ravi Kadgewar",
+    "admission_number": "28201.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "39",
+    "roll_no": "39",
+    "standard": "5th",
+    "division": "A",
+    "name": "Adarsh Sahebrao Natkare",
+    "admission_number": "28203.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "40",
+    "roll_no": "40",
+    "standard": "5th",
+    "division": "A",
+    "name": "Samarin Nawaj Pinjari",
+    "admission_number": "GR40",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "41",
+    "roll_no": "41",
+    "standard": "5th",
+    "division": "A",
+    "name": "Kishan Kashinath Kote",
+    "admission_number": "GR41",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "42",
+    "roll_no": "42",
+    "standard": "5th",
+    "division": "A",
+    "name": "Laxmi Ganesh Ibitdar",
+    "admission_number": "27806.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "43",
+    "roll_no": "43",
+    "standard": "5th",
+    "division": "A",
+    "name": "Kolram Naresh Sanjay",
+    "admission_number": "28165.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "44",
+    "roll_no": "44",
+    "standard": "5th",
+    "division": "A",
+    "name": "Vaishali Madhav Shelke",
+    "admission_number": "27805.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "45",
+    "roll_no": "45",
+    "standard": "5th",
+    "division": "A",
+    "name": "Shirija Madhav Bodke",
+    "admission_number": "28235.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "46",
+    "roll_no": "46",
+    "standard": "5th",
+    "division": "A",
+    "name": "Shuddodhan Satish Waghmare",
+    "admission_number": "27816.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "47",
+    "roll_no": "47",
+    "standard": "5th",
+    "division": "A",
+    "name": "Samrth Abaji Satewar",
+    "admission_number": "27831.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "48",
+    "roll_no": "48",
+    "standard": "5th",
+    "division": "A",
+    "name": "Shivraj Nagnath Gaikwad",
+    "admission_number": "28089.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "49",
+    "roll_no": "49",
+    "standard": "5th",
+    "division": "A",
+    "name": "Shubhangi Shankar Paware",
+    "admission_number": "28129.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "50",
+    "roll_no": "50",
+    "standard": "5th",
+    "division": "A",
+    "name": "Utkrushti Arun Havgare",
+    "admission_number": "28234.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "51",
+    "roll_no": "51",
+    "standard": "5th",
+    "division": "A",
+    "name": "Shradha Mallikarjun Onerwad",
+    "admission_number": "27939.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "52",
+    "roll_no": "52",
+    "standard": "5th",
+    "division": "A",
+    "name": "Sonali Chandrakanth Waghamare",
+    "admission_number": "27762.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "53",
+    "roll_no": "53",
+    "standard": "5th",
+    "division": "A",
+    "name": "Satvik Sudhirkumar Waghmare",
+    "admission_number": "27814.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "54",
+    "roll_no": "54",
+    "standard": "5th",
+    "division": "A",
+    "name": "Gaytri Sainath Gonewar",
+    "admission_number": "27824.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "55",
+    "roll_no": "55",
+    "standard": "5th",
+    "division": "A",
+    "name": "Gaytri Sainath Gonewar",
+    "admission_number": "27824.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "56",
+    "roll_no": "56",
+    "standard": "5th",
+    "division": "A",
+    "name": "Shrinivas Bhumanna Rajulwar",
+    "admission_number": "28015.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "57",
+    "roll_no": "57",
+    "standard": "5th",
+    "division": "A",
+    "name": "Amar Manoj Hake",
+    "admission_number": "28049.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
+  },
+  {
+    "roll_number": "58",
+    "roll_no": "58",
+    "standard": "5th",
+    "division": "A",
+    "name": "Amar Manoj Hake",
+    "admission_number": "28049.0",
+    "father_name": "N/A",
+    "mobile_number": "N/A"
   }
 ]
