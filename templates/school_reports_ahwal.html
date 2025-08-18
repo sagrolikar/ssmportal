@@ -478,9 +478,12 @@
                                 
                                 <!-- Bulk Delete Controls for Unit Test -->
                                 <div class="mb-3 d-flex justify-content-between align-items-center">
-                                    <div>
+                                    <div class="d-flex gap-2">
                                         <button class="btn btn-danger btn-sm" id="deleteSelectedUnit" onclick="deleteSelectedStudents('unit')" disabled>
                                             <i class="fas fa-trash-alt me-1"></i>निवडलेले विद्यार्थी डिलीट करा (<span id="selectedCountUnit">0</span>)
+                                        </button>
+                                        <button class="btn btn-warning btn-sm" onclick="clearAllMarksUnitTest()" title="सर्व marks clear करा">
+                                            <i class="fas fa-eraser me-1"></i>Marks Clear
                                         </button>
                                     </div>
                                     <div class="text-muted">
@@ -886,7 +889,7 @@
             }
         }
 
-        // Clear All Marks Function
+        // Clear All Marks Function for First Term
         async function clearAllMarks() {
             const confirmation = confirm(`⚠️ खात्री करा: सर्व विद्यार्थ्यांचे सर्व marks clear करायचे?\n\nफक्त marks clear होतील, विद्यार्थी यादी intact राहील!\n\nही क्रिया अपरिवर्तनीय आहे!`);
             
@@ -926,6 +929,62 @@
                 // Reset button
                 const button = event.target;
                 button.innerHTML = '<i class="fas fa-trash"></i> Marks Clear';
+                button.disabled = false;
+            }
+        }
+
+        // Clear All Marks Function for Unit Test Tab
+        async function clearAllMarksUnitTest() {
+            const confirmation = confirm(`⚠️ खात्री करा: घटक चाचणी मधील सर्व विद्यार्थ्यांचे marks clear करायचे?\n\nफक्त marks clear होतील, विद्यार्थी यादी intact राहील!\n\nही क्रिया अपरिवर्तनीय आहे!`);
+            
+            if (!confirmation) return;
+            
+            try {
+                // Show loading
+                const button = event.target;
+                const originalText = button.innerHTML;
+                button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Clearing...';
+                button.disabled = true;
+                
+                // Get teacher class - check if teacher session has class info
+                let targetClass = '5th A';  // default
+                
+                // Try to get teacher class from various sources
+                if (window.teacherClass) {
+                    targetClass = window.teacherClass;
+                } else {
+                    // Fallback to 5th A for now
+                    targetClass = '5th A';
+                }
+                
+                const response = await fetch('/school-reports/clear-all-marks', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        class: targetClass
+                    })
+                });
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    alert(`✅ ${result.message}`);
+                    
+                    // Refresh the page to show cleared marks and maintain unit test tab
+                    window.location.href = window.location.pathname + '#unit-test';
+                    window.location.reload();
+                } else {
+                    const errorData = await response.json();
+                    alert(`❌ Error: ${errorData.message || 'Marks clear करण्यात त्रुटी'}`);
+                }
+            } catch (error) {
+                console.error('Clear marks error:', error);
+                alert(`❌ Marks clear करण्यात त्रुटी: ${error.message}`);
+            } finally {
+                // Reset button
+                const button = event.target;
+                button.innerHTML = '<i class="fas fa-eraser me-1"></i>Marks Clear';
                 button.disabled = false;
             }
         }
