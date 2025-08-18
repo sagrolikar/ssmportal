@@ -1810,18 +1810,36 @@
                 button.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>तयार करत आहे...';
                 button.disabled = true;
                 
-                // Get current class and year info
-                let classValue, year;
-                if (examType === 'प्रथम सत्र') {
+                // Detect current active tab and get appropriate values
+                const activeTab = document.querySelector('.nav-pills .nav-link.active');
+                let classValue, year, actualExamType;
+                
+                if (activeTab && activeTab.getAttribute('data-bs-target') === '#first-term') {
                     classValue = document.getElementById('firstTermClass').value || '5th A';
                     year = document.getElementById('firstTermYear').value || '2024-25';
-                } else if (examType === 'द्वितीय सत्र') {
+                    actualExamType = 'प्रथम सत्र परीक्षा';
+                } else if (activeTab && activeTab.getAttribute('data-bs-target') === '#second-term') {
                     classValue = document.getElementById('secondTermClass').value || '5th A'; 
                     year = document.getElementById('secondTermYear').value || '2024-25';
+                    actualExamType = 'द्वितीय सत्र परीक्षा';
+                } else {
+                    // Default fallback
+                    classValue = examType === 'प्रथम सत्र' ? 
+                        (document.getElementById('firstTermClass')?.value || '5th A') : 
+                        (document.getElementById('secondTermClass')?.value || '5th A');
+                    year = examType === 'प्रथम सत्र' ? 
+                        (document.getElementById('firstTermYear')?.value || '2024-25') : 
+                        (document.getElementById('secondTermYear')?.value || '2024-25');
+                    actualExamType = examType;
                 }
                 
-                // Get all student rows from current tab
-                const studentLinks = document.querySelectorAll('a[href*="/school-reports/print-student-report/"]');
+                // Get all student rows from current active tab only
+                const activeTabPane = document.querySelector('.tab-pane.active');
+                if (!activeTabPane) {
+                    alert('कृपया पहिले योग्य tab निवडा!');
+                    return;
+                }
+                const studentLinks = activeTabPane.querySelectorAll('a[href*="/school-reports/print-student-report/"]');
                 
                 if (studentLinks.length === 0) {
                     alert('कोणतेही विद्यार्थी सापडले नाहीत!');
@@ -1829,7 +1847,7 @@
                 }
                 
                 // Create a confirmation dialog
-                const confirmation = confirm(`${studentLinks.length} विद्यार्थ्यांचे ${examType} PDF एकत्रित तयार करायचे?\n\nClass: ${classValue}\nYear: ${year}\n\nहे काही वेळ घेऊ शकते...`);
+                const confirmation = confirm(`${studentLinks.length} विद्यार्थ्यांचे ${actualExamType} PDF एकत्रित तयार करायचे?\n\nClass: ${classValue}\nYear: ${year}\n\nहे काही वेळ घेऊ शकते...`);
                 
                 if (!confirmation) {
                     return;
@@ -1841,7 +1859,7 @@
                     <!DOCTYPE html>
                     <html>
                     <head>
-                        <title>${examType} - सर्व विद्यार्थी PDF</title>
+                        <title>${actualExamType} - सर्व विद्यार्थी PDF</title>
                         <style>
                             body { font-family: 'Noto Sans Devanagari', Arial, sans-serif; margin: 0; padding: 0; }
                             .loading { text-align: center; padding: 50px; font-size: 18px; }
@@ -1850,7 +1868,7 @@
                     </head>
                     <body>
                         <div class="loading">
-                            <h2>${examType} - सर्व विद्यार्थी Result Cards</h2>
+                            <h2>${actualExamType} - सर्व विद्यार्थी Result Cards</h2>
                             <p>कृपया थांबा, PDF तयार करत आहे...</p>
                             <div style="margin: 20px 0;">
                                 <button class="no-print" onclick="window.print()" style="padding: 10px 20px; font-size: 16px; background: #007bff; color: white; border: none; border-radius: 5px;">
@@ -1870,7 +1888,7 @@
                 for (const link of studentLinks) {
                     try {
                         const rollNo = link.href.split('/').pop();
-                        const response = await fetch(`/school-reports/print-student-report/${rollNo}?exam_type=${encodeURIComponent(examType)}`);
+                        const response = await fetch(`/school-reports/print-student-report/${rollNo}?exam_type=${encodeURIComponent(actualExamType)}`);
                         
                         if (response.ok) {
                             const html = await response.text();
@@ -1902,7 +1920,7 @@
                     combinedWindow.document.getElementById('pdf-content').innerHTML = allContentHTML;
                     combinedWindow.document.querySelector('.loading').innerHTML = `
                         <h2>✅ ${loadedCount} विद्यार्थ्यांचे Result Cards तयार!</h2>
-                        <p>${examType} - Class: ${classValue} | Year: ${year}</p>
+                        <p>${actualExamType} - Class: ${classValue} | Year: ${year}</p>
                         <button class="no-print" onclick="window.print()" style="padding: 10px 20px; font-size: 16px; background: #28a745; color: white; border: none; border-radius: 5px; margin: 10px;">
                             <i class="fas fa-print"></i> Print All Result Cards
                         </button>
@@ -1912,7 +1930,7 @@
                     `;
                 }
                 
-                alert(`✅ ${loadedCount} विद्यार्थ्यांचे ${examType} Result Cards तयार झाले!\n\nनवीन window मध्ये सर्व PDFs उपलब्ध आहेत.`);
+                alert(`✅ ${loadedCount} विद्यार्थ्यांचे ${actualExamType} Result Cards तयार झाले!\n\nनवीन window मध्ये सर्व PDFs उपलब्ध आहेत.`);
                 
             } catch (error) {
                 console.error('Bulk PDF download error:', error);
