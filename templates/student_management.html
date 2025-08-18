@@ -159,14 +159,23 @@
 
         <!-- Students Table -->
         <div class="card mt-4">
-            <div class="card-header">
+            <div class="card-header d-flex justify-content-between align-items-center">
                 <h5><i class="fas fa-table"></i> विद्यार्थी यादी ({{ students|length }} विद्यार्थी)</h5>
+                <div class="bulk-delete-controls" style="display: none;">
+                    <button type="button" class="btn btn-danger btn-sm" id="bulkDeleteBtn">
+                        <i class="fas fa-trash"></i> निवडलेले Delete करा (<span id="selectedCount">0</span>)
+                    </button>
+                </div>
             </div>
             <div class="card-body">
                 <div class="table-responsive">
                     <table class="table table-striped">
                         <thead>
                             <tr>
+                                <th>
+                                    <input type="checkbox" id="selectAll" class="form-check-input">
+                                    <label for="selectAll" class="form-check-label ms-1">सर्व</label>
+                                </th>
                                 <th>रोल नं.</th>
                                 <th>नाव</th>
                                 <th>वडिलांचे नाव</th>
@@ -181,6 +190,10 @@
                         <tbody>
                             {% for student in students %}
                             <tr>
+                                <td>
+                                    <input type="checkbox" class="student-checkbox form-check-input" 
+                                           value="{{ student.roll_no }}" data-name="{{ student.student_name }}">
+                                </td>
                                 <td>{{ student.roll_no }}</td>
                                 <td>{{ student.student_name }}</td>
                                 <td>{{ student.father_name }}</td>
@@ -249,6 +262,95 @@
             message += 'Download करण्यासाठी "Filtered SMS शीट डाउनलोड करा" क्लिक करा.';
             
             alert(message);
+        }
+
+        // Bulk delete functionality
+        const selectAllCheckbox = document.getElementById('selectAll');
+        const studentCheckboxes = document.querySelectorAll('.student-checkbox');
+        const bulkDeleteControls = document.querySelector('.bulk-delete-controls');
+        const bulkDeleteBtn = document.getElementById('bulkDeleteBtn');
+        const selectedCountSpan = document.getElementById('selectedCount');
+
+        // Select all functionality
+        selectAllCheckbox.addEventListener('change', function() {
+            studentCheckboxes.forEach(checkbox => {
+                checkbox.checked = this.checked;
+            });
+            updateBulkDeleteUI();
+        });
+
+        // Individual checkbox functionality
+        studentCheckboxes.forEach(checkbox => {
+            checkbox.addEventListener('change', function() {
+                updateBulkDeleteUI();
+                // Update select all checkbox state
+                const checkedCount = document.querySelectorAll('.student-checkbox:checked').length;
+                selectAllCheckbox.checked = checkedCount === studentCheckboxes.length;
+                selectAllCheckbox.indeterminate = checkedCount > 0 && checkedCount < studentCheckboxes.length;
+            });
+        });
+
+        function updateBulkDeleteUI() {
+            const selectedCheckboxes = document.querySelectorAll('.student-checkbox:checked');
+            const selectedCount = selectedCheckboxes.length;
+            
+            if (selectedCount > 0) {
+                bulkDeleteControls.style.display = 'block';
+                selectedCountSpan.textContent = selectedCount;
+            } else {
+                bulkDeleteControls.style.display = 'none';
+            }
+        }
+
+        // Bulk delete button functionality
+        bulkDeleteBtn.addEventListener('click', function() {
+            const selectedCheckboxes = document.querySelectorAll('.student-checkbox:checked');
+            const selectedStudents = Array.from(selectedCheckboxes).map(cb => ({
+                roll_no: cb.value,
+                name: cb.dataset.name
+            }));
+
+            if (selectedStudents.length === 0) {
+                alert('कृपया किमान एक विद्यार्थी निवडा!');
+                return;
+            }
+
+            const confirmMessage = `तुम्हाला खात्री आहे का की तुम्हाला ${selectedStudents.length} विद्यार्थी delete करायचे आहेत?\n\n` +
+                selectedStudents.map(s => `• ${s.name} (Roll: ${s.roll_no})`).join('\n');
+
+            if (confirm(confirmMessage)) {
+                deleteSelectedStudents(selectedStudents);
+            }
+        });
+
+        function deleteSelectedStudents(selectedStudents) {
+            console.log('🎯 Deleting students from main data:', selectedStudents);
+            
+            const rollNumbers = selectedStudents.map(s => s.roll_no);
+            
+            fetch('/api/delete-students-bulk', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    roll_numbers: rollNumbers,
+                    delete_type: 'main_data'  // Delete from main student data, not just participation
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert(`✅ ${data.deleted_count} विद्यार्थी successfully delete केले!`);
+                    location.reload(); // Refresh the page to show updated data
+                } else {
+                    alert('Error: ' + (data.message || 'Delete operation failed'));
+                }
+            })
+            .catch(error => {
+                console.error('Delete error:', error);
+                alert('Delete करताना error आली: ' + error);
+            });
         }
     </script>
 </body>

@@ -8587,6 +8587,163 @@ def api_mark_changes_read():
     except Exception as e:
         return {'status': 'error', 'message': str(e)}
 
+@app.route('/api/delete-students-bulk', methods=['POST'])
+def delete_students_bulk():
+    """API to delete multiple students from main data or exam participation"""
+    try:
+        data = request.get_json()
+        if not data:
+            return jsonify({'success': False, 'message': 'No data provided'})
+            
+        roll_numbers = data.get('roll_numbers', [])
+        delete_type = data.get('delete_type', 'exam_participation')  # 'exam_participation' or 'main_data'
+        
+        if not roll_numbers:
+            return jsonify({'success': False, 'message': 'No roll numbers provided'})
+
+        # Convert roll numbers to strings for consistent comparison
+        roll_numbers = [str(roll) for roll in roll_numbers]
+
+        # Handle different delete types
+        if delete_type == 'main_data':
+            return delete_from_main_data(roll_numbers)
+        else:
+            return delete_from_exam_participation(roll_numbers)
+            
+    except Exception as e:
+        print(f"❌ Delete bulk error: {str(e)}")
+        return jsonify({'success': False, 'message': f'Server error: {str(e)}'})
+
+def delete_from_main_data(roll_numbers):
+    """Delete students from main student data files"""
+    import json
+    import glob
+    import os
+    
+    try:
+        print(f"🎯 Deleting from main student data: {roll_numbers}")
+        
+        # Get teacher info from session
+        teacher_id = session.get('teacher_username', 'unknown')
+        temp_dir = 'temp_uploads'
+        
+        # Find teacher data file
+        teacher_pattern = os.path.join(temp_dir, f'students_{teacher_id}_*.json')
+        teacher_files = glob.glob(teacher_pattern)
+        
+        if not teacher_files:
+            return jsonify({'success': False, 'message': 'Teacher student data file not found'})
+            
+        main_file = teacher_files[0]
+        
+        try:
+            with open(main_file, 'r', encoding='utf-8') as f:
+                students = json.load(f)
+        except Exception as e:
+            return jsonify({'success': False, 'message': f'Error reading student data file: {str(e)}'})
+
+        # Remove selected students from main data
+        original_count = len(students)
+        students_filtered = []
+        deleted_count = 0
+        
+        for student in students:
+            student_roll = str(student.get('roll_no', ''))
+            if student_roll in roll_numbers:
+                print(f"✅ Deleted student roll {student_roll} from main data")
+                deleted_count += 1
+            else:
+                students_filtered.append(student)
+        
+        # Save updated main data file
+        try:
+            with open(main_file, 'w', encoding='utf-8') as f:
+                json.dump(students_filtered, f, ensure_ascii=False, indent=2)
+        except Exception as e:
+            return jsonify({'success': False, 'message': f'Error saving student data file: {str(e)}'})
+            
+        # Also remove from all exam participation files to maintain consistency
+        exam_types = ['first_exam', 'second_exam', 'unit_test_1', 'unit_test_2', 'unit_test_3', 'unit_test_4']
+        for exam_type in exam_types:
+            participation_file = f'temp_uploads/exam_participation/{exam_type}_participation.json'
+            if os.path.exists(participation_file):
+                try:
+                    with open(participation_file, 'r', encoding='utf-8') as f:
+                        participants = json.load(f)
+                    
+                    # Remove deleted students from participation
+                    participants_filtered = [p for p in participants if str(p.get('roll_no', '')) not in roll_numbers]
+                    
+                    with open(participation_file, 'w', encoding='utf-8') as f:
+                        json.dump(participants_filtered, f, ensure_ascii=False, indent=2)
+                        
+                except Exception as e:
+                    print(f"Warning: Could not update {exam_type} participation file: {str(e)}")
+            
+        return jsonify({
+            'success': True, 
+            'message': f'Successfully deleted {deleted_count} students from main data',
+            'deleted_count': deleted_count,
+            'remaining_count': len(students_filtered)
+        })
+        
+    except Exception as e:
+        print(f"❌ Delete from main data error: {str(e)}")
+        return jsonify({'success': False, 'message': f'Error deleting from main data: {str(e)}'})
+
+def delete_from_exam_participation(roll_numbers):
+    """Delete students from exam participation (original functionality)"""
+    import json
+    import os
+    
+    try:
+        # Get exam type from request header  
+        exam_type = request.headers.get('Exam-Type', 'unit_test_1')
+        print(f"🎯 Deleting from exam type: {exam_type}")
+        
+        # Load exam participation file
+        participation_file = f'temp_uploads/exam_participation/{exam_type}_participation.json'
+        
+        if not os.path.exists(participation_file):
+            return jsonify({'success': False, 'message': f'Participation file not found: {participation_file}'})
+            
+        try:
+            with open(participation_file, 'r', encoding='utf-8') as f:
+                participants = json.load(f)
+        except Exception as e:
+            return jsonify({'success': False, 'message': f'Error reading participation file: {str(e)}'})
+
+        # Remove selected students from participation
+        original_count = len(participants)
+        participants_filtered = []
+        deleted_count = 0
+        
+        for participant in participants:
+            roll_no = str(participant.get('roll_no', ''))
+            if roll_no in roll_numbers:
+                print(f"✅ Deleted student roll {roll_no} from {exam_type} participation")
+                deleted_count += 1
+            else:
+                participants_filtered.append(participant)
+        
+        # Save updated participation file
+        try:
+            with open(participation_file, 'w', encoding='utf-8') as f:
+                json.dump(participants_filtered, f, ensure_ascii=False, indent=2)
+        except Exception as e:
+            return jsonify({'success': False, 'message': f'Error saving participation file: {str(e)}'})
+            
+        return jsonify({
+            'success': True, 
+            'message': f'Successfully removed {deleted_count} students from {exam_type}',
+            'deleted_count': deleted_count,
+            'remaining_count': len(participants_filtered)
+        })
+        
+    except Exception as e:
+        print(f"❌ Delete from exam participation error: {str(e)}")
+        return jsonify({'success': False, 'message': f'Error deleting from exam participation: {str(e)}'})
+
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()
