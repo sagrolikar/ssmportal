@@ -2386,35 +2386,57 @@ def school_reports_ahwal():
                     'science': 0, 'sanskrit': 0, 'history': 0, 'geography': 0
                 }
                 
-                # CRITICAL: ONLY load marks from GHATAK CHACHNI files - NO cross-tab contamination
+                # Load marks based on tab type - STRICT TAB ISOLATION
                 marks_dir = 'student_marks'
                 if os.path.exists(marks_dir):
-                    # STRICT ISOLATION: Only load marks from ghatak files with exact test match
-                    pattern1 = os.path.join(marks_dir, f'ghatak_{standard}th_{division}_*_{test_name}_*.json')  
-                    pattern2 = os.path.join(marks_dir, f'ghatak_{standard}_{division}_*_{test_name}_*.json')     
-                    marks_files = glob.glob(pattern1) + glob.glob(pattern2)
+                    if tab_type == 'unit':
+                        # STRICT ISOLATION: Only load marks from ghatak files with exact test match
+                        pattern1 = os.path.join(marks_dir, f'ghatak_{standard}th_{division}_*_{test_name}_*.json')  
+                        pattern2 = os.path.join(marks_dir, f'ghatak_{standard}_{division}_*_{test_name}_*.json')     
+                        marks_files = glob.glob(pattern1) + glob.glob(pattern2)
+                        relevant_files = [f for f in marks_files if 'ghatak_' in os.path.basename(f)]
+                        print(f"DEBUG: Looking for घटक चाचणी marks for {test_name} - found {len(relevant_files)} files")
+                    elif tab_type == 'first':
+                        # Load प्रथम सत्र marks files  
+                        pattern1 = os.path.join(marks_dir, f'first_term_{standard}_{division}_*.json')
+                        pattern2 = os.path.join(marks_dir, f'first_term_{standard}th_{division}_*.json')
+                        marks_files = glob.glob(pattern1) + glob.glob(pattern2)
+                        relevant_files = [f for f in marks_files if 'first_term_' in os.path.basename(f)]
+                        print(f"DEBUG: Looking for प्रथम सत्र marks - found {len(relevant_files)} files")
+                    elif tab_type == 'second':
+                        # Load द्वितीय सत्र marks files
+                        pattern1 = os.path.join(marks_dir, f'second_term_{standard}_{division}_*.json')
+                        pattern2 = os.path.join(marks_dir, f'second_term_{standard}th_{division}_*.json')
+                        marks_files = glob.glob(pattern1) + glob.glob(pattern2)
+                        relevant_files = [f for f in marks_files if 'second_term_' in os.path.basename(f)]
+                        print(f"DEBUG: Looking for द्वितीय सत्र marks - found {len(relevant_files)} files")
+                    else:
+                        relevant_files = []
                     
-                    # Additional safety check - ensure files are ONLY from ghatak system
-                    ghatak_files = [f for f in marks_files if 'ghatak_' in os.path.basename(f)]
-                    
-                    print(f"DEBUG: Looking for गहतक marks for {test_name} - found {len(ghatak_files)} files")
-                    
-                    # Group files by subject and get latest for each subject FOR THIS SPECIFIC TEST
+                    # Group files by subject and get latest for each subject
                     subject_files = {}
-                    for marks_file in ghatak_files:
+                    for marks_file in relevant_files:
                         try:
                             with open(marks_file, 'r', encoding='utf-8') as f:
                                 marks_data = json.load(f)
                             test_info = marks_data.get('test_info', {})
                             subject_name = test_info.get('subject', '')
-                            file_test_no = test_info.get('test_no', '')
                             
-                            print(f"DEBUG: File {marks_file} - Subject: {subject_name}, Test: {file_test_no}")
+                            print(f"DEBUG: File {marks_file} - Subject: {subject_name}")
                             
-                            # TRIPLE CHECK: Only load if it's ghatak file, correct subject, and correct test
-                            if (subject_name and file_test_no == test_name and 'ghatak_' in marks_file):
-                                if subject_name not in subject_files or marks_file > subject_files[subject_name]:
-                                    subject_files[subject_name] = marks_file
+                            if tab_type == 'unit':
+                                # For घटक चाचणी, match exact test number
+                                file_test_no = test_info.get('test_no', '')
+                                if (subject_name and file_test_no == test_name and 'ghatak_' in marks_file):
+                                    if subject_name not in subject_files or marks_file > subject_files[subject_name]:
+                                        subject_files[subject_name] = marks_file
+                            elif tab_type in ['first', 'second']:
+                                # For प्रथम सत्र and द्वितीय सत्र, just match exam type
+                                exam_type = test_info.get('exam_type', '')
+                                expected_type = 'प्रथम सत्र' if tab_type == 'first' else 'द्वितीय सत्र'
+                                if (subject_name and exam_type == expected_type):
+                                    if subject_name not in subject_files or marks_file > subject_files[subject_name]:
+                                        subject_files[subject_name] = marks_file
                         except Exception as e:
                             pass
                     
@@ -3209,6 +3231,146 @@ def get_students_api():
                         if s['standard'] == standard and s['division'] == division]
     
     return jsonify(filtered_students)
+
+@app.route('/api/save-first-term-marks', methods=['POST']) 
+def save_first_term_marks():
+    """Save प्रथम सत्र marks to database"""
+    try:
+        data = request.get_json()
+        
+        subject = data.get('subject')
+        standard = data.get('standard')
+        division = data.get('division')
+        marks_data = data.get('marks_data', [])
+        
+        print(f"DEBUG: Saving First Term marks - {subject}, {standard} {division}")
+        print(f"DEBUG: {len(marks_data)} students' marks to save")
+        
+        import json
+        import os
+        from datetime import datetime
+        
+        marks_dir = 'student_marks'
+        if not os.path.exists(marks_dir):
+            os.makedirs(marks_dir)
+        
+        # Check for existing प्रथम सत्र marks files
+        import glob
+        existing_pattern = f"first_term_{standard}_{division}_{subject}_*.json"
+        existing_files = glob.glob(os.path.join(marks_dir, existing_pattern))
+        
+        if existing_files:
+            return jsonify({
+                'success': False,
+                'duplicate_warning': True,
+                'message': f'⚠️ {subject} - प्रथम सत्र चे marks आधीपासून save केले आहेत!\n\nकृपया आधी आहवाल केंद्रातून "Marks Clear" करा, मग नवे marks save करा.',
+                'existing_files': len(existing_files)
+            }), 409
+        
+        # Create filename with timestamp
+        timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+        filename = f"first_term_{standard}_{division}_{subject}_{timestamp}.json"
+        filepath = os.path.join(marks_dir, filename)
+        
+        # Save marks data
+        save_data = {
+            'test_info': {
+                'exam_type': 'प्रथम सत्र',
+                'subject': subject,
+                'standard': standard,
+                'division': division,
+                'saved_at': datetime.now().isoformat(),
+                'total_students': len(marks_data)
+            },
+            'marks_data': marks_data
+        }
+        
+        with open(filepath, 'w', encoding='utf-8') as f:
+            json.dump(save_data, f, ensure_ascii=False, indent=2)
+        
+        return jsonify({
+            'success': True,
+            'message': f'✅ प्रथम सत्र {subject} marks successfully saved!',
+            'file_saved': filename,
+            'students_count': len(marks_data)
+        })
+        
+    except Exception as e:
+        print(f"Error saving first term marks: {str(e)}")
+        return jsonify({
+            'success': False,
+            'message': f'Error saving marks: {str(e)}'
+        }), 500
+
+@app.route('/api/save-second-term-marks', methods=['POST'])
+def save_second_term_marks():
+    """Save द्वितीय सत्र marks to database"""
+    try:
+        data = request.get_json()
+        
+        subject = data.get('subject')
+        standard = data.get('standard')
+        division = data.get('division')
+        marks_data = data.get('marks_data', [])
+        
+        print(f"DEBUG: Saving Second Term marks - {subject}, {standard} {division}")
+        print(f"DEBUG: {len(marks_data)} students' marks to save")
+        
+        import json
+        import os
+        from datetime import datetime
+        
+        marks_dir = 'student_marks'
+        if not os.path.exists(marks_dir):
+            os.makedirs(marks_dir)
+        
+        # Check for existing द्वितीय सत्र marks files
+        import glob
+        existing_pattern = f"second_term_{standard}_{division}_{subject}_*.json"
+        existing_files = glob.glob(os.path.join(marks_dir, existing_pattern))
+        
+        if existing_files:
+            return jsonify({
+                'success': False,
+                'duplicate_warning': True,
+                'message': f'⚠️ {subject} - द्वितीय सत्र चे marks आधीपासून save केले आहेत!\n\nकृपया आधी आहवाल केंद्रातून "Marks Clear" करा, मग नवे marks save करा.',
+                'existing_files': len(existing_files)
+            }), 409
+        
+        # Create filename with timestamp
+        timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+        filename = f"second_term_{standard}_{division}_{subject}_{timestamp}.json"
+        filepath = os.path.join(marks_dir, filename)
+        
+        # Save marks data
+        save_data = {
+            'test_info': {
+                'exam_type': 'द्वितीय सत्र',
+                'subject': subject,
+                'standard': standard,
+                'division': division,
+                'saved_at': datetime.now().isoformat(),
+                'total_students': len(marks_data)
+            },
+            'marks_data': marks_data
+        }
+        
+        with open(filepath, 'w', encoding='utf-8') as f:
+            json.dump(save_data, f, ensure_ascii=False, indent=2)
+        
+        return jsonify({
+            'success': True,
+            'message': f'✅ द्वितीय सत्र {subject} marks successfully saved!',
+            'file_saved': filename,
+            'students_count': len(marks_data)
+        })
+        
+    except Exception as e:
+        print(f"Error saving second term marks: {str(e)}")
+        return jsonify({
+            'success': False,
+            'message': f'Error saving marks: {str(e)}'
+        }), 500
 
 @app.route('/api/save-ghatak-marks', methods=['POST'])
 def save_ghatak_marks():

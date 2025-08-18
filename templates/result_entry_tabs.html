@@ -1083,12 +1083,150 @@
             }
         }
 
-        function saveFirstTermMarks() {
-            alert('प्रथम सत्र परीक्षेचे गुण जतन केले! (Demo Mode)');
+        async function saveFirstTermMarks() {
+            const subject = document.getElementById('firstTermSubject').value;
+            const classValue = document.getElementById('firstTermClass').value;
+            
+            if (!subject) {
+                alert('कृपया विषय निवडा!');
+                return;
+            }
+            
+            // Parse standard and division
+            const parts = classValue.split(' ');
+            const standard = parts[0];
+            const division = parts[1] || 'A';
+            
+            // Collect marks data
+            const marksData = [];
+            const marksInputs = document.querySelectorAll('#firstTermStudents input[type="number"]');
+            const studentRows = document.querySelectorAll('#firstTermStudents .student-row');
+            
+            if (marksInputs.length === 0) {
+                alert('कृपया आधी विद्यार्थी लोड करा!');
+                return;
+            }
+            
+            let hasMarks = false;
+            studentRows.forEach((row, index) => {
+                const rollCell = row.cells[0].textContent;
+                const nameCell = row.cells[1].textContent;
+                const marksInput = marksInputs[index];
+                const marks = parseInt(marksInput.value) || 0;
+                
+                if (marks > 0) hasMarks = true;
+                
+                marksData.push({
+                    roll_no: rollCell,
+                    student_name: nameCell,
+                    marks: marks
+                });
+            });
+            
+            if (!hasMarks) {
+                alert('कृपया किमान एकाला गुण द्या!');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/save-first-term-marks', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        subject: subject,
+                        standard: standard,
+                        division: division,
+                        marks_data: marksData
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    alert(`✅ ${result.message}`);
+                } else {
+                    alert(`❌ ${result.message}`);
+                }
+                
+            } catch (error) {
+                console.error('Error saving first term marks:', error);
+                alert('प्रथम सत्र गुण save करण्यात त्रुटी झाली!');
+            }
         }
         
-        function saveSecondTermMarks() {
-            alert('द्वितीय सत्र परीक्षेचे गुण जतन केले! (Demo Mode)');
+        async function saveSecondTermMarks() {
+            const subject = document.getElementById('secondTermSubject').value;
+            const classValue = document.getElementById('secondTermClass').value;
+            
+            if (!subject) {
+                alert('कृपया विषय निवडा!');
+                return;
+            }
+            
+            // Parse standard and division
+            const parts = classValue.split(' ');
+            const standard = parts[0];
+            const division = parts[1] || 'A';
+            
+            // Collect marks data
+            const marksData = [];
+            const marksInputs = document.querySelectorAll('#secondTermStudents input[type="number"]');
+            const studentRows = document.querySelectorAll('#secondTermStudents .student-row');
+            
+            if (marksInputs.length === 0) {
+                alert('कृपया आधी विद्यार्थी लोड करा!');
+                return;
+            }
+            
+            let hasMarks = false;
+            studentRows.forEach((row, index) => {
+                const rollCell = row.cells[0].textContent;
+                const nameCell = row.cells[1].textContent;
+                const marksInput = marksInputs[index];
+                const marks = parseInt(marksInput.value) || 0;
+                
+                if (marks > 0) hasMarks = true;
+                
+                marksData.push({
+                    roll_no: rollCell,
+                    student_name: nameCell,
+                    marks: marks
+                });
+            });
+            
+            if (!hasMarks) {
+                alert('कृपया किमान एकाला गुण द्या!');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/save-second-term-marks', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        subject: subject,
+                        standard: standard,
+                        division: division,
+                        marks_data: marksData
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    alert(`✅ ${result.message}`);
+                } else {
+                    alert(`❌ ${result.message}`);
+                }
+                
+            } catch (error) {
+                console.error('Error saving second term marks:', error);
+                alert('द्वितीय सत्र गुण save करण्यात त्रुटी झाली!');
+            }
         }
         
         function validateGhatakMarks(input, uniqueId) {
