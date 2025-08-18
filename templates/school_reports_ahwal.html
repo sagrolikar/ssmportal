@@ -821,9 +821,28 @@
                         // Show success message
                         alert(`✅ विद्यार्थी "${studentName}" यशस्वीरीत्या डिलीट झाला!`);
                         
-                        // Optionally reload the page to refresh data
+                        // Refresh current active tab data instead of full page reload
                         setTimeout(() => {
-                            window.location.reload();
+                            // Check which tab is currently active and reload only that tab's data
+                            const activeTab = document.querySelector('.nav-pills .nav-link.active');
+                            if (activeTab) {
+                                const activeTabId = activeTab.getAttribute('data-bs-target');
+                                
+                                // Reload data based on active tab
+                                if (activeTabId === '#firstExam') {
+                                    loadFirstExamReport();
+                                } else if (activeTabId === '#secondExam') {
+                                    loadSecondExamReport();
+                                } else if (activeTabId === '#unitTest') {
+                                    loadUnitTestReport();
+                                }
+                                
+                                // Update student count in stats
+                                const currentCount = parseInt(document.querySelector('.text-primary').textContent) || 0;
+                                if (currentCount > 0) {
+                                    document.querySelector('.text-primary').textContent = currentCount - 1;
+                                }
+                            }
                         }, 1000);
                         
                     } else {

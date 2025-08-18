@@ -17,6 +17,7 @@ CRITICAL: Department Isolation - user preference "kuthlyahi vibhagat kahi change
 🚀 SYSTEM NOW LIVE: "atta hi site user la vapryala suru hot ahe" - Website is now actively being used by real users. All future updates must maintain system stability and existing functionality. User feedback-based improvements should not disrupt current tab settings or content accessibility.
 🔒 USER SAVE REQUEST: "Save kara Good night" - All current work state including live digital clock implementation with improved visibility and positioning saved and documented for future sessions.
 🎯 ACCESSIBILITY UPDATE: Added direct "आहवाल केंद्र" and "गुण नोंदणी" links to main dashboard for easier access without navigation complexity. User feedback: "nemke kuthe ahe mala disat nahi आहवाल केंद्र" - addressed by making report center directly visible on main dashboard.
+🔧 TAB STATE PRESERVATION: Fixed student delete functionality to maintain current exam tab instead of redirecting to first tab. User feedback: "student delete kele ki parat prathm satra tab var jata ahe" - now stays on active tab (घटक चाचणी, द्वितीय सत्र, etc.) after deletion with smart tab data refresh.
 
 ## System Architecture
 
