@@ -209,20 +209,6 @@
     </div>
 
     <div class="report-container">
-        <!-- School Header -->
-        <div class="school-header">
-            {% if student.profile_logo %}
-            <div style="text-align: center; margin-bottom: 10px;">
-                <img src="{{ student.profile_logo }}" alt="School Logo" style="max-height: 80px; max-width: 200px;">
-            </div>
-            {% endif %}
-            <div class="school-name">Sanskruti Sanwardhan Mandal, Sagroli</div>
-            <div class="school-subtitle">Shri. Chatrapati Shivaji High School</div>
-        </div>
-
-        <!-- Report Title -->
-        <div class="report-title">{{ student.exam_type }}</div>
-
         {% if student.is_term_exam %}
         <!-- Professional Result Card Format - A5 Size -->
         <div style="width: 148mm; height: 210mm; margin: 20px auto; border: 3px solid #dc3545; background: linear-gradient(to bottom, #ffffff 0%, #f8f9fa 100%); font-family: Arial, sans-serif; page-break-after: always;">
@@ -319,6 +305,20 @@
         
         {% else %}
         <!-- Unit Test Format (घटक चाचणी) -->
+        
+        <!-- School Header for Unit Tests -->
+        <div class="school-header">
+            {% if student.profile_logo %}
+            <div style="text-align: center; margin-bottom: 10px;">
+                <img src="{{ student.profile_logo }}" alt="School Logo" style="max-height: 80px; max-width: 200px;">
+            </div>
+            {% endif %}
+            <div class="school-name">Sanskruti Sanwardhan Mandal, Sagroli</div>
+            <div class="school-subtitle">Shri. Chatrapati Shivaji High School</div>
+        </div>
+
+        <!-- Report Title -->
+        <div class="report-title">{{ student.exam_type }}</div>
 
         <!-- Academic Year & Class Info -->
         <div style="text-align: center; margin-bottom: 15px;">
