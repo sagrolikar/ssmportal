@@ -1834,12 +1834,33 @@
                 }
                 
                 // Get all student rows from current active tab only
-                const activeTabPane = document.querySelector('.tab-pane.active');
+                let activeTabPane;
+                
+                // Debug: log which tab we think is active
+                console.log('🔍 Detecting active tab...');
+                
+                if (examType === 'प्रथम सत्र') {
+                    activeTabPane = document.querySelector('#first-term');
+                    console.log('🎯 Targeting प्रथम सत्र tab');
+                } else if (examType === 'द्वितीय सत्र') {
+                    activeTabPane = document.querySelector('#second-term');
+                    console.log('🎯 Targeting द्वितीय सत्र tab');
+                }
+                
                 if (!activeTabPane) {
-                    alert('कृपया पहिले योग्य tab निवडा!');
+                    alert('योग्य tab सापडला नाही! कृपया पहिले tab निवडा.');
                     return;
                 }
-                const studentLinks = activeTabPane.querySelectorAll('a[href*="/school-reports/print-student-report/"]');
+                
+                // Get only visible student links from the table
+                const studentTable = activeTabPane.querySelector('table.table');
+                if (!studentTable) {
+                    alert('विद्यार्थी table सापडला नाही!');
+                    return;
+                }
+                
+                const studentLinks = studentTable.querySelectorAll('tbody a[href*="/school-reports/print-student-report/"]');
+                console.log(`📊 Found ${studentLinks.length} students in table`);
                 
                 if (studentLinks.length === 0) {
                     alert('कोणतेही विद्यार्थी सापडले नाहीत!');
