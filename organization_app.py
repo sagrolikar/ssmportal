@@ -3175,6 +3175,7 @@ def get_students_api():
                             'id': len(matching_students) + 1,
                             'name': student.get('marathi_name', student.get('english_name', f'विद्यार्थी {i}')),
                             'roll': str(student.get('roll_no', f'{i:03d}')),
+                            'roll_no': str(student.get('roll_no', f'{i:03d}')),  # Add this for compatibility
                             'standard': std_class,
                             'division': std_div,
                             'gr_no': str(student.get('gr_no', f'GR{i:03d}')),
@@ -3198,9 +3199,9 @@ def get_students_api():
     # Fallback demo data if no teacher file
     if not all_students:
         all_students = [
-            {'id': 1, 'name': 'राहुल शर्मा', 'roll': '001', 'standard': '10th', 'division': 'A'},
-            {'id': 2, 'name': 'प्रिया पटेल', 'roll': '002', 'standard': '10th', 'division': 'A'},
-            {'id': 3, 'name': 'अमित कुमार', 'roll': '003', 'standard': '6th', 'division': 'A'}
+            {'id': 1, 'name': 'राहुल शर्मा', 'roll': '001', 'roll_no': '001', 'standard': '10th', 'division': 'A'},
+            {'id': 2, 'name': 'प्रिया पटेल', 'roll': '002', 'roll_no': '002', 'standard': '10th', 'division': 'A'},
+            {'id': 3, 'name': 'अमित कुमार', 'roll': '003', 'roll_no': '003', 'standard': '6th', 'division': 'A'}
         ]
     
     # Filter by standard and division
