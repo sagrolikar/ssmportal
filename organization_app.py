@@ -2340,29 +2340,35 @@ def print_student_report(roll_no):
                     'academic_year': '2024-25',
                     'exam_type': 'Unit Test 1',
                     'exam_date': '15-01-2025',
-                    'teacher_name': session.get('teacher_name', 'श्रीमती संगीता अर्जुना'),
+                    'teacher_name': session.get('teacher_name', 'श्री. राज पाटील'),
+                    'supervisor_name': 'श्री. विकास देसाई (पर्यवेक्षक)',
+                    'principal_name': 'डॉ. सुनीता शर्मा (मुख्याध्यापिका)',
                     
-                    # Subject wise marks
+                    # Subject wise marks (out of 20)
                     'subjects': [
-                        {'name': 'मराठी', 'marks': student_data.get('marathi', 85), 'max_marks': 100, 'grade': 'A'},
-                        {'name': 'संस्कृत', 'marks': student_data.get('sanskrit', 80), 'max_marks': 100, 'grade': 'A'},
-                        {'name': 'इंग्रजी', 'marks': student_data.get('english', 78), 'max_marks': 100, 'grade': 'B+'},
-                        {'name': 'गणित', 'marks': student_data.get('mathematics', 92), 'max_marks': 100, 'grade': 'A+'},
-                        {'name': 'विज्ञान', 'marks': student_data.get('science', 88), 'max_marks': 100, 'grade': 'A'},
-                        {'name': 'इतिहास', 'marks': student_data.get('history', 79), 'max_marks': 100, 'grade': 'B+'},
-                        {'name': 'भूगोल', 'marks': student_data.get('geography', 82), 'max_marks': 100, 'grade': 'A'},
-                        {'name': 'नागरिकशास्त्र', 'marks': student_data.get('civics', 84), 'max_marks': 100, 'grade': 'A'},
-                        {'name': 'कामगिरी', 'marks': student_data.get('performance', 75), 'max_marks': 100, 'grade': 'B+'},
-                        {'name': 'परिणाम', 'marks': student_data.get('result', 88), 'max_marks': 100, 'grade': 'A'}
+                        {'name': 'मराठी', 'marks': round((student_data.get('marathi', 85) / 5)), 'max_marks': 20, 'grade': 'A'},
+                        {'name': 'संस्कृत', 'marks': round((student_data.get('sanskrit', 80) / 5)), 'max_marks': 20, 'grade': 'A'},
+                        {'name': 'इंग्रजी', 'marks': round((student_data.get('english', 78) / 5)), 'max_marks': 20, 'grade': 'B+'},
+                        {'name': 'गणित', 'marks': round((student_data.get('mathematics', 92) / 5)), 'max_marks': 20, 'grade': 'A+'},
+                        {'name': 'विज्ञान', 'marks': round((student_data.get('science', 88) / 5)), 'max_marks': 20, 'grade': 'A'},
+                        {'name': 'इतिहास', 'marks': round((student_data.get('history', 79) / 5)), 'max_marks': 20, 'grade': 'B+'},
+                        {'name': 'भूगोल', 'marks': round((student_data.get('geography', 82) / 5)), 'max_marks': 20, 'grade': 'A'},
+                        {'name': 'नागरिकशास्त्र', 'marks': round((student_data.get('civics', 84) / 5)), 'max_marks': 20, 'grade': 'A'},
+                        {'name': 'कामगिरी', 'marks': round((student_data.get('performance', 75) / 5)), 'max_marks': 20, 'grade': 'B+'},
+                        {'name': 'परिणाम', 'marks': round((student_data.get('result', 88) / 5)), 'max_marks': 20, 'grade': 'A'}
                     ]
                 }
                 
-                # Calculate totals
+                # Calculate totals (marks out of 20)
                 total_marks = sum(subject['marks'] for subject in student['subjects'])
                 max_total = sum(subject['max_marks'] for subject in student['subjects'])
                 student['total_marks'] = total_marks
                 student['max_total'] = max_total
                 student['percentage'] = round((total_marks / max_total) * 100, 2)
+                
+                # Get test number for different unit tests
+                test_num = request.args.get('test', '1')
+                student['exam_type'] = f'Unit Test {test_num}'
                 
         except Exception as e:
             print(f"Error loading student: {e}")
@@ -2377,22 +2383,24 @@ def print_student_report(roll_no):
             'academic_year': '2024-25',
             'exam_type': 'Unit Test 1',
             'exam_date': '15-01-2025',
-            'teacher_name': 'श्रीमती संगीता अर्जुना',
+            'teacher_name': session.get('teacher_name', 'श्री. राज पाटील'),
+            'supervisor_name': 'श्री. विकास देसाई (पर्यवेक्षक)',
+            'principal_name': 'डॉ. सुनीता शर्मा (मुख्याध्यापिका)',
             'subjects': [
-                {'name': 'मराठी', 'marks': 85, 'max_marks': 100, 'grade': 'A'},
-                {'name': 'संस्कृत', 'marks': 80, 'max_marks': 100, 'grade': 'A'},
-                {'name': 'इंग्रजी', 'marks': 78, 'max_marks': 100, 'grade': 'B+'},
-                {'name': 'गणित', 'marks': 92, 'max_marks': 100, 'grade': 'A+'},
-                {'name': 'विज्ञान', 'marks': 88, 'max_marks': 100, 'grade': 'A'},
-                {'name': 'इतिहास', 'marks': 79, 'max_marks': 100, 'grade': 'B+'},
-                {'name': 'भूगोल', 'marks': 82, 'max_marks': 100, 'grade': 'A'},
-                {'name': 'नागरिकशास्त्र', 'marks': 84, 'max_marks': 100, 'grade': 'A'},
-                {'name': 'कामगिरी', 'marks': 75, 'max_marks': 100, 'grade': 'B+'},
-                {'name': 'परिणाम', 'marks': 88, 'max_marks': 100, 'grade': 'A'}
+                {'name': 'मराठी', 'marks': 17, 'max_marks': 20, 'grade': 'A'},
+                {'name': 'संस्कृत', 'marks': 16, 'max_marks': 20, 'grade': 'A'},
+                {'name': 'इंग्रजी', 'marks': 16, 'max_marks': 20, 'grade': 'B+'},
+                {'name': 'गणित', 'marks': 18, 'max_marks': 20, 'grade': 'A+'},
+                {'name': 'विज्ञान', 'marks': 18, 'max_marks': 20, 'grade': 'A'},
+                {'name': 'इतिहास', 'marks': 16, 'max_marks': 20, 'grade': 'B+'},
+                {'name': 'भूगोल', 'marks': 16, 'max_marks': 20, 'grade': 'A'},
+                {'name': 'नागरिकशास्त्र', 'marks': 17, 'max_marks': 20, 'grade': 'A'},
+                {'name': 'कामगिरी', 'marks': 15, 'max_marks': 20, 'grade': 'B+'},
+                {'name': 'परिणाम', 'marks': 18, 'max_marks': 20, 'grade': 'A'}
             ],
-            'total_marks': 831,
-            'max_total': 1000,
-            'percentage': 83.1
+            'total_marks': 167,
+            'max_total': 200,
+            'percentage': 83.5
         }
     
     # Check if PDF download is requested
