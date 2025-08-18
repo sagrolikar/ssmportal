@@ -2373,7 +2373,7 @@ def school_reports_ahwal():
                 # Load actual saved marks from student_marks directory - NOT participation files
                 saved_marks = {
                     'marathi': 0, 'english': 0, 'mathematics': 0, 
-                    'science': 0, 'social_science': 0, 'history': 0, 'geography': 0
+                    'science': 0, 'sanskrit': 0, 'history': 0, 'geography': 0
                 }
                 
                 # Load marks from saved marks files in student_marks directory
@@ -2422,7 +2422,7 @@ def school_reports_ahwal():
                                     elif subject_name == 'भूगोल':
                                         saved_marks['geography'] = marks_value
                                     elif subject_name == 'संस्कृत':
-                                        saved_marks['social_science'] = marks_value
+                                        saved_marks['sanskrit'] = marks_value
                                     break
                         except Exception as e:
                             pass
@@ -2437,7 +2437,7 @@ def school_reports_ahwal():
                     'english': saved_marks['english'], 
                     'mathematics': saved_marks['mathematics'],
                     'science': saved_marks['science'],
-                    'social_science': saved_marks['social_science'],
+                    'sanskrit': saved_marks['sanskrit'],
                     'history': saved_marks['history'],
                     'geography': saved_marks['geography'],
                     'total_marks': 0,
@@ -2449,7 +2449,7 @@ def school_reports_ahwal():
                 # Calculate total marks (out of 700 total)
                 marks_sum = (student_dict['marathi'] + student_dict['english'] + 
                            student_dict['mathematics'] + student_dict['science'] + 
-                           student_dict['social_science'] + student_dict['history'] + 
+                           student_dict['sanskrit'] + student_dict['history'] + 
                            student_dict['geography'])
                 
                 student_dict['total_marks'] = marks_sum

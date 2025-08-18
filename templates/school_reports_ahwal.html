@@ -537,7 +537,7 @@
                                             </td>
                                             <td>{{ student.standard }} {{ student.division }}</td>
                                             <td>{{ (student.marathi / 5)|round|int }}</td>
-                                            <td>{{ 16 }}</td>
+                                            <td>{{ (student.sanskrit / 5)|round|int if student.sanskrit else 0 }}</td>
                                             <td>{{ (student.english / 5)|round|int }}</td>
                                             <td>{{ (student.mathematics / 5)|round|int }}</td>
                                             <td>{{ (student.science / 5)|round|int }}</td>
