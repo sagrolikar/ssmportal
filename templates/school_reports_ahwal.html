@@ -536,17 +536,17 @@
                                                 </a>
                                             </td>
                                             <td>{{ student.standard }} {{ student.division }}</td>
-                                            <td>{{ (student.marathi / 5)|round|int }}</td>
-                                            <td>{{ (student.sanskrit / 5)|round|int if student.sanskrit else 0 }}</td>
-                                            <td>{{ (student.english / 5)|round|int }}</td>
-                                            <td>{{ (student.mathematics / 5)|round|int }}</td>
-                                            <td>{{ (student.science / 5)|round|int }}</td>
-                                            <td>{{ (student.history / 5)|round|int }}</td>
-                                            <td>{{ (student.geography / 5)|round|int }}</td>
-                                            <td class="fw-bold text-primary">{{ ((student.total_marks + (student.sanskrit * 5)) / 5)|round|int }}</td>
-                                            <td class="fw-bold text-success">{{ "%.1f"|format(((student.total_marks + (student.sanskrit * 5)) / 156) * 100) }}%</td>
+                                            <td>{{ student.marathi|round|int }}</td>
+                                            <td>{{ student.sanskrit|round|int if student.sanskrit else 0 }}</td>
+                                            <td>{{ student.english|round|int }}</td>
+                                            <td>{{ student.mathematics|round|int }}</td>
+                                            <td>{{ student.science|round|int }}</td>
+                                            <td>{{ student.history|round|int }}</td>
+                                            <td>{{ student.geography|round|int }}</td>
+                                            <td class="fw-bold text-primary">{{ (student.total_marks + student.sanskrit)|round|int }}</td>
+                                            <td class="fw-bold text-success">{{ "%.1f"|format(((student.total_marks + student.sanskrit) / 140) * 100) }}%</td>
                                             <td>
-                                                {% set percentage = ((student.total_marks + (student.sanskrit * 5)) / 156) * 100 %}
+                                                {% set percentage = ((student.total_marks + student.sanskrit) / 140) * 100 %}
                                                 {% if percentage >= 35 %}
                                                     <span class="badge bg-success">उत्तीर्ण</span>
                                                 {% else %}
