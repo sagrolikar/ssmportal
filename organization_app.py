@@ -2370,41 +2370,50 @@ def school_reports_ahwal():
                     standard = full_standard
                     division = 'A'
                 
-                # Load actual saved marks from participation files - NO DEMO DATA
+                # Load actual saved marks from student_marks directory - NOT participation files
                 saved_marks = {
                     'marathi': 0, 'english': 0, 'mathematics': 0, 
                     'science': 0, 'social_science': 0, 'history': 0, 'geography': 0
                 }
                 
-                # Try to load marks from each exam participation file
-                exam_participation_dir = 'temp_uploads/exam_participation'
-                exam_files = [
-                    'unit_test_1_participation.json',
-                    'unit_test_2_participation.json', 
-                    'unit_test_3_participation.json',
-                    'unit_test_4_participation.json',
-                    'first_exam_participation.json',
-                    'second_exam_participation.json'
-                ]
-                
-                for exam_file in exam_files:
-                    exam_path = os.path.join(exam_participation_dir, exam_file)
-                    if os.path.exists(exam_path):
+                # Load marks from saved marks files in student_marks directory
+                marks_dir = 'student_marks'
+                if os.path.exists(marks_dir):
+                    # Find latest saved marks files for this class
+                    marks_files = glob.glob(os.path.join(marks_dir, f'ghatak_{standard}_{division}_*.json'))
+                    
+                    for marks_file in marks_files:
                         try:
-                            with open(exam_path, 'r', encoding='utf-8') as f:
-                                participation_data = json.load(f)
+                            with open(marks_file, 'r', encoding='utf-8') as f:
+                                marks_data = json.load(f)
+                            
+                            # Extract subject from filename
+                            filename = os.path.basename(marks_file)
+                            subject_name = marks_data.get('test_info', {}).get('subject', '')
                             
                             # Find marks for current student
-                            for participant in participation_data:
-                                if str(participant.get('roll_no')) == str(actual_roll_no):
-                                    # Add marks from this exam (use latest saved marks)
-                                    saved_marks['marathi'] += participant.get('marathi', 0)
-                                    saved_marks['mathematics'] += participant.get('ganit', 0)
-                                    saved_marks['science'] += participant.get('vidyan', 0) 
-                                    saved_marks['english'] += participant.get('english', 0)
-                                    saved_marks['history'] += participant.get('itihas', 0)
+                            for student_mark in marks_data.get('marks_data', []):
+                                if str(student_mark.get('roll_no')) == str(actual_roll_no):
+                                    marks_value = student_mark.get('marks', 0)
+                                    
+                                    # Map subject names to correct columns
+                                    if subject_name == 'मराठी':
+                                        saved_marks['marathi'] = marks_value
+                                    elif subject_name == 'गणित':
+                                        saved_marks['mathematics'] = marks_value
+                                    elif subject_name == 'विज्ञान':
+                                        saved_marks['science'] = marks_value
+                                    elif subject_name == 'इंग्रजी':
+                                        saved_marks['english'] = marks_value
+                                    elif subject_name == 'इतिहास':
+                                        saved_marks['history'] = marks_value
+                                    elif subject_name == 'भूगोल':
+                                        saved_marks['geography'] = marks_value
+                                    elif subject_name == 'संस्कृत':
+                                        saved_marks['social_science'] = marks_value
                                     break
-                        except:
+                        except Exception as e:
+                            print(f"Error loading marks file {marks_file}: {e}")
                             pass
                 
                 student_dict = {
