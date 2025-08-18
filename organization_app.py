@@ -3702,93 +3702,176 @@ def upload_students():
                          teacher_name=teacher_name)
 
 def process_student_excel_data(df):
-    """Process the Excel data according to the provided format"""
+    """Process the Excel data - SUPPORTS COMPREHENSIVE BILINGUAL FORMAT"""
     students = []
     
-    # Always skip first row as it contains headers (Roll No / रोल नंबर, etc.)
-    start_row = 1
     print(f"DEBUG: DataFrame shape: {df.shape}")
-    print(f"DEBUG: Starting from row: {start_row}")
     
-    for index, row in df.iloc[start_row:].iterrows():
+    # DETECT USER'S COMPREHENSIVE FORMAT
+    # Check if row 0 has class title and row 2 has bilingual headers
+    header_row = -1
+    data_start_row = -1
+    
+    for i in range(min(5, len(df))):  # Check first 5 rows
+        row_values = [str(val) for val in df.iloc[i].values if pd.notna(val)]
+        row_text = ' '.join(row_values).lower()
+        
+        # Look for bilingual headers (Roll No / रोल नंबर pattern)
+        if 'roll no / रोल नंबर' in row_text or 'roll no' in row_text and 'रोल' in row_text:
+            header_row = i
+            data_start_row = i + 1
+            print(f"DEBUG: COMPREHENSIVE FORMAT detected - Headers at row {header_row}, data starts at row {data_start_row}")
+            break
+    
+    # If comprehensive format not detected, use simple format  
+    if header_row == -1:
+        header_row = 0
+        data_start_row = 1
+        print("DEBUG: SIMPLE FORMAT detected - assuming standard headers")
+    
+    # GET COLUMN MAPPING for comprehensive format
+    if header_row >= 0:
+        headers = [str(col).strip() for col in df.iloc[header_row].values]
+        print(f"DEBUG: Headers found: {headers[:10]}")  # Show first 10 headers
+        
+        # Create comprehensive column mapping
+        col_map = {}
+        for i, header in enumerate(headers):
+            header_lower = header.lower()
+            if 'roll no' in header_lower or 'रोल नंबर' in header_lower:
+                col_map['roll_no'] = i
+            elif 'class' in header_lower and '/' in header_lower or 'वर्ग' in header_lower:
+                col_map['class'] = i
+            elif 'div' in header_lower or 'division' in header_lower:
+                col_map['division'] = i
+            elif 'gr no' in header_lower or 'जी.आर' in header_lower:
+                col_map['gr_no'] = i
+            elif 'student id' in header_lower or 'विद्यार्थी आयडी' in header_lower:
+                col_map['student_id'] = i
+            elif 'marathi name' in header_lower or 'मराठी नाव' in header_lower:
+                col_map['marathi_name'] = i
+            elif 'english name' in header_lower or 'इंग्रजी नाव' in header_lower:
+                col_map['english_name'] = i
+            elif 'father name (marathi)' in header_lower or 'वडील नाव (मराठी)' in header_lower:
+                col_map['father_name_marathi'] = i
+            elif 'father name (english)' in header_lower or 'वडील नाव (इंग्रजी)' in header_lower:
+                col_map['father_name_english'] = i
+            elif 'mother name (marathi)' in header_lower or 'आई नाव (मराठी)' in header_lower:
+                col_map['mother_name_marathi'] = i
+            elif 'mother name (english)' in header_lower or 'आई नाव (इंग्रजी)' in header_lower:
+                col_map['mother_name_english'] = i
+            elif 'date of birth' in header_lower or 'जन्मतारीख' in header_lower:
+                col_map['date_of_birth'] = i
+            elif 'gender' in header_lower or 'लिंग' in header_lower:
+                col_map['gender'] = i
+            elif 'mobile no' in header_lower or 'मोबाइल नंबर' in header_lower:
+                col_map['mobile'] = i
+            elif 'address' in header_lower or 'पत्ता' in header_lower:
+                col_map['address'] = i
+            elif 'caste' in header_lower and 'sub' not in header_lower or 'जात' in header_lower:
+                col_map['caste'] = i
+        
+        print(f"DEBUG: Column mapping: {col_map}")
+    
+    # PROCESS DATA ROWS
+    for index, row in df.iloc[data_start_row:].iterrows():
         try:
-            # Skip empty rows or header-like rows
-            roll_no = str(row.iloc[0]) if pd.notna(row.iloc[0]) else ''
-            if not roll_no or roll_no.lower().startswith(('roll', 'रोल')):
+            # Get roll number using mapped column or fallback to first column
+            roll_no = ''
+            if 'roll_no' in col_map:
+                roll_no = str(row.iloc[col_map['roll_no']]) if pd.notna(row.iloc[col_map['roll_no']]) else ''
+            else:
+                roll_no = str(row.iloc[0]) if pd.notna(row.iloc[0]) else ''
+            
+            # Skip empty rows or invalid data
+            if not roll_no or roll_no.lower() in ['nan', 'none', ''] or 'roll' in roll_no.lower():
                 continue
                 
-            # Extract data according to Excel structure
-            standard = str(row.iloc[1]) if pd.notna(row.iloc[1]) else ''
-            gr_no = str(row.iloc[2]) if pd.notna(row.iloc[2]) else ''
-            student_id = str(row.iloc[3]) if pd.notna(row.iloc[3]) else ''
-            
-            # Names
-            marathi_name = str(row.iloc[4]) if pd.notna(row.iloc[4]) else ''
-            english_name = str(row.iloc[5]) if pd.notna(row.iloc[5]) else ''
-            mother_name_marathi = str(row.iloc[6]) if pd.notna(row.iloc[6]) else ''
-            mother_name_english = str(row.iloc[7]) if pd.notna(row.iloc[7]) else ''
-            
-            # Personal details
-            caste = str(row.iloc[8]) if pd.notna(row.iloc[8]) else ''
-            category = str(row.iloc[9]) if pd.notna(row.iloc[9]) else ''
-            date_of_birth = str(row.iloc[10]) if pd.notna(row.iloc[10]) else ''
-            admission_date = str(row.iloc[11]) if pd.notna(row.iloc[11]) else ''
-            
-            gender = str(row.iloc[13]) if pd.notna(row.iloc[13]) else ''
-            mobile = str(row.iloc[15]) if pd.notna(row.iloc[15]) else ''
-            aadhar = str(row.iloc[16]) if pd.notna(row.iloc[16]) else ''
-            
-            # Bank details
-            bank_name = str(row.iloc[17]) if pd.notna(row.iloc[17]) else ''
-            ifsc = str(row.iloc[18]) if pd.notna(row.iloc[18]) else ''
-            account_no = str(row.iloc[19]) if pd.notna(row.iloc[19]) else ''
-            
-            # Address and parent details
-            address = str(row.iloc[24]) if pd.notna(row.iloc[24]) else ''
-            father_name_english = str(row.iloc[22]) if pd.notna(row.iloc[22]) else ''
-            father_name_marathi = str(row.iloc[23]) if pd.notna(row.iloc[23]) else ''
-            
-            # Fee details
-            deposit_fee = str(row.iloc[27]) if pd.notna(row.iloc[27]) else '0'
-            balance_fee = str(row.iloc[28]) if pd.notna(row.iloc[28]) else '0'
-            
-            # Skip if essential data is missing
-            if not marathi_name and not english_name:
-                continue
-                
+            # Extract all available data using comprehensive mapping
             student_data = {
                 'roll_no': roll_no,
-                'standard': standard,
-                'gr_no': gr_no,
-                'student_id': student_id,
-                'marathi_name': marathi_name,
-                'english_name': english_name,
-                'mother_name_marathi': mother_name_marathi,
-                'mother_name_english': mother_name_english,
-                'caste': caste,
-                'category': category,
-                'date_of_birth': date_of_birth,
-                'admission_date': admission_date,
-                'gender': gender,
-                'mobile': mobile,
-                'aadhar': aadhar,
-                'bank_name': bank_name,
-                'ifsc': ifsc,
-                'account_no': account_no,
-                'address': address,
-                'father_name_english': father_name_english,
-                'father_name_marathi': father_name_marathi,
-                'deposit_fee': deposit_fee,
-                'balance_fee': balance_fee
+                'standard': str(row.iloc[col_map.get('class', 1)]) if pd.notna(row.iloc[col_map.get('class', 1)]) else '',
+                'division': str(row.iloc[col_map.get('division', 2)]) if pd.notna(row.iloc[col_map.get('division', 2)]) else '',
+                'gr_no': str(row.iloc[col_map.get('gr_no', 3)]) if pd.notna(row.iloc[col_map.get('gr_no', 3)]) else '',
+                'student_id': str(row.iloc[col_map.get('student_id', 4)]) if 'student_id' in col_map and pd.notna(row.iloc[col_map['student_id']]) else '',
+                'marathi_name': str(row.iloc[col_map.get('marathi_name', 5)]) if 'marathi_name' in col_map and pd.notna(row.iloc[col_map['marathi_name']]) else '',
+                'english_name': str(row.iloc[col_map.get('english_name', 6)]) if 'english_name' in col_map and pd.notna(row.iloc[col_map['english_name']]) else '',
+                'father_name_marathi': str(row.iloc[col_map.get('father_name_marathi', 7)]) if 'father_name_marathi' in col_map and pd.notna(row.iloc[col_map['father_name_marathi']]) else '',
+                'father_name_english': str(row.iloc[col_map.get('father_name_english', 8)]) if 'father_name_english' in col_map and pd.notna(row.iloc[col_map['father_name_english']]) else '',
+                'mother_name_marathi': str(row.iloc[col_map.get('mother_name_marathi', 9)]) if 'mother_name_marathi' in col_map and pd.notna(row.iloc[col_map['mother_name_marathi']]) else '',
+                'mother_name_english': str(row.iloc[col_map.get('mother_name_english', 10)]) if 'mother_name_english' in col_map and pd.notna(row.iloc[col_map['mother_name_english']]) else '',
+                'date_of_birth': str(row.iloc[col_map.get('date_of_birth', 11)]) if 'date_of_birth' in col_map and pd.notna(row.iloc[col_map['date_of_birth']]) else '',
+                'gender': str(row.iloc[col_map.get('gender', 12)]) if 'gender' in col_map and pd.notna(row.iloc[col_map['gender']]) else '',
+                'mobile': str(row.iloc[col_map.get('mobile', 18)]) if 'mobile' in col_map and pd.notna(row.iloc[col_map['mobile']]) else '',
+                'address': str(row.iloc[col_map.get('address', 13)]) if 'address' in col_map and pd.notna(row.iloc[col_map['address']]) else '',
+                'caste': str(row.iloc[col_map.get('caste', 22)]) if 'caste' in col_map and pd.notna(row.iloc[col_map['caste']]) else ''
             }
             
-            students.append(student_data)
+            # DATA STANDARDIZATION - Handle both comprehensive and simple formats
+            # Use marathi_name if available, otherwise use english_name, otherwise use fallback
+            if student_data['marathi_name'] and student_data['marathi_name'] != 'nan':
+                final_name = student_data['marathi_name']
+            elif student_data['english_name'] and student_data['english_name'] != 'nan':
+                final_name = student_data['english_name']
+            else:
+                # Fallback for simple format - assume column 5 or 6 has the name
+                final_name = str(row.iloc[5]) if len(row) > 5 and pd.notna(row.iloc[5]) else str(row.iloc[6]) if len(row) > 6 and pd.notna(row.iloc[6]) else f'विद्यार्थी {roll_no}'
+            
+            # Standardize class format (5 वी अ -> 5th A conversion)
+            standard = student_data['standard']
+            if 'वी' in standard or 'वा' in standard:
+                # Convert Marathi format to English  
+                if '5' in standard:
+                    standard = '5th'
+                elif '6' in standard:
+                    standard = '6th'
+                elif '7' in standard:
+                    standard = '7th'
+                elif '8' in standard:
+                    standard = '8th'
+                elif '9' in standard:
+                    standard = '9th'
+                elif '10' in standard:
+                    standard = '10th'
+            
+            # Standardize division (अ -> A conversion)
+            division = student_data['division']
+            if division == 'अ':
+                division = 'A'
+            elif division == 'ब':
+                division = 'B'
+            elif division == 'क':
+                division = 'C'
+            
+            # Create final student record for our system
+            processed_student = {
+                'roll_no': student_data['roll_no'],
+                'standard': f"{standard} {division}",  # Combined format like "5th A"
+                'gr_no': student_data['gr_no'],
+                'student_id': student_data['student_id'],
+                'marathi_name': final_name,  # Primary name field
+                'english_name': student_data['english_name'],
+                'father_name_marathi': student_data['father_name_marathi'],
+                'father_name_english': student_data['father_name_english'],
+                'mother_name_marathi': student_data['mother_name_marathi'],
+                'mother_name_english': student_data['mother_name_english'],
+                'date_of_birth': student_data['date_of_birth'],
+                'gender': student_data['gender'],
+                'mobile': student_data['mobile'],
+                'address': student_data['address'],
+                'caste': student_data['caste']
+            }
+            
+            students.append(processed_student)
             
         except Exception as e:
-            print(f"Error processing row {index}: {e}")
+            print(f"DEBUG: Error processing row {index}: {str(e)}")
             continue
     
+    print(f"DEBUG: Processed {len(students)} students successfully")
     return students
+
+# Student Upload Functions - End
 
 @app.route('/school-reports/confirm-upload', methods=['POST'])
 @login_required  
