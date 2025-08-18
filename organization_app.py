@@ -2289,25 +2289,64 @@ def get_all_students_api():
 
 @app.route('/api/get-students')
 def get_students_api():
-    """Get students by standard and division for result entry - with teacher class filtering"""
+    """Get students by standard and division for result entry - TEACHER-SPECIFIC DATA"""
     standard = request.args.get('standard', '')
     division = request.args.get('division', '')
-    teacher_class_filter = request.args.get('teacherClass', '')
     
-    # If teacher class filter is active, only show that class
-    if teacher_class_filter and standard != teacher_class_filter:
-        return jsonify([])  # Empty array for non-teacher classes
+    print(f"DEBUG: API /api/get-students called with standard={standard}, division={division}")
     
-    # Demo students data for result entry
-    all_students = [
-        {'id': 1, 'name': 'राहुल शर्मा', 'roll': '001', 'standard': '10th', 'division': 'अ'},
-        {'id': 2, 'name': 'प्रिया पटेल', 'roll': '002', 'standard': '10th', 'division': 'अ'},
-        {'id': 3, 'name': 'अमित कुमार', 'roll': '003', 'standard': '10th', 'division': 'ब'},
-        {'id': 4, 'name': 'सुनीता देशमुख', 'roll': '004', 'standard': '9th', 'division': 'अ'},
-        {'id': 5, 'name': 'विकास मोरे', 'roll': '005', 'standard': '9th', 'division': 'ब'},
-        {'id': 6, 'name': 'अनिता कुमार', 'roll': '006', 'standard': '8th', 'division': 'अ'},
-        {'id': 7, 'name': 'संजय जोशी', 'roll': '007', 'standard': '8th', 'division': 'ब'}
-    ]
+    # Check teacher session - REQUIRED for data access
+    if not session.get('teacher_logged_in'):
+        print("DEBUG: No teacher session, returning empty")
+        return jsonify([])
+    
+    teacher_id = session.get('teacher_username', 'unknown')
+    teacher_class = session.get('teacher_class', '')
+    
+    # Load teacher-specific uploaded data FIRST
+    import json
+    import os
+    
+    all_students = []
+    teacher_class_file = teacher_class.replace(' ', '_') if teacher_class else 'unknown'
+    temp_file = os.path.join('temp_uploads', f'students_{teacher_id}_{teacher_class_file}.json')
+    
+    print(f"DEBUG: API looking for teacher file: {temp_file}")
+    
+    if os.path.exists(temp_file):
+        try:
+            with open(temp_file, 'r', encoding='utf-8') as f:
+                uploaded_data = json.load(f)
+            
+            print(f"DEBUG: API loaded {len(uploaded_data)} teacher-specific students")
+            
+            # Convert uploaded data to API format
+            for i, student in enumerate(uploaded_data, 1):
+                student_dict = {
+                    'id': i,
+                    'name': student.get('marathi_name', student.get('english_name', f'विद्यार्थी {i}')),
+                    'roll': str(student.get('roll_no', f'{i:03d}')),
+                    'standard': teacher_class.split()[0] if teacher_class and ' ' in teacher_class else '6th',
+                    'division': teacher_class.split()[1] if teacher_class and ' ' in teacher_class else 'A',
+                    'gr_no': str(student.get('gr_no', f'GR{i:03d}')),
+                    'father_name': student.get('father_name_marathi', ''),
+                }
+                all_students.append(student_dict)
+                
+            print(f"DEBUG: API converted {len(all_students)} students for class {teacher_class}")
+            
+        except Exception as e:
+            print(f"DEBUG: API error loading teacher data: {str(e)}")
+    else:
+        print(f"DEBUG: API teacher file not found: {temp_file}")
+    
+    # Fallback demo data if no teacher file
+    if not all_students:
+        all_students = [
+            {'id': 1, 'name': 'राहुल शर्मा', 'roll': '001', 'standard': '10th', 'division': 'A'},
+            {'id': 2, 'name': 'प्रिया पटेल', 'roll': '002', 'standard': '10th', 'division': 'A'},
+            {'id': 3, 'name': 'अमित कुमार', 'roll': '003', 'standard': '6th', 'division': 'A'}
+        ]
     
     # Filter by standard and division
     filtered_students = [s for s in all_students 
