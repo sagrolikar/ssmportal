@@ -2383,8 +2383,6 @@ def school_reports_ahwal():
                     pattern1 = os.path.join(marks_dir, f'ghatak_{standard}th_{division}_*.json')  # e.g. "5th"
                     pattern2 = os.path.join(marks_dir, f'ghatak_{standard}_{division}_*.json')     # e.g. "5"
                     marks_files = glob.glob(pattern1) + glob.glob(pattern2)
-                    print(f'DEBUG: Looking for marks files with patterns: {pattern1} and {pattern2}')
-                    print(f'DEBUG: Found {len(marks_files)} marks files for student {actual_roll_no}')
                     
                     for marks_file in marks_files:
                         try:
@@ -2394,39 +2392,29 @@ def school_reports_ahwal():
                             # Extract subject from filename
                             filename = os.path.basename(marks_file)
                             subject_name = marks_data.get('test_info', {}).get('subject', '')
-                            print(f'DEBUG: Processing file {filename}, subject: {subject_name}')
                             
                             # Find marks for current student
                             for student_mark in marks_data.get('marks_data', []):
                                 if str(student_mark.get('roll_no')) == str(actual_roll_no):
                                     marks_value = student_mark.get('marks', 0)
-                                    print(f'DEBUG: Found student {actual_roll_no} with {marks_value} marks in {subject_name}')
                                     
                                     # Map subject names to correct columns
                                     if subject_name == 'मराठी':
                                         saved_marks['marathi'] = marks_value
-                                        print(f'DEBUG: Mapped मराठी -> marathi: {marks_value}')
                                     elif subject_name == 'गणित':
                                         saved_marks['mathematics'] = marks_value
-                                        print(f'DEBUG: Mapped गणित -> mathematics: {marks_value}')
                                     elif subject_name == 'विज्ञान':
                                         saved_marks['science'] = marks_value
-                                        print(f'DEBUG: Mapped विज्ञान -> science: {marks_value}')
                                     elif subject_name == 'इंग्रजी':
                                         saved_marks['english'] = marks_value
-                                        print(f'DEBUG: Mapped इंग्रजी -> english: {marks_value}')
                                     elif subject_name == 'इतिहास':
                                         saved_marks['history'] = marks_value
-                                        print(f'DEBUG: Mapped इतिहास -> history: {marks_value}')
                                     elif subject_name == 'भूगोल':
                                         saved_marks['geography'] = marks_value
-                                        print(f'DEBUG: Mapped भूगोल -> geography: {marks_value}')
                                     elif subject_name == 'संस्कृत':
                                         saved_marks['social_science'] = marks_value
-                                        print(f'DEBUG: Mapped संस्कृत -> social_science: {marks_value}')
                                     break
                         except Exception as e:
-                            print(f"Error loading marks file {marks_file}: {e}")
                             pass
                 
                 student_dict = {
