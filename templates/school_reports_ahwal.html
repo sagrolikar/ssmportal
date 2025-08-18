@@ -235,9 +235,34 @@
                                     <small class="text-muted d-block">विद्यार्थ्याच्या नावावर click करा print करण्यासाठी</small>
                                 </h5>
                                 
+                                <!-- Bulk Delete Controls for First Term -->
+                                <div class="mb-3 d-flex justify-content-between align-items-center">
+                                    <div class="d-flex gap-2">
+                                        <button class="btn btn-danger btn-sm" id="deleteSelectedFirst" onclick="deleteSelectedStudents('first')" disabled>
+                                            <i class="fas fa-trash-alt me-1"></i>निवडलेले विद्यार्थी डिलीट करा (<span id="selectedCountFirst">0</span>)
+                                        </button>
+                                        <button class="btn btn-warning btn-sm" onclick="clearAllMarksFirstTerm()" title="प्रथम सत्र marks clear करा">
+                                            <i class="fas fa-eraser me-1"></i>Marks Clear
+                                        </button>
+                                        <button class="btn btn-info btn-sm" onclick="generateFirstTermReport()" title="प्रथम सत्र PDF आहवाल generate करा">
+                                            <i class="fas fa-file-pdf me-1"></i>PDF Report
+                                        </button>
+                                    </div>
+                                    <div class="text-muted">
+                                        <small>⚠️ फक्त प्रथम सत्र आहवालातील विद्यार्थी डिलीट होतील</small>
+                                    </div>
+                                </div>
+                                
                                 <table class="table table-bordered table-hover">
-                                    <thead class="table-warning">
+                                    <thead class="table-success">
                                         <tr>
+                                            <th style="width: 50px;">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" id="selectAllFirst" 
+                                                           onchange="toggleAllStudents('first', this.checked)">
+                                                    <label class="form-check-label small" for="selectAllFirst">सर्व</label>
+                                                </div>
+                                            </th>
                                             <th>अनु. क्र.</th>
                                             <th>विद्यार्थीचे नाव</th>
                                             <th>वर्ग</th>
@@ -251,12 +276,18 @@
                                             <th>टक्केवारी</th>
                                             <th>श्रेणी</th>
                                             <th>निकाल</th>
-                                            <th>प्रिंट</th>
+                                            <th>Print/PDF/Delete</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         {% for student in students %}
-                                        <tr>
+                                        <tr id="student-row-{{ student.roll_no }}">
+                                            <td>
+                                                <div class="form-check">
+                                                    <input class="form-check-input student-checkbox-first" type="checkbox" 
+                                                           value="{{ student.roll_no }}" onchange="updateSelectedCount('first')">
+                                                </div>
+                                            </td>
                                             <td>{{ student.roll_no }}</td>
                                             <td>
                                                 <a href="/school-reports/print-student-report/{{ student.roll_no }}" 
@@ -292,11 +323,21 @@
                                                 </span>
                                             </td>
                                             <td>
-                                                <a href="/school-reports/print-student-report/{{ student.roll_no }}" 
-                                                   target="_blank" class="btn btn-outline-primary btn-sm"
-                                                   title="Print Report">
-                                                    <i class="fas fa-print"></i>
-                                                </a>
+                                                <div class="btn-group" role="group">
+                                                    <a href="/school-reports/print-student-report/{{ student.roll_no }}" 
+                                                       target="_blank" class="btn btn-outline-primary btn-sm">
+                                                        <i class="fas fa-print"></i> Print
+                                                    </a>
+                                                    <a href="/school-reports/print-student-report/{{ student.roll_no }}?download=pdf" 
+                                                       target="_blank" class="btn btn-outline-danger btn-sm">
+                                                        <i class="fas fa-file-pdf"></i> PDF
+                                                    </a>
+                                                    <button class="btn btn-outline-warning btn-sm" 
+                                                            onclick="confirmDeleteStudent({{ student.roll_no }}, '{{ student.name }}')"
+                                                            title="विद्यार्थी डिलीट करा">
+                                                        <i class="fas fa-trash"></i> Delete
+                                                    </button>
+                                                </div>
                                             </td>
                                         </tr>
                                         {% endfor %}
@@ -375,9 +416,34 @@
                                     <small class="text-muted d-block">विद्यार्थ्याच्या नावावर click करा print करण्यासाठी</small>
                                 </h5>
                                 
+                                <!-- Bulk Delete Controls for Second Term -->
+                                <div class="mb-3 d-flex justify-content-between align-items-center">
+                                    <div class="d-flex gap-2">
+                                        <button class="btn btn-danger btn-sm" id="deleteSelectedSecond" onclick="deleteSelectedStudents('second')" disabled>
+                                            <i class="fas fa-trash-alt me-1"></i>निवडलेले विद्यार्थी डिलीट करा (<span id="selectedCountSecond">0</span>)
+                                        </button>
+                                        <button class="btn btn-warning btn-sm" onclick="clearAllMarksSecondTerm()" title="द्वितीय सत्र marks clear करा">
+                                            <i class="fas fa-eraser me-1"></i>Marks Clear
+                                        </button>
+                                        <button class="btn btn-info btn-sm" onclick="generateSecondTermReport()" title="द्वितीय सत्र PDF आहवाल generate करा">
+                                            <i class="fas fa-file-pdf me-1"></i>PDF Report
+                                        </button>
+                                    </div>
+                                    <div class="text-muted">
+                                        <small>⚠️ फक्त द्वितीय सत्र आहवालातील विद्यार्थी डिलीट होतील</small>
+                                    </div>
+                                </div>
+                                
                                 <table class="table table-bordered table-hover">
                                     <thead class="table-primary">
                                         <tr>
+                                            <th style="width: 50px;">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" id="selectAllSecond" 
+                                                           onchange="toggleAllStudents('second', this.checked)">
+                                                    <label class="form-check-label small" for="selectAllSecond">सर्व</label>
+                                                </div>
+                                            </th>
                                             <th>अनु. क्र.</th>
                                             <th>विद्यार्थीचे नाव</th>
                                             <th>वर्ग</th>
@@ -397,6 +463,12 @@
                                     <tbody>
                                         {% for student in students %}
                                         <tr id="student-row-{{ student.roll_no }}">
+                                            <td>
+                                                <div class="form-check">
+                                                    <input class="form-check-input student-checkbox-second" type="checkbox" 
+                                                           value="{{ student.roll_no }}" onchange="updateSelectedCount('second')">
+                                                </div>
+                                            </td>
                                             <td>{{ student.roll_no }}</td>
                                             <td>
                                                 <a href="/school-reports/print-student-report/{{ student.roll_no }}" 
@@ -949,6 +1021,114 @@
                 // Reset button
                 const button = event.target;
                 button.innerHTML = '<i class="fas fa-trash"></i> Marks Clear';
+                button.disabled = false;
+            }
+        }
+
+        // Clear All Marks Function for First Term - TAB SPECIFIC ISOLATION  
+        async function clearAllMarksFirstTerm() {
+            const confirmation = confirm(`⚠️ खात्री करा: प्रथम सत्र परीक्षा के सर्व विद्यार्थ्यांचे marks clear करायचे?\n\nफक्त प्रथम सत्र चे marks clear होतील!\nघटक चाचणी आणि द्वितीय सत्र चे marks intact राहतील!\n\nही क्रिया अपरिवर्तनीय आहे!`);
+            
+            if (!confirmation) return;
+            
+            try {
+                // Show loading
+                const button = event.target;
+                const originalText = button.innerHTML;
+                button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Clearing...';
+                button.disabled = true;
+                
+                const targetClass = document.getElementById('firstTermClass').value || '5th A';
+                
+                // Parse class into standard and division
+                const classParts = targetClass.split(' ');
+                const standard = classParts[0] || '5';
+                const division = classParts[1] || 'A';
+                
+                // Call TAB-SPECIFIC clear API for first term
+                const response = await fetch('/api/clear-tab-specific-marks', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        tab_type: 'pratham_satra',  // Only clear first term marks
+                        standard: standard,         // Current class standard
+                        division: division          // Current class division  
+                    })
+                });
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    alert(`✅ ${result.message}\n\nप्रथम सत्र परीक्षा के marks successfully clear हुए!`);
+                    
+                    // Refresh the page to show cleared marks on first term tab
+                    window.location.reload();
+                } else {
+                    const errorData = await response.json();
+                    alert(`❌ Error: ${errorData.message || 'Marks clear करण्यात त्रुटी'}`);
+                }
+            } catch (error) {
+                console.error('Clear marks error:', error);
+                alert(`❌ Marks clear करण्यात त्रुटी: ${error.message}`);
+            } finally {
+                // Reset button
+                const button = event.target;
+                button.innerHTML = '<i class="fas fa-eraser me-1"></i>Marks Clear';
+                button.disabled = false;
+            }
+        }
+
+        // Clear All Marks Function for Second Term - TAB SPECIFIC ISOLATION  
+        async function clearAllMarksSecondTerm() {
+            const confirmation = confirm(`⚠️ खात्री करा: द्वितीय सत्र परीक्षा के सर्व विद्यार्थ्यांचे marks clear करायचे?\n\nफक्त द्वितीय सत्र चे marks clear होतील!\nघटक चाचणी आणि प्रथम सत्र चे marks intact राहतील!\n\nही क्रिया अपरिवर्तनीय आहे!`);
+            
+            if (!confirmation) return;
+            
+            try {
+                // Show loading
+                const button = event.target;
+                const originalText = button.innerHTML;
+                button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Clearing...';
+                button.disabled = true;
+                
+                const targetClass = document.getElementById('secondTermClass').value || '5th A';
+                
+                // Parse class into standard and division
+                const classParts = targetClass.split(' ');
+                const standard = classParts[0] || '5';
+                const division = classParts[1] || 'A';
+                
+                // Call TAB-SPECIFIC clear API for second term
+                const response = await fetch('/api/clear-tab-specific-marks', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        tab_type: 'dwitiya_satra',  // Only clear second term marks
+                        standard: standard,         // Current class standard
+                        division: division          // Current class division  
+                    })
+                });
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    alert(`✅ ${result.message}\n\nद्वितीय सत्र परीक्षा के marks successfully clear हुए!`);
+                    
+                    // Refresh the page to show cleared marks on second term tab
+                    window.location.reload();
+                } else {
+                    const errorData = await response.json();
+                    alert(`❌ Error: ${errorData.message || 'Marks clear करण्यात त्रुटी'}`);
+                }
+            } catch (error) {
+                console.error('Clear marks error:', error);
+                alert(`❌ Marks clear करण्यात त्रुटी: ${error.message}`);
+            } finally {
+                // Reset button
+                const button = event.target;
+                button.innerHTML = '<i class="fas fa-eraser me-1"></i>Marks Clear';
                 button.disabled = false;
             }
         }
