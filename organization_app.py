@@ -2182,15 +2182,21 @@ def result_entry():
     import os
     
     all_students = []
-    # Try teacher-specific file first
+    # Try teacher-specific file first - IMPROVED SEARCH
     teacher_id = session.get('teacher_username', 'unknown')
-    teacher_class_file = session.get('teacher_class', 'unknown').replace(' ', '_')
-    temp_file = os.path.join('temp_uploads', f'students_{teacher_id}_{teacher_class_file}.json')
     
-    print(f"DEBUG: Result-entry checking teacher file: {temp_file}")
-    print(f"DEBUG: File exists: {os.path.exists(temp_file)}")
+    # Search for ANY teacher file using glob pattern (flexible matching)
+    import glob
+    temp_dir = 'temp_uploads'
+    teacher_pattern = os.path.join(temp_dir, f'students_{teacher_id}_*.json')
+    teacher_files = glob.glob(teacher_pattern)
     
-    if os.path.exists(temp_file):
+    print(f"DEBUG: Result-entry searching pattern: {teacher_pattern}")
+    print(f"DEBUG: Found teacher files: {teacher_files}")
+    
+    temp_file = teacher_files[0] if teacher_files else None
+    
+    if temp_file and os.path.exists(temp_file):
         try:
             with open(temp_file, 'r', encoding='utf-8') as f:
                 uploaded_data = json.load(f)
@@ -2329,31 +2335,57 @@ def get_students_api():
     teacher_id = session.get('teacher_username', 'unknown')
     teacher_class = session.get('teacher_class', '')
     
-    # Load teacher-specific uploaded data FIRST
+    # Load teacher-specific uploaded data FIRST - IMPROVED FILE SEARCH
     import json
     import os
+    import glob
     
     all_students = []
-    teacher_class_file = teacher_class.replace(' ', '_') if teacher_class else 'unknown'
-    temp_file = os.path.join('temp_uploads', f'students_{teacher_id}_{teacher_class_file}.json')
     
-    print(f"DEBUG: API looking for teacher file: {temp_file}")
+    # Search for ANY teacher-specific file for this teacher (flexible matching)
+    temp_dir = 'temp_uploads'
+    teacher_pattern = os.path.join(temp_dir, f'students_{teacher_id}_*.json')
+    teacher_files = glob.glob(teacher_pattern)
     
-    if os.path.exists(temp_file):
+    print(f"DEBUG: API searching pattern: {teacher_pattern}")
+    print(f"DEBUG: Found teacher files: {teacher_files}")
+    
+    temp_file = teacher_files[0] if teacher_files else None
+    
+    if temp_file and os.path.exists(temp_file):
         try:
             with open(temp_file, 'r', encoding='utf-8') as f:
                 uploaded_data = json.load(f)
             
             print(f"DEBUG: API loaded {len(uploaded_data)} teacher-specific students")
             
-            # Convert uploaded data to API format
+            # Convert uploaded data to API format - USE ACTUAL UPLOADED STANDARD
             for i, student in enumerate(uploaded_data, 1):
+                # Use the actual standard from uploaded data (e.g., "5 A")
+                uploaded_standard = student.get('standard', '6th A')
+                if ' ' in uploaded_standard:
+                    std_class, std_div = uploaded_standard.split(' ', 1)
+                    # Convert "5" -> "5th", "8" -> "8th", etc.
+                    if std_class.isdigit():
+                        if std_class == '5':
+                            std_class = '5th'
+                        elif std_class == '8':
+                            std_class = '8th'
+                        elif std_class == '6':
+                            std_class = '6th'
+                        elif std_class == '9':
+                            std_class = '9th'
+                        elif std_class == '10':
+                            std_class = '10th'
+                else:
+                    std_class, std_div = '6th', 'A'
+                
                 student_dict = {
                     'id': i,
                     'name': student.get('marathi_name', student.get('english_name', f'विद्यार्थी {i}')),
                     'roll': str(student.get('roll_no', f'{i:03d}')),
-                    'standard': teacher_class.split()[0] if teacher_class and ' ' in teacher_class else '6th',
-                    'division': teacher_class.split()[1] if teacher_class and ' ' in teacher_class else 'A',
+                    'standard': std_class,
+                    'division': std_div,
                     'gr_no': str(student.get('gr_no', f'GR{i:03d}')),
                     'father_name': student.get('father_name_marathi', ''),
                 }
