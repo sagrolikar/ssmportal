@@ -2323,7 +2323,17 @@ def clean_all_student_data():
 
 @app.route('/school-reports/ahwal')
 def school_reports_ahwal():
-    """आहवाल (Reports) Page - Direct Student Loading with Test-Specific Marks"""
+    """आहवाल केंद्र - Report Generation Center with COMPLETE TAB ISOLATION"""
+    if not session.get('teacher_logged_in'):
+        return redirect('/teacher-login')
+    
+    # Get parameters for tab-specific data loading
+    test_param = request.args.get('test', '1')
+    tab_type = request.args.get('tab', 'ghatak')  # ghatak, pratham_satra, dvitiya_satra
+    test_name = f'चाचणी {test_param}'
+    
+    print(f"DEBUG: Loading आहवाल केंद्र - Tab: {tab_type}, Test: {test_name}")
+    
     # Get teacher info from session
     teacher_class = session.get('teacher_class')
     teacher_name = session.get('teacher_name') 
@@ -2331,10 +2341,6 @@ def school_reports_ahwal():
     
     # Master admin check
     is_master_admin = (session.get('teacher_username') == '2554')
-    
-    # Get selected test number from request params - CRITICAL FOR TEST ISOLATION
-    test_num = request.args.get('test', '1')
-    test_name = f"चाचणी {test_num}"
     
     # Load existing student data with marks
     import json
@@ -2380,17 +2386,22 @@ def school_reports_ahwal():
                     'science': 0, 'sanskrit': 0, 'history': 0, 'geography': 0
                 }
                 
-                # Load marks from saved marks files in student_marks directory - TEST SPECIFIC
+                # CRITICAL: ONLY load marks from GHATAK CHACHNI files - NO cross-tab contamination
                 marks_dir = 'student_marks'
                 if os.path.exists(marks_dir):
-                    # Find TEST-SPECIFIC saved marks files for this class and test
-                    pattern1 = os.path.join(marks_dir, f'ghatak_{standard}th_{division}_*_{test_name}_*.json')  # e.g. "5th_A_मराठी_चाचणी 1"
-                    pattern2 = os.path.join(marks_dir, f'ghatak_{standard}_{division}_*_{test_name}_*.json')     # e.g. "5_A_मराठी_चाचणी 1"
+                    # STRICT ISOLATION: Only load marks from ghatak files with exact test match
+                    pattern1 = os.path.join(marks_dir, f'ghatak_{standard}th_{division}_*_{test_name}_*.json')  
+                    pattern2 = os.path.join(marks_dir, f'ghatak_{standard}_{division}_*_{test_name}_*.json')     
                     marks_files = glob.glob(pattern1) + glob.glob(pattern2)
+                    
+                    # Additional safety check - ensure files are ONLY from ghatak system
+                    ghatak_files = [f for f in marks_files if 'ghatak_' in os.path.basename(f)]
+                    
+                    print(f"DEBUG: Looking for गहतक marks for {test_name} - found {len(ghatak_files)} files")
                     
                     # Group files by subject and get latest for each subject FOR THIS SPECIFIC TEST
                     subject_files = {}
-                    for marks_file in marks_files:
+                    for marks_file in ghatak_files:
                         try:
                             with open(marks_file, 'r', encoding='utf-8') as f:
                                 marks_data = json.load(f)
@@ -2398,8 +2409,10 @@ def school_reports_ahwal():
                             subject_name = test_info.get('subject', '')
                             file_test_no = test_info.get('test_no', '')
                             
-                            # ONLY load marks if they match the requested test number
-                            if subject_name and file_test_no == test_name:
+                            print(f"DEBUG: File {marks_file} - Subject: {subject_name}, Test: {file_test_no}")
+                            
+                            # TRIPLE CHECK: Only load if it's ghatak file, correct subject, and correct test
+                            if (subject_name and file_test_no == test_name and 'ghatak_' in marks_file):
                                 if subject_name not in subject_files or marks_file > subject_files[subject_name]:
                                     subject_files[subject_name] = marks_file
                         except Exception as e:
@@ -3266,6 +3279,79 @@ def save_ghatak_marks():
         
     except Exception as e:
         print(f"ERROR: Failed to save Ghatak marks: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/clear-tab-specific-marks', methods=['POST'])
+def clear_tab_specific_marks():
+    """Clear marks for specific exam tab only - NO cross-contamination"""
+    try:
+        data = request.get_json()
+        tab_type = data.get('tab_type', 'ghatak')  # ghatak, pratham_satra, dvitiya_satra
+        test_no = data.get('test_no', 'चाचणी 1')
+        standard = data.get('standard', '5th')
+        division = data.get('division', 'A')
+        
+        print(f"DEBUG: Clearing {tab_type} marks for {test_no}, {standard} {division}")
+        
+        import glob
+        import os
+        
+        marks_dir = 'student_marks'
+        if not os.path.exists(marks_dir):
+            return jsonify({
+                'success': True,
+                'message': 'No marks to clear',
+                'deleted_files': 0
+            })
+        
+        # Define patterns based on tab type - STRICT ISOLATION
+        if tab_type == 'ghatak':
+            # Only clear ghatak files for specific test
+            pattern = os.path.join(marks_dir, f'ghatak_{standard}_{division}_*_{test_no}_*.json')
+        elif tab_type == 'pratham_satra':
+            # Only clear first term files
+            pattern = os.path.join(marks_dir, f'first_term_{standard}_{division}_*.json')
+        elif tab_type == 'dvitiya_satra':
+            # Only clear second term files  
+            pattern = os.path.join(marks_dir, f'second_term_{standard}_{division}_*.json')
+        else:
+            return jsonify({
+                'success': False,
+                'error': 'Invalid tab type specified'
+            }), 400
+        
+        files_to_delete = glob.glob(pattern)
+        
+        # Additional safety check - only delete files that match the tab type prefix
+        safe_files = []
+        for file_path in files_to_delete:
+            filename = os.path.basename(file_path)
+            if tab_type == 'ghatak' and filename.startswith('ghatak_'):
+                safe_files.append(file_path)
+            elif tab_type == 'pratham_satra' and filename.startswith('first_term_'):
+                safe_files.append(file_path)
+            elif tab_type == 'dvitiya_satra' and filename.startswith('second_term_'):
+                safe_files.append(file_path)
+        
+        deleted_count = 0
+        for file_path in safe_files:
+            try:
+                if os.path.exists(file_path):
+                    os.remove(file_path)
+                    deleted_count += 1
+                    print(f"DEBUG: Cleared marks file: {file_path}")
+            except Exception as e:
+                print(f"ERROR: Could not delete {file_path}: {str(e)}")
+        
+        return jsonify({
+            'success': True,
+            'message': f'{tab_type} tab के {deleted_count} marks files cleared successfully। \nOther tabs का data intact है।',
+            'deleted_files': deleted_count,
+            'tab_type': tab_type
+        })
+        
+    except Exception as e:
+        print(f"ERROR: Failed to clear tab-specific marks: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
 # API routes defined below
