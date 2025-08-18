@@ -224,13 +224,7 @@
                             </div>
                         </div>
                         
-                        <div class="text-center mb-4">
-                            <button class="btn btn-success btn-lg" onclick="generateFirstTermReport()" 
-                                    style="background: linear-gradient(135deg, #4CAF50, #45a049); border: none; border-radius: 25px; padding: 12px 30px;">
-                                <i class="fas fa-file-alt me-2"></i>प्रथम सत्र आहवाल तयार करा (A4 Print Ready)
-                            </button>
-                        </div>
-                        
+
                         <div id="firstTermReportContent">
                             <!-- Students Table with Clickable Names -->
                             <div class="table-responsive">
@@ -406,13 +400,7 @@
                             </div>
                         </div>
                         
-                        <div class="text-center mb-4">
-                            <button class="btn btn-primary btn-lg" onclick="generateSecondTermReport()" 
-                                    style="background: linear-gradient(135deg, #2196F3, #1976D2); border: none; border-radius: 25px; padding: 12px 30px;">
-                                <i class="fas fa-file-alt me-2"></i>द्वितीय सत्र आहवाल तयार करा (A4 Print Ready)
-                            </button>
-                        </div>
-                        
+
                         <div id="secondTermReportContent">
                             <!-- Second Term Students Table -->
                             <div class="table-responsive">
@@ -1820,6 +1808,48 @@
                     console.log('🔄 Unit test changed to:', selectedTest);
                 });
             }
+            
+            // Dynamic Print URL Update based on Active Tab
+            function updatePrintURLs() {
+                // Get active tab
+                const activeTab = document.querySelector('.nav-link.active');
+                if (!activeTab) return;
+                
+                let examType = 'unit_test'; // default
+                
+                if (activeTab.id === 'first-term-tab') {
+                    examType = 'first';
+                } else if (activeTab.id === 'second-term-tab') {
+                    examType = 'second';
+                } else if (activeTab.id === 'unit-test-tab') {
+                    examType = 'unit_test';
+                }
+                
+                // Update all print and PDF links in the active tab content
+                const activeTabContent = document.querySelector('.tab-pane.active');
+                if (!activeTabContent) return;
+                
+                const printLinks = activeTabContent.querySelectorAll('a[href*="/school-reports/print-student-report/"]');
+                printLinks.forEach(link => {
+                    const baseUrl = link.href.split('?')[0]; // Remove existing parameters
+                    const rollNo = baseUrl.split('/').pop(); // Get roll number
+                    
+                    if (link.href.includes('download=pdf')) {
+                        link.href = `/school-reports/print-student-report/${rollNo}?exam_type=${examType}&download=pdf`;
+                    } else {
+                        link.href = `/school-reports/print-student-report/${rollNo}?exam_type=${examType}`;
+                    }
+                });
+            }
+
+            // Add event listeners for tab changes
+            const tabButtons = document.querySelectorAll('[data-bs-toggle="tab"]');
+            tabButtons.forEach(button => {
+                button.addEventListener('shown.bs.tab', updatePrintURLs);
+            });
+            
+            // Initial URL update
+            setTimeout(updatePrintURLs, 100);
         });
     </script>
 </body>

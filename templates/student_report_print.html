@@ -49,6 +49,69 @@
             text-decoration: underline;
         }
         
+        /* Term Exam Specific Styles */
+        .term-exam-format {
+            max-width: 600px;
+            margin: 20px auto;
+            border: 2px solid #333;
+            padding: 15px;
+            font-size: 12px;
+        }
+        
+        .term-exam-header {
+            text-align: center;
+            border-bottom: 1px solid #333;
+            padding-bottom: 8px;
+            margin-bottom: 12px;
+        }
+        
+        .school-info {
+            font-size: 11px;
+            font-weight: bold;
+            margin-bottom: 2px;
+        }
+        
+        .student-details {
+            display: flex;
+            justify-content: space-between;
+            margin: 8px 0;
+            font-size: 10px;
+        }
+        
+        .marks-grid {
+            border-collapse: collapse;
+            width: 100%;
+            font-size: 9px;
+            margin: 10px 0;
+        }
+        
+        .marks-grid th, .marks-grid td {
+            border: 1px solid #333;
+            padding: 3px;
+            text-align: center;
+        }
+        
+        .marks-grid th {
+            background-color: #f0f0f0;
+            font-weight: bold;
+        }
+        
+        .attendance-section {
+            display: flex;
+            justify-content: space-between;
+            margin: 8px 0;
+            font-size: 9px;
+        }
+        
+        .signature-area {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 15px;
+            font-size: 9px;
+            border-top: 1px solid #333;
+            padding-top: 8px;
+        }
+        
         .student-info {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -159,6 +222,89 @@
 
         <!-- Report Title -->
         <div class="report-title">{{ student.exam_type }}</div>
+
+        {% if student.is_term_exam %}
+        <!-- Term Exam Format (प्रथम सत्र/द्वितीय सत्र) -->
+        <div class="term-exam-format">
+            <div class="term-exam-header">
+                <div class="school-info">श्री छत्रपति शिवाजी हायस्कूल, शारदानगर, सुमराळी</div>
+                <div style="font-size: 10px;">UDISE NO - 27150807603</div>
+                <div style="font-size: 11px; margin-top: 5px; font-weight: bold;">{{ student.exam_type }} निकालपत्रक {{ student.academic_year }}</div>
+            </div>
+            
+            <div class="student-details">
+                <span><strong>विद्यार्थ्याचे नाव:</strong> {{ student.name }}</span>
+                <span><strong>उ.क्र.:</strong> {{ student.roll_no }}</span>
+            </div>
+            <div class="student-details">
+                <span><strong>ज.क्र.:</strong> 27{{ student.roll_no }}05</span>
+                <span><strong>वर्ग:</strong> {{ student.standard }}वा {{ student.division }}</span>
+                <span><strong>वर्गशिक्षक/शिक्षिका:</strong> {{ student.teacher_name }}</span>
+            </div>
+            
+            <table class="marks-grid">
+                <thead>
+                    <tr>
+                        <th rowspan="2">विषय</th>
+                        <th colspan="7">गुण</th>
+                        <th rowspan="2">एकूण</th>
+                        <th rowspan="2">निकाल</th>
+                    </tr>
+                    <tr>
+                        <th>मराठी</th>
+                        <th>हिंदी उर्दू</th>
+                        <th>इंग्रजी</th>
+                        <th>गणित</th>
+                        <th>विज्ञान</th>
+                        <th>समाजिक शास्त्र</th>
+                        <th>कला</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>मिळालेले गुण</td>
+                        {% for subject in student.subjects %}
+                            {% if loop.index <= 7 %}
+                            <td>{{ subject.marks }}</td>
+                            {% endif %}
+                        {% endfor %}
+                        <td>{{ student.total_marks }}</td>
+                        <td>{{ student.percentage }}%</td>
+                        <td>{% if student.percentage >= 40 %}पास{% else %}फेल{% endif %}</td>
+                    </tr>
+                    <tr>
+                        <td>पूर्ण गुण</td>
+                        <td>100</td><td>100</td><td>100</td><td>100</td><td>100</td><td>100</td><td>100</td>
+                        <td>{{ student.max_total }}</td>
+                        <td></td>
+                        <td></td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <div class="attendance-section">
+                <div>
+                    <div><strong>शाळा सुरू वारी:</strong> 200</div>
+                    <div><strong>उपस्थित दिवस:</strong> 190</div>
+                </div>
+                <div>
+                    <div><strong>एकूण दिवस:</strong> 200</div>
+                    <div><strong>उपस्थिती टक्केवारी:</strong> 95%</div>
+                </div>
+                <div style="text-align: right;">
+                    <div><strong>दि.{{ student.exam_date }} पासून शाळा सुरू आहे.</strong></div>
+                </div>
+            </div>
+            
+            <div class="signature-area">
+                <div><strong>पालक:</strong> _________________</div>
+                <div><strong>वर्गशिक्षक:</strong> {{ student.teacher_name }}</div>
+                <div><strong>मुख्याध्यापक:</strong> {{ student.principal_name }}</div>
+            </div>
+        </div>
+        
+        {% else %}
+        <!-- Unit Test Format (घटक चाचणी) -->
 
         <!-- Academic Year & Class Info -->
         <div style="text-align: center; margin-bottom: 15px;">
