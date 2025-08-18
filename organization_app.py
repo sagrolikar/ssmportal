@@ -2384,14 +2384,24 @@ def school_reports_ahwal():
                     pattern2 = os.path.join(marks_dir, f'ghatak_{standard}_{division}_*.json')     # e.g. "5"
                     marks_files = glob.glob(pattern1) + glob.glob(pattern2)
                     
+                    # Group files by subject and get latest for each subject
+                    subject_files = {}
                     for marks_file in marks_files:
                         try:
                             with open(marks_file, 'r', encoding='utf-8') as f:
                                 marks_data = json.load(f)
-                            
-                            # Extract subject from filename
-                            filename = os.path.basename(marks_file)
                             subject_name = marks_data.get('test_info', {}).get('subject', '')
+                            if subject_name:
+                                if subject_name not in subject_files or marks_file > subject_files[subject_name]:
+                                    subject_files[subject_name] = marks_file
+                        except Exception as e:
+                            pass
+                    
+                    # Load marks from latest file for each subject
+                    for subject_name, marks_file in subject_files.items():
+                        try:
+                            with open(marks_file, 'r', encoding='utf-8') as f:
+                                marks_data = json.load(f)
                             
                             # Find marks for current student
                             for student_mark in marks_data.get('marks_data', []):
