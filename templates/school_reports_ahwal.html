@@ -555,13 +555,48 @@
             // Extract test number from selected value
             const testNumber = selectedTest.match(/\d+/)[0];
             
-            // Reload page with test parameter to get different marks
-            const currentUrl = window.location.pathname + window.location.search;
+            // Reload page with test parameter and preserve unit-test tab
             const baseUrl = window.location.pathname;
-            const newUrl = baseUrl + '?test=' + testNumber;
+            const newUrl = baseUrl + '?test=' + testNumber + '#unit-test';
             
-            // Reload with new test parameter
+            // Reload with new test parameter and tab anchor
             window.location.href = newUrl;
+        });
+        
+        // Check URL for tab anchor and activate correct tab on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            // Check if URL has #unit-test anchor or test parameter
+            if (window.location.hash === '#unit-test' || window.location.search.includes('test=')) {
+                // Activate unit test tab
+                const unitTestTab = document.getElementById('unit-test-tab');
+                const unitTestPane = document.getElementById('unit-test');
+                const firstTermTab = document.getElementById('first-term-tab');
+                const firstTermPane = document.getElementById('first-term');
+                
+                if (unitTestTab && unitTestPane) {
+                    // Remove active class from first term
+                    firstTermTab.classList.remove('active');
+                    firstTermPane.classList.remove('show', 'active');
+                    
+                    // Add active class to unit test tab
+                    unitTestTab.classList.add('active');
+                    unitTestPane.classList.add('show', 'active');
+                }
+            }
+            
+            // Update test selection dropdown based on URL parameter
+            const urlParams = new URLSearchParams(window.location.search);
+            const testParam = urlParams.get('test');
+            if (testParam) {
+                const dropdown = document.getElementById('unitTestNo');
+                const selectedTestName = document.getElementById('selectedTestName');
+                if (dropdown) {
+                    dropdown.value = 'चाचणी ' + testParam;
+                    if (selectedTestName) {
+                        selectedTestName.textContent = 'चाचणी ' + testParam;
+                    }
+                }
+            }
         });
         
         // Generate First Term Report
