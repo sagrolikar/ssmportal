@@ -180,42 +180,62 @@
                         <i class="fas fa-list text-success"></i> प्रथम सत्र परीक्षा - विद्यार्थी यादी (100 गुण)
                     </h5>
                     
-                    <div class="row mb-3">
-                        <div class="col-md-4">
-                            <label class="form-label">विषय निवडा:</label>
-                            <div class="d-flex gap-1">
-                                <select class="form-select" id="firstTermSubject">
-                                    <option>मराठी</option>
-                                    <option>गणित</option>
-                                    <option>विज्ञान</option>
-                                    <option>इंग्रजी</option>
-                                    <option>इतिहास</option>
-                                    <option>भूगोल</option>
+                    <!-- प्रथम सत्र Controls - Enhanced like गहतक चाचणी -->
+                    <div class="ghatak-controls">
+                        <div class="row align-items-end">
+                            <div class="col-md-2">
+                                <label class="form-label text-white fw-bold">विषय निवडा:</label>
+                                <div class="d-flex gap-1">
+                                    <select class="form-select" id="firstTermSubject">
+                                        <option>मराठी</option>
+                                        <option>गणित</option>
+                                        <option>विज्ञान</option>
+                                        <option>इंग्रजी</option>
+                                        <option>इतिहास</option>
+                                        <option>भूगोल</option>
+                                        <option>संस्कृत</option>
+                                    </select>
+                                    <button class="btn btn-light btn-sm" onclick="addNewSubject('first')" title="नवा विषय जोडा">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-md-2">
+                                {% if teacher_class %}
+                                <label class="form-label text-white fw-bold">आपला वर्ग:</label>
+                                <input class="form-control" value="{{ teacher_class }}" readonly>
+                                <input type="hidden" id="firstTermClass" value="{{ teacher_class }}">
+                                {% else %}
+                                <label class="form-label text-white fw-bold">वर्ग निवडा:</label>
+                                <select class="form-select" id="firstTermClass">
+                                    <option>5th A</option>
+                                    <option>6th A</option>
+                                    <option>7th A</option>
+                                    <option>8th A</option>
+                                    <option>9th A</option>
+                                    <option>10th A</option>
                                 </select>
-                                <button class="btn btn-outline-success btn-sm" onclick="addNewSubject('first')" title="नवा विषय जोडा">
-                                    <i class="fas fa-plus"></i>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label text-white fw-bold">सर्वांसाठी गुण:</label>
+                                <input type="number" class="batch-marks-input" id="batchMarksFirstTerm" min="0" max="100" placeholder="0-100">
+                            </div>
+                            <div class="col-md-2">
+                                <button class="btn btn-warning w-100" onclick="setBatchMarksFirstTerm()" title="सर्व विद्यार्थ्यांना समान गुण द्या">
+                                    <i class="fas fa-users"></i> सर्वांसाठी गुण
                                 </button>
                             </div>
-                        </div>
-                        <div class="col-md-4">
-                            {% if teacher_class %}
-                            <label class="form-label">आपला वर्ग (Fixed):</label>
-                            <input class="form-control" value="{{ teacher_class }}" readonly style="background-color: #e9ecef;">
-                            <input type="hidden" id="firstTermClass" value="{{ teacher_class }}">
-                            {% else %}
-                            <label class="form-label">वर्ग निवडा:</label>
-                            <select class="form-select" id="firstTermClass">
-                                <option>10th A</option>
-                                <option>9th A</option>
-                                <option>8th A</option>
-                            </select>
-                            {% endif %}
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label">&nbsp;</label>
-                            <button class="btn btn-success w-100" onclick="loadFirstTermStudents()" style="margin-top: 8px;">
-                                <i class="fas fa-users"></i> आपल्या वर्गातील विद्यार्थी लोड करा
-                            </button>
+                            <div class="col-md-2">
+                                <button class="btn btn-success w-100" onclick="loadFirstTermStudents()">
+                                    <i class="fas fa-users"></i> विद्यार्थी लोड करा
+                                </button>
+                            </div>
+                            <div class="col-md-2">
+                                <button class="btn btn-danger w-100" onclick="clearAllFirstTermMarks()" title="सर्व गुण साफ करा">
+                                    <i class="fas fa-eraser"></i> गुण साफ करा
+                                </button>
+                            </div>
                         </div>
                     </div>
                     
@@ -252,42 +272,62 @@
                         <i class="fas fa-list text-info"></i> द्वितीय सत्र परीक्षा - विद्यार्थी यादी (100 गुण)
                     </h5>
                     
-                    <div class="row mb-3">
-                        <div class="col-md-4">
-                            <label class="form-label">विषय निवडा:</label>
-                            <div class="d-flex gap-1">
-                                <select class="form-select" id="secondTermSubject">
-                                    <option>मराठी</option>
-                                    <option>गणित</option>
-                                    <option>विज्ञान</option>
-                                    <option>इंग्रजी</option>
-                                    <option>इतिहास</option>
-                                    <option>भूगोल</option>
+                    <!-- द्वितीय सत्र Controls - Enhanced like गहतक चाचणी -->
+                    <div class="ghatak-controls">
+                        <div class="row align-items-end">
+                            <div class="col-md-2">
+                                <label class="form-label text-white fw-bold">विषय निवडा:</label>
+                                <div class="d-flex gap-1">
+                                    <select class="form-select" id="secondTermSubject">
+                                        <option>मराठी</option>
+                                        <option>गणित</option>
+                                        <option>विज्ञान</option>
+                                        <option>इंग्रजी</option>
+                                        <option>इतिहास</option>
+                                        <option>भूगोल</option>
+                                        <option>संस्कृत</option>
+                                    </select>
+                                    <button class="btn btn-light btn-sm" onclick="addNewSubject('second')" title="नवा विषय जोडा">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-md-2">
+                                {% if teacher_class %}
+                                <label class="form-label text-white fw-bold">आपला वर्ग:</label>
+                                <input class="form-control" value="{{ teacher_class }}" readonly>
+                                <input type="hidden" id="secondTermClass" value="{{ teacher_class }}">
+                                {% else %}
+                                <label class="form-label text-white fw-bold">वर्ग निवडा:</label>
+                                <select class="form-select" id="secondTermClass">
+                                    <option>5th A</option>
+                                    <option>6th A</option>
+                                    <option>7th A</option>
+                                    <option>8th A</option>
+                                    <option>9th A</option>
+                                    <option>10th A</option>
                                 </select>
-                                <button class="btn btn-outline-success btn-sm" onclick="addNewSubject('second')" title="नवा विषय जोडा">
-                                    <i class="fas fa-plus"></i>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label text-white fw-bold">सर्वांसाठी गुण:</label>
+                                <input type="number" class="batch-marks-input" id="batchMarksSecondTerm" min="0" max="100" placeholder="0-100">
+                            </div>
+                            <div class="col-md-2">
+                                <button class="btn btn-warning w-100" onclick="setBatchMarksSecondTerm()" title="सर्व विद्यार्थ्यांना समान गुण द्या">
+                                    <i class="fas fa-users"></i> सर्वांसाठी गुण
                                 </button>
                             </div>
-                        </div>
-                        <div class="col-md-4">
-                            {% if teacher_class %}
-                            <label class="form-label">आपला वर्ग (Fixed):</label>
-                            <input class="form-control" value="{{ teacher_class }}" readonly style="background-color: #e9ecef;">
-                            <input type="hidden" id="secondTermClass" value="{{ teacher_class }}">
-                            {% else %}
-                            <label class="form-label">वर्ग निवडा:</label>
-                            <select class="form-select" id="secondTermClass">
-                                <option>10th A</option>
-                                <option>9th A</option>
-                                <option>8th A</option>
-                            </select>
-                            {% endif %}
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label">&nbsp;</label>
-                            <button class="btn btn-success w-100" onclick="loadSecondTermStudents()" style="margin-top: 8px;">
-                                <i class="fas fa-users"></i> आपल्या वर्गातील विद्यार्थी लोड करा
-                            </button>
+                            <div class="col-md-2">
+                                <button class="btn btn-success w-100" onclick="loadSecondTermStudents()">
+                                    <i class="fas fa-users"></i> विद्यार्थी लोड करा
+                                </button>
+                            </div>
+                            <div class="col-md-2">
+                                <button class="btn btn-danger w-100" onclick="clearAllSecondTermMarks()" title="सर्व गुण साफ करा">
+                                    <i class="fas fa-eraser"></i> गुण साफ करा
+                                </button>
+                            </div>
                         </div>
                     </div>
                     
@@ -802,6 +842,247 @@
             }
         }
         
+        // प्रथम सत्र Functions - Complete Feature Parity
+        async function loadFirstTermStudents() {
+            const subject = document.getElementById('firstTermSubject').value;
+            const standard = document.getElementById('firstTermClass').value;
+            
+            // Parse standard and division
+            const parts = standard.split(' ');
+            const stdNum = parts[0];
+            const division = parts[1] || 'A';
+            
+            try {
+                const response = await fetch(`/api/get-students?standard=${stdNum}&division=${division}`);
+                const students = await response.json();
+                
+                const tbody = document.getElementById('firstTermStudents');
+                tbody.innerHTML = '';
+                
+                students.forEach((student, index) => {
+                    const uniqueId = 100 + index;  // Unique for first term
+                    const row = `
+                        <tr class="student-row">
+                            <td>${student.roll_no}</td>
+                            <td>${student.name}</td>
+                            <td>${student.standard}</td>
+                            <td>
+                                <input type="number" class="form-control marks-input" 
+                                       min="0" max="100" 
+                                       oninput="validateFirstTermMarks(this, ${uniqueId})"
+                                       id="marks-${uniqueId}">
+                            </td>
+                            <td><span class="grade-badge bg-secondary text-white" id="grade-${uniqueId}">-</span></td>
+                            <td><span class="badge bg-warning" id="status-${uniqueId}">प्रलंबित</span></td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                });
+                
+                console.log(`प्रथम सत्र: ${students.length} students loaded for ${subject}`);
+            } catch (error) {
+                console.error('Error loading first term students:', error);
+                alert('विद्यार्थी लोड करण्यात त्रुटी झाली!');
+            }
+        }
+
+        function setBatchMarksFirstTerm() {
+            const batchMarks = document.getElementById('batchMarksFirstTerm').value;
+            if (!batchMarks || batchMarks < 0 || batchMarks > 100) {
+                alert('कृपया 0-100 मध्ये योग्य गुण प्रविष्ट करा!');
+                return;
+            }
+            
+            const marksInputs = document.querySelectorAll('#firstTermStudents input[type="number"]');
+            marksInputs.forEach(input => {
+                input.value = batchMarks;
+                // Trigger validation to update grades
+                const event = new Event('input', { bubbles: true });
+                input.dispatchEvent(event);
+            });
+            
+            alert(`सर्व विद्यार्थ्यांना ${batchMarks} गुण दिले!`);
+        }
+
+        function clearAllFirstTermMarks() {
+            const confirmation = confirm('⚠️ प्रथम सत्र परीक्षा के सर्व गुण साफ करायचे?\n\nही क्रिया अपरिवर्तनीय आहे!');
+            if (!confirmation) return;
+            
+            const marksInputs = document.querySelectorAll('#firstTermStudents input[type="number"]');
+            marksInputs.forEach((input, index) => {
+                const uniqueId = 100 + index;
+                input.value = '';
+                document.getElementById(`grade-${uniqueId}`).textContent = '-';
+                document.getElementById(`grade-${uniqueId}`).className = 'grade-badge bg-secondary text-white';
+                document.getElementById(`status-${uniqueId}`).textContent = 'प्रलंबित';
+                document.getElementById(`status-${uniqueId}`).className = 'badge bg-warning';
+            });
+            
+            alert('प्रथम सत्र चे सर्व गुण साफ केले!');
+        }
+
+        function validateFirstTermMarks(input, uniqueId) {
+            const marks = parseInt(input.value);
+            const maxMarks = 100;
+            
+            if (marks > maxMarks) {
+                input.value = maxMarks;
+                alert(`कमाल ${maxMarks} गुण देऊ शकता!`);
+                return;
+            }
+            
+            if (marks < 0) {
+                input.value = 0;
+                return;
+            }
+            
+            calculateGrade100(uniqueId, marks, maxMarks);
+        }
+
+        // द्वितीय सत्र Functions - Complete Feature Parity  
+        async function loadSecondTermStudents() {
+            const subject = document.getElementById('secondTermSubject').value;
+            const standard = document.getElementById('secondTermClass').value;
+            
+            // Parse standard and division
+            const parts = standard.split(' ');
+            const stdNum = parts[0];
+            const division = parts[1] || 'A';
+            
+            try {
+                const response = await fetch(`/api/get-students?standard=${stdNum}&division=${division}`);
+                const students = await response.json();
+                
+                const tbody = document.getElementById('secondTermStudents');
+                tbody.innerHTML = '';
+                
+                students.forEach((student, index) => {
+                    const uniqueId = 200 + index;  // Unique for second term
+                    const row = `
+                        <tr class="student-row">
+                            <td>${student.roll_no}</td>
+                            <td>${student.name}</td>
+                            <td>${student.standard}</td>
+                            <td>
+                                <input type="number" class="form-control marks-input" 
+                                       min="0" max="100" 
+                                       oninput="validateSecondTermMarks(this, ${uniqueId})"
+                                       id="marks-${uniqueId}">
+                            </td>
+                            <td><span class="grade-badge bg-secondary text-white" id="grade-${uniqueId}">-</span></td>
+                            <td><span class="badge bg-warning" id="status-${uniqueId}">प्रलंबित</span></td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                });
+                
+                console.log(`द्वितीय सत्र: ${students.length} students loaded for ${subject}`);
+            } catch (error) {
+                console.error('Error loading second term students:', error);
+                alert('विद्यार्थी लोड करण्यात त्रुटी झाली!');
+            }
+        }
+
+        function setBatchMarksSecondTerm() {
+            const batchMarks = document.getElementById('batchMarksSecondTerm').value;
+            if (!batchMarks || batchMarks < 0 || batchMarks > 100) {
+                alert('कृपया 0-100 मध्ये योग्य गुण प्रविष्ट करा!');
+                return;
+            }
+            
+            const marksInputs = document.querySelectorAll('#secondTermStudents input[type="number"]');
+            marksInputs.forEach(input => {
+                input.value = batchMarks;
+                // Trigger validation to update grades
+                const event = new Event('input', { bubbles: true });
+                input.dispatchEvent(event);
+            });
+            
+            alert(`सर्व विद्यार्थ्यांना ${batchMarks} गुण दिले!`);
+        }
+
+        function clearAllSecondTermMarks() {
+            const confirmation = confirm('⚠️ द्वितीय सत्र परीक्षा के सर्व गुण साफ करायचे?\n\nही क्रिया अपरिवर्तनीय आहे!');
+            if (!confirmation) return;
+            
+            const marksInputs = document.querySelectorAll('#secondTermStudents input[type="number"]');
+            marksInputs.forEach((input, index) => {
+                const uniqueId = 200 + index;
+                input.value = '';
+                document.getElementById(`grade-${uniqueId}`).textContent = '-';
+                document.getElementById(`grade-${uniqueId}`).className = 'grade-badge bg-secondary text-white';
+                document.getElementById(`status-${uniqueId}`).textContent = 'प्रलंबित';
+                document.getElementById(`status-${uniqueId}`).className = 'badge bg-warning';
+            });
+            
+            alert('द्वितीय सत्र चे सर्व गुण साफ केले!');
+        }
+
+        function validateSecondTermMarks(input, uniqueId) {
+            const marks = parseInt(input.value);
+            const maxMarks = 100;
+            
+            if (marks > maxMarks) {
+                input.value = maxMarks;
+                alert(`कमाल ${maxMarks} गुण देऊ शकता!`);
+                return;
+            }
+            
+            if (marks < 0) {
+                input.value = 0;
+                return;
+            }
+            
+            calculateGrade100(uniqueId, marks, maxMarks);
+        }
+
+        // Common Grade Calculation for 100 marks exams
+        function calculateGrade100(uniqueId, marks, maxMarks) {
+            const gradeElement = document.getElementById(`grade-${uniqueId}`);
+            const statusElement = document.getElementById(`status-${uniqueId}`);
+            
+            if (!gradeElement || !statusElement) return;
+            
+            const percentage = (marks / maxMarks) * 100;
+            let grade = '';
+            let gradeClass = '';
+            
+            if (percentage >= 90) {
+                grade = 'A+';
+                gradeClass = 'bg-success';
+            } else if (percentage >= 80) {
+                grade = 'A';
+                gradeClass = 'bg-success';
+            } else if (percentage >= 70) {
+                grade = 'B+';
+                gradeClass = 'bg-primary';
+            } else if (percentage >= 60) {
+                grade = 'B';
+                gradeClass = 'bg-primary';
+            } else if (percentage >= 50) {
+                grade = 'C+';
+                gradeClass = 'bg-warning';
+            } else if (percentage >= 35) {
+                grade = 'C';
+                gradeClass = 'bg-warning';
+            } else {
+                grade = 'D';
+                gradeClass = 'bg-danger';
+            }
+            
+            gradeElement.textContent = grade;
+            gradeElement.className = `grade-badge ${gradeClass} text-white`;
+            
+            const passPercentage = 35; // 35% for passing
+            if (percentage >= passPercentage) {
+                statusElement.textContent = 'उत्तीर्ण';
+                statusElement.className = 'badge bg-success';
+            } else {
+                statusElement.textContent = 'अनुत्तीर्ण';
+                statusElement.className = 'badge bg-danger';
+            }
+        }
+
         function saveFirstTermMarks() {
             alert('प्रथम सत्र परीक्षेचे गुण जतन केले! (Demo Mode)');
         }
