@@ -2283,11 +2283,21 @@ def school_reports_ahwal():
                                student.get('english_name') or 
                                student.get('name', f'Student {actual_roll_no}'))
                 
+                # Parse standard and division properly
+                full_standard = student.get('standard', teacher_class if teacher_class else '5 A')
+                if ' ' in full_standard:
+                    std_parts = full_standard.split(' ')
+                    standard = std_parts[0]  # e.g. '5'
+                    division = std_parts[1] if len(std_parts) > 1 else 'A'  # e.g. 'A'
+                else:
+                    standard = full_standard
+                    division = 'A'
+                
                 student_dict = {
                     'roll_no': actual_roll_no,  # Use actual roll number
                     'name': student_name,
-                    'standard': student.get('standard', teacher_class if teacher_class else '5'),
-                    'division': 'A',
+                    'standard': standard,  # Only the number part
+                    'division': division,  # Only the division part
                     # Existing marks from different subjects
                     'marathi': student.get('marathi', 85),
                     'english': student.get('english', 78),
