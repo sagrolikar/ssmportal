@@ -8877,6 +8877,71 @@ def delete_from_exam_participation(roll_numbers):
         print(f"❌ Delete from exam participation error: {str(e)}")
         return jsonify({'success': False, 'message': f'Error deleting from exam participation: {str(e)}'})
 
+@app.route('/school-reports/clear-all-marks', methods=['POST'])
+def clear_all_marks():
+    """Clear all saved marks files for selected class"""
+    try:
+        import os
+        import glob
+        import json
+        
+        data = request.json
+        class_name = data.get('class', '5th A')
+        
+        # Parse standard and division from class name
+        if ' ' in class_name:
+            std_parts = class_name.split(' ')
+            standard = std_parts[0]  # e.g. '5th'
+            division = std_parts[1] if len(std_parts) > 1 else 'A'  # e.g. 'A'
+        else:
+            standard = class_name
+            division = 'A'
+        
+        marks_dir = 'student_marks'
+        if not os.path.exists(marks_dir):
+            return jsonify({'message': 'कोणतेही marks files सापडले नाहीत!'}), 404
+        
+        # Find all marks files for this class - handle both "5th" and "5" format
+        pattern1 = os.path.join(marks_dir, f'ghatak_{standard}_{division}_*.json')  # e.g. "5_A"
+        pattern2 = os.path.join(marks_dir, f'ghatak_{standard}th_{division}_*.json')  # e.g. "5th_A"
+        
+        marks_files = glob.glob(pattern1) + glob.glob(pattern2)
+        
+        if not marks_files:
+            return jsonify({'message': f'{class_name} साठी कोणतेही marks files सापडले नाहीत!'}), 404
+        
+        # Clear all found marks files
+        cleared_count = 0
+        cleared_subjects = []
+        
+        for marks_file in marks_files:
+            try:
+                # Extract subject name before deletion
+                with open(marks_file, 'r', encoding='utf-8') as f:
+                    marks_data = json.load(f)
+                    subject_name = marks_data.get('test_info', {}).get('subject', 'Unknown')
+                    cleared_subjects.append(subject_name)
+                
+                # Delete the file
+                os.remove(marks_file)
+                cleared_count += 1
+                print(f"DEBUG: Cleared marks file: {marks_file}")
+                
+            except Exception as e:
+                print(f"DEBUG: Error clearing file {marks_file}: {str(e)}")
+                continue
+        
+        if cleared_count > 0:
+            subjects_text = ', '.join(cleared_subjects)
+            message = f'✅ {class_name} साठी {cleared_count} marks files clear केले!\n\nCleared subjects: {subjects_text}\n\nआहवाल page refresh करा नवीन data बघण्यासाठी!'
+            return jsonify({'message': message, 'cleared_count': cleared_count, 'subjects': cleared_subjects})
+        else:
+            return jsonify({'message': 'कोणतेही marks files clear केले नाहीत!'}, 400)
+            
+    except Exception as e:
+        print(f"DEBUG: Clear marks error: {str(e)}")
+        return jsonify({'message': f'Marks clear करण्यात त्रुटी: {str(e)}'}), 500
+
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()
