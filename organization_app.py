@@ -3681,6 +3681,9 @@ def upload_students():
                 print(f"DEBUG: Teacher {teacher_id} uploaded {len(processed_students)} students for class {teacher_class}")
                 print(f"DEBUG: Data saved to: {temp_file}")
                 
+                print(f"DEBUG: Rendering preview with {len(processed_students)} students")
+                print(f"DEBUG: First student data: {processed_students[0] if processed_students else 'None'}")
+                
                 flash(f'✓ Excel फाइल यशस्वीरित्या वाचली! {len(processed_students)} विद्यार्थी आढळले.', 'success')
                 return render_template('student_upload_preview.html', 
                                      students=processed_students[:10], 
