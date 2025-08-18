@@ -824,6 +824,7 @@
                         method: 'DELETE',
                         headers: {
                             'Content-Type': 'application/json',
+                            'Exam-Type': getCurrentExamType()  // Get current exam type dynamically
                         }
                     });
                     
@@ -921,7 +922,14 @@
                 'second': 'द्वितीय सत्र'
             };
             
-            const confirmation = confirm(`⚠️ खात्री करा: ${selectedRollNos.length} विद्यार्थी ${tabNames[tabType]} मधून डिलीट करायचे?\n\nRoll Numbers: ${selectedRollNos.join(', ')}\n\nहा क्रिया अपरिवर्तनीय आहे!`);
+            // Map tab types to exam types for backend
+            const examTypes = {
+                'unit': 'unit_test_1',  // Default to test 1, can be made dynamic
+                'first': 'first_exam',
+                'second': 'second_exam'
+            };
+            
+            const confirmation = confirm(`⚠️ खात्री करा: ${selectedRollNos.length} विद्यार्थी ${tabNames[tabType]} मधून डिलीट करायचे?\n\nRoll Numbers: ${selectedRollNos.join(', ')}\n\n⚠️ हे फक्त ${tabNames[tabType]} मधून delete होतील, इतर tabs मध्ये राहतील!\n\nहा क्रिया अपरिवर्तनीय आहे!`);
             
             if (!confirmation) {
                 return;
@@ -938,6 +946,7 @@
                             method: 'DELETE',
                             headers: {
                                 'Content-Type': 'application/json',
+                                'Exam-Type': examTypes[tabType] || 'unit_test_1'
                             }
                         });
                         
@@ -999,6 +1008,50 @@
                 alert(`❌ Bulk delete करण्यात त्रुटी: ${error.message}`);
             }
         }
+
+        // Helper function to get current exam type
+        function getCurrentExamType() {
+            const activeTab = document.querySelector('.nav-pills .nav-link.active');
+            if (activeTab) {
+                const activeTabId = activeTab.getAttribute('data-bs-target');
+                
+                if (activeTabId === '#unitTest') {
+                    // Get selected unit test number
+                    const unitTestSelect = document.getElementById('unitTestNo');
+                    if (unitTestSelect) {
+                        const selectedOption = unitTestSelect.value;
+                        const testMap = {
+                            'चाचणी 1': 'unit_test_1',
+                            'चाचणी 2': 'unit_test_2', 
+                            'चाचणी 3': 'unit_test_3',
+                            'चाचणी 4': 'unit_test_4'
+                        };
+                        return testMap[selectedOption] || 'unit_test_1';
+                    }
+                    return 'unit_test_1';
+                } else if (activeTabId === '#firstExam') {
+                    return 'first_exam';
+                } else if (activeTabId === '#secondExam') {
+                    return 'second_exam';
+                }
+            }
+            return 'unit_test_1';  // Default fallback
+        }
+
+        // Update unit test display when selection changes
+        document.addEventListener('DOMContentLoaded', function() {
+            const unitTestSelect = document.getElementById('unitTestNo');
+            if (unitTestSelect) {
+                unitTestSelect.addEventListener('change', function() {
+                    const selectedTest = this.value;
+                    const testNameDisplay = document.getElementById('selectedTestName');
+                    if (testNameDisplay) {
+                        testNameDisplay.textContent = selectedTest;
+                    }
+                    console.log('🔄 Unit test changed to:', selectedTest);
+                });
+            }
+        });
     </script>
 </body>
 </html>

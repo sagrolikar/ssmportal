@@ -2621,7 +2621,7 @@ def print_student_report(roll_no):
 
 @app.route('/school-reports/delete-student/<int:roll_no>', methods=['DELETE'])
 def delete_student(roll_no):
-    """Delete a student from the teacher's data and all associated marks"""
+    """Delete a student from specific exam type participation only"""
     try:
         # Check teacher session
         if not session.get('teacher_logged_in'):
@@ -2630,12 +2630,46 @@ def delete_student(roll_no):
         teacher_id = session.get('teacher_username', 'unknown')
         teacher_class = session.get('teacher_class', '5th')
         
-        # Delete from teacher's uploaded data
+        # Get exam type from request headers or form data
+        exam_type = request.headers.get('Exam-Type', 'unit_test_1')
+        print(f"🎯 Deleting from exam type: {exam_type}")
+        
+        # Delete from specific exam participation file only
         import json
         import os
         import glob
         
-        # Find teacher's data file
+        # Path to specific exam participation file
+        participation_file = f'temp_uploads/exam_participation/{exam_type}_participation.json'
+        
+        if os.path.exists(participation_file):
+            with open(participation_file, 'r', encoding='utf-8') as f:
+                participants = json.load(f)
+            
+            # Remove student from participation
+            original_count = len(participants)
+            participants = [p for p in participants if p.get('roll_no') != str(roll_no)]
+            deleted_count = original_count - len(participants)
+            
+            # Save updated participation
+            with open(participation_file, 'w', encoding='utf-8') as f:
+                json.dump(participants, f, ensure_ascii=False, indent=2)
+            
+            if deleted_count > 0:
+                print(f"✅ Deleted student roll {roll_no} from {exam_type} participation")
+                return jsonify({
+                    'success': True, 
+                    'message': f'Student deleted from {exam_type}',
+                    'exam_type': exam_type,
+                    'roll_no': roll_no
+                })
+            else:
+                return jsonify({
+                    'success': False, 
+                    'message': f'Student roll {roll_no} not found in {exam_type}'
+                }), 404
+        
+        # Fallback: Find teacher's data file (for backward compatibility)
         temp_dir = 'temp_uploads'
         teacher_pattern = os.path.join(temp_dir, f'students_{teacher_id}_*.json')
         teacher_files = glob.glob(teacher_pattern)
