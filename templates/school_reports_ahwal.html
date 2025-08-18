@@ -543,10 +543,15 @@
                                             <td>{{ (student.science / 5)|round|int }}</td>
                                             <td>{{ (student.history / 5)|round|int }}</td>
                                             <td>{{ (student.geography / 5)|round|int }}</td>
-                                            <td class="fw-bold text-primary">{{ ((student.total_marks + 80) / 5)|round|int }}</td>
-                                            <td class="fw-bold text-success">{{ "%.1f"|format(((student.total_marks + 80) / 156) * 100) }}%</td>
+                                            <td class="fw-bold text-primary">{{ ((student.total_marks + (student.sanskrit * 5)) / 5)|round|int }}</td>
+                                            <td class="fw-bold text-success">{{ "%.1f"|format(((student.total_marks + (student.sanskrit * 5)) / 156) * 100) }}%</td>
                                             <td>
-                                                <span class="badge bg-success">उत्तीर्ण</span>
+                                                {% set percentage = ((student.total_marks + (student.sanskrit * 5)) / 156) * 100 %}
+                                                {% if percentage >= 35 %}
+                                                    <span class="badge bg-success">उत्तीर्ण</span>
+                                                {% else %}
+                                                    <span class="badge bg-danger">अनुत्तीर्ण</span>
+                                                {% endif %}
                                             </td>
                                             <td>
                                                 <div class="btn-group" role="group">
