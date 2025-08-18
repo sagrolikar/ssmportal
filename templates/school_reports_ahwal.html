@@ -216,11 +216,8 @@
                                         <option value="2023-24">2023-24</option>
                                     </select>
                                 </div>
-                                <div class="col-md-3 d-flex align-items-end gap-2">
-                                    <button class="btn print-btn flex-fill" onclick="generateFirstTermReport()">
-                                        <i class="fas fa-file-pdf"></i> आहवाल तयार करा
-                                    </button>
-                                    <button class="btn btn-danger flex-fill" onclick="clearAllMarks()" title="सर्व marks clear करा">
+                                <div class="col-md-3 d-flex align-items-end">
+                                    <button class="btn btn-danger w-100" onclick="clearAllMarks()" title="सर्व marks clear करा">
                                         <i class="fas fa-trash"></i> Marks Clear
                                     </button>
                                 </div>
@@ -243,9 +240,6 @@
                                         </button>
                                         <button class="btn btn-warning btn-sm" onclick="clearAllMarksFirstTerm()" title="प्रथम सत्र marks clear करा">
                                             <i class="fas fa-eraser me-1"></i>Marks Clear
-                                        </button>
-                                        <button class="btn btn-info btn-sm" onclick="generateFirstTermReport()" title="प्रथम सत्र PDF आहवाल generate करा">
-                                            <i class="fas fa-file-pdf me-1"></i>PDF Report
                                         </button>
                                     </div>
                                     <div class="text-muted">
@@ -396,14 +390,9 @@
                                     </select>
                                 </div>
                                 <div class="col-md-3 d-flex align-items-end">
-                                    <div class="btn-group w-100" role="group">
-                                        <button class="btn print-btn flex-fill" onclick="generateSecondTermReport()">
-                                            <i class="fas fa-file-pdf"></i> आहवाल तयार करा
-                                        </button>
-                                        <button class="btn btn-warning flex-fill" onclick="clearAllMarksSecondTerm()" title="द्वितीय सत्र marks clear करा">
-                                            <i class="fas fa-eraser"></i> Marks Clear
-                                        </button>
-                                    </div>
+                                    <button class="btn btn-warning w-100" onclick="clearAllMarksSecondTerm()" title="द्वितीय सत्र marks clear करा">
+                                        <i class="fas fa-eraser"></i> Marks Clear
+                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -424,9 +413,6 @@
                                         </button>
                                         <button class="btn btn-warning btn-sm" onclick="clearAllMarksSecondTerm()" title="द्वितीय सत्र marks clear करा">
                                             <i class="fas fa-eraser me-1"></i>Marks Clear
-                                        </button>
-                                        <button class="btn btn-info btn-sm" onclick="generateSecondTermReport()" title="द्वितीय सत्र PDF आहवाल generate करा">
-                                            <i class="fas fa-file-pdf me-1"></i>PDF Report
                                         </button>
                                     </div>
                                     <div class="text-muted">
