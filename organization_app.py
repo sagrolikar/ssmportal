@@ -2277,11 +2277,17 @@ def school_reports_ahwal():
             
             # Convert to display format with existing marks
             for i, student in enumerate(uploaded_data, 1):
+                # Use actual roll number from data, not sequential
+                actual_roll_no = student.get('roll_no', str(i))
+                student_name = (student.get('marathi_name') or 
+                               student.get('english_name') or 
+                               student.get('name', f'Student {actual_roll_no}'))
+                
                 student_dict = {
-                    'roll_no': i,
-                    'name': student.get('name', f'Student {i}'),
-                    'standard': student.get('standard', teacher_class if teacher_class else '8'),
-                    'division': student.get('division', 'A'),
+                    'roll_no': actual_roll_no,  # Use actual roll number
+                    'name': student_name,
+                    'standard': student.get('standard', teacher_class if teacher_class else '5'),
+                    'division': 'A',
                     # Existing marks from different subjects
                     'marathi': student.get('marathi', 85),
                     'english': student.get('english', 78),
