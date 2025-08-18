@@ -473,32 +473,9 @@
                                 <small class="text-muted d-block mt-2">विद्यार्थ्याच्या नावावर click करा detailed report प्राप्त करण्यासाठी</small>
                             </h5>
                                 
-                                <!-- Bulk Actions -->
-                                <div class="row mb-3">
-                                    <div class="col-md-6">
-                                        <button id="bulkDeleteBtn" class="btn btn-danger" onclick="confirmBulkDelete()" disabled>
-                                            <i class="fas fa-trash-alt me-2"></i>निवडलेले विद्यार्थी डिलीट करा (<span id="selectedCount">0</span>)
-                                        </button>
-                                    </div>
-                                    <div class="col-md-6 text-end">
-                                        <small class="text-muted">
-                                            <i class="fas fa-info-circle"></i> एकाधिक विद्यार्थी निवडून एकत्र डिलीट करा
-                                        </small>
-                                    </div>
-                                </div>
-
                                 <table class="table table-bordered table-hover">
                                     <thead class="table-warning">
                                         <tr>
-                                            <th style="width: 50px;">
-                                                <div class="form-check">
-                                                    <input class="form-check-input" type="checkbox" id="selectAll" 
-                                                           onchange="toggleSelectAll()" title="सर्व निवडा/काढून टाका">
-                                                    <label class="form-check-label" for="selectAll">
-                                                        <i class="fas fa-check-square"></i>
-                                                    </label>
-                                                </div>
-                                            </th>
                                             <th>अनु. क्र.</th>
                                             <th>विद्यार्थीचे नाव</th>
                                             <th>वर्ग</th>
@@ -518,16 +495,6 @@
                                     <tbody>
                                         {% for student in students %}
                                         <tr id="student-unit-row-{{ student.roll_no }}">
-                                            <td>
-                                                <div class="form-check">
-                                                    <input class="form-check-input student-checkbox" type="checkbox" 
-                                                           id="student-{{ student.roll_no }}" 
-                                                           value="{{ student.roll_no }}"
-                                                           onchange="updateBulkDeleteButton()"
-                                                           title="विद्यार्थी निवडा">
-                                                    <label class="form-check-label" for="student-{{ student.roll_no }}"></label>
-                                                </div>
-                                            </td>
                                             <td>{{ student.roll_no }}</td>
                                             <td>
                                                 <a href="/school-reports/print-student-report/{{ student.roll_no }}" 
@@ -821,146 +788,7 @@
             }
         }
 
-        // Bulk Selection Functions
-        function toggleSelectAll() {
-            const selectAllBox = document.getElementById('selectAll');
-            const studentCheckboxes = document.querySelectorAll('.student-checkbox');
-            
-            studentCheckboxes.forEach(checkbox => {
-                checkbox.checked = selectAllBox.checked;
-            });
-            
-            updateBulkDeleteButton();
-        }
-        
-        function updateBulkDeleteButton() {
-            const selectedCheckboxes = document.querySelectorAll('.student-checkbox:checked');
-            const bulkDeleteBtn = document.getElementById('bulkDeleteBtn');
-            const selectedCountSpan = document.getElementById('selectedCount');
-            const selectAllBox = document.getElementById('selectAll');
-            
-            const selectedCount = selectedCheckboxes.length;
-            selectedCountSpan.textContent = selectedCount;
-            
-            // Enable/disable bulk delete button
-            bulkDeleteBtn.disabled = selectedCount === 0;
-            
-            // Update select all checkbox state
-            const allCheckboxes = document.querySelectorAll('.student-checkbox');
-            if (selectedCount === 0) {
-                selectAllBox.indeterminate = false;
-                selectAllBox.checked = false;
-            } else if (selectedCount === allCheckboxes.length) {
-                selectAllBox.indeterminate = false;
-                selectAllBox.checked = true;
-            } else {
-                selectAllBox.indeterminate = true;
-                selectAllBox.checked = false;
-            }
-        }
-        
-        // Bulk Delete Function
-        async function confirmBulkDelete() {
-            const selectedCheckboxes = document.querySelectorAll('.student-checkbox:checked');
-            
-            if (selectedCheckboxes.length === 0) {
-                alert('कोणतेही विद्यार्थी निवडलेले नाहीत!');
-                return;
-            }
-            
-            const rollNumbers = Array.from(selectedCheckboxes).map(cb => cb.value);
-            const studentNames = Array.from(selectedCheckboxes).map(cb => {
-                const row = cb.closest('tr');
-                const nameLink = row.querySelector('a');
-                return nameLink ? nameLink.textContent.replace(/👤\s*/, '').trim() : 'Unknown';
-            });
-            
-            const confirmation = confirm(
-                `⚠️ खात्री करा: ${rollNumbers.length} विद्यार्थी डिलीट करायचे?\n\n` +
-                `निवडलेले विद्यार्थी:\n${studentNames.join(', ')}\n\n` +
-                `हा क्रिया अपरिवर्तनीय आहे!`
-            );
-            
-            if (confirmation) {
-                try {
-                    bulkDeleteBtn.disabled = true;
-                    bulkDeleteBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>डिलीट होत आहे...';
-                    
-                    // Delete students one by one
-                    let deletedCount = 0;
-                    for (const rollNo of rollNumbers) {
-                        const response = await fetch(`/school-reports/delete-student/${rollNo}`, {
-                            method: 'DELETE',
-                            headers: {
-                                'Content-Type': 'application/json',
-                            }
-                        });
-                        
-                        if (response.ok) {
-                            // Remove rows from all tables
-                            const row1 = document.getElementById(`student-row-${rollNo}`);
-                            const row2 = document.getElementById(`student-unit-row-${rollNo}`);
-                            
-                            if (row1) {
-                                row1.style.backgroundColor = '#ffebee';
-                                row1.style.transition = 'all 0.5s ease';
-                                setTimeout(() => row1.remove(), 500);
-                            }
-                            
-                            if (row2) {
-                                row2.style.backgroundColor = '#ffebee';
-                                row2.style.transition = 'all 0.5s ease';
-                                setTimeout(() => row2.remove(), 500);
-                            }
-                            
-                            deletedCount++;
-                        } else {
-                            console.error(`Failed to delete student ${rollNo}`);
-                        }
-                    }
-                    
-                    // Show success message
-                    alert(`✅ ${deletedCount} विद्यार्थी यशस्वीरीत्या डिलीट झाले!`);
-                    
-                    // Update UI
-                    setTimeout(() => {
-                        // Reset selections
-                        document.getElementById('selectAll').checked = false;
-                        updateBulkDeleteButton();
-                        
-                        // Reload current active tab data
-                        const activeTab = document.querySelector('.nav-pills .nav-link.active');
-                        if (activeTab) {
-                            const activeTabId = activeTab.getAttribute('data-bs-target');
-                            
-                            if (activeTabId === '#firstExam') {
-                                loadFirstExamReport();
-                            } else if (activeTabId === '#secondExam') {
-                                loadSecondExamReport();
-                            } else if (activeTabId === '#unitTest') {
-                                loadUnitTestReport();
-                            }
-                        }
-                        
-                        // Update student count in stats
-                        const currentCount = parseInt(document.querySelector('.text-primary').textContent) || 0;
-                        if (currentCount > deletedCount) {
-                            document.querySelector('.text-primary').textContent = currentCount - deletedCount;
-                        }
-                        
-                    }, 1000);
-                    
-                } catch (error) {
-                    console.error('Bulk delete error:', error);
-                    alert(`❌ एकत्र डिलीट करण्यात त्रुटी: ${error.message}`);
-                } finally {
-                    bulkDeleteBtn.disabled = false;
-                    bulkDeleteBtn.innerHTML = '<i class="fas fa-trash-alt me-2"></i>निवडलेले विद्यार्थी डिलीट करा (<span id="selectedCount">0</span>)';
-                }
-            }
-        }
-
-        // Single Delete Student Function
+        // Delete Student Function
         async function confirmDeleteStudent(rollNo, studentName) {
             const confirmation = confirm(`⚠️ खात्री करा: विद्यार्थी "${studentName}" (Roll ${rollNo}) डिलीट करायचा?\n\nहा क्रिया अपरिवर्तनीय आहे!`);
             

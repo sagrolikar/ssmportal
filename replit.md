@@ -18,7 +18,6 @@ CRITICAL: Department Isolation - user preference "kuthlyahi vibhagat kahi change
 🔒 USER SAVE REQUEST: "Save kara Good night" - All current work state including live digital clock implementation with improved visibility and positioning saved and documented for future sessions.
 🎯 ACCESSIBILITY UPDATE: Added direct "आहवाल केंद्र" and "गुण नोंदणी" links to main dashboard for easier access without navigation complexity. User feedback: "nemke kuthe ahe mala disat nahi आहवाल केंद्र" - addressed by making report center directly visible on main dashboard.
 🔧 TAB STATE PRESERVATION: Fixed student delete functionality to maintain current exam tab instead of redirecting to first tab. User feedback: "student delete kele ki parat prathm satra tab var jata ahe" - now stays on active tab (घटक चाचणी, द्वितीय सत्र, etc.) after deletion with smart tab data refresh.
-🔧 DATA ISOLATION FIX: Fixed critical issue where deleting students from घटक चाचणी would remove them from all tabs. Now delete only removes marks from specific test while preserving student in main list for other exams (प्रथम सत्र, द्वितीय सत्र). User feedback: "ghatk chachi 1 madhun sarv student delete kele tar iatar tab madhil sarv student load hot nahit" - addressed by implementing proper data isolation between different exam types.
 
 ## System Architecture
 
