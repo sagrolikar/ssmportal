@@ -434,70 +434,12 @@
                 <!-- घटक चाचणी आहवाल -->
                 <div class="tab-pane fade" id="unit-test" role="tabpanel">
                     <div class="p-4">
-                        <div class="report-header">
-                            <h4><i class="fas fa-clipboard-check text-warning"></i> घटक चाचणी आहवाल</h4>
-                        </div>
-                        
-                        <div class="report-controls">
-                            <div class="row">
-                                <div class="col-md-2">
-                                    <label class="form-label fw-bold">चाचणी क्रमांक:</label>
-                                    <select class="form-select" id="unitTestNo">
-                                        <option value="चाचणी 1">चाचणी 1</option>
-                                        <option value="चाचणी 2">चाचणी 2</option>
-                                        <option value="चाचणी 3">चाचणी 3</option>
-                                        <option value="चाचणी 4">चाचणी 4</option>
-                                    </select>
-                                </div>
-                                <div class="col-md-2">
-                                    <label class="form-label fw-bold">विषय:</label>
-                                    <select class="form-select" id="unitTestSubject">
-                                        <option value="मराठी">मराठी</option>
-                                        <option value="हिंदी">हिंदी</option>
-                                        <option value="इंग्रजी">इंग्रजी</option>
-                                        <option value="गणित">गणित</option>
-                                        <option value="विज्ञान">विज्ञान</option>
-                                        <option value="सामाजिक">सामाजिक</option>
-                                    </select>
-                                </div>
-                                <div class="col-md-2">
-                                    <label class="form-label fw-bold">वर्ग:</label>
-                                    <select class="form-select" id="unitTestClass">
-                                        {% if teacher_class %}
-                                        <option value="{{ teacher_class }}">{{ teacher_class }}</option>
-                                        {% else %}
-                                        <option value="5th A">5th A</option>
-                                        <option value="6th A">6th A</option>
-                                        <option value="7th A">7th A</option>
-                                        <option value="8th A">8th A</option>
-                                        <option value="9th A">9th A</option>
-                                        <option value="10th A">10th A</option>
-                                        {% endif %}
-                                    </select>
-                                </div>
-                                <div class="col-md-2">
-                                    <label class="form-label fw-bold">तारीख:</label>
-                                    <input type="date" class="form-control" id="unitTestDate" value="2025-01-15">
-                                </div>
-                                <div class="col-md-2">
-                                    <label class="form-label fw-bold">कमाल गुण:</label>
-                                    <input type="number" class="form-control" id="unitTestMaxMarks" value="20" readonly>
-                                </div>
-                                <div class="col-md-2 d-flex align-items-end">
-                                    <button class="btn print-btn w-100" onclick="generateUnitTestReport()">
-                                        <i class="fas fa-file-pdf"></i> आहवाल तयार करा
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <div id="unitTestReportContent">
-                            <!-- Unit Test Students Table - Direct Display -->
-                            <div class="table-responsive">
-                                <h5 class="text-center mb-3">
-                                    <i class="fas fa-clipboard-check text-warning"></i> घटक चाचणी 1 - विद्यार्थी यादी व आहवाल
-                                    <small class="text-muted d-block">विद्यार्थ्याच्या नावावर click करा print करण्यासाठी</small>
-                                </h5>
+                        <!-- Unit Test Students Table - Direct Display -->
+                        <div class="table-responsive">
+                            <h4 class="text-center mb-4">
+                                <i class="fas fa-clipboard-check text-warning"></i> घटक चाचणी - विद्यार्थी यादी व आहवाल
+                                <small class="text-muted d-block mt-2">विद्यार्थ्याच्या नावावर click करा detailed report प्राप्त करण्यासाठी</small>
+                            </h4>
                                 
                                 <table class="table table-bordered table-hover">
                                     <thead class="table-warning">
@@ -530,15 +472,15 @@
                                                 </a>
                                             </td>
                                             <td>{{ student.standard }} {{ student.division }}</td>
-                                            <td>{{ student.marathi }}</td>
-                                            <td>80</td>
-                                            <td>{{ student.english }}</td>
-                                            <td>{{ student.mathematics }}</td>
-                                            <td>{{ student.science }}</td>
-                                            <td>{{ student.history }}</td>
-                                            <td>{{ student.geography }}</td>
-                                            <td class="fw-bold text-primary">{{ student.total_marks + 80 }}</td>
-                                            <td class="fw-bold text-success">{{ "%.1f"|format((student.total_marks + 80) / 780 * 100) }}%</td>
+                                            <td>{{ (student.marathi / 5)|round|int }}</td>
+                                            <td>{{ 16 }}</td>
+                                            <td>{{ (student.english / 5)|round|int }}</td>
+                                            <td>{{ (student.mathematics / 5)|round|int }}</td>
+                                            <td>{{ (student.science / 5)|round|int }}</td>
+                                            <td>{{ (student.history / 5)|round|int }}</td>
+                                            <td>{{ (student.geography / 5)|round|int }}</td>
+                                            <td class="fw-bold text-primary">{{ ((student.total_marks + 80) / 5)|round|int }}</td>
+                                            <td class="fw-bold text-success">{{ "%.1f"|format(((student.total_marks + 80) / 156) * 100) }}%</td>
                                             <td>
                                                 <span class="badge bg-success">उत्तीर्ण</span>
                                             </td>
