@@ -527,6 +527,34 @@
         </div>
     </div>
 
+    <!-- Demand Detail View Modal -->
+    <div class="modal fade" id="demandDetailModal" tabindex="-1" aria-labelledby="demandDetailModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header" style="background: linear-gradient(135deg, #FF9933, #138808); color: white;">
+                    <h5 class="modal-title" id="demandDetailModalLabel">
+                        <i class="fas fa-clipboard-list me-2"></i>मागणी संपूर्ण तपशील
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="demandDetailContent">
+                    <!-- Dynamic content will be loaded here -->
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times"></i> बंद करा
+                    </button>
+                    <button type="button" class="btn btn-primary" onclick="printDemandDetails()">
+                        <i class="fas fa-print"></i> प्रिंट करा
+                    </button>
+                    <button type="button" class="btn btn-success" onclick="exportDemandPDF()">
+                        <i class="fas fa-file-pdf"></i> PDF Export
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         // Initialize tooltips
@@ -597,9 +625,209 @@
             });
         }
 
-        function viewDemand(id) {
-            // View demand details
-            window.open('/demand/' + id, '_blank');
+        function viewDemand(demandId) {
+            console.log('Viewing demand details for ID:', demandId);
+            
+            // Fetch demand details via API
+            fetch(`/api/demand-details/${demandId}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        displayDemandDetails(data.demand);
+                    } else {
+                        alert('मागणी तपशील लोड करण्यात अडचण: ' + data.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching demand details:', error);
+                    alert('मागणी तपशील लोड करण्यात त्रुटी!');
+                });
+        }
+        
+        function displayDemandDetails(demand) {
+            const content = `
+                <div class="container-fluid">
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="card border-0">
+                                <div class="card-header bg-light">
+                                    <h6 class="mb-0 text-primary">
+                                        <i class="fas fa-building"></i> विभागीय माहिती
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <strong>विभागाचे नाव:</strong> ${demand.department_name || demand.department}<br>
+                                            <strong>वस्तूचे नाव:</strong> ${demand.item_name}<br>
+                                            <strong>अंदाजित किमत:</strong> ₹${demand.estimated_amount}
+                                        </div>
+                                        <div class="col-md-6">
+                                            <strong>मागणी दिनांक:</strong> ${demand.created_at}<br>
+                                            <strong>आवश्यक दिनांक:</strong> ${demand.required_date}<br>
+                                            <strong>मागणी करणारा:</strong> ${demand.requested_by}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="card border-0 mt-3">
+                                <div class="card-header bg-light">
+                                    <h6 class="mb-0 text-success">
+                                        <i class="fas fa-info-circle"></i> वस्तू वापर माहिती
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    <p class="mb-0">${demand.description || 'कोणती माहिती दिली नाही'}</p>
+                                </div>
+                            </div>
+                            
+                            ${demand.contractor_details ? `
+                            <div class="card border-0 mt-3">
+                                <div class="card-header bg-light">
+                                    <h6 class="mb-0 text-warning">
+                                        <i class="fas fa-handshake"></i> कंत्राटदार माहिती
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    <p class="mb-0">${demand.contractor_details}</p>
+                                </div>
+                            </div>
+                            ` : ''}
+                            
+                            ${demand.qc_meeting_date || demand.qc_mudda_kramank || demand.qc_meeting_document ? `
+                            <div class="card border-primary mt-3">
+                                <div class="card-header bg-primary text-white">
+                                    <h6 class="mb-0">
+                                        <i class="fas fa-clipboard-check"></i> QC (Quality Control) Meeting Details
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        ${demand.qc_meeting_date ? `<div class="col-md-4"><strong>QC Meeting Date:</strong><br>${demand.qc_meeting_date}</div>` : ''}
+                                        ${demand.qc_mudda_kramank ? `<div class="col-md-4"><strong>QC मुद्दा क्रमांक:</strong><br>${demand.qc_mudda_kramank}</div>` : ''}
+                                        ${demand.qc_meeting_document ? `<div class="col-md-4"><strong>QC Meeting Document:</strong><br><a href="#" class="text-primary"><i class="fas fa-file"></i> ${demand.qc_meeting_document}</a></div>` : ''}
+                                    </div>
+                                </div>
+                            </div>
+                            ` : ''}
+                            
+                            <div class="card border-0 mt-3">
+                                <div class="card-header bg-light">
+                                    <h6 class="mb-0 text-info">
+                                        <i class="fas fa-chart-bar"></i> स्थिती आणि प्राधान्यता
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <strong>सध्याची स्थिती:</strong> 
+                                            <span class="badge ${demand.status === 'pending' ? 'bg-warning' : demand.status === 'approved' ? 'bg-success' : 'bg-danger'}">
+                                                ${demand.status === 'pending' ? 'प्रलंबित' : demand.status === 'approved' ? 'मंजूर' : 'नाकारली'}
+                                            </span>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <strong>प्राधान्यता:</strong> 
+                                            <span class="badge ${demand.priority === 'high' ? 'bg-danger' : demand.priority === 'medium' ? 'bg-warning' : 'bg-secondary'}">
+                                                ${demand.priority === 'high' ? 'उच्च' : demand.priority === 'medium' ? 'मध्यम' : 'कम'}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('demandDetailContent').innerHTML = content;
+            
+            // Show the modal
+            const modal = new bootstrap.Modal(document.getElementById('demandDetailModal'));
+            modal.show();
+            
+            // Store current demand for printing
+            window.currentDemandData = demand;
+        }
+        
+        function printDemandDetails() {
+            if (!window.currentDemandData) {
+                alert('प्रिंट करण्यासाठी डेटा उपलब्ध नाही!');
+                return;
+            }
+            
+            const demand = window.currentDemandData;
+            const printWindow = window.open('', '_blank');
+            
+            const printContent = `
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>मागणी तपशील - ${demand.item_name}</title>
+                    <meta charset="UTF-8">
+                    <style>
+                        body { font-family: 'Noto Sans Devanagari', Arial, sans-serif; margin: 20px; line-height: 1.6; }
+                        .header { text-align: center; border-bottom: 2px solid #333; padding-bottom: 10px; margin-bottom: 20px; }
+                        .section { margin-bottom: 15px; border: 1px solid #ddd; padding: 10px; }
+                        .section-title { background: #f8f9fa; padding: 8px; font-weight: bold; border-bottom: 1px solid #ddd; margin: -10px -10px 10px -10px; }
+                        .row { display: flex; margin-bottom: 8px; }
+                        .label { font-weight: bold; min-width: 150px; }
+                        .value { flex: 1; }
+                        .qc-section { border: 2px solid #007bff; background: #f8f9ff; }
+                        @media print { body { margin: 0; } }
+                    </style>
+                </head>
+                <body>
+                    <div class="header">
+                        <h2>संस्कृति संवर्धन मंडळ - मागणी तपशील</h2>
+                        <p>मागणी क्रमांक: ${demand.id} | दिनांक: ${new Date().toLocaleDateString('hi-IN')}</p>
+                    </div>
+                    
+                    <div class="section">
+                        <div class="section-title">विभागीय माहिती</div>
+                        <div class="row"><span class="label">विभागाचे नाव:</span><span class="value">${demand.department_name || demand.department}</span></div>
+                        <div class="row"><span class="label">वस्तूचे नाव:</span><span class="value">${demand.item_name}</span></div>
+                        <div class="row"><span class="label">अंदाजित किमत:</span><span class="value">₹${demand.estimated_amount}</span></div>
+                        <div class="row"><span class="label">मागणी दिनांक:</span><span class="value">${demand.created_at}</span></div>
+                        <div class="row"><span class="label">आवश्यक दिनांक:</span><span class="value">${demand.required_date}</span></div>
+                        <div class="row"><span class="label">मागणी करणारा:</span><span class="value">${demand.requested_by}</span></div>
+                    </div>
+                    
+                    <div class="section">
+                        <div class="section-title">वस्तू वापर माहिती</div>
+                        <p>${demand.description || 'कोणती माहिती दिली नाही'}</p>
+                    </div>
+                    
+                    ${demand.contractor_details ? `
+                    <div class="section">
+                        <div class="section-title">कंत्राटदार माहिती</div>
+                        <p>${demand.contractor_details}</p>
+                    </div>
+                    ` : ''}
+                    
+                    ${demand.qc_meeting_date || demand.qc_mudda_kramank || demand.qc_meeting_document ? `
+                    <div class="section qc-section">
+                        <div class="section-title">QC (Quality Control) Meeting Details</div>
+                        ${demand.qc_meeting_date ? `<div class="row"><span class="label">QC Meeting Date:</span><span class="value">${demand.qc_meeting_date}</span></div>` : ''}
+                        ${demand.qc_mudda_kramank ? `<div class="row"><span class="label">QC मुद्दा क्रमांक:</span><span class="value">${demand.qc_mudda_kramank}</span></div>` : ''}
+                        ${demand.qc_meeting_document ? `<div class="row"><span class="label">QC Meeting Document:</span><span class="value">${demand.qc_meeting_document}</span></div>` : ''}
+                    </div>
+                    ` : ''}
+                    
+                    <div style="margin-top: 30px; text-align: center; font-size: 12px; color: #666;">
+                        <p>संस्कृति संवर्धन मंडळ - डिजिटल मागणी व्यवस्थापन प्रणाली</p>
+                        <p>प्रिंट दिनांक: ${new Date().toLocaleString('hi-IN')}</p>
+                    </div>
+                </body>
+                </html>
+            `;
+            
+            printWindow.document.write(printContent);
+            printWindow.document.close();
+            printWindow.focus();
+            setTimeout(() => {
+                printWindow.print();
+            }, 250);
         }
 
         function editDemand(id) {

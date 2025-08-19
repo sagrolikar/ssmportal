@@ -6908,6 +6908,69 @@ def submit_department_demand():
             'message': f'मागणी नोंदवताना त्रुटी: {str(e)}'
         }), 500
 
+@app.route('/api/demand-details/<int:demand_id>')
+def get_demand_details(demand_id):
+    """Get detailed information about a specific demand including QC fields"""
+    try:
+        demand = DemandRequest.query.get_or_404(demand_id)
+        
+        # Convert demand to dictionary with all fields including QC
+        demand_data = {
+            'id': demand.id,
+            'item_name': demand.item_name,
+            'description': demand.description,
+            'department': demand.department,
+            'department_name': demand.department_name,
+            'estimated_amount': demand.estimated_amount,
+            'priority': demand.priority,
+            'status': demand.status,
+            'contractor_details': demand.contractor_details,
+            'required_date': demand.required_date.strftime('%Y-%m-%d') if demand.required_date else None,
+            'requested_by': demand.requested_by,
+            'created_at': demand.created_at.strftime('%Y-%m-%d %H:%M') if demand.created_at else None,
+            'updated_at': demand.updated_at.strftime('%Y-%m-%d %H:%M') if demand.updated_at else None,
+            # QC Meeting fields
+            'qc_meeting_date': demand.qc_meeting_date.strftime('%Y-%m-%d') if demand.qc_meeting_date else None,
+            'qc_mudda_kramank': demand.qc_mudda_kramank,
+            'qc_meeting_document': demand.qc_meeting_document,
+            # Approval fields
+            'purchase_decision': demand.purchase_decision,
+            'rejection_reason': demand.rejection_reason,
+            'approval_date': demand.approval_date.strftime('%Y-%m-%d') if demand.approval_date else None,
+            'approved_by': demand.approved_by,
+            'selected_supplier': demand.selected_supplier,
+            'supplier_contact': demand.supplier_contact,
+            'quoted_amount': demand.quoted_amount,
+            'expected_delivery_date': demand.expected_delivery_date.strftime('%Y-%m-%d') if demand.expected_delivery_date else None,
+            'actual_delivery_date': demand.actual_delivery_date.strftime('%Y-%m-%d') if demand.actual_delivery_date else None,
+            'delivery_status': demand.delivery_status,
+            'po_number': demand.po_number,
+            'tracking_notes': demand.tracking_notes
+        }
+        
+        return jsonify({
+            'success': True,
+            'demand': demand_data
+        })
+        
+    except Exception as e:
+        print(f"Error fetching demand details: {e}")
+        return jsonify({
+            'success': False,
+            'message': f'मागणी तपशील मिळवण्यात त्रुटी: {str(e)}'
+        }), 500
+        
+    except Exception as e:
+        db.session.rollback()
+        import traceback
+        print(f"Error submitting demand: {e}")
+        print(f"Full error traceback: {traceback.format_exc()}")
+        print(f"Request data received: {data}")
+        return jsonify({
+            'success': False,
+            'message': f'मागणी नोंदवताना त्रुटी: {str(e)}'
+        }), 500
+
 @app.route('/api/export-demands-excel')
 def export_demands_excel():
     """Download all demands as Excel file for SANTHA department - Session Based Auth"""
