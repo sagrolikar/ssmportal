@@ -753,16 +753,15 @@
             try {
                 const standard = '5th';
                 const division = 'A';
-                const subject = 'मराठी';
                 const testNo = 'चाचणी 1';
                 
-                console.log('🔄 Loading unit test data automatically...');
+                console.log('🔄 Loading unit test data (ALL SUBJECTS) automatically...');
                 
-                const response = await fetch(`/api/get-unit-test-marks?standard=${standard}&division=${division}&subject=${subject}&test_no=${encodeURIComponent(testNo)}`);
+                const response = await fetch(`/api/get-unit-test-marks?standard=${standard}&division=${division}&test_no=${encodeURIComponent(testNo)}`);
                 
                 if (response.ok) {
                     const data = await response.json();
-                    console.log('✅ Unit test data loaded:', data);
+                    console.log('✅ Unit test data loaded (ALL SUBJECTS):', data);
                     displayUnitTestData(data);
                 } else {
                     console.warn('⚠️ No unit test data found, showing empty table');
@@ -784,13 +783,21 @@
             if (data.marks_data && data.marks_data.length > 0) {
                 data.marks_data.forEach((student, index) => {
                     const rollNo = student.roll_no || (index + 1);
-                    const name = student.student_name || `Student ${rollNo}`;
-                    const marks = student.marks || 15;
-                    const maxMarks = data.max_marks || 20;
-                    const percentage = ((marks / maxMarks) * 100).toFixed(1);
-                    const grade = getGradeFromPercentage(parseFloat(percentage));
-                    const status = percentage >= 35 ? 'उत्तीर्ण' : 'अनुत्तीर्ण';
-                    const statusClass = percentage >= 35 ? 'bg-success' : 'bg-danger';
+                    const name = student.name || `Student ${rollNo}`;
+                    
+                    // Get individual subject marks from new API format
+                    const marathi = student.marathi || 0;
+                    const sanskrit = student.sanskrit || 0;
+                    const english = student.english || 0;
+                    const mathematics = student.mathematics || 0;
+                    const science = student.science || 0;
+                    const history = student.history || 0;
+                    const geography = student.geography || 0;
+                    
+                    const totalMarks = student.total_marks || 0;
+                    const percentage = student.percentage || 0;
+                    const result = student.result || 'प्रलंबित';
+                    const statusClass = result === 'उत्तीर्ण' ? 'bg-success' : 'bg-danger';
                     
                     html += `
                     <tr id="student-unit-row-${rollNo}">
@@ -810,16 +817,16 @@
                             </a>
                         </td>
                         <td>5th A</td>
-                        <td class="text-center fw-bold">${marks}</td>
-                        <td class="text-center">-</td>
-                        <td class="text-center">-</td>
-                        <td class="text-center">-</td>
-                        <td class="text-center">-</td>
-                        <td class="text-center">-</td>
-                        <td class="text-center">-</td>
-                        <td class="fw-bold text-primary">${marks}</td>
+                        <td class="text-center fw-bold">${marathi}</td>
+                        <td class="text-center fw-bold">${sanskrit}</td>
+                        <td class="text-center fw-bold">${english}</td>
+                        <td class="text-center fw-bold">${mathematics}</td>
+                        <td class="text-center fw-bold">${science}</td>
+                        <td class="text-center fw-bold">${history}</td>
+                        <td class="text-center fw-bold">${geography}</td>
+                        <td class="fw-bold text-primary">${totalMarks}</td>
                         <td class="fw-bold text-success">${percentage}%</td>
-                        <td><span class="badge ${statusClass}">${status}</span></td>
+                        <td><span class="badge ${statusClass}">${result}</span></td>
                         <td>
                             <div class="btn-group" role="group">
                                 <a href="/school-reports/print-student-report/${rollNo}?exam_type=unit_test" 
