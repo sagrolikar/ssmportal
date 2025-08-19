@@ -2423,6 +2423,8 @@ def school_reports_ahwal():
                             subject_name = test_info.get('subject', '')
                             
                             print(f"DEBUG: File {marks_file} - Subject: {subject_name}")
+                            print(f"DEBUG: Exam Type from file: {test_info.get('exam_type', 'MISSING')}")
+                            print(f"DEBUG: Expected Type: {expected_type if tab_type in ['first', 'second'] else 'N/A'}")
                             
                             if tab_type == 'unit':
                                 # For घटक चाचणी, match exact test number
