@@ -6959,6 +6959,23 @@ def get_demand_details(demand_id):
             'success': False,
             'message': f'मागणी तपशील मिळवण्यात त्रुटी: {str(e)}'
         }), 500
+
+@app.route('/download/qc-document/<int:demand_id>')
+def download_qc_document(demand_id):
+    """Download QC meeting document for a specific demand"""
+    try:
+        demand = DemandRequest.query.get_or_404(demand_id)
+        
+        if not demand.qc_meeting_document:
+            return "QC Meeting document not found", 404
+            
+        # Here you would implement actual file download logic
+        # For now, return a message
+        return f"QC Meeting Document download for demand {demand_id}: {demand.qc_meeting_document}", 200
+        
+    except Exception as e:
+        print(f"Error downloading QC document: {e}")
+        return "Error downloading document", 500
         
     except Exception as e:
         db.session.rollback()

@@ -695,7 +695,6 @@
                             </div>
                             ` : ''}
                             
-                            ${demand.qc_meeting_date || demand.qc_mudda_kramank || demand.qc_meeting_document ? `
                             <div class="card border-primary mt-3">
                                 <div class="card-header bg-primary text-white">
                                     <h6 class="mb-0">
@@ -704,13 +703,30 @@
                                 </div>
                                 <div class="card-body">
                                     <div class="row">
-                                        ${demand.qc_meeting_date ? `<div class="col-md-4"><strong>QC Meeting Date:</strong><br>${demand.qc_meeting_date}</div>` : ''}
-                                        ${demand.qc_mudda_kramank ? `<div class="col-md-4"><strong>QC मुद्दा क्रमांक:</strong><br>${demand.qc_mudda_kramank}</div>` : ''}
-                                        ${demand.qc_meeting_document ? `<div class="col-md-4"><strong>QC Meeting Document:</strong><br><a href="#" class="text-primary"><i class="fas fa-file"></i> ${demand.qc_meeting_document}</a></div>` : ''}
+                                        <div class="col-md-4">
+                                            <strong>QC Meeting Date:</strong><br>
+                                            <span class="text-${demand.qc_meeting_date ? 'success' : 'muted'}">${demand.qc_meeting_date || 'अद्याप निश्चित नाही'}</span>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <strong>QC मुद्दा क्रमांक:</strong><br>
+                                            <span class="text-${demand.qc_mudda_kramank ? 'success' : 'muted'}">${demand.qc_mudda_kramank || 'अद्याप दिला नाही'}</span>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <strong>QC Meeting Page:</strong><br>
+                                            ${demand.qc_meeting_document ? 
+                                                `<a href="/download/qc-document/${demand.id}" class="btn btn-sm btn-outline-primary">
+                                                    <i class="fas fa-download"></i> डाउनलोड करा
+                                                </a>` : 
+                                                '<span class="text-muted">अपलोड केले नाही</span>'
+                                            }
+                                        </div>
                                     </div>
+                                    ${!demand.qc_meeting_date && !demand.qc_mudda_kramank && !demand.qc_meeting_document ? 
+                                        '<div class="alert alert-info mt-2 mb-0"><i class="fas fa-info-circle"></i> QC Meeting माहिती अद्याप उपलब्ध नाही</div>' : 
+                                        '<div class="alert alert-success mt-2 mb-0"><i class="fas fa-check-circle"></i> QC Meeting माहिती उपलब्ध</div>'
+                                    }
                                 </div>
                             </div>
-                            ` : ''}
                             
                             <div class="card border-0 mt-3">
                                 <div class="card-header bg-light">
@@ -805,14 +821,16 @@
                     </div>
                     ` : ''}
                     
-                    ${demand.qc_meeting_date || demand.qc_mudda_kramank || demand.qc_meeting_document ? `
                     <div class="section qc-section">
                         <div class="section-title">QC (Quality Control) Meeting Details</div>
-                        ${demand.qc_meeting_date ? `<div class="row"><span class="label">QC Meeting Date:</span><span class="value">${demand.qc_meeting_date}</span></div>` : ''}
-                        ${demand.qc_mudda_kramank ? `<div class="row"><span class="label">QC मुद्दा क्रमांक:</span><span class="value">${demand.qc_mudda_kramank}</span></div>` : ''}
-                        ${demand.qc_meeting_document ? `<div class="row"><span class="label">QC Meeting Document:</span><span class="value">${demand.qc_meeting_document}</span></div>` : ''}
+                        <div class="row"><span class="label">QC Meeting Date:</span><span class="value">${demand.qc_meeting_date || 'अद्याप निश्चित नाही'}</span></div>
+                        <div class="row"><span class="label">QC मुद्दा क्रमांक:</span><span class="value">${demand.qc_mudda_kramank || 'अद्याप दिला नाही'}</span></div>
+                        <div class="row"><span class="label">QC Meeting Page:</span><span class="value">${demand.qc_meeting_document ? demand.qc_meeting_document + ' (उपलब्ध)' : 'अपलोड केले नाही'}</span></div>
+                        ${!demand.qc_meeting_date && !demand.qc_mudda_kramank && !demand.qc_meeting_document ? 
+                            '<div style="margin-top: 10px; padding: 8px; background: #e3f2fd; border-left: 4px solid #2196f3;">QC Meeting माहिती अद्याप उपलब्ध नाही</div>' : 
+                            '<div style="margin-top: 10px; padding: 8px; background: #e8f5e8; border-left: 4px solid #4caf50;">QC Meeting प्रक्रिया सुरू</div>'
+                        }
                     </div>
-                    ` : ''}
                     
                     <div style="margin-top: 30px; text-align: center; font-size: 12px; color: #666;">
                         <p>संस्कृति संवर्धन मंडळ - डिजिटल मागणी व्यवस्थापन प्रणाली</p>
