@@ -2478,22 +2478,33 @@ def school_reports_ahwal():
                                     print(f"DEBUG: Found marks for Roll {actual_roll_no}, Subject {subject_name}: {marks_value}")
                                     
                                     # Map subject names to correct columns
+                                    print(f"DEBUG: Mapping subject '{subject_name}' with marks {marks_value} for Roll {actual_roll_no}")
                                     if subject_name == 'मराठी':
                                         saved_marks['marathi'] = marks_value
+                                        print(f"DEBUG: Set marathi = {marks_value}")
                                     elif subject_name == 'गणित':
                                         saved_marks['mathematics'] = marks_value
+                                        print(f"DEBUG: Set mathematics = {marks_value}")
                                     elif subject_name == 'विज्ञान':
                                         saved_marks['science'] = marks_value
+                                        print(f"DEBUG: Set science = {marks_value}")
                                     elif subject_name == 'इंग्रजी':
                                         saved_marks['english'] = marks_value
+                                        print(f"DEBUG: Set english = {marks_value}")
                                     elif subject_name == 'इतिहास':
                                         saved_marks['history'] = marks_value
+                                        print(f"DEBUG: Set history = {marks_value}")
                                     elif subject_name == 'भूगोल':
                                         saved_marks['geography'] = marks_value
+                                        print(f"DEBUG: Set geography = {marks_value}")
                                     elif subject_name == 'संस्कृत':
                                         saved_marks['sanskrit'] = marks_value
+                                        print(f"DEBUG: Set sanskrit = {marks_value}")
                                     elif subject_name == 'हिंदी':
                                         saved_marks['hindi'] = marks_value
+                                        print(f"DEBUG: Set hindi = {marks_value}")
+                                    else:
+                                        print(f"DEBUG: Unknown subject name: '{subject_name}'")
                                     break
                             
                             if not found_student:
