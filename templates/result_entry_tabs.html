@@ -176,9 +176,21 @@
             <!-- प्रथम सत्र परीक्षा Tab -->
             <div class="tab-pane fade show active" id="first-term" role="tabpanel">
                 <div class="content-card p-4">
-                    <h5 class="mb-3">
-                        <i class="fas fa-list text-success"></i> प्रथम सत्र परीक्षा - विद्यार्थी यादी (100 गुण)
-                    </h5>
+                    <!-- Default blank state -->
+                    <div id="firstTermResultDefault" class="text-center py-5">
+                        <i class="fas fa-pencil-alt fa-3x text-success mb-3"></i>
+                        <h4>प्रथम सत्र परीक्षा - गुण नोंदणी</h4>
+                        <p class="text-muted">विद्यार्थ्यांचे गुण नोंदवण्यासाठी खालील button वर click करा</p>
+                        <button class="btn btn-success btn-lg" onclick="loadFirstTermResultEntry()">
+                            <i class="fas fa-edit me-2"></i>प्रथम सत्र गुण नोंदणी सुरू करा
+                        </button>
+                    </div>
+                    
+                    <!-- Actual content - hidden initially -->
+                    <div id="firstTermResultContent" style="display: none;">
+                        <h5 class="mb-3">
+                            <i class="fas fa-list text-success"></i> प्रथम सत्र परीक्षा - विद्यार्थी यादी (100 गुण)
+                        </h5>
                     
                     <!-- प्रथम सत्र Controls - Enhanced like गहतक चाचणी -->
                     <div class="ghatak-controls">
@@ -1403,9 +1415,32 @@
             }
         }
         
+        // Functions to load content on demand for result entry
+        function loadFirstTermResultEntry() {
+            document.getElementById('firstTermResultDefault').style.display = 'none';
+            document.getElementById('firstTermResultContent').style.display = 'block';
+            setTimeout(loadFirstTermStudents, 300);
+            console.log('✅ प्रथम सत्र result entry loaded');
+        }
+        
+        function loadSecondTermResultEntry() {
+            document.getElementById('secondTermResultDefault').style.display = 'none';
+            document.getElementById('secondTermResultContent').style.display = 'block';
+            setTimeout(loadSecondTermStudents, 300);
+            console.log('✅ द्वितीय सत्र result entry loaded');
+        }
+        
+        function loadGhatakResultEntry() {
+            document.getElementById('ghatakResultDefault').style.display = 'none';
+            document.getElementById('ghatakResultContent').style.display = 'block';
+            setTimeout(loadGhatakStudents, 300);
+            console.log('✅ घटक चाचणी result entry loaded');
+        }
+
         // Load custom subjects from localStorage on page load
         document.addEventListener('DOMContentLoaded', function() {
-            loadFirstTermStudents();
+            // Don't auto-load students - only when tabs are clicked
+            // loadFirstTermStudents();
             
             // Load custom subjects for all tabs
             ['first', 'second', 'ghatak'].forEach(examType => {
