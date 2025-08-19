@@ -6920,7 +6920,7 @@ def get_demand_details(demand_id):
             'item_name': demand.item_name,
             'description': demand.description,
             'department': demand.department,
-            'department_name': demand.department_name,
+            'department_name': getattr(demand, 'department_name', demand.department),
             'estimated_amount': demand.estimated_amount,
             'priority': demand.priority,
             'status': demand.status,
