@@ -6865,7 +6865,7 @@ def submit_department_demand():
         demand_date = datetime.strptime(data.get('demand_date'), '%Y-%m-%d').date()
         required_date = datetime.strptime(data.get('required_date'), '%Y-%m-%d').date()
         
-        # Create demand request
+        # Create demand request first without QC fields
         demand = DemandRequest(
             item_name=data.get('item_name'),
             department=dept_code,
@@ -6874,12 +6874,15 @@ def submit_department_demand():
             priority=data.get('priority', 'medium').lower(),
             required_date=required_date,
             requested_by=data.get('requester'),
-            status='pending',
-            # QC Meeting fields
-            qc_meeting_date=datetime.strptime(data.get('qc_meeting_date'), '%Y-%m-%d').date() if data.get('qc_meeting_date') else None,
-            qc_mudda_kramank=data.get('qc_mudda_kramank', ''),
-            qc_meeting_document=None  # File upload will be handled separately
+            status='pending'
         )
+        
+        # Set QC fields separately after object creation
+        if data.get('qc_meeting_date'):
+            demand.qc_meeting_date = datetime.strptime(data.get('qc_meeting_date'), '%Y-%m-%d').date()
+        if data.get('qc_mudda_kramank'):
+            demand.qc_mudda_kramank = data.get('qc_mudda_kramank', '')
+        demand.qc_meeting_document = None  # File upload will be handled separately
         
         # Set contractor details separately if provided
         if data.get('contractor'):
