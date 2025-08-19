@@ -2765,7 +2765,7 @@ def load_second_term_marks(roll_no, class_standard):
 
 @app.route('/api/get-unit-test-marks')
 def get_unit_test_marks():
-    """API endpoint to get saved unit test marks for report generation"""
+    """API endpoint to get saved unit test marks for report generation - ALL SUBJECTS COMBINED"""
     try:
         import json
         import glob
@@ -2774,16 +2774,15 @@ def get_unit_test_marks():
         # Get parameters
         standard = request.args.get('standard', '5th')
         division = request.args.get('division', 'A')
-        subject = request.args.get('subject', '')
         test_no = request.args.get('test_no', 'चाचणी 1')
         
         # Clean up standard format
         if standard and standard.endswith('th'):
             standard = standard[:-2] + 'th'
         
-        # Search for matching unit test marks files
-        pattern = f'student_marks/ghatak_{standard}_{division}_{subject}_{test_no}_*.json'
-        print(f"🔍 Searching for unit test marks: {pattern}")
+        # Search for ALL subjects for this test (not just one subject)
+        pattern = f'student_marks/ghatak_{standard}_{division}_*_{test_no}_*.json'
+        print(f"🔍 Searching for unit test marks (ALL SUBJECTS): {pattern}")
         
         files = glob.glob(pattern)
         print(f"📂 Found files: {files}")
@@ -2792,15 +2791,112 @@ def get_unit_test_marks():
             print(f"❌ No marks files found for pattern: {pattern}")
             return jsonify({'error': 'No marks found', 'pattern': pattern}), 404
         
-        # Load the most recent file
-        latest_file = max(files, key=os.path.getctime)
-        print(f"📊 Loading marks from: {latest_file}")
+        # Aggregate marks from all subjects
+        student_marks = {}  # roll_no -> student data with all subjects
+        subjects_found = set()
         
-        with open(latest_file, 'r', encoding='utf-8') as f:
-            marks_data = json.load(f)
+        for file in files:
+            try:
+                print(f"📊 Processing file: {file}")
+                with open(file, 'r', encoding='utf-8') as f:
+                    file_data = json.load(f)
+                
+                # Extract subject from filename
+                filename = os.path.basename(file)
+                # Format: ghatak_5th_A_विज्ञान_चाचणी 1_timestamp.json
+                parts = filename.replace('ghatak_', '').replace('.json', '').split('_')
+                if len(parts) >= 4:
+                    subject = parts[2]  # Extract subject name
+                    subjects_found.add(subject)
+                    print(f"📝 Subject: {subject}")
+                    
+                    # Process each student in this subject's file
+                    if 'marks_data' in file_data:
+                        for student_data in file_data['marks_data']:
+                            roll_no = str(student_data.get('roll_no', ''))
+                            name = student_data.get('name', '')
+                            marks = student_data.get('marks', 0)
+                            
+                            # Initialize student record if not exists
+                            if roll_no not in student_marks:
+                                student_marks[roll_no] = {
+                                    'roll_no': roll_no,
+                                    'name': name,
+                                    'standard': student_data.get('standard', standard),
+                                    'division': student_data.get('division', division),
+                                    'test_type': 'घटक चाचणी',
+                                    'test_no': test_no,
+                                    'subjects': {},
+                                    'total_marks': 0,
+                                    'percentage': 0,
+                                    'result': 'प्रलंबित'
+                                }
+                            
+                            # Add subject marks
+                            student_marks[roll_no]['subjects'][subject] = marks
+                            
+            except Exception as e:
+                print(f"❌ Error processing {file}: {e}")
+                continue
         
-        print(f"✅ Loaded marks data with {len(marks_data.get('marks_data', []))} students")
-        return jsonify(marks_data)
+        # Calculate totals and convert to final format
+        final_students = []
+        subject_list = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल']
+        
+        for roll_no, student_data in student_marks.items():
+            # Calculate total marks
+            total = 0
+            subject_marks = {}
+            
+            for subject in subject_list:
+                marks = student_data['subjects'].get(subject, 0)
+                subject_marks[subject] = marks
+                total += marks
+            
+            # Calculate percentage (out of 140 for 7 subjects × 20 marks each)
+            max_possible = len(subject_list) * 20
+            percentage = round((total / max_possible) * 100, 2) if max_possible > 0 else 0
+            
+            # Determine result
+            result = 'उत्तीर्ण' if percentage >= 35 else 'अनुत्तीर्ण'
+            
+            final_student = {
+                'roll_no': roll_no,
+                'name': student_data['name'],
+                'standard': student_data['standard'],
+                'division': student_data['division'],
+                'marathi': subject_marks.get('मराठी', 0),
+                'sanskrit': subject_marks.get('संस्कृत', 0),
+                'english': subject_marks.get('इंग्रजी', 0),
+                'mathematics': subject_marks.get('गणित', 0),
+                'science': subject_marks.get('विज्ञान', 0),
+                'history': subject_marks.get('इतिहास', 0),
+                'geography': subject_marks.get('भूगोल', 0),
+                'total_marks': total,
+                'percentage': percentage,
+                'result': result,
+                'test_type': 'घटक चाचणी',
+                'test_no': test_no
+            }
+            
+            final_students.append(final_student)
+        
+        # Sort by roll number
+        final_students.sort(key=lambda x: int(x['roll_no']) if x['roll_no'].isdigit() else 999)
+        
+        response_data = {
+            'test_info': {
+                'test_no': test_no,
+                'standard': standard,
+                'division': division,
+                'total_students': len(final_students),
+                'subjects_found': list(subjects_found)
+            },
+            'marks_data': final_students
+        }
+        
+        print(f"✅ Aggregated marks data with {len(final_students)} students from {len(subjects_found)} subjects: {list(subjects_found)}")
+        return jsonify(response_data)
         
     except Exception as e:
         print(f"❌ Error loading unit test marks: {e}")
