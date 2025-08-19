@@ -8389,6 +8389,42 @@
                                 </div>
                             </div>
                         </div>
+                        
+                        <!-- QC Meeting Section -->
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <div class="card border-primary">
+                                    <div class="card-header bg-primary text-white">
+                                        <h6 class="mb-0"><i class="fas fa-clipboard-check"></i> QC (Quality Control) Meeting Details</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-md-4">
+                                                <div class="mb-3">
+                                                    <label for="qcMeetingDate" class="form-label">QC Meeting Date</label>
+                                                    <input type="date" class="form-control" id="qcMeetingDate">
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <div class="mb-3">
+                                                    <label for="qcMuddaKramank" class="form-label">QC मुद्दा क्रमांक</label>
+                                                    <input type="text" class="form-control" id="qcMuddaKramank" 
+                                                           placeholder="उदा. QC/2025/001">
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <div class="mb-3">
+                                                    <label for="qcMeetingDocument" class="form-label">QC Meeting Page Upload</label>
+                                                    <input type="file" class="form-control" id="qcMeetingDocument" 
+                                                           accept=".pdf,.doc,.docx,.jpg,.png">
+                                                    <small class="text-muted">PDF, Word, किंवा Image files</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                         <div class="alert alert-info">
                             <i class="fas fa-info-circle"></i>
                             <strong>सूचना:</strong> तुमची मागणी SANTHA खरेदी समितीकडे पाठवली जाईल मंजुरीसाठी.
@@ -10637,6 +10673,11 @@
                 return;
             }
             
+            // Get QC Meeting fields
+            const qcMeetingDate = document.getElementById('qcMeetingDate').value;
+            const qcMuddaKramank = document.getElementById('qcMuddaKramank').value;
+            const qcMeetingDocument = document.getElementById('qcMeetingDocument').files[0];
+            
             // Prepare data for API
             const demandData = {
                 dept_name: deptName,
@@ -10648,7 +10689,10 @@
                 requester: requester,
                 demand_date: demandDate,
                 contractor: contractor,
-                required_date: requiredDate
+                required_date: requiredDate,
+                // QC Meeting fields
+                qc_meeting_date: qcMeetingDate,
+                qc_mudda_kramank: qcMuddaKramank
             };
             
             console.log('Demand submitted:', demandData);

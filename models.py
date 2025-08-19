@@ -189,6 +189,11 @@ class DemandRequest(db.Model):
     po_number = db.Column(db.String(50))  # Reference to purchase order
     tracking_notes = db.Column(db.Text)  # Additional tracking information
     
+    # QC Meeting Fields - Quality Control related information
+    qc_meeting_date = db.Column(db.Date)  # QC meeting date
+    qc_mudda_kramank = db.Column(db.String(50))  # QC मुद्दा क्रमांक
+    qc_meeting_document = db.Column(db.String(255))  # QC meeting page upload filename
+    
     # Relationships
     attachments = db.relationship('DemandAttachment', backref='demand', lazy=True, cascade="all, delete-orphan")
     

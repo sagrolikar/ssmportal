@@ -313,6 +313,32 @@
                                 </div>
                             </div>
                             {% endif %}
+                            
+                            <!-- QC Meeting Information -->
+                            {% if demand.qc_meeting_date or demand.qc_mudda_kramank or demand.qc_meeting_document %}
+                            <div class="row mb-2">
+                                <div class="col-12">
+                                    <div class="alert alert-info py-2">
+                                        <strong><i class="fas fa-clipboard-check"></i> QC Meeting Details:</strong><br>
+                                        <small>
+                                            {% if demand.qc_meeting_date %}
+                                            <strong>QC Meeting Date:</strong> {{ demand.qc_meeting_date }}<br>
+                                            {% endif %}
+                                            {% if demand.qc_mudda_kramank %}
+                                            <strong>QC मुद्दा क्रमांक:</strong> {{ demand.qc_mudda_kramank }}<br>
+                                            {% endif %}
+                                            {% if demand.qc_meeting_document %}
+                                            <strong>QC Meeting Document:</strong> 
+                                            <a href="#" class="text-primary ms-2">
+                                                <i class="fas fa-file"></i> {{ demand.qc_meeting_document }}
+                                            </a>
+                                            {% endif %}
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endif %}
+                            
                             {% if demand.quotation_filename %}
                             <div class="row mb-2">
                                 <div class="col-12">

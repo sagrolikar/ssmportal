@@ -6874,7 +6874,11 @@ def submit_department_demand():
             priority=data.get('priority', 'medium').lower(),
             required_date=required_date,
             requested_by=data.get('requester'),
-            status='pending'
+            status='pending',
+            # QC Meeting fields
+            qc_meeting_date=datetime.strptime(data.get('qc_meeting_date'), '%Y-%m-%d').date() if data.get('qc_meeting_date') else None,
+            qc_mudda_kramank=data.get('qc_mudda_kramank', ''),
+            qc_meeting_document=None  # File upload will be handled separately
         )
         
         # Set contractor details separately if provided
