@@ -2714,85 +2714,155 @@ def load_student_saved_marks(roll_no, standard, test_name):
         return None
 
 def load_first_term_marks(roll_no, class_standard):
-    """Load first term marks for a student"""
+    """Load ONLY first term marks for a student - STRICT VALIDATION"""
     try:
         import json
         import glob
         import os
         
-        # Pattern to match first term marks files
+        # Pattern to match ONLY first term marks files - NO cross-contamination
         pattern = f'student_marks/first_term_{class_standard}_*'
         files = glob.glob(pattern)
         
+        print(f"🔍 FIRST TERM LOAD: Searching pattern {pattern}")
+        print(f"📁 Found {len(files)} potential files")
+        
         if not files:
+            print("❌ No first term files found")
             return None
             
         marks = {}
         for file in files:
+            filename = os.path.basename(file)
+            
+            # STRICT VALIDATION: Only process files that start with 'first_term_'
+            if not filename.startswith('first_term_'):
+                print(f"🚫 REJECTED non-first_term file: {filename}")
+                continue
+            
+            # ADDITIONAL SAFETY: Ensure no second_term or ghatak files slip through
+            if 'second_term_' in filename or 'ghatak_' in filename:
+                print(f"🚫 BLOCKED cross-contamination file: {filename}")
+                continue
+                
             try:
                 with open(file, 'r', encoding='utf-8') as f:
                     data = json.load(f)
+                
+                # Validate file contains first term data by checking test_info
+                if 'test_info' in data:
+                    exam_type = data['test_info'].get('exam_type', '')
+                    if exam_type != 'प्रथम सत्र':
+                        print(f"⚠️ REJECTED file with wrong exam_type '{exam_type}': {filename}")
+                        continue
                     
-                # Extract subject from filename
-                filename = os.path.basename(file)
-                parts = filename.replace('first_term_', '').replace('.json', '').split('_')
-                if len(parts) >= 3:
-                    subject = parts[2]
+                    subject = data['test_info'].get('subject', '')
+                    print(f"✅ VALID first term file: {filename}, Subject: {subject}")
                     
-                    # Find student marks by roll number
-                    for student_data in data:
+                    # Find student marks by roll number in marks_data
+                    marks_data = data.get('marks_data', [])
+                    for student_data in marks_data:
                         if isinstance(student_data, dict) and str(student_data.get('roll_no', '')) == str(roll_no):
                             marks[subject] = student_data.get('marks', 0)
+                            print(f"📊 Found marks for Roll {roll_no} in {subject}: {marks[subject]}")
                             break
+                else:
+                    # Fallback for old format files - but still validate filename
+                    parts = filename.replace('first_term_', '').replace('.json', '').split('_')
+                    if len(parts) >= 3:
+                        subject = parts[2]
+                        
+                        # Find student marks by roll number
+                        for student_data in data:
+                            if isinstance(student_data, dict) and str(student_data.get('roll_no', '')) == str(roll_no):
+                                marks[subject] = student_data.get('marks', 0)
+                                print(f"📊 Found marks (fallback) for Roll {roll_no} in {subject}: {marks[subject]}")
+                                break
                             
             except Exception as e:
-                print(f"Error reading {file}: {e}")
-                
+                print(f"❌ Error reading {file}: {e}")
+        
+        print(f"📋 FINAL FIRST TERM MARKS for Roll {roll_no}: {marks}")        
         return marks if marks else None
         
     except Exception as e:
-        print(f"Error loading first term marks: {e}")
+        print(f"❌ Error loading first term marks: {e}")
         return None
 
 def load_second_term_marks(roll_no, class_standard):
-    """Load second term marks for a student"""
+    """Load ONLY second term marks for a student - STRICT VALIDATION"""
     try:
         import json
         import glob
         import os
         
-        # Pattern to match second term marks files
+        # Pattern to match ONLY second term marks files - NO cross-contamination
         pattern = f'student_marks/second_term_{class_standard}_*'
         files = glob.glob(pattern)
         
+        print(f"🔍 SECOND TERM LOAD: Searching pattern {pattern}")
+        print(f"📁 Found {len(files)} potential files")
+        
         if not files:
+            print("❌ No second term files found")
             return None
             
         marks = {}
         for file in files:
+            filename = os.path.basename(file)
+            
+            # STRICT VALIDATION: Only process files that start with 'second_term_'
+            if not filename.startswith('second_term_'):
+                print(f"🚫 REJECTED non-second_term file: {filename}")
+                continue
+            
+            # ADDITIONAL SAFETY: Ensure no first_term or ghatak files slip through
+            if 'first_term_' in filename or 'ghatak_' in filename:
+                print(f"🚫 BLOCKED cross-contamination file: {filename}")
+                continue
+                
             try:
                 with open(file, 'r', encoding='utf-8') as f:
                     data = json.load(f)
+                
+                # Validate file contains second term data by checking test_info
+                if 'test_info' in data:
+                    exam_type = data['test_info'].get('exam_type', '')
+                    if exam_type != 'द्वितीय सत्र':
+                        print(f"⚠️ REJECTED file with wrong exam_type '{exam_type}': {filename}")
+                        continue
                     
-                # Extract subject from filename
-                filename = os.path.basename(file)
-                parts = filename.replace('second_term_', '').replace('.json', '').split('_')
-                if len(parts) >= 3:
-                    subject = parts[2]
+                    subject = data['test_info'].get('subject', '')
+                    print(f"✅ VALID second term file: {filename}, Subject: {subject}")
                     
-                    # Find student marks by roll number
-                    for student_data in data:
+                    # Find student marks by roll number in marks_data
+                    marks_data = data.get('marks_data', [])
+                    for student_data in marks_data:
                         if isinstance(student_data, dict) and str(student_data.get('roll_no', '')) == str(roll_no):
                             marks[subject] = student_data.get('marks', 0)
+                            print(f"📊 Found marks for Roll {roll_no} in {subject}: {marks[subject]}")
                             break
+                else:
+                    # Fallback for old format files - but still validate filename
+                    parts = filename.replace('second_term_', '').replace('.json', '').split('_')
+                    if len(parts) >= 3:
+                        subject = parts[2]
+                        
+                        # Find student marks by roll number
+                        for student_data in data:
+                            if isinstance(student_data, dict) and str(student_data.get('roll_no', '')) == str(roll_no):
+                                marks[subject] = student_data.get('marks', 0)
+                                print(f"📊 Found marks (fallback) for Roll {roll_no} in {subject}: {marks[subject]}")
+                                break
                             
             except Exception as e:
-                print(f"Error reading {file}: {e}")
-                
+                print(f"❌ Error reading {file}: {e}")
+        
+        print(f"📋 FINAL SECOND TERM MARKS for Roll {roll_no}: {marks}")        
         return marks if marks else None
         
     except Exception as e:
-        print(f"Error loading second term marks: {e}")
+        print(f"❌ Error loading second term marks: {e}")
         return None
 
 @app.route('/api/get-unit-test-marks')
@@ -3191,33 +3261,53 @@ def delete_student_marks(roll_no):
                             print(f"Error processing {file_path}: {e}")
         
         elif tab_id == '#secondExam':
-            # Delete ONLY द्वितीय सत्र marks for this student
+            # Delete ONLY द्वितीय सत्र marks for this student - COMPLETE ISOLATION
             patterns = [
-                f'second_term_{standard}_{division}_*_{roll_no}_*.json',
-                f'second_term_{standard[:-2]}_{division}_*_{roll_no}_*.json',
-                f'second_term_*_{roll_no}_*.json'
+                f'second_term_{standard}_{division}_*.json',
+                f'second_term_{standard[:-2]}_{division}_*.json' if standard.endswith('th') else f'second_term_{standard}_{division}_*.json',
+                f'second_term_*_{division}_*.json'
             ]
+            
+            print(f"🔍 SECOND TERM DELETE: Searching for patterns: {patterns}")
             
             for pattern in patterns:
                 files = glob.glob(os.path.join(marks_dir, pattern))
+                print(f"📁 Found {len(files)} files for pattern {pattern}")
+                
                 for file_path in files:
-                    if 'second_term' in os.path.basename(file_path):
-                        try:
-                            with open(file_path, 'r', encoding='utf-8') as f:
-                                data = json.load(f)
+                    filename = os.path.basename(file_path)
+                    
+                    # STRICT VALIDATION: Only process second_term files
+                    if not filename.startswith('second_term_'):
+                        print(f"⚠️ SKIPPING non-second_term file: {filename}")
+                        continue
+                    
+                    # ADDITIONAL SAFETY: Ensure no first_term or ghatak files are touched
+                    if 'first_term_' in filename or 'ghatak_' in filename:
+                        print(f"🚫 BLOCKED cross-contamination attempt: {filename}")
+                        continue
+                        
+                    try:
+                        with open(file_path, 'r', encoding='utf-8') as f:
+                            data = json.load(f)
+                        
+                        if 'marks_data' in data:
+                            original_count = len(data['marks_data'])
+                            data['marks_data'] = [m for m in data['marks_data'] 
+                                                if str(m.get('roll_no')) != str(roll_no)]
                             
-                            if 'marks_data' in data:
-                                original_count = len(data['marks_data'])
-                                data['marks_data'] = [m for m in data['marks_data'] 
-                                                    if str(m.get('roll_no')) != str(roll_no)]
-                                
-                                if len(data['marks_data']) < original_count:
-                                    with open(file_path, 'w', encoding='utf-8') as f:
-                                        json.dump(data, f, ensure_ascii=False, indent=2)
-                                    deleted_files.append(os.path.basename(file_path))
-                                    print(f"✅ Removed Roll {roll_no} from {file_path}")
-                        except Exception as e:
-                            print(f"Error processing {file_path}: {e}")
+                            if len(data['marks_data']) < original_count:
+                                with open(file_path, 'w', encoding='utf-8') as f:
+                                    json.dump(data, f, ensure_ascii=False, indent=2)
+                                deleted_files.append(os.path.basename(file_path))
+                                print(f"✅ SECOND TERM ONLY: Removed Roll {roll_no} from {file_path}")
+                            else:
+                                print(f"ℹ️ Roll {roll_no} not found in {file_path}")
+                        else:
+                            print(f"⚠️ No marks_data in {file_path}")
+                            
+                    except Exception as e:
+                        print(f"❌ Error processing {file_path}: {e}")
         
         elif tab_id == '#unitTest':
             # Delete ONLY घटक चाचणी marks for this student
@@ -3931,8 +4021,9 @@ def clear_tab_specific_marks():
             # Only clear first term files
             pattern = os.path.join(marks_dir, f'first_term_{standard}_{division}_*.json')
         elif tab_type == 'dvitiya_satra':
-            # Only clear second term files  
+            # Only clear second term files - STRICT ISOLATION
             pattern = os.path.join(marks_dir, f'second_term_{standard}_{division}_*.json')
+            print(f"🎯 DVITIYA SATRA CLEAR: Pattern = {pattern}")
         else:
             return jsonify({
                 'success': False,

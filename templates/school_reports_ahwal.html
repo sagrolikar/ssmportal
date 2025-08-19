@@ -1907,9 +1907,15 @@
                     const result = await response.json();
                     alert(`✅ ${result.message}\n\nद्वितीय सत्र परीक्षा के marks successfully clear हुए!`);
                     
-                    // Refresh the page to show cleared marks and stay on second term tab
-                    window.location.hash = '#second-term';
-                    window.location.reload();
+                    // Refresh ONLY second term tab data without affecting other tabs
+                    setTimeout(() => {
+                        // Activate second term tab and refresh its data only
+                        const secondTab = document.querySelector('[data-bs-target="#secondExam"]');
+                        if (secondTab) {
+                            secondTab.click();
+                            setTimeout(() => loadSecondExamReport(), 500);
+                        }
+                    }, 1000);
                 } else {
                     const errorData = await response.json();
                     alert(`❌ Error: ${errorData.message || 'Marks clear करण्यात त्रुटी'}`);
