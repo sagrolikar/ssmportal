@@ -2460,6 +2460,9 @@ def school_reports_ahwal():
                         except Exception as e:
                             pass
                     
+                    # DEBUG: Log which subject files were selected
+                    print(f"DEBUG: Selected subject files: {subject_files}")
+                    
                     # Load marks from latest file for each subject
                     for subject_name, marks_file in subject_files.items():
                         try:
@@ -2467,9 +2470,12 @@ def school_reports_ahwal():
                                 marks_data = json.load(f)
                             
                             # Find marks for current student
+                            found_student = False
                             for student_mark in marks_data.get('marks_data', []):
                                 if str(student_mark.get('roll_no')) == str(actual_roll_no):
                                     marks_value = student_mark.get('marks', 0)
+                                    found_student = True
+                                    print(f"DEBUG: Found marks for Roll {actual_roll_no}, Subject {subject_name}: {marks_value}")
                                     
                                     # Map subject names to correct columns
                                     if subject_name == 'मराठी':
@@ -2489,6 +2495,9 @@ def school_reports_ahwal():
                                     elif subject_name == 'हिंदी':
                                         saved_marks['hindi'] = marks_value
                                     break
+                            
+                            if not found_student:
+                                print(f"DEBUG: No marks found for Roll {actual_roll_no} in {subject_name} file")
                         except Exception as e:
                             pass
                 
