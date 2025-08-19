@@ -274,15 +274,28 @@
                             <i class="fas fa-save"></i> प्रथम सत्र गुण जतन करा
                         </button>
                     </div>
+                    </div>
                 </div>
             </div>
 
             <!-- द्वितीय सत्र परीक्षा Tab -->
             <div class="tab-pane fade" id="second-term" role="tabpanel">
                 <div class="content-card p-4">
-                    <h5 class="mb-3">
-                        <i class="fas fa-list text-info"></i> द्वितीय सत्र परीक्षा - विद्यार्थी यादी (100 गुण)
-                    </h5>
+                    <!-- Default blank state -->
+                    <div id="secondTermResultDefault" class="text-center py-5">
+                        <i class="fas fa-pencil-alt fa-3x text-info mb-3"></i>
+                        <h4>द्वितीय सत्र परीक्षा - गुण नोंदणी</h4>
+                        <p class="text-muted">विद्यार्थ्यांचे द्वितीय सत्र गुण नोंदवण्यासाठी खालील button वर click करा</p>
+                        <button class="btn btn-info btn-lg" onclick="loadSecondTermResultEntry()">
+                            <i class="fas fa-edit me-2"></i>द्वितीय सत्र गुण नोंदणी सुरू करा
+                        </button>
+                    </div>
+                    
+                    <!-- Actual content - hidden initially -->
+                    <div id="secondTermResultContent" style="display: none;">
+                        <h5 class="mb-3">
+                            <i class="fas fa-list text-info"></i> द्वितीय सत्र परीक्षा - विद्यार्थी यादी (100 गुण)
+                        </h5>
                     
                     <!-- द्वितीय सत्र Controls - Enhanced like गहतक चाचणी -->
                     <div class="ghatak-controls">
@@ -366,15 +379,28 @@
                             <i class="fas fa-save"></i> द्वितीय सत्र गुण जतन करा
                         </button>
                     </div>
+                    </div>
                 </div>
             </div>
 
             <!-- घटक चाचणी Tab -->
             <div class="tab-pane fade" id="ghatak-test" role="tabpanel">
                 <div class="content-card p-4">
-                    <h5 class="mb-3">
-                        <i class="fas fa-clipboard-check text-warning"></i> घटक चाचणी - बॅच मार्क्स एंट्री (20 गुण)
-                    </h5>
+                    <!-- Default blank state -->
+                    <div id="ghatakResultDefault" class="text-center py-5">
+                        <i class="fas fa-clipboard-check fa-3x text-warning mb-3"></i>
+                        <h4>घटक चाचणी - गुण नोंदणी</h4>
+                        <p class="text-muted">घटक चाचणी गुण नोंदवण्यासाठी खालील button वर click करा</p>
+                        <button class="btn btn-warning btn-lg" onclick="loadGhatakResultEntry()">
+                            <i class="fas fa-edit me-2"></i>घटक चाचणी गुण नोंदणी सुरू करा
+                        </button>
+                    </div>
+                    
+                    <!-- Actual content - hidden initially -->
+                    <div id="ghatakResultContent" style="display: none;">
+                        <h5 class="mb-3">
+                            <i class="fas fa-clipboard-check text-warning"></i> घटक चाचणी - बॅच मार्क्स एंट्री (20 गुण)
+                        </h5>
                     
                     <!-- घटक चाचणी Controls -->
                     <div class="ghatak-controls">
@@ -478,6 +504,7 @@
                         <button class="btn btn-success" onclick="saveGhatakMarks()">
                             <i class="fas fa-save"></i> घटक चाचणी गुण जतन करा
                         </button>
+                    </div>
                     </div>
                 </div>
             </div>
@@ -741,6 +768,22 @@
         }
         
         // Add new subject function
+        // Functions to load content when buttons are clicked
+        function loadFirstTermResultEntry() {
+            document.getElementById('firstTermResultDefault').style.display = 'none';
+            document.getElementById('firstTermResultContent').style.display = 'block';
+        }
+        
+        function loadSecondTermResultEntry() {
+            document.getElementById('secondTermResultDefault').style.display = 'none';
+            document.getElementById('secondTermResultContent').style.display = 'block';
+        }
+        
+        function loadGhatakResultEntry() {
+            document.getElementById('ghatakResultDefault').style.display = 'none';
+            document.getElementById('ghatakResultContent').style.display = 'block';
+        }
+
         function addNewSubject(examType) {
             const subjectName = prompt('नवा विषय नाव टाका:');
             
