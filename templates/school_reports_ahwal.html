@@ -555,7 +555,7 @@
                             <div class="row justify-content-center mb-4">
                                 <div class="col-md-3">
                                     <label class="form-label fw-bold">चाचणी क्रमांक:</label>
-                                    <select class="form-select" id="unitTestNo">
+                                    <select class="form-select" id="unitTestNo" onchange="loadSelectedUnitTest()">
                                         <option value="चाचणी 1" selected>चाचणी 1</option>
                                         <option value="चाचणी 2">चाचणी 2</option>
                                         <option value="चाचणी 3">चाचणी 3</option>
@@ -682,49 +682,37 @@
             window.location.href = newUrl;
         });
         
-        // Check URL for tab anchor and activate correct tab on page load
+        // CRITICAL TAB ISOLATION: Prevent automatic tab switching and data contamination
         document.addEventListener('DOMContentLoaded', function() {
-            // Check if URL has #unit-test anchor or test parameter
-            if (window.location.hash === '#unit-test' || window.location.search.includes('test=')) {
-                // Activate unit test tab
-                const unitTestTab = document.getElementById('unit-test-tab');
-                const unitTestPane = document.getElementById('unit-test');
-                const firstTermTab = document.getElementById('first-term-tab');
-                const firstTermPane = document.getElementById('first-term');
-                
-                if (unitTestTab && unitTestPane) {
-                    // Remove active class from first term
-                    firstTermTab.classList.remove('active');
-                    firstTermPane.classList.remove('show', 'active');
-                    
-                    // Add active class to unit test tab
-                    unitTestTab.classList.add('active');
-                    unitTestPane.classList.add('show', 'active');
-                    
-                    // Auto-load unit test data
-                    setTimeout(loadUnitTestData, 500);
-                }
-            }
+            console.log('🔒 TAB ISOLATION ACTIVE: No automatic tab switching or data loading');
             
-            // Update test selection dropdown based on URL parameter
-            const urlParams = new URLSearchParams(window.location.search);
-            const testParam = urlParams.get('test');
-            if (testParam) {
-                const dropdown = document.getElementById('unitTestNo');
-                const selectedTestName = document.getElementById('selectedTestName');
-                if (dropdown) {
-                    dropdown.value = 'चाचणी ' + testParam;
-                    if (selectedTestName) {
-                        selectedTestName.textContent = 'चाचणी ' + testParam;
+            // Add tab switch event listener to maintain isolation
+            const tabTriggerList = [].slice.call(document.querySelectorAll('#reportTabs button[data-bs-toggle="tab"]'));
+            
+            tabTriggerList.forEach(function(tabTriggerEl) {
+                tabTriggerEl.addEventListener('shown.bs.tab', function(event) {
+                    const activeTabId = event.target.getAttribute('data-bs-target');
+                    console.log(`🎯 User switched to tab: ${activeTabId}`);
+                    
+                    // Reset tab to clean state when switched
+                    if (activeTabId === '#unit-test') {
+                        // Ensure घटक चाचणी shows blank state when activated
+                        document.getElementById('unitTestDefault').style.display = 'block';
+                        document.getElementById('unitTestContent').style.display = 'none';
+                        console.log('🔒 घटक चाचणी tab reset to clean state');
+                    } else if (activeTabId === '#first-term') {
+                        // Ensure प्रथम सत्र shows blank state when activated
+                        document.getElementById('firstTermDefault').style.display = 'block';
+                        document.getElementById('firstTermContent').style.display = 'none';
+                        console.log('🔒 प्रथम सत्र tab reset to clean state');
+                    } else if (activeTabId === '#second-term') {
+                        // Ensure द्वितीय सत्र shows blank state when activated
+                        document.getElementById('secondTermDefault').style.display = 'block';
+                        document.getElementById('secondTermContent').style.display = 'none';
+                        console.log('🔒 द्वितीय सत्र tab reset to clean state');
                     }
-                }
-            }
-            
-            // Auto-load unit test data when tab is already active
-            const activeTab = document.querySelector('.nav-pills .nav-link.active');
-            if (activeTab && activeTab.getAttribute('data-bs-target') === '#unit-test') {
-                setTimeout(loadUnitTestData, 500);
-            }
+                });
+            });
         });
         
         // Functions to load content on demand
@@ -743,34 +731,55 @@
         function showUnitTestContent() {
             document.getElementById('unitTestDefault').style.display = 'none';
             document.getElementById('unitTestContent').style.display = 'block';
-            // Auto-load unit test data after showing content
-            setTimeout(loadUnitTestData, 300);
-            console.log('✅ घटक चाचणी content loaded');
+            // Show empty table first, let user click to load specific test
+            showEmptyUnitTestTable();
+            console.log('✅ घटक चाचणी content loaded - Ready for manual selection');
         }
         
-        // Function to automatically load unit test data  
-        async function loadUnitTestData() {
+        // Function to load specific unit test data based on user selection
+        async function loadSpecificUnitTestData(testNumber) {
             try {
                 const standard = '5th';
                 const division = 'A';
-                const testNo = 'चाचणी 1';
+                const testNo = `चाचणी ${testNumber}`;
                 
-                console.log('🔄 Loading unit test data (ALL SUBJECTS) automatically...');
+                console.log(`🔄 Loading ${testNo} data (ALL SUBJECTS)...`);
+                
+                // Update the table title
+                document.getElementById('selectedTestName').textContent = testNo;
                 
                 const response = await fetch(`/api/get-unit-test-marks?standard=${standard}&division=${division}&test_no=${encodeURIComponent(testNo)}`);
                 
                 if (response.ok) {
                     const data = await response.json();
-                    console.log('✅ Unit test data loaded (ALL SUBJECTS):', data);
+                    console.log(`✅ ${testNo} data loaded:`, data);
                     displayUnitTestData(data);
                 } else {
-                    console.warn('⚠️ No unit test data found, showing empty table');
+                    console.warn(`⚠️ No ${testNo} data found, showing empty table`);
                     showEmptyUnitTestTable();
                 }
             } catch (error) {
-                console.error('❌ Error loading unit test data:', error);
+                console.error(`❌ Error loading ${testNo} data:`, error);
                 showEmptyUnitTestTable();
             }
+        }
+        
+        // Function triggered when user selects different test number
+        function loadSelectedUnitTest() {
+            const selectElement = document.getElementById('unitTestNo');
+            if (!selectElement) return;
+            
+            const selectedValue = selectElement.value;
+            const testNumber = selectedValue.split(' ')[1]; // Extract number from "चाचणी X"
+            
+            console.log(`👆 User selected: ${selectedValue}`);
+            loadSpecificUnitTestData(testNumber);
+        }
+        
+        // Legacy function for backward compatibility - DO NOT AUTO LOAD
+        async function loadUnitTestData() {
+            console.log('⚠️ Auto-load disabled to prevent tab contamination');
+            showEmptyUnitTestTable();
         }
         
         // Function to display unit test data in table with DYNAMIC COLUMNS
