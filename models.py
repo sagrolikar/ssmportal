@@ -25,6 +25,11 @@ class User(UserMixin, db.Model):
         """Check if password matches."""
         return check_password_hash(self.password_hash, password)
     
+    @property
+    def is_active(self):
+        """Return user active status."""
+        return self.active
+    
     def __repr__(self):
         return f"<User {self.username} - {self.table_name}>"
 
@@ -69,7 +74,9 @@ class FeePayment(db.Model):
     created_by_user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=True)  # Track which user/table created this payment
     
     def __repr__(self):
-        return f"<FeePayment {self.fee_type.name} for {self.student.name}>"
+        fee_name = self.fee_type.name if self.fee_type else 'Unknown Fee'
+        student_name = self.student.name if self.student else 'Unknown Student'
+        return f"<FeePayment {fee_name} for {student_name}>"
 
 class Receipt(db.Model):
     """Model representing a receipt for fee payments."""
@@ -128,7 +135,8 @@ class Receipt(db.Model):
         return self.receipt_number
     
     def __repr__(self):
-        return f"<Receipt #{self.receipt_number} for {self.student.name}>"
+        student_name = self.student.name if self.student else 'Unknown Student'
+        return f"<Receipt #{self.receipt_number} for {student_name}>"
 
 
 class ClassMaster(db.Model):
@@ -213,7 +221,10 @@ class DemandRequest(db.Model):
     @property 
     def quotations(self):
         """Check if quotations are available"""
-        return len([att for att in self.attachments if 'quotation' in att.filename.lower() or 'rate' in att.filename.lower()]) > 0
+        try:
+            return len([att for att in self.attachments if att.filename and ('quotation' in att.filename.lower() or 'rate' in att.filename.lower())]) > 0
+        except:
+            return False
     
     def __repr__(self):
         return f'<DemandRequest {self.item_name} - {self.department}>'
