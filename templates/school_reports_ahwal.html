@@ -1181,6 +1181,29 @@
                     return;
                 }
                 
+                // Try to load actual saved marks from JSON files
+                let savedMarks = {};
+                try {
+                    const marksResponse = await fetch(`/api/get-unit-test-marks?standard=${standard}&division=${division}&subject=${subject}&test_no=${encodeURIComponent(testNo)}`);
+                    if (marksResponse.ok) {
+                        const marksData = await marksResponse.json();
+                        console.log('📊 Loaded unit test marks:', marksData);
+                        
+                        // Create a map of roll_no to marks data
+                        if (marksData && marksData.marks_data) {
+                            marksData.marks_data.forEach(studentData => {
+                                savedMarks[studentData.roll_no] = {
+                                    marks: studentData.marks,
+                                    grade: studentData.grade,
+                                    status: studentData.status
+                                };
+                            });
+                        }
+                    }
+                } catch (marksError) {
+                    console.log('⚠️ No saved marks found, will show as not attempted');
+                }
+                
                 // Generate report HTML based on Excel format
                 let reportHTML = `
                     <div class="unit-test-report">
@@ -1217,21 +1240,38 @@
                             <tbody>
                 `;
                 
-                // Add student rows
+                // Add student rows with actual saved marks or indicate not attempted
+                let passedStudents = 0;
+                let failedStudents = 0;
+                
                 students.forEach((student, index) => {
-                    const marks = Math.floor(Math.random() * 20) + 1; // Demo marks
-                    const percentage = (marks / maxMarks) * 100;
-                    const grade = percentage >= 90 ? 'A+' : percentage >= 80 ? 'A' : percentage >= 70 ? 'B+' : percentage >= 60 ? 'B' : percentage >= 50 ? 'C+' : percentage >= 35 ? 'C' : 'D';
-                    const status = percentage >= 35 ? 'उत्तीर्ण' : 'अनुत्तीर्ण';
+                    // Use saved marks if available, otherwise show as not attempted
+                    let marks, grade, status, displayMarks;
+                    
+                    if (savedMarks[student.roll]) {
+                        marks = savedMarks[student.roll].marks;
+                        grade = savedMarks[student.roll].grade;
+                        status = savedMarks[student.roll].status;
+                        displayMarks = marks;
+                        
+                        if (status === 'उत्तीर्ण') passedStudents++;
+                        else failedStudents++;
+                    } else {
+                        // Student has not attempted the test yet
+                        marks = 0;
+                        grade = 'NA';
+                        status = 'अनुपस्थित';
+                        displayMarks = '-';
+                    }
                     
                     reportHTML += `
                         <tr>
                             <td>${index + 1}</td>
                             <td style="text-align: left; padding-left: 10px;">${student.name}</td>
                             <td>${student.roll}</td>
-                            <td>${marks}</td>
-                            <td><span class="badge ${percentage >= 70 ? 'bg-success' : percentage >= 35 ? 'bg-warning' : 'bg-danger'}">${grade}</span></td>
-                            <td><span class="badge ${status === 'उत्तीर्ण' ? 'bg-success' : 'bg-danger'}">${status}</span></td>
+                            <td>${displayMarks}</td>
+                            <td><span class="badge ${grade === 'A+' || grade === 'A' ? 'bg-success' : grade === 'B+' || grade === 'B' || grade === 'C+' || grade === 'C' ? 'bg-warning' : grade === 'NA' ? 'bg-secondary' : 'bg-danger'}">${grade}</span></td>
+                            <td><span class="badge ${status === 'उत्तीर्ण' ? 'bg-success' : status === 'अनुपस्थित' ? 'bg-secondary' : 'bg-danger'}">${status}</span></td>
                             <td></td>
                         </tr>
                     `;
@@ -1242,14 +1282,17 @@
                         </table>
                         
                         <div class="row mt-4">
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <strong>एकूण विद्यार्थी:</strong> ${students.length}
                             </div>
-                            <div class="col-md-4">
-                                <strong>उत्तीर्ण:</strong> ${students.filter((s, i) => (Math.floor(Math.random() * 20) + 1) >= Math.ceil(maxMarks * 0.35)).length}
+                            <div class="col-md-3">
+                                <strong>उत्तीर्ण:</strong> ${passedStudents}
                             </div>
-                            <div class="col-md-4">
-                                <strong>अनुत्तीर्ण:</strong> ${students.length - students.filter((s, i) => (Math.floor(Math.random() * 20) + 1) >= Math.ceil(maxMarks * 0.35)).length}
+                            <div class="col-md-3">
+                                <strong>अनुत्तीर्ण:</strong> ${failedStudents}
+                            </div>
+                            <div class="col-md-3">
+                                <strong>अनुपस्थित:</strong> ${students.length - passedStudents - failedStudents}
                             </div>
                         </div>
                         

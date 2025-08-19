@@ -2763,6 +2763,49 @@ def load_second_term_marks(roll_no, class_standard):
         print(f"Error loading second term marks: {e}")
         return None
 
+@app.route('/api/get-unit-test-marks')
+def get_unit_test_marks():
+    """API endpoint to get saved unit test marks for report generation"""
+    try:
+        import json
+        import glob
+        import os
+        
+        # Get parameters
+        standard = request.args.get('standard', '5th')
+        division = request.args.get('division', 'A')
+        subject = request.args.get('subject', '')
+        test_no = request.args.get('test_no', 'चाचणी 1')
+        
+        # Clean up standard format
+        if standard and standard.endswith('th'):
+            standard = standard[:-2] + 'th'
+        
+        # Search for matching unit test marks files
+        pattern = f'student_marks/ghatak_{standard}_{division}_{subject}_{test_no}_*.json'
+        print(f"🔍 Searching for unit test marks: {pattern}")
+        
+        files = glob.glob(pattern)
+        print(f"📂 Found files: {files}")
+        
+        if not files:
+            print(f"❌ No marks files found for pattern: {pattern}")
+            return jsonify({'error': 'No marks found', 'pattern': pattern}), 404
+        
+        # Load the most recent file
+        latest_file = max(files, key=os.path.getctime)
+        print(f"📊 Loading marks from: {latest_file}")
+        
+        with open(latest_file, 'r', encoding='utf-8') as f:
+            marks_data = json.load(f)
+        
+        print(f"✅ Loaded marks data with {len(marks_data.get('marks_data', []))} students")
+        return jsonify(marks_data)
+        
+    except Exception as e:
+        print(f"❌ Error loading unit test marks: {e}")
+        return jsonify({'error': str(e)}), 500
+
 def get_grade(marks, max_marks):
     """Calculate grade based on percentage"""
     try:
