@@ -527,113 +527,65 @@
                             </div>
                         </div>
                         
-                        <!-- Unit Test Students Table - Direct Display -->
-                        <div class="table-responsive">
+                        <!-- Unit Test Dynamic Report Container -->
+                        <div id="unitTestReportContainer">
                             <h5 class="text-center mb-3">
-                                <i class="fas fa-users text-primary"></i> <span id="selectedTestName">चाचणी 1</span> - विद्यार्थी यादी व आहवाल
-                                <small class="text-muted d-block mt-2">विद्यार्थ्याच्या नावावर click करा detailed report प्राप्त करण्यासाठी</small>
+                                <i class="fas fa-chart-bar text-warning"></i> <span id="selectedTestName">चाचणी 1</span> - घटक चाचणी आहवाल
+                                <small class="text-muted d-block mt-2">खाली controls वापरून आहवाल तयार करा</small>
                             </h5>
-                                
-                                <!-- Bulk Delete Controls for Unit Test -->
-                                <div class="mb-3 d-flex justify-content-between align-items-center">
-                                    <div class="d-flex gap-2">
-                                        <button class="btn btn-danger btn-sm" id="deleteSelectedUnit" onclick="deleteSelectedStudents('unit')" disabled>
-                                            <i class="fas fa-trash-alt me-1"></i>निवडलेले विद्यार्थी डिलीट करा (<span id="selectedCountUnit">0</span>)
-                                        </button>
-                                        <button class="btn btn-warning btn-sm" onclick="clearAllMarksUnitTest()" title="सर्व marks clear करा">
-                                            <i class="fas fa-eraser me-1"></i>Marks Clear
-                                        </button>
-                                    </div>
-                                    <div class="text-muted">
-                                        <small>⚠️ फक्त घटक चाचणी आहवालातील विद्यार्थी डिलीट होतील</small>
-                                    </div>
+                            
+                            <!-- Unit Test Report Controls -->
+                            <div class="row justify-content-center mb-4">
+                                <div class="col-md-3">
+                                    <label class="form-label fw-bold">वर्ग निवडा:</label>
+                                    <select class="form-select" id="unitTestClass">
+                                        {% if teacher_class %}
+                                        <option value="{{ teacher_class }}">{{ teacher_class }}</option>
+                                        {% else %}
+                                        <option value="5th A">5th A</option>
+                                        <option value="6th A">6th A</option>
+                                        <option value="7th A">7th A</option>
+                                        <option value="8th A">8th A</option>
+                                        <option value="9th A">9th A</option>
+                                        <option value="10th A">10th A</option>
+                                        {% endif %}
+                                    </select>
                                 </div>
-                                
-                                <table class="table table-bordered table-hover">
-                                    <thead class="table-warning">
-                                        <tr>
-                                            <th style="width: 50px;">
-                                                <div class="form-check">
-                                                    <input class="form-check-input" type="checkbox" id="selectAllUnit" 
-                                                           onchange="toggleAllStudents('unit', this.checked)">
-                                                    <label class="form-check-label small" for="selectAllUnit">सर्व</label>
-                                                </div>
-                                            </th>
-                                            <th>अनु. क्र.</th>
-                                            <th>विद्यार्थीचे नाव</th>
-                                            <th>वर्ग</th>
-                                            <th>मराठी</th>
-                                            <th>संस्कृत</th>
-                                            <th>इंग्रजी</th>
-                                            <th>गणित</th>
-                                            <th>विज्ञान</th>
-                                            <th>इतिहास</th>
-                                            <th>भूगोल</th>
-                                            <th>एकूण गुण</th>
-                                            <th>टक्केवारी</th>
-                                            <th>परिणाम</th>
-                                            <th>Print/PDF/Delete</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {% for student in students %}
-                                        <tr id="student-unit-row-{{ student.roll_no }}">
-                                            <td>
-                                                <div class="form-check">
-                                                    <input class="form-check-input student-checkbox-unit" type="checkbox" 
-                                                           value="{{ student.roll_no }}" id="unitCheck{{ student.roll_no }}"
-                                                           onchange="updateSelectedCount('unit')">
-                                                </div>
-                                            </td>
-                                            <td>{{ student.roll_no }}</td>
-                                            <td>
-                                                <a href="/school-reports/print-student-report/{{ student.roll_no }}" 
-                                                   target="_blank" class="text-decoration-none fw-bold text-primary"
-                                                   title="Click करा print करण्यासाठी">
-                                                    <i class="fas fa-user me-1"></i>{{ student.name }}
-                                                </a>
-                                            </td>
-                                            <td>{{ student.standard }} {{ student.division }}</td>
-                                            <td>{{ student.marathi|round|int }}</td>
-                                            <td>{{ student.sanskrit|round|int if student.sanskrit else 0 }}</td>
-                                            <td>{{ student.english|round|int }}</td>
-                                            <td>{{ student.mathematics|round|int }}</td>
-                                            <td>{{ student.science|round|int }}</td>
-                                            <td>{{ student.history|round|int }}</td>
-                                            <td>{{ student.geography|round|int }}</td>
-                                            <td class="fw-bold text-primary">{{ (student.total_marks + student.sanskrit)|round|int }}</td>
-                                            <td class="fw-bold text-success">{{ "%.1f"|format(((student.total_marks + student.sanskrit) / 140) * 100) }}%</td>
-                                            <td>
-                                                {% set percentage = ((student.total_marks + student.sanskrit) / 140) * 100 %}
-                                                {% if percentage >= 35 %}
-                                                    <span class="badge bg-success">उत्तीर्ण</span>
-                                                {% else %}
-                                                    <span class="badge bg-danger">अनुत्तीर्ण</span>
-                                                {% endif %}
-                                            </td>
-                                            <td>
-                                                <div class="btn-group" role="group">
-                                                    <a href="/school-reports/print-student-report/{{ student.roll_no }}" 
-                                                       target="_blank" class="btn btn-outline-primary btn-sm"
-                                                       title="Print Report">
-                                                        <i class="fas fa-print"></i> Print
-                                                    </a>
-                                                    <a href="/school-reports/print-student-report/{{ student.roll_no }}?download=pdf" 
-                                                       target="_blank" class="btn btn-outline-danger btn-sm"
-                                                       title="Download PDF">
-                                                        <i class="fas fa-file-pdf"></i> PDF
-                                                    </a>
-                                                    <button class="btn btn-outline-warning btn-sm" 
-                                                            onclick="confirmDeleteStudent({{ student.roll_no }}, '{{ student.name }}')"
-                                                            title="विद्यार्थी डिलीट करा">
-                                                        <i class="fas fa-trash"></i> Delete
-                                                    </button>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                        {% endfor %}
-                                    </tbody>
-                                </table>
+                                <div class="col-md-3">
+                                    <label class="form-label fw-bold">विषय निवडा:</label>
+                                    <select class="form-select" id="unitTestSubject">
+                                        <option value="मराठी">मराठी</option>
+                                        <option value="संस्कृत">संस्कृत</option>
+                                        <option value="इंग्रजी">इंग्रजी</option>
+                                        <option value="गणित">गणित</option>
+                                        <option value="विज्ञान">विज्ञान</option>
+                                        <option value="इतिहास">इतिहास</option>
+                                        <option value="भूगोल">भूगोल</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label fw-bold">तारीख:</label>
+                                    <input type="date" class="form-control" id="unitTestDate" value="{{ datetime.now().strftime('%Y-%m-%d') }}">
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label fw-bold">कमाल गुण:</label>
+                                    <input type="number" class="form-control" id="unitTestMaxMarks" value="20" min="1" max="100">
+                                </div>
+                                <div class="col-md-2 d-flex align-items-end">
+                                    <button class="btn btn-primary w-100" onclick="generateUnitTestReport()">
+                                        <i class="fas fa-chart-line"></i> आहवाल तयार करा
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <!-- Unit Test Report Content Area -->
+                            <div id="unitTestReportContent">
+                                <div class="alert alert-info text-center">
+                                    <i class="fas fa-info-circle"></i> 
+                                    <strong>सूचना:</strong> आहवाल पाहण्यासाठी वरील controls भरून "आहवाल तयार करा" button दाबा
+                                </div>
+                            </div>
+                        </div>
                                 
                                 <div class="text-center mt-4">
                                     <div class="alert alert-info">
