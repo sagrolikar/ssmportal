@@ -2579,6 +2579,11 @@ def school_reports_ahwal():
         # No demo data - keep empty list when marks are cleared
         pass
     
+    # DEBUG: Log first few students data before sending to template
+    if all_students and len(all_students) > 0:
+        print(f"DEBUG: Template data - First student: {all_students[0]}")
+        print(f"DEBUG: Template data - Total students: {len(all_students)}")
+        
     return render_template('school_reports_ahwal.html', 
                          students=all_students,
                          teacher_class=teacher_class,
