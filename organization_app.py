@@ -2332,8 +2332,15 @@ def school_reports_ahwal():
     tab_type = request.args.get('tab_type', 'first')  # Default to 'first' for प्रथम सत्र
     test_name = f'चाचणी {test_param}'
     
+    # DETECT SECOND TERM FROM URL FRAGMENT OR REFERRER
+    referrer = request.headers.get('Referer', '')
+    if '#secondExam' in referrer or 'second' in request.args.get('exam_type', ''):
+        tab_type = 'second'
+        print(f"🎯 DETECTED SECOND TERM from referrer/params")
+    
     # Log all URL parameters for debugging
     print(f"DEBUG: All URL parameters: {dict(request.args)}")
+    print(f"DEBUG: Referrer: {referrer}")
     
     print(f"DEBUG: Loading आहवाल केंद्र - Tab: {tab_type}, Test: {test_name}")
     

@@ -1619,7 +1619,9 @@
                                 if (activeTabId === '#firstExam') {
                                     loadFirstExamReport();
                                 } else if (activeTabId === '#secondExam') {
-                                    loadSecondExamReport();
+                                    // Force reload with tab_type=second to ensure correct data loading
+                                    console.log('🎯 Forcing Second Term reload with proper tab_type');
+                                    window.location.href = '/school-reports/ahwal?tab_type=second';
                                 } else if (activeTabId === '#unitTest') {
                                     loadUnitTestReport();
                                 }
@@ -1913,7 +1915,9 @@
                         const secondTab = document.querySelector('[data-bs-target="#secondExam"]');
                         if (secondTab) {
                             secondTab.click();
-                            setTimeout(() => loadSecondExamReport(), 500);
+                            setTimeout(() => {
+                                window.location.href = '/school-reports/ahwal?tab_type=second';
+                            }, 500);
                         }
                     }, 1000);
                 } else {
@@ -2050,7 +2054,7 @@
                     } else if (activeTab && tabType === 'first') {
                         loadFirstExamReport();
                     } else if (activeTab && tabType === 'second') {
-                        loadSecondExamReport();
+                        window.location.href = '/school-reports/ahwal?tab_type=second';
                     }
                 }, 2000);
                 
