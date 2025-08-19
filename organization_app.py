@@ -2329,8 +2329,11 @@ def school_reports_ahwal():
     
     # Get parameters for tab-specific data loading
     test_param = request.args.get('test', '1')
-    tab_type = request.args.get('tab', 'ghatak')  # ghatak, pratham_satra, dvitiya_satra
+    tab_type = request.args.get('tab_type', 'unit')  # unit, first, second
     test_name = f'चाचणी {test_param}'
+    
+    # Log all URL parameters for debugging
+    print(f"DEBUG: All URL parameters: {dict(request.args)}")
     
     print(f"DEBUG: Loading आहवाल केंद्र - Tab: {tab_type}, Test: {test_name}")
     
