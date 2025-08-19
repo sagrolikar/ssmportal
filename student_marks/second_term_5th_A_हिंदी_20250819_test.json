@@ -1,0 +1,23 @@
+{
+    "test_info": {
+        "exam_type": "द्वितीय सत्र",
+        "subject": "हिंदी",
+        "standard": "5th",
+        "division": "A",
+        "timestamp": "2025-08-19_10:20:00"
+    },
+    "marks_data": [
+        {
+            "roll_no": "1",
+            "student_name": "Test Student 1",
+            "marks": 87,
+            "full_marks": 100
+        },
+        {
+            "roll_no": "2",
+            "student_name": "Test Student 2",
+            "marks": 82,
+            "full_marks": 100
+        }
+    ]
+}
