@@ -2358,9 +2358,12 @@ def school_reports_ahwal():
     teacher_files = glob.glob(teacher_pattern)
     
     if teacher_files:
+        print(f"DEBUG: Found teacher files: {teacher_files}")
         try:
             with open(teacher_files[0], 'r', encoding='utf-8') as f:
                 uploaded_data = json.load(f)
+            
+            print(f"DEBUG: Processing {len(uploaded_data)} students from uploaded data")
             
             # Convert to display format with existing marks
             for i, student in enumerate(uploaded_data, 1):
@@ -2527,8 +2530,12 @@ def school_reports_ahwal():
         except Exception as e:
             print(f"Error loading student data: {e}")
     
+    # DEBUG: Log how many students were loaded from actual data
+    print(f"DEBUG: Loaded {len(all_students)} students from actual saved marks")
+    
     # If no uploaded data, use sample data with different marks for different tests
     if not all_students:
+        print(f"DEBUG: No actual students found, falling back to demo data")
         # Get selected test number from request params
         test_num = request.args.get('test', '1')
         
