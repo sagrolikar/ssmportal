@@ -664,23 +664,13 @@
         function showUnitTestContent() {
             document.getElementById('unitTestDefault').style.display = 'none';
             document.getElementById('unitTestContent').style.display = 'block';
+            
+            // Auto-load चाचणी 1 data when unit test content is shown
+            console.log('🔄 Auto-loading चाचणी 1 data...');
+            loadSpecificUnitTestData('1');
         }
         
-        // Update Unit Test Name and refresh data when selection changes
-        document.getElementById('unitTestNo').addEventListener('change', function() {
-            const selectedTest = this.value;
-            document.getElementById('selectedTestName').textContent = selectedTest;
-            
-            // Extract test number from selected value
-            const testNumber = selectedTest.match(/\d+/)[0];
-            
-            // Reload page with test parameter and preserve unit-test tab
-            const baseUrl = window.location.pathname;
-            const newUrl = baseUrl + '?test=' + testNumber + '#unit-test';
-            
-            // Reload with new test parameter and tab anchor
-            window.location.href = newUrl;
-        });
+        // REMOVED: Old event listener that caused page reload and tab switching
         
         // CRITICAL TAB ISOLATION: Custom tab switching without Bootstrap interference
         function switchToTab(tabName) {
@@ -743,13 +733,7 @@
             console.log('✅ द्वितीय सत्र content loaded');
         }
         
-        function showUnitTestContent() {
-            document.getElementById('unitTestDefault').style.display = 'none';
-            document.getElementById('unitTestContent').style.display = 'block';
-            // Show empty table first, let user click to load specific test
-            showEmptyUnitTestTable();
-            console.log('✅ घटक चाचणी content loaded - Ready for manual selection');
-        }
+        // REMOVED: Duplicate function definition
         
         // Function to load specific unit test data based on user selection
         async function loadSpecificUnitTestData(testNumber) {
