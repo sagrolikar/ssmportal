@@ -2542,58 +2542,12 @@ def school_reports_ahwal():
     # DEBUG: Log how many students were loaded from actual data
     print(f"DEBUG: Loaded {len(all_students)} students from actual saved marks")
     
-    # If no uploaded data, use sample data with different marks for different tests
+    # If no uploaded data, return empty student list instead of demo data
     if not all_students:
-        print(f"DEBUG: No actual students found, falling back to demo data")
-        # Get selected test number from request params
-        test_num = request.args.get('test', '1')
-        
-        # Different marks for different tests
-        test_marks = {
-            '1': [  # Test 1 marks
-                {'marathi': 85, 'english': 78, 'mathematics': 92, 'science': 88, 'history': 79, 'geography': 82},
-                {'marathi': 88, 'english': 85, 'mathematics': 89, 'science': 91, 'history': 83, 'geography': 85},
-                {'marathi': 82, 'english': 74, 'mathematics': 95, 'science': 89, 'history': 76, 'geography': 80}
-            ],
-            '2': [  # Test 2 marks  
-                {'marathi': 90, 'english': 82, 'mathematics': 88, 'science': 85, 'history': 84, 'geography': 87},
-                {'marathi': 84, 'english': 88, 'mathematics': 91, 'science': 89, 'history': 86, 'geography': 82},
-                {'marathi': 87, 'english': 79, 'mathematics': 93, 'science': 91, 'history': 81, 'geography': 85}
-            ],
-            '3': [  # Test 3 marks
-                {'marathi': 92, 'english': 85, 'mathematics': 90, 'science': 87, 'history': 88, 'geography': 89},
-                {'marathi': 89, 'english': 91, 'mathematics': 85, 'science': 93, 'history': 90, 'geography': 88},
-                {'marathi': 85, 'english': 83, 'mathematics': 97, 'science': 89, 'history': 85, 'geography': 87}
-            ],
-            '4': [  # Test 4 marks
-                {'marathi': 88, 'english': 87, 'mathematics': 94, 'science': 90, 'history': 92, 'geography': 91},
-                {'marathi': 91, 'english': 89, 'mathematics': 87, 'science': 95, 'history': 88, 'geography': 93},
-                {'marathi': 89, 'english': 85, 'mathematics': 99, 'science': 92, 'history': 89, 'geography': 89}
-            ]
-        }
-        
-        # Student names
-        names = ['राज पाटील', 'सुनीता शर्मा', 'विकास देसाई']
-        
-        # Get marks for selected test
-        selected_marks = test_marks.get(test_num, test_marks['1'])
-        
+        print(f"DEBUG: No actual students found - returning empty data (marks cleared)")
         all_students = []
-        for i, (name, marks) in enumerate(zip(names, selected_marks), 1):
-            marks_sum = sum(marks.values())
-            student_dict = {
-                'roll_no': i, 
-                'name': name, 
-                'standard': '8', 
-                'division': 'A',
-                **marks,
-                'social_science': marks['science'] - 4,  # Just for variety
-                'total_marks': marks_sum,
-                'percentage': round((marks_sum / 700) * 100, 2),
-                'grade': 'A' if marks_sum > 580 else 'B+',
-                'result': 'उत्तीर्ण'
-            }
-            all_students.append(student_dict)
+        # No demo data - keep empty list when marks are cleared
+        pass
     
     return render_template('school_reports_ahwal.html', 
                          students=all_students,
