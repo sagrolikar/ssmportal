@@ -3128,6 +3128,145 @@ def print_student_report(roll_no):
     # Regular HTML view
     return render_template('student_report_print.html', student=student)
 
+@app.route('/school-reports/delete-student-marks/<int:roll_no>', methods=['DELETE'])
+def delete_student_marks(roll_no):
+    """Delete student marks from specific tab only - STRICT TAB ISOLATION"""
+    try:
+        # Check teacher session
+        if not session.get('teacher_logged_in'):
+            return jsonify({'success': False, 'message': 'Teacher login required'}), 401
+        
+        teacher_id = session.get('teacher_username', 'unknown')
+        teacher_class = session.get('teacher_class', '5th A')
+        
+        # Get exam type and tab from request
+        exam_type = request.headers.get('Exam-Type', 'first_exam')
+        tab_id = request.headers.get('Tab-Type', '#firstExam')
+        
+        print(f"🎯 TAB-SPECIFIC DELETE: Roll {roll_no}, Tab: {tab_id}, Exam: {exam_type}")
+        
+        import json
+        import os
+        import glob
+        
+        # Parse class to get standard and division
+        class_parts = teacher_class.split(' ')
+        standard = class_parts[0] if class_parts else '5th'
+        division = class_parts[1] if len(class_parts) > 1 else 'A'
+        
+        marks_dir = 'student_marks'
+        deleted_files = []
+        
+        # Delete marks based on tab type - STRICT ISOLATION
+        if tab_id == '#firstExam':
+            # Delete ONLY प्रथम सत्र marks for this student
+            patterns = [
+                f'first_term_{standard}_{division}_*_{roll_no}_*.json',
+                f'first_term_{standard[:-2]}_{division}_*_{roll_no}_*.json',  # Handle 5 vs 5th
+                f'first_term_*_{roll_no}_*.json'  # Fallback pattern
+            ]
+            
+            for pattern in patterns:
+                files = glob.glob(os.path.join(marks_dir, pattern))
+                for file_path in files:
+                    if 'first_term' in os.path.basename(file_path):
+                        try:
+                            # Read file and remove student's marks
+                            with open(file_path, 'r', encoding='utf-8') as f:
+                                data = json.load(f)
+                            
+                            # Remove this student's marks
+                            if 'marks_data' in data:
+                                original_count = len(data['marks_data'])
+                                data['marks_data'] = [m for m in data['marks_data'] 
+                                                    if str(m.get('roll_no')) != str(roll_no)]
+                                
+                                if len(data['marks_data']) < original_count:
+                                    # Save updated file
+                                    with open(file_path, 'w', encoding='utf-8') as f:
+                                        json.dump(data, f, ensure_ascii=False, indent=2)
+                                    deleted_files.append(os.path.basename(file_path))
+                                    print(f"✅ Removed Roll {roll_no} from {file_path}")
+                        except Exception as e:
+                            print(f"Error processing {file_path}: {e}")
+        
+        elif tab_id == '#secondExam':
+            # Delete ONLY द्वितीय सत्र marks for this student
+            patterns = [
+                f'second_term_{standard}_{division}_*_{roll_no}_*.json',
+                f'second_term_{standard[:-2]}_{division}_*_{roll_no}_*.json',
+                f'second_term_*_{roll_no}_*.json'
+            ]
+            
+            for pattern in patterns:
+                files = glob.glob(os.path.join(marks_dir, pattern))
+                for file_path in files:
+                    if 'second_term' in os.path.basename(file_path):
+                        try:
+                            with open(file_path, 'r', encoding='utf-8') as f:
+                                data = json.load(f)
+                            
+                            if 'marks_data' in data:
+                                original_count = len(data['marks_data'])
+                                data['marks_data'] = [m for m in data['marks_data'] 
+                                                    if str(m.get('roll_no')) != str(roll_no)]
+                                
+                                if len(data['marks_data']) < original_count:
+                                    with open(file_path, 'w', encoding='utf-8') as f:
+                                        json.dump(data, f, ensure_ascii=False, indent=2)
+                                    deleted_files.append(os.path.basename(file_path))
+                                    print(f"✅ Removed Roll {roll_no} from {file_path}")
+                        except Exception as e:
+                            print(f"Error processing {file_path}: {e}")
+        
+        elif tab_id == '#unitTest':
+            # Delete ONLY घटक चाचणी marks for this student
+            test_map = {
+                'unit_test_1': 'चाचणी 1',
+                'unit_test_2': 'चाचणी 2',
+                'unit_test_3': 'चाचणी 3',
+                'unit_test_4': 'चाचणी 4'
+            }
+            test_name = test_map.get(exam_type, 'चाचणी 1')
+            
+            patterns = [
+                f'ghatak_{standard}_{division}_*_{test_name}_*.json',
+                f'ghatak_{standard[:-2]}_{division}_*_{test_name}_*.json',
+                f'ghatak_*_{test_name}_*.json'
+            ]
+            
+            for pattern in patterns:
+                files = glob.glob(os.path.join(marks_dir, pattern))
+                for file_path in files:
+                    if 'ghatak' in os.path.basename(file_path):
+                        try:
+                            with open(file_path, 'r', encoding='utf-8') as f:
+                                data = json.load(f)
+                            
+                            if 'marks_data' in data:
+                                original_count = len(data['marks_data'])
+                                data['marks_data'] = [m for m in data['marks_data'] 
+                                                    if str(m.get('roll_no')) != str(roll_no)]
+                                
+                                if len(data['marks_data']) < original_count:
+                                    with open(file_path, 'w', encoding='utf-8') as f:
+                                        json.dump(data, f, ensure_ascii=False, indent=2)
+                                    deleted_files.append(os.path.basename(file_path))
+                                    print(f"✅ Removed Roll {roll_no} from {file_path}")
+                        except Exception as e:
+                            print(f"Error processing {file_path}: {e}")
+        
+        return jsonify({
+            'success': True,
+            'message': f'Student Roll {roll_no} marks deleted from {tab_id} only',
+            'deleted_from': deleted_files,
+            'tab_isolated': True
+        })
+        
+    except Exception as e:
+        print(f"Error in delete_student_marks: {e}")
+        return jsonify({'success': False, 'message': str(e)}), 500
+
 @app.route('/school-reports/delete-student/<int:roll_no>', methods=['DELETE'])
 def delete_student(roll_no):
     """Delete a student from specific exam type participation only"""

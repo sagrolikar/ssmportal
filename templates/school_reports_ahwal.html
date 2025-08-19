@@ -1560,17 +1560,31 @@
             }
         }
 
-        // Delete Student Function
+        // Delete Student Function - ONLY delete marks for current tab
         async function confirmDeleteStudent(rollNo, studentName) {
-            const confirmation = confirm(`⚠️ खात्री करा: विद्यार्थी "${studentName}" (Roll ${rollNo}) डिलीट करायचा?\n\nहा क्रिया अपरिवर्तनीय आहे!`);
+            // Get current active tab
+            const activeTab = document.querySelector('.nav-pills .nav-link.active');
+            const activeTabId = activeTab ? activeTab.getAttribute('data-bs-target') : '';
+            
+            let tabName = 'marks';
+            if (activeTabId === '#firstExam') {
+                tabName = 'प्रथम सत्र marks';
+            } else if (activeTabId === '#secondExam') {
+                tabName = 'द्वितीय सत्र marks';
+            } else if (activeTabId === '#unitTest') {
+                tabName = 'घटक चाचणी marks';
+            }
+            
+            const confirmation = confirm(`⚠️ खात्री करा: विद्यार्थी "${studentName}" (Roll ${rollNo}) चे फक्त ${tabName} डिलीट करायचे?\n\nफक्त या tab चे marks clear होतील!\nइतर tabs safe राहतील!\n\nहा क्रिया अपरिवर्तनीय आहे!`);
             
             if (confirmation) {
                 try {
-                    const response = await fetch(`/school-reports/delete-student/${rollNo}`, {
+                    const response = await fetch(`/school-reports/delete-student-marks/${rollNo}`, {
                         method: 'DELETE',
                         headers: {
                             'Content-Type': 'application/json',
-                            'Exam-Type': getCurrentExamType()  // Get current exam type dynamically
+                            'Exam-Type': getCurrentExamType(),  // Current exam type
+                            'Tab-Type': activeTabId  // Current tab for isolation
                         }
                     });
                     
