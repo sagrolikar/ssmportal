@@ -2494,6 +2494,10 @@ def school_reports_ahwal():
                     'result': 'मार्क्स भरा'
                 }
                 
+                # DEBUG: Log what हिंदी marks were loaded for this student
+                if saved_marks['hindi'] > 0:
+                    print(f"DEBUG: Student {actual_roll_no} ({student_name}) - हिंदी marks: {saved_marks['hindi']}")
+                
                 # Calculate total marks (out of 800 total for 8 subjects)
                 marks_sum = (student_dict['marathi'] + student_dict['english'] + 
                            student_dict['mathematics'] + student_dict['science'] + 
