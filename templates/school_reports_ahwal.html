@@ -275,6 +275,7 @@
                                             <th>विज्ञान</th>
                                             <th>इतिहास</th>
                                             <th>भूगोल</th>
+                                            <th>हिंदी</th>
                                             <th>एकूण</th>
                                             <th>टक्केवारी</th>
                                             <th>श्रेणी</th>
@@ -307,6 +308,7 @@
                                             <td>{{ student.science }}</td>
                                             <td>{{ student.history }}</td>
                                             <td>{{ student.geography }}</td>
+                                            <td>{{ student.hindi or '-' }}</td>
                                             <td class="fw-bold text-primary">{{ student.total_marks }}</td>
                                             <td class="fw-bold text-success">{{ student.percentage }}%</td>
                                             <td>
@@ -458,6 +460,7 @@
                                             <th>विज्ञान</th>
                                             <th>इतिहास</th>
                                             <th>भूगोल</th>
+                                            <th>हिंदी</th>
                                             <th>एकूण</th>
                                             <th>टक्केवारी</th>
                                             <th>श्रेणी</th>
@@ -489,6 +492,7 @@
                                             <td>{{ student.science }}</td>
                                             <td>{{ student.history }}</td>
                                             <td>{{ student.geography }}</td>
+                                            <td>{{ student.hindi or '-' }}</td>
                                             <td class="fw-bold text-primary">{{ student.total_marks }}</td>
                                             <td class="fw-bold text-success">{{ student.percentage }}%</td>
                                             <td>
