@@ -2329,7 +2329,7 @@ def school_reports_ahwal():
     
     # Get parameters for tab-specific data loading
     test_param = request.args.get('test', '1')
-    tab_type = request.args.get('tab_type', 'unit')  # unit, first, second
+    tab_type = request.args.get('tab_type', 'first')  # Default to 'first' for प्रथम सत्र
     test_name = f'चाचणी {test_param}'
     
     # Log all URL parameters for debugging
@@ -2592,6 +2592,14 @@ def school_reports_ahwal():
         
     import time
     cache_buster = int(time.time())
+    
+    # CRITICAL DEBUG: Print exact data being sent to template
+    print(f"=== SENDING TO TEMPLATE ===")
+    print(f"Total students: {len(all_students)}")
+    if all_students:
+        print(f"First student full data: {all_students[0]}")
+        print(f"First student marathi mark: {all_students[0].get('marathi', 'KEY_NOT_FOUND')}")
+        print(f"First student english mark: {all_students[0].get('english', 'KEY_NOT_FOUND')}")
     
     return render_template('school_reports_ahwal.html', 
                          students=all_students,
