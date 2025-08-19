@@ -2841,7 +2841,7 @@ def get_unit_test_marks():
         
         # Calculate totals and convert to final format
         final_students = []
-        subject_list = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल']
+        subject_list = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल', 'हिंदी']
         
         for roll_no, student_data in student_marks.items():
             # Calculate total marks
@@ -2872,6 +2872,7 @@ def get_unit_test_marks():
                 'science': subject_marks.get('विज्ञान', 0),
                 'history': subject_marks.get('इतिहास', 0),
                 'geography': subject_marks.get('भूगोल', 0),
+                'hindi': subject_marks.get('हिंदी', 0),
                 'total_marks': total,
                 'percentage': percentage,
                 'result': result,

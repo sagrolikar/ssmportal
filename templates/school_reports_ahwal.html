@@ -773,10 +773,37 @@
             }
         }
         
-        // Function to display unit test data in table
+        // Function to display unit test data in table with DYNAMIC COLUMNS
         function displayUnitTestData(data) {
+            const table = document.getElementById('unitTestTable');
             const tableBody = document.getElementById('unitTestTableBody');
-            if (!tableBody) return;
+            if (!table || !tableBody) return;
+            
+            // Get available subjects from API response
+            const availableSubjects = data.test_info && data.test_info.subjects_found ? 
+                                    data.test_info.subjects_found : [];
+            
+            console.log('📋 Available subjects:', availableSubjects);
+            
+            // Create DYNAMIC table header based on available subjects
+            const thead = table.querySelector('thead tr');
+            thead.innerHTML = `
+                <th style="width: 50px;">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="selectAllUnit" 
+                               onchange="toggleAllStudents('unit', this.checked)">
+                        <label class="form-check-label small" for="selectAllUnit">सर्व</label>
+                    </div>
+                </th>
+                <th>अनु. क्र.</th>
+                <th>विद्यार्थीचे नाव</th>
+                <th>वर्ग</th>
+                ${availableSubjects.map(subject => `<th>${subject}</th>`).join('')}
+                <th>एकूण गुण</th>
+                <th>टक्केवारी</th>
+                <th>परिणाम</th>
+                <th>Print/PDF/Delete</th>
+            `;
             
             let html = '';
             
@@ -785,19 +812,28 @@
                     const rollNo = student.roll_no || (index + 1);
                     const name = student.name || `Student ${rollNo}`;
                     
-                    // Get individual subject marks from new API format
-                    const marathi = student.marathi || 0;
-                    const sanskrit = student.sanskrit || 0;
-                    const english = student.english || 0;
-                    const mathematics = student.mathematics || 0;
-                    const science = student.science || 0;
-                    const history = student.history || 0;
-                    const geography = student.geography || 0;
-                    
                     const totalMarks = student.total_marks || 0;
                     const percentage = student.percentage || 0;
                     const result = student.result || 'प्रलंबित';
                     const statusClass = result === 'उत्तीर्ण' ? 'bg-success' : 'bg-danger';
+                    
+                    // Build subject marks dynamically
+                    const subjectMarksHtml = availableSubjects.map(subject => {
+                        let marks = 0;
+                        // Map subject names to API response fields
+                        switch(subject) {
+                            case 'मराठी': marks = student.marathi || 0; break;
+                            case 'संस्कृत': marks = student.sanskrit || 0; break;
+                            case 'इंग्रजी': marks = student.english || 0; break;
+                            case 'गणित': marks = student.mathematics || 0; break;
+                            case 'विज्ञान': marks = student.science || 0; break;
+                            case 'इतिहास': marks = student.history || 0; break;
+                            case 'भूगोल': marks = student.geography || 0; break;
+                            case 'हिंदी': marks = student.hindi || 0; break;
+                            default: marks = 0;
+                        }
+                        return `<td class="text-center fw-bold">${marks}</td>`;
+                    }).join('');
                     
                     html += `
                     <tr id="student-unit-row-${rollNo}">
@@ -817,13 +853,7 @@
                             </a>
                         </td>
                         <td>5th A</td>
-                        <td class="text-center fw-bold">${marathi}</td>
-                        <td class="text-center fw-bold">${sanskrit}</td>
-                        <td class="text-center fw-bold">${english}</td>
-                        <td class="text-center fw-bold">${mathematics}</td>
-                        <td class="text-center fw-bold">${science}</td>
-                        <td class="text-center fw-bold">${history}</td>
-                        <td class="text-center fw-bold">${geography}</td>
+                        ${subjectMarksHtml}
                         <td class="fw-bold text-primary">${totalMarks}</td>
                         <td class="fw-bold text-success">${percentage}%</td>
                         <td><span class="badge ${statusClass}">${result}</span></td>
