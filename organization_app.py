@@ -2410,19 +2410,25 @@ def school_reports_ahwal():
                         relevant_files = [f for f in marks_files if 'ghatak_' in os.path.basename(f)]
                         print(f"DEBUG: Looking for घटक चाचणी marks for {test_name} - found {len(relevant_files)} files")
                     elif tab_type == 'first':
-                        # Load प्रथम सत्र marks files  
-                        pattern1 = os.path.join(marks_dir, f'first_term_{standard}_{division}_*.json')
-                        pattern2 = os.path.join(marks_dir, f'first_term_{standard}th_{division}_*.json')
-                        marks_files = glob.glob(pattern1) + glob.glob(pattern2)
+                        # Load प्रथम सत्र marks files - Multiple patterns for file format variations
+                        pattern1 = os.path.join(marks_dir, f'first_term_{standard}_{division}_*.json')      # 5_A format
+                        pattern2 = os.path.join(marks_dir, f'first_term_{standard}th_{division}_*.json')   # 5th_A format  
+                        pattern3 = os.path.join(marks_dir, f'first_term_{standard}th _{division}_*.json')  # 5th A format
+                        pattern4 = os.path.join(marks_dir, f'first_term_*_{division}_*.json')              # Any standard
+                        marks_files = glob.glob(pattern1) + glob.glob(pattern2) + glob.glob(pattern3) + glob.glob(pattern4)
                         relevant_files = [f for f in marks_files if 'first_term_' in os.path.basename(f)]
                         print(f"DEBUG: Looking for प्रथम सत्र marks - found {len(relevant_files)} files")
+                        print(f"DEBUG: Patterns used: {pattern1}, {pattern2}, {pattern3}, {pattern4}")
                     elif tab_type == 'second':
-                        # Load द्वितीय सत्र marks files
-                        pattern1 = os.path.join(marks_dir, f'second_term_{standard}_{division}_*.json')
-                        pattern2 = os.path.join(marks_dir, f'second_term_{standard}th_{division}_*.json')
-                        marks_files = glob.glob(pattern1) + glob.glob(pattern2)
+                        # Load द्वितीय सत्र marks files - Multiple patterns for file format variations
+                        pattern1 = os.path.join(marks_dir, f'second_term_{standard}_{division}_*.json')     # 5_A format
+                        pattern2 = os.path.join(marks_dir, f'second_term_{standard}th_{division}_*.json')  # 5th_A format
+                        pattern3 = os.path.join(marks_dir, f'second_term_{standard}th _{division}_*.json') # 5th A format  
+                        pattern4 = os.path.join(marks_dir, f'second_term_*_{division}_*.json')             # Any standard
+                        marks_files = glob.glob(pattern1) + glob.glob(pattern2) + glob.glob(pattern3) + glob.glob(pattern4)
                         relevant_files = [f for f in marks_files if 'second_term_' in os.path.basename(f)]
                         print(f"DEBUG: Looking for द्वितीय सत्र marks - found {len(relevant_files)} files")
+                        print(f"DEBUG: Patterns used: {pattern1}, {pattern2}, {pattern3}, {pattern4}")
                     else:
                         relevant_files = []
                     
