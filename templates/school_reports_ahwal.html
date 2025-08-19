@@ -797,118 +797,149 @@
             showEmptyUnitTestTable();
         }
         
-        // Function to display unit test data in table with DYNAMIC COLUMNS
+        // Function to display unit test data in table with DYNAMIC COLUMNS - FIXED VERSION
         function displayUnitTestData(data) {
             const table = document.getElementById('unitTestTable');
             const tableBody = document.getElementById('unitTestTableBody');
-            if (!table || !tableBody) return;
+            if (!table || !tableBody) {
+                console.error('❌ Table elements not found!');
+                return;
+            }
             
-            // Get available subjects from API response
-            const availableSubjects = data.test_info && data.test_info.subjects_found ? 
-                                    data.test_info.subjects_found : [];
+            console.log('🔍 Display function called with data:', data);
             
-            console.log('📋 Available subjects:', availableSubjects);
+            // Check if we have marks data
+            if (!data.marks_data || data.marks_data.length === 0) {
+                console.warn('⚠️ No marks data found, showing empty state');
+                showEmptyUnitTestTable();
+                return;
+            }
             
-            // Create DYNAMIC table header based on available subjects
+            // Get available subjects from API response - FIXED: Get subjects from actual data
+            let availableSubjects = [];
+            if (data.marks_data && data.marks_data.length > 0) {
+                const firstStudent = data.marks_data[0];
+                // Extract subjects that have non-zero marks
+                const subjectMapping = {
+                    'marathi': 'मराठी',
+                    'sanskrit': 'संस्कृत', 
+                    'english': 'इंग्रजी',
+                    'mathematics': 'गणित',
+                    'science': 'विज्ञान',
+                    'history': 'इतिहास',
+                    'geography': 'भूगोल',
+                    'hindi': 'हिंदी'
+                };
+                
+                for (let [key, subject] of Object.entries(subjectMapping)) {
+                    if (firstStudent[key] !== undefined && firstStudent[key] > 0) {
+                        availableSubjects.push(subject);
+                    }
+                }
+                
+                // Fallback: if no subjects found, use all possible subjects
+                if (availableSubjects.length === 0) {
+                    availableSubjects = Object.values(subjectMapping);
+                }
+            }
+            
+            console.log('📋 Dynamic subjects detected:', availableSubjects);
+            
+            // Create DYNAMIC table header based on detected subjects
             const thead = table.querySelector('thead tr');
-            thead.innerHTML = `
-                <th style="width: 50px;">
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" id="selectAllUnit" 
-                               onchange="toggleAllStudents('unit', this.checked)">
-                        <label class="form-check-label small" for="selectAllUnit">सर्व</label>
-                    </div>
-                </th>
-                <th>अनु. क्र.</th>
-                <th>विद्यार्थीचे नाव</th>
-                <th>वर्ग</th>
-                ${availableSubjects.map(subject => `<th>${subject}</th>`).join('')}
-                <th>एकूण गुण</th>
-                <th>टक्केवारी</th>
-                <th>परिणाम</th>
-                <th>Print/PDF/Delete</th>
-            `;
+            if (thead) {
+                thead.innerHTML = `
+                    <th style="width: 50px;">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="selectAllUnit" 
+                                   onchange="toggleAllStudents('unit', this.checked)">
+                            <label class="form-check-label small" for="selectAllUnit">सर्व</label>
+                        </div>
+                    </th>
+                    <th>अनु. क्र.</th>
+                    <th>विद्यार्थीचे नाव</th>
+                    <th>वर्ग</th>
+                    ${availableSubjects.map(subject => `<th>${subject}</th>`).join('')}
+                    <th>एकूण गुण</th>
+                    <th>टक्केवारी</th>
+                    <th>परिणाम</th>
+                    <th>Print/PDF/Delete</th>
+                `;
+            }
             
             let html = '';
             
-            if (data.marks_data && data.marks_data.length > 0) {
-                data.marks_data.forEach((student, index) => {
-                    const rollNo = student.roll_no || (index + 1);
-                    const name = student.name || `Student ${rollNo}`;
-                    
-                    const totalMarks = student.total_marks || 0;
-                    const percentage = student.percentage || 0;
-                    const result = student.result || 'प्रलंबित';
-                    const statusClass = result === 'उत्तीर्ण' ? 'bg-success' : 'bg-danger';
-                    
-                    // Build subject marks dynamically
-                    const subjectMarksHtml = availableSubjects.map(subject => {
-                        let marks = 0;
-                        // Map subject names to API response fields
-                        switch(subject) {
-                            case 'मराठी': marks = student.marathi || 0; break;
-                            case 'संस्कृत': marks = student.sanskrit || 0; break;
-                            case 'इंग्रजी': marks = student.english || 0; break;
-                            case 'गणित': marks = student.mathematics || 0; break;
-                            case 'विज्ञान': marks = student.science || 0; break;
-                            case 'इतिहास': marks = student.history || 0; break;
-                            case 'भूगोल': marks = student.geography || 0; break;
-                            case 'हिंदी': marks = student.hindi || 0; break;
-                            default: marks = 0;
-                        }
-                        return `<td class="text-center fw-bold">${marks}</td>`;
-                    }).join('');
-                    
-                    html += `
-                    <tr id="student-unit-row-${rollNo}">
-                        <td>
-                            <div class="form-check">
-                                <input class="form-check-input student-checkbox-unit" type="checkbox" 
-                                       value="${rollNo}" id="unitCheck${rollNo}"
-                                       onchange="updateSelectedCount('unit')">
-                            </div>
-                        </td>
-                        <td>${rollNo}</td>
-                        <td>
+            data.marks_data.forEach((student, index) => {
+                const rollNo = student.roll_no || (index + 1);
+                const name = student.name || `Student ${rollNo}`;
+                
+                const totalMarks = student.total_marks || 0;
+                const percentage = student.percentage || 0;
+                const result = student.result || 'प्रलंबित';
+                const statusClass = result === 'उत्तीर्ण' ? 'bg-success' : 'bg-danger';
+                
+                // Build subject marks dynamically
+                const subjectMarksHtml = availableSubjects.map(subject => {
+                    let marks = 0;
+                    // Map subject names to API response fields
+                    switch(subject) {
+                        case 'मराठी': marks = student.marathi || 0; break;
+                        case 'संस्कृत': marks = student.sanskrit || 0; break;
+                        case 'इंग्रजी': marks = student.english || 0; break;
+                        case 'गणित': marks = student.mathematics || 0; break;
+                        case 'विज्ञान': marks = student.science || 0; break;
+                        case 'इतिहास': marks = student.history || 0; break;
+                        case 'भूगोल': marks = student.geography || 0; break;
+                        case 'हिंदी': marks = student.hindi || 0; break;
+                        default: marks = 0;
+                    }
+                    return `<td class="text-center fw-bold">${marks}</td>`;
+                }).join('');
+                
+                html += `
+                <tr id="student-unit-row-${rollNo}">
+                    <td>
+                        <div class="form-check">
+                            <input class="form-check-input student-checkbox-unit" type="checkbox" 
+                                   value="${rollNo}" id="unitCheck${rollNo}"
+                                   onchange="updateSelectedCount('unit')">
+                        </div>
+                    </td>
+                    <td>${rollNo}</td>
+                    <td>
+                        <a href="/school-reports/print-student-report/${rollNo}?exam_type=unit_test" 
+                           target="_blank" class="text-decoration-none fw-bold text-primary"
+                           title="Click करा print करण्यासाठी">
+                            <i class="fas fa-user me-1"></i>${name}
+                        </a>
+                    </td>
+                    <td>5th A</td>
+                    ${subjectMarksHtml}
+                    <td class="fw-bold text-primary">${totalMarks}</td>
+                    <td class="fw-bold text-success">${percentage}%</td>
+                    <td><span class="badge ${statusClass}">${result}</span></td>
+                    <td>
+                        <div class="btn-group" role="group">
                             <a href="/school-reports/print-student-report/${rollNo}?exam_type=unit_test" 
-                               target="_blank" class="text-decoration-none fw-bold text-primary"
-                               title="Click करा print करण्यासाठी">
-                                <i class="fas fa-user me-1"></i>${name}
+                               target="_blank" class="btn btn-outline-primary btn-sm"
+                               title="Print Report">
+                                <i class="fas fa-print"></i> Print
                             </a>
-                        </td>
-                        <td>5th A</td>
-                        ${subjectMarksHtml}
-                        <td class="fw-bold text-primary">${totalMarks}</td>
-                        <td class="fw-bold text-success">${percentage}%</td>
-                        <td><span class="badge ${statusClass}">${result}</span></td>
-                        <td>
-                            <div class="btn-group" role="group">
-                                <a href="/school-reports/print-student-report/${rollNo}?exam_type=unit_test" 
-                                   target="_blank" class="btn btn-outline-primary btn-sm"
-                                   title="Print Report">
-                                    <i class="fas fa-print"></i> Print
-                                </a>
-                                <button class="btn btn-outline-warning btn-sm" 
-                                        onclick="confirmDeleteStudent(${rollNo}, '${name}')"
-                                        title="विद्यार्थी डिलीट करा">
-                                    <i class="fas fa-trash"></i> Delete
-                                </button>
-                            </div>
-                        </td>
-                    </tr>`;
-                });
-            } else {
-                html = `
-                <tr>
-                    <td colspan="15" class="text-center text-muted">
-                        <i class="fas fa-exclamation-triangle me-2"></i>
-                        घटक चाचणी ${data.test_no || 'चाचणी 1'} साठी कोणताही डेटा उपलब्ध नाही
-                        <br><small>Marks entry करण्यासाठी गुण नोंदणी विभागात जा</small>
+                            <button class="btn btn-outline-warning btn-sm" 
+                                    onclick="confirmDeleteStudent(${rollNo}, '${name}')"
+                                    title="विद्यार्थी डिलीट करा">
+                                <i class="fas fa-trash"></i> Delete
+                            </button>
+                        </div>
                     </td>
                 </tr>`;
-            }
+            });
             
+            // Insert the generated HTML into table body
             tableBody.innerHTML = html;
+            
+            console.log(`✅ Displayed ${data.marks_data.length} students with ${availableSubjects.length} subjects`);
+            console.log('🎯 Subjects shown:', availableSubjects.join(', '));
         }
         
         // Function to show empty table when no data found
@@ -937,40 +968,7 @@
             return 'D';
         }
         
-        // Add tab switching event listeners to reload data with correct tab parameter
-        document.querySelectorAll('#reportTabs button[data-bs-toggle="tab"]').forEach(function(tabButton) {
-            tabButton.addEventListener('shown.bs.tab', function(event) {
-                const targetTab = event.target.getAttribute('data-bs-target');
-                let tabParam = 'ghatak'; // default
-                
-                // Map tab targets to backend tab parameters
-                if (targetTab === '#first-term') {
-                    tabParam = 'first';
-                } else if (targetTab === '#second-term') {
-                    tabParam = 'second'; 
-                } else if (targetTab === '#unit-test') {
-                    tabParam = 'ghatak';
-                }
-                
-                // Reload page with correct tab parameter to fetch appropriate data
-                const baseUrl = window.location.pathname;
-                const urlParams = new URLSearchParams(window.location.search);
-                urlParams.set('tab', tabParam);
-                
-                // Preserve test parameter for unit tests
-                if (tabParam === 'ghatak') {
-                    const currentTest = urlParams.get('test') || '1';
-                    urlParams.set('test', currentTest);
-                }
-                
-                const newUrl = baseUrl + '?' + urlParams.toString() + '#' + targetTab.substring(1);
-                
-                // Reload with new parameters to fetch correct data
-                if (window.location.search !== '?' + urlParams.toString()) {
-                    window.location.href = newUrl;
-                }
-            });
-        });
+        // REMOVED: Old Bootstrap tab event listeners that caused automatic switching
         
         // Generate First Term Report with Professional A4 Format (2 copies per page)
         async function generateFirstTermReport() {
