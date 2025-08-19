@@ -2590,12 +2590,16 @@ def school_reports_ahwal():
         print(f"DEBUG: Template data - First student: {all_students[0]}")
         print(f"DEBUG: Template data - Total students: {len(all_students)}")
         
+    import time
+    cache_buster = int(time.time())
+    
     return render_template('school_reports_ahwal.html', 
                          students=all_students,
                          teacher_class=teacher_class,
                          teacher_name=teacher_name,
                          teacher_subject=teacher_subject,
-                         is_master_admin=is_master_admin)
+                         is_master_admin=is_master_admin,
+                         cache_buster=cache_buster)
 
 def get_profile_name(field_name, default_name):
     """Get name from saved class profile or return default"""
