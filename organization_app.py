@@ -6930,19 +6930,19 @@ def get_demand_details(demand_id):
             'created_at': demand.created_at.strftime('%Y-%m-%d %H:%M') if demand.created_at else None,
             'updated_at': demand.updated_at.strftime('%Y-%m-%d %H:%M') if demand.updated_at else None,
             # QC Meeting fields
-            'qc_meeting_date': getattr(demand, 'qc_meeting_date', None).strftime('%Y-%m-%d') if getattr(demand, 'qc_meeting_date', None) else None,
+            'qc_meeting_date': demand.qc_meeting_date.strftime('%Y-%m-%d') if getattr(demand, 'qc_meeting_date', None) else None,
             'qc_mudda_kramank': getattr(demand, 'qc_mudda_kramank', ''),
             'qc_meeting_document': getattr(demand, 'qc_meeting_document', ''),
             # Approval fields
             'purchase_decision': getattr(demand, 'purchase_decision', 'pending'),
             'rejection_reason': getattr(demand, 'rejection_reason', ''),
-            'approval_date': getattr(demand, 'approval_date', None).strftime('%Y-%m-%d') if getattr(demand, 'approval_date', None) else None,
+            'approval_date': demand.approval_date.strftime('%Y-%m-%d') if getattr(demand, 'approval_date', None) else None,
             'approved_by': getattr(demand, 'approved_by', ''),
             'selected_supplier': getattr(demand, 'selected_supplier', ''),
             'supplier_contact': getattr(demand, 'supplier_contact', ''),
             'quoted_amount': getattr(demand, 'quoted_amount', 0),
-            'expected_delivery_date': getattr(demand, 'expected_delivery_date', None).strftime('%Y-%m-%d') if getattr(demand, 'expected_delivery_date', None) else None,
-            'actual_delivery_date': getattr(demand, 'actual_delivery_date', None).strftime('%Y-%m-%d') if getattr(demand, 'actual_delivery_date', None) else None,
+            'expected_delivery_date': demand.expected_delivery_date.strftime('%Y-%m-%d') if getattr(demand, 'expected_delivery_date', None) else None,
+            'actual_delivery_date': demand.actual_delivery_date.strftime('%Y-%m-%d') if getattr(demand, 'actual_delivery_date', None) else None,
             'delivery_status': getattr(demand, 'delivery_status', 'pending'),
             'po_number': getattr(demand, 'po_number', ''),
             'tracking_notes': getattr(demand, 'tracking_notes', '')
@@ -6960,20 +6960,33 @@ def get_demand_details(demand_id):
             'message': f'मागणी तपशील मिळवण्यात त्रुटी: {str(e)}'
         }), 500
 
-@app.route('/download-qc-document/<filename>')
-def download_qc_document(filename):
-    """Download QC meeting document"""
+@app.route('/download/qc-document/<int:demand_id>')
+def download_qc_document(demand_id):
+    """Download QC meeting document for a specific demand"""
     try:
-        # Check if file exists in uploads directory
-        file_path = os.path.join('uploads', 'qc_documents', filename)
-        if os.path.exists(file_path):
-            return send_file(file_path, as_attachment=True, download_name=filename)
-        else:
-            flash(f'QC Document {filename} सापडले नाही!', 'error')
-            return redirect(url_for('demand_management'))
+        demand = DemandRequest.query.get_or_404(demand_id)
+        
+        if not demand.qc_meeting_document:
+            return "QC Meeting document not found", 404
+            
+        # Here you would implement actual file download logic
+        # For now, return a message
+        return f"QC Meeting Document download for demand {demand_id}: {demand.qc_meeting_document}", 200
+        
     except Exception as e:
-        flash(f'QC Document download करण्यात त्रुटी: {str(e)}', 'error')
-        return redirect(url_for('demand_management'))
+        print(f"Error downloading QC document: {e}")
+        return "Error downloading document", 500
+        
+    except Exception as e:
+        db.session.rollback()
+        import traceback
+        print(f"Error submitting demand: {e}")
+        print(f"Full error traceback: {traceback.format_exc()}")
+        print(f"Request data received: {data}")
+        return jsonify({
+            'success': False,
+            'message': f'मागणी नोंदवताना त्रुटी: {str(e)}'
+        }), 500
 
 @app.route('/api/export-demands-excel')
 def export_demands_excel():
