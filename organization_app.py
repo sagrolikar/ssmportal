@@ -2383,7 +2383,7 @@ def school_reports_ahwal():
                 # Load actual saved marks from student_marks directory - NOT participation files
                 saved_marks = {
                     'marathi': 0, 'english': 0, 'mathematics': 0, 
-                    'science': 0, 'sanskrit': 0, 'history': 0, 'geography': 0
+                    'science': 0, 'sanskrit': 0, 'history': 0, 'geography': 0, 'hindi': 0
                 }
                 
                 # Load marks based on tab type - STRICT TAB ISOLATION
@@ -2466,6 +2466,8 @@ def school_reports_ahwal():
                                         saved_marks['geography'] = marks_value
                                     elif subject_name == 'संस्कृत':
                                         saved_marks['sanskrit'] = marks_value
+                                    elif subject_name == 'हिंदी':
+                                        saved_marks['hindi'] = marks_value
                                     break
                         except Exception as e:
                             pass
@@ -2483,20 +2485,21 @@ def school_reports_ahwal():
                     'sanskrit': saved_marks['sanskrit'],
                     'history': saved_marks['history'],
                     'geography': saved_marks['geography'],
+                    'hindi': saved_marks['hindi'],
                     'total_marks': 0,
                     'percentage': 0.0,
                     'grade': 'D',
                     'result': 'मार्क्स भरा'
                 }
                 
-                # Calculate total marks (out of 700 total)
+                # Calculate total marks (out of 800 total for 8 subjects)
                 marks_sum = (student_dict['marathi'] + student_dict['english'] + 
                            student_dict['mathematics'] + student_dict['science'] + 
                            student_dict['sanskrit'] + student_dict['history'] + 
-                           student_dict['geography'])
+                           student_dict['geography'] + student_dict['hindi'])
                 
                 student_dict['total_marks'] = marks_sum
-                student_dict['percentage'] = round((marks_sum / 700) * 100, 2)
+                student_dict['percentage'] = round((marks_sum / 800) * 100, 2)
                 
                 # Assign grade based on percentage
                 if student_dict['percentage'] >= 90:
