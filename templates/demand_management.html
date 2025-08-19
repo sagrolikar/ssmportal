@@ -562,6 +562,23 @@
         var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
             return new bootstrap.Tooltip(tooltipTriggerEl)
         });
+        
+        function downloadQCDocument(filename) {
+            if (!filename) {
+                alert('QC Document उपलब्ध नाही!');
+                return;
+            }
+            
+            // Create download link  
+            const downloadUrl = `/download-qc-document/${filename}`;
+            const link = document.createElement('a');
+            link.href = downloadUrl;
+            link.download = filename;
+            link.target = '_blank';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
 
         // Filter functionality
         document.getElementById('departmentFilter').addEventListener('change', filterDemands);
@@ -704,9 +721,9 @@
                                 </div>
                                 <div class="card-body">
                                     <div class="row">
-                                        ${demand.qc_meeting_date ? `<div class="col-md-4"><strong>QC Meeting Date:</strong><br>${demand.qc_meeting_date}</div>` : ''}
-                                        ${demand.qc_mudda_kramank ? `<div class="col-md-4"><strong>QC मुद्दा क्रमांक:</strong><br>${demand.qc_mudda_kramank}</div>` : ''}
-                                        ${demand.qc_meeting_document ? `<div class="col-md-4"><strong>QC Meeting Document:</strong><br><a href="#" class="text-primary"><i class="fas fa-file"></i> ${demand.qc_meeting_document}</a></div>` : ''}
+                                        ${demand.qc_meeting_date ? `<div class="col-md-4 mb-3"><strong>QC Meeting Date:</strong><br><span class="badge bg-info">${demand.qc_meeting_date}</span></div>` : ''}
+                                        ${demand.qc_mudda_kramank ? `<div class="col-md-4 mb-3"><strong>QC मुद्दा क्रमांक:</strong><br><span class="badge bg-success">${demand.qc_mudda_kramank}</span></div>` : ''}
+                                        ${demand.qc_meeting_document ? `<div class="col-md-4 mb-3"><strong>QC Meeting Document:</strong><br><button class="btn btn-sm btn-primary" onclick="downloadQCDocument('${demand.qc_meeting_document}')"><i class="fas fa-download"></i> Download ${demand.qc_meeting_document}</button></div>` : ''}
                                     </div>
                                 </div>
                             </div>
