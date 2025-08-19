@@ -371,7 +371,28 @@
                             </div>
                             <div class="btn-group-vertical" role="group">
                                 <button class="btn btn-sm btn-primary mb-1" onclick="viewDemand({{ demand.id }})">
-                                    <i class="fas fa-eye"></i> तपशील
+                                    <i class="fas fa-eye"></i> तपशील पहा
+                                </button>
+                                
+                                {% if user_department == 'SANTHA' %}
+                                <!-- SANTHA Detailed Tracking -->
+                                <button class="btn btn-sm btn-info mb-1" onclick="showDetailedTracking({{ demand.id }})">
+                                    <i class="fas fa-truck"></i> खरेदी ट्रॅकिंग
+                                </button>
+                                {% endif %}
+                                
+                                {% if user_department == 'SANTHA' and demand.status == 'pending' %}
+                                <!-- SANTHA Admin Approval Controls -->
+                                <button class="btn btn-sm btn-success mb-1" onclick="updateDemandStatus({{ demand.id }}, 'approved')">
+                                    <i class="fas fa-check"></i> मंजूर करा
+                                </button>
+                                <button class="btn btn-sm btn-warning mb-1" onclick="rejectDemand({{ demand.id }})">
+                                    <i class="fas fa-times"></i> नाकारा
+                                </button>
+                                {% endif %}
+                                
+                                <button class="btn btn-sm btn-danger" onclick="deleteDemand({{ demand.id }})">
+                                    <i class="fas fa-trash"></i> काढून टाका
                                 </button>
                                 
                                 {% if user_department == 'SANTHA' %}
