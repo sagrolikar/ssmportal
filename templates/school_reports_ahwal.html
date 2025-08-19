@@ -156,20 +156,20 @@
         <div class="content-card">
             <ul class="nav nav-tabs" id="reportTabs" role="tablist">
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link active" id="first-term-tab" data-bs-toggle="tab" 
-                            data-bs-target="#first-term" type="button" role="tab">
+                    <button class="nav-link active" id="first-term-tab" onclick="switchToTab('first-term')" 
+                            type="button" role="tab">
                         <i class="fas fa-clipboard-list text-success"></i> प्रथम सत्र परीक्षा आहवाल
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="second-term-tab" data-bs-toggle="tab" 
-                            data-bs-target="#second-term" type="button" role="tab">
+                    <button class="nav-link" id="second-term-tab" onclick="switchToTab('second-term')" 
+                            type="button" role="tab">
                         <i class="fas fa-clipboard-check text-primary"></i> द्वितीय सत्र परीक्षा आहवाल
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="unit-test-tab" data-bs-toggle="tab" 
-                            data-bs-target="#unit-test" type="button" role="tab">
+                    <button class="nav-link" id="unit-test-tab" onclick="switchToTab('unit-test')" 
+                            type="button" role="tab">
                         <i class="fas fa-file-alt text-warning"></i> घटक चाचणी आहवाल
                     </button>
                 </li>
@@ -682,37 +682,52 @@
             window.location.href = newUrl;
         });
         
-        // CRITICAL TAB ISOLATION: Prevent automatic tab switching and data contamination
+        // CRITICAL TAB ISOLATION: Custom tab switching without Bootstrap interference
+        function switchToTab(tabName) {
+            console.log(`🎯 Manual tab switch to: ${tabName}`);
+            
+            // Hide all tab content
+            document.getElementById('first-term').style.display = 'none';
+            document.getElementById('second-term').style.display = 'none';
+            document.getElementById('unit-test').style.display = 'none';
+            
+            // Remove active class from all tab buttons
+            document.getElementById('first-term-tab').classList.remove('active');
+            document.getElementById('second-term-tab').classList.remove('active');
+            document.getElementById('unit-test-tab').classList.remove('active');
+            
+            // Show selected tab and mark button as active
+            if (tabName === 'first-term') {
+                document.getElementById('first-term').style.display = 'block';
+                document.getElementById('first-term-tab').classList.add('active');
+                // Reset to blank state
+                document.getElementById('firstTermDefault').style.display = 'block';
+                document.getElementById('firstTermContent').style.display = 'none';
+                console.log('✅ प्रथम सत्र tab activated - clean state');
+                
+            } else if (tabName === 'second-term') {
+                document.getElementById('second-term').style.display = 'block';
+                document.getElementById('second-term-tab').classList.add('active');
+                // Reset to blank state
+                document.getElementById('secondTermDefault').style.display = 'block';
+                document.getElementById('secondTermContent').style.display = 'none';
+                console.log('✅ द्वितीय सत्र tab activated - clean state');
+                
+            } else if (tabName === 'unit-test') {
+                document.getElementById('unit-test').style.display = 'block';
+                document.getElementById('unit-test-tab').classList.add('active');
+                // Reset to blank state
+                document.getElementById('unitTestDefault').style.display = 'block';
+                document.getElementById('unitTestContent').style.display = 'none';
+                console.log('✅ घटक चाचणी tab activated - clean state');
+            }
+        }
+        
+        // Initialize on page load - show first tab by default
         document.addEventListener('DOMContentLoaded', function() {
-            console.log('🔒 TAB ISOLATION ACTIVE: No automatic tab switching or data loading');
-            
-            // Add tab switch event listener to maintain isolation
-            const tabTriggerList = [].slice.call(document.querySelectorAll('#reportTabs button[data-bs-toggle="tab"]'));
-            
-            tabTriggerList.forEach(function(tabTriggerEl) {
-                tabTriggerEl.addEventListener('shown.bs.tab', function(event) {
-                    const activeTabId = event.target.getAttribute('data-bs-target');
-                    console.log(`🎯 User switched to tab: ${activeTabId}`);
-                    
-                    // Reset tab to clean state when switched
-                    if (activeTabId === '#unit-test') {
-                        // Ensure घटक चाचणी shows blank state when activated
-                        document.getElementById('unitTestDefault').style.display = 'block';
-                        document.getElementById('unitTestContent').style.display = 'none';
-                        console.log('🔒 घटक चाचणी tab reset to clean state');
-                    } else if (activeTabId === '#first-term') {
-                        // Ensure प्रथम सत्र shows blank state when activated
-                        document.getElementById('firstTermDefault').style.display = 'block';
-                        document.getElementById('firstTermContent').style.display = 'none';
-                        console.log('🔒 प्रथम सत्र tab reset to clean state');
-                    } else if (activeTabId === '#second-term') {
-                        // Ensure द्वितीय सत्र shows blank state when activated
-                        document.getElementById('secondTermDefault').style.display = 'block';
-                        document.getElementById('secondTermContent').style.display = 'none';
-                        console.log('🔒 द्वितीय सत्र tab reset to clean state');
-                    }
-                });
-            });
+            console.log('🔒 COMPLETE TAB ISOLATION ACTIVE: Manual switching only');
+            // Show first term by default
+            switchToTab('first-term');
         });
         
         // Functions to load content on demand
