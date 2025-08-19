@@ -2536,9 +2536,15 @@ def school_reports_ahwal():
                 if saved_marks['hindi'] > 0:
                     print(f"DEBUG: Student {actual_roll_no} ({student_name}) - हिंदी marks: {saved_marks['hindi']}")
                 
+                # DEBUG: Log saved_marks before creating student_dict
+                if actual_roll_no == "1":
+                    print(f"DEBUG: saved_marks for Roll 1 BEFORE student_dict: {saved_marks}")
+                
                 # DEBUG: Log final student_dict for first student to verify data structure
                 if actual_roll_no == "1":
                     print(f"DEBUG: Final student_dict for Roll 1: {student_dict}")
+                    print(f"DEBUG: student_dict marathi: {student_dict.get('marathi', 'MISSING')}")
+                    print(f"DEBUG: student_dict mathematics: {student_dict.get('mathematics', 'MISSING')}")
                 
                 # Calculate total marks (out of 800 total for 8 subjects)
                 marks_sum = (student_dict['marathi'] + student_dict['english'] + 
