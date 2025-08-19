@@ -729,12 +729,16 @@
             document.getElementById('firstTermDefault').style.display = 'none';
             document.getElementById('firstTermContent').style.display = 'block';
             console.log('✅ प्रथम सत्र content loaded');
+            // CRITICAL FIX: Load actual first term data from server
+            window.location.href = '/school-reports/ahwal?tab_type=first';
         }
         
         function loadSecondTermData() {
             document.getElementById('secondTermDefault').style.display = 'none';
             document.getElementById('secondTermContent').style.display = 'block';
             console.log('✅ द्वितीय सत्र content loaded');
+            // CRITICAL FIX: Load actual second term data from server
+            window.location.href = '/school-reports/ahwal?tab_type=second';
         }
         
         // REMOVED: Duplicate function definition

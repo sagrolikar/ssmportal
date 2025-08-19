@@ -2395,6 +2395,13 @@ def school_reports_ahwal():
                 # Load marks based on tab type - STRICT TAB ISOLATION
                 marks_dir = 'student_marks'
                 if os.path.exists(marks_dir):
+                    # Define expected exam type for first/second term validation
+                    expected_type = None
+                    if tab_type == 'first':
+                        expected_type = 'प्रथम सत्र'
+                    elif tab_type == 'second':
+                        expected_type = 'द्वितीय सत्र'
+                    
                     if tab_type == 'unit':
                         # STRICT ISOLATION: Only load marks from ghatak files with exact test match
                         pattern1 = os.path.join(marks_dir, f'ghatak_{standard}th_{division}_*_{test_name}_*.json')  
@@ -2441,7 +2448,6 @@ def school_reports_ahwal():
                             elif tab_type in ['first', 'second']:
                                 # For प्रथम सत्र and द्वितीय सत्र, just match exam type
                                 exam_type = test_info.get('exam_type', '')
-                                expected_type = 'प्रथम सत्र' if tab_type == 'first' else 'द्वितीय सत्र'
                                 if (subject_name and exam_type == expected_type):
                                     if subject_name not in subject_files or marks_file > subject_files[subject_name]:
                                         subject_files[subject_name] = marks_file
