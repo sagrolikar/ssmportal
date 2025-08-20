@@ -6900,6 +6900,25 @@ def teacher_logout():
         'redirect_url': '/'
     })
 
+@app.route('/teacher-logout')
+def teacher_logout_get():
+    """Teacher logout GET route - Redirects to SCSHS Dashboard"""
+    print("🔐 TEACHER LOGOUT: Clearing teacher session and redirecting to SCSHS dashboard")
+    
+    # Clear teacher session data
+    session.pop('teacher_logged_in', None)
+    session.pop('teacher_id', None)
+    session.pop('teacher_name', None)
+    session.pop('teacher_class', None)
+    session.pop('teacher_subject', None)
+    session.pop('teacher_username', None)
+    
+    # Flash logout message
+    flash('Teacher logout successfully केला!', 'success')
+    
+    # Redirect to SCSHS department dashboard
+    return redirect('/department/SCSHS')
+
 @app.route('/api/teacher-login/create', methods=['POST'])
 def create_teacher_login():
     """Create new teacher login"""
