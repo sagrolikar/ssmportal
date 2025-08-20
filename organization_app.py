@@ -2431,7 +2431,7 @@ def school_reports_ahwal():
     teacher_files = glob.glob(teacher_pattern)
     
     if teacher_files:
-        print(f"DEBUG: Found teacher files: {teacher_files}")
+        # Located teacher files
         try:
             with open(teacher_files[0], 'r', encoding='utf-8') as f:
                 uploaded_data = json.load(f)
@@ -3863,7 +3863,7 @@ def get_students_api():
     standard = request.args.get('standard', '')
     division = request.args.get('division', '')
     
-    print(f"DEBUG: API /api/get-students called with standard={standard}, division={division}")
+    # API call for student data
     
     # Check teacher session - OPTIONAL for data access, log for debugging
     teacher_logged_in = session.get('teacher_logged_in', False)
@@ -3889,13 +3889,13 @@ def get_students_api():
         # Search for specific teacher files
         teacher_pattern = os.path.join(temp_dir, f'students_{teacher_id}_*.json')
         teacher_files = glob.glob(teacher_pattern)
-        print(f"DEBUG: API searching teacher pattern: {teacher_pattern}")
+        # Searching for student files
     else:
         # Search ALL student files to find matching class data
         teacher_files = glob.glob(os.path.join(temp_dir, 'students_*.json'))
-        print(f"DEBUG: API searching ALL patterns for class {standard} {division}")
+        # Searching all patterns for class data
     
-    print(f"DEBUG: Found teacher files: {teacher_files}")
+    # Located teacher files for processing
     
     # Try each file until we find students matching the requested standard/division
     matching_students = []
@@ -3905,7 +3905,7 @@ def get_students_api():
                 with open(temp_file, 'r', encoding='utf-8') as f:
                     uploaded_data = json.load(f)
                 
-                print(f"DEBUG: API loaded {len(uploaded_data)} students from {temp_file}")
+                # Loaded student data from file
                 
                 # Convert uploaded data to API format and filter for matching class
                 for i, student in enumerate(uploaded_data, 1):
@@ -3942,7 +3942,7 @@ def get_students_api():
                         }
                         matching_students.append(student_dict)
                 
-                print(f"DEBUG: Found {len(matching_students)} students for {standard} {division} in {temp_file}")
+                # Found matching students
                 
                 # If we found matching students, use them and break
                 if matching_students:
@@ -3950,10 +3950,10 @@ def get_students_api():
                     break
                     
             except Exception as e:
-                print(f"DEBUG: API error loading data from {temp_file}: {str(e)}")
+                # Error loading file data
                 continue
     
-    print(f"DEBUG: Final result: {len(all_students)} students for {standard} {division}")
+    # Final student data ready
     
     # Fallback demo data if no teacher file
     if not all_students:
@@ -4290,7 +4290,7 @@ def clear_selected_marks():
         cleared_count = 0
         processed_files = []
         
-        print(f"DEBUG: Found {len(files_to_process)} files to process for selected students")
+        # Files ready for processing
         
         # Process each file and remove only selected students
         for file_path in files_to_process:
