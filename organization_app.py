@@ -5012,6 +5012,9 @@ def download_filtered_sms_sheet():
         actual_students_loaded = False
         if selected_class and selected_division and exam_type:
             try:
+                # Import Student model
+                from models import Student
+                
                 # Load actual students from database
                 students = Student.query.filter_by(
                     standard=selected_class,
