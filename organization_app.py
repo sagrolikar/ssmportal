@@ -6916,8 +6916,8 @@ def teacher_logout_get():
     # Flash logout message
     flash('Teacher logout successfully केला!', 'success')
     
-    # Redirect to SCSHS department dashboard
-    return redirect('/department/SCSHS')
+    # Redirect to SCSHS proper dashboard
+    return redirect('/scshs-dashboard')
 
 @app.route('/api/teacher-login/create', methods=['POST'])
 def create_teacher_login():
