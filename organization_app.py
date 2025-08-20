@@ -4595,7 +4595,6 @@ def delete_student_api(student_id):
         return jsonify({'success': False, 'message': str(e)})
 
 @app.route('/school-reports/sms-sheet')
-@login_required
 def sms_sheet():
     """SMS sheet download page"""
     import json
@@ -4638,7 +4637,6 @@ def sms_sheet():
 
 @app.route('/school-reports/sms-sheet/<class_name>')
 @app.route('/school-reports/sms-sheet/<class_name>/<division>')
-@login_required
 def download_sms_sheet(class_name, division=None):
     """Download SMS sheet for specific class/division"""
     try:
@@ -4823,7 +4821,6 @@ def download_sms_sheet(class_name, division=None):
         return redirect(url_for('sms_sheet'))
 
 @app.route('/school-reports/sms-sheet/all')
-@login_required
 def download_all_sms_sheets():
     """Download SMS sheets for all classes"""
     try:
@@ -4992,7 +4989,6 @@ def download_all_sms_sheets():
         return redirect(url_for('sms_sheet'))
 
 @app.route('/school-reports/sms-sheet/filtered')
-@login_required
 def download_filtered_sms_sheet():
     """Download filtered SMS sheet based on class, division, exam type, and test number"""
     try:
