@@ -4543,23 +4543,92 @@ def download_students_excel():
         temp_fd, temp_path = tempfile.mkstemp(suffix='.xlsx')
         
         try:
-            # Simple Excel creation without complex formatting
+            # Professional Excel creation with attractive formatting
             with pd.ExcelWriter(temp_path, engine='openpyxl') as writer:
                 df.to_excel(writer, sheet_name='Students_Data', index=False, startrow=3)
                 
                 workbook = writer.book
                 worksheet = writer.sheets['Students_Data']
                 
-                # Add simple headers with dynamic class info
+                # Import styling classes
+                from openpyxl.styles import Font, Border, Side, Alignment, PatternFill
+                from openpyxl.utils import get_column_letter
+                
+                # Add professional headers with dynamic class info
                 teacher_class = session.get('teacher_class', 'Unknown')
                 teacher_name = session.get('teacher_name', 'Teacher')
                 worksheet['A1'] = 'संस्कृति संवर्धन मंडळ - Student Database'
                 worksheet['A2'] = f'Class: {teacher_class} | Teacher: {teacher_name} | Total Students: {len(students_data)} | Date: {datetime.now().strftime("%d/%m/%Y")}'
                 
-                # Basic formatting
-                from openpyxl.styles import Font
-                worksheet['A1'].font = Font(size=14, bold=True)
-                worksheet['A2'].font = Font(size=12, bold=True)
+                # Header styling
+                header_font = Font(size=14, bold=True, color="FFFFFF")
+                subheader_font = Font(size=12, bold=True, color="FFFFFF") 
+                column_header_font = Font(size=11, bold=True, color="FFFFFF")
+                
+                # Header background colors
+                main_header_fill = PatternFill(start_color="2E8B57", end_color="2E8B57", fill_type="solid")  # Sea Green
+                sub_header_fill = PatternFill(start_color="4682B4", end_color="4682B4", fill_type="solid")   # Steel Blue
+                column_header_fill = PatternFill(start_color="FF6B35", end_color="FF6B35", fill_type="solid") # Orange
+                
+                # Apply header formatting
+                worksheet['A1'].font = header_font
+                worksheet['A1'].fill = main_header_fill
+                worksheet['A2'].font = subheader_font
+                worksheet['A2'].fill = sub_header_fill
+                
+                # Style column headers (row 4)
+                for col in range(1, len(df.columns) + 1):
+                    cell = worksheet.cell(row=4, column=col)
+                    cell.font = column_header_font
+                    cell.fill = column_header_fill
+                    cell.alignment = Alignment(horizontal='center', vertical='center', wrap_text=True)
+                
+                # Add borders and formatting to data
+                thin_border = Border(
+                    left=Side(style='thin'),
+                    right=Side(style='thin'), 
+                    top=Side(style='thin'),
+                    bottom=Side(style='thin')
+                )
+                
+                # Apply borders and formatting to all data cells
+                data_font = Font(size=10)
+                center_alignment = Alignment(horizontal='center', vertical='center', wrap_text=True)
+                
+                for row in range(4, len(df) + 5):  # +5 because startrow=3, header=1 row
+                    for col in range(1, len(df.columns) + 1):
+                        cell = worksheet.cell(row=row, column=col)
+                        cell.border = thin_border
+                        cell.font = data_font
+                        cell.alignment = center_alignment
+                
+                # Auto-adjust column widths
+                for col in range(1, len(df.columns) + 1):
+                    column_letter = get_column_letter(col)
+                    max_length = max(len(str(df.iloc[i, col-1])) for i in range(len(df)) if i < len(df))
+                    header_length = len(df.columns[col-1])
+                    adjusted_width = min(max(max_length, header_length) + 2, 50)  # Max width 50
+                    worksheet.column_dimensions[column_letter].width = adjusted_width
+                
+                # Add auto filter to data
+                data_range = f"A4:{get_column_letter(len(df.columns))}{len(df) + 4}"
+                worksheet.auto_filter.ref = data_range
+                
+                # Merge header cells for better appearance
+                worksheet.merge_cells(f'A1:{get_column_letter(len(df.columns))}1')
+                worksheet.merge_cells(f'A2:{get_column_letter(len(df.columns))}2')
+                
+                # Center align merged headers
+                worksheet['A1'].alignment = Alignment(horizontal='center', vertical='center')
+                worksheet['A2'].alignment = Alignment(horizontal='center', vertical='center')
+                
+                # Add borders to headers
+                for col in range(1, len(df.columns) + 1):
+                    worksheet.cell(row=1, column=col).border = thin_border
+                    worksheet.cell(row=2, column=col).border = thin_border
+                
+                # Freeze panes for better navigation
+                worksheet.freeze_panes = 'A5'
             
             # Generate filename
             current_date = datetime.now().strftime('%Y%m%d_%H%M%S')
