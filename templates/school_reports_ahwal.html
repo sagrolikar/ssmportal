@@ -619,6 +619,7 @@
                                             <th>अनु. क्र.</th>
                                             <th>विद्यार्थीचे नाव</th>
                                             <th>वर्ग</th>
+                                            <th>मोबाइल नंबर</th>
                                             <th>मराठी</th>
                                             <th>संस्कृत</th>
                                             <th>इंग्रजी</th>
@@ -635,7 +636,7 @@
                                     <tbody id="unitTestTableBody">
                                         <!-- Unit test data will be loaded here via JavaScript -->
                                         <tr>
-                                            <td colspan="15" class="text-center">
+                                            <td colspan="16" class="text-center">
                                                 <div class="spinner-border spinner-border-sm me-2" role="status"></div>
                                                 घटक चाचणी आहवाल लोड होत आहे...
                                             </td>
@@ -890,6 +891,7 @@
                     <th>अनु. क्र.</th>
                     <th>विद्यार्थीचे नाव</th>
                     <th>वर्ग</th>
+                    <th>मोबाइल नंबर</th>
                     ${availableSubjects.map(subject => `<th>${subject}</th>`).join('')}
                     <th>एकूण गुण</th>
                     <th>टक्केवारी</th>
@@ -945,6 +947,7 @@
                         </a>
                     </td>
                     <td>5th A</td>
+                    <td class="text-center">${student.mobile_number || 'N/A'}</td>
                     ${subjectMarksHtml}
                     <td class="fw-bold text-primary">${totalMarks}</td>
                     <td class="fw-bold text-success">${percentage}%</td>
@@ -980,7 +983,7 @@
             
             tableBody.innerHTML = `
             <tr>
-                <td colspan="15" class="text-center text-muted">
+                <td colspan="16" class="text-center text-muted">
                     <i class="fas fa-info-circle me-2"></i>
                     घटक चाचणी डेटा लोड होत नाही
                     <br><small>Marks entry पहिले करा गुण नोंदणी विभागात</small>

@@ -2999,11 +2999,30 @@ def get_unit_test_marks():
             # Determine result
             result = 'उत्तीर्ण' if percentage >= 35 else 'अनुत्तीर्ण'
             
+            # Get mobile number from students file
+            mobile_number = ''
+            try:
+                students_file = f'temp_uploads/students_shital_{standard}.json'
+                if os.path.exists(students_file):
+                    with open(students_file, 'r', encoding='utf-8') as f:
+                        students_data = json.load(f)
+                    
+                    # Find student by roll number
+                    for s in students_data:
+                        if str(s.get('roll_no', '')) == str(roll_no):
+                            mobile_number = s.get('mobile', s.get('father_mobile', ''))
+                            if not mobile_number:
+                                mobile_number = s.get('mother_mobile', '')
+                            break
+            except:
+                pass
+            
             final_student = {
                 'roll_no': roll_no,
                 'name': student_data['name'],
                 'standard': student_data['standard'],
                 'division': student_data['division'],
+                'mobile_number': mobile_number,
                 'marathi': subject_marks.get('मराठी', 0),
                 'sanskrit': subject_marks.get('संस्कृत', 0),
                 'english': subject_marks.get('इंग्रजी', 0),
