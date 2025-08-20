@@ -5041,7 +5041,7 @@ def download_filtered_sms_sheet():
                     try:
                         with open(mark_file, 'r', encoding='utf-8') as f:
                             file_data = json.load(f)
-                            for mark_entry in file_data.get('marks', []):
+                            for mark_entry in file_data.get('marks_data', []):
                                 roll_no = str(mark_entry.get('roll_no', ''))
                                 if roll_no and roll_no not in unique_students:
                                     # Create student object from marks data
@@ -5092,7 +5092,7 @@ def download_filtered_sms_sheet():
                                         subject = filename.split('_')[3]  # Extract subject part
                                         
                                         # Find student's marks in this subject file
-                                        for mark_entry in file_data.get('marks', []):
+                                        for mark_entry in file_data.get('marks_data', []):
                                             if str(mark_entry.get('roll_no', '')) == str(student.roll_no):
                                                 marks_data[subject] = mark_entry.get('marks', 0)
                                                 break
@@ -5122,7 +5122,7 @@ def download_filtered_sms_sheet():
                                             subject = filename.split('_')[4]  # Extract subject part
                                             
                                             # Find student's marks
-                                            for mark_entry in file_data.get('marks', []):
+                                            for mark_entry in file_data.get('marks_data', []):
                                                 if str(mark_entry.get('roll_no', '')) == str(student.roll_no):
                                                     marks_data[subject] = mark_entry.get('marks', 0)
                                                     break
