@@ -5023,16 +5023,28 @@ def download_filtered_sms_sheet():
                     mark_files = glob.glob(pattern)
                 else:
                     # Check other exam marks files for student list
-                    pattern_map = {
-                        'प्रथम सत्र': f"student_marks/first_term_{selected_class}_{selected_division}_*.json",
-                        'द्वितीय सत्र': f"student_marks/second_term_{selected_class}_{selected_division}_*.json"
-                    }
-                    if exam_type in pattern_map:
-                        mark_files = glob.glob(pattern_map[exam_type])
+                    if exam_type == 'प्रथम सत्र':
+                        if test_number:
+                            pattern = f"student_marks/first_term_{selected_class}_{selected_division}_*_चाचणी {test_number}_*.json"
+                        else:
+                            pattern = f"student_marks/first_term_{selected_class}_{selected_division}_*.json"
+                        mark_files = glob.glob(pattern)
+                    elif exam_type == 'द्वितीय सत्र':
+                        if test_number:
+                            pattern = f"student_marks/second_term_{selected_class}_{selected_division}_*_चाचणी {test_number}_*.json"
+                        else:
+                            pattern = f"student_marks/second_term_{selected_class}_{selected_division}_*.json"
+                        mark_files = glob.glob(pattern)
+                    elif exam_type == 'वार्षिक परीक्षा':
+                        if test_number:
+                            pattern = f"student_marks/annual_exam_{selected_class}_{selected_division}_*_चाचणी {test_number}_*.json"
+                        else:
+                            pattern = f"student_marks/annual_exam_{selected_class}_{selected_division}_*.json"
+                        mark_files = glob.glob(pattern)
                     else:
                         mark_files = []
                 
-                print(f"🔍 Looking for mark files: {pattern if exam_type == 'घटक चाचणी' else pattern_map.get(exam_type, 'No pattern')}")
+                print(f"🔍 Looking for mark files: {pattern}")
                 print(f"📂 Found {len(mark_files)} mark files")
                 
                 # Extract unique students from marks files
@@ -5102,14 +5114,26 @@ def download_filtered_sms_sheet():
                         
                         else:
                             # For other exam types, load actual saved marks
-                            pattern_map = {
-                                'प्रथम सत्र': f"student_marks/first_term_{selected_class}_{selected_division}_*",
-                                'द्वितीय सत्र': f"student_marks/second_term_{selected_class}_{selected_division}_*"
-                            }
+                            import glob
+                            if exam_type == 'प्रथम सत्र':
+                                if test_number:
+                                    pattern = f"student_marks/first_term_{selected_class}_{selected_division}_*_चाचणी {test_number}_*.json"
+                                else:
+                                    pattern = f"student_marks/first_term_{selected_class}_{selected_division}_*.json"
+                            elif exam_type == 'द्वितीय सत्र':
+                                if test_number:
+                                    pattern = f"student_marks/second_term_{selected_class}_{selected_division}_*_चाचणी {test_number}_*.json"
+                                else:
+                                    pattern = f"student_marks/second_term_{selected_class}_{selected_division}_*.json"
+                            elif exam_type == 'वार्षिक परीक्षा':
+                                if test_number:
+                                    pattern = f"student_marks/annual_exam_{selected_class}_{selected_division}_*_चाचणी {test_number}_*.json"
+                                else:
+                                    pattern = f"student_marks/annual_exam_{selected_class}_{selected_division}_*.json"
+                            else:
+                                pattern = ""
                             
-                            if exam_type in pattern_map:
-                                import glob
-                                pattern = pattern_map[exam_type] + ".json"
+                            if pattern:
                                 mark_files = glob.glob(pattern)
                                 
                                 for mark_file in mark_files:
