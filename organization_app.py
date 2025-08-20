@@ -1952,12 +1952,72 @@ def school_report_students():
     
     print(f"DEBUG: Looking for teacher data file: {temp_file}")
     
+    # Try multiple fallback options for student data
+    uploaded_data = []
+    data_source = "none"
+    
     if os.path.exists(temp_file):
         try:
             with open(temp_file, 'r', encoding='utf-8') as f:
                 uploaded_data = json.load(f)
-            
+            data_source = "teacher_specific"
             print(f"DEBUG: Found teacher-specific data: {len(uploaded_data)} students")
+        except Exception as e:
+            print(f"DEBUG: Error loading teacher file: {e}")
+    
+    # Fallback 1: Try latest_upload.json
+    if not uploaded_data:
+        fallback_file = os.path.join('temp_uploads', 'latest_upload.json')
+        if os.path.exists(fallback_file):
+            try:
+                with open(fallback_file, 'r', encoding='utf-8') as f:
+                    all_uploaded_data = json.load(f)
+                    
+                # Filter by current teacher's class
+                if teacher_class:
+                    class_name, division = (teacher_class.split(' ', 1) + ['A'])[:2]
+                    uploaded_data = [s for s in all_uploaded_data 
+                                   if (s.get('standard', '').replace('th', '') == class_name.replace('th', '') or
+                                       class_name in s.get('standard', '') or
+                                       s.get('standard', '') == teacher_class)]
+                else:
+                    uploaded_data = all_uploaded_data
+                    
+                data_source = "latest_upload"
+                print(f"DEBUG: Found fallback data: {len(uploaded_data)} students from latest_upload.json")
+            except Exception as e:
+                print(f"DEBUG: Error loading fallback file: {e}")
+    
+    # Fallback 2: Try any students_*.json files  
+    if not uploaded_data:
+        import glob
+        pattern = os.path.join('temp_uploads', 'students_*.json')
+        student_files = glob.glob(pattern)
+        
+        for student_file in student_files:
+            try:
+                with open(student_file, 'r', encoding='utf-8') as f:
+                    file_data = json.load(f)
+                    
+                # Filter by teacher class if possible
+                if teacher_class and file_data:
+                    class_name, division = (teacher_class.split(' ', 1) + ['A'])[:2]
+                    filtered_data = [s for s in file_data 
+                                   if (s.get('standard', '').replace('th', '') == class_name.replace('th', '') or
+                                       class_name in s.get('standard', '') or
+                                       s.get('standard', '') == teacher_class)]
+                    if filtered_data:
+                        uploaded_data = filtered_data
+                        data_source = f"glob_{os.path.basename(student_file)}"
+                        print(f"DEBUG: Found matching data: {len(uploaded_data)} students from {student_file}")
+                        break
+            except Exception as e:
+                print(f"DEBUG: Error loading {student_file}: {e}")
+    
+    if uploaded_data:
+        print(f"DEBUG: Using data source: {data_source}")
+        
+        try:
             
             # Convert uploaded data to standard format with proper class standardization
             for i, student in enumerate(uploaded_data, 1):
@@ -3604,14 +3664,71 @@ def result_entry():
     print(f"DEBUG: Result-entry searching pattern: {teacher_pattern}")
     print(f"DEBUG: Found teacher files: {teacher_files}")
     
-    temp_file = teacher_files[0] if teacher_files else None
+    # Enhanced fallback mechanism for student data loading
+    uploaded_data = []
+    data_source = "none"
     
-    if temp_file and os.path.exists(temp_file):
+    # Try 1: Teacher-specific files
+    if teacher_files:
+        temp_file = teacher_files[0]
         try:
             with open(temp_file, 'r', encoding='utf-8') as f:
                 uploaded_data = json.load(f)
-            
-            print(f"DEBUG: Result-entry loaded {len(uploaded_data)} students from teacher file")
+            data_source = f"teacher_specific: {os.path.basename(temp_file)}"
+            print(f"DEBUG: Result-entry loaded {len(uploaded_data)} students from teacher file: {temp_file}")
+        except Exception as e:
+            print(f"DEBUG: Result-entry error with teacher file: {e}")
+    
+    # Try 2: latest_upload.json fallback
+    if not uploaded_data:
+        fallback_file = os.path.join('temp_uploads', 'latest_upload.json')
+        if os.path.exists(fallback_file):
+            try:
+                with open(fallback_file, 'r', encoding='utf-8') as f:
+                    all_uploaded_data = json.load(f)
+                    
+                # Filter by current teacher's class
+                if teacher_class:
+                    class_name, division = (teacher_class.split(' ', 1) + ['A'])[:2]
+                    uploaded_data = [s for s in all_uploaded_data 
+                                   if (s.get('standard', '').replace('th', '') == class_name.replace('th', '') or
+                                       class_name in s.get('standard', '') or
+                                       s.get('standard', '') == teacher_class)]
+                else:
+                    uploaded_data = all_uploaded_data
+                    
+                data_source = "latest_upload.json"
+                print(f"DEBUG: Result-entry found {len(uploaded_data)} students from latest_upload.json")
+            except Exception as e:
+                print(f"DEBUG: Result-entry error with latest_upload: {e}")
+    
+    # Try 3: Any students_*.json files
+    if not uploaded_data:
+        all_student_files = glob.glob(os.path.join('temp_uploads', 'students_*.json'))
+        for student_file in all_student_files:
+            try:
+                with open(student_file, 'r', encoding='utf-8') as f:
+                    file_data = json.load(f)
+                    
+                # Filter by teacher class if possible
+                if teacher_class and file_data:
+                    class_name, division = (teacher_class.split(' ', 1) + ['A'])[:2]
+                    filtered_data = [s for s in file_data 
+                                   if (s.get('standard', '').replace('th', '') == class_name.replace('th', '') or
+                                       class_name in s.get('standard', '') or
+                                       s.get('standard', '') == teacher_class or
+                                       class_name.replace('th', '') in str(s.get('standard', '')))]
+                    if filtered_data:
+                        uploaded_data = filtered_data
+                        data_source = f"fallback: {os.path.basename(student_file)}"
+                        print(f"DEBUG: Result-entry found {len(uploaded_data)} matching students from {student_file}")
+                        break
+            except Exception as e:
+                print(f"DEBUG: Result-entry error with {student_file}: {e}")
+    
+    if uploaded_data:
+        print(f"DEBUG: Result-entry using data source: {data_source}")
+        try:
             
             # Convert uploaded data to marks entry format - USE ACTUAL STUDENT DATA FORMAT
             for i, student in enumerate(uploaded_data, 1):
