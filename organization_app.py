@@ -4550,9 +4550,11 @@ def download_students_excel():
                 workbook = writer.book
                 worksheet = writer.sheets['Students_Data']
                 
-                # Add simple headers
+                # Add simple headers with dynamic class info
+                teacher_class = session.get('teacher_class', 'Unknown')
+                teacher_name = session.get('teacher_name', 'Teacher')
                 worksheet['A1'] = 'संस्कृति संवर्धन मंडळ - Student Database'
-                worksheet['A2'] = f'Class: 8वा अ | Total Students: {len(students_data)} | Date: {datetime.now().strftime("%d/%m/%Y")}'
+                worksheet['A2'] = f'Class: {teacher_class} | Teacher: {teacher_name} | Total Students: {len(students_data)} | Date: {datetime.now().strftime("%d/%m/%Y")}'
                 
                 # Basic formatting
                 from openpyxl.styles import Font
