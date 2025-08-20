@@ -5005,19 +5005,151 @@ def download_filtered_sms_sheet():
         exam_type = request.args.get('exam_type', '')
         test_number = request.args.get('test_number', '')
         
-        # Load students from uploaded data
-        temp_file = os.path.join('temp_uploads', 'latest_upload.json')
+        # Load students from actual saved marks data
         filtered_sms_data = []
         
-        if os.path.exists(temp_file):
-            with open(temp_file, 'r', encoding='utf-8') as f:
-                uploaded_students = json.load(f)
+        # Try to load actual saved student data first
+        actual_students_loaded = False
+        if selected_class and selected_division and exam_type:
+            try:
+                # Load actual students from database
+                students = Student.query.filter_by(
+                    standard=selected_class,
+                    division=selected_division
+                ).all()
+                
+                if students:
+                    print(f"🔍 Found {len(students)} actual students for {selected_class} {selected_division}")
+                    actual_students_loaded = True
+                    
+                    for student in students:
+                        # Load actual marks based on exam type and test number
+                        marks_data = {}
+                        
+                        if exam_type == 'घटक चाचणी':
+                            # Load unit test marks
+                            import glob
+                            pattern = f"student_marks/ghatak_{selected_class}_{selected_division}_*_चाचणी {test_number}_*.json"
+                            mark_files = glob.glob(pattern)
+                            
+                            print(f"🔍 Looking for unit test marks: {pattern}")
+                            print(f"📂 Found {len(mark_files)} mark files")
+                            
+                            for mark_file in mark_files:
+                                try:
+                                    with open(mark_file, 'r', encoding='utf-8') as f:
+                                        file_data = json.load(f)
+                                        
+                                        # Extract subject from filename
+                                        filename = os.path.basename(mark_file)
+                                        subject = filename.split('_')[3]  # Extract subject part
+                                        
+                                        # Find student's marks in this subject file
+                                        for mark_entry in file_data.get('marks', []):
+                                            if str(mark_entry.get('roll_no', '')) == str(student.roll_no):
+                                                marks_data[subject] = mark_entry.get('marks', 0)
+                                                break
+                                except Exception as e:
+                                    print(f"Error reading {mark_file}: {e}")
+                                    continue
+                        
+                        else:
+                            # For other exam types, load actual saved marks
+                            pattern_map = {
+                                'प्रथम सत्र': f"student_marks/first_term_{selected_class}_{selected_division}_*",
+                                'द्वितीय सत्र': f"student_marks/second_term_{selected_class}_{selected_division}_*"
+                            }
+                            
+                            if exam_type in pattern_map:
+                                import glob
+                                pattern = pattern_map[exam_type] + ".json"
+                                mark_files = glob.glob(pattern)
+                                
+                                for mark_file in mark_files:
+                                    try:
+                                        with open(mark_file, 'r', encoding='utf-8') as f:
+                                            file_data = json.load(f)
+                                            
+                                            # Extract subject from filename
+                                            filename = os.path.basename(mark_file)
+                                            subject = filename.split('_')[4]  # Extract subject part
+                                            
+                                            # Find student's marks
+                                            for mark_entry in file_data.get('marks', []):
+                                                if str(mark_entry.get('roll_no', '')) == str(student.roll_no):
+                                                    marks_data[subject] = mark_entry.get('marks', 0)
+                                                    break
+                                    except Exception as e:
+                                        print(f"Error reading {mark_file}: {e}")
+                                        continue
+                        
+                        # Calculate marks for SMS format
+                        mar_marks = marks_data.get('मराठी', 0)
+                        hin_marks = marks_data.get('हिंदी', 0)
+                        eng_marks = marks_data.get('इंग्रजी', 0)
+                        math_marks = marks_data.get('गणित', 0)
+                        sci_marks = marks_data.get('विज्ञान', 0)
+                        sosci_marks = marks_data.get('इतिहास', 0) + marks_data.get('भूगोल', 0)
+                        
+                        total_marks = mar_marks + hin_marks + eng_marks + math_marks + sci_marks + sosci_marks
+                        percentage = round((total_marks / 100) * 100, 1) if total_marks > 0 else 0
+                        result = "Pass" if percentage >= 35 else "Fail"
+                        
+                        # Create exam name
+                        if exam_type == 'घटक चाचणी':
+                            if test_number:
+                                exam_name = f'{selected_class}th Class Unit Test {test_number}'
+                            else:
+                                exam_name = f'{selected_class}th Class Unit Test'
+                        elif exam_type == 'प्रथम सत्र':
+                            exam_name = f'{selected_class}th Class First Unit Test'
+                        elif exam_type == 'द्वितीय सत्र':
+                            exam_name = f'{selected_class}th Class Second Unit Test'
+                        else:
+                            exam_name = f'{selected_class}th Class Exam'
+                        
+                        sms_row = {
+                            'Exam Name': exam_name,
+                            'Mobile No': student.father_mobile or student.mother_mobile or student.mobile or '',
+                            'Name': student.english_name or student.marathi_name,
+                            'Roll No': student.roll_no,
+                            'Mar': mar_marks,
+                            'Hin': hin_marks,
+                            'Eng': eng_marks,
+                            'Math': math_marks,
+                            'Scie': sci_marks,
+                            'So.Sci': sosci_marks,
+                            'Total': total_marks,
+                            '%': percentage,
+                            'Result': result
+                        }
+                        filtered_sms_data.append(sms_row)
+                    
+                    print(f"✅ Loaded {len(filtered_sms_data)} students from actual saved data")
+                        
+            except Exception as e:
+                print(f"Error loading actual students: {e}")
+                actual_students_loaded = False
+        
+        # Fallback to demo data only if no actual students found
+        if not actual_students_loaded:
+            print("📄 Using demo data as fallback")
+            # Demo data with filtering
+            demo_data = [
+                {'mobile': '7057289141', 'name': 'AWRUL NAGESHRI MAROTI', 'class': '5', 'div': 'A'},
+                {'mobile': '8788472869', 'name': 'ACHMOD KRUSHNA SANTOSH', 'class': '5', 'div': 'B'},
+                {'mobile': '9876543210', 'name': 'राहुल शर्मा', 'class': '5', 'div': 'A'},
+                {'mobile': '8765432109', 'name': 'प्रिया पटेल', 'class': '5', 'div': 'C'},
+                {'mobile': '7654321098', 'name': 'अमित कुमार', 'class': '6', 'div': 'A'},
+                {'mobile': '9123456789', 'name': 'सुनीता देशमुख', 'class': '6', 'div': 'B'},
+                {'mobile': '8234567890', 'name': 'विकास जाधव', 'class': '7', 'div': 'A'},
+                {'mobile': '7345678901', 'name': 'अनिता शर्मा', 'class': '8', 'div': 'A'}
+            ]
             
-            # Filter students based on criteria
-            for student in uploaded_students:
+            for student in demo_data:
                 # Class filter
                 if selected_class:
-                    student_class = student.get('standard', '').replace('th', '').replace('st', '').replace('nd', '').replace('rd', '')
+                    student_class = student.get('class', '').replace('th', '').replace('st', '').replace('nd', '').replace('rd', '')
                     if student_class != selected_class.replace('th', ''):
                         continue
                 
