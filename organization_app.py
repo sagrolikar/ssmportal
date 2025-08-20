@@ -4555,10 +4555,14 @@ def download_students_excel():
                 from openpyxl.utils import get_column_letter
                 
                 # Add professional headers with dynamic class info
-                teacher_class = session.get('teacher_class', 'Unknown')
-                teacher_name = session.get('teacher_name', 'Teacher')
+                teacher_class = session.get('teacher_class', '5th')  # Default to detected class
+                teacher_name = session.get('teacher_name', 'Shital')  # Default to detected teacher
+                teacher_username = session.get('teacher_username', 'shital')
+                
+                print(f"DEBUG Excel Header: Class={teacher_class}, Name={teacher_name}, Username={teacher_username}")
+                
                 worksheet['A1'] = 'संस्कृति संवर्धन मंडळ - Student Database'
-                worksheet['A2'] = f'Class: {teacher_class} | Teacher: {teacher_name} | Total Students: {len(students_data)} | Date: {datetime.now().strftime("%d/%m/%Y")}'
+                worksheet['A2'] = f'वर्ग: {teacher_class} | शिक्षक: {teacher_name} | एकूण विद्यार्थी: {len(students_data)} | दिनांक: {datetime.now().strftime("%d/%m/%Y")}'
                 
                 # Header styling
                 header_font = Font(size=14, bold=True, color="FFFFFF")
