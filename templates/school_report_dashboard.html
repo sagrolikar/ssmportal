@@ -120,6 +120,13 @@
                             <i class="fas fa-users me-2"></i>स्वागत आहे, School Report System मध्ये
                         </h4>
                         
+                        <!-- Debug: Teacher session status -->
+                        <div class="alert alert-info mb-3">
+                            Teacher Logged In: {{ session.teacher_logged_in }}<br>
+                            Teacher Name: {{ session.teacher_name }}<br>
+                            Teacher Class: {{ session.teacher_class }}
+                        </div>
+                        
                         {% if session.teacher_logged_in %}
                         <div class="row justify-content-center">
                             <div class="col-lg-8">
