@@ -4561,13 +4561,13 @@ def download_students_excel():
                 
                 print(f"DEBUG Excel Header: Class={teacher_class}, Name={teacher_name}, Username={teacher_username}")
                 
-                worksheet['A1'] = 'संस्कृति संवर्धन मंडळ - Student Database'
+                worksheet['A1'] = 'श्री छत्रपती शिवाजी हायस्कूल सागरोली - Student Database'
                 worksheet['A2'] = f'वर्ग: {teacher_class} | शिक्षक: {teacher_name} | एकूण विद्यार्थी: {len(students_data)} | दिनांक: {datetime.now().strftime("%d/%m/%Y")}'
                 
-                # Header styling
-                header_font = Font(size=14, bold=True, color="FFFFFF")
-                subheader_font = Font(size=12, bold=True, color="FFFFFF") 
-                column_header_font = Font(size=11, bold=True, color="FFFFFF")
+                # Header styling - Dark fonts for better print visibility
+                header_font = Font(size=14, bold=True, color="000000")  # Black
+                subheader_font = Font(size=12, bold=True, color="FFFFFF")  # White on colored background
+                column_header_font = Font(size=11, bold=True, color="FFFFFF")  # White on colored background
                 
                 # Header background colors
                 main_header_fill = PatternFill(start_color="2E8B57", end_color="2E8B57", fill_type="solid")  # Sea Green
