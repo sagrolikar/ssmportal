@@ -5156,10 +5156,9 @@ def download_filtered_sms_sheet():
                             exam_name = f'{selected_class}th Class Exam'
                         
                         sms_row = {
-                            'Exam Name': exam_name,
+                            'Roll No': student.roll_no,
                             'Mobile No': student.father_mobile or student.mother_mobile or student.mobile or '',
                             'Name': student.english_name or student.marathi_name,
-                            'Roll No': student.roll_no,
                             'Mar': mar_marks,
                             'Hin': hin_marks,
                             'Eng': eng_marks,
@@ -5336,10 +5335,9 @@ def download_filtered_sms_sheet():
                     exam_name = f'{student["class"]}th Class Second Unit Test'
                 
                 sms_row = {
-                    'Exam Name': exam_name,
+                    'Roll No': f'R{student["class"]}{student["div"]}{random.randint(1,30):02d}',
                     'Mobile No': student['mobile'],
                     'Name': student['name'],
-                    'Roll No': f'R{student["class"]}{student["div"]}{random.randint(1,30):02d}',
                     'Mar': mar_marks,
                     'Hin': hin_marks,
                     'Eng': eng_marks,
