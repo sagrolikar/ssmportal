@@ -3990,6 +3990,13 @@ def save_ghatak_marks():
         division = data.get('division')
         marks_data = data.get('marks_data', [])
         
+        # Get class info from session if not provided in request
+        if not standard or not division:
+            teacher_class = session.get('teacher_class', '5th A')
+            class_parts = teacher_class.split(' ')
+            standard = standard or (class_parts[0] if class_parts else '5th')
+            division = division or (class_parts[1] if len(class_parts) > 1 else 'A')
+        
         print(f"DEBUG: Saving Ghatak marks - {test_no}, {subject}, {standard} {division}")
         print(f"DEBUG: {len(marks_data)} students' marks to save")
         
@@ -4009,31 +4016,78 @@ def save_ghatak_marks():
         existing_pattern = f"ghatak_{standard}_{division}_{subject}_{test_no}_*.json"
         existing_files = glob.glob(os.path.join(marks_dir, existing_pattern))
         
+        filename = None
+        filepath = None
+        
         if existing_files:
-            return jsonify({
-                'success': False,
-                'duplicate_warning': True,
-                'message': f'⚠️ {subject} - {test_no} चे marks आधीपासून save केले आहेत!\n\nकृपया आधी आहवाल केंद्रातून "Marks Clear" करा, मग नवे marks save करा.',
-                'existing_files': len(existing_files)
-            }), 409
+            # UPDATE existing file instead of creating new one
+            filepath = existing_files[0]  # Use first existing file
+            filename = os.path.basename(filepath)
+            print(f"DEBUG: Updating existing file: {filename}")
+            
+            # Load existing data
+            with open(filepath, 'r', encoding='utf-8') as f:
+                existing_data = json.load(f)
+            
+            existing_marks = existing_data.get('marks_data', [])
+            
+            # Update marks for students in the request
+            updated_marks = []
+            updated_rolls = set()
+            
+            # First, add/update students from the request
+            for new_student in marks_data:
+                updated_marks.append({
+                    'roll_no': new_student.get('roll_no'),
+                    'name': new_student.get('name'), 
+                    'marks': new_student.get('marks'),
+                    'grade': new_student.get('grade', 'A+'),
+                    'status': new_student.get('status', 'उत्तीर्ण'),
+                    'test_type': 'घटक चाचणी',
+                    'test_no': test_no,
+                    'subject': subject,
+                    'standard': standard,
+                    'division': division
+                })
+                updated_rolls.add(str(new_student.get('roll_no')))
+            
+            # Then, keep existing students that weren't updated
+            for existing_student in existing_marks:
+                if str(existing_student.get('roll_no')) not in updated_rolls:
+                    updated_marks.append(existing_student)
+            
+            # Update the save data
+            save_data = {
+                'test_info': {
+                    'test_no': test_no,
+                    'subject': subject,
+                    'standard': standard,
+                    'division': division,
+                    'saved_at': datetime.now().isoformat(),
+                    'total_students': len(updated_marks)
+                },
+                'marks_data': updated_marks
+            }
+        else:
+            # CREATE new file
+            timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+            filename = f"ghatak_{standard}_{division}_{subject}_{test_no}_{timestamp}.json"
+            filepath = os.path.join(marks_dir, filename)
+            
+            # Save marks data
+            save_data = {
+                'test_info': {
+                    'test_no': test_no,
+                    'subject': subject,
+                    'standard': standard,
+                    'division': division,
+                    'saved_at': datetime.now().isoformat(),
+                    'total_students': len(marks_data)
+                },
+                'marks_data': marks_data
+            }
         
-        # Create filename with timestamp
-        timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-        filename = f"ghatak_{standard}_{division}_{subject}_{test_no}_{timestamp}.json"
-        filepath = os.path.join(marks_dir, filename)
-        
-        # Save marks data
-        save_data = {
-            'test_info': {
-                'test_no': test_no,
-                'subject': subject,
-                'standard': standard,
-                'division': division,
-                'saved_at': datetime.now().isoformat(),
-                'total_students': len(marks_data)
-            },
-            'marks_data': marks_data
-        }
+        # Write the data to file (either updated or new)
         
         with open(filepath, 'w', encoding='utf-8') as f:
             json.dump(save_data, f, ensure_ascii=False, indent=2)
