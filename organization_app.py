@@ -4050,6 +4050,120 @@ def save_ghatak_marks():
         print(f"ERROR: Failed to save Ghatak marks: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
+@app.route('/api/clear-selected-marks', methods=['POST'])
+def clear_selected_marks():
+    """Clear marks for SELECTED students only - NOT all students"""
+    try:
+        data = request.get_json()
+        tab_type = data.get('tab_type', 'ghatak')  # ghatak, pratham_satra, dvitiya_satra
+        selected_roll_nos = data.get('selected_roll_nos', [])  # List of roll numbers to clear
+        test_no = data.get('test_no', 'चाचणी 1')
+        
+        if not selected_roll_nos:
+            return jsonify({
+                'success': False,
+                'error': 'No students selected for marks clearing'
+            }), 400
+        
+        print(f"DEBUG: Clearing {tab_type} marks for SELECTED students: {selected_roll_nos}")
+        
+        import glob
+        import os
+        import json
+        
+        marks_dir = 'student_marks'
+        if not os.path.exists(marks_dir):
+            return jsonify({
+                'success': True,
+                'message': 'No marks to clear',
+                'cleared_students': 0
+            })
+        
+        # Get class info from session
+        teacher_class = session.get('teacher_class', '5th A')
+        class_parts = teacher_class.split(' ')
+        standard = class_parts[0] if class_parts else '5th'
+        division = class_parts[1] if len(class_parts) > 1 else 'A'
+        
+        # Define patterns based on tab type - STRICT ISOLATION
+        if tab_type == 'ghatak':
+            # Only clear ghatak files for specific test
+            pattern = os.path.join(marks_dir, f'ghatak_{standard}_{division}_*_{test_no}_*.json')
+        elif tab_type == 'pratham_satra':
+            # Only clear first term files
+            pattern = os.path.join(marks_dir, f'first_term_{standard}_{division}_*.json')
+        elif tab_type == 'dvitiya_satra':
+            # Only clear second term files
+            pattern = os.path.join(marks_dir, f'second_term_{standard}_{division}_*.json')
+        else:
+            return jsonify({
+                'success': False,
+                'error': 'Invalid tab type specified'
+            }), 400
+        
+        files_to_process = glob.glob(pattern)
+        cleared_count = 0
+        processed_files = []
+        
+        print(f"DEBUG: Found {len(files_to_process)} files to process for selected students")
+        
+        # Process each file and remove only selected students
+        for file_path in files_to_process:
+            try:
+                with open(file_path, 'r', encoding='utf-8') as f:
+                    file_data = json.load(f)
+                
+                original_marks_data = file_data.get('marks_data', [])
+                
+                # Filter out selected students from marks data
+                filtered_marks_data = []
+                students_cleared_in_file = 0
+                
+                for student_mark in original_marks_data:
+                    student_roll = str(student_mark.get('roll_no', ''))
+                    if student_roll in [str(roll) for roll in selected_roll_nos]:
+                        # Skip this student (clear their marks)
+                        students_cleared_in_file += 1
+                        print(f"DEBUG: Cleared marks for Roll {student_roll} from {os.path.basename(file_path)}")
+                    else:
+                        # Keep this student's marks
+                        filtered_marks_data.append(student_mark)
+                
+                if students_cleared_in_file > 0:
+                    # Update file with filtered data
+                    file_data['marks_data'] = filtered_marks_data
+                    file_data['test_info']['total_students'] = len(filtered_marks_data)
+                    
+                    with open(file_path, 'w', encoding='utf-8') as f:
+                        json.dump(file_data, f, ensure_ascii=False, indent=2)
+                    
+                    processed_files.append(os.path.basename(file_path))
+                    cleared_count += students_cleared_in_file
+                    print(f"DEBUG: Updated {os.path.basename(file_path)} - cleared {students_cleared_in_file} students")
+                
+            except Exception as e:
+                print(f"ERROR: Failed to process {file_path}: {e}")
+                continue
+        
+        message = f"{cleared_count} विद्यार्थ्यांचे marks cleared from {len(processed_files)} files"
+        
+        print(f"DEBUG: Successfully cleared marks for {cleared_count} students from {len(processed_files)} files")
+        
+        return jsonify({
+            'success': True,
+            'message': message,
+            'cleared_students': cleared_count,
+            'processed_files': processed_files,
+            'selected_roll_nos': selected_roll_nos
+        })
+        
+    except Exception as e:
+        print(f"❌ Error clearing selected marks: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
+
 @app.route('/api/clear-tab-specific-marks', methods=['POST'])
 def clear_tab_specific_marks():
     """Clear marks for specific exam tab only - NO cross-contamination"""
