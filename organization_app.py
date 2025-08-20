@@ -5173,9 +5173,20 @@ def download_filtered_sms_sheet():
                             else:
                                 exam_name = f'{selected_class}th Class Unit Test'
                         elif exam_type == 'प्रथम सत्र':
-                            exam_name = f'{selected_class}th Class First Unit Test'
+                            if test_number:
+                                exam_name = f'{selected_class}th Class First Term Test {test_number}'
+                            else:
+                                exam_name = f'{selected_class}th Class First Term'
                         elif exam_type == 'द्वितीय सत्र':
-                            exam_name = f'{selected_class}th Class Second Unit Test'
+                            if test_number:
+                                exam_name = f'{selected_class}th Class Second Term Test {test_number}'
+                            else:
+                                exam_name = f'{selected_class}th Class Second Term'
+                        elif exam_type == 'वार्षिक परीक्षा':
+                            if test_number:
+                                exam_name = f'{selected_class}th Class Annual Exam {test_number}'
+                            else:
+                                exam_name = f'{selected_class}th Class Annual Exam'
                         else:
                             exam_name = f'{selected_class}th Class Exam'
                         
