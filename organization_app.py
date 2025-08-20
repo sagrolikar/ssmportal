@@ -5012,14 +5012,58 @@ def download_filtered_sms_sheet():
         actual_students_loaded = False
         if selected_class and selected_division and exam_type:
             try:
-                # Import Student model
-                from models import Student
+                # Load students from existing marks files - they contain student data
+                import glob
+                students = []
                 
-                # Load actual students from database
-                students = Student.query.filter_by(
-                    standard=selected_class,
-                    division=selected_division
-                ).all()
+                # Use marks files to get student list
+                if exam_type == 'घटक चाचणी':
+                    # Check unit test marks files for student list
+                    pattern = f"student_marks/ghatak_{selected_class}_{selected_division}_*_चाचणी {test_number}_*.json"
+                    mark_files = glob.glob(pattern)
+                else:
+                    # Check other exam marks files for student list
+                    pattern_map = {
+                        'प्रथम सत्र': f"student_marks/first_term_{selected_class}_{selected_division}_*.json",
+                        'द्वितीय सत्र': f"student_marks/second_term_{selected_class}_{selected_division}_*.json"
+                    }
+                    if exam_type in pattern_map:
+                        mark_files = glob.glob(pattern_map[exam_type])
+                    else:
+                        mark_files = []
+                
+                print(f"🔍 Looking for mark files: {pattern if exam_type == 'घटक चाचणी' else pattern_map.get(exam_type, 'No pattern')}")
+                print(f"📂 Found {len(mark_files)} mark files")
+                
+                # Extract unique students from marks files
+                unique_students = {}
+                for mark_file in mark_files:
+                    try:
+                        with open(mark_file, 'r', encoding='utf-8') as f:
+                            file_data = json.load(f)
+                            for mark_entry in file_data.get('marks', []):
+                                roll_no = str(mark_entry.get('roll_no', ''))
+                                if roll_no and roll_no not in unique_students:
+                                    # Create student object from marks data
+                                    class SimpleStudent:
+                                        def __init__(self, roll_no, name='Student', mobile=''):
+                                            self.roll_no = roll_no
+                                            self.english_name = name
+                                            self.marathi_name = name
+                                            self.father_mobile = mobile
+                                            self.mother_mobile = ''
+                                            self.mobile = ''
+                                            self.standard = selected_class
+                                            self.division = selected_division
+                                    
+                                    student_name = mark_entry.get('name', f'Student {roll_no}')
+                                    unique_students[roll_no] = SimpleStudent(roll_no, student_name)
+                    except Exception as e:
+                        print(f"Error reading mark file {mark_file}: {e}")
+                        continue
+                
+                students = list(unique_students.values())
+                print(f"📊 Extracted {len(students)} unique students from marks files")
                 
                 if students:
                     print(f"🔍 Found {len(students)} actual students for {selected_class} {selected_division}")
