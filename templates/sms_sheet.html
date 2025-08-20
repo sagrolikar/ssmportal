@@ -128,11 +128,16 @@
                         <label class="form-label fw-bold">वर्ग निवडा</label>
                         <select class="form-select" id="classFilter" onchange="updateDivisions()">
                             <option value="">सर्व वर्ग</option>
+                            <option value="1st">1ला वर्ग</option>
+                            <option value="2nd">2रा वर्ग</option>
+                            <option value="3rd">3रा वर्ग</option>
+                            <option value="4th">4था वर्ग</option>
+                            <option value="5th">5वा वर्ग</option>
+                            <option value="6th">6वा वर्ग</option>
+                            <option value="7th">7वा वर्ग</option>
                             <option value="8th">8वा वर्ग</option>
                             <option value="9th">9वा वर्ग</option>
                             <option value="10th">10वा वर्ग</option>
-                            <option value="11th">11वा वर्ग</option>
-                            <option value="12th">12वा वर्ग</option>
                         </select>
                     </div>
                     
@@ -140,10 +145,12 @@
                         <label class="form-label fw-bold">तुकडी निवडा</label>
                         <select class="form-select" id="divisionFilter">
                             <option value="">सर्व तुकडी</option>
-                            <option value="अ">अ तुकडी</option>
-                            <option value="ब">ब तुकडी</option>
-                            <option value="क">क तुकडी</option>
-                            <option value="ड">ड तुकडी</option>
+                            <option value="A">A तुकडी</option>
+                            <option value="B">B तुकडी</option>
+                            <option value="C">C तुकडी</option>
+                            <option value="D">D तुकडी</option>
+                            <option value="E">E तुकडी</option>
+                            <option value="F">F तुकडी</option>
                         </select>
                     </div>
                     
@@ -198,22 +205,59 @@
         <div class="content-card p-4 mb-4">
             <h5><i class="fas fa-lightning text-warning"></i> Quick Class-wise Download</h5>
             <div class="row">
-                <div class="col-md-3 mb-2">
-                    <a href="/school-reports/sms-sheet/8th" class="btn btn-outline-primary w-100">
-                        <i class="fas fa-download"></i> 8वा वर्ग ({{ class_8_count or 0 }})
+                <div class="col-md-2 mb-2">
+                    <a href="/school-reports/sms-sheet/1st" class="btn btn-outline-primary w-100">
+                        <i class="fas fa-download"></i> 1ला वर्ग
                     </a>
                 </div>
-                <div class="col-md-3 mb-2">
-                    <a href="/school-reports/sms-sheet/9th" class="btn btn-outline-success w-100">
-                        <i class="fas fa-download"></i> 9वा वर्ग ({{ class_9_count or 0 }})
+                <div class="col-md-2 mb-2">
+                    <a href="/school-reports/sms-sheet/2nd" class="btn btn-outline-primary w-100">
+                        <i class="fas fa-download"></i> 2रा वर्ग
                     </a>
                 </div>
-                <div class="col-md-3 mb-2">
+                <div class="col-md-2 mb-2">
+                    <a href="/school-reports/sms-sheet/3rd" class="btn btn-outline-primary w-100">
+                        <i class="fas fa-download"></i> 3रा वर्ग
+                    </a>
+                </div>
+                <div class="col-md-2 mb-2">
+                    <a href="/school-reports/sms-sheet/4th" class="btn btn-outline-primary w-100">
+                        <i class="fas fa-download"></i> 4था वर्ग
+                    </a>
+                </div>
+                <div class="col-md-2 mb-2">
+                    <a href="/school-reports/sms-sheet/5th" class="btn btn-outline-primary w-100">
+                        <i class="fas fa-download"></i> 5वा वर्ग
+                    </a>
+                </div>
+                <div class="col-md-2 mb-2">
+                    <a href="/school-reports/sms-sheet/6th" class="btn btn-outline-success w-100">
+                        <i class="fas fa-download"></i> 6वा वर्ग
+                    </a>
+                </div>
+            </div>
+            <div class="row mt-2">
+                <div class="col-md-2 mb-2">
+                    <a href="/school-reports/sms-sheet/7th" class="btn btn-outline-success w-100">
+                        <i class="fas fa-download"></i> 7वा वर्ग
+                    </a>
+                </div>
+                <div class="col-md-2 mb-2">
+                    <a href="/school-reports/sms-sheet/8th" class="btn btn-outline-success w-100">
+                        <i class="fas fa-download"></i> 8वा वर्ग
+                    </a>
+                </div>
+                <div class="col-md-2 mb-2">
+                    <a href="/school-reports/sms-sheet/9th" class="btn btn-outline-warning w-100">
+                        <i class="fas fa-download"></i> 9वा वर्ग
+                    </a>
+                </div>
+                <div class="col-md-2 mb-2">
                     <a href="/school-reports/sms-sheet/10th" class="btn btn-outline-warning w-100">
-                        <i class="fas fa-download"></i> 10वा वर्ग ({{ class_10_count or 0 }})
+                        <i class="fas fa-download"></i> 10वा वर्ग
                     </a>
                 </div>
-                <div class="col-md-3 mb-2">
+                <div class="col-md-4 mb-2">
                     <a href="/school-reports/sms-sheet/all" class="btn btn-outline-danger w-100">
                         <i class="fas fa-download"></i> सर्व वर्ग ({{ total_students or 0 }})
                     </a>
@@ -226,79 +270,72 @@
             <h5><i class="fas fa-users text-info"></i> तुकडीनिहाय डाउनलोड</h5>
             <div class="row">
                 <div class="col-md-12 mb-3">
-                    <h6>8वा वर्ग तुकडी</h6>
+                    <h6>सर्व वर्गांच्या तुकडी (A to F)</h6>
                     <div class="row">
-                        <div class="col-md-3 mb-2">
-                            <a href="/school-reports/sms-sheet/8th/अ" class="btn btn-sm btn-outline-primary w-100">
-                                <i class="fas fa-download"></i> 8वा अ
+                        <div class="col-md-2 mb-2">
+                            <a href="/school-reports/sms-sheet/1st/A" class="btn btn-sm btn-outline-primary w-100">
+                                <i class="fas fa-download"></i> 1-A
                             </a>
                         </div>
-                        <div class="col-md-3 mb-2">
-                            <a href="/school-reports/sms-sheet/8th/ब" class="btn btn-sm btn-outline-primary w-100">
-                                <i class="fas fa-download"></i> 8वा ब
+                        <div class="col-md-2 mb-2">
+                            <a href="/school-reports/sms-sheet/1st/B" class="btn btn-sm btn-outline-primary w-100">
+                                <i class="fas fa-download"></i> 1-B
                             </a>
                         </div>
-                        <div class="col-md-3 mb-2">
-                            <a href="/school-reports/sms-sheet/8th/क" class="btn btn-sm btn-outline-primary w-100">
-                                <i class="fas fa-download"></i> 8वा क
+                        <div class="col-md-2 mb-2">
+                            <a href="/school-reports/sms-sheet/1st/C" class="btn btn-sm btn-outline-primary w-100">
+                                <i class="fas fa-download"></i> 1-C
                             </a>
                         </div>
-                        <div class="col-md-3 mb-2">
-                            <a href="/school-reports/sms-sheet/8th/ड" class="btn btn-sm btn-outline-primary w-100">
-                                <i class="fas fa-download"></i> 8वा ड
+                        <div class="col-md-2 mb-2">
+                            <a href="/school-reports/sms-sheet/1st/D" class="btn btn-sm btn-outline-primary w-100">
+                                <i class="fas fa-download"></i> 1-D
+                            </a>
+                        </div>
+                        <div class="col-md-2 mb-2">
+                            <a href="/school-reports/sms-sheet/1st/E" class="btn btn-sm btn-outline-primary w-100">
+                                <i class="fas fa-download"></i> 1-E
+                            </a>
+                        </div>
+                        <div class="col-md-2 mb-2">
+                            <a href="/school-reports/sms-sheet/1st/F" class="btn btn-sm btn-outline-primary w-100">
+                                <i class="fas fa-download"></i> 1-F
                             </a>
                         </div>
                     </div>
-                </div>
-                <div class="col-md-12 mb-3">
-                    <h6>9वा वर्ग तुकडी</h6>
-                    <div class="row">
-                        <div class="col-md-3 mb-2">
-                            <a href="/school-reports/sms-sheet/9th/अ" class="btn btn-sm btn-outline-success w-100">
-                                <i class="fas fa-download"></i> 9वा अ
+                    <div class="row mt-2">
+                        <div class="col-md-2 mb-2">
+                            <a href="/school-reports/sms-sheet/2nd/A" class="btn btn-sm btn-outline-success w-100">
+                                <i class="fas fa-download"></i> 2-A
                             </a>
                         </div>
-                        <div class="col-md-3 mb-2">
-                            <a href="/school-reports/sms-sheet/9th/ब" class="btn btn-sm btn-outline-success w-100">
-                                <i class="fas fa-download"></i> 9वा ब
+                        <div class="col-md-2 mb-2">
+                            <a href="/school-reports/sms-sheet/2nd/B" class="btn btn-sm btn-outline-success w-100">
+                                <i class="fas fa-download"></i> 2-B
                             </a>
                         </div>
-                        <div class="col-md-3 mb-2">
-                            <a href="/school-reports/sms-sheet/9th/क" class="btn btn-sm btn-outline-success w-100">
-                                <i class="fas fa-download"></i> 9वा क
+                        <div class="col-md-2 mb-2">
+                            <a href="/school-reports/sms-sheet/2nd/C" class="btn btn-sm btn-outline-success w-100">
+                                <i class="fas fa-download"></i> 2-C
                             </a>
                         </div>
-                        <div class="col-md-3 mb-2">
-                            <a href="/school-reports/sms-sheet/9th/ड" class="btn btn-sm btn-outline-success w-100">
-                                <i class="fas fa-download"></i> 9वा ड
+                        <div class="col-md-2 mb-2">
+                            <a href="/school-reports/sms-sheet/2nd/D" class="btn btn-sm btn-outline-success w-100">
+                                <i class="fas fa-download"></i> 2-D
                             </a>
                         </div>
-                    </div>
-                </div>
-                <div class="col-md-12 mb-3">
-                    <h6>10वा वर्ग तुकडी</h6>
-                    <div class="row">
-                        <div class="col-md-3 mb-2">
-                            <a href="/school-reports/sms-sheet/10th/अ" class="btn btn-sm btn-outline-warning w-100">
-                                <i class="fas fa-download"></i> 10वा अ
+                        <div class="col-md-2 mb-2">
+                            <a href="/school-reports/sms-sheet/2nd/E" class="btn btn-sm btn-outline-success w-100">
+                                <i class="fas fa-download"></i> 2-E
                             </a>
                         </div>
-                        <div class="col-md-3 mb-2">
-                            <a href="/school-reports/sms-sheet/10th/ब" class="btn btn-sm btn-outline-warning w-100">
-                                <i class="fas fa-download"></i> 10वा ब
-                            </a>
-                        </div>
-                        <div class="col-md-3 mb-2">
-                            <a href="/school-reports/sms-sheet/10th/क" class="btn btn-sm btn-outline-warning w-100">
-                                <i class="fas fa-download"></i> 10वा क
-                            </a>
-                        </div>
-                        <div class="col-md-3 mb-2">
-                            <a href="/school-reports/sms-sheet/10th/ड" class="btn btn-sm btn-outline-warning w-100">
-                                <i class="fas fa-download"></i> 10वा ड
+                        <div class="col-md-2 mb-2">
+                            <a href="/school-reports/sms-sheet/2nd/F" class="btn btn-sm btn-outline-success w-100">
+                                <i class="fas fa-download"></i> 2-F
                             </a>
                         </div>
                     </div>
+                    <p class="text-muted small mt-2">समान पध्दतीने 3rd ते 10th वर्गासाठी तुकडी निवडा</p>
                 </div>
             </div>
         </div>
@@ -340,7 +377,7 @@
             
             if (classFilter) {
                 // Add divisions based on class
-                const divisions = ['अ', 'ब', 'क', 'ड'];
+                const divisions = ['A', 'B', 'C', 'D', 'E', 'F'];
                 divisions.forEach(div => {
                     const option = document.createElement('option');
                     option.value = div;
