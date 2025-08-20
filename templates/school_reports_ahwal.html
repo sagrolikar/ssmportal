@@ -594,6 +594,9 @@
                                         <button class="btn btn-danger btn-sm ms-1" onclick="clearAllMarksUnitTest()" title="सर्व marks clear करा">
                                             <i class="fas fa-trash me-1"></i>All Clear
                                         </button>
+                                        <button class="btn btn-primary btn-sm ms-1" onclick="generateUnitTestPagePDF()" title="पूर्ण घटक चाचणी आहवाल PDF बनवा">
+                                            <i class="fas fa-file-pdf me-1"></i>PDF
+                                        </button>
                                     </div>
                                     <div class="text-muted">
                                         <small>⚠️ फक्त घटक चाचणी आहवालातील विद्यार्थी डिलीट होतील</small>
@@ -2081,6 +2084,104 @@
             } finally {
                 const button = event.target;
                 button.innerHTML = '<i class="fas fa-eraser me-1"></i>Selected Marks Clear';
+                button.disabled = false;
+            }
+        }
+
+        // Generate PDF of entire Unit Test page
+        async function generateUnitTestPagePDF() {
+            const testNo = document.getElementById('unitTestNo').value;
+            const button = event.target;
+            
+            try {
+                button.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>PDF तयार करत आहे...';
+                button.disabled = true;
+                
+                // Get current table data
+                const table = document.getElementById('unitTestTable');
+                if (!table) {
+                    alert('❌ टेबल data उपलब्ध नाही!');
+                    return;
+                }
+                
+                // Clone the table to avoid modifying original
+                const tableClone = table.cloneNode(true);
+                
+                // Remove action columns (checkboxes, print/pdf/delete buttons)
+                const headerRow = tableClone.querySelector('thead tr');
+                if (headerRow) {
+                    // Remove checkbox column and Print/PDF/Delete column
+                    const firstTh = headerRow.querySelector('th');
+                    const lastTh = headerRow.querySelector('th:last-child');
+                    if (firstTh) firstTh.remove();
+                    if (lastTh) lastTh.remove();
+                }
+                
+                // Remove action cells from body rows
+                const bodyRows = tableClone.querySelectorAll('tbody tr');
+                bodyRows.forEach(row => {
+                    const firstTd = row.querySelector('td');
+                    const lastTd = row.querySelector('td:last-child');
+                    if (firstTd) firstTd.remove();
+                    if (lastTd) lastTd.remove();
+                });
+                
+                // Create PDF content
+                const currentDate = new Date().toLocaleDateString('hi-IN');
+                const pdfContent = `
+                    <html>
+                    <head>
+                        <meta charset="UTF-8">
+                        <title>घटक चाचणी आहवाल - ${testNo}</title>
+                        <style>
+                            body { font-family: 'Noto Sans Devanagari', sans-serif; margin: 20px; }
+                            .header { text-align: center; margin-bottom: 30px; }
+                            .title { font-size: 24px; font-weight: bold; color: #2c3e50; }
+                            .subtitle { font-size: 18px; color: #7f8c8d; margin-top: 10px; }
+                            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+                            th, td { border: 1px solid #ddd; padding: 8px; text-align: center; }
+                            th { background-color: #f8f9fa; font-weight: bold; }
+                            .student-name { text-align: left; }
+                            .footer { margin-top: 30px; text-align: right; font-size: 12px; }
+                            @media print {
+                                body { margin: 0; }
+                                .header { margin-bottom: 20px; }
+                            }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="header">
+                            <div class="title">संस्कृति संवर्धन मंडळ</div>
+                            <div class="subtitle">घटक चाचणी आहवाल - ${testNo}</div>
+                            <div style="margin-top: 10px;">वर्ग: 5th A | दिनांक: ${currentDate}</div>
+                        </div>
+                        ${tableClone.outerHTML}
+                        <div class="footer">
+                            <div>Generated on: ${new Date().toLocaleString('hi-IN')}</div>
+                            <div>© संस्कृति संवर्धन मंडळ</div>
+                        </div>
+                    </body>
+                    </html>
+                `;
+                
+                // Create new window for PDF
+                const pdfWindow = window.open('', '_blank');
+                pdfWindow.document.write(pdfContent);
+                pdfWindow.document.close();
+                
+                // Trigger print dialog
+                setTimeout(() => {
+                    pdfWindow.focus();
+                    pdfWindow.print();
+                }, 500);
+                
+                alert(`✅ ${testNo} आहवाल PDF तयार केला!\n\n📄 Print dialog उघडला आहे - Save as PDF select करा`);
+                
+            } catch (error) {
+                console.error('PDF generation error:', error);
+                alert(`❌ PDF तयार करण्यात त्रुटी: ${error.message}`);
+            } finally {
+                button.innerHTML = '<i class="fas fa-file-pdf me-1"></i>PDF';
                 button.disabled = false;
             }
         }
