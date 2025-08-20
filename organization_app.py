@@ -2008,13 +2008,24 @@ def school_report_students():
                 with open(student_file, 'r', encoding='utf-8') as f:
                     file_data = json.load(f)
                     
-                # Filter by teacher class if possible
+                # Filter by teacher class if possible - ENHANCED MATCHING
                 if teacher_class and file_data:
                     class_name, division = (teacher_class.split(' ', 1) + ['A'])[:2]
-                    filtered_data = [s for s in file_data 
-                                   if (s.get('standard', '').replace('th', '') == class_name.replace('th', '') or
-                                       class_name in s.get('standard', '') or
-                                       s.get('standard', '') == teacher_class)]
+                    
+                    # Normalize for matching  
+                    teacher_class_num = class_name.replace('th', '')  # "10th" -> "10"
+                    teacher_div = division.upper()  # "c" -> "C"
+                    
+                    filtered_data = []
+                    for s in file_data:
+                        student_standard = s.get('standard', '')
+                        
+                        # Enhanced matching for 10th C format:
+                        if (student_standard == teacher_class or  # Direct match
+                            student_standard == f"{teacher_class_num} {teacher_div}" or  # "10 C"
+                            student_standard == f"{teacher_class_num}th {teacher_div}" or  # "10th C"  
+                            (teacher_class_num in student_standard and teacher_div in student_standard)):  # Contains both
+                            filtered_data.append(s)
                     if filtered_data:
                         uploaded_data = filtered_data
                         data_source = f"glob_{os.path.basename(student_file)}"
@@ -3709,14 +3720,27 @@ def result_entry():
                 with open(student_file, 'r', encoding='utf-8') as f:
                     file_data = json.load(f)
                     
-                # Filter by teacher class if possible
+                # Filter by teacher class if possible - ENHANCED MATCHING
                 if teacher_class and file_data:
                     class_name, division = (teacher_class.split(' ', 1) + ['A'])[:2]
-                    filtered_data = [s for s in file_data 
-                                   if (s.get('standard', '').replace('th', '') == class_name.replace('th', '') or
-                                       class_name in s.get('standard', '') or
-                                       s.get('standard', '') == teacher_class or
-                                       class_name.replace('th', '') in str(s.get('standard', '')))]
+                    
+                    # Normalize teacher class for matching
+                    teacher_class_num = class_name.replace('th', '')  # "10th" -> "10"
+                    teacher_div = division.upper()  # "c" -> "C"
+                    
+                    filtered_data = []
+                    for s in file_data:
+                        student_standard = s.get('standard', '')
+                        
+                        # Multiple matching strategies for 10th C data:
+                        # 1. Direct match: "10 C" == "10 C" 
+                        # 2. Class number + division: "10" + "C" matches "10 C"
+                        # 3. Flexible matching with/without "th"
+                        if (student_standard == teacher_class or  # Direct match
+                            student_standard == f"{teacher_class_num} {teacher_div}" or  # "10 C"
+                            student_standard == f"{teacher_class_num}th {teacher_div}" or  # "10th C"  
+                            (teacher_class_num in student_standard and teacher_div in student_standard)):  # Contains both
+                            filtered_data.append(s)
                     if filtered_data:
                         uploaded_data = filtered_data
                         data_source = f"fallback: {os.path.basename(student_file)}"
