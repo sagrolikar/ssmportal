@@ -375,16 +375,14 @@
             // Clear current divisions
             divisionFilter.innerHTML = '<option value="">सर्व तुकडी</option>';
             
-            if (classFilter) {
-                // Add divisions based on class
-                const divisions = ['A', 'B', 'C', 'D', 'E', 'F'];
-                divisions.forEach(div => {
-                    const option = document.createElement('option');
-                    option.value = div;
-                    option.textContent = div + ' तुकडी';
-                    divisionFilter.appendChild(option);
-                });
-            }
+            // Always show divisions A-F regardless of class selection
+            const divisions = ['A', 'B', 'C', 'D', 'E', 'F'];
+            divisions.forEach(div => {
+                const option = document.createElement('option');
+                option.value = div;
+                option.textContent = div + ' तुकडी';
+                divisionFilter.appendChild(option);
+            });
         }
         
         // Clear all filters
@@ -471,6 +469,18 @@
         document.addEventListener('DOMContentLoaded', function() {
             // Set default values if needed
             updateDivisions();
+            
+            // Ensure divisions are loaded on page load
+            const divisionFilter = document.getElementById('divisionFilter');
+            if (divisionFilter.options.length <= 1) {
+                const divisions = ['A', 'B', 'C', 'D', 'E', 'F'];
+                divisions.forEach(div => {
+                    const option = document.createElement('option');
+                    option.value = div;
+                    option.textContent = div + ' तुकडी';
+                    divisionFilter.appendChild(option);
+                });
+            }
         });
     </script>
 </body>
