@@ -4122,12 +4122,21 @@ def clear_selected_marks():
                 for student_mark in original_marks_data:
                     student_roll = str(student_mark.get('roll_no', ''))
                     if student_roll in [str(roll) for roll in selected_roll_nos]:
-                        # Clear this student's marks but KEEP the student in the list
-                        cleared_student = {
-                            'roll_no': student_mark.get('roll_no'),
-                            'name': student_mark.get('name'),
-                            'marks': 0  # Set marks to 0 instead of deleting student
-                        }
+                        # Clear this student's marks but KEEP the complete structure
+                        cleared_student = student_mark.copy()  # Keep all original fields
+                        cleared_student['marks'] = 0  # Only change marks to 0
+                        
+                        # Ensure all required fields are present (for previously corrupted records)
+                        test_info = file_data.get('test_info', {})
+                        cleared_student.update({
+                            'grade': 'F',
+                            'status': 'अनुत्तीर्ण',
+                            'test_type': 'घटक चाचणी',
+                            'test_no': test_info.get('test_no', 'चाचणी 1'),
+                            'subject': test_info.get('subject', ''),
+                            'standard': test_info.get('standard', '5th'),
+                            'division': test_info.get('division', 'A')
+                        })
                         updated_marks_data.append(cleared_student)
                         students_cleared_in_file += 1
                         print(f"DEBUG: Cleared marks for Roll {student_roll} (set to 0) in {os.path.basename(file_path)}")
