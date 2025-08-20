@@ -5096,11 +5096,14 @@ def download_filtered_sms_sheet():
         else:
             # Demo data with filtering
             demo_data = [
-                {'mobile': '7057289141', 'name': 'AWRUL NAGESHRI MAROTI', 'class': '10', 'div': 'अ'},
-                {'mobile': '8788472869', 'name': 'ACHMOD KRUSHNA SANTOSH', 'class': '10', 'div': 'ब'},
-                {'mobile': '9876543210', 'name': 'राहुल शर्मा', 'class': '9', 'div': 'अ'},
-                {'mobile': '8765432109', 'name': 'प्रिया पटेल', 'class': '8', 'div': 'अ'},
-                {'mobile': '7654321098', 'name': 'अमित कुमार', 'class': '8', 'div': 'ब'}
+                {'mobile': '7057289141', 'name': 'AWRUL NAGESHRI MAROTI', 'class': '5', 'div': 'A'},
+                {'mobile': '8788472869', 'name': 'ACHMOD KRUSHNA SANTOSH', 'class': '5', 'div': 'B'},
+                {'mobile': '9876543210', 'name': 'राहुल शर्मा', 'class': '5', 'div': 'A'},
+                {'mobile': '8765432109', 'name': 'प्रिया पटेल', 'class': '5', 'div': 'C'},
+                {'mobile': '7654321098', 'name': 'अमित कुमार', 'class': '6', 'div': 'A'},
+                {'mobile': '9123456789', 'name': 'सुनीता देशमुख', 'class': '6', 'div': 'B'},
+                {'mobile': '8234567890', 'name': 'विकास जाधव', 'class': '7', 'div': 'A'},
+                {'mobile': '7345678901', 'name': 'अनिता शर्मा', 'class': '8', 'div': 'A'}
             ]
             
             for student in demo_data:
