@@ -5,21 +5,9 @@
     "standard": "5th",
     "division": "A",
     "saved_at": "2025-08-20T03:54:21.902130",
-    "total_students": 58
+    "total_students": 57
   },
   "marks_data": [
-    {
-      "roll_no": "1",
-      "name": "Govindraj Ananddrao Chavan",
-      "marks": 14,
-      "grade": "B+",
-      "status": "उत्तीर्ण",
-      "test_type": "घटक चाचणी",
-      "test_no": "चाचणी 1",
-      "subject": "संस्कृत",
-      "standard": "5th",
-      "division": "A"
-    },
     {
       "roll_no": "2",
       "name": "Sonal Shamrao Chillare",

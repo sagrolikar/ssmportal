@@ -4115,24 +4115,30 @@ def clear_selected_marks():
                 
                 original_marks_data = file_data.get('marks_data', [])
                 
-                # Filter out selected students from marks data
-                filtered_marks_data = []
+                # Clear marks for selected students but KEEP them in the list
+                updated_marks_data = []
                 students_cleared_in_file = 0
                 
                 for student_mark in original_marks_data:
                     student_roll = str(student_mark.get('roll_no', ''))
                     if student_roll in [str(roll) for roll in selected_roll_nos]:
-                        # Skip this student (clear their marks)
+                        # Clear this student's marks but KEEP the student in the list
+                        cleared_student = {
+                            'roll_no': student_mark.get('roll_no'),
+                            'name': student_mark.get('name'),
+                            'marks': 0  # Set marks to 0 instead of deleting student
+                        }
+                        updated_marks_data.append(cleared_student)
                         students_cleared_in_file += 1
-                        print(f"DEBUG: Cleared marks for Roll {student_roll} from {os.path.basename(file_path)}")
+                        print(f"DEBUG: Cleared marks for Roll {student_roll} (set to 0) in {os.path.basename(file_path)}")
                     else:
-                        # Keep this student's marks
-                        filtered_marks_data.append(student_mark)
+                        # Keep this student's marks unchanged
+                        updated_marks_data.append(student_mark)
                 
                 if students_cleared_in_file > 0:
-                    # Update file with filtered data
-                    file_data['marks_data'] = filtered_marks_data
-                    file_data['test_info']['total_students'] = len(filtered_marks_data)
+                    # Update file with cleared marks data (students still present)
+                    file_data['marks_data'] = updated_marks_data
+                    file_data['test_info']['total_students'] = len(updated_marks_data)
                     
                     with open(file_path, 'w', encoding='utf-8') as f:
                         json.dump(file_data, f, ensure_ascii=False, indent=2)

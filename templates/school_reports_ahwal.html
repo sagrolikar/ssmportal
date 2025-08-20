@@ -1954,7 +1954,7 @@
                 return;
             }
             
-            const confirmation = confirm(`⚠️ खात्री करा: ${selectedRollNos.length} निवडलेल्या विद्यार्थ्यांचे प्रथम सत्र marks clear करायचे?\n\nRoll Numbers: ${selectedRollNos.join(', ')}\n\nफक्त या students चे प्रथम सत्र marks clear होतील!\nइतर students आणि इतर exams safe राहतील!\n\nही क्रिया अपरिवर्तनीय आहे!`);
+            const confirmation = confirm(`⚠️ खात्री करा: ${selectedRollNos.length} निवडलेल्या विद्यार्थ्यांचे प्रथम सत्र marks 0 करायचे?\n\nRoll Numbers: ${selectedRollNos.join(', ')}\n\n📌 महत्वाचे: Students चे नाव table मध्ये राहतील!\nफक्त marks 0 होतील, student delete नाही होणार!\nइतर students आणि इतर exams safe राहतील!\n\nही क्रिया अपरिवर्तनीय आहे!`);
             
             if (!confirmation) return;
             
@@ -1974,7 +1974,7 @@
                 
                 if (response.ok) {
                     const result = await response.json();
-                    alert(`✅ ${result.message}\n\n${selectedRollNos.length} students के प्रथम सत्र marks successfully clear हुए!`);
+                    alert(`✅ ${result.message}\n\n${selectedRollNos.length} students के प्रथम सत्र marks successfully 0 हुए!\n\n📌 Students table मध्ये राहिले, फक्त marks clear झाले!`);
                     setTimeout(() => window.location.reload(), 1000);
                 } else {
                     const errorData = await response.json();
@@ -1999,7 +1999,7 @@
                 return;
             }
             
-            const confirmation = confirm(`⚠️ खात्री करा: ${selectedRollNos.length} निवडलेल्या विद्यार्थ्यांचे द्वितीय सत्र marks clear करायचे?\n\nRoll Numbers: ${selectedRollNos.join(', ')}\n\nफक्त या students चे द्वितीय सत्र marks clear होतील!\nइतर students आणि इतर exams safe राहतील!\n\nही क्रिया अपरिवर्तनीय आहे!`);
+            const confirmation = confirm(`⚠️ खात्री करा: ${selectedRollNos.length} निवडलेल्या विद्यार्थ्यांचे द्वितीय सत्र marks 0 करायचे?\n\nRoll Numbers: ${selectedRollNos.join(', ')}\n\n📌 महत्वाचे: Students चे नाव table मध्ये राहतील!\nफक्त marks 0 होतील, student delete नाही होणार!\nइतर students आणि इतर exams safe राहतील!\n\nही क्रिया अपरिवर्तनीय आहे!`);
             
             if (!confirmation) return;
             
@@ -2019,7 +2019,7 @@
                 
                 if (response.ok) {
                     const result = await response.json();
-                    alert(`✅ ${result.message}\n\n${selectedRollNos.length} students के द्वितीय सत्र marks successfully clear हुए!`);
+                    alert(`✅ ${result.message}\n\n${selectedRollNos.length} students के द्वितीय सत्र marks successfully 0 हुए!\n\n📌 Students table मध्ये राहिले, फक्त marks clear झाले!`);
                     setTimeout(() => window.location.reload(), 1000);
                 } else {
                     const errorData = await response.json();
@@ -2048,7 +2048,7 @@
             const testDropdown = document.querySelector('select[name="test"]');
             const selectedTest = testDropdown ? `चाचणी ${testDropdown.value}` : 'चाचणी 1';
             
-            const confirmation = confirm(`⚠️ खात्री करा: ${selectedRollNos.length} निवडलेल्या विद्यार्थ्यांचे ${selectedTest} marks clear करायचे?\n\nRoll Numbers: ${selectedRollNos.join(', ')}\n\nफक्त या students चे ${selectedTest} marks clear होतील!\nइतर students आणि इतर exams safe राहतील!\n\nही क्रिया अपरिवर्तनीय आहे!`);
+            const confirmation = confirm(`⚠️ खात्री करा: ${selectedRollNos.length} निवडलेल्या विद्यार्थ्यांचे ${selectedTest} marks 0 करायचे?\n\nRoll Numbers: ${selectedRollNos.join(', ')}\n\n📌 महत्वाचे: Students चे नाव table मध्ये राहतील!\nफक्त marks 0 होतील, student delete नाही होणार!\nइतर students आणि इतर exams safe राहतील!\n\nही क्रिया अपरिवर्तनीय आहे!`);
             
             if (!confirmation) return;
             
@@ -2069,7 +2069,7 @@
                 
                 if (response.ok) {
                     const result = await response.json();
-                    alert(`✅ ${result.message}\n\n${selectedRollNos.length} students के ${selectedTest} marks successfully clear हुए!`);
+                    alert(`✅ ${result.message}\n\n${selectedRollNos.length} students के ${selectedTest} marks successfully 0 हुए!\n\n📌 Students table मध्ये राहिले, फक्त marks clear झाले!`);
                     setTimeout(() => window.location.reload(), 1000);
                 } else {
                     const errorData = await response.json();

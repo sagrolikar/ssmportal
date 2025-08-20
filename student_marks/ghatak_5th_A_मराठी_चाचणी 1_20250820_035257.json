@@ -5,21 +5,9 @@
     "standard": "5th",
     "division": "A",
     "saved_at": "2025-08-20T03:52:57.755724",
-    "total_students": 58
+    "total_students": 57
   },
   "marks_data": [
-    {
-      "roll_no": "1",
-      "name": "Govindraj Ananddrao Chavan",
-      "marks": 16,
-      "grade": "A",
-      "status": "उत्तीर्ण",
-      "test_type": "घटक चाचणी",
-      "test_no": "चाचणी 1",
-      "subject": "मराठी",
-      "standard": "5th",
-      "division": "A"
-    },
     {
       "roll_no": "2",
       "name": "Sonal Shamrao Chillare",
