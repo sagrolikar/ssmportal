@@ -5232,14 +5232,26 @@ def download_filtered_sms_sheet():
             os.close(temp_fd)
             os.unlink(temp_path)
             
-            # Generate filename
+            # Generate filename with ASCII characters only
             filename_parts = ['SMS_Sheet_Filtered']
             if selected_class:
                 filename_parts.append(f'Class_{selected_class}')
             if selected_division:
                 filename_parts.append(f'Div_{selected_division}')
             if exam_type:
-                filename_parts.append(exam_type.replace(' ', '_'))
+                # Convert Marathi exam types to ASCII
+                exam_type_ascii = exam_type
+                if 'प्रथम सत्र' in exam_type:
+                    exam_type_ascii = 'First_Term'
+                elif 'द्वितीय सत्र' in exam_type:
+                    exam_type_ascii = 'Second_Term'
+                elif 'घटक चाचणी' in exam_type:
+                    exam_type_ascii = 'Unit_Test'
+                elif 'वार्षिक परीक्षा' in exam_type:
+                    exam_type_ascii = 'Annual_Exam'
+                else:
+                    exam_type_ascii = exam_type.replace(' ', '_')
+                filename_parts.append(exam_type_ascii)
             if test_number:
                 filename_parts.append(f'Test_{test_number}')
             
@@ -5249,7 +5261,7 @@ def download_filtered_sms_sheet():
             from flask import make_response
             response = make_response(excel_data)
             response.headers['Content-Type'] = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-            response.headers['Content-Disposition'] = f'attachment; filename={filename}'
+            response.headers['Content-Disposition'] = f'attachment; filename="{filename}"'
             
             return response
             
