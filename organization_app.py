@@ -4455,14 +4455,29 @@ def download_students_excel():
         import tempfile
         from datetime import datetime
         
-        # Load students from temp file
-        temp_file = os.path.join('temp_uploads', 'latest_upload.json')
+        # Load teacher-specific uploaded student data FIRST (same logic as report_students page)
+        teacher_id = session.get('teacher_username', 'unknown')
+        teacher_class = session.get('teacher_class', 'unknown').replace(' ', '_')  # 5th A -> 5th_A
+        teacher_file = os.path.join('temp_uploads', f'students_{teacher_id}_{teacher_class}.json')
+        
+        print(f"DEBUG: Excel download looking for teacher data file: {teacher_file}")
+        
+        uploaded_students = []
+        if os.path.exists(teacher_file):
+            with open(teacher_file, 'r', encoding='utf-8') as f:
+                uploaded_students = json.load(f)
+            print(f"DEBUG: Excel download found teacher-specific data: {len(uploaded_students)} students")
+        else:
+            # Fallback to latest_upload.json if teacher file doesn't exist
+            temp_file = os.path.join('temp_uploads', 'latest_upload.json')
+            if os.path.exists(temp_file):
+                with open(temp_file, 'r', encoding='utf-8') as f:
+                    uploaded_students = json.load(f)
+                print(f"DEBUG: Excel download using fallback data: {len(uploaded_students)} students")
+        
         students_data = []
         
-        if os.path.exists(temp_file):
-            with open(temp_file, 'r', encoding='utf-8') as f:
-                uploaded_students = json.load(f)
-            
+        if uploaded_students:
             for student in uploaded_students:
                 # Include ALL original columns with both English and Marathi headers
                 student_row = {
