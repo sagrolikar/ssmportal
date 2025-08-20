@@ -529,9 +529,19 @@ def login():
             user = TeacherUser(teacher_login)
             login_user(user)
             session['user_department'] = teacher_login.department  # Set department in session
+            session['logged_in_department'] = teacher_login.department
+            
+            # Enhanced teacher session setup (Same as 5th A Perfect Setup)
+            session['teacher_logged_in'] = True
+            session['teacher_username'] = teacher_login.username
+            session['teacher_class'] = teacher_login.class_assigned
+            session['teacher_name'] = teacher_login.name
+            session['teacher_subject'] = teacher_login.subject
+            session['is_master_admin'] = (teacher_login.username == '2554')
+            
             next_page = request.args.get('next')
             flash(f'Teacher Login यशस्वी! स्वागत आहे, {teacher_login.name} sir/madam ({teacher_login.class_assigned} वर्गाचे शिक्षक)!', 'success')
-            return redirect(next_page) if next_page else redirect(url_for('dashboard'))
+            return redirect(url_for('department_dashboard', department_code='SCSHS'))
         
         # Secure authentication system for department users
         demo_users = {
@@ -583,85 +593,6 @@ def login():
             next_page = request.args.get('next')
             flash('🔑 मास्टर प्रवेश मंजूर! सर्व विभागांमध्ये पूर्ण प्रवेश आहे.', 'success')
             return redirect(next_page) if next_page else redirect(url_for('dashboard'))
-        
-        # Enhanced Teacher Login Fallback System - Complete 1st-10th Coverage  
-        teacher_fallback_credentials = {
-            # 1st Class Teachers
-            '1stA': {'password': '1stA@123', 'class_assigned': '1st A', 'name': 'पहिली अ शिक्षक', 'department': 'SCSHS'},
-            '1stB': {'password': '1stB@123', 'class_assigned': '1st B', 'name': 'पहिली ब शिक्षक', 'department': 'SCSHS'},
-            
-            # 2nd Class Teachers  
-            '2ndA': {'password': '2ndA@123', 'class_assigned': '2nd A', 'name': 'दुसरी अ शिक्षक', 'department': 'SCSHS'},
-            '2ndB': {'password': '2ndB@123', 'class_assigned': '2nd B', 'name': 'दुसरी ब शिक्षक', 'department': 'SCSHS'},
-            
-            # 3rd Class Teachers
-            '3rdA': {'password': '3rdA@123', 'class_assigned': '3rd A', 'name': 'तिसरी अ शिक्षक', 'department': 'SCSHS'},
-            '3rdB': {'password': '3rdB@123', 'class_assigned': '3rd B', 'name': 'तिसरी ब शिक्षक', 'department': 'SCSHS'},
-            
-            # 4th Class Teachers
-            '4thA': {'password': '4thA@123', 'class_assigned': '4th A', 'name': 'चौथी अ शिक्षक', 'department': 'SCSHS'},
-            '4thB': {'password': '4thB@123', 'class_assigned': '4th B', 'name': 'चौथी ब शिक्षक', 'department': 'SCSHS'},
-            
-            # 5th Class Teachers (Perfect Setup Reference)
-            'shital': {'password': 'shital@123', 'class_assigned': '5th A', 'name': 'शीतल मॅडम', 'department': 'SCSHS'},
-            '5thB': {'password': '5thB@123', 'class_assigned': '5th B', 'name': 'पाचवी ब शिक्षक', 'department': 'SCSHS'},
-            
-            # 6th Class Teachers
-            '6thA': {'password': '6thA@123', 'class_assigned': '6th A', 'name': 'सहावी अ शिक्षक', 'department': 'SCSHS'},
-            '6thB': {'password': '6thB@123', 'class_assigned': '6th B', 'name': 'सहावी ब शिक्षक', 'department': 'SCSHS'},
-            
-            # 7th Class Teachers
-            '7thA': {'password': '7thA@123', 'class_assigned': '7th A', 'name': 'सातवी अ शिक्षक', 'department': 'SCSHS'},
-            '7thB': {'password': '7thB@123', 'class_assigned': '7th B', 'name': 'सातवी ब शिक्षक', 'department': 'SCSHS'},
-            
-            # 8th Class Teachers
-            '8thA': {'password': '8thA@123', 'class_assigned': '8th A', 'name': 'आठवी अ शिक्षक', 'department': 'SCSHS'},
-            '8thB': {'password': '8thB@123', 'class_assigned': '8th B', 'name': 'आठवी ब शिक्षक', 'department': 'SCSHS'},
-            
-            # 9th Class Teachers
-            '9thA': {'password': '9thA@123', 'class_assigned': '9th A', 'name': 'नववी अ शिक्षक', 'department': 'SCSHS'},
-            '9thB': {'password': '9thB@123', 'class_assigned': '9th B', 'name': 'नववी ब शिक्षक', 'department': 'SCSHS'},
-            
-            # 10th Class Teachers  
-            '10thA': {'password': '10thA@123', 'class_assigned': '10th A', 'name': 'दहावी अ शिक्षक', 'department': 'SCSHS'},
-            '10thB': {'password': '10thB@123', 'class_assigned': '10th B', 'name': 'दहावी ब शिक्षक', 'department': 'SCSHS'},
-            'ashok': {'password': 'ashok@123', 'class_assigned': '10th C', 'name': 'अशोक सर', 'department': 'SCSHS'},
-        }
-        
-        # Check teacher fallback credentials first (Same Perfect Setup as 5th A)
-        teacher_cred = teacher_fallback_credentials.get(username)
-        if teacher_cred and teacher_cred['password'] == password:
-            # Create teacher user from fallback credentials
-            from flask_login import UserMixin
-            class FallbackTeacherUser(UserMixin):
-                def __init__(self, cred):
-                    self.id = f"fallback_teacher_{username}"
-                    self.username = username
-                    self.department = cred['department']
-                    self.full_name = f"शिक्षक {cred['name']}"
-                    self.role = 'teacher'
-                    self.teacher_class = cred['class_assigned']
-                    self.subject = 'सर्वसाधारण'
-                
-                @property
-                def is_active(self):
-                    return True
-            
-            user = FallbackTeacherUser(teacher_cred)
-            login_user(user)
-            session['user_department'] = teacher_cred['department']
-            session['logged_in_department'] = teacher_cred['department']
-            
-            # Enhanced teacher session setup (Same as 5th A Perfect Setup)
-            session['teacher_logged_in'] = True
-            session['teacher_username'] = username
-            session['teacher_class'] = teacher_cred['class_assigned']
-            session['teacher_name'] = teacher_cred['name']
-            session['teacher_subject'] = 'सर्वसाधारण'
-            session['is_master_admin'] = (username == '2554')
-            
-            flash(f'Teacher Login यशस्वी! स्वागत आहे, {teacher_cred["name"]} ({teacher_cred["class_assigned"]} वर्गाचे शिक्षक)!', 'success')
-            return redirect(url_for('department_dashboard', department_code='SCSHS'))
         
         if username in demo_users and demo_users[username]['password'] == password:
             # Create temporary user object
