@@ -2575,7 +2575,9 @@ def school_reports_ahwal():
                     student_dict['grade'] = 'C'
                 else:
                     student_dict['grade'] = 'D'
-                    student_dict['result'] = 'अनुत्तीर्ण'
+                
+                # Set basic pass/fail status (will be enhanced with ranking later)
+                student_dict['result'] = 'उत्तीर्ण' if student_dict['percentage'] >= 35 else 'अनुत्तीर्ण'
                 
                 all_students.append(student_dict)
                 
@@ -2592,6 +2594,34 @@ def school_reports_ahwal():
         # No demo data - keep empty list when marks are cleared
         pass
     
+    # Calculate class ranking for passed students only
+    if all_students:
+        # Sort by percentage for ranking calculation (highest percentage first)
+        all_students.sort(key=lambda x: x['percentage'], reverse=True)
+        
+        # Calculate class ranking for passed students only
+        rank_counter = 1
+        for i, student in enumerate(all_students):
+            if student['result'] == 'उत्तीर्ण':
+                if rank_counter == 1:
+                    student['rank'] = 'प्रथम श्रेणी'
+                    student['result'] = 'उत्तीर्ण - प्रथम श्रेणी'
+                elif rank_counter == 2:
+                    student['rank'] = 'द्वितीय श्रेणी'
+                    student['result'] = 'उत्तीर्ण - द्वितीय श्रेणी'
+                elif rank_counter == 3:
+                    student['rank'] = 'तृतीय श्रेणी'
+                    student['result'] = 'उत्तीर्ण - तृतीय श्रेणी'
+                else:
+                    student['rank'] = 'उत्तीर्ण'
+                    student['result'] = 'उत्तीर्ण'
+                rank_counter += 1
+            else:
+                student['rank'] = 'अनुत्तीर्ण'
+        
+        # Sort back by roll number for display
+        all_students.sort(key=lambda x: int(x['roll_no']) if str(x['roll_no']).isdigit() else 999)
+
     # DEBUG: Log first few students data before sending to template
     if all_students and len(all_students) > 0:
         print(f"DEBUG: Template data - First student: {all_students[0]}")
@@ -2991,7 +3021,30 @@ def get_unit_test_marks():
             
             final_students.append(final_student)
         
-        # Sort by roll number
+        # Sort by percentage for ranking calculation (highest percentage first)
+        final_students.sort(key=lambda x: x['percentage'], reverse=True)
+        
+        # Calculate class ranking for passed students only
+        rank_counter = 1
+        for i, student in enumerate(final_students):
+            if student['result'] == 'उत्तीर्ण':
+                if rank_counter == 1:
+                    student['rank'] = 'प्रथम श्रेणी'
+                    student['result'] = 'उत्तीर्ण - प्रथम श्रेणी'
+                elif rank_counter == 2:
+                    student['rank'] = 'द्वितीय श्रेणी'
+                    student['result'] = 'उत्तीर्ण - द्वितीय श्रेणी'
+                elif rank_counter == 3:
+                    student['rank'] = 'तृतीय श्रेणी'
+                    student['result'] = 'उत्तीर्ण - तृतीय श्रेणी'
+                else:
+                    student['rank'] = 'उत्तीर्ण'
+                    student['result'] = 'उत्तीर्ण'
+                rank_counter += 1
+            else:
+                student['rank'] = 'अनुत्तीर्ण'
+        
+        # Sort back by roll number for display
         final_students.sort(key=lambda x: int(x['roll_no']) if x['roll_no'].isdigit() else 999)
         
         response_data = {
