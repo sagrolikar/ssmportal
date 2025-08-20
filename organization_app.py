@@ -1926,11 +1926,8 @@ def school_reports_dashboard():
 
 @app.route('/school-reports/students')
 def school_report_students():
-    """Student Performance Report Page with Teacher Authentication & Class Filtering"""
-    # Check teacher session first - ENFORCED SESSION CHECK
-    if not session.get('teacher_logged_in'):
-        flash('कृपया आधी शिक्षक Login करा', 'warning')
-        return redirect('/teacher-login')
+    """Student Performance Report Page - NO LOGIN REQUIRED"""
+    # NO authentication check - direct access like before
     
     # Get teacher info from session - ONLY session data, not URL
     teacher_class = session.get('teacher_class')
