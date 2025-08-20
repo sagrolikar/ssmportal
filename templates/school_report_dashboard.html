@@ -94,12 +94,12 @@
                 <span class="navbar-text me-3 text-white">
                     शिक्षण विभाग - संस्कृति संवर्धन मंडळ
                 </span>
-                {% if session.teacher_name %}
-                <a href="/teacher-logout" class="btn btn-outline-light me-2">
+                {% if session.teacher_logged_in %}
+                <a href="/teacher-logout" class="btn btn-outline-light me-2" style="font-weight: bold;">
                     <i class="fas fa-sign-out-alt"></i> Logout
                 </a>
                 {% else %}
-                <a href="/teacher-login" class="btn btn-outline-light me-2">
+                <a href="/teacher-login" class="btn btn-outline-light me-2" style="font-weight: bold;">
                     <i class="fas fa-sign-in-alt"></i> Teacher Login
                 </a>
                 {% endif %}
