@@ -473,7 +473,7 @@ def index():
         ]
     
     # Debug: Print departments being passed to template
-    print(f"DEBUG: Passing {len(departments)} departments to template:")
+    pass
     for dept in departments:
         print(f"  - {dept.code}: {dept.marathi_name}")
     
@@ -1094,7 +1094,6 @@ def search_alumni():
                     'designation': alumni.position,
                     'source': 'QR Registered'
                 })
-            print(f"✅ Found {len(db_alumni)} QR registered alumni")
         except Exception as db_error:
             print(f"⚠️ Database alumni fetch error: {db_error}")
         
@@ -1117,7 +1116,6 @@ def search_alumni():
                         'designation': alumni.get('position', ''),
                         'source': 'Session Data'
                     })
-            print(f"✅ Found {len(session_alumni)} session alumni")
         except Exception as session_error:
             print(f"⚠️ Session alumni fetch error: {session_error}")
         
@@ -1378,7 +1376,6 @@ def submit_social_media_post():
         db.session.add(post)
         db.session.commit()
         
-        print(f"✅ Social Media Post Saved: {post.title} from {post.department_code}")
         
         return jsonify({
             'success': True,
@@ -1460,13 +1457,11 @@ def delete_social_media_post():
         post_title = post.title
         post_department = post.department_name
         
-        print(f"🔍 Found post: '{post_title}' from {post_department}")
         
         # Delete the post
         db.session.delete(post)
         db.session.commit()
         
-        print(f"✅ Social Media Post Successfully Deleted: '{post_title}' from {post_department}")
         
         return jsonify({
             'success': True,
@@ -1950,7 +1945,7 @@ def school_report_students():
     teacher_class_file = session.get('teacher_class', 'unknown').replace(' ', '_')  # 6th A -> 6th_A
     temp_file = os.path.join('temp_uploads', f'students_{teacher_id}_{teacher_class_file}.json')
     
-    print(f"DEBUG: Looking for teacher data file: {temp_file}")
+    pass
     
     # Try multiple fallback options for student data
     uploaded_data = []
@@ -1961,9 +1956,8 @@ def school_report_students():
             with open(temp_file, 'r', encoding='utf-8') as f:
                 uploaded_data = json.load(f)
             data_source = "teacher_specific"
-            print(f"DEBUG: Found teacher-specific data: {len(uploaded_data)} students")
         except Exception as e:
-            print(f"DEBUG: Error loading teacher file: {e}")
+            pass  # Error loading teacher file
     
     # Fallback 1: Try latest_upload.json
     if not uploaded_data:
@@ -1984,9 +1978,8 @@ def school_report_students():
                     uploaded_data = all_uploaded_data
                     
                 data_source = "latest_upload"
-                print(f"DEBUG: Found fallback data: {len(uploaded_data)} students from latest_upload.json")
             except Exception as e:
-                print(f"DEBUG: Error loading fallback file: {e}")
+                pass  # Error loading fallback file
     
     # Fallback 2: Try any students_*.json files  
     if not uploaded_data:
@@ -2009,14 +2002,11 @@ def school_report_students():
                     if filtered_data:
                         uploaded_data = filtered_data
                         data_source = f"glob_{os.path.basename(student_file)}"
-                        print(f"DEBUG: Found matching data: {len(uploaded_data)} students from {student_file}")
                         break
             except Exception as e:
-                print(f"DEBUG: Error loading {student_file}: {e}")
+                pass  # Error loading file
     
     if uploaded_data:
-        print(f"DEBUG: Using data source: {data_source}")
-        
         try:
             
             # Convert uploaded data to standard format with proper class standardization
@@ -2062,10 +2052,8 @@ def school_report_students():
                 }
                 all_students.append(student_dict)
                 
-            flash(f'✅ {len(all_students)} uploaded विद्यार्थी loaded for {teacher_class}!', 'success')
             
         except Exception as e:
-            print(f"DEBUG: Error loading teacher data: {str(e)}")
             flash(f'Teacher data वाचण्यात त्रुटी: {str(e)}', 'warning')
     
     # Fallback to demo data if no uploaded data
@@ -2094,7 +2082,7 @@ def school_report_students():
             # Format: "10th" -> show all students of that standard regardless of division
             filtered_students = [s for s in all_students if s['standard'] == teacher_class]
         
-        print(f"DEBUG: Teacher class '{teacher_class}' filtered to {len(filtered_students)} students")
+    pass
     else:
         # If no class assigned, show empty
         filtered_students = []
@@ -2263,7 +2251,6 @@ def class_profile():
                 
                 # Store relative path for web access
                 profile_data['logo_path'] = f'/static/uploads/logos/{filename}'
-                print(f"✅ Logo saved: {logo_path}")
         
         # Load existing data to preserve logo if no new upload
         try:
@@ -2285,7 +2272,6 @@ def class_profile():
             
             return render_template('class_profile.html', 
                                  profile=profile_data, 
-                                 success='Profile successfully saved! Logo print reports मध्ये येईल ✅')
         except Exception as e:
             print(f"Error saving profile: {e}")
             return render_template('class_profile.html', 
@@ -2364,7 +2350,6 @@ def clean_all_student_data():
             file_path = os.path.join(exam_participation_dir, exam_file)
             with open(file_path, 'w', encoding='utf-8') as f:
                 json.dump([], f, ensure_ascii=False, indent=2)
-            print(f"✅ Created empty: {file_path}")
         
         print(f"🎯 Clean Data Complete: Deleted {deleted_count} files, recreated {len(exam_types)} empty participation files")
         
@@ -2399,10 +2384,10 @@ def school_reports_ahwal():
         print(f"🎯 DETECTED SECOND TERM from referrer/params")
     
     # Log all URL parameters for debugging
-    print(f"DEBUG: All URL parameters: {dict(request.args)}")
-    print(f"DEBUG: Referrer: {referrer}")
+    pass
+    pass
     
-    print(f"DEBUG: Loading आहवाल केंद्र - Tab: {tab_type}, Test: {test_name}")
+    pass
     
     # Get teacher info from session
     teacher_class = session.get('teacher_class')
@@ -2428,12 +2413,12 @@ def school_reports_ahwal():
     teacher_files = glob.glob(teacher_pattern)
     
     if teacher_files:
-        print(f"DEBUG: Found teacher files: {teacher_files}")
+    pass
         try:
             with open(teacher_files[0], 'r', encoding='utf-8') as f:
                 uploaded_data = json.load(f)
             
-            print(f"DEBUG: Processing {len(uploaded_data)} students from uploaded data")
+    pass
             
             # Convert to display format with existing marks
             for i, student in enumerate(uploaded_data, 1):
@@ -2475,7 +2460,7 @@ def school_reports_ahwal():
                         pattern2 = os.path.join(marks_dir, f'ghatak_{standard}_{division}_*_{test_name}_*.json')     
                         marks_files = glob.glob(pattern1) + glob.glob(pattern2)
                         relevant_files = [f for f in marks_files if 'ghatak_' in os.path.basename(f)]
-                        print(f"DEBUG: Looking for घटक चाचणी marks for {test_name} - found {len(relevant_files)} files")
+    pass
                     elif tab_type == 'first':
                         # Load प्रथम सत्र marks files - Multiple patterns for file format variations
                         pattern1 = os.path.join(marks_dir, f'first_term_{standard}_{division}_*.json')      # 5_A format
@@ -2484,8 +2469,8 @@ def school_reports_ahwal():
                         pattern4 = os.path.join(marks_dir, f'first_term_*_{division}_*.json')              # Any standard
                         marks_files = glob.glob(pattern1) + glob.glob(pattern2) + glob.glob(pattern3) + glob.glob(pattern4)
                         relevant_files = [f for f in marks_files if 'first_term_' in os.path.basename(f)]
-                        print(f"DEBUG: Looking for प्रथम सत्र marks - found {len(relevant_files)} files")
-                        print(f"DEBUG: Patterns used: {pattern1}, {pattern2}, {pattern3}, {pattern4}")
+    pass
+    pass
                     elif tab_type == 'second':
                         # Load द्वितीय सत्र marks files - Multiple patterns for file format variations
                         pattern1 = os.path.join(marks_dir, f'second_term_{standard}_{division}_*.json')     # 5_A format
@@ -2494,8 +2479,8 @@ def school_reports_ahwal():
                         pattern4 = os.path.join(marks_dir, f'second_term_*_{division}_*.json')             # Any standard
                         marks_files = glob.glob(pattern1) + glob.glob(pattern2) + glob.glob(pattern3) + glob.glob(pattern4)
                         relevant_files = [f for f in marks_files if 'second_term_' in os.path.basename(f)]
-                        print(f"DEBUG: Looking for द्वितीय सत्र marks - found {len(relevant_files)} files")
-                        print(f"DEBUG: Patterns used: {pattern1}, {pattern2}, {pattern3}, {pattern4}")
+    pass
+    pass
                     else:
                         relevant_files = []
                     
@@ -2508,9 +2493,9 @@ def school_reports_ahwal():
                             test_info = marks_data.get('test_info', {})
                             subject_name = test_info.get('subject', '')
                             
-                            print(f"DEBUG: File {marks_file} - Subject: {subject_name}")
-                            print(f"DEBUG: Exam Type from file: {test_info.get('exam_type', 'MISSING')}")
-                            print(f"DEBUG: Expected Type: {expected_type if tab_type in ['first', 'second'] else 'N/A'}")
+    pass
+    pass
+    pass
                             
                             if tab_type == 'unit':
                                 # For घटक चाचणी, match exact test number
@@ -2528,7 +2513,7 @@ def school_reports_ahwal():
                             pass
                     
                     # DEBUG: Log which subject files were selected
-                    print(f"DEBUG: Selected subject files: {subject_files}")
+    pass
                     
                     # Load marks from latest file for each subject
                     for subject_name, marks_file in subject_files.items():
@@ -2542,40 +2527,40 @@ def school_reports_ahwal():
                                 if str(student_mark.get('roll_no')) == str(actual_roll_no):
                                     marks_value = student_mark.get('marks', 0)
                                     found_student = True
-                                    print(f"DEBUG: Found marks for Roll {actual_roll_no}, Subject {subject_name}: {marks_value}")
+    pass
                                     
                                     # Map subject names to correct columns
-                                    print(f"DEBUG: Mapping subject '{subject_name}' with marks {marks_value} for Roll {actual_roll_no}")
+    pass
                                     if subject_name == 'मराठी':
                                         saved_marks['marathi'] = marks_value
-                                        print(f"DEBUG: Set marathi = {marks_value}")
+    pass
                                     elif subject_name == 'गणित':
                                         saved_marks['mathematics'] = marks_value
-                                        print(f"DEBUG: Set mathematics = {marks_value}")
+    pass
                                     elif subject_name == 'विज्ञान':
                                         saved_marks['science'] = marks_value
-                                        print(f"DEBUG: Set science = {marks_value}")
+    pass
                                     elif subject_name == 'इंग्रजी':
                                         saved_marks['english'] = marks_value
-                                        print(f"DEBUG: Set english = {marks_value}")
+    pass
                                     elif subject_name == 'इतिहास':
                                         saved_marks['history'] = marks_value
-                                        print(f"DEBUG: Set history = {marks_value}")
+    pass
                                     elif subject_name == 'भूगोल':
                                         saved_marks['geography'] = marks_value
-                                        print(f"DEBUG: Set geography = {marks_value}")
+    pass
                                     elif subject_name == 'संस्कृत':
                                         saved_marks['sanskrit'] = marks_value
-                                        print(f"DEBUG: Set sanskrit = {marks_value}")
+    pass
                                     elif subject_name == 'हिंदी':
                                         saved_marks['hindi'] = marks_value
-                                        print(f"DEBUG: Set hindi = {marks_value}")
+    pass
                                     else:
-                                        print(f"DEBUG: Unknown subject name: '{subject_name}'")
+    pass
                                     break
                             
                             if not found_student:
-                                print(f"DEBUG: No marks found for Roll {actual_roll_no} in {subject_name} file")
+    pass
                         except Exception as e:
                             pass
                 
@@ -2601,17 +2586,17 @@ def school_reports_ahwal():
                 
                 # DEBUG: Log what हिंदी marks were loaded for this student
                 if saved_marks['hindi'] > 0:
-                    print(f"DEBUG: Student {actual_roll_no} ({student_name}) - हिंदी marks: {saved_marks['hindi']}")
+    pass
                 
                 # DEBUG: Log saved_marks before creating student_dict
                 if actual_roll_no == "1":
-                    print(f"DEBUG: saved_marks for Roll 1 BEFORE student_dict: {saved_marks}")
+    pass
                 
                 # DEBUG: Log final student_dict for first student to verify data structure
                 if actual_roll_no == "1":
-                    print(f"DEBUG: Final student_dict for Roll 1: {student_dict}")
-                    print(f"DEBUG: student_dict marathi: {student_dict.get('marathi', 'MISSING')}")
-                    print(f"DEBUG: student_dict mathematics: {student_dict.get('mathematics', 'MISSING')}")
+    pass
+    pass
+    pass
                 
                 # Calculate total marks (out of 800 total for 8 subjects)
                 marks_sum = (student_dict['marathi'] + student_dict['english'] + 
@@ -2645,11 +2630,11 @@ def school_reports_ahwal():
             print(f"Error loading student data: {e}")
     
     # DEBUG: Log how many students were loaded from actual data
-    print(f"DEBUG: Loaded {len(all_students)} students from actual saved marks")
+    pass
     
     # If no uploaded data, return empty student list instead of demo data
     if not all_students:
-        print(f"DEBUG: No actual students found - returning empty data (marks cleared)")
+    pass
         all_students = []
         # No demo data - keep empty list when marks are cleared
         pass
@@ -2684,8 +2669,8 @@ def school_reports_ahwal():
 
     # DEBUG: Log first few students data before sending to template
     if all_students and len(all_students) > 0:
-        print(f"DEBUG: Template data - First student: {all_students[0]}")
-        print(f"DEBUG: Template data - Total students: {len(all_students)}")
+    pass
+    pass
         
     import time
     cache_buster = int(time.time())
@@ -2785,7 +2770,6 @@ def load_student_saved_marks(roll_no, standard, test_name):
                             'max_marks': 20,
                             'grade': grade
                         })
-                        print(f"✅ Loaded {subject}: {student_mark}/20 for roll {roll_no}")
                     else:
                         # No marks found for this student in this subject
                         student_subjects.append({
@@ -2800,7 +2784,6 @@ def load_student_saved_marks(roll_no, standard, test_name):
                     print(f"Error reading {latest_file}: {e}")
         
         if student_subjects:
-            print(f"✅ Successfully loaded marks for {len(student_subjects)} subjects for roll {roll_no}")
             return student_subjects
         else:
             print(f"❌ No saved marks found for roll {roll_no}")
@@ -2821,7 +2804,6 @@ def load_first_term_marks(roll_no, class_standard):
         pattern = f'student_marks/first_term_{class_standard}_*'
         files = glob.glob(pattern)
         
-        print(f"🔍 FIRST TERM LOAD: Searching pattern {pattern}")
         print(f"📁 Found {len(files)} potential files")
         
         if not files:
@@ -2854,14 +2836,12 @@ def load_first_term_marks(roll_no, class_standard):
                         continue
                     
                     subject = data['test_info'].get('subject', '')
-                    print(f"✅ VALID first term file: {filename}, Subject: {subject}")
                     
                     # Find student marks by roll number in marks_data
                     marks_data = data.get('marks_data', [])
                     for student_data in marks_data:
                         if isinstance(student_data, dict) and str(student_data.get('roll_no', '')) == str(roll_no):
                             marks[subject] = student_data.get('marks', 0)
-                            print(f"📊 Found marks for Roll {roll_no} in {subject}: {marks[subject]}")
                             break
                 else:
                     # Fallback for old format files - but still validate filename
@@ -2873,7 +2853,6 @@ def load_first_term_marks(roll_no, class_standard):
                         for student_data in data:
                             if isinstance(student_data, dict) and str(student_data.get('roll_no', '')) == str(roll_no):
                                 marks[subject] = student_data.get('marks', 0)
-                                print(f"📊 Found marks (fallback) for Roll {roll_no} in {subject}: {marks[subject]}")
                                 break
                             
             except Exception as e:
@@ -2897,7 +2876,6 @@ def load_second_term_marks(roll_no, class_standard):
         pattern = f'student_marks/second_term_{class_standard}_*'
         files = glob.glob(pattern)
         
-        print(f"🔍 SECOND TERM LOAD: Searching pattern {pattern}")
         print(f"📁 Found {len(files)} potential files")
         
         if not files:
@@ -2930,14 +2908,12 @@ def load_second_term_marks(roll_no, class_standard):
                         continue
                     
                     subject = data['test_info'].get('subject', '')
-                    print(f"✅ VALID second term file: {filename}, Subject: {subject}")
                     
                     # Find student marks by roll number in marks_data
                     marks_data = data.get('marks_data', [])
                     for student_data in marks_data:
                         if isinstance(student_data, dict) and str(student_data.get('roll_no', '')) == str(roll_no):
                             marks[subject] = student_data.get('marks', 0)
-                            print(f"📊 Found marks for Roll {roll_no} in {subject}: {marks[subject]}")
                             break
                 else:
                     # Fallback for old format files - but still validate filename
@@ -2949,7 +2925,6 @@ def load_second_term_marks(roll_no, class_standard):
                         for student_data in data:
                             if isinstance(student_data, dict) and str(student_data.get('roll_no', '')) == str(roll_no):
                                 marks[subject] = student_data.get('marks', 0)
-                                print(f"📊 Found marks (fallback) for Roll {roll_no} in {subject}: {marks[subject]}")
                                 break
                             
             except Exception as e:
@@ -2981,10 +2956,8 @@ def get_unit_test_marks():
         
         # Search for ALL subjects for this test (not just one subject)
         pattern = f'student_marks/ghatak_{standard}_{division}_*_{test_no}_*.json'
-        print(f"🔍 Searching for unit test marks (ALL SUBJECTS): {pattern}")
         
         files = glob.glob(pattern)
-        print(f"📂 Found files: {files}")
         
         if not files:
             print(f"❌ No marks files found for pattern: {pattern}")
@@ -2996,7 +2969,6 @@ def get_unit_test_marks():
         
         for file in files:
             try:
-                print(f"📊 Processing file: {file}")
                 with open(file, 'r', encoding='utf-8') as f:
                     file_data = json.load(f)
                 
@@ -3007,7 +2979,6 @@ def get_unit_test_marks():
                 if len(parts) >= 4:
                     subject = parts[2]  # Extract subject name
                     subjects_found.add(subject)
-                    print(f"📝 Subject: {subject}")
                     
                     # Process each student in this subject's file
                     if 'marks_data' in file_data:
@@ -3137,7 +3108,6 @@ def get_unit_test_marks():
             'marks_data': final_students
         }
         
-        print(f"✅ Aggregated marks data with {len(final_students)} students from {len(subjects_found)} subjects: {list(subjects_found)}")
         return jsonify(response_data)
         
     except Exception as e:
@@ -3395,7 +3365,6 @@ def delete_student_marks(roll_no):
                                     with open(file_path, 'w', encoding='utf-8') as f:
                                         json.dump(data, f, ensure_ascii=False, indent=2)
                                     deleted_files.append(os.path.basename(file_path))
-                                    print(f"✅ Removed Roll {roll_no} from {file_path}")
                         except Exception as e:
                             print(f"Error processing {file_path}: {e}")
         
@@ -3407,7 +3376,6 @@ def delete_student_marks(roll_no):
                 f'second_term_*_{division}_*.json'
             ]
             
-            print(f"🔍 SECOND TERM DELETE: Searching for patterns: {patterns}")
             
             for pattern in patterns:
                 files = glob.glob(os.path.join(marks_dir, pattern))
@@ -3439,7 +3407,6 @@ def delete_student_marks(roll_no):
                                 with open(file_path, 'w', encoding='utf-8') as f:
                                     json.dump(data, f, ensure_ascii=False, indent=2)
                                 deleted_files.append(os.path.basename(file_path))
-                                print(f"✅ SECOND TERM ONLY: Removed Roll {roll_no} from {file_path}")
                             else:
                                 print(f"ℹ️ Roll {roll_no} not found in {file_path}")
                         else:
@@ -3481,7 +3448,6 @@ def delete_student_marks(roll_no):
                                     with open(file_path, 'w', encoding='utf-8') as f:
                                         json.dump(data, f, ensure_ascii=False, indent=2)
                                     deleted_files.append(os.path.basename(file_path))
-                                    print(f"✅ Removed Roll {roll_no} from {file_path}")
                         except Exception as e:
                             print(f"Error processing {file_path}: {e}")
         
@@ -3533,7 +3499,6 @@ def delete_student(roll_no):
                 json.dump(participants, f, ensure_ascii=False, indent=2)
             
             if deleted_count > 0:
-                print(f"✅ Deleted student roll {roll_no} from {exam_type} participation")
                 return jsonify({
                     'success': True, 
                     'message': f'Student deleted from {exam_type}',
@@ -3570,7 +3535,6 @@ def delete_student(roll_no):
                         json.dump(students_data, f, ensure_ascii=False, indent=2)
                     
                     student_deleted = True
-                    print(f"✅ Deleted student roll {roll_no} from {teacher_file}")
                 
             except Exception as e:
                 print(f"Error deleting from teacher file: {e}")
@@ -3602,7 +3566,6 @@ def delete_student(roll_no):
                             json.dump(marks_data, f, ensure_ascii=False, indent=2)
                         
                         marks_deleted += 1
-                        print(f"✅ Deleted marks for roll {roll_no} from {marks_file}")
                         
                 except Exception as e:
                     print(f"Error deleting marks from {marks_file}: {e}")
@@ -3661,8 +3624,8 @@ def result_entry():
     teacher_pattern = os.path.join(temp_dir, f'students_{teacher_id}_*.json')
     teacher_files = glob.glob(teacher_pattern)
     
-    print(f"DEBUG: Result-entry searching pattern: {teacher_pattern}")
-    print(f"DEBUG: Found teacher files: {teacher_files}")
+    pass
+    pass
     
     # Enhanced fallback mechanism for student data loading
     uploaded_data = []
@@ -3675,9 +3638,9 @@ def result_entry():
             with open(temp_file, 'r', encoding='utf-8') as f:
                 uploaded_data = json.load(f)
             data_source = f"teacher_specific: {os.path.basename(temp_file)}"
-            print(f"DEBUG: Result-entry loaded {len(uploaded_data)} students from teacher file: {temp_file}")
+    pass
         except Exception as e:
-            print(f"DEBUG: Result-entry error with teacher file: {e}")
+    pass
     
     # Try 2: latest_upload.json fallback
     if not uploaded_data:
@@ -3698,9 +3661,9 @@ def result_entry():
                     uploaded_data = all_uploaded_data
                     
                 data_source = "latest_upload.json"
-                print(f"DEBUG: Result-entry found {len(uploaded_data)} students from latest_upload.json")
+    pass
             except Exception as e:
-                print(f"DEBUG: Result-entry error with latest_upload: {e}")
+    pass
     
     # Try 3: Any students_*.json files
     if not uploaded_data:
@@ -3721,13 +3684,13 @@ def result_entry():
                     if filtered_data:
                         uploaded_data = filtered_data
                         data_source = f"fallback: {os.path.basename(student_file)}"
-                        print(f"DEBUG: Result-entry found {len(uploaded_data)} matching students from {student_file}")
+    pass
                         break
             except Exception as e:
-                print(f"DEBUG: Result-entry error with {student_file}: {e}")
+    pass
     
     if uploaded_data:
-        print(f"DEBUG: Result-entry using data source: {data_source}")
+    pass
         try:
             
             # Convert uploaded data to marks entry format - USE ACTUAL STUDENT DATA FORMAT
@@ -3763,15 +3726,14 @@ def result_entry():
                 }
                 all_students.append(student_dict)
             
-            print(f"DEBUG: Result-entry converted {len(all_students)} students for class {teacher_class}")
+    pass
             
-            flash(f'✅ {len(all_students)} uploaded विद्यार्थी loaded for marks entry in {teacher_class}!', 'success')
                 
         except Exception as e:
-            print(f"DEBUG: Result-entry error loading teacher data: {str(e)}")
+    pass
             flash(f'Teacher data error: {str(e)}', 'warning')
     else:
-        print(f"DEBUG: Result-entry no teacher file found, using demo data for {teacher_class}")
+    pass
     
     # Fallback to demo data if no uploaded data
     if not all_students:
@@ -3868,14 +3830,14 @@ def get_students_api():
     standard = request.args.get('standard', '')
     division = request.args.get('division', '')
     
-    print(f"DEBUG: API /api/get-students called with standard={standard}, division={division}")
+    pass
     
     # Check teacher session - OPTIONAL for data access, log for debugging
     teacher_logged_in = session.get('teacher_logged_in', False)
-    print(f"DEBUG: Teacher session status: {teacher_logged_in}")
+    pass
     
     if not teacher_logged_in:
-        print("DEBUG: No teacher session, will try to find data anyway based on requested class")
+    pass
     
     teacher_id = session.get('teacher_username', 'unknown')
     teacher_class = session.get('teacher_class', '')
@@ -3894,13 +3856,13 @@ def get_students_api():
         # Search for specific teacher files
         teacher_pattern = os.path.join(temp_dir, f'students_{teacher_id}_*.json')
         teacher_files = glob.glob(teacher_pattern)
-        print(f"DEBUG: API searching teacher pattern: {teacher_pattern}")
+    pass
     else:
         # Search ALL student files to find matching class data
         teacher_files = glob.glob(os.path.join(temp_dir, 'students_*.json'))
-        print(f"DEBUG: API searching ALL patterns for class {standard} {division}")
+    pass
     
-    print(f"DEBUG: Found teacher files: {teacher_files}")
+    pass
     
     # Try each file until we find students matching the requested standard/division
     matching_students = []
@@ -3910,7 +3872,7 @@ def get_students_api():
                 with open(temp_file, 'r', encoding='utf-8') as f:
                     uploaded_data = json.load(f)
                 
-                print(f"DEBUG: API loaded {len(uploaded_data)} students from {temp_file}")
+    pass
                 
                 # Convert uploaded data to API format and filter for matching class
                 for i, student in enumerate(uploaded_data, 1):
@@ -3947,7 +3909,7 @@ def get_students_api():
                         }
                         matching_students.append(student_dict)
                 
-                print(f"DEBUG: Found {len(matching_students)} students for {standard} {division} in {temp_file}")
+    pass
                 
                 # If we found matching students, use them and break
                 if matching_students:
@@ -3955,10 +3917,10 @@ def get_students_api():
                     break
                     
             except Exception as e:
-                print(f"DEBUG: API error loading data from {temp_file}: {str(e)}")
+    pass
                 continue
     
-    print(f"DEBUG: Final result: {len(all_students)} students for {standard} {division}")
+    pass
     
     # Fallback demo data if no teacher file
     if not all_students:
@@ -3985,8 +3947,8 @@ def save_first_term_marks():
         division = data.get('division')
         marks_data = data.get('marks_data', [])
         
-        print(f"DEBUG: Saving First Term marks - {subject}, {standard} {division}")
-        print(f"DEBUG: {len(marks_data)} students' marks to save")
+    pass
+    pass
         
         import json
         import os
@@ -4032,7 +3994,6 @@ def save_first_term_marks():
         
         return jsonify({
             'success': True,
-            'message': f'✅ प्रथम सत्र {subject} marks successfully saved!',
             'file_saved': filename,
             'students_count': len(marks_data)
         })
@@ -4055,8 +4016,8 @@ def save_second_term_marks():
         division = data.get('division')
         marks_data = data.get('marks_data', [])
         
-        print(f"DEBUG: Saving Second Term marks - {subject}, {standard} {division}")
-        print(f"DEBUG: {len(marks_data)} students' marks to save")
+    pass
+    pass
         
         import json
         import os
@@ -4102,7 +4063,6 @@ def save_second_term_marks():
         
         return jsonify({
             'success': True,
-            'message': f'✅ द्वितीय सत्र {subject} marks successfully saved!',
             'file_saved': filename,
             'students_count': len(marks_data)
         })
@@ -4133,8 +4093,8 @@ def save_ghatak_marks():
             standard = standard or (class_parts[0] if class_parts else '5th')
             division = division or (class_parts[1] if len(class_parts) > 1 else 'A')
         
-        print(f"DEBUG: Saving Ghatak marks - {test_no}, {subject}, {standard} {division}")
-        print(f"DEBUG: {len(marks_data)} students' marks to save")
+    pass
+    pass
         
         # Here you can implement actual database saving
         # For now, we'll create a simple JSON file to store the marks
@@ -4159,7 +4119,7 @@ def save_ghatak_marks():
             # UPDATE existing file instead of creating new one
             filepath = existing_files[0]  # Use first existing file
             filename = os.path.basename(filepath)
-            print(f"DEBUG: Updating existing file: {filename}")
+    pass
             
             # Load existing data
             with open(filepath, 'r', encoding='utf-8') as f:
@@ -4228,7 +4188,7 @@ def save_ghatak_marks():
         with open(filepath, 'w', encoding='utf-8') as f:
             json.dump(save_data, f, ensure_ascii=False, indent=2)
         
-        print(f"DEBUG: Ghatak marks saved to {filepath}")
+    pass
         
         return jsonify({
             'success': True,
@@ -4255,7 +4215,7 @@ def clear_selected_marks():
                 'error': 'No students selected for marks clearing'
             }), 400
         
-        print(f"DEBUG: Clearing {tab_type} marks for SELECTED students: {selected_roll_nos}")
+    pass
         
         import glob
         import os
@@ -4295,7 +4255,7 @@ def clear_selected_marks():
         cleared_count = 0
         processed_files = []
         
-        print(f"DEBUG: Found {len(files_to_process)} files to process for selected students")
+    pass
         
         # Process each file and remove only selected students
         for file_path in files_to_process:
@@ -4329,7 +4289,7 @@ def clear_selected_marks():
                         })
                         updated_marks_data.append(cleared_student)
                         students_cleared_in_file += 1
-                        print(f"DEBUG: Cleared marks for Roll {student_roll} (set to 0) in {os.path.basename(file_path)}")
+    pass
                     else:
                         # Keep this student's marks unchanged
                         updated_marks_data.append(student_mark)
@@ -4344,7 +4304,7 @@ def clear_selected_marks():
                     
                     processed_files.append(os.path.basename(file_path))
                     cleared_count += students_cleared_in_file
-                    print(f"DEBUG: Updated {os.path.basename(file_path)} - cleared {students_cleared_in_file} students")
+    pass
                 
             except Exception as e:
                 print(f"ERROR: Failed to process {file_path}: {e}")
@@ -4352,7 +4312,7 @@ def clear_selected_marks():
         
         message = f"{cleared_count} विद्यार्थ्यांचे marks cleared from {len(processed_files)} files"
         
-        print(f"DEBUG: Successfully cleared marks for {cleared_count} students from {len(processed_files)} files")
+    pass
         
         return jsonify({
             'success': True,
@@ -4379,7 +4339,7 @@ def clear_tab_specific_marks():
         standard = data.get('standard', '5th')
         division = data.get('division', 'A')
         
-        print(f"DEBUG: Clearing {tab_type} marks for {test_no}, {standard} {division}")
+    pass
         
         import glob
         import os
@@ -4428,7 +4388,7 @@ def clear_tab_specific_marks():
                 if os.path.exists(file_path):
                     os.remove(file_path)
                     deleted_count += 1
-                    print(f"DEBUG: Cleared marks file: {file_path}")
+    pass
             except Exception as e:
                 print(f"ERROR: Could not delete {file_path}: {str(e)}")
         
@@ -4577,20 +4537,20 @@ def download_students_excel():
         teacher_class = session.get('teacher_class', 'unknown').replace(' ', '_')  # 5th A -> 5th_A
         teacher_file = os.path.join('temp_uploads', f'students_{teacher_id}_{teacher_class}.json')
         
-        print(f"DEBUG: Excel download looking for teacher data file: {teacher_file}")
+    pass
         
         uploaded_students = []
         if os.path.exists(teacher_file):
             with open(teacher_file, 'r', encoding='utf-8') as f:
                 uploaded_students = json.load(f)
-            print(f"DEBUG: Excel download found teacher-specific data: {len(uploaded_students)} students")
+    pass
         else:
             # Fallback to latest_upload.json if teacher file doesn't exist
             temp_file = os.path.join('temp_uploads', 'latest_upload.json')
             if os.path.exists(temp_file):
                 with open(temp_file, 'r', encoding='utf-8') as f:
                     uploaded_students = json.load(f)
-                print(f"DEBUG: Excel download using fallback data: {len(uploaded_students)} students")
+    pass
         
         students_data = []
         
@@ -4676,7 +4636,7 @@ def download_students_excel():
                 teacher_name = session.get('teacher_name', 'Shital')  # Default to detected teacher
                 teacher_username = session.get('teacher_username', 'shital')
                 
-                print(f"DEBUG Excel Header: Class={teacher_class}, Name={teacher_name}, Username={teacher_username}")
+    pass
                 
                 worksheet['A1'] = 'श्री छत्रपती शिवाजी हायस्कूल सागरोली - Student Database'
                 worksheet['A2'] = f'वर्ग: {teacher_class} | शिक्षक: {teacher_name} | एकूण विद्यार्थी: {len(students_data)} | दिनांक: {datetime.now().strftime("%d/%m/%Y")}'
@@ -5251,8 +5211,6 @@ def download_filtered_sms_sheet():
                     else:
                         mark_files = []
                 
-                print(f"🔍 Looking for mark files: {pattern}")
-                print(f"📂 Found {len(mark_files)} mark files")
                 
                 # Extract unique students from marks files
                 unique_students = {}
@@ -5282,10 +5240,8 @@ def download_filtered_sms_sheet():
                         continue
                 
                 students = list(unique_students.values())
-                print(f"📊 Extracted {len(students)} unique students from marks files")
                 
                 if students:
-                    print(f"🔍 Found {len(students)} actual students for {selected_class} {selected_division}")
                     actual_students_loaded = True
                     
                     for student in students:
@@ -5298,8 +5254,6 @@ def download_filtered_sms_sheet():
                             pattern = f"student_marks/ghatak_{selected_class}_{selected_division}_*_चाचणी {test_number}_*.json"
                             mark_files = glob.glob(pattern)
                             
-                            print(f"🔍 Looking for unit test marks: {pattern}")
-                            print(f"📂 Found {len(mark_files)} mark files")
                             
                             for mark_file in mark_files:
                                 try:
@@ -5413,7 +5367,6 @@ def download_filtered_sms_sheet():
                         }
                         filtered_sms_data.append(sms_row)
                     
-                    print(f"✅ Loaded {len(filtered_sms_data)} students from actual saved data")
                         
             except Exception as e:
                 print(f"Error loading actual students: {e}")
@@ -6210,11 +6163,11 @@ def upload_students():
                 
                 session['has_uploaded_data'] = True
                 session['teacher_data_file'] = temp_file
-                print(f"DEBUG: Teacher {teacher_id} uploaded {len(processed_students)} students for class {teacher_class}")
-                print(f"DEBUG: Data saved to: {temp_file}")
+    pass
+    pass
                 
-                print(f"DEBUG: Rendering preview with {len(processed_students)} students")
-                print(f"DEBUG: First student data: {processed_students[0] if processed_students else 'None'}")
+    pass
+    pass
                 
                 flash(f'✓ Excel फाइल यशस्वीरित्या वाचली! {len(processed_students)} विद्यार्थी आढळले.', 'success')
                 return render_template('student_upload_preview.html', 
@@ -6240,7 +6193,7 @@ def process_student_excel_data(df):
     """Process the Excel data - SUPPORTS COMPREHENSIVE BILINGUAL FORMAT"""
     students = []
     
-    print(f"DEBUG: DataFrame shape: {df.shape}")
+    pass
     
     # DETECT USER'S COMPREHENSIVE FORMAT
     # Check if row 0 has class title and row 2 has bilingual headers
@@ -6255,19 +6208,19 @@ def process_student_excel_data(df):
         if 'roll no / रोल नंबर' in row_text or 'roll no' in row_text and 'रोल' in row_text:
             header_row = i
             data_start_row = i + 1
-            print(f"DEBUG: COMPREHENSIVE FORMAT detected - Headers at row {header_row}, data starts at row {data_start_row}")
+    pass
             break
     
     # If comprehensive format not detected, use simple format  
     if header_row == -1:
         header_row = 0
         data_start_row = 1
-        print("DEBUG: SIMPLE FORMAT detected - assuming standard headers")
+    pass
     
     # GET COLUMN MAPPING for comprehensive format
     if header_row >= 0:
         headers = [str(col).strip() for col in df.iloc[header_row].values]
-        print(f"DEBUG: Headers found: {headers[:10]}")  # Show first 10 headers
+    pass
         
         # Create comprehensive column mapping
         col_map = {}
@@ -6306,7 +6259,7 @@ def process_student_excel_data(df):
             elif 'caste' in header_lower and 'sub' not in header_lower or 'जात' in header_lower:
                 col_map['caste'] = i
         
-        print(f"DEBUG: Column mapping: {col_map}")
+    pass
     
     # PROCESS DATA ROWS
     for index, row in df.iloc[data_start_row:].iterrows():
@@ -6400,10 +6353,10 @@ def process_student_excel_data(df):
             students.append(processed_student)
             
         except Exception as e:
-            print(f"DEBUG: Error processing row {index}: {str(e)}")
+    pass
             continue
     
-    print(f"DEBUG: Processed {len(students)} students successfully")
+    pass
     return students
 
 # Student Upload Functions - End
@@ -6983,11 +6936,11 @@ def list_teacher_logins():
         if not current_department:
             current_department = 'SCSHS'  # Default fallback
         
-        print(f"DEBUG: Filtering teachers for department: {current_department}")
+    pass
         
         # Filter teachers by department
         teachers = TeacherLogin.query.filter_by(department=current_department).all()
-        print(f"DEBUG: Found {len(teachers)} teachers for {current_department}")
+    pass
         
         teacher_list = []
         for teacher in teachers:
@@ -7704,8 +7657,8 @@ def submit_department_demand():
         
         # Get JSON data from request
         data = request.get_json()
-        print(f"DEBUG: Demand submission data received: {data}")
-        print(f"DEBUG: Session data: logged_in_department={session.get('logged_in_department')}, user_department={session.get('user_department')}")
+    pass
+    pass
         
         # Map department names to codes
         dept_name_to_code = {
@@ -8332,7 +8285,6 @@ def my_alumni_search():
         # Fetch database alumni and display immediately
         try:
             db_alumni = Alumni.query.all()
-            print(f"📊 Database has {len(db_alumni)} registered alumni")
             for alumni in db_alumni:
                 # Convert database alumni to search format
                 alumni_record = {
@@ -8349,7 +8301,6 @@ def my_alumni_search():
                     'class': alumni.class_type or 'Not specified'
                 }
                 all_alumni.append(alumni_record)
-                print(f"✅ Added to search: {alumni.name} ({alumni.batch_year}) - {alumni.profession}")
         except Exception as e:
             print(f"❌ Database alumni fetch error: {e}")
             
@@ -8605,7 +8556,6 @@ def alumni_register():
                 db.session.add(new_alumni)
                 db.session.commit()
                 
-                print(f"✅ Alumni registered: {name} - {batch_year} - {profession}")
                 
             except Exception as db_error:
                 print(f"❌ Database save error: {db_error}")
@@ -9660,7 +9610,6 @@ def delete_coordination_topic():
         print(f"🗑️ DELETING TOPIC: {topic_subject}")
         print(f"📍 Department: {department_code}")
         print(f"💭 Reason: {delete_reason}")
-        print(f"📝 This will be communicated to {department_code} department")
         
         # Create notification entry for department (demo - stores in session for now)
         notifications = session.get('department_notifications', {})
@@ -9681,7 +9630,6 @@ def delete_coordination_topic():
         db.session.delete(topic)
         db.session.commit()
         
-        print(f"✅ Topic deleted successfully, notification sent to {department_code}")
         
         return jsonify({
             'success': True, 
@@ -10429,7 +10377,6 @@ def log_department_change(dept_code, dept_name, change_type, description, tab_se
         )
         db.session.add(change_log)
         db.session.commit()
-        print(f"📝 CHANGE LOGGED: {dept_code} - {description}")
     except Exception as e:
         print(f"❌ Change log error: {e}")
         db.session.rollback()
@@ -10554,7 +10501,6 @@ def delete_from_main_data(roll_numbers):
         for student in students:
             student_roll = str(student.get('roll_no', ''))
             if student_roll in roll_numbers:
-                print(f"✅ Deleted student roll {student_roll} from main data")
                 deleted_count += 1
             else:
                 students_filtered.append(student)
@@ -10625,7 +10571,6 @@ def delete_from_exam_participation(roll_numbers):
         for participant in participants:
             roll_no = str(participant.get('roll_no', ''))
             if roll_no in roll_numbers:
-                print(f"✅ Deleted student roll {roll_no} from {exam_type} participation")
                 deleted_count += 1
             else:
                 participants_filtered.append(participant)
@@ -10696,21 +10641,20 @@ def clear_all_marks():
                 # Delete the file
                 os.remove(marks_file)
                 cleared_count += 1
-                print(f"DEBUG: Cleared marks file: {marks_file}")
+    pass
                 
             except Exception as e:
-                print(f"DEBUG: Error clearing file {marks_file}: {str(e)}")
+    pass
                 continue
         
         if cleared_count > 0:
             subjects_text = ', '.join(cleared_subjects)
-            message = f'✅ {class_name} साठी {cleared_count} marks files clear केले!\n\nCleared subjects: {subjects_text}\n\nआहवाल page refresh करा नवीन data बघण्यासाठी!'
             return jsonify({'message': message, 'cleared_count': cleared_count, 'subjects': cleared_subjects})
         else:
             return jsonify({'message': 'कोणतेही marks files clear केले नाहीत!'}, 400)
             
     except Exception as e:
-        print(f"DEBUG: Clear marks error: {str(e)}")
+    pass
         return jsonify({'message': f'Marks clear करण्यात त्रुटी: {str(e)}'}), 500
 
 if __name__ == '__main__':
