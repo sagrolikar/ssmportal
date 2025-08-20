@@ -94,12 +94,12 @@
                 <span class="navbar-text me-3 text-white">
                     शिक्षण विभाग - संस्कृति संवर्धन मंडळ
                 </span>
-                {% if session.teacher_name %}
-                <a href="/teacher-logout" class="btn btn-outline-light me-2">
+                {% if session.teacher_logged_in %}
+                <a href="/teacher-logout" class="btn btn-outline-light me-2" style="font-weight: bold;">
                     <i class="fas fa-sign-out-alt"></i> Logout
                 </a>
                 {% else %}
-                <a href="/teacher-login" class="btn btn-outline-light me-2">
+                <a href="/teacher-login" class="btn btn-outline-light me-2" style="font-weight: bold;">
                     <i class="fas fa-sign-in-alt"></i> Teacher Login
                 </a>
                 {% endif %}
@@ -149,6 +149,13 @@
                                             <small class="d-block" style="font-size: 0.7em; color: #666;">गट</small>
                                             <strong>A</strong>
                                         </div>
+                                    </div>
+                                    
+                                    <!-- Logout Button -->
+                                    <div>
+                                        <a href="/teacher-logout" class="btn btn-danger px-4 py-3" style="font-weight: bold; font-size: 16px;">
+                                            <i class="fas fa-sign-out-alt me-2"></i>Logout
+                                        </a>
                                     </div>
                                 </div>
                             </div>
