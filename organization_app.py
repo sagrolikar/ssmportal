@@ -4471,6 +4471,11 @@ def get_teacher_logins():
     except Exception as e:
         return jsonify({'success': False, 'message': f'Error: {str(e)}'})
 
+@app.route('/teacher-login')
+def teacher_login_page():
+    """Teacher Login Page - GET route"""
+    return render_template('teacher_login.html')
+
 @app.route('/api/teacher-login', methods=['POST'])
 def teacher_login():
     """API endpoint for teacher authentication in SCSHS education department"""
