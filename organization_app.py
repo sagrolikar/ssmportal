@@ -2962,7 +2962,7 @@ def get_unit_test_marks():
                 subject_marks[subject] = marks
                 total += marks
             
-            # Calculate percentage (out of 140 for 7 subjects × 20 marks each)
+            # Calculate percentage (out of 160 for 8 subjects × 20 marks each)
             max_possible = len(subject_list) * 20
             percentage = round((total / max_possible) * 100, 2) if max_possible > 0 else 0
             
@@ -3085,7 +3085,7 @@ def print_student_report(roll_no):
                 # Create subjects list based on exam type
                 if exam_type in ['first', 'second']:
                     # प्रथम सत्र and द्वितीय सत्र subjects
-                    subject_names = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल']
+                    subject_names = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल', 'हिंदी']
                     subjects = []
                     
                     if marks_data:
@@ -3099,7 +3099,7 @@ def print_student_report(roll_no):
                             })
                     else:
                         # Default marks for demo
-                        demo_marks = [85, 78, 82, 88, 75, 80, 83]
+                        demo_marks = [85, 78, 82, 88, 75, 80, 83, 79]
                         for i, subject in enumerate(subject_names):
                             mark = demo_marks[i] if i < len(demo_marks) else 75
                             subjects.append({
