@@ -11,9 +11,9 @@
     {
       "roll_no": "1",
       "name": "Govindraj Ananddrao Chavan",
-      "marks": 18,
-      "grade": "A+",
-      "status": "उत्तीर्ण",
+      "marks": 0,
+      "grade": "F",
+      "status": "अनुत्तीर्ण",
       "test_type": "घटक चाचणी",
       "test_no": "चाचणी 2",
       "subject": "गणित",

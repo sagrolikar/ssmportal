@@ -4,16 +4,16 @@
     "subject": "मराठी",
     "standard": "5th",
     "division": "A",
-    "saved_at": "2025-08-19T09:04:00.889304",
+    "saved_at": "2025-08-20T05:18:28.318776",
     "total_students": 58
   },
   "marks_data": [
     {
       "roll_no": "1",
       "name": "Govindraj Ananddrao Chavan",
-      "marks": 15,
-      "grade": "A",
-      "status": "उत्तीर्ण",
+      "marks": 0,
+      "grade": "F",
+      "status": "अनुत्तीर्ण",
       "test_type": "घटक चाचणी",
       "test_no": "चाचणी 2",
       "subject": "मराठी",
