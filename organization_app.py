@@ -2122,10 +2122,7 @@ def school_report_subjects():
     """Subject Management Page with Class-based Access Control"""
     from datetime import datetime
     
-    # Check teacher session first
-    if not session.get('teacher_logged_in'):
-        flash('कृपया आधी शिक्षक Login करा', 'warning')
-        return redirect('/teacher-login')
+    # NO LOGIN REQUIRED - Direct access like before
     
     # Get teacher info from session
     teacher_class = session.get('teacher_class')
@@ -2166,10 +2163,7 @@ def school_report_exams():
     """Exam Management Page with Class-based Access Control"""
     from datetime import datetime, date
     
-    # Check teacher session first
-    if not session.get('teacher_logged_in'):
-        flash('कृपया आधी शिक्षक Login करा', 'warning')
-        return redirect('/teacher-login')
+    # NO LOGIN REQUIRED - Direct access like before
     
     # Get teacher info from session
     teacher_class = session.get('teacher_class')
@@ -2381,8 +2375,7 @@ def clean_all_student_data():
 @app.route('/school-reports/ahwal')
 def school_reports_ahwal():
     """आहवाल केंद्र - Report Generation Center with COMPLETE TAB ISOLATION"""
-    if not session.get('teacher_logged_in'):
-        return redirect('/teacher-login')
+    # NO LOGIN REQUIRED - Direct access like before
     
     # Get parameters for tab-specific data loading
     test_param = request.args.get('test', '1')
@@ -3634,10 +3627,7 @@ def delete_student(roll_no):
 @app.route('/school-reports/result-entry')
 def result_entry():
     """Result Entry Page with Tabs - STRICT Class Filtering"""
-    # Check teacher session first
-    if not session.get('teacher_logged_in'):
-        flash('कृपया आधी शिक्षक Login करा', 'warning')
-        return redirect('/teacher-login')
+    # NO LOGIN REQUIRED - Direct access like before
     
     # Get teacher info from session - NO URL parameters
     teacher_class = session.get('teacher_class')
@@ -6166,10 +6156,7 @@ def school_students():
 @app.route('/school-reports/upload-students', methods=['GET', 'POST'])
 def upload_students():
     """Excel Upload for Student Data - Teacher Session Access"""
-    # Check teacher session first instead of organizational login
-    if not session.get('teacher_logged_in'):
-        flash('कृपया आधी शिक्षक Login करा', 'warning')
-        return redirect('/teacher-login')
+    # NO LOGIN REQUIRED - Direct access like before
     if request.method == 'POST':
         if 'file' not in request.files:
             flash('कोणतीही फाइल निवडली नाही!', 'danger')
