@@ -7,6 +7,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
 from datetime import datetime
 import os
+import time
 import pandas as pd
 import openpyxl
 
@@ -14,8 +15,14 @@ app = Flask(__name__)
 app.secret_key = os.environ.get("SESSION_SECRET", "sanskruti_samvardhan_mandal_secret")
 
 # Force template reload for development
-app.config['TEMPLATES_AUTO_RELOAD'] = True
-app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 0
+# Performance optimizations
+app.config['TEMPLATES_AUTO_RELOAD'] = False
+app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 3600  # 1 hour cache
+app.config['JSON_SORT_KEYS'] = False
+
+# Simple file cache to avoid repeated file reads
+_file_cache = {}
+_cache_timestamp = {}
 
 # Database Configuration
 SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL", "sqlite:///organization.db")
@@ -473,9 +480,7 @@ def index():
         ]
     
     # Debug: Print departments being passed to template
-    print(f"DEBUG: Passing {len(departments)} departments to template:")
-    for dept in departments:
-        print(f"  - {dept.code}: {dept.marathi_name}")
+    # Department list ready
     
     return render_template('organization_index.html', 
                          departments=departments,
@@ -1950,20 +1955,25 @@ def school_report_students():
     teacher_class_file = session.get('teacher_class', 'unknown').replace(' ', '_')  # 6th A -> 6th_A
     temp_file = os.path.join('temp_uploads', f'students_{teacher_id}_{teacher_class_file}.json')
     
-    print(f"DEBUG: Looking for teacher data file: {temp_file}")
-    
-    # Try multiple fallback options for student data
+    # Try multiple fallback options for student data with simple caching
     uploaded_data = []
     data_source = "none"
     
-    if os.path.exists(temp_file):
+    # Check cache first
+    current_time = time.time()
+    if temp_file in _file_cache and (current_time - _cache_timestamp.get(temp_file, 0)) < 300:  # 5 min cache
+        uploaded_data = _file_cache[temp_file]
+        data_source = "cached_teacher_specific"
+    elif os.path.exists(temp_file):
         try:
             with open(temp_file, 'r', encoding='utf-8') as f:
                 uploaded_data = json.load(f)
+            # Cache the data
+            _file_cache[temp_file] = uploaded_data
+            _cache_timestamp[temp_file] = current_time
             data_source = "teacher_specific"
-            print(f"DEBUG: Found teacher-specific data: {len(uploaded_data)} students")
         except Exception as e:
-            print(f"DEBUG: Error loading teacher file: {e}")
+            pass
     
     # Fallback 1: Try latest_upload.json
     if not uploaded_data:
@@ -1984,9 +1994,8 @@ def school_report_students():
                     uploaded_data = all_uploaded_data
                     
                 data_source = "latest_upload"
-                print(f"DEBUG: Found fallback data: {len(uploaded_data)} students from latest_upload.json")
             except Exception as e:
-                print(f"DEBUG: Error loading fallback file: {e}")
+                pass
     
     # Fallback 2: Try any students_*.json files  
     if not uploaded_data:
@@ -2009,14 +2018,11 @@ def school_report_students():
                     if filtered_data:
                         uploaded_data = filtered_data
                         data_source = f"glob_{os.path.basename(student_file)}"
-                        print(f"DEBUG: Found matching data: {len(uploaded_data)} students from {student_file}")
                         break
             except Exception as e:
-                print(f"DEBUG: Error loading {student_file}: {e}")
+                continue
     
     if uploaded_data:
-        print(f"DEBUG: Using data source: {data_source}")
-        
         try:
             
             # Convert uploaded data to standard format with proper class standardization
@@ -2399,10 +2405,7 @@ def school_reports_ahwal():
         print(f"🎯 DETECTED SECOND TERM from referrer/params")
     
     # Log all URL parameters for debugging
-    print(f"DEBUG: All URL parameters: {dict(request.args)}")
-    print(f"DEBUG: Referrer: {referrer}")
-    
-    print(f"DEBUG: Loading आहवाल केंद्र - Tab: {tab_type}, Test: {test_name}")
+    # Loading report center
     
     # Get teacher info from session
     teacher_class = session.get('teacher_class')
@@ -2433,7 +2436,7 @@ def school_reports_ahwal():
             with open(teacher_files[0], 'r', encoding='utf-8') as f:
                 uploaded_data = json.load(f)
             
-            print(f"DEBUG: Processing {len(uploaded_data)} students from uploaded data")
+            # Processing uploaded students
             
             # Convert to display format with existing marks
             for i, student in enumerate(uploaded_data, 1):
@@ -2475,7 +2478,7 @@ def school_reports_ahwal():
                         pattern2 = os.path.join(marks_dir, f'ghatak_{standard}_{division}_*_{test_name}_*.json')     
                         marks_files = glob.glob(pattern1) + glob.glob(pattern2)
                         relevant_files = [f for f in marks_files if 'ghatak_' in os.path.basename(f)]
-                        print(f"DEBUG: Looking for घटक चाचणी marks for {test_name} - found {len(relevant_files)} files")
+                        # Loading unit test marks
                     elif tab_type == 'first':
                         # Load प्रथम सत्र marks files - Multiple patterns for file format variations
                         pattern1 = os.path.join(marks_dir, f'first_term_{standard}_{division}_*.json')      # 5_A format
@@ -2484,8 +2487,7 @@ def school_reports_ahwal():
                         pattern4 = os.path.join(marks_dir, f'first_term_*_{division}_*.json')              # Any standard
                         marks_files = glob.glob(pattern1) + glob.glob(pattern2) + glob.glob(pattern3) + glob.glob(pattern4)
                         relevant_files = [f for f in marks_files if 'first_term_' in os.path.basename(f)]
-                        print(f"DEBUG: Looking for प्रथम सत्र marks - found {len(relevant_files)} files")
-                        print(f"DEBUG: Patterns used: {pattern1}, {pattern2}, {pattern3}, {pattern4}")
+                        # Loading first term marks
                     elif tab_type == 'second':
                         # Load द्वितीय सत्र marks files - Multiple patterns for file format variations
                         pattern1 = os.path.join(marks_dir, f'second_term_{standard}_{division}_*.json')     # 5_A format
@@ -2494,7 +2496,7 @@ def school_reports_ahwal():
                         pattern4 = os.path.join(marks_dir, f'second_term_*_{division}_*.json')             # Any standard
                         marks_files = glob.glob(pattern1) + glob.glob(pattern2) + glob.glob(pattern3) + glob.glob(pattern4)
                         relevant_files = [f for f in marks_files if 'second_term_' in os.path.basename(f)]
-                        print(f"DEBUG: Looking for द्वितीय सत्र marks - found {len(relevant_files)} files")
+                        # Loading second term marks
                         print(f"DEBUG: Patterns used: {pattern1}, {pattern2}, {pattern3}, {pattern4}")
                     else:
                         relevant_files = []
@@ -3661,8 +3663,7 @@ def result_entry():
     teacher_pattern = os.path.join(temp_dir, f'students_{teacher_id}_*.json')
     teacher_files = glob.glob(teacher_pattern)
     
-    print(f"DEBUG: Result-entry searching pattern: {teacher_pattern}")
-    print(f"DEBUG: Found teacher files: {teacher_files}")
+    # Search for student files
     
     # Enhanced fallback mechanism for student data loading
     uploaded_data = []
@@ -3675,9 +3676,8 @@ def result_entry():
             with open(temp_file, 'r', encoding='utf-8') as f:
                 uploaded_data = json.load(f)
             data_source = f"teacher_specific: {os.path.basename(temp_file)}"
-            print(f"DEBUG: Result-entry loaded {len(uploaded_data)} students from teacher file: {temp_file}")
         except Exception as e:
-            print(f"DEBUG: Result-entry error with teacher file: {e}")
+            pass
     
     # Try 2: latest_upload.json fallback
     if not uploaded_data:
@@ -3698,9 +3698,8 @@ def result_entry():
                     uploaded_data = all_uploaded_data
                     
                 data_source = "latest_upload.json"
-                print(f"DEBUG: Result-entry found {len(uploaded_data)} students from latest_upload.json")
             except Exception as e:
-                print(f"DEBUG: Result-entry error with latest_upload: {e}")
+                pass
     
     # Try 3: Any students_*.json files
     if not uploaded_data:
@@ -3721,13 +3720,11 @@ def result_entry():
                     if filtered_data:
                         uploaded_data = filtered_data
                         data_source = f"fallback: {os.path.basename(student_file)}"
-                        print(f"DEBUG: Result-entry found {len(uploaded_data)} matching students from {student_file}")
                         break
             except Exception as e:
-                print(f"DEBUG: Result-entry error with {student_file}: {e}")
+                continue
     
     if uploaded_data:
-        print(f"DEBUG: Result-entry using data source: {data_source}")
         try:
             
             # Convert uploaded data to marks entry format - USE ACTUAL STUDENT DATA FORMAT
@@ -3763,15 +3760,13 @@ def result_entry():
                 }
                 all_students.append(student_dict)
             
-            print(f"DEBUG: Result-entry converted {len(all_students)} students for class {teacher_class}")
-            
-            flash(f'✅ {len(all_students)} uploaded विद्यार्थी loaded for marks entry in {teacher_class}!', 'success')
+            flash(f'✅ {len(all_students)} विद्यार्थी marks entry साठी तयार!', 'success')
                 
         except Exception as e:
-            print(f"DEBUG: Result-entry error loading teacher data: {str(e)}")
-            flash(f'Teacher data error: {str(e)}', 'warning')
+            flash('डेटा लोड करण्यात त्रुटी', 'warning')
     else:
-        print(f"DEBUG: Result-entry no teacher file found, using demo data for {teacher_class}")
+        # Use demo data if no uploaded data found
+        pass
     
     # Fallback to demo data if no uploaded data
     if not all_students:
