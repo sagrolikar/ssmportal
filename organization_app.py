@@ -5248,6 +5248,162 @@ def download_filtered_sms_sheet():
         flash(f'फिल्टर केलेली SMS शीट डाउनलोड करताना त्रुटी: {str(e)}', 'danger')
         return redirect(url_for('sms_sheet'))
 
+@app.route('/school-reports/ahwal-sms-pdf')
+@login_required
+def download_ahwal_sms_pdf():
+    """Download आहवाल केंद्र PDF with mobile numbers for SMS"""
+    try:
+        import pandas as pd
+        import json
+        import os
+        import tempfile
+        from datetime import datetime
+        
+        # Get teacher class from session
+        teacher_class = session.get('teacher_class', '5th A')
+        class_parts = teacher_class.split(' ')
+        standard = class_parts[0] if class_parts else '5th'
+        division = class_parts[1] if len(class_parts) > 1 else 'A'
+        
+        # Load students data with mobile numbers
+        temp_file = os.path.join('temp_uploads', f'students_shital_{standard}.json')
+        ahwal_sms_data = []
+        
+        if os.path.exists(temp_file):
+            with open(temp_file, 'r', encoding='utf-8') as f:
+                students = json.load(f)
+            
+            # Get current unit test marks from student_marks directory
+            marks_dir = 'student_marks'
+            test_pattern = f"ghatak_{standard}_{division}_*_चाचणी 1_*.json"
+            
+            import glob
+            marks_files = glob.glob(os.path.join(marks_dir, test_pattern))
+            
+            # Create marks dictionary by subject
+            marks_by_subject = {}
+            for file_path in marks_files:
+                try:
+                    with open(file_path, 'r', encoding='utf-8') as f:
+                        marks_data = json.load(f)
+                    
+                    test_info = marks_data.get('test_info', {})
+                    subject = test_info.get('subject', '')
+                    marks_list = marks_data.get('marks_data', [])
+                    
+                    if subject and marks_list:
+                        marks_by_subject[subject] = {item['roll_no']: item['marks'] for item in marks_list}
+                except:
+                    continue
+            
+            # Process each student
+            for student in students:
+                # Get mobile number (primary → father → mother)
+                mobile_number = student.get('mobile', student.get('father_mobile', ''))
+                if not mobile_number:
+                    mobile_number = student.get('mother_mobile', '')
+                
+                # Get marks for each subject
+                roll_no = str(student.get('roll_no', ''))
+                marathi_marks = marks_by_subject.get('मराठी', {}).get(roll_no, 0)
+                sanskrit_marks = marks_by_subject.get('संस्कृत', {}).get(roll_no, 0)
+                hindi_marks = marks_by_subject.get('हिंदी', {}).get(roll_no, 0)
+                english_marks = marks_by_subject.get('इंग्रजी', {}).get(roll_no, 0)
+                math_marks = marks_by_subject.get('गणित', {}).get(roll_no, 0)
+                science_marks = marks_by_subject.get('विज्ञान', {}).get(roll_no, 0)
+                history_marks = marks_by_subject.get('इतिहास', {}).get(roll_no, 0)
+                geography_marks = marks_by_subject.get('भूगोल', {}).get(roll_no, 0)
+                
+                # Calculate total
+                total_marks = (marathi_marks + sanskrit_marks + hindi_marks + english_marks + 
+                             math_marks + science_marks + history_marks + geography_marks)
+                percentage = round((total_marks / 160) * 100, 1) if total_marks > 0 else 0
+                
+                # Determine result
+                if total_marks == 0:
+                    result = "प्रलंबित"
+                elif percentage >= 35:
+                    result = "उत्तीर्ण"
+                else:
+                    result = "अनुत्तीर्ण"
+                
+                ahwal_row = {
+                    'अनु. क्र.': roll_no,
+                    'विद्यार्थीचे नाव': student.get('marathi_name', student.get('english_name', 'Unknown')),
+                    'वर्ग': f"{standard} {division}",
+                    'मोबाइल नंबर': mobile_number,
+                    'मराठी': marathi_marks,
+                    'संस्कृत': sanskrit_marks,
+                    'हिंदी': hindi_marks,
+                    'इंग्रजी': english_marks,
+                    'गणित': math_marks,
+                    'विज्ञान': science_marks,
+                    'इतिहास': history_marks,
+                    'भूगोल': geography_marks,
+                    'एकूण गुण': total_marks,
+                    'टक्केवारी': f"{percentage}%",
+                    'परिणाम': result
+                }
+                ahwal_sms_data.append(ahwal_row)
+        
+        if not ahwal_sms_data:
+            flash('आहवाल डेटा उपलब्ध नाही! कृपया विद्यार्थी डेटा आणि marks upload करा.', 'warning')
+            return redirect(url_for('report_students'))
+        
+        # Create DataFrame and Excel file
+        df = pd.DataFrame(ahwal_sms_data)
+        
+        # Create temporary file
+        temp_dir = tempfile.mkdtemp()
+        timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+        filename = f'Ahwal_SMS_Sheet_{standard}_{division}_{timestamp}.xlsx'
+        filepath = os.path.join(temp_dir, filename)
+        
+        # Write to Excel with formatting
+        with pd.ExcelWriter(filepath, engine='openpyxl') as writer:
+            df.to_excel(writer, sheet_name='आहवाल SMS शीट', index=False)
+            
+            # Get workbook and worksheet
+            workbook = writer.book
+            worksheet = writer.sheets['आहवाल SMS शीट']
+            
+            # Add header
+            from openpyxl.styles import Font, Alignment, PatternFill
+            header_font = Font(bold=True, color='FFFFFF')
+            header_fill = PatternFill(start_color='FF9933', end_color='FF9933', fill_type='solid')
+            center_align = Alignment(horizontal='center', vertical='center')
+            
+            # Format header row
+            for cell in worksheet[1]:
+                cell.font = header_font
+                cell.fill = header_fill
+                cell.alignment = center_align
+            
+            # Auto-adjust column widths
+            for column in worksheet.columns:
+                max_length = 0
+                column_letter = column[0].column_letter
+                for cell in column:
+                    try:
+                        if len(str(cell.value)) > max_length:
+                            max_length = len(str(cell.value))
+                    except:
+                        pass
+                adjusted_width = min(max_length + 2, 20)
+                worksheet.column_dimensions[column_letter].width = adjusted_width
+        
+        # Return file for download
+        return send_file(
+            filepath,
+            as_attachment=True,
+            download_name=filename,
+            mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        )
+        
+    except Exception as e:
+        flash(f'आहवाल SMS PDF डाउनलोड करताना त्रुटी: {str(e)}', 'danger')
+        return redirect(url_for('report_students'))
+
 @app.route('/api/get-students')
 def get_students():
     """Get students by class and division for घटक चाचणी"""
