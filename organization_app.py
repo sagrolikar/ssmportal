@@ -2676,8 +2676,8 @@ def load_student_saved_marks(roll_no, standard, test_name):
     import glob
     
     try:
-        # Define subjects to look for
-        subjects = ['मराठी', 'गणित', 'विज्ञान', 'इंग्रजी', 'इतिहास', 'भूगोल']
+        # Define subjects to look for - Including Hindi and Sanskrit
+        subjects = ['मराठी', 'हिंदी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल']
         student_subjects = []
         
         # Load marks from each subject file
@@ -3674,7 +3674,7 @@ def result_entry():
     else:
         filtered_students = []
     
-    subjects = ['मराठी', 'गणित', 'विज्ञान', 'इंग्रजी', 'इतिहास', 'भूगोल']
+    subjects = ['मराठी', 'हिंदी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल']
     
     # Pass teacher info and filtered data to template
     context = {
