@@ -1926,8 +1926,11 @@ def school_reports_dashboard():
 
 @app.route('/school-reports/students')
 def school_report_students():
-    """Student Performance Report Page - NO LOGIN REQUIRED"""
-    # NO authentication check - direct access like before
+    """Student Performance Report Page with Teacher Authentication & Class Filtering"""
+    # Check teacher session first - ENFORCED SESSION CHECK
+    if not session.get('teacher_logged_in'):
+        flash('कृपया आधी शिक्षक Login करा', 'warning')
+        return redirect('/teacher-login')
     
     # Get teacher info from session - ONLY session data, not URL
     teacher_class = session.get('teacher_class')
@@ -2122,7 +2125,10 @@ def school_report_subjects():
     """Subject Management Page with Class-based Access Control"""
     from datetime import datetime
     
-    # NO LOGIN REQUIRED - Direct access like before
+    # Check teacher session first
+    if not session.get('teacher_logged_in'):
+        flash('कृपया आधी शिक्षक Login करा', 'warning')
+        return redirect('/teacher-login')
     
     # Get teacher info from session
     teacher_class = session.get('teacher_class')
@@ -2163,7 +2169,10 @@ def school_report_exams():
     """Exam Management Page with Class-based Access Control"""
     from datetime import datetime, date
     
-    # NO LOGIN REQUIRED - Direct access like before
+    # Check teacher session first
+    if not session.get('teacher_logged_in'):
+        flash('कृपया आधी शिक्षक Login करा', 'warning')
+        return redirect('/teacher-login')
     
     # Get teacher info from session
     teacher_class = session.get('teacher_class')
@@ -2375,7 +2384,8 @@ def clean_all_student_data():
 @app.route('/school-reports/ahwal')
 def school_reports_ahwal():
     """आहवाल केंद्र - Report Generation Center with COMPLETE TAB ISOLATION"""
-    # NO LOGIN REQUIRED - Direct access like before
+    if not session.get('teacher_logged_in'):
+        return redirect('/teacher-login')
     
     # Get parameters for tab-specific data loading
     test_param = request.args.get('test', '1')
@@ -3627,7 +3637,10 @@ def delete_student(roll_no):
 @app.route('/school-reports/result-entry')
 def result_entry():
     """Result Entry Page with Tabs - STRICT Class Filtering"""
-    # NO LOGIN REQUIRED - Direct access like before
+    # Check teacher session first
+    if not session.get('teacher_logged_in'):
+        flash('कृपया आधी शिक्षक Login करा', 'warning')
+        return redirect('/teacher-login')
     
     # Get teacher info from session - NO URL parameters
     teacher_class = session.get('teacher_class')
@@ -4457,11 +4470,6 @@ def get_teacher_logins():
         
     except Exception as e:
         return jsonify({'success': False, 'message': f'Error: {str(e)}'})
-
-@app.route('/teacher-login')
-def teacher_login_page():
-    """Teacher Login Page - GET route"""
-    return render_template('teacher_login.html')
 
 @app.route('/api/teacher-login', methods=['POST'])
 def teacher_login():
@@ -6156,7 +6164,10 @@ def school_students():
 @app.route('/school-reports/upload-students', methods=['GET', 'POST'])
 def upload_students():
     """Excel Upload for Student Data - Teacher Session Access"""
-    # NO LOGIN REQUIRED - Direct access like before
+    # Check teacher session first instead of organizational login
+    if not session.get('teacher_logged_in'):
+        flash('कृपया आधी शिक्षक Login करा', 'warning')
+        return redirect('/teacher-login')
     if request.method == 'POST':
         if 'file' not in request.files:
             flash('कोणतीही फाइल निवडली नाही!', 'danger')
@@ -6905,8 +6916,8 @@ def teacher_logout_get():
     # Flash logout message
     flash('Teacher logout successfully केला!', 'success')
     
-    # Redirect to SCSHS proper dashboard
-    return redirect('/scshs-dashboard')
+    # Redirect to SCSHS department dashboard
+    return redirect('/department/SCSHS')
 
 @app.route('/api/teacher-login/create', methods=['POST'])
 def create_teacher_login():
