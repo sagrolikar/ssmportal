@@ -22633,7 +22633,7 @@ Check browser console for detailed logs.`);
                     document.getElementById('editTeacherClass').value = teacher.main_class || '';
                     
                     // Clear all division checkboxes first
-                    ['A', 'B', 'C', 'D', 'E', 'ART', 'SCIENCE', 'VOCATIONAL'].forEach(div => {
+                    ['A', 'B', 'C', 'D', 'E', 'F', 'ART', 'SCIENCE', 'VOCATIONAL'].forEach(div => {
                         const checkbox = document.getElementById(`editDiv${div}`);
                         if (checkbox) checkbox.checked = false;
                     });
@@ -22676,7 +22676,7 @@ Check browser console for detailed logs.`);
             
             // Collect selected divisions
             const selectedDivisions = [];
-            ['A', 'B', 'C', 'D', 'E', 'ART', 'SCIENCE'].forEach(div => {
+            ['A', 'B', 'C', 'D', 'E', 'F', 'ART', 'SCIENCE'].forEach(div => {
                 const checkbox = document.getElementById(`editDiv${div}`);
                 if (checkbox && checkbox.checked) {
                     selectedDivisions.push(div);
@@ -22796,6 +22796,7 @@ Check browser console for detailed logs.`);
                                             '<option value="C">C तुकडी</option>' +
                                             '<option value="D">D तुकडी</option>' +
                                             '<option value="E">E तुकडी</option>' +
+                                            '<option value="F">F तुकडी</option>' +
                                             '<option value="ART">ART विभाग</option>' +
                                             '<option value="SCIENCE">SCIENCE विभाग</option>' +
                                             '<option value="HSC_VOCATIONAL">HSC VOCATIONAL</option>' +
@@ -23037,6 +23038,7 @@ Check browser console for detailed logs.`);
                                             '<option value="C">C तुकडी</option>' +
                                             '<option value="D">D तुकडी</option>' +
                                             '<option value="E">E तुकडी</option>' +
+                                            '<option value="F">F तुकडी</option>' +
                                             '<option value="ART">ART विभाग</option>' +
                                             '<option value="SCIENCE">SCIENCE विभाग</option>' +
                                             '<option value="HSC_VOCATIONAL">HSC VOCATIONAL</option>' +
