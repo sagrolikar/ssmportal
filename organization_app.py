@@ -6943,7 +6943,7 @@ def teacher_logout():
     return jsonify({
         'success': True,
         'message': 'Teacher logout झाला!',
-        'redirect_url': '/'
+        'redirect_url': '/department/SCSHS'
     })
 
 @app.route('/api/teacher-login/create', methods=['POST'])
