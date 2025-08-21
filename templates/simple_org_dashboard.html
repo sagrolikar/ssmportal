@@ -23268,7 +23268,7 @@ Check browser console for detailed logs.`);
                     
                     // Redirect to existing Student Report System
                     setTimeout(function() {
-                        window.open('/school-reports', '_blank');
+                        window.location.href = '/school-reports';
                     }, 2000);
                 } else {
                     // Reset button and show error
@@ -23291,7 +23291,7 @@ Check browser console for detailed logs.`);
                     
                     // Redirect to existing Student Report System
                     setTimeout(function() {
-                        window.open('/school-reports', '_blank');
+                        window.location.href = '/school-reports';
                     }, 2000);
                 } else {
                     // Fallback to localStorage
@@ -23343,7 +23343,7 @@ Check browser console for detailed logs.`);
                 alert('✅ Local Teacher Login यशस्वी!\n\n🎯 नाव: ' + teacher.name + '\n📚 वर्ग: ' + teacher.class + '\n📖 विषय: ' + teacher.subject + '\n\n🚀 Student Report System उघडत आहे...\n\n⚠️ फक्त ' + teacher.class + ' वर्गातील विद्यार्थ्यांची माहिती दिसेल.');
                 
                 setTimeout(function() {
-                    window.open('/school-reports?teacherClass=' + teacher.class + '&teacherName=' + teacher.name, '_blank');
+                    window.location.href = '/school-reports?teacherClass=' + teacher.class + '&teacherName=' + teacher.name;
                 }, 2000);
                 
             } else {
@@ -28257,7 +28257,7 @@ Check browser console for detailed logs.`);
         }
         
         function downloadAllClassesSMSSheet() {
-            window.open('/school-reports/sms-sheet/all', '_blank');
+            window.location.href = '/school-reports/sms-sheet/all';
         }
         
         // SCSHS SMS Sheet Download Functions
@@ -28279,7 +28279,7 @@ Check browser console for detailed logs.`);
         }
         
         function downloadAllClassesSMSSheetSCSHS() {
-            window.open('/school-reports/sms-sheet/all', '_blank');
+            window.location.href = '/school-reports/sms-sheet/all';
         }
 
         // Education Social Media Logout Function

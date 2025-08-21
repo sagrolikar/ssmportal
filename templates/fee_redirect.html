@@ -159,15 +159,12 @@
         }
         
         function openMainApp() {
-            // Try to open main application
+            // Navigate to main application in same tab
             const currentOrigin = window.location.origin;
             
-            // Try main domain without organization path
-            const mainUrl = currentOrigin.replace('/fee-system', '');
-            window.open(mainUrl, '_blank');
-            
-            // Show success message
-            alert('Main App उघडण्याचा प्रयत्न केला. नवी tab पहा.');
+            // Navigate to SCSHS dashboard in same tab
+            const mainUrl = currentOrigin.replace('/fee-system', '/department/SCSHS');
+            window.location.href = mainUrl;
         }
         
         function showInstructions() {
