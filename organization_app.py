@@ -7135,15 +7135,17 @@ def update_teacher_login():
             teacher.username = data['username']
         if data.get('password'):  # Only update password if provided
             teacher.password = data['password']
-        if data.get('main_class'):
-            teacher.class_assigned = data['main_class']
-        if data.get('divisions'):
-            # Store divisions - if the model has divisions field
-            if hasattr(teacher, 'divisions'):
-                teacher.divisions = data['divisions']
+        
+        # Handle class and division update - Proper combination like creation form
+        if data.get('main_class') or data.get('divisions'):
+            main_class = data.get('main_class', teacher.class_assigned.split(' ')[0] if teacher.class_assigned and ' ' in teacher.class_assigned else teacher.class_assigned or '6th')
+            divisions = data.get('divisions', teacher.class_assigned.split(' ')[1] if teacher.class_assigned and ' ' in teacher.class_assigned else 'A')
+            
+            # Combine class and division properly (e.g., "6th D", "5th A")
+            if divisions and divisions != '':
+                teacher.class_assigned = f"{main_class} {divisions}"
             else:
-                # If divisions field doesn't exist, store in subject field for now
-                teacher.subject = f"{teacher.subject or 'सर्वसाधारण'} (Div: {data['divisions']})"
+                teacher.class_assigned = main_class
         
         # Update timestamp (handle if field exists)
         if hasattr(teacher, 'updated_date'):
