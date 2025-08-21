@@ -2117,15 +2117,22 @@ def school_report_students():
             # Format: "10th C" or "6th A" -> split to standard and division
             class_name, division = teacher_class.split(' ', 1)
             
-            # Flexible class matching - handle both "10th C" and "10 C" formats
-            def matches_class(student_std, target_class):
-                # Normalize both formats by removing 'th' suffix
-                std_normalized = student_std.replace('th', '').strip()
-                target_normalized = target_class.replace('th', '').strip()
-                return std_normalized == target_normalized
+            # Enhanced class matching - handle "10th C" teacher vs "10 C" student data
+            def matches_teacher_class(student_standard, teacher_class_name, teacher_division):
+                # Extract class and division from student standard
+                if ' ' in student_standard:
+                    student_class, student_div = student_standard.split(' ', 1)
+                else:
+                    student_class, student_div = student_standard, ''
+                
+                # Normalize class numbers (remove 'th' suffix)
+                student_class_norm = student_class.replace('th', '').strip()
+                teacher_class_norm = teacher_class_name.replace('th', '').strip()
+                
+                return student_class_norm == teacher_class_norm and student_div == teacher_division
             
             filtered_students = [s for s in all_students 
-                               if matches_class(s.get('standard', ''), class_name) and s.get('division', '') == division]
+                               if matches_teacher_class(s.get('standard', ''), class_name, division)]
         else:
             # Format: "10th" -> show all students of that standard regardless of division
             filtered_students = [s for s in all_students 
