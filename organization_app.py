@@ -2112,16 +2112,26 @@ def school_report_students():
         # Master admin sees all students  
         filtered_students = all_students
     elif teacher_class:
-        # Handle different teacher class formats: "10th", "10th A", "6th A"
+        # Enhanced class matching with flexible format support  
         if ' ' in teacher_class:
-            # Format: "6th A" -> split to standard and division
+            # Format: "10th C" or "6th A" -> split to standard and division
             class_name, division = teacher_class.split(' ', 1)
-            filtered_students = [s for s in all_students if s['standard'] == class_name and s['division'] == division]
+            
+            # Flexible class matching - handle both "10th C" and "10 C" formats
+            def matches_class(student_std, target_class):
+                # Normalize both formats by removing 'th' suffix
+                std_normalized = student_std.replace('th', '').strip()
+                target_normalized = target_class.replace('th', '').strip()
+                return std_normalized == target_normalized
+            
+            filtered_students = [s for s in all_students 
+                               if matches_class(s.get('standard', ''), class_name) and s.get('division', '') == division]
         else:
             # Format: "10th" -> show all students of that standard regardless of division
-            filtered_students = [s for s in all_students if s['standard'] == teacher_class]
+            filtered_students = [s for s in all_students 
+                               if s.get('standard', '').replace('th', '').strip() == teacher_class.replace('th', '').strip()]
         
-        print(f"DEBUG: Teacher class '{teacher_class}' filtered to {len(filtered_students)} students")
+        print(f"DEBUG: Teacher class '{teacher_class}' filtered to {len(filtered_students)} students from {len(all_students)} total")
     else:
         # If no class assigned, show empty
         filtered_students = []
