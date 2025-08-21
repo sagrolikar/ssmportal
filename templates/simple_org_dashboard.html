@@ -22877,15 +22877,19 @@ Check browser console for detailed logs.`);
             
             const teacherName = document.getElementById('teacherName').value.trim();
             const teacherClass = document.getElementById('teacherClass').value;
+            const teacherDivision = document.getElementById('teacherDivision').value;
             const teacherUsername = document.getElementById('teacherUsername').value.trim();
             const teacherPassword = document.getElementById('teacherPassword').value.trim();
             const teacherSubject = document.getElementById('teacherSubject').value;
             const teacherMobile = document.getElementById('teacherMobile').value.trim();
 
-            if (!teacherName || !teacherClass || !teacherUsername || !teacherPassword) {
-                alert('⚠️ कृपया सर्व आवश्यक माहिती भरा!');
+            if (!teacherName || !teacherClass || !teacherDivision || !teacherUsername || !teacherPassword) {
+                alert('⚠️ कृपया सर्व आवश्यक माहिती भरा! (वर्ग आणि तुकडी दोन्ही निवडा)');
                 return;
             }
+            
+            // Combine class and division (e.g., "5th A", "6th B")
+            const fullClass = teacherClass + ' ' + teacherDivision;
 
             // Server-side API call instead of localStorage experiments
             fetch('/api/teacher-login/create', {
@@ -22895,7 +22899,7 @@ Check browser console for detailed logs.`);
                 },
                 body: JSON.stringify({
                     name: teacherName,
-                    class: teacherClass,
+                    class: fullClass,
                     username: teacherUsername,
                     password: teacherPassword,
                     subject: teacherSubject || 'सर्वसाधारण',
