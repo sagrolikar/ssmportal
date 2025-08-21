@@ -1993,13 +1993,24 @@ def school_report_students():
                 with open(fallback_file, 'r', encoding='utf-8') as f:
                     all_uploaded_data = json.load(f)
                     
-                # Filter by current teacher's class
+                # Filter by current teacher's class AND division
                 if teacher_class:
                     class_name, division = (teacher_class.split(' ', 1) + ['A'])[:2]
-                    uploaded_data = [s for s in all_uploaded_data 
-                                   if (s.get('standard', '').replace('th', '') == class_name.replace('th', '') or
-                                       class_name in s.get('standard', '') or
-                                       s.get('standard', '') == teacher_class)]
+                    teacher_class_num = class_name.replace('th', '')  # "5th" -> "5"
+                    teacher_div = division.upper()  # "a" -> "A"
+                    
+                    filtered_data = []
+                    for s in all_uploaded_data:
+                        student_standard = s.get('standard', '')
+                        
+                        # Enhanced matching with both class and division:
+                        if (student_standard == teacher_class or  # Direct match "5th A"
+                            student_standard == f"{teacher_class_num} {teacher_div}" or  # "5 A"  
+                            student_standard == f"{teacher_class_num}th {teacher_div}" or  # "5th A"
+                            (teacher_class_num in student_standard and teacher_div in student_standard)):  # Contains both
+                            filtered_data.append(s)
+                    
+                    uploaded_data = filtered_data
                 else:
                     uploaded_data = all_uploaded_data
                     
