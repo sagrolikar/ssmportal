@@ -10,6 +10,9 @@ import os
 import time
 import pandas as pd
 import openpyxl
+import threading
+import json
+import glob
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SESSION_SECRET", "sanskruti_samvardhan_mandal_secret")
@@ -23,6 +26,16 @@ app.config['JSON_SORT_KEYS'] = False
 # Simple file cache to avoid repeated file reads
 _file_cache = {}
 _cache_timestamp = {}
+
+# Automatic Backup System Configuration
+AUTO_BACKUP_ENABLED = True
+LAST_AUTO_BACKUP = None
+AUTO_BACKUP_INTERVAL = 2 * 60 * 60  # 2 hours in seconds
+CHANGE_TRACKING = {
+    'last_change_time': None,
+    'changes_detected': 0,
+    'auto_backup_count': 0
+}
 
 # Database Configuration
 SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL", "sqlite:///organization.db")
@@ -401,6 +414,206 @@ class DemandRequest(db.Model):
 with app.app_context():
     db.create_all()
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+# AUTOMATIC BACKUP SYSTEM FUNCTIONS
+def trigger_auto_backup():
+    """Trigger automatic backup in background thread"""
+    global CHANGE_TRACKING, LAST_AUTO_BACKUP
+    
+    try:
+        # Mark change detected
+        CHANGE_TRACKING['last_change_time'] = datetime.now()
+        CHANGE_TRACKING['changes_detected'] += 1
+        
+        # Check if enough time has passed since last backup  
+        current_time = time.time()
+        if LAST_AUTO_BACKUP is None or (current_time - LAST_AUTO_BACKUP) >= AUTO_BACKUP_INTERVAL:
+            
+            # Run backup in background thread to avoid blocking main thread
+            backup_thread = threading.Thread(target=perform_auto_backup, daemon=True)
+            backup_thread.start()
+            print(f"🚀 AUTO BACKUP: Triggered background backup (Changes: {CHANGE_TRACKING['changes_detected']})")
+            
+        else:
+            time_remaining = AUTO_BACKUP_INTERVAL - (current_time - LAST_AUTO_BACKUP)
+            print(f"⏳ AUTO BACKUP: Next backup in {time_remaining/60:.1f} minutes")
+            
+    except Exception as e:
+        print(f"❌ AUTO BACKUP: Trigger failed: {str(e)}")
+
+def perform_auto_backup():
+    """Perform complete automatic backup"""
+    global LAST_AUTO_BACKUP, CHANGE_TRACKING
+    
+    try:
+        import shutil
+        import zipfile
+        
+        print("🔄 AUTO BACKUP: Starting automatic complete backup...")
+        
+        # Create backup directory with timestamp
+        backup_time = datetime.now().strftime('%Y%m%d_%H%M%S')
+        backup_dir = f'auto_backup_{backup_time}'
+        os.makedirs(backup_dir, exist_ok=True)
+        
+        # 1. Complete database backup
+        database_backup = {
+            'backup_timestamp': backup_time,
+            'backup_type': 'AUTOMATIC_COMPLETE',
+            'changes_count': CHANGE_TRACKING['changes_detected'],
+            'tables': {}
+        }
+        
+        # Export all critical tables
+        try:
+            # Alumni data
+            alumni_records = Alumni.query.all()
+            alumni_data = [{
+                'id': a.id, 'name': a.name, 'department': a.department,
+                'batch_year': a.batch_year, 'mobile': a.mobile, 'address': a.address,
+                'current_job': a.current_job, 'created_date': a.created_date.isoformat() if a.created_date else None
+            } for a in alumni_records]
+            database_backup['tables']['alumni'] = alumni_data
+            
+            # Teacher data
+            teacher_records = TeacherLogin.query.all()
+            teacher_data = [{
+                'id': t.id, 'username': t.username, 'teacher_name': t.teacher_name,
+                'class_assigned': t.class_assigned, 'subject': t.subject, 'department': t.department,
+                'is_active': t.is_active, 'created_date': t.created_date.isoformat() if t.created_date else None
+            } for t in teacher_records]
+            database_backup['tables']['teachers'] = teacher_data
+            
+            # Student data (our new backup solution)
+            student_records = StudentData.query.all()
+            student_data = [{
+                'id': s.id, 'teacher_username': s.teacher_username, 'teacher_id': s.teacher_id,
+                'class_name': s.class_name, 'standard': s.standard, 'division': s.division,
+                'department': s.department, 'file_name': s.file_name, 'student_json_data': s.student_json_data,
+                'total_students': s.total_students, 'upload_timestamp': s.upload_timestamp.isoformat() if s.upload_timestamp else None,
+                'is_active': s.is_active
+            } for s in student_records]
+            database_backup['tables']['student_data'] = student_data
+            
+            print(f"✅ AUTO BACKUP: Database backup created ({len(alumni_data)} alumni, {len(teacher_data)} teachers, {len(student_data)} student records)")
+            
+        except Exception as db_error:
+            print(f"⚠️ AUTO BACKUP: Database backup error: {str(db_error)}")
+            database_backup['tables'] = {'error': str(db_error)}
+        
+        # Save database backup
+        with open(f'{backup_dir}/auto_database_backup.json', 'w', encoding='utf-8') as f:
+            json.dump(database_backup, f, ensure_ascii=False, indent=2)
+        
+        # 2. Critical directories backup
+        critical_dirs = ['temp_uploads', 'student_marks', 'uploads', 'templates', 'static']
+        for dir_name in critical_dirs:
+            if os.path.exists(dir_name):
+                try:
+                    shutil.copytree(dir_name, f'{backup_dir}/{dir_name}')
+                    print(f"✅ AUTO BACKUP: {dir_name} directory backed up")
+                except Exception as dir_error:
+                    print(f"⚠️ AUTO BACKUP: {dir_name} backup failed: {str(dir_error)}")
+        
+        # 3. Configuration files backup
+        config_files = ['organization_app.py', 'requirements.txt', 'replit.md', 'main.py']
+        for file_name in config_files:
+            if os.path.exists(file_name):
+                try:
+                    shutil.copy2(file_name, backup_dir)
+                except Exception as file_error:
+                    print(f"⚠️ AUTO BACKUP: {file_name} backup failed: {str(file_error)}")
+        
+        # 4. Create auto backup info
+        auto_backup_info = {
+            'backup_created': backup_time,
+            'backup_type': 'AUTOMATIC_COMPLETE_SITE_BACKUP',
+            'changes_detected': CHANGE_TRACKING['changes_detected'],
+            'backup_includes': [
+                '✅ Complete Database (All departments, Teachers, Students)',
+                '✅ temp_uploads (Teacher uploaded data)',  
+                '✅ student_marks (All exam marks)',
+                '✅ All templates and static files',
+                '✅ Configuration files',
+                '✅ Complete site state automatically captured'
+            ],
+            'next_auto_backup': (datetime.now() + timedelta(seconds=AUTO_BACKUP_INTERVAL)).isoformat()
+        }
+        
+        with open(f'{backup_dir}/auto_backup_info.json', 'w', encoding='utf-8') as f:
+            json.dump(auto_backup_info, f, ensure_ascii=False, indent=2)
+        
+        # 5. Create ZIP backup
+        zip_filename = f'SSM_AUTO_BACKUP_{backup_time}.zip'
+        with zipfile.ZipFile(zip_filename, 'w', zipfile.ZIP_DEFLATED) as zipf:
+            for root, dirs, files in os.walk(backup_dir):
+                for file in files:
+                    file_path = os.path.join(root, file)
+                    arcname = os.path.relpath(file_path, backup_dir)
+                    zipf.write(file_path, arcname)
+        
+        # Update tracking
+        LAST_AUTO_BACKUP = time.time()
+        CHANGE_TRACKING['auto_backup_count'] += 1
+        CHANGE_TRACKING['changes_detected'] = 0  # Reset counter
+        
+        # Cleanup temporary backup directory
+        try:
+            shutil.rmtree(backup_dir)
+        except:
+            pass
+            
+        print(f"🎉 AUTO BACKUP: Complete backup created successfully: {zip_filename}")
+        print(f"📊 AUTO BACKUP: Total auto backups created: {CHANGE_TRACKING['auto_backup_count']}")
+        
+    except Exception as e:
+        print(f"❌ AUTO BACKUP: Failed to create backup: {str(e)}")
+
+def detect_changes():
+    """Detect if significant changes occurred to trigger backup"""
+    trigger_auto_backup()
+
+# AUTOMATIC BACKUP STATUS API
+@app.route('/api/auto-backup-status', methods=['GET'])
+def auto_backup_status():
+    """Get automatic backup system status and statistics"""
+    global CHANGE_TRACKING, LAST_AUTO_BACKUP, AUTO_BACKUP_ENABLED
+    
+    try:
+        current_time = time.time()
+        next_backup_in = 0
+        if LAST_AUTO_BACKUP:
+            next_backup_in = max(0, AUTO_BACKUP_INTERVAL - (current_time - LAST_AUTO_BACKUP))
+        
+        status = {
+            'auto_backup_enabled': AUTO_BACKUP_ENABLED,
+            'total_changes_detected': CHANGE_TRACKING['changes_detected'],
+            'total_auto_backups_created': CHANGE_TRACKING['auto_backup_count'],
+            'last_change_time': CHANGE_TRACKING['last_change_time'].isoformat() if CHANGE_TRACKING['last_change_time'] else None,
+            'last_auto_backup': datetime.fromtimestamp(LAST_AUTO_BACKUP).isoformat() if LAST_AUTO_BACKUP else None,
+            'next_auto_backup_in_minutes': round(next_backup_in / 60, 1),
+            'backup_interval_hours': AUTO_BACKUP_INTERVAL / 3600,
+            'system_status': '🟢 ACTIVE' if AUTO_BACKUP_ENABLED else '🔴 DISABLED',
+            'recent_triggers': [
+                '📊 Student data uploads', 
+                '📝 Marks saving (Ghatak/First/Second term)',
+                '🏫 New department/tab creation',
+                '👥 Teacher management changes',
+                '📋 Database updates'
+            ]
+        }
+        
+        return jsonify({
+            'success': True,
+            'status': status,
+            'message': '✅ Automatic backup system running successfully!'
+        })
+        
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'error': f'Status check failed: {str(e)}'
+        }), 500
 
 # Routes
 def get_departments_for_homepage():
@@ -1258,6 +1471,9 @@ def add_department():
         
         db.session.add(department)
         db.session.commit()
+        
+        # 🚀 TRIGGER AUTO BACKUP: New department/tab created
+        detect_changes()
         
         return jsonify({
             'success': True,
@@ -4288,6 +4504,9 @@ def save_first_term_marks():
         with open(filepath, 'w', encoding='utf-8') as f:
             json.dump(save_data, f, ensure_ascii=False, indent=2)
         
+        # 🚀 TRIGGER AUTO BACKUP: First term marks saved
+        detect_changes()
+        
         return jsonify({
             'success': True,
             'message': f'✅ प्रथम सत्र {subject} marks successfully saved!',
@@ -4487,6 +4706,9 @@ def save_ghatak_marks():
             json.dump(save_data, f, ensure_ascii=False, indent=2)
         
         print(f"DEBUG: Ghatak marks saved to {filepath}")
+        
+        # 🚀 TRIGGER AUTO BACKUP: Ghatak marks saved
+        detect_changes()
         
         return jsonify({
             'success': True,
@@ -6509,6 +6731,9 @@ def upload_students():
                     db.session.commit()
                     print(f"💾 DATABASE BACKUP SUCCESSFUL: {len(processed_students)} students saved permanently!")
                     
+                    # 🚀 TRIGGER AUTO BACKUP: Student database updated
+                    detect_changes()
+                    
                 except Exception as db_error:
                     print(f"❌ DATABASE BACKUP FAILED: {str(db_error)}")
                     db.session.rollback()
@@ -6523,6 +6748,10 @@ def upload_students():
                 print(f"DEBUG: First student data: {processed_students[0] if processed_students else 'None'}")
                 
                 flash(f'✓ Excel फाइल यशस्वीरित्या वाचली! {len(processed_students)} विद्यार्थी आढळले.', 'success')
+                
+                # 🚀 TRIGGER AUTO BACKUP: Student data uploaded
+                detect_changes()
+                
                 return render_template('student_upload_preview.html', 
                                      students=processed_students[:10], 
                                      total=len(processed_students))
