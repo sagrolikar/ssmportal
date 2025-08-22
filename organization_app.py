@@ -4502,9 +4502,9 @@ def clear_tab_specific_marks():
 
 # API routes defined below
 
-@app.route('/api/teacher-login/list')
-def get_teacher_logins():
-    """Get all teacher logins from database"""
+@app.route('/api/teacher-login/list-old')
+def get_teacher_logins_old():
+    """OLD API - DEPRECATED - Get all teacher logins from database without department filtering"""
     try:
         teachers = TeacherLogin.query.filter_by(is_active=True).all()
         teacher_list = []
