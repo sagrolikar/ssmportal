@@ -3174,15 +3174,18 @@ def school_reports_ahwal():
                                student.get('english_name') or 
                                student.get('name', f'Student {actual_roll_no}'))
                 
-                # Parse standard and division properly
-                full_standard = student.get('standard', teacher_class if teacher_class else '5 A')
-                if ' ' in full_standard:
-                    std_parts = full_standard.split(' ')
-                    standard = std_parts[0]  # e.g. '5'
-                    division = std_parts[1] if len(std_parts) > 1 else 'A'  # e.g. 'A'
+                # Parse standard and division from TEACHER SESSION - NOT from student data
+                if teacher_class and ' ' in teacher_class:
+                    std_parts = teacher_class.split(' ')
+                    standard = std_parts[0]  # e.g. '5th' -> '5'
+                    division = std_parts[1]  # e.g. 'B'
+                    # Remove 'th' suffix if present
+                    if standard.endswith('th'):
+                        standard = standard[:-2]
                 else:
-                    standard = full_standard
+                    standard = '5'
                     division = 'A'
+                print(f"🔄 Using teacher's actual class for marks loading: {teacher_class} -> {standard}_{division}")
                 
                 # Load actual saved marks from student_marks directory - NOT participation files
                 saved_marks = {
