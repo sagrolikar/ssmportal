@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>{{ title }}</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 2cm;
+        }
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            color: #333;
+        }
+        .report-header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #333;
+            padding-bottom: 10px;
+        }
+        .school-name {
+            font-size: 22px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .school-address {
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+        .report-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin: 20px 0;
+            text-align: center;
+        }
+        .report-meta {
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+        .report-meta-item {
+            margin-bottom: 5px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 30px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+            font-size: 12px;
+        }
+        th {
+            background-color: #f2f2f2;
+            font-weight: bold;
+        }
+        .total-row td {
+            font-weight: bold;
+            background-color: #f9f9f9;
+        }
+        .report-footer {
+            text-align: center;
+            margin-top: 30px;
+            font-size: 12px;
+            color: #666;
+        }
+        .page-number {
+            text-align: center;
+            font-size: 12px;
+            color: #666;
+            position: running(pageNumber);
+        }
+        @page {
+            @bottom-center {
+                content: "पृष्ठ " counter(page) " / " counter(pages);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="report-header">
+        {% if school_logo %}
+        <img src="{{ school_logo }}" alt="School Logo" height="70">
+        {% endif %}
+        <div class="school-name">{{ school_name }}</div>
+        {% if school_address %}
+        <div class="school-address">{{ school_address }}</div>
+        {% endif %}
+    </div>
+    
+    <div class="report-title">{{ report_title }}</div>
+    
+    <div class="report-meta">
+        <div class="report-meta-item"><strong>दिनांक:</strong> {{ today_date }}</div>
+        {% if date_range %}
+        <div class="report-meta-item"><strong>कालावधी:</strong> {{ date_range }}</div>
+        {% endif %}
+        {% if class_info %}
+        <div class="report-meta-item"><strong>वर्ग:</strong> {{ class_info }}</div>
+        {% endif %}
+    </div>
+    
+    <table>
+        <thead>
+            <tr>
+                {% for header in headers %}
+                <th>{{ header }}</th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in data %}
+            <tr>
+                {% for cell in row %}
+                <td>{{ cell }}</td>
+                {% endfor %}
+            </tr>
+            {% endfor %}
+            
+            {% if total %}
+            <tr class="total-row">
+                <td colspan="{{ headers|length - 1 }}"><strong>एकूण</strong></td>
+                <td><strong>{{ total }}</strong></td>
+            </tr>
+            {% endif %}
+        </tbody>
+    </table>
+    
+    <div class="report-footer">
+        हा अहवाल संगणकीय प्रणालीने तयार केला आहे आणि डिजिटल स्वाक्षरीसह वैध आहे.<br>
+        {{ school_name }}
+    </div>
+</body>
+</html>
