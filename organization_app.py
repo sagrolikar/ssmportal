@@ -573,6 +573,212 @@ def detect_changes():
     """Detect if significant changes occurred to trigger backup"""
     trigger_auto_backup()
 
+# STUDENT MANAGEMENT API ROUTES
+@app.route('/school-reports/add-student', methods=['POST'])
+def add_student_to_class():
+    """Add new student to teacher's class"""
+    try:
+        # Check teacher session
+        if not session.get('teacher_logged_in'):
+            return jsonify({'success': False, 'message': 'Teacher login required'}), 401
+        
+        data = request.get_json()
+        if not data:
+            return jsonify({'success': False, 'message': 'No data provided'}), 400
+        
+        # Get teacher info
+        teacher_id = session.get('teacher_username', 'unknown')
+        teacher_class = session.get('teacher_class', 'unknown')
+        teacher_class_file = teacher_class.replace(' ', '_')
+        
+        # Load existing students from teacher's file
+        import json
+        import os
+        
+        temp_dir = 'temp_uploads'
+        temp_file = os.path.join(temp_dir, f'students_{teacher_id}_{teacher_class_file}.json')
+        
+        students = []
+        if os.path.exists(temp_file):
+            with open(temp_file, 'r', encoding='utf-8') as f:
+                students = json.load(f)
+        
+        # Create new student record
+        new_student = {
+            'roll_number': data.get('roll_number', ''),
+            'name': data.get('name', ''),
+            'standard': data.get('standard', ''),
+            'division': data.get('division', ''),
+            'admission_number': data.get('admission_number', ''),
+            'father_name': data.get('father_name', ''),
+            'mother_name': data.get('mother_name', ''),
+            'mobile_number': data.get('mobile_number', ''),
+            'address': data.get('address', ''),
+            'class': f"{data.get('standard', '')} {data.get('division', '')}",
+            'teacher_id': teacher_id,
+            'created_date': datetime.now().isoformat()
+        }
+        
+        # Check if student with same roll number exists
+        existing_student = next((s for s in students if s.get('roll_number') == new_student['roll_number']), None)
+        if existing_student:
+            return jsonify({'success': False, 'message': f'Roll number {new_student["roll_number"]} already exists!'}), 409
+        
+        # Add new student to list
+        students.append(new_student)
+        
+        # Save updated list to file
+        os.makedirs(temp_dir, exist_ok=True)
+        with open(temp_file, 'w', encoding='utf-8') as f:
+            json.dump(students, f, ensure_ascii=False, indent=2)
+        
+        # Also save to database for permanent storage
+        try:
+            # Parse class properly
+            parts = teacher_class.split()
+            standard = parts[0] if parts else 'unknown'
+            division = parts[1] if len(parts) > 1 else 'A'
+            
+            # Update existing database record or create new one
+            db_record = StudentData.query.filter_by(
+                teacher_username=teacher_id,
+                class_name=teacher_class,
+                department='SCSHS',
+                is_active=True
+            ).first()
+            
+            if db_record:
+                # Update existing record
+                db_record.student_json_data = json.dumps(students, ensure_ascii=False)
+                db_record.total_students = len(students)
+                db_record.upload_timestamp = datetime.utcnow()
+            else:
+                # Create new record
+                db_record = StudentData(
+                    teacher_username=teacher_id,
+                    teacher_id=teacher_id,
+                    class_name=teacher_class,
+                    standard=standard,
+                    division=division,
+                    department='SCSHS',
+                    file_name=f'students_{teacher_id}_{teacher_class_file}.json',
+                    student_json_data=json.dumps(students, ensure_ascii=False),
+                    total_students=len(students),
+                    backup_file_path=temp_file,
+                    is_active=True
+                )
+                db.session.add(db_record)
+            
+            db.session.commit()
+            print(f"✅ Database updated: New student added to {teacher_class}")
+            
+        except Exception as db_error:
+            print(f"❌ Database backup failed: {str(db_error)}")
+            db.session.rollback()
+        
+        # 🚀 TRIGGER AUTO BACKUP: New student added
+        detect_changes()
+        
+        return jsonify({
+            'success': True,
+            'message': f'✅ Student {new_student["name"]} added successfully!',
+            'student': new_student,
+            'total_students': len(students)
+        })
+        
+    except Exception as e:
+        print(f"Error adding student: {str(e)}")
+        return jsonify({'success': False, 'message': f'Error adding student: {str(e)}'}), 500
+
+@app.route('/school-reports/edit-student/<int:student_id>', methods=['POST'])
+def edit_student_data(student_id):
+    """Edit existing student data"""
+    try:
+        # Check teacher session
+        if not session.get('teacher_logged_in'):
+            return jsonify({'success': False, 'message': 'Teacher login required'}), 401
+        
+        data = request.get_json()
+        if not data:
+            return jsonify({'success': False, 'message': 'No data provided'}), 400
+        
+        # Get teacher info
+        teacher_id = session.get('teacher_username', 'unknown')
+        teacher_class = session.get('teacher_class', 'unknown')
+        teacher_class_file = teacher_class.replace(' ', '_')
+        
+        # Load existing students from teacher's file
+        import json
+        import os
+        
+        temp_dir = 'temp_uploads'
+        temp_file = os.path.join(temp_dir, f'students_{teacher_id}_{teacher_class_file}.json')
+        
+        if not os.path.exists(temp_file):
+            return jsonify({'success': False, 'message': 'Student data file not found'}), 404
+        
+        with open(temp_file, 'r', encoding='utf-8') as f:
+            students = json.load(f)
+        
+        # Find student by index (student_id is row number)
+        if student_id < 1 or student_id > len(students):
+            return jsonify({'success': False, 'message': 'Student not found'}), 404
+        
+        # Update student data (student_id is 1-based, array is 0-based)
+        student_index = student_id - 1
+        original_roll = students[student_index].get('roll_number', '')
+        
+        # Update student fields
+        students[student_index].update({
+            'name': data.get('name', students[student_index].get('name', '')),
+            'roll_number': data.get('roll_number', students[student_index].get('roll_number', '')),
+            'standard': data.get('standard', students[student_index].get('standard', '')),
+            'division': data.get('division', students[student_index].get('division', '')),
+            'admission_number': data.get('admission_number', students[student_index].get('admission_number', '')),
+            'father_name': data.get('father_name', students[student_index].get('father_name', '')),
+            'mother_name': data.get('mother_name', students[student_index].get('mother_name', '')),
+            'mobile_number': data.get('mobile_number', students[student_index].get('mobile_number', '')),
+            'address': data.get('address', students[student_index].get('address', '')),
+            'class': f"{data.get('standard', students[student_index].get('standard', ''))} {data.get('division', students[student_index].get('division', ''))}",
+            'updated_date': datetime.now().isoformat()
+        })
+        
+        # Save updated list to file
+        with open(temp_file, 'w', encoding='utf-8') as f:
+            json.dump(students, f, ensure_ascii=False, indent=2)
+        
+        # Update database backup
+        try:
+            db_record = StudentData.query.filter_by(
+                teacher_username=teacher_id,
+                class_name=teacher_class,
+                department='SCSHS',
+                is_active=True
+            ).first()
+            
+            if db_record:
+                db_record.student_json_data = json.dumps(students, ensure_ascii=False)
+                db_record.upload_timestamp = datetime.utcnow()
+                db.session.commit()
+                print(f"✅ Database updated: Student {student_id} edited")
+            
+        except Exception as db_error:
+            print(f"❌ Database backup failed: {str(db_error)}")
+            db.session.rollback()
+        
+        # 🚀 TRIGGER AUTO BACKUP: Student data edited
+        detect_changes()
+        
+        return jsonify({
+            'success': True,
+            'message': f'✅ Student updated successfully!',
+            'student': students[student_index]
+        })
+        
+    except Exception as e:
+        print(f"Error editing student: {str(e)}")
+        return jsonify({'success': False, 'message': f'Error editing student: {str(e)}'}), 500
+
 # AUTOMATIC BACKUP STATUS API
 @app.route('/api/auto-backup-status', methods=['GET'])
 def auto_backup_status():
