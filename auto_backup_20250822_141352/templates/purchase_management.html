@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>खरेदी व्यवस्थापन - संस्कृती संवर्धन मंडळ</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #FF9933 0%, #FFFFFF 50%, #138808 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .main-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            margin: 20px;
+            padding: 30px;
+        }
+        .header-section {
+            background: linear-gradient(135deg, #FF9933, #138808);
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+        }
+        .stats-card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 10px 0;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            border-left: 5px solid #FF9933;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #FF9933, #138808);
+            border: none;
+            border-radius: 10px;
+            padding: 12px 25px;
+            font-weight: bold;
+        }
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #138808, #FF9933);
+        }
+        .purchase-table {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        .status-pending {
+            background: #FFF3CD;
+            color: #856404;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+        .status-approved {
+            background: #D4EDDA;
+            color: #155724;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+        .status-delivered {
+            background: #CCE5FF;
+            color: #004085;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+        .form-control {
+            border-radius: 10px;
+            border: 2px solid #FF9933;
+        }
+        .form-control:focus {
+            border-color: #138808;
+            box-shadow: 0 0 0 0.2rem rgba(255, 153, 51, 0.25);
+        }
+        .modal-header {
+            background: linear-gradient(135deg, #FF9933, #138808);
+            color: white;
+        }
+        .item-row {
+            background: #f8f9fa;
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 8px;
+        }
+        .delete-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            padding: 5px 10px;
+            font-size: 12px;
+        }
+        .gst-display {
+            background: #e9ecef;
+            padding: 10px;
+            border-radius: 8px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="main-container">
+            <!-- Header Section -->
+            <div class="header-section">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <h1><i class="fas fa-shopping-cart"></i> खरेदी व्यवस्थापन</h1>
+                        <p class="mb-0">संस्कृती संवर्धन मंडळ - Purchase Management System</p>
+                    </div>
+                    <div class="col-md-4 text-end">
+                        <button class="btn btn-light btn-lg" data-bs-toggle="modal" data-bs-target="#addPurchaseModal">
+                            <i class="fas fa-plus"></i> नवीन खरेदी ऑर्डर
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Statistics Cards -->
+            <div class="row">
+                <div class="col-md-3">
+                    <div class="stats-card">
+                        <div class="d-flex align-items-center">
+                            <div class="me-3">
+                                <i class="fas fa-file-invoice fa-2x text-primary"></i>
+                            </div>
+                            <div>
+                                <h3 class="mb-0">{{ total_orders }}</h3>
+                                <p class="text-muted mb-0">एकूण ऑर्डर</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stats-card">
+                        <div class="d-flex align-items-center">
+                            <div class="me-3">
+                                <i class="fas fa-clock fa-2x text-warning"></i>
+                            </div>
+                            <div>
+                                <h3 class="mb-0">{{ pending_orders }}</h3>
+                                <p class="text-muted mb-0">प्रलंबित ऑर्डर</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stats-card">
+                        <div class="d-flex align-items-center">
+                            <div class="me-3">
+                                <i class="fas fa-rupee-sign fa-2x text-success"></i>
+                            </div>
+                            <div>
+                                <h3 class="mb-0">{{ pending_bills }}</h3>
+                                <p class="text-muted mb-0">प्रलंबित बिल</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stats-card">
+                        <div class="d-flex align-items-center">
+                            <div class="me-3">
+                                <i class="fas fa-truck fa-2x text-info"></i>
+                            </div>
+                            <div>
+                                <h3 class="mb-0">5</h3>
+                                <p class="text-muted mb-0">मिळालेले ऑर्डर</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filter Section -->
+            <div class="row mt-4">
+                <div class="col-md-12">
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-3">
+                                    <select class="form-select" id="departmentFilter">
+                                        <option value="">सर्व विभाग</option>
+                                        <option value="SCSHS">श्री छत्रपति शिवाजी हायस्कूल</option>
+                                        <option value="SCSSV">श्री छत्रपति शाहू सैनिक विद्यालय</option>
+                                        <option value="JBS">श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल</option>
+                                        <option value="SANTHA">संस्कृती संवर्धन मंडळ - संथा</option>
+                                        <option value="ADMIN">प्रशासन विभाग</option>
+                                        <option value="MES">मिलिनियम स्कूल</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <select class="form-select" id="statusFilter">
+                                        <option value="">सर्व स्थिती</option>
+                                        <option value="pending">प्रलंबित</option>
+                                        <option value="approved">मंजूर</option>
+                                        <option value="delivered">मिळालेले</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <input type="text" class="form-control" id="searchInput" placeholder="PO नंबर किंवा पुरवठादाराचे नाव शोधा...">
+                                </div>
+                                <div class="col-md-2">
+                                    <button class="btn btn-primary w-100" onclick="filterOrders()">
+                                        <i class="fas fa-search"></i> शोधा
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Purchase Orders Table -->
+            <div class="row mt-4">
+                <div class="col-md-12">
+                    <div class="purchase-table">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>PO नंबर</th>
+                                        <th>पुरवठादार</th>
+                                        <th>विभाग</th>
+                                        <th>एकूण रक्कम</th>
+                                        <th>स्थिती</th>
+                                        <th>दिनांक</th>
+                                        <th>कार्य</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="purchaseTableBody">
+                                    <!-- Purchase orders will be loaded here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Back Button -->
+            <div class="row mt-4">
+                <div class="col-md-12 text-center">
+                    <button class="btn btn-secondary btn-lg" onclick="window.history.back()">
+                        <i class="fas fa-arrow-left"></i> परत जा
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Purchase Order Modal -->
+    <div class="modal fade" id="addPurchaseModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">नवीन खरेदी ऑर्डर जोडा</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addPurchaseForm">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <label class="form-label">पुरवठादाराचे नाव *</label>
+                                <input type="text" class="form-control" id="supplierName" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">संपर्क क्रमांक</label>
+                                <input type="text" class="form-control" id="supplierContact">
+                            </div>
+                        </div>
+                        <div class="row mt-3">
+                            <div class="col-md-6">
+                                <label class="form-label">विभाग *</label>
+                                <select class="form-select" id="department" required>
+                                    <option value="">विभाग निवडा</option>
+                                    <option value="SCSHS">श्री छत्रपति शिवाजी हायस्कूल</option>
+                                    <option value="SCSSV">श्री छत्रपति शाहू सैनिक विद्यालय</option>
+                                    <option value="JBS">श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल</option>
+                                    <option value="SANTHA">संस्कृती संवर्धन मंडळ - संथा</option>
+                                    <option value="ADMIN">प्रशासन विभाग</option>
+                                    <option value="MES">मिलिनियम स्कूल</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">ऑर्डर दिनांक *</label>
+                                <input type="date" class="form-control" id="orderDate" required>
+                            </div>
+                        </div>
+                        
+                        <div class="row mt-3">
+                            <div class="col-md-12">
+                                <label class="form-label">वस्तूंची यादी *</label>
+                                <div id="itemsList">
+                                    <div class="item-row">
+                                        <div class="row">
+                                            <div class="col-md-4">
+                                                <input type="text" class="form-control" placeholder="वस्तूचे नाव" required>
+                                            </div>
+                                            <div class="col-md-2">
+                                                <input type="number" class="form-control" placeholder="संख्या" required>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <input type="number" class="form-control" placeholder="दर (₹)" step="0.01" required>
+                                            </div>
+                                            <div class="col-md-2">
+                                                <input type="number" class="form-control" placeholder="रक्कम" readonly>
+                                            </div>
+                                            <div class="col-md-1">
+                                                <button type="button" class="delete-btn" onclick="removeItem(this)">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <button type="button" class="btn btn-outline-primary mt-2" onclick="addItem()">
+                                    <i class="fas fa-plus"></i> वस्तू जोडा
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="gst-display mt-3">
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <strong>एकूण रक्कम: ₹<span id="subtotal">0.00</span></strong>
+                                </div>
+                                <div class="col-md-4">
+                                    <strong>GST (18%): ₹<span id="gstAmount">0.00</span></strong>
+                                </div>
+                                <div class="col-md-4">
+                                    <strong>एकूण: ₹<span id="grandTotal">0.00</span></strong>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>
+                    <button type="button" class="btn btn-primary" onclick="savePurchaseOrder()">
+                        <i class="fas fa-save"></i> सेव्ह करा
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            loadPurchaseOrders();
+            document.getElementById('orderDate').valueAsDate = new Date();
+        });
+
+        // Load purchase orders
+        function loadPurchaseOrders() {
+            fetch('/api/purchase-orders')
+                .then(response => response.json())
+                .then(data => {
+                    const tbody = document.getElementById('purchaseTableBody');
+                    tbody.innerHTML = '';
+                    
+                    data.forEach(order => {
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td><strong>${order.po_number}</strong></td>
+                            <td>${order.supplier_name}</td>
+                            <td>${order.department_name}</td>
+                            <td>₹${order.total_amount.toFixed(2)}</td>
+                            <td><span class="status-${order.status}">${getStatusText(order.status)}</span></td>
+                            <td>${order.order_date}</td>
+                            <td>
+                                <button class="btn btn-sm btn-info" onclick="viewOrder(${order.id})">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                <button class="btn btn-sm btn-danger" onclick="deleteOrder(${order.id})">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </td>
+                        `;
+                        tbody.appendChild(row);
+                    });
+                })
+                .catch(error => {
+                    console.error('Error loading purchase orders:', error);
+                });
+        }
+
+        // Get status text in Marathi
+        function getStatusText(status) {
+            switch(status) {
+                case 'pending': return 'प्रलंबित';
+                case 'approved': return 'मंजूर';
+                case 'delivered': return 'मिळालेले';
+                default: return status;
+            }
+        }
+
+        // Add item to purchase order
+        function addItem() {
+            const itemsList = document.getElementById('itemsList');
+            const newItem = document.createElement('div');
+            newItem.className = 'item-row';
+            newItem.innerHTML = `
+                <div class="row">
+                    <div class="col-md-4">
+                        <input type="text" class="form-control" placeholder="वस्तूचे नाव" required>
+                    </div>
+                    <div class="col-md-2">
+                        <input type="number" class="form-control" placeholder="संख्या" required onchange="calculateAmount(this)">
+                    </div>
+                    <div class="col-md-3">
+                        <input type="number" class="form-control" placeholder="दर (₹)" step="0.01" required onchange="calculateAmount(this)">
+                    </div>
+                    <div class="col-md-2">
+                        <input type="number" class="form-control" placeholder="रक्कम" readonly>
+                    </div>
+                    <div class="col-md-1">
+                        <button type="button" class="delete-btn" onclick="removeItem(this)">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+            itemsList.appendChild(newItem);
+        }
+
+        // Remove item from purchase order
+        function removeItem(button) {
+            button.closest('.item-row').remove();
+            calculateTotal();
+        }
+
+        // Calculate amount for each item
+        function calculateAmount(input) {
+            const row = input.closest('.item-row');
+            const quantity = row.querySelector('input[placeholder="संख्या"]').value;
+            const rate = row.querySelector('input[placeholder="दर (₹)"]').value;
+            const amount = quantity * rate;
+            row.querySelector('input[placeholder="रक्कम"]').value = amount.toFixed(2);
+            calculateTotal();
+        }
+
+        // Calculate total amount
+        function calculateTotal() {
+            let subtotal = 0;
+            document.querySelectorAll('input[placeholder="रक्कम"]').forEach(input => {
+                subtotal += parseFloat(input.value) || 0;
+            });
+            
+            const gstAmount = subtotal * 0.18;
+            const grandTotal = subtotal + gstAmount;
+            
+            document.getElementById('subtotal').textContent = subtotal.toFixed(2);
+            document.getElementById('gstAmount').textContent = gstAmount.toFixed(2);
+            document.getElementById('grandTotal').textContent = grandTotal.toFixed(2);
+        }
+
+        // Save purchase order
+        function savePurchaseOrder() {
+            const formData = {
+                supplier_name: document.getElementById('supplierName').value,
+                supplier_contact: document.getElementById('supplierContact').value,
+                department: document.getElementById('department').value,
+                order_date: document.getElementById('orderDate').value,
+                items: []
+            };
+
+            // Collect items
+            document.querySelectorAll('.item-row').forEach(row => {
+                const name = row.querySelector('input[placeholder="वस्तूचे नाव"]').value;
+                const quantity = row.querySelector('input[placeholder="संख्या"]').value;
+                const rate = row.querySelector('input[placeholder="दर (₹)"]').value;
+                const amount = row.querySelector('input[placeholder="रक्कम"]').value;
+                
+                if (name && quantity && rate) {
+                    formData.items.push({
+                        name: name,
+                        quantity: parseInt(quantity),
+                        rate: parseFloat(rate),
+                        amount: parseFloat(amount)
+                    });
+                }
+            });
+
+            if (formData.items.length === 0) {
+                alert('कृपया किमान एक वस्तू जोडा!');
+                return;
+            }
+
+            fetch('/api/purchase-orders/add', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(formData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert(data.message);
+                    document.getElementById('addPurchaseForm').reset();
+                    $('#addPurchaseModal').modal('hide');
+                    loadPurchaseOrders();
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('खरेदी ऑर्डर सेव्ह करताना त्रुटी आली!');
+            });
+        }
+
+        // View order details
+        function viewOrder(orderId) {
+            window.open(`/purchase-order/${orderId}`, '_blank');
+        }
+
+        // Delete order
+        function deleteOrder(orderId) {
+            if (confirm('हा खरेदी ऑर्डर काढावा का?')) {
+                fetch(`/api/purchase-orders/${orderId}/delete`, {
+                    method: 'DELETE'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(data.message);
+                        loadPurchaseOrders();
+                    } else {
+                        alert('Error: ' + data.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('ऑर्डर काढताना त्रुटी आली!');
+                });
+            }
+        }
+
+        // Filter orders
+        function filterOrders() {
+            // In a real application, this would filter the data
+            // For now, just reload the orders
+            loadPurchaseOrders();
+        }
+
+        // Add event listeners for automatic calculation
+        document.addEventListener('change', function(e) {
+            if (e.target.placeholder === 'संख्या' || e.target.placeholder === 'दर (₹)') {
+                calculateAmount(e.target);
+            }
+        });
+    </script>
+</body>
+</html>
