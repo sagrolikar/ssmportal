@@ -5461,31 +5461,84 @@ def download_students_excel():
         return redirect(url_for('school_report_students'))
 
 @app.route('/school-reports/delete-student/<student_id>', methods=['DELETE'])
-@login_required
-def delete_student_api(student_id):
-    """Delete a student from uploaded data"""
+def delete_student_from_class(student_id):
+    """Delete a student from teacher's class data (DATABASE + FILE)"""
     try:
+        # Check teacher session first
+        if not session.get('teacher_logged_in'):
+            return jsonify({'success': False, 'message': 'Teacher login required'}), 401
+        
+        # Get teacher info
+        teacher_id = session.get('teacher_username', 'unknown')
+        teacher_class = session.get('teacher_class', 'unknown')
+        teacher_class_file = teacher_class.replace(' ', '_')
+        
         import json
         import os
         
-        temp_file = os.path.join('temp_uploads', 'latest_upload.json')
-        if os.path.exists(temp_file):
-            with open(temp_file, 'r', encoding='utf-8') as f:
-                students = json.load(f)
+        # 🚀 STEP 1: Delete from DATABASE (Primary storage)
+        db_deleted = False
+        try:
+            db_record = StudentData.query.filter_by(
+                teacher_username=teacher_id,
+                class_name=teacher_class,
+                department='SCSHS',
+                is_active=True
+            ).first()
             
-            # Filter out the student to delete
-            updated_students = [s for s in students if s.get('roll_no') != student_id]
-            
-            # Save updated data
-            with open(temp_file, 'w', encoding='utf-8') as f:
-                json.dump(updated_students, f, ensure_ascii=False, indent=2)
-            
-            return jsonify({'success': True, 'message': 'Student deleted successfully'})
-        else:
-            return jsonify({'success': False, 'message': 'No student data found'})
+            if db_record and db_record.student_json_data:
+                students = json.loads(db_record.student_json_data)
+                
+                # Convert student_id to index (1-based to 0-based)
+                try:
+                    student_index = int(student_id) - 1
+                    if 0 <= student_index < len(students):
+                        deleted_student = students.pop(student_index)
+                        
+                        # Update database
+                        db_record.student_json_data = json.dumps(students, ensure_ascii=False)
+                        db_record.total_students = len(students)
+                        db_record.upload_timestamp = datetime.utcnow()
+                        db.session.commit()
+                        
+                        db_deleted = True
+                        print(f"✅ DATABASE: Deleted student {deleted_student.get('name', 'Unknown')} from {teacher_class}")
+                        
+                        # 🚀 STEP 2: Also delete from FILE (for consistency)
+                        temp_dir = 'temp_uploads'
+                        temp_file = os.path.join(temp_dir, f'students_{teacher_id}_{teacher_class_file}.json')
+                        
+                        try:
+                            with open(temp_file, 'w', encoding='utf-8') as f:
+                                json.dump(students, f, ensure_ascii=False, indent=2)
+                            print(f"✅ FILE: Updated {temp_file}")
+                        except Exception as file_error:
+                            print(f"⚠️ FILE UPDATE FAILED: {str(file_error)}")
+                        
+                        # 🚀 TRIGGER AUTO BACKUP: Student deleted
+                        detect_changes()
+                        
+                        return jsonify({
+                            'success': True, 
+                            'message': f'✅ विद्यार्थी "{deleted_student.get("name", "अज्ञात")}" यशस्वीपणे हटवला गेला!',
+                            'remaining_students': len(students)
+                        })
+                    else:
+                        return jsonify({'success': False, 'message': 'Invalid student index'}), 404
+                        
+                except (ValueError, IndexError) as e:
+                    return jsonify({'success': False, 'message': f'Invalid student ID: {str(e)}'}), 400
+            else:
+                return jsonify({'success': False, 'message': 'No student data found in database'}), 404
+                
+        except Exception as db_error:
+            print(f"❌ DATABASE DELETE FAILED: {str(db_error)}")
+            db.session.rollback()
+            return jsonify({'success': False, 'message': f'Database error: {str(db_error)}'}), 500
             
     except Exception as e:
-        return jsonify({'success': False, 'message': str(e)})
+        print(f"Error deleting student: {str(e)}")
+        return jsonify({'success': False, 'message': f'Delete operation failed: {str(e)}'}), 500
 
 @app.route('/school-reports/sms-sheet')
 def sms_sheet():
