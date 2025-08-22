@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>संस्कृती संवर्धन मंडळ - केंद्रीय व्यवस्थापन प्रणाली</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #FF9933 0%, #FFFFFF 50%, #138808 100%);
+            min-height: 100vh;
+            font-family: 'Noto Sans Devanagari', Arial, sans-serif;
+        }
+        .main-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+        }
+        .header-section {
+            background: linear-gradient(45deg, #FF9933, #138808);
+            color: white;
+            padding: 2rem;
+            border-radius: 20px 20px 0 0;
+            text-align: center;
+        }
+        .department-card {
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+            background: white;
+            margin: 0.5rem;
+        }
+        .department-card:hover {
+            transform: translateY(-5px);
+            border-color: #FF9933;
+            box-shadow: 0 10px 25px rgba(255, 153, 51, 0.3);
+        }
+        .btn-department {
+            background: linear-gradient(45deg, #FF9933, #138808);
+            border: none;
+            color: white;
+            padding: 1rem 2rem;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        .btn-department:hover {
+            transform: scale(1.05);
+            color: white;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        .login-modal .modal-content {
+            border-radius: 15px;
+            border: 2px solid #FF9933;
+        }
+        .form-control:focus {
+            border-color: #FF9933;
+            box-shadow: 0 0 0 0.2rem rgba(255, 153, 51, 0.25);
+        }
+        .offline-badge {
+            background: #28a745;
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 25px;
+            font-size: 0.9rem;
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid py-4">
+        <div class="offline-badge">
+            <i class="fas fa-desktop"></i> Offline System
+        </div>
+        
+        <div class="row justify-content-center">
+            <div class="col-lg-10">
+                <div class="main-container">
+                    <!-- Header Section -->
+                    <div class="header-section">
+                        <h1 class="display-4 fw-bold mb-3">
+                            <i class="fas fa-graduation-cap"></i>
+                            संस्कृती संवर्धन मंडळ
+                        </h1>
+                        <h4 class="mb-0">केंद्रीय व्यवस्थापन प्रणाली</h4>
+                        <p class="mt-2 mb-0">
+                            <i class="fas fa-map-marker-alt"></i>
+                            शारदानगर सगरोळी तालुका बिलोली जिल्हा नांदेड
+                        </p>
+                        <small class="d-block mt-2">स्थापना: 1960 | Offline System - July 15, 2025</small>
+                    </div>
+
+                    <!-- Departments Grid -->
+                    <div class="p-4">
+                        <div class="row g-3">
+                            <!-- ADMIN -->
+                            <div class="col-lg-3 col-md-6">
+                                <div class="card department-card h-100">
+                                    <div class="card-body text-center">
+                                        <i class="fas fa-user-shield fa-3x text-primary mb-3"></i>
+                                        <h5 class="card-title">ADMIN</h5>
+                                        <p class="card-text">प्रशासन विभाग</p>
+                                        <button class="btn btn-department w-100" onclick="quickLogin('admin', 'admin123')">
+                                            प्रवेश करा
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- SCSHS -->
+                            <div class="col-lg-3 col-md-6">
+                                <div class="card department-card h-100">
+                                    <div class="card-body text-center">
+                                        <i class="fas fa-school fa-3x text-success mb-3"></i>
+                                        <h5 class="card-title">SCSHS</h5>
+                                        <p class="card-text">उच्च माध्यमिक विद्यालय</p>
+                                        <button class="btn btn-department w-100" onclick="quickLogin('scshs', 'scshs123')">
+                                            प्रवेश करा
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- SCSSV -->
+                            <div class="col-lg-3 col-md-6">
+                                <div class="card department-card h-100">
+                                    <div class="card-body text-center">
+                                        <i class="fas fa-flag fa-3x text-warning mb-3"></i>
+                                        <h5 class="card-title">SCSSV</h5>
+                                        <p class="card-text">सैनिकी विद्यालय</p>
+                                        <button class="btn btn-department w-100" onclick="quickLogin('scssv', 'scssv123')">
+                                            प्रवेश करा
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- JBS -->
+                            <div class="col-lg-3 col-md-6">
+                                <div class="card department-card h-100">
+                                    <div class="card-body text-center">
+                                        <i class="fas fa-child fa-3x text-info mb-3"></i>
+                                        <h5 class="card-title">JBS</h5>
+                                        <p class="card-text">कनिष्ठ मूलभूत शाळा</p>
+                                        <button class="btn btn-department w-100" onclick="quickLogin('jbs', 'jbs123')">
+                                            प्रवेश करा
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- MES -->
+                            <div class="col-lg-3 col-md-6">
+                                <div class="card department-card h-100">
+                                    <div class="card-body text-center">
+                                        <i class="fas fa-utensils fa-3x text-danger mb-3"></i>
+                                        <h5 class="card-title">MES</h5>
+                                        <p class="card-text">सरदार मेस</p>
+                                        <button class="btn btn-department w-100" onclick="quickLogin('mes', 'mes123')">
+                                            प्रवेश करा
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- SANTHA -->
+                            <div class="col-lg-3 col-md-6">
+                                <div class="card department-card h-100">
+                                    <div class="card-body text-center">
+                                        <i class="fas fa-theater-masks fa-3x text-secondary mb-3"></i>
+                                        <h5 class="card-title">SANTHA</h5>
+                                        <p class="card-text">सांस्कृतिक विभाग</p>
+                                        <button class="btn btn-department w-100" onclick="quickLogin('santha', 'santha123')">
+                                            प्रवेश करा
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- KVK -->
+                            <div class="col-lg-3 col-md-6">
+                                <div class="card department-card h-100">
+                                    <div class="card-body text-center">
+                                        <i class="fas fa-seedling fa-3x text-success mb-3"></i>
+                                        <h5 class="card-title">KVK</h5>
+                                        <p class="card-text">कृषी विज्ञान केंद्र</p>
+                                        <button class="btn btn-department w-100" onclick="quickLogin('kvk', 'krishi123')">
+                                            प्रवेश करा
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- UDYAMITA -->
+                            <div class="col-lg-3 col-md-6">
+                                <div class="card department-card h-100">
+                                    <div class="card-body text-center">
+                                        <i class="fas fa-briefcase fa-3x text-primary mb-3"></i>
+                                        <h5 class="card-title">उद्यमिता</h5>
+                                        <p class="card-text">विकास केंद्र</p>
+                                        <button class="btn btn-department w-100" onclick="quickLogin('udyamita', 'business123')">
+                                            प्रवेश करा
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- System Info -->
+                    <div class="text-center p-3 border-top">
+                        <small class="text-muted">
+                            <i class="fas fa-code"></i> Developed by Shitalkumar Joshi SSM CVR Lab |
+                            <i class="fas fa-calendar"></i> Version: Offline 2025 |
+                            <i class="fas fa-database"></i> SQLite Database
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Manual Login Modal -->
+    <div class="modal fade" id="loginModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content login-modal">
+                <div class="modal-header bg-warning text-dark">
+                    <h5 class="modal-title">
+                        <i class="fas fa-key"></i> Manual Login
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form method="POST" action="/login">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">Username:</label>
+                            <input type="text" class="form-control" name="username" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Password:</label>
+                            <input type="password" class="form-control" name="password" required>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>
+                        <button type="submit" class="btn btn-primary">Login</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function quickLogin(username, password) {
+            // Create form and submit
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = '/login';
+            
+            const usernameInput = document.createElement('input');
+            usernameInput.type = 'hidden';
+            usernameInput.name = 'username';
+            usernameInput.value = username;
+            
+            const passwordInput = document.createElement('input');
+            passwordInput.type = 'hidden';
+            passwordInput.name = 'password';
+            passwordInput.value = password;
+            
+            form.appendChild(usernameInput);
+            form.appendChild(passwordInput);
+            document.body.appendChild(form);
+            form.submit();
+        }
+
+        // Show connection status
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🚀 Sanskruti Educational Management System - Offline Mode');
+            console.log('📅 July 15, 2025 - Crash Prevention Version');
+        });
+    </script>
+</body>
+</html>

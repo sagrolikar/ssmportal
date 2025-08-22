@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>श्री छत्रपति शाहू सैनिक विद्यालय - लॉगिन</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Noto Sans Devanagari', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #FF9933 0%, #FFFFFF 50%, #138808 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .login-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            max-width: 1000px;
+            width: 100%;
+            margin: 20px;
+        }
+        
+        .school-info {
+            background: linear-gradient(135deg, #FF9933, #138808);
+            color: white;
+            padding: 40px;
+            text-align: center;
+            position: relative;
+        }
+        
+        .school-logo {
+            width: 80px;
+            height: 80px;
+            background: white;
+            border-radius: 50%;
+            margin: 0 auto 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            color: #FF9933;
+        }
+        
+        .login-form-section {
+            padding: 40px;
+        }
+        
+        .form-control {
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            padding: 12px 15px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+        
+        .form-control:focus {
+            border-color: #FF9933;
+            box-shadow: 0 0 0 0.2rem rgba(255, 153, 51, 0.25);
+        }
+        
+        .btn-login {
+            background: linear-gradient(135deg, #FF9933, #138808);
+            border: none;
+            border-radius: 10px;
+            padding: 12px 30px;
+            font-weight: 600;
+            color: white;
+            width: 100%;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-login:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 153, 51, 0.3);
+            color: white;
+        }
+        
+        .user-type-card {
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .user-type-card:hover,
+        .user-type-card.active {
+            border-color: #FF9933;
+            background: #fff5e6;
+            transform: translateY(-2px);
+        }
+        
+        .user-type-card i {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .credentials-hint {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+            font-size: 12px;
+            color: #6c757d;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="row no-gutters h-100">
+            <!-- School Information Section -->
+            <div class="col-md-6">
+                <div class="school-info h-100 d-flex flex-column justify-content-center">
+                    <div class="school-logo">
+                        <i class="fas fa-graduation-cap"></i>
+                    </div>
+                    <h3 class="mb-3">श्री छत्रपति शाहू सैनिक विद्यालय</h3>
+                    <h5 class="mb-4">Shri Chhatrapati Shahu Sainik Vidyalaya</h5>
+                    <p class="mb-4">Military Style Education Institution</p>
+                    
+                    <div class="mt-4">
+                        <div class="d-flex justify-content-around text-center">
+                            <div>
+                                <i class="fas fa-users fa-2x mb-2"></i>
+                                <div>
+                                    <strong>विद्यार्थी व्यवस्थापन</strong><br>
+                                    <small>Student Management</small>
+                                </div>
+                            </div>
+                            <div>
+                                <i class="fas fa-chart-line fa-2x mb-2"></i>
+                                <div>
+                                    <strong>शैक्षणिक अहवाल</strong><br>
+                                    <small>Academic Reports</small>
+                                </div>
+                            </div>
+                            <div>
+                                <i class="fas fa-calculator fa-2x mb-2"></i>
+                                <div>
+                                    <strong>फी व्यवस्थापन</strong><br>
+                                    <small>Fee Management</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Login Form Section -->
+            <div class="col-md-6">
+                <div class="login-form-section">
+                    <div class="text-center mb-4">
+                        <h4><i class="fas fa-sign-in-alt text-primary"></i> User Access</h4>
+                        <p class="text-muted">विभाग माहिती</p>
+                    </div>
+                    
+                    <!-- User Type Selection -->
+                    <div class="mb-4">
+                        <label class="form-label"><strong>वापरकर्ता प्रकार निवडा:</strong></label>
+                        
+                        <div class="user-type-card" onclick="selectUserType('admin')">
+                            <div class="text-center">
+                                <i class="fas fa-user-shield text-danger"></i>
+                                <div><strong>प्रशासक</strong></div>
+                                <small class="text-muted">Admin Access</small>
+                            </div>
+                        </div>
+                        
+                        <div class="user-type-card" onclick="selectUserType('principal')">
+                            <div class="text-center">
+                                <i class="fas fa-user-tie text-primary"></i>
+                                <div><strong>मुख्याध्यापक</strong></div>
+                                <small class="text-muted">Principal Access</small>
+                            </div>
+                        </div>
+                        
+                        <div class="user-type-card" onclick="selectUserType('teacher')">
+                            <div class="text-center">
+                                <i class="fas fa-chalkboard-teacher text-success"></i>
+                                <div><strong>शिक्षक</strong></div>
+                                <small class="text-muted">Teacher Access</small>
+                            </div>
+                        </div>
+                        
+                        <div class="user-type-card" onclick="selectUserType('accountant')">
+                            <div class="text-center">
+                                <i class="fas fa-calculator text-warning"></i>
+                                <div><strong>लेखापाल</strong></div>
+                                <small class="text-muted">Accountant Access</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Login Form -->
+                    <form method="POST" action="/school-login">
+                        <input type="hidden" id="userType" name="user_type" value="">
+                        
+                        <div class="mb-3">
+                            <label for="username" class="form-label">Username:</label>
+                            <input type="text" class="form-control" id="username" name="username" 
+                                   placeholder="Enter your username" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="password" class="form-label">Password:</label>
+                            <input type="password" class="form-control" id="password" name="password" 
+                                   placeholder="Enter your password" required>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-login">
+                            <i class="fas fa-sign-in-alt"></i> Login
+                        </button>
+                    </form>
+                    
+                    <!-- Demo Credentials -->
+                    <div class="credentials-hint">
+                        <strong>Demo Credentials:</strong><br>
+                        Admin: admin / admin@123<br>
+                        Principal: principal / principal@123<br>
+                        Teacher: teacher / teacher@123<br>
+                        Accountant: accountant / account@123
+                    </div>
+                    
+                    <div class="text-center mt-3">
+                        <a href="/" class="text-decoration-none">
+                            <i class="fas fa-home"></i> मुख्य पृष्ठावर परत जा
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function selectUserType(type) {
+            // Remove active class from all cards
+            document.querySelectorAll('.user-type-card').forEach(card => {
+                card.classList.remove('active');
+            });
+            
+            // Add active class to selected card
+            event.currentTarget.classList.add('active');
+            
+            // Set hidden input value
+            document.getElementById('userType').value = type;
+            
+            // Auto-fill username based on user type for demo
+            const usernameMap = {
+                'admin': 'admin',
+                'principal': 'principal', 
+                'teacher': 'teacher',
+                'accountant': 'accountant'
+            };
+            
+            document.getElementById('username').value = usernameMap[type] || '';
+        }
+        
+        // Auto-select admin on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            selectUserType('admin');
+        });
+    </script>
+</body>
+</html>

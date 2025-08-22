@@ -2849,19 +2849,35 @@ def school_report_students():
             class_name, division = teacher_class.split(' ', 1)
             print(f"🔍 Searching for class={class_name}, division={division}")
             
-            # FIXED Enhanced class matching - handle all possible formats
+            # FIXED Enhanced class matching - handle all possible formats including "5 B" vs "5th B"
             def matches_teacher_class(student_standard, student_division, teacher_class_name, teacher_division):
-                # Normalize class numbers (remove 'th' suffix)
-                student_class_norm = student_standard.replace('th', '').strip()
+                # Handle combined format like "5 B" in student_standard
+                if ' ' in student_standard and not student_division:
+                    # Extract class and division from combined standard like "5 B"
+                    parts = student_standard.split()
+                    if len(parts) >= 2:
+                        student_class_part = parts[0]  # "5"
+                        student_div_part = parts[1]    # "B"
+                    else:
+                        student_class_part = student_standard
+                        student_div_part = ''
+                else:
+                    student_class_part = student_standard
+                    student_div_part = student_division
+                
+                # Normalize class numbers (remove 'th' suffix and clean)
+                student_class_norm = student_class_part.replace('th', '').strip()
                 teacher_class_norm = teacher_class_name.replace('th', '').strip()
                 
                 class_match = student_class_norm == teacher_class_norm
-                div_match = student_division == teacher_division
+                div_match = student_div_part == teacher_division
                 
                 if class_match and div_match:
-                    print(f"✅ MATCH: Student {student_standard} {student_division} matches teacher {teacher_class_name} {teacher_division}")
-                
-                return class_match and div_match
+                    print(f"✅ MATCH: Student '{student_standard}' (normalized: {student_class_norm} {student_div_part}) matches teacher {teacher_class_name} {teacher_division}")
+                    return True
+                else:
+                    print(f"❌ NO MATCH: Student '{student_standard}' (normalized: {student_class_norm} {student_div_part}) vs teacher {teacher_class_name} {teacher_division}")
+                    return False
             
             filtered_students = [s for s in all_students 
                                if matches_teacher_class(s.get('standard', ''), s.get('division', ''), class_name, division)]
