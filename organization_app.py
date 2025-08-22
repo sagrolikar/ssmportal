@@ -637,8 +637,7 @@ def delete_student_from_main_data(student_id):
             print(f"❌ Database backup failed: {str(db_error)}")
             db.session.rollback()
         
-        # 🚀 TRIGGER AUTO BACKUP: Student deleted
-        detect_changes()
+        # Auto backup disabled for performance
         
         return jsonify({
             'success': True,
@@ -752,8 +751,7 @@ def add_student_to_class():
             print(f"❌ Database backup failed: {str(db_error)}")
             db.session.rollback()
         
-        # 🚀 TRIGGER AUTO BACKUP: New student added
-        detect_changes()
+        # Auto backup disabled for performance
         
         return jsonify({
             'success': True,
@@ -842,8 +840,7 @@ def edit_student_data(student_id):
             print(f"❌ Database backup failed: {str(db_error)}")
             db.session.rollback()
         
-        # 🚀 TRIGGER AUTO BACKUP: Student data edited
-        detect_changes()
+        # Auto backup disabled for performance
         
         return jsonify({
             'success': True,
@@ -1754,8 +1751,7 @@ def add_department():
         db.session.add(department)
         db.session.commit()
         
-        # 🚀 TRIGGER AUTO BACKUP: New department/tab created
-        detect_changes()
+        # Auto backup disabled for performance
         
         return jsonify({
             'success': True,
@@ -4799,8 +4795,7 @@ def save_first_term_marks():
         with open(filepath, 'w', encoding='utf-8') as f:
             json.dump(save_data, f, ensure_ascii=False, indent=2)
         
-        # 🚀 TRIGGER AUTO BACKUP: First term marks saved
-        detect_changes()
+        # Auto backup disabled for performance
         
         return jsonify({
             'success': True,
@@ -5002,8 +4997,7 @@ def save_ghatak_marks():
         
         print(f"DEBUG: Ghatak marks saved to {filepath}")
         
-        # 🚀 TRIGGER AUTO BACKUP: Ghatak marks saved
-        detect_changes()
+        # Auto backup disabled for performance
         
         return jsonify({
             'success': True,
@@ -7071,8 +7065,7 @@ def upload_students():
                     db.session.commit()
                     print(f"💾 DATABASE BACKUP SUCCESSFUL: {len(processed_students)} students saved permanently!")
                     
-                    # 🚀 TRIGGER AUTO BACKUP: Student database updated
-                    detect_changes()
+                    # Auto backup disabled for performance
                     
                 except Exception as db_error:
                     print(f"❌ DATABASE BACKUP FAILED: {str(db_error)}")
@@ -7089,8 +7082,7 @@ def upload_students():
                 
                 flash(f'✓ Excel फाइल यशस्वीरित्या वाचली! {len(processed_students)} विद्यार्थी आढळले.', 'success')
                 
-                # 🚀 TRIGGER AUTO BACKUP: Student data uploaded
-                detect_changes()
+                # Auto backup disabled for performance
                 
                 return render_template('student_upload_preview.html', 
                                      students=processed_students[:10], 
