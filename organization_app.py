@@ -7023,8 +7023,20 @@ def list_teacher_logins():
         
         print(f"DEBUG: Filtering teachers for department: {current_department}")
         
-        # Filter teachers by department with strict isolation
-        teachers = TeacherLogin.query.filter_by(department=current_department).filter(TeacherLogin.department.isnot(None)).filter(TeacherLogin.department != '').all()
+        # VALIDATE DEPARTMENT SECURITY
+        if current_department not in ['SCSHS', 'SCSSV', 'JBS', 'MES', 'TCS', 'ADMIN']:
+            return jsonify({
+                'success': False,
+                'message': f'अवैध विभाग कोड: {current_department}. डेटा सुरक्षा उल्लंघन!'
+            }), 403
+        
+        # STRICT DEPARTMENT ISOLATION - NO CROSS-CONTAMINATION ALLOWED
+        teachers = TeacherLogin.query.filter(
+            TeacherLogin.department == current_department,
+            TeacherLogin.department.isnot(None),
+            TeacherLogin.department != '',
+            TeacherLogin.department.in_(['SCSHS', 'SCSSV', 'JBS', 'MES', 'TCS', 'ADMIN'])
+        ).all()
         print(f"DEBUG: Found {len(teachers)} teachers for {current_department}")
         
         teacher_list = []
@@ -7194,8 +7206,20 @@ def export_teacher_logins_excel():
         # Get current user's department from session
         current_department = session.get('user_department') or session.get('logged_in_department', 'SCSHS')
         
-        # Get teachers from current department only with strict filtering
-        teachers = TeacherLogin.query.filter_by(department=current_department).filter(TeacherLogin.department.isnot(None)).filter(TeacherLogin.department != '').all()
+        # VALIDATE DEPARTMENT SECURITY FOR EXCEL EXPORT
+        if current_department not in ['SCSHS', 'SCSSV', 'JBS', 'MES', 'TCS', 'ADMIN']:
+            return jsonify({
+                'success': False,
+                'message': f'अवैध विभाग कोड: {current_department}. Excel Export सुरक्षा उल्लंघन!'
+            }), 403
+        
+        # STRICT DEPARTMENT ISOLATION - EXCEL EXPORT PROTECTION
+        teachers = TeacherLogin.query.filter(
+            TeacherLogin.department == current_department,
+            TeacherLogin.department.isnot(None),
+            TeacherLogin.department != '',
+            TeacherLogin.department.in_(['SCSHS', 'SCSSV', 'JBS', 'MES', 'TCS', 'ADMIN'])
+        ).all()
         
         if not teachers:
             return jsonify({
