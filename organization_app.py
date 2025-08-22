@@ -1921,12 +1921,8 @@ def school_reports_dashboard():
                             teacher_pattern = os.path.join(temp_dir, f'students_*.json')
                             teacher_files = glob.glob(teacher_pattern)
                         
-                        print(f"DEBUG: Searching for {teacher_class} - standard='{standard}', division='{division}'")
-                        print(f"DEBUG: Found {len(teacher_files)} files: {teacher_files}")
-                        
                         for teacher_file in teacher_files:
                             try:
-                                print(f"DEBUG: Checking file {teacher_file}")
                                 with open(teacher_file, 'r', encoding='utf-8') as f:
                                     students_data = json.load(f)
                                     
@@ -1947,7 +1943,6 @@ def school_reports_dashboard():
                                                 class_students.append(s)
                                         if class_students:
                                             actual_student_count = max(actual_student_count, len(class_students))
-                                            print(f"DEBUG: Found {len(class_students)} students in {teacher_class} from {teacher_file}")
                                             break  # Found data, no need to check other files
                             except Exception as e:
                                 print(f"Error reading {teacher_file}: {e}")
@@ -1956,7 +1951,6 @@ def school_reports_dashboard():
                 # Fallback to reasonable estimates if no data found
                 if actual_student_count == 0:
                     actual_student_count = 25  # Conservative fallback
-                    print(f"DEBUG: Using fallback count for {teacher_class}: {actual_student_count}")
                     
             except Exception as e:
                 print(f"Error calculating student count: {e}")
@@ -2006,12 +2000,8 @@ def school_reports_dashboard():
                                 teacher_pattern = os.path.join(temp_dir, f'students_*.json')
                                 teacher_files = glob.glob(teacher_pattern)
                             
-                            print(f"DEBUG: Searching for {teacher_class} - standard='{standard}', division='{division}'")
-                            print(f"DEBUG: Found {len(teacher_files)} files: {teacher_files}")
-                            
                             for teacher_file in teacher_files:
                                 try:
-                                    print(f"DEBUG: Checking file {teacher_file}")
                                     with open(teacher_file, 'r', encoding='utf-8') as f:
                                         students_data = json.load(f)
                                         
@@ -2032,7 +2022,6 @@ def school_reports_dashboard():
                                                     class_students.append(s)
                                             if class_students:
                                                 actual_student_count = max(actual_student_count, len(class_students))
-                                                print(f"DEBUG: Found {len(class_students)} students in {teacher_class} from {teacher_file}")
                                                 break  # Found data, no need to check other files
                                 except Exception as e:
                                     print(f"Error reading {teacher_file}: {e}")
@@ -2041,7 +2030,6 @@ def school_reports_dashboard():
                     # Fallback to reasonable estimates if no data found
                     if actual_student_count == 0:
                         actual_student_count = 25  # Conservative fallback
-                        print(f"DEBUG: Using fallback count for {teacher_class}: {actual_student_count}")
                         
                 except Exception as e:
                     print(f"Error calculating student count: {e}")
