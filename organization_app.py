@@ -7497,6 +7497,163 @@ def export_teacher_logins_excel():
             'message': f'Excel export error: {str(e)}'
         }), 500
 
+@app.route('/api/check-class-student-data')
+def check_class_student_data():
+    """Check which classes have uploaded student data in temp_uploads directory"""
+    try:
+        import os
+        import glob
+        import json
+        
+        print("📊 ALL CLASS ROOM: Checking student data availability...")
+        
+        classes_with_data = []
+        temp_uploads_dir = 'temp_uploads'
+        
+        if os.path.exists(temp_uploads_dir):
+            # Find all JSON files with student data
+            student_files = glob.glob(os.path.join(temp_uploads_dir, 'students_*.json'))
+            print(f"📊 Found {len(student_files)} student data files")
+            
+            for file_path in student_files:
+                try:
+                    with open(file_path, 'r', encoding='utf-8') as f:
+                        students = json.load(f)
+                    
+                    if students and len(students) > 0:
+                        # Extract class information from first student's data
+                        first_student = students[0]
+                        class_name = first_student.get('class', '') or first_student.get('standard', '')
+                        division = first_student.get('division', '')
+                        
+                        if class_name:
+                            # Handle different format variations
+                            if division:
+                                full_class_name = f"{class_name} {division}"
+                            else:
+                                full_class_name = class_name
+                            
+                            # Normalize class names to standard format
+                            if 'th' not in full_class_name.lower():
+                                # Convert numbers to ordinal (5 -> 5th)
+                                parts = full_class_name.split()
+                                if parts[0].isdigit():
+                                    parts[0] = parts[0] + 'th'
+                                    full_class_name = ' '.join(parts)
+                            
+                            if full_class_name not in classes_with_data:
+                                classes_with_data.append(full_class_name)
+                                print(f"✅ Found student data for: {full_class_name} ({len(students)} students)")
+                
+                except Exception as file_error:
+                    print(f"❌ Error reading file {file_path}: {file_error}")
+                    continue
+        
+        print(f"📊 STUDENT DATA CHECK: Found data for {len(classes_with_data)} classes")
+        return jsonify({
+            'success': True,
+            'classes': sorted(classes_with_data),
+            'total_classes_with_data': len(classes_with_data)
+        })
+        
+    except Exception as e:
+        print(f"❌ Error checking student data: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': str(e),
+            'classes': []
+        }), 500
+
+@app.route('/api/check-class-marks-data')
+def check_class_marks_data():
+    """Check which classes have uploaded marks data (ghatak, first term, second term)"""
+    try:
+        import os
+        import glob
+        import json
+        
+        print("📊 ALL CLASS ROOM: Checking marks data availability...")
+        
+        ghatak_classes = []
+        first_term_classes = []
+        second_term_classes = []
+        
+        student_marks_dir = 'student_marks'
+        
+        if os.path.exists(student_marks_dir):
+            # Find all JSON files with marks data
+            marks_files = glob.glob(os.path.join(student_marks_dir, '*.json'))
+            print(f"📊 Found {len(marks_files)} marks data files")
+            
+            for file_path in marks_files:
+                try:
+                    filename = os.path.basename(file_path)
+                    
+                    # Extract class information from filename
+                    # Format: ghatak_5th_A_विषय_चाचणी 1_timestamp.json
+                    # Format: first_term_5th_A_विषय_timestamp.json  
+                    # Format: second_term_5th_A_विषय_timestamp.json
+                    
+                    if 'ghatak_' in filename:
+                        # Extract class from ghatak files
+                        parts = filename.split('_')
+                        if len(parts) >= 3:
+                            class_part = parts[1]  # 5th
+                            division_part = parts[2]  # A
+                            if class_part != 'None' and division_part != 'None':
+                                full_class_name = f"{class_part} {division_part}"
+                                if full_class_name not in ghatak_classes:
+                                    ghatak_classes.append(full_class_name)
+                                    print(f"✅ Found ghatak marks for: {full_class_name}")
+                    
+                    elif 'first_term_' in filename:
+                        # Extract class from first term files
+                        parts = filename.split('_')
+                        if len(parts) >= 4:
+                            class_part = parts[2]  # 5th
+                            division_part = parts[3]  # A
+                            if class_part != 'None' and division_part != 'None':
+                                full_class_name = f"{class_part} {division_part}"
+                                if full_class_name not in first_term_classes:
+                                    first_term_classes.append(full_class_name)
+                                    print(f"✅ Found first term marks for: {full_class_name}")
+                    
+                    elif 'second_term_' in filename:
+                        # Extract class from second term files
+                        parts = filename.split('_')
+                        if len(parts) >= 4:
+                            class_part = parts[2]  # 5th
+                            division_part = parts[3]  # A
+                            if class_part != 'None' and division_part != 'None':
+                                full_class_name = f"{class_part} {division_part}"
+                                if full_class_name not in second_term_classes:
+                                    second_term_classes.append(full_class_name)
+                                    print(f"✅ Found second term marks for: {full_class_name}")
+                
+                except Exception as file_error:
+                    print(f"❌ Error reading marks file {file_path}: {file_error}")
+                    continue
+        
+        print(f"📊 MARKS DATA CHECK: Ghatak: {len(ghatak_classes)}, First Term: {len(first_term_classes)}, Second Term: {len(second_term_classes)}")
+        
+        return jsonify({
+            'success': True,
+            'ghatak': sorted(ghatak_classes),
+            'firstTerm': sorted(first_term_classes),
+            'secondTerm': sorted(second_term_classes),
+            'total_classes_with_marks': len(set(ghatak_classes + first_term_classes + second_term_classes))
+        })
+        
+    except Exception as e:
+        print(f"❌ Error checking marks data: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': str(e),
+            'ghatak': [],
+            'firstTerm': [],
+            'secondTerm': []
+        }), 500
+
 @app.route('/purchase-order/<int:po_id>')
 def view_purchase_order(po_id):
     """View purchase order details"""
