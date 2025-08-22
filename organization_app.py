@@ -1895,38 +1895,72 @@ def school_reports_dashboard():
         teacher_name = session.get('teacher_name')
         teacher_subject = session.get('teacher_subject')
         
-        # Calculate actual student count for teacher's class
+        # Calculate actual student count for teacher's class from uploaded data
         actual_student_count = 0
         if teacher_class:
-            # Count actual students from JSON files for this class
             try:
                 import os
                 import json
-                marks_dir = 'students_marks'
-                if os.path.exists(marks_dir):
-                    for filename in os.listdir(marks_dir):
-                        if filename.endswith('.json') and teacher_class.replace(' ', '') in filename:
-                            filepath = os.path.join(marks_dir, filename)
-                            with open(filepath, 'r', encoding='utf-8') as f:
-                                data = json.load(f)
-                                if 'marks_data' in data:
-                                    actual_student_count = max(actual_student_count, len(data['marks_data']))
-                            
-                # If no data found, try to count from database
+                import glob
+                
+                # Parse class and division from teacher_class (e.g., "5th A" -> standard="5th", division="A")
+                class_parts = teacher_class.split(' ')
+                if len(class_parts) >= 2:
+                    standard = class_parts[0]  # "5th"
+                    division = class_parts[1]  # "A"
+                    
+                    # Look for student files in temp_uploads directory
+                    temp_dir = 'temp_uploads'
+                    if os.path.exists(temp_dir):
+                        # Try teacher-specific files first
+                        teacher_pattern = os.path.join(temp_dir, f'students_*_{standard}_{division}.json')
+                        teacher_files = glob.glob(teacher_pattern)
+                        
+                        if not teacher_files:
+                            # Try broader pattern
+                            teacher_pattern = os.path.join(temp_dir, f'students_*.json')
+                            teacher_files = glob.glob(teacher_pattern)
+                        
+                        print(f"DEBUG: Searching for {teacher_class} - standard='{standard}', division='{division}'")
+                        print(f"DEBUG: Found {len(teacher_files)} files: {teacher_files}")
+                        
+                        for teacher_file in teacher_files:
+                            try:
+                                print(f"DEBUG: Checking file {teacher_file}")
+                                with open(teacher_file, 'r', encoding='utf-8') as f:
+                                    students_data = json.load(f)
+                                    
+                                    # Filter students by class and division
+                                    if isinstance(students_data, list):
+                                        # Handle different standard formats: "5 A", "5th A", etc.
+                                        class_students = []
+                                        for s in students_data:
+                                            student_standard = s.get('standard', '')
+                                            # Check if standard matches in different formats
+                                            # Handle "5 A", "5th A", "5A", "5thA" formats
+                                            std_num = standard.replace('th', '')  # "5th" -> "5"
+                                            if (student_standard == f"{std_num} {division}" or  # "5 A" format
+                                                student_standard == f"{standard} {division}" or  # "5th A" format
+                                                student_standard == f"{std_num}{division}" or    # "5A" format  
+                                                student_standard == f"{standard}{division}" or   # "5thA" format
+                                                (s.get('standard') == standard and s.get('division') == division)):  # separate fields
+                                                class_students.append(s)
+                                        if class_students:
+                                            actual_student_count = max(actual_student_count, len(class_students))
+                                            print(f"DEBUG: Found {len(class_students)} students in {teacher_class} from {teacher_file}")
+                                            break  # Found data, no need to check other files
+                            except Exception as e:
+                                print(f"Error reading {teacher_file}: {e}")
+                                continue
+                
+                # Fallback to reasonable estimates if no data found
                 if actual_student_count == 0:
-                    # Default student counts per class (you can customize this)
-                    class_student_counts = {
-                        '5th A': 28, '5th B': 30, '5th C': 29, '5th D': 27,
-                        '6th A': 32, '6th B': 31, '6th C': 30, '6th D': 28,
-                        '7th A': 35, '7th B': 33, '7th C': 32, '7th D': 30,
-                        '8th A': 38, '8th B': 36, '8th C': 34, '8th D': 32, '8th E': 30, '8th F': 28,
-                        '9th A': 40, '9th B': 38, '9th C': 36, '9th D': 34, '9th E': 32, '9th F': 30,
-                        '10th A': 42, '10th B': 40, '10th C': 38, '10th D': 36, '10th E': 34
-                    }
-                    actual_student_count = class_student_counts.get(teacher_class, 25)
+                    actual_student_count = 25  # Conservative fallback
+                    print(f"DEBUG: Using fallback count for {teacher_class}: {actual_student_count}")
+                    
             except Exception as e:
                 print(f"Error calculating student count: {e}")
-                actual_student_count = 25  # Fallback
+                actual_student_count = 25
         
         stats = {
             'total_students': actual_student_count,  # Actual students in teacher's class
@@ -1946,33 +1980,69 @@ def school_reports_dashboard():
         
         if teacher_class:
             # Class-specific stats from URL
-            # Calculate actual student count for this specific class
+            # Calculate actual student count for this specific class from uploaded data
             actual_student_count = 0
             if teacher_class:
                 try:
                     import os
                     import json
-                    marks_dir = 'students_marks'
-                    if os.path.exists(marks_dir):
-                        for filename in os.listdir(marks_dir):
-                            if filename.endswith('.json') and teacher_class.replace(' ', '') in filename:
-                                filepath = os.path.join(marks_dir, filename)
-                                with open(filepath, 'r', encoding='utf-8') as f:
-                                    data = json.load(f)
-                                    if 'marks_data' in data:
-                                        actual_student_count = max(actual_student_count, len(data['marks_data']))
-                                
-                    # Default student counts if no data found
+                    import glob
+                    
+                    # Parse class and division from teacher_class (e.g., "5th A" -> standard="5th", division="A")
+                    class_parts = teacher_class.split(' ')
+                    if len(class_parts) >= 2:
+                        standard = class_parts[0]  # "5th"
+                        division = class_parts[1]  # "A"
+                        
+                        # Look for student files in temp_uploads directory
+                        temp_dir = 'temp_uploads'
+                        if os.path.exists(temp_dir):
+                            # Try teacher-specific files first
+                            teacher_pattern = os.path.join(temp_dir, f'students_*_{standard}_{division}.json')
+                            teacher_files = glob.glob(teacher_pattern)
+                            
+                            if not teacher_files:
+                                # Try broader pattern
+                                teacher_pattern = os.path.join(temp_dir, f'students_*.json')
+                                teacher_files = glob.glob(teacher_pattern)
+                            
+                            print(f"DEBUG: Searching for {teacher_class} - standard='{standard}', division='{division}'")
+                            print(f"DEBUG: Found {len(teacher_files)} files: {teacher_files}")
+                            
+                            for teacher_file in teacher_files:
+                                try:
+                                    print(f"DEBUG: Checking file {teacher_file}")
+                                    with open(teacher_file, 'r', encoding='utf-8') as f:
+                                        students_data = json.load(f)
+                                        
+                                        # Filter students by class and division
+                                        if isinstance(students_data, list):
+                                            # Handle different standard formats: "5 A", "5th A", etc.
+                                            class_students = []
+                                            for s in students_data:
+                                                student_standard = s.get('standard', '')
+                                                # Check if standard matches in different formats
+                                                # Handle "5 A", "5th A", "5A", "5thA" formats
+                                                std_num = standard.replace('th', '')  # "5th" -> "5"
+                                                if (student_standard == f"{std_num} {division}" or  # "5 A" format
+                                                    student_standard == f"{standard} {division}" or  # "5th A" format
+                                                    student_standard == f"{std_num}{division}" or    # "5A" format  
+                                                    student_standard == f"{standard}{division}" or   # "5thA" format
+                                                    (s.get('standard') == standard and s.get('division') == division)):  # separate fields
+                                                    class_students.append(s)
+                                            if class_students:
+                                                actual_student_count = max(actual_student_count, len(class_students))
+                                                print(f"DEBUG: Found {len(class_students)} students in {teacher_class} from {teacher_file}")
+                                                break  # Found data, no need to check other files
+                                except Exception as e:
+                                    print(f"Error reading {teacher_file}: {e}")
+                                    continue
+                    
+                    # Fallback to reasonable estimates if no data found
                     if actual_student_count == 0:
-                        class_student_counts = {
-                            '5th A': 28, '5th B': 30, '5th C': 29, '5th D': 27,
-                            '6th A': 32, '6th B': 31, '6th C': 30, '6th D': 28,
-                            '7th A': 35, '7th B': 33, '7th C': 32, '7th D': 30,
-                            '8th A': 38, '8th B': 36, '8th C': 34, '8th D': 32, '8th E': 30, '8th F': 28,
-                            '9th A': 40, '9th B': 38, '9th C': 36, '9th D': 34, '9th E': 32, '9th F': 30,
-                            '10th A': 42, '10th B': 40, '10th C': 38, '10th D': 36, '10th E': 34
-                        }
-                        actual_student_count = class_student_counts.get(teacher_class, 25)
+                        actual_student_count = 25  # Conservative fallback
+                        print(f"DEBUG: Using fallback count for {teacher_class}: {actual_student_count}")
+                        
                 except Exception as e:
                     print(f"Error calculating student count: {e}")
                     actual_student_count = 25
