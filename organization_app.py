@@ -7015,7 +7015,7 @@ def list_teacher_logins():
     """Get teacher logins for current department only"""
     try:
         # Get current user's department from session or current_user
-        current_department = session.get('user_department')
+        current_department = session.get('user_department') or session.get('logged_in_department')
         if not current_department and current_user.is_authenticated:
             current_department = getattr(current_user, 'department', 'SCSHS')
         if not current_department:
@@ -7192,7 +7192,7 @@ def export_teacher_logins_excel():
         import os
         
         # Get current user's department from session
-        current_department = session.get('user_department', 'SCSHS')
+        current_department = session.get('user_department') or session.get('logged_in_department', 'SCSHS')
         
         # Get teachers from current department only with strict filtering
         teachers = TeacherLogin.query.filter_by(department=current_department).filter(TeacherLogin.department.isnot(None)).filter(TeacherLogin.department != '').all()
