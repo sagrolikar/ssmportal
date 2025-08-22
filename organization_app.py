@@ -2835,41 +2835,52 @@ def school_report_students():
              'subjects': {'मराठी': 78, 'गणित': 82, 'विज्ञान': 76, 'इंग्रजी': 84, 'इतिहास': 80}}
         ]
     
-    # Class-based filtering - FLEXIBLE enforcement for teacher class formats
+    # Class-based filtering - FIXED ENFORCEMENT for teacher class formats
     if is_master_admin:
         # Master admin sees all students  
         filtered_students = all_students
+        print(f"🔥 MASTER ADMIN: Showing all {len(filtered_students)} students")
     elif teacher_class:
+        print(f"🎯 FILTERING for teacher_class: '{teacher_class}'")
+        
         # Enhanced class matching with flexible format support  
         if ' ' in teacher_class:
             # Format: "10th C" or "6th A" -> split to standard and division
             class_name, division = teacher_class.split(' ', 1)
+            print(f"🔍 Searching for class={class_name}, division={division}")
             
-            # Enhanced class matching - handle "10th C" teacher vs "10 C" student data
-            def matches_teacher_class(student_standard, teacher_class_name, teacher_division):
-                # Extract class and division from student standard
-                if ' ' in student_standard:
-                    student_class, student_div = student_standard.split(' ', 1)
-                else:
-                    student_class, student_div = student_standard, ''
-                
+            # FIXED Enhanced class matching - handle all possible formats
+            def matches_teacher_class(student_standard, student_division, teacher_class_name, teacher_division):
                 # Normalize class numbers (remove 'th' suffix)
-                student_class_norm = student_class.replace('th', '').strip()
+                student_class_norm = student_standard.replace('th', '').strip()
                 teacher_class_norm = teacher_class_name.replace('th', '').strip()
                 
-                return student_class_norm == teacher_class_norm and student_div == teacher_division
+                class_match = student_class_norm == teacher_class_norm
+                div_match = student_division == teacher_division
+                
+                if class_match and div_match:
+                    print(f"✅ MATCH: Student {student_standard} {student_division} matches teacher {teacher_class_name} {teacher_division}")
+                
+                return class_match and div_match
             
             filtered_students = [s for s in all_students 
-                               if matches_teacher_class(s.get('standard', ''), class_name, division)]
+                               if matches_teacher_class(s.get('standard', ''), s.get('division', ''), class_name, division)]
         else:
             # Format: "10th" -> show all students of that standard regardless of division
+            print(f"🔍 Searching for standard={teacher_class} (all divisions)")
             filtered_students = [s for s in all_students 
                                if s.get('standard', '').replace('th', '').strip() == teacher_class.replace('th', '').strip()]
         
-        print(f"DEBUG: Teacher class '{teacher_class}' filtered to {len(filtered_students)} students from {len(all_students)} total")
+        print(f"🎯 RESULT: Teacher class '{teacher_class}' filtered to {len(filtered_students)} students from {len(all_students)} total")
+        
+        # DEBUG: Show which students were found
+        for student in filtered_students[:3]:  # Show first 3 students
+            print(f"📝 Found student: {student.get('name', 'Unknown')} - {student.get('standard', '')} {student.get('division', '')}")
+            
     else:
         # If no class assigned, show empty
         filtered_students = []
+        print(f"❌ NO CLASS ASSIGNED: Showing empty list")
     
     # Convert dictionaries to objects with attributes
     class StudentObj:
