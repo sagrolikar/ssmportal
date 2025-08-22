@@ -9407,6 +9407,7 @@ def restore_backup():
             import tempfile
             import zipfile
             import os
+            import json
             
             with tempfile.NamedTemporaryFile(delete=False, suffix='.zip') as tmp:
                 file.save(tmp.name)
