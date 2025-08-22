@@ -1947,6 +1947,14 @@ def school_report_students():
         flash('कृपया आधी शिक्षक Login करा', 'warning')
         return redirect('/teacher-login')
     
+    # DEPARTMENT ISOLATION CHECK - Verify teacher department matches current context
+    teacher_dept = session.get('teacher_department')
+    current_dept = session.get('logged_in_department') or session.get('user_department')
+    if teacher_dept and current_dept and teacher_dept != current_dept:
+        flash(f'Security Error! आपका teacher account {teacher_dept} विभागात आहे पण {current_dept} context मध्ये access करत आहात!', 'danger')
+        session.clear()  # Clear compromised session
+        return redirect('/login')
+    
     # Get teacher info from session - ONLY session data, not URL
     teacher_class = session.get('teacher_class')
     teacher_name = session.get('teacher_name') 
@@ -2185,6 +2193,14 @@ def school_report_subjects():
         flash('कृपया आधी शिक्षक Login करा', 'warning')
         return redirect('/teacher-login')
     
+    # DEPARTMENT ISOLATION CHECK - Verify teacher department matches current context
+    teacher_dept = session.get('teacher_department')
+    current_dept = session.get('logged_in_department') or session.get('user_department')
+    if teacher_dept and current_dept and teacher_dept != current_dept:
+        flash(f'Security Error! आपका teacher account {teacher_dept} विभागात आहे पण {current_dept} context मध्ये access करत आहात!', 'danger')
+        session.clear()  # Clear compromised session
+        return redirect('/login')
+    
     # Get teacher info from session
     teacher_class = session.get('teacher_class')
     is_master_admin = (session.get('teacher_username') == '2554')
@@ -2228,6 +2244,14 @@ def school_report_exams():
     if not session.get('teacher_logged_in'):
         flash('कृपया आधी शिक्षक Login करा', 'warning')
         return redirect('/teacher-login')
+    
+    # DEPARTMENT ISOLATION CHECK - Verify teacher department matches current context
+    teacher_dept = session.get('teacher_department')
+    current_dept = session.get('logged_in_department') or session.get('user_department')
+    if teacher_dept and current_dept and teacher_dept != current_dept:
+        flash(f'Security Error! आपका teacher account {teacher_dept} विभागात आहे पण {current_dept} context मध्ये access करत आहात!', 'danger')
+        session.clear()  # Clear compromised session
+        return redirect('/login')
     
     # Get teacher info from session
     teacher_class = session.get('teacher_class')
@@ -3692,6 +3716,14 @@ def result_entry():
     if not session.get('teacher_logged_in'):
         flash('कृपया आधी शिक्षक Login करा', 'warning')
         return redirect('/teacher-login')
+    
+    # DEPARTMENT ISOLATION CHECK - Verify teacher department matches current context
+    teacher_dept = session.get('teacher_department')
+    current_dept = session.get('logged_in_department') or session.get('user_department')
+    if teacher_dept and current_dept and teacher_dept != current_dept:
+        flash(f'Security Error! आपका teacher account {teacher_dept} विभागात आहे पण {current_dept} context मध्ये access करत आहात!', 'danger')
+        session.clear()  # Clear compromised session
+        return redirect('/login')
     
     # Get teacher info from session - NO URL parameters
     teacher_class = session.get('teacher_class')
@@ -6875,23 +6907,35 @@ def teacher_auth_login():
                 'redirect_url': '/school-reports'
             })
         
-        # Check teacher in database
+        # Get current logged-in department for security validation
+        current_dept = session.get('logged_in_department') or session.get('user_department', 'UNKNOWN')
+        
+        # STRICT DEPARTMENT ISOLATION - Teachers can only login from their own department
         teacher = TeacherLogin.query.filter_by(
             username=username,
             password=password,
+            department=current_dept,  # DEPARTMENT MATCH REQUIRED
             is_active=True
         ).first()
         
         if not teacher:
             return jsonify({
                 'success': False,
-                'message': 'चुकीचे Username किंवा Password! कृपया शाळा प्रशासन विभागात नवीन Login तयार करा.'
-            })
+                'message': f'चुकीचे Username/Password किंवा विभाग! आपण {current_dept} विभागातून login करत आहात. फक्त {current_dept} चे teachers login करू शकतात.'
+            }), 403
+        
+        # SECURITY: Verify teacher belongs to current department
+        if teacher.department != current_dept:
+            return jsonify({
+                'success': False,
+                'message': f'Security Warning! आपका account {teacher.department} विभागात आहे पण {current_dept} मधून login करण्याचा प्रयत्न!'
+            }), 403
         
         # Store teacher session for class-wise access
         session['teacher_logged_in'] = True
         session['teacher_id'] = teacher.teacher_id
         session['teacher_name'] = teacher.name
+        session['teacher_department'] = teacher.department  # Store teacher department
         session['teacher_class'] = teacher.class_assigned
         session['teacher_subject'] = teacher.subject
         session['teacher_username'] = teacher.username
