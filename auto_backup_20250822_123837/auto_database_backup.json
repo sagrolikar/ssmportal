@@ -1,8 +1,0 @@
-{
-  "backup_timestamp": "20250822_123837",
-  "backup_type": "AUTOMATIC_COMPLETE",
-  "changes_count": 2,
-  "tables": {
-    "error": "Working outside of application context.\n\nThis typically means that you attempted to use functionality that needed\nthe current application. To solve this, set up an application context\nwith app.app_context(). See the documentation for more information."
-  }
-}

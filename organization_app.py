@@ -10,9 +10,6 @@ import os
 import time
 import pandas as pd
 import openpyxl
-import threading
-import json
-import glob
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SESSION_SECRET", "sanskruti_samvardhan_mandal_secret")
@@ -26,16 +23,6 @@ app.config['JSON_SORT_KEYS'] = False
 # Simple file cache to avoid repeated file reads
 _file_cache = {}
 _cache_timestamp = {}
-
-# Automatic Backup System Configuration
-AUTO_BACKUP_ENABLED = True
-LAST_AUTO_BACKUP = None
-AUTO_BACKUP_INTERVAL = 2 * 60 * 60  # 2 hours in seconds
-CHANGE_TRACKING = {
-    'last_change_time': None,
-    'changes_detected': 0,
-    'auto_backup_count': 0
-}
 
 # Database Configuration
 SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL", "sqlite:///organization.db")
@@ -321,31 +308,6 @@ class TeacherLogin(db.Model):
     created_by = db.Column(db.String(100), default='admin')
     is_active = db.Column(db.Boolean, default=True)
 
-class StudentData(db.Model):
-    """Model to permanently store all student data uploads - prevents data loss during deployments"""
-    __tablename__ = 'student_data'
-    
-    id = db.Column(db.Integer, primary_key=True)
-    teacher_username = db.Column(db.String(80), nullable=False)  # sarika, shital, etc.
-    teacher_id = db.Column(db.String(50), nullable=False)  # sarika_5th, shital_5th, etc.
-    class_name = db.Column(db.String(20), nullable=False)  # 5th A, 6th B, etc.
-    standard = db.Column(db.String(10), nullable=False)  # 5th, 6th, etc.
-    division = db.Column(db.String(10), nullable=False)  # A, B, C, D
-    department = db.Column(db.String(20), default='SCSHS')
-    file_name = db.Column(db.String(200), nullable=False)  # students_sarika_5th.json
-    student_json_data = db.Column(db.Text, nullable=False)  # JSON array of students
-    total_students = db.Column(db.Integer, default=0)
-    upload_timestamp = db.Column(db.DateTime, default=datetime.utcnow)
-    last_updated = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-    is_active = db.Column(db.Boolean, default=True)
-    backup_file_path = db.Column(db.String(500))  # Original file path as backup reference
-    
-    # Add unique constraint to prevent duplicate entries
-    __table_args__ = (db.UniqueConstraint('teacher_username', 'class_name', 'department', name='_teacher_class_dept_uc'),)
-    
-    def __repr__(self):
-        return f"<StudentData {self.teacher_username} - {self.class_name} ({self.total_students} students)>"
-
 class Announcement(db.Model):
     """Announcements for different departments"""
     __tablename__ = 'announcements'
@@ -414,530 +376,6 @@ class DemandRequest(db.Model):
 with app.app_context():
     db.create_all()
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
-
-# AUTOMATIC BACKUP SYSTEM FUNCTIONS
-def trigger_auto_backup():
-    """Trigger automatic backup in background thread"""
-    global CHANGE_TRACKING, LAST_AUTO_BACKUP
-    
-    try:
-        # Mark change detected
-        CHANGE_TRACKING['last_change_time'] = datetime.now()
-        CHANGE_TRACKING['changes_detected'] += 1
-        
-        # Check if enough time has passed since last backup  
-        current_time = time.time()
-        if LAST_AUTO_BACKUP is None or (current_time - LAST_AUTO_BACKUP) >= AUTO_BACKUP_INTERVAL:
-            
-            # Run backup in background thread to avoid blocking main thread
-            backup_thread = threading.Thread(target=perform_auto_backup, daemon=True)
-            backup_thread.start()
-            print(f"🚀 AUTO BACKUP: Triggered background backup (Changes: {CHANGE_TRACKING['changes_detected']})")
-            
-        else:
-            time_remaining = AUTO_BACKUP_INTERVAL - (current_time - LAST_AUTO_BACKUP)
-            print(f"⏳ AUTO BACKUP: Next backup in {time_remaining/60:.1f} minutes")
-            
-    except Exception as e:
-        print(f"❌ AUTO BACKUP: Trigger failed: {str(e)}")
-
-def perform_auto_backup():
-    """Perform complete automatic backup"""
-    global LAST_AUTO_BACKUP, CHANGE_TRACKING
-    
-    try:
-        import shutil
-        import zipfile
-        
-        print("🔄 AUTO BACKUP: Starting automatic complete backup...")
-        
-        # Create backup directory with timestamp
-        backup_time = datetime.now().strftime('%Y%m%d_%H%M%S')
-        backup_dir = f'auto_backup_{backup_time}'
-        os.makedirs(backup_dir, exist_ok=True)
-        
-        # 1. Complete database backup
-        database_backup = {
-            'backup_timestamp': backup_time,
-            'backup_type': 'AUTOMATIC_COMPLETE',
-            'changes_count': CHANGE_TRACKING['changes_detected'],
-            'tables': {}
-        }
-        
-        # Export all critical tables
-        try:
-            # Alumni data
-            alumni_records = Alumni.query.all()
-            alumni_data = [{
-                'id': a.id, 'name': a.name, 'department': a.department,
-                'batch_year': a.batch_year, 'mobile': a.mobile, 'address': a.address,
-                'current_job': a.current_job, 'created_date': a.created_date.isoformat() if a.created_date else None
-            } for a in alumni_records]
-            database_backup['tables']['alumni'] = alumni_data
-            
-            # Teacher data
-            teacher_records = TeacherLogin.query.all()
-            teacher_data = [{
-                'id': t.id, 'username': t.username, 'teacher_name': t.teacher_name,
-                'class_assigned': t.class_assigned, 'subject': t.subject, 'department': t.department,
-                'is_active': t.is_active, 'created_date': t.created_date.isoformat() if t.created_date else None
-            } for t in teacher_records]
-            database_backup['tables']['teachers'] = teacher_data
-            
-            # Student data (our new backup solution)
-            student_records = StudentData.query.all()
-            student_data = [{
-                'id': s.id, 'teacher_username': s.teacher_username, 'teacher_id': s.teacher_id,
-                'class_name': s.class_name, 'standard': s.standard, 'division': s.division,
-                'department': s.department, 'file_name': s.file_name, 'student_json_data': s.student_json_data,
-                'total_students': s.total_students, 'upload_timestamp': s.upload_timestamp.isoformat() if s.upload_timestamp else None,
-                'is_active': s.is_active
-            } for s in student_records]
-            database_backup['tables']['student_data'] = student_data
-            
-            print(f"✅ AUTO BACKUP: Database backup created ({len(alumni_data)} alumni, {len(teacher_data)} teachers, {len(student_data)} student records)")
-            
-        except Exception as db_error:
-            print(f"⚠️ AUTO BACKUP: Database backup error: {str(db_error)}")
-            database_backup['tables'] = {'error': str(db_error)}
-        
-        # Save database backup
-        with open(f'{backup_dir}/auto_database_backup.json', 'w', encoding='utf-8') as f:
-            json.dump(database_backup, f, ensure_ascii=False, indent=2)
-        
-        # 2. Critical directories backup
-        critical_dirs = ['temp_uploads', 'student_marks', 'uploads', 'templates', 'static']
-        for dir_name in critical_dirs:
-            if os.path.exists(dir_name):
-                try:
-                    shutil.copytree(dir_name, f'{backup_dir}/{dir_name}')
-                    print(f"✅ AUTO BACKUP: {dir_name} directory backed up")
-                except Exception as dir_error:
-                    print(f"⚠️ AUTO BACKUP: {dir_name} backup failed: {str(dir_error)}")
-        
-        # 3. Configuration files backup
-        config_files = ['organization_app.py', 'requirements.txt', 'replit.md', 'main.py']
-        for file_name in config_files:
-            if os.path.exists(file_name):
-                try:
-                    shutil.copy2(file_name, backup_dir)
-                except Exception as file_error:
-                    print(f"⚠️ AUTO BACKUP: {file_name} backup failed: {str(file_error)}")
-        
-        # 4. Create auto backup info
-        auto_backup_info = {
-            'backup_created': backup_time,
-            'backup_type': 'AUTOMATIC_COMPLETE_SITE_BACKUP',
-            'changes_detected': CHANGE_TRACKING['changes_detected'],
-            'backup_includes': [
-                '✅ Complete Database (All departments, Teachers, Students)',
-                '✅ temp_uploads (Teacher uploaded data)',  
-                '✅ student_marks (All exam marks)',
-                '✅ All templates and static files',
-                '✅ Configuration files',
-                '✅ Complete site state automatically captured'
-            ],
-            'next_auto_backup': (datetime.now() + timedelta(seconds=AUTO_BACKUP_INTERVAL)).isoformat()
-        }
-        
-        with open(f'{backup_dir}/auto_backup_info.json', 'w', encoding='utf-8') as f:
-            json.dump(auto_backup_info, f, ensure_ascii=False, indent=2)
-        
-        # 5. Create ZIP backup
-        zip_filename = f'SSM_AUTO_BACKUP_{backup_time}.zip'
-        with zipfile.ZipFile(zip_filename, 'w', zipfile.ZIP_DEFLATED) as zipf:
-            for root, dirs, files in os.walk(backup_dir):
-                for file in files:
-                    file_path = os.path.join(root, file)
-                    arcname = os.path.relpath(file_path, backup_dir)
-                    zipf.write(file_path, arcname)
-        
-        # Update tracking
-        LAST_AUTO_BACKUP = time.time()
-        CHANGE_TRACKING['auto_backup_count'] += 1
-        CHANGE_TRACKING['changes_detected'] = 0  # Reset counter
-        
-        # Cleanup temporary backup directory
-        try:
-            shutil.rmtree(backup_dir)
-        except:
-            pass
-            
-        print(f"🎉 AUTO BACKUP: Complete backup created successfully: {zip_filename}")
-        print(f"📊 AUTO BACKUP: Total auto backups created: {CHANGE_TRACKING['auto_backup_count']}")
-        
-    except Exception as e:
-        print(f"❌ AUTO BACKUP: Failed to create backup: {str(e)}")
-
-def detect_changes():
-    """Detect if significant changes occurred to trigger backup"""
-    trigger_auto_backup()
-
-# STUDENT MANAGEMENT API ROUTES
-@app.route('/school-reports/add-student', methods=['POST'])
-def add_student_to_class():
-    """Add new student to teacher's class"""
-    try:
-        # Check teacher session
-        if not session.get('teacher_logged_in'):
-            return jsonify({'success': False, 'message': 'Teacher login required'}), 401
-        
-        data = request.get_json()
-        if not data:
-            return jsonify({'success': False, 'message': 'No data provided'}), 400
-        
-        # Get teacher info
-        teacher_id = session.get('teacher_username', 'unknown')
-        teacher_class = session.get('teacher_class', 'unknown')
-        teacher_class_file = teacher_class.replace(' ', '_')
-        
-        # Load existing students from teacher's file
-        import json
-        import os
-        
-        temp_dir = 'temp_uploads'
-        temp_file = os.path.join(temp_dir, f'students_{teacher_id}_{teacher_class_file}.json')
-        
-        students = []
-        if os.path.exists(temp_file):
-            with open(temp_file, 'r', encoding='utf-8') as f:
-                students = json.load(f)
-        
-        # Create new student record
-        new_student = {
-            'roll_number': data.get('roll_number', ''),
-            'name': data.get('name', ''),
-            'standard': data.get('standard', ''),
-            'division': data.get('division', ''),
-            'admission_number': data.get('admission_number', ''),
-            'father_name': data.get('father_name', ''),
-            'mother_name': data.get('mother_name', ''),
-            'mobile_number': data.get('mobile_number', ''),
-            'address': data.get('address', ''),
-            'class': f"{data.get('standard', '')} {data.get('division', '')}",
-            'teacher_id': teacher_id,
-            'created_date': datetime.now().isoformat()
-        }
-        
-        # Check if student with same roll number exists
-        existing_student = next((s for s in students if s.get('roll_number') == new_student['roll_number']), None)
-        if existing_student:
-            return jsonify({'success': False, 'message': f'Roll number {new_student["roll_number"]} already exists!'}), 409
-        
-        # Add new student to list
-        students.append(new_student)
-        
-        # Save updated list to file
-        os.makedirs(temp_dir, exist_ok=True)
-        with open(temp_file, 'w', encoding='utf-8') as f:
-            json.dump(students, f, ensure_ascii=False, indent=2)
-        
-        # Also save to database for permanent storage
-        try:
-            # Parse class properly
-            parts = teacher_class.split()
-            standard = parts[0] if parts else 'unknown'
-            division = parts[1] if len(parts) > 1 else 'A'
-            
-            # Update existing database record or create new one
-            db_record = StudentData.query.filter_by(
-                teacher_username=teacher_id,
-                class_name=teacher_class,
-                department='SCSHS',
-                is_active=True
-            ).first()
-            
-            if db_record:
-                # Update existing record
-                db_record.student_json_data = json.dumps(students, ensure_ascii=False)
-                db_record.total_students = len(students)
-                db_record.upload_timestamp = datetime.utcnow()
-            else:
-                # Create new record
-                db_record = StudentData(
-                    teacher_username=teacher_id,
-                    teacher_id=teacher_id,
-                    class_name=teacher_class,
-                    standard=standard,
-                    division=division,
-                    department='SCSHS',
-                    file_name=f'students_{teacher_id}_{teacher_class_file}.json',
-                    student_json_data=json.dumps(students, ensure_ascii=False),
-                    total_students=len(students),
-                    backup_file_path=temp_file,
-                    is_active=True
-                )
-                db.session.add(db_record)
-            
-            db.session.commit()
-            print(f"✅ Database updated: New student added to {teacher_class}")
-            
-        except Exception as db_error:
-            print(f"❌ Database backup failed: {str(db_error)}")
-            db.session.rollback()
-        
-        # 🚀 TRIGGER AUTO BACKUP: New student added
-        detect_changes()
-        
-        return jsonify({
-            'success': True,
-            'message': f'✅ Student {new_student["name"]} added successfully!',
-            'student': new_student,
-            'total_students': len(students)
-        })
-        
-    except Exception as e:
-        print(f"Error adding student: {str(e)}")
-        return jsonify({'success': False, 'message': f'Error adding student: {str(e)}'}), 500
-
-@app.route('/school-reports/edit-student/<int:student_id>', methods=['POST'])
-def edit_student_data(student_id):
-    """Edit existing student data"""
-    try:
-        # Check teacher session
-        if not session.get('teacher_logged_in'):
-            return jsonify({'success': False, 'message': 'Teacher login required'}), 401
-        
-        data = request.get_json()
-        if not data:
-            return jsonify({'success': False, 'message': 'No data provided'}), 400
-        
-        # Get teacher info
-        teacher_id = session.get('teacher_username', 'unknown')
-        teacher_class = session.get('teacher_class', 'unknown')
-        teacher_class_file = teacher_class.replace(' ', '_')
-        
-        # Load existing students from teacher's file
-        import json
-        import os
-        
-        temp_dir = 'temp_uploads'
-        temp_file = os.path.join(temp_dir, f'students_{teacher_id}_{teacher_class_file}.json')
-        
-        if not os.path.exists(temp_file):
-            return jsonify({'success': False, 'message': 'Student data file not found'}), 404
-        
-        with open(temp_file, 'r', encoding='utf-8') as f:
-            students = json.load(f)
-        
-        # Find student by index (student_id is row number)
-        if student_id < 1 or student_id > len(students):
-            return jsonify({'success': False, 'message': 'Student not found'}), 404
-        
-        # Update student data (student_id is 1-based, array is 0-based)
-        student_index = student_id - 1
-        original_roll = students[student_index].get('roll_number', '')
-        new_roll = data.get('roll_number', original_roll)
-        
-        # 🚨 CRITICAL CHECK: If roll number changes, update marks files too!
-        if original_roll != new_roll and original_roll and new_roll:
-            print(f"⚠️ ROLL NUMBER CHANGE DETECTED: {original_roll} → {new_roll}")
-            update_marks_files_for_roll_change(original_roll, new_roll, teacher_class)
-        
-        # Update student fields
-        students[student_index].update({
-            'name': data.get('name', students[student_index].get('name', '')),
-            'roll_number': new_roll,
-            'standard': data.get('standard', students[student_index].get('standard', '')),
-            'division': data.get('division', students[student_index].get('division', '')),
-            'admission_number': data.get('admission_number', students[student_index].get('admission_number', '')),
-            'father_name': data.get('father_name', students[student_index].get('father_name', '')),
-            'mother_name': data.get('mother_name', students[student_index].get('mother_name', '')),
-            'mobile_number': data.get('mobile_number', students[student_index].get('mobile_number', '')),
-            'address': data.get('address', students[student_index].get('address', '')),
-            'class': f"{data.get('standard', students[student_index].get('standard', ''))} {data.get('division', students[student_index].get('division', ''))}",
-            'updated_date': datetime.now().isoformat()
-        })
-        
-        # Save updated list to file
-        with open(temp_file, 'w', encoding='utf-8') as f:
-            json.dump(students, f, ensure_ascii=False, indent=2)
-        
-        # Update database backup
-        try:
-            db_record = StudentData.query.filter_by(
-                teacher_username=teacher_id,
-                class_name=teacher_class,
-                department='SCSHS',
-                is_active=True
-            ).first()
-            
-            if db_record:
-                db_record.student_json_data = json.dumps(students, ensure_ascii=False)
-                db_record.upload_timestamp = datetime.utcnow()
-                db.session.commit()
-                print(f"✅ Database updated: Student {student_id} edited")
-            
-        except Exception as db_error:
-            print(f"❌ Database backup failed: {str(db_error)}")
-            db.session.rollback()
-        
-        # 🚀 TRIGGER AUTO BACKUP: Student data edited
-        detect_changes()
-        
-        return jsonify({
-            'success': True,
-            'message': f'✅ Student updated successfully!',
-            'student': students[student_index]
-        })
-        
-    except Exception as e:
-        print(f"Error editing student: {str(e)}")
-        return jsonify({'success': False, 'message': f'Error editing student: {str(e)}'}), 500
-
-# MARKS SYSTEM PROTECTION FUNCTIONS
-def update_marks_files_for_roll_change(old_roll, new_roll, teacher_class):
-    """Update all marks files when student roll number changes"""
-    try:
-        import json
-        import os
-        import glob
-        
-        # Parse class info
-        class_parts = teacher_class.split()
-        standard = class_parts[0] if class_parts else '5th'
-        division = class_parts[1] if len(class_parts) > 1 else 'A'
-        
-        marks_dir = 'student_marks'
-        if not os.path.exists(marks_dir):
-            return
-        
-        # Find all marks files for this class
-        patterns = [
-            f'{marks_dir}/ghatak_{standard}_{division}_*.json',
-            f'{marks_dir}/first_term_{standard}_{division}_*.json',
-            f'{marks_dir}/second_term_{standard}_{division}_*.json'
-        ]
-        
-        updated_files = 0
-        for pattern in patterns:
-            files = glob.glob(pattern)
-            for file_path in files:
-                try:
-                    with open(file_path, 'r', encoding='utf-8') as f:
-                        data = json.load(f)
-                    
-                    # Update roll number in marks_data
-                    marks_data = data.get('marks_data', [])
-                    updated = False
-                    
-                    for student_marks in marks_data:
-                        if str(student_marks.get('roll_no', '')) == str(old_roll):
-                            student_marks['roll_no'] = new_roll
-                            updated = True
-                            print(f"📝 Updated roll number in {os.path.basename(file_path)}: {old_roll} → {new_roll}")
-                    
-                    if updated:
-                        with open(file_path, 'w', encoding='utf-8') as f:
-                            json.dump(data, f, ensure_ascii=False, indent=2)
-                        updated_files += 1
-                        
-                except Exception as file_error:
-                    print(f"❌ Error updating marks file {file_path}: {str(file_error)}")
-        
-        print(f"✅ MARKS PROTECTION: Updated {updated_files} marks files for roll change {old_roll} → {new_roll}")
-        
-    except Exception as e:
-        print(f"❌ Error in update_marks_files_for_roll_change: {str(e)}")
-
-def check_student_marks_before_delete(roll_no, teacher_class):
-    """Check if student has marks data before deletion and return warning"""
-    try:
-        import json
-        import os
-        import glob
-        
-        # Parse class info
-        class_parts = teacher_class.split()
-        standard = class_parts[0] if class_parts else '5th'
-        division = class_parts[1] if len(class_parts) > 1 else 'A'
-        
-        marks_dir = 'student_marks'
-        if not os.path.exists(marks_dir):
-            return None
-        
-        # Find all marks files for this class
-        patterns = [
-            f'{marks_dir}/ghatak_{standard}_{division}_*.json',
-            f'{marks_dir}/first_term_{standard}_{division}_*.json', 
-            f'{marks_dir}/second_term_{standard}_{division}_*.json'
-        ]
-        
-        found_marks = []
-        for pattern in patterns:
-            files = glob.glob(pattern)
-            for file_path in files:
-                try:
-                    with open(file_path, 'r', encoding='utf-8') as f:
-                        data = json.load(f)
-                    
-                    # Check if this student has marks in this file
-                    marks_data = data.get('marks_data', [])
-                    for student_marks in marks_data:
-                        if str(student_marks.get('roll_no', '')) == str(roll_no):
-                            test_info = data.get('test_info', {})
-                            exam_type = test_info.get('exam_type', 'Unknown')
-                            subject = test_info.get('subject', 'Unknown')
-                            marks = student_marks.get('marks', 0)
-                            
-                            found_marks.append(f"{exam_type} - {subject}: {marks} गुण")
-                            break
-                            
-                except Exception as file_error:
-                    print(f"❌ Error checking marks file {file_path}: {str(file_error)}")
-        
-        if found_marks:
-            warning = f"⚠️ या विद्यार्थ्याचे {len(found_marks)} marks records आहेत:\n" + "\n".join(found_marks)
-            print(f"🚨 MARKS WARNING for Roll {roll_no}: {len(found_marks)} marks records found")
-            return warning
-        else:
-            return None
-            
-    except Exception as e:
-        print(f"❌ Error in check_student_marks_before_delete: {str(e)}")
-        return None
-
-# AUTOMATIC BACKUP STATUS API
-@app.route('/api/auto-backup-status', methods=['GET'])
-def auto_backup_status():
-    """Get automatic backup system status and statistics"""
-    global CHANGE_TRACKING, LAST_AUTO_BACKUP, AUTO_BACKUP_ENABLED
-    
-    try:
-        current_time = time.time()
-        next_backup_in = 0
-        if LAST_AUTO_BACKUP:
-            next_backup_in = max(0, AUTO_BACKUP_INTERVAL - (current_time - LAST_AUTO_BACKUP))
-        
-        status = {
-            'auto_backup_enabled': AUTO_BACKUP_ENABLED,
-            'total_changes_detected': CHANGE_TRACKING['changes_detected'],
-            'total_auto_backups_created': CHANGE_TRACKING['auto_backup_count'],
-            'last_change_time': CHANGE_TRACKING['last_change_time'].isoformat() if CHANGE_TRACKING['last_change_time'] else None,
-            'last_auto_backup': datetime.fromtimestamp(LAST_AUTO_BACKUP).isoformat() if LAST_AUTO_BACKUP else None,
-            'next_auto_backup_in_minutes': round(next_backup_in / 60, 1),
-            'backup_interval_hours': AUTO_BACKUP_INTERVAL / 3600,
-            'system_status': '🟢 ACTIVE' if AUTO_BACKUP_ENABLED else '🔴 DISABLED',
-            'recent_triggers': [
-                '📊 Student data uploads', 
-                '📝 Marks saving (Ghatak/First/Second term)',
-                '🏫 New department/tab creation',
-                '👥 Teacher management changes',
-                '📋 Database updates'
-            ]
-        }
-        
-        return jsonify({
-            'success': True,
-            'status': status,
-            'message': '✅ Automatic backup system running successfully!'
-        })
-        
-    except Exception as e:
-        return jsonify({
-            'success': False,
-            'error': f'Status check failed: {str(e)}'
-        }), 500
 
 # Routes
 def get_departments_for_homepage():
@@ -1796,9 +1234,6 @@ def add_department():
         db.session.add(department)
         db.session.commit()
         
-        # 🚀 TRIGGER AUTO BACKUP: New department/tab created
-        detect_changes()
-        
         return jsonify({
             'success': True,
             'message': f'नवीन विभाग "{data["marathi_name"]}" यशस्वीरित्या जोडला गेला!',
@@ -2460,72 +1895,11 @@ def school_reports_dashboard():
         teacher_name = session.get('teacher_name')
         teacher_subject = session.get('teacher_subject')
         
-        # Calculate actual student count for teacher's class from uploaded data
-        actual_student_count = 0
-        if teacher_class:
-            try:
-                import os
-                import json
-                import glob
-                
-                # Parse class and division from teacher_class (e.g., "5th A" -> standard="5th", division="A")
-                class_parts = teacher_class.split(' ')
-                if len(class_parts) >= 2:
-                    standard = class_parts[0]  # "5th"
-                    division = class_parts[1]  # "A"
-                    
-                    # Look for student files in temp_uploads directory
-                    temp_dir = 'temp_uploads'
-                    if os.path.exists(temp_dir):
-                        # Try teacher-specific files first
-                        teacher_pattern = os.path.join(temp_dir, f'students_*_{standard}_{division}.json')
-                        teacher_files = glob.glob(teacher_pattern)
-                        
-                        if not teacher_files:
-                            # Try broader pattern
-                            teacher_pattern = os.path.join(temp_dir, f'students_*.json')
-                            teacher_files = glob.glob(teacher_pattern)
-                        
-                        for teacher_file in teacher_files:
-                            try:
-                                with open(teacher_file, 'r', encoding='utf-8') as f:
-                                    students_data = json.load(f)
-                                    
-                                    # Filter students by class and division
-                                    if isinstance(students_data, list):
-                                        # Handle different standard formats: "5 A", "5th A", etc.
-                                        class_students = []
-                                        for s in students_data:
-                                            student_standard = s.get('standard', '')
-                                            # Check if standard matches in different formats
-                                            # Handle "5 A", "5th A", "5A", "5thA" formats
-                                            std_num = standard.replace('th', '')  # "5th" -> "5"
-                                            if (student_standard == f"{std_num} {division}" or  # "5 A" format
-                                                student_standard == f"{standard} {division}" or  # "5th A" format
-                                                student_standard == f"{std_num}{division}" or    # "5A" format  
-                                                student_standard == f"{standard}{division}" or   # "5thA" format
-                                                (s.get('standard') == standard and s.get('division') == division)):  # separate fields
-                                                class_students.append(s)
-                                        if class_students:
-                                            actual_student_count = max(actual_student_count, len(class_students))
-                                            break  # Found data, no need to check other files
-                            except Exception as e:
-                                print(f"Error reading {teacher_file}: {e}")
-                                continue
-                
-                # Fallback to reasonable estimates if no data found
-                if actual_student_count == 0:
-                    actual_student_count = 25  # Conservative fallback
-                    
-            except Exception as e:
-                print(f"Error calculating student count: {e}")
-                actual_student_count = 25
-        
         stats = {
-            'total_students': actual_student_count,  # Actual students in teacher's class
+            'total_students': 25,  # Students in teacher's class only
             'total_subjects': 8,
             'total_exams': 12,
-            'total_results': actual_student_count * 8,  # Results for teacher's class only  
+            'total_results': 200,  # Results for teacher's class only
             'teacher_class': teacher_class,
             'teacher_name': teacher_name,
             'teacher_subject': teacher_subject,
@@ -2539,72 +1913,11 @@ def school_reports_dashboard():
         
         if teacher_class:
             # Class-specific stats from URL
-            # Calculate actual student count for this specific class from uploaded data
-            actual_student_count = 0
-            if teacher_class:
-                try:
-                    import os
-                    import json
-                    import glob
-                    
-                    # Parse class and division from teacher_class (e.g., "5th A" -> standard="5th", division="A")
-                    class_parts = teacher_class.split(' ')
-                    if len(class_parts) >= 2:
-                        standard = class_parts[0]  # "5th"
-                        division = class_parts[1]  # "A"
-                        
-                        # Look for student files in temp_uploads directory
-                        temp_dir = 'temp_uploads'
-                        if os.path.exists(temp_dir):
-                            # Try teacher-specific files first
-                            teacher_pattern = os.path.join(temp_dir, f'students_*_{standard}_{division}.json')
-                            teacher_files = glob.glob(teacher_pattern)
-                            
-                            if not teacher_files:
-                                # Try broader pattern
-                                teacher_pattern = os.path.join(temp_dir, f'students_*.json')
-                                teacher_files = glob.glob(teacher_pattern)
-                            
-                            for teacher_file in teacher_files:
-                                try:
-                                    with open(teacher_file, 'r', encoding='utf-8') as f:
-                                        students_data = json.load(f)
-                                        
-                                        # Filter students by class and division
-                                        if isinstance(students_data, list):
-                                            # Handle different standard formats: "5 A", "5th A", etc.
-                                            class_students = []
-                                            for s in students_data:
-                                                student_standard = s.get('standard', '')
-                                                # Check if standard matches in different formats
-                                                # Handle "5 A", "5th A", "5A", "5thA" formats
-                                                std_num = standard.replace('th', '')  # "5th" -> "5"
-                                                if (student_standard == f"{std_num} {division}" or  # "5 A" format
-                                                    student_standard == f"{standard} {division}" or  # "5th A" format
-                                                    student_standard == f"{std_num}{division}" or    # "5A" format  
-                                                    student_standard == f"{standard}{division}" or   # "5thA" format
-                                                    (s.get('standard') == standard and s.get('division') == division)):  # separate fields
-                                                    class_students.append(s)
-                                            if class_students:
-                                                actual_student_count = max(actual_student_count, len(class_students))
-                                                break  # Found data, no need to check other files
-                                except Exception as e:
-                                    print(f"Error reading {teacher_file}: {e}")
-                                    continue
-                    
-                    # Fallback to reasonable estimates if no data found
-                    if actual_student_count == 0:
-                        actual_student_count = 25  # Conservative fallback
-                        
-                except Exception as e:
-                    print(f"Error calculating student count: {e}")
-                    actual_student_count = 25
-            
             stats = {
-                'total_students': actual_student_count,
+                'total_students': 25,
                 'total_subjects': 8,
                 'total_exams': 12,
-                'total_results': actual_student_count * 8,
+                'total_results': 200,
                 'teacher_class': teacher_class,
                 'teacher_name': teacher_name,
                 'class_filter_active': True,
@@ -2664,41 +1977,19 @@ def school_report_students():
     uploaded_data = []
     data_source = "none"
     
-    # 🚀 PRIORITY 1: Check DATABASE first (PREVENTS DATA LOSS!)
-    try:
-        teacher_class_original = session.get('teacher_class', 'unknown')  # 5th B, 6th A, etc.
-        db_record = StudentData.query.filter_by(
-            teacher_username=teacher_id,
-            class_name=teacher_class_original,
-            department='SCSHS',
-            is_active=True
-        ).first()
-        
-        if db_record and db_record.student_json_data:
-            uploaded_data = json.loads(db_record.student_json_data)
-            data_source = "database_permanent"
-            print(f"✅ DATABASE READ: Loaded {len(uploaded_data)} students for {teacher_id} - {teacher_class_original}")
-        else:
-            print(f"⚠️ DATABASE: No record found for {teacher_id} - {teacher_class_original}")
-    except Exception as db_error:
-        print(f"❌ DATABASE READ FAILED: {str(db_error)}")
-    
-    # FALLBACK 2: Check cache (if database failed)
-    if not uploaded_data:
-        current_time = time.time()
-        if temp_file in _file_cache and (current_time - _cache_timestamp.get(temp_file, 0)) < 300:  # 5 min cache
-            uploaded_data = _file_cache[temp_file]
-            data_source = "cached_teacher_specific"
-    
-    # FALLBACK 3: Check file (if database and cache failed)
-    if not uploaded_data and os.path.exists(temp_file):
+    # Check cache first
+    current_time = time.time()
+    if temp_file in _file_cache and (current_time - _cache_timestamp.get(temp_file, 0)) < 300:  # 5 min cache
+        uploaded_data = _file_cache[temp_file]
+        data_source = "cached_teacher_specific"
+    elif os.path.exists(temp_file):
         try:
             with open(temp_file, 'r', encoding='utf-8') as f:
                 uploaded_data = json.load(f)
             # Cache the data
             _file_cache[temp_file] = uploaded_data
             _cache_timestamp[temp_file] = current_time
-            data_source = "teacher_specific_file"
+            data_source = "teacher_specific"
         except Exception as e:
             pass
     
@@ -2835,68 +2126,41 @@ def school_report_students():
              'subjects': {'मराठी': 78, 'गणित': 82, 'विज्ञान': 76, 'इंग्रजी': 84, 'इतिहास': 80}}
         ]
     
-    # Class-based filtering - FIXED ENFORCEMENT for teacher class formats
+    # Class-based filtering - FLEXIBLE enforcement for teacher class formats
     if is_master_admin:
         # Master admin sees all students  
         filtered_students = all_students
-        print(f"🔥 MASTER ADMIN: Showing all {len(filtered_students)} students")
     elif teacher_class:
-        print(f"🎯 FILTERING for teacher_class: '{teacher_class}'")
-        
         # Enhanced class matching with flexible format support  
         if ' ' in teacher_class:
             # Format: "10th C" or "6th A" -> split to standard and division
             class_name, division = teacher_class.split(' ', 1)
-            print(f"🔍 Searching for class={class_name}, division={division}")
             
-            # FIXED Enhanced class matching - handle all possible formats including "5 B" vs "5th B"
-            def matches_teacher_class(student_standard, student_division, teacher_class_name, teacher_division):
-                # Handle combined format like "5 B" in student_standard
-                if ' ' in student_standard and not student_division:
-                    # Extract class and division from combined standard like "5 B"
-                    parts = student_standard.split()
-                    if len(parts) >= 2:
-                        student_class_part = parts[0]  # "5"
-                        student_div_part = parts[1]    # "B"
-                    else:
-                        student_class_part = student_standard
-                        student_div_part = ''
+            # Enhanced class matching - handle "10th C" teacher vs "10 C" student data
+            def matches_teacher_class(student_standard, teacher_class_name, teacher_division):
+                # Extract class and division from student standard
+                if ' ' in student_standard:
+                    student_class, student_div = student_standard.split(' ', 1)
                 else:
-                    student_class_part = student_standard
-                    student_div_part = student_division
+                    student_class, student_div = student_standard, ''
                 
-                # Normalize class numbers (remove 'th' suffix and clean)
-                student_class_norm = student_class_part.replace('th', '').strip()
+                # Normalize class numbers (remove 'th' suffix)
+                student_class_norm = student_class.replace('th', '').strip()
                 teacher_class_norm = teacher_class_name.replace('th', '').strip()
                 
-                class_match = student_class_norm == teacher_class_norm
-                div_match = student_div_part == teacher_division
-                
-                if class_match and div_match:
-                    print(f"✅ MATCH: Student '{student_standard}' (normalized: {student_class_norm} {student_div_part}) matches teacher {teacher_class_name} {teacher_division}")
-                    return True
-                else:
-                    print(f"❌ NO MATCH: Student '{student_standard}' (normalized: {student_class_norm} {student_div_part}) vs teacher {teacher_class_name} {teacher_division}")
-                    return False
+                return student_class_norm == teacher_class_norm and student_div == teacher_division
             
             filtered_students = [s for s in all_students 
-                               if matches_teacher_class(s.get('standard', ''), s.get('division', ''), class_name, division)]
+                               if matches_teacher_class(s.get('standard', ''), class_name, division)]
         else:
             # Format: "10th" -> show all students of that standard regardless of division
-            print(f"🔍 Searching for standard={teacher_class} (all divisions)")
             filtered_students = [s for s in all_students 
                                if s.get('standard', '').replace('th', '').strip() == teacher_class.replace('th', '').strip()]
         
-        print(f"🎯 RESULT: Teacher class '{teacher_class}' filtered to {len(filtered_students)} students from {len(all_students)} total")
-        
-        # DEBUG: Show which students were found
-        for student in filtered_students[:3]:  # Show first 3 students
-            print(f"📝 Found student: {student.get('name', 'Unknown')} - {student.get('standard', '')} {student.get('division', '')}")
-            
+        print(f"DEBUG: Teacher class '{teacher_class}' filtered to {len(filtered_students)} students from {len(all_students)} total")
     else:
         # If no class assigned, show empty
         filtered_students = []
-        print(f"❌ NO CLASS ASSIGNED: Showing empty list")
     
     # Convert dictionaries to objects with attributes
     class StudentObj:
@@ -3801,43 +3065,7 @@ def get_unit_test_marks():
             print(f"❌ No marks files found for pattern: {pattern}")
             return jsonify({'error': 'No marks found', 'pattern': pattern}), 404
         
-        # FIRST: Load actual uploaded student data for correct names
-        actual_student_data = {}  # roll_no -> actual student info
-        teacher_username = session.get('teacher_username', '')
-        
-        try:
-            # Load actual student names from temp_uploads (not marks files)
-            import glob
-            student_files = glob.glob(f'temp_uploads/students_{teacher_username}_*.json') + glob.glob(f'temp_uploads/students_*_{standard}*.json')
-            
-            print(f"🔍 Looking for actual student data files: {student_files}")
-            
-            for student_file in student_files:
-                try:
-                    with open(student_file, 'r', encoding='utf-8') as f:
-                        students_data = json.load(f)
-                    
-                    for student in students_data:
-                        roll_no = str(student.get('roll_no', ''))
-                        actual_name = student.get('marathi_name', student.get('english_name', ''))
-                        std = student.get('standard', '')
-                        
-                        # Check if this student belongs to requested class
-                        if std and (f"{standard.replace('th', '')} {division}" in std or f"{standard} {division}" in std):
-                            actual_student_data[roll_no] = {
-                                'name': actual_name,
-                                'standard': standard,
-                                'division': division
-                            }
-                            print(f"✅ Found actual student: Roll {roll_no} = {actual_name}")
-                            
-                except Exception as e:
-                    print(f"❌ Error reading student file {student_file}: {e}")
-                    
-        except Exception as e:
-            print(f"❌ Error loading actual student data: {e}")
-
-        # Aggregate marks from all subjects (using actual names)
+        # Aggregate marks from all subjects
         student_marks = {}  # roll_no -> student data with all subjects
         subjects_found = set()
         
@@ -3860,24 +3088,16 @@ def get_unit_test_marks():
                     if 'marks_data' in file_data:
                         for student_data in file_data['marks_data']:
                             roll_no = str(student_data.get('roll_no', ''))
-                            
-                            # USE ACTUAL STUDENT NAME (not from marks file)
-                            if roll_no in actual_student_data:
-                                actual_name = actual_student_data[roll_no]['name']
-                                print(f"🔄 Using actual name for Roll {roll_no}: {actual_name}")
-                            else:
-                                actual_name = student_data.get('name', f'विद्यार्थी {roll_no}')
-                                print(f"⚠️ No actual name found for Roll {roll_no}, using: {actual_name}")
-                            
+                            name = student_data.get('name', '')
                             marks = student_data.get('marks', 0)
                             
                             # Initialize student record if not exists
                             if roll_no not in student_marks:
                                 student_marks[roll_no] = {
                                     'roll_no': roll_no,
-                                    'name': actual_name,  # Use actual uploaded name
-                                    'standard': standard,
-                                    'division': division,
+                                    'name': name,
+                                    'standard': student_data.get('standard', standard),
+                                    'division': student_data.get('division', division),
                                     'test_type': 'घटक चाचणी',
                                     'test_no': test_no,
                                     'subjects': {},
@@ -4351,8 +3571,8 @@ def delete_student_marks(roll_no):
         print(f"Error in delete_student_marks: {e}")
         return jsonify({'success': False, 'message': str(e)}), 500
 
-@app.route('/school-reports/delete-student-marks/<int:roll_no>', methods=['DELETE'])
-def delete_student_marks_only(roll_no):
+@app.route('/school-reports/delete-student/<int:roll_no>', methods=['DELETE'])
+def delete_student(roll_no):
     """Delete a student from specific exam type participation only"""
     try:
         # Check teacher session
@@ -4899,9 +4119,6 @@ def save_first_term_marks():
         with open(filepath, 'w', encoding='utf-8') as f:
             json.dump(save_data, f, ensure_ascii=False, indent=2)
         
-        # 🚀 TRIGGER AUTO BACKUP: First term marks saved
-        detect_changes()
-        
         return jsonify({
             'success': True,
             'message': f'✅ प्रथम सत्र {subject} marks successfully saved!',
@@ -5101,9 +4318,6 @@ def save_ghatak_marks():
             json.dump(save_data, f, ensure_ascii=False, indent=2)
         
         print(f"DEBUG: Ghatak marks saved to {filepath}")
-        
-        # 🚀 TRIGGER AUTO BACKUP: Ghatak marks saved
-        detect_changes()
         
         return jsonify({
             'success': True,
@@ -5650,92 +4864,31 @@ def download_students_excel():
         return redirect(url_for('school_report_students'))
 
 @app.route('/school-reports/delete-student/<student_id>', methods=['DELETE'])
-def delete_student_from_class(student_id):
-    """Delete a student from teacher's class data (DATABASE + FILE)"""
+@login_required
+def delete_student_api(student_id):
+    """Delete a student from uploaded data"""
     try:
-        print(f"🎯 MAIN DELETE ENDPOINT CALLED: student_id={student_id}")
-        
-        # Check teacher session first
-        if not session.get('teacher_logged_in'):
-            print("❌ Teacher not logged in")
-            return jsonify({'success': False, 'message': 'Teacher login required'}), 401
-        
-        # Get teacher info
-        teacher_id = session.get('teacher_username', 'unknown')
-        teacher_class = session.get('teacher_class', 'unknown')
-        teacher_class_file = teacher_class.replace(' ', '_')
-        
         import json
         import os
         
-        # 🚀 STEP 1: Delete from DATABASE (Primary storage)
-        db_deleted = False
-        try:
-            db_record = StudentData.query.filter_by(
-                teacher_username=teacher_id,
-                class_name=teacher_class,
-                department='SCSHS',
-                is_active=True
-            ).first()
+        temp_file = os.path.join('temp_uploads', 'latest_upload.json')
+        if os.path.exists(temp_file):
+            with open(temp_file, 'r', encoding='utf-8') as f:
+                students = json.load(f)
             
-            if db_record and db_record.student_json_data:
-                students = json.loads(db_record.student_json_data)
-                
-                # Convert student_id to index (1-based to 0-based)
-                try:
-                    student_index = int(student_id) - 1
-                    if 0 <= student_index < len(students):
-                        deleted_student = students.pop(student_index)
-                        
-                        # Update database
-                        db_record.student_json_data = json.dumps(students, ensure_ascii=False)
-                        db_record.total_students = len(students)
-                        db_record.upload_timestamp = datetime.utcnow()
-                        db.session.commit()
-                        
-                        db_deleted = True
-                        print(f"✅ DATABASE: Deleted student {deleted_student.get('name', 'Unknown')} from {teacher_class}")
-                        
-                        # 🚀 STEP 2: Also delete from FILE (for consistency)
-                        temp_dir = 'temp_uploads'
-                        temp_file = os.path.join(temp_dir, f'students_{teacher_id}_{teacher_class_file}.json')
-                        
-                        try:
-                            with open(temp_file, 'w', encoding='utf-8') as f:
-                                json.dump(students, f, ensure_ascii=False, indent=2)
-                            print(f"✅ FILE: Updated {temp_file}")
-                        except Exception as file_error:
-                            print(f"⚠️ FILE UPDATE FAILED: {str(file_error)}")
-                        
-                        # 🚀 TRIGGER AUTO BACKUP: Student deleted
-                        detect_changes()
-                        
-                        # 🚨 CRITICAL CHECK: Check if deleted student has marks data
-                        deleted_roll = deleted_student.get('roll_number', '')
-                        marks_warning = check_student_marks_before_delete(deleted_roll, teacher_class)
-                        
-                        return jsonify({
-                            'success': True, 
-                            'message': f'✅ विद्यार्थी "{deleted_student.get("name", "अज्ञात")}" यशस्वीपणे हटवला गेला!',
-                            'remaining_students': len(students),
-                            'marks_warning': marks_warning
-                        })
-                    else:
-                        return jsonify({'success': False, 'message': 'Invalid student index'}), 404
-                        
-                except (ValueError, IndexError) as e:
-                    return jsonify({'success': False, 'message': f'Invalid student ID: {str(e)}'}), 400
-            else:
-                return jsonify({'success': False, 'message': 'No student data found in database'}), 404
-                
-        except Exception as db_error:
-            print(f"❌ DATABASE DELETE FAILED: {str(db_error)}")
-            db.session.rollback()
-            return jsonify({'success': False, 'message': f'Database error: {str(db_error)}'}), 500
+            # Filter out the student to delete
+            updated_students = [s for s in students if s.get('roll_no') != student_id]
+            
+            # Save updated data
+            with open(temp_file, 'w', encoding='utf-8') as f:
+                json.dump(updated_students, f, ensure_ascii=False, indent=2)
+            
+            return jsonify({'success': True, 'message': 'Student deleted successfully'})
+        else:
+            return jsonify({'success': False, 'message': 'No student data found'})
             
     except Exception as e:
-        print(f"Error deleting student: {str(e)}")
-        return jsonify({'success': False, 'message': f'Delete operation failed: {str(e)}'}), 500
+        return jsonify({'success': False, 'message': str(e)})
 
 @app.route('/school-reports/sms-sheet')
 def sms_sheet():
@@ -7144,57 +6297,6 @@ def upload_students():
                 with open(temp_file, 'w', encoding='utf-8') as f:
                     json.dump(processed_students, f, ensure_ascii=False, indent=2)
                 
-                # 🚀 DATABASE BACKUP: Save to database for permanent storage (PREVENTS DATA LOSS!)
-                try:
-                    # Parse teacher class properly
-                    original_teacher_class = session.get('teacher_class', 'unknown')  # 5th B, 6th A, etc.
-                    parts = original_teacher_class.split()
-                    standard = parts[0] if parts else 'unknown'  # 5th, 6th, etc.
-                    division = parts[1] if len(parts) > 1 else 'A'  # A, B, C, D
-                    
-                    # Check if this teacher's data already exists
-                    existing_data = StudentData.query.filter_by(
-                        teacher_username=teacher_id,
-                        class_name=original_teacher_class,
-                        department='SCSHS'
-                    ).first()
-                    
-                    if existing_data:
-                        # Update existing record
-                        existing_data.student_json_data = json.dumps(processed_students, ensure_ascii=False)
-                        existing_data.total_students = len(processed_students)
-                        existing_data.last_updated = datetime.utcnow()
-                        existing_data.backup_file_path = temp_file
-                        print(f"🔄 UPDATED database record for {teacher_id} - {original_teacher_class}")
-                    else:
-                        # Create new record
-                        student_data_record = StudentData(
-                            teacher_username=teacher_id,
-                            teacher_id=f"{teacher_id}_{standard}",
-                            class_name=original_teacher_class,
-                            standard=standard,
-                            division=division,
-                            department='SCSHS',
-                            file_name=f'students_{teacher_id}_{teacher_class}.json',
-                            student_json_data=json.dumps(processed_students, ensure_ascii=False),
-                            total_students=len(processed_students),
-                            backup_file_path=temp_file,
-                            is_active=True
-                        )
-                        db.session.add(student_data_record)
-                        print(f"✅ NEW database record created for {teacher_id} - {original_teacher_class}")
-                    
-                    db.session.commit()
-                    print(f"💾 DATABASE BACKUP SUCCESSFUL: {len(processed_students)} students saved permanently!")
-                    
-                    # 🚀 TRIGGER AUTO BACKUP: Student database updated
-                    detect_changes()
-                    
-                except Exception as db_error:
-                    print(f"❌ DATABASE BACKUP FAILED: {str(db_error)}")
-                    db.session.rollback()
-                    # Continue with file-only backup (graceful fallback)
-                
                 session['has_uploaded_data'] = True
                 session['teacher_data_file'] = temp_file
                 print(f"DEBUG: Teacher {teacher_id} uploaded {len(processed_students)} students for class {teacher_class}")
@@ -7204,10 +6306,6 @@ def upload_students():
                 print(f"DEBUG: First student data: {processed_students[0] if processed_students else 'None'}")
                 
                 flash(f'✓ Excel फाइल यशस्वीरित्या वाचली! {len(processed_students)} विद्यार्थी आढळले.', 'success')
-                
-                # 🚀 TRIGGER AUTO BACKUP: Student data uploaded
-                detect_changes()
-                
                 return render_template('student_upload_preview.html', 
                                      students=processed_students[:10], 
                                      total=len(processed_students))
@@ -8275,191 +7373,6 @@ def export_teacher_logins_excel():
         return jsonify({
             'success': False,
             'message': f'Excel export error: {str(e)}'
-        }), 500
-
-@app.route('/api/check-class-student-data')
-def check_class_student_data():
-    """Check which classes have uploaded student data - DATABASE FIRST, then files"""
-    try:
-        import os
-        import glob
-        import json
-        
-        print("📊 ALL CLASS ROOM: Checking student data availability (Database + Files)...")
-        
-        classes_with_data = []
-        class_student_counts = {}
-        
-        # 🚀 PRIORITY 1: Check DATABASE for student data
-        try:
-            db_records = StudentData.query.filter_by(
-                department='SCSHS',
-                is_active=True
-            ).all()
-            
-            for record in db_records:
-                class_name = record.class_name
-                student_count = record.total_students
-                
-                if class_name not in classes_with_data:
-                    classes_with_data.append(class_name)
-                    class_student_counts[class_name] = student_count
-                    print(f"✅ DATABASE: Found student data for {class_name} ({student_count} students)")
-                    
-            print(f"📊 DATABASE CHECK: Found data for {len(classes_with_data)} classes")
-            
-        except Exception as db_error:
-            print(f"❌ DATABASE CHECK FAILED: {str(db_error)}")
-        
-        # FALLBACK: Check files (for classes not in database)
-        temp_uploads_dir = 'temp_uploads'
-        
-        if os.path.exists(temp_uploads_dir):
-            # Find all JSON files with student data
-            student_files = glob.glob(os.path.join(temp_uploads_dir, 'students_*.json'))
-            print(f"📊 Found {len(student_files)} student data files")
-            
-            for file_path in student_files:
-                try:
-                    with open(file_path, 'r', encoding='utf-8') as f:
-                        students = json.load(f)
-                    
-                    if students and len(students) > 0:
-                        # Extract class information from first student's data
-                        first_student = students[0]
-                        class_name = first_student.get('class', '') or first_student.get('standard', '')
-                        division = first_student.get('division', '')
-                        
-                        if class_name:
-                            # Handle different format variations
-                            if division:
-                                full_class_name = f"{class_name} {division}"
-                            else:
-                                full_class_name = class_name
-                            
-                            # Normalize class names to standard format
-                            if 'th' not in full_class_name.lower():
-                                # Convert numbers to ordinal (5 -> 5th)
-                                parts = full_class_name.split()
-                                if parts[0].isdigit():
-                                    parts[0] = parts[0] + 'th'
-                                    full_class_name = ' '.join(parts)
-                            
-                            # Only add if not already found in database
-                            if full_class_name not in classes_with_data:
-                                classes_with_data.append(full_class_name)
-                                class_student_counts[full_class_name] = len(students)
-                                print(f"✅ FILE: Found student data for: {full_class_name} ({len(students)} students)")
-                
-                except Exception as file_error:
-                    print(f"❌ Error reading file {file_path}: {file_error}")
-                    continue
-        
-        print(f"📊 TOTAL STUDENT DATA CHECK: Found data for {len(classes_with_data)} classes")
-        return jsonify({
-            'success': True,
-            'classes': sorted(classes_with_data),
-            'class_counts': class_student_counts,
-            'total_classes_with_data': len(classes_with_data),
-            'source': 'database_and_files'
-        })
-        
-    except Exception as e:
-        print(f"❌ Error checking student data: {str(e)}")
-        return jsonify({
-            'success': False,
-            'error': str(e),
-            'classes': []
-        }), 500
-
-@app.route('/api/check-class-marks-data')
-def check_class_marks_data():
-    """Check which classes have uploaded marks data (ghatak, first term, second term)"""
-    try:
-        import os
-        import glob
-        import json
-        
-        print("📊 ALL CLASS ROOM: Checking marks data availability...")
-        
-        ghatak_classes = []
-        first_term_classes = []
-        second_term_classes = []
-        
-        student_marks_dir = 'student_marks'
-        
-        if os.path.exists(student_marks_dir):
-            # Find all JSON files with marks data
-            marks_files = glob.glob(os.path.join(student_marks_dir, '*.json'))
-            print(f"📊 Found {len(marks_files)} marks data files")
-            
-            for file_path in marks_files:
-                try:
-                    filename = os.path.basename(file_path)
-                    
-                    # Extract class information from filename
-                    # Format: ghatak_5th_A_विषय_चाचणी 1_timestamp.json
-                    # Format: first_term_5th_A_विषय_timestamp.json  
-                    # Format: second_term_5th_A_विषय_timestamp.json
-                    
-                    if 'ghatak_' in filename:
-                        # Extract class from ghatak files
-                        parts = filename.split('_')
-                        if len(parts) >= 3:
-                            class_part = parts[1]  # 5th
-                            division_part = parts[2]  # A
-                            if class_part != 'None' and division_part != 'None':
-                                full_class_name = f"{class_part} {division_part}"
-                                if full_class_name not in ghatak_classes:
-                                    ghatak_classes.append(full_class_name)
-                                    print(f"✅ Found ghatak marks for: {full_class_name}")
-                    
-                    elif 'first_term_' in filename:
-                        # Extract class from first term files
-                        parts = filename.split('_')
-                        if len(parts) >= 4:
-                            class_part = parts[2]  # 5th
-                            division_part = parts[3]  # A
-                            if class_part != 'None' and division_part != 'None':
-                                full_class_name = f"{class_part} {division_part}"
-                                if full_class_name not in first_term_classes:
-                                    first_term_classes.append(full_class_name)
-                                    print(f"✅ Found first term marks for: {full_class_name}")
-                    
-                    elif 'second_term_' in filename:
-                        # Extract class from second term files
-                        parts = filename.split('_')
-                        if len(parts) >= 4:
-                            class_part = parts[2]  # 5th
-                            division_part = parts[3]  # A
-                            if class_part != 'None' and division_part != 'None':
-                                full_class_name = f"{class_part} {division_part}"
-                                if full_class_name not in second_term_classes:
-                                    second_term_classes.append(full_class_name)
-                                    print(f"✅ Found second term marks for: {full_class_name}")
-                
-                except Exception as file_error:
-                    print(f"❌ Error reading marks file {file_path}: {file_error}")
-                    continue
-        
-        print(f"📊 MARKS DATA CHECK: Ghatak: {len(ghatak_classes)}, First Term: {len(first_term_classes)}, Second Term: {len(second_term_classes)}")
-        
-        return jsonify({
-            'success': True,
-            'ghatak': sorted(ghatak_classes),
-            'firstTerm': sorted(first_term_classes),
-            'secondTerm': sorted(second_term_classes),
-            'total_classes_with_marks': len(set(ghatak_classes + first_term_classes + second_term_classes))
-        })
-        
-    except Exception as e:
-        print(f"❌ Error checking marks data: {str(e)}")
-        return jsonify({
-            'success': False,
-            'error': str(e),
-            'ghatak': [],
-            'firstTerm': [],
-            'secondTerm': []
         }), 500
 
 @app.route('/purchase-order/<int:po_id>')
@@ -9959,109 +8872,7 @@ def system_backup():
         if os.path.exists('uploads'):
             shutil.copytree('uploads', f'{backup_dir}/uploads')
         
-        # 7. temp_uploads backup (CRITICAL: Teacher uploaded student data)
-        if os.path.exists('temp_uploads'):
-            shutil.copytree('temp_uploads', f'{backup_dir}/temp_uploads')
-            
-        # 8. student_marks backup (CRITICAL: All student marks data)  
-        if os.path.exists('student_marks'):
-            shutil.copytree('student_marks', f'{backup_dir}/student_marks')
-            
-        # 9. Database backup (CRITICAL: All department data)
-        try:
-            # Export all database tables to JSON
-            database_backup = {
-                'backup_timestamp': backup_time,
-                'backup_version': '20250822',
-                'tables': {}
-            }
-            
-            # Alumni data
-            alumni_data = []
-            try:
-                alumni_records = Alumni.query.all()
-                for alumni in alumni_records:
-                    alumni_data.append({
-                        'id': alumni.id,
-                        'name': alumni.name,
-                        'department': alumni.department,
-                        'batch_year': alumni.batch_year,
-                        'mobile': alumni.mobile,
-                        'address': alumni.address,
-                        'current_job': alumni.current_job,
-                        'created_date': alumni.created_date.isoformat() if alumni.created_date else None
-                    })
-                database_backup['tables']['alumni'] = alumni_data
-                print(f"✅ Backed up {len(alumni_data)} alumni records")
-            except Exception as e:
-                print(f"⚠️ Alumni backup error: {e}")
-                database_backup['tables']['alumni'] = []
-            
-            # Teacher Login data  
-            teacher_data = []
-            try:
-                teacher_records = TeacherLogin.query.all()
-                for teacher in teacher_records:
-                    teacher_data.append({
-                        'id': teacher.id,
-                        'username': teacher.username,
-                        'teacher_name': teacher.teacher_name,
-                        'class_assigned': teacher.class_assigned,
-                        'subject': teacher.subject,
-                        'department': teacher.department,
-                        'is_active': teacher.is_active,
-                        'created_date': teacher.created_date.isoformat() if teacher.created_date else None
-                    })
-                database_backup['tables']['teachers'] = teacher_data
-                print(f"✅ Backed up {len(teacher_data)} teacher records")
-            except Exception as e:
-                print(f"⚠️ Teacher backup error: {e}")
-                database_backup['tables']['teachers'] = []
-                
-            # Student Data (from our new database solution)
-            student_data = []
-            try:
-                student_records = StudentData.query.all()
-                for student in student_records:
-                    student_data.append({
-                        'id': student.id,
-                        'teacher_username': student.teacher_username,
-                        'teacher_id': student.teacher_id,
-                        'class_name': student.class_name,
-                        'standard': student.standard,
-                        'division': student.division,
-                        'department': student.department,
-                        'file_name': student.file_name,
-                        'student_json_data': student.student_json_data,
-                        'total_students': student.total_students,
-                        'upload_timestamp': student.upload_timestamp.isoformat() if student.upload_timestamp else None,
-                        'is_active': student.is_active
-                    })
-                database_backup['tables']['student_data'] = student_data
-                print(f"✅ Backed up {len(student_data)} student data records")
-            except Exception as e:
-                print(f"⚠️ Student data backup error: {e}")
-                database_backup['tables']['student_data'] = []
-            
-            # Save database backup to JSON file
-            with open(f'{backup_dir}/database_backup.json', 'w', encoding='utf-8') as f:
-                json.dump(database_backup, f, ensure_ascii=False, indent=2)
-                
-            print(f"💾 Complete database backup created: {len(database_backup['tables'])} tables")
-            
-        except Exception as db_error:
-            print(f"❌ Database backup failed: {str(db_error)}")
-            # Create empty backup file to indicate attempt was made
-            with open(f'{backup_dir}/database_backup_failed.txt', 'w') as f:
-                f.write(f"Database backup failed: {str(db_error)}\nTimestamp: {backup_time}")
-        
-        # 10. Important directories backup
-        important_dirs = ['instance', 'config', 'logs']
-        for dir_name in important_dirs:
-            if os.path.exists(dir_name):
-                shutil.copytree(dir_name, f'{backup_dir}/{dir_name}')
-        
-        # 11. Create restoration script
+        # 7. Create restoration script
         restore_script = f"""#!/usr/bin/env python3
 # System Restoration Script - Generated {backup_time}
 import os
@@ -10107,7 +8918,7 @@ if __name__ == '__main__':
         with open(f'{backup_dir}/restore_system.py', 'w') as f:
             f.write(restore_script)
         
-        # 12. Create ZIP backup
+        # 8. Create ZIP backup
         zip_filename = f'SSM_Complete_Backup_{backup_time}.zip'
         with zipfile.ZipFile(zip_filename, 'w', zipfile.ZIP_DEFLATED) as zipf:
             for root, dirs, files in os.walk(backup_dir):
@@ -10116,25 +8927,18 @@ if __name__ == '__main__':
                     arcname = os.path.relpath(file_path, backup_dir)
                     zipf.write(file_path, arcname)
         
-        # 13. Create backup info file
+        # 9. Create backup info file
         backup_info = {
             'backup_created': backup_time,
-            'system_version': '20250822',
+            'system_version': '20250714',
             'backup_includes': [
-                '✅ COMPLETE Database backup (Alumni, Teachers, Student Data)',
-                '✅ temp_uploads directory (Teacher uploaded student data)',
-                '✅ student_marks directory (All student marks data)', 
-                '✅ All templates and HTML files',
-                '✅ Static files (CSS, JS, images)',
-                '✅ Python application files',
-                '✅ Configuration files',
-                '✅ Upload directories',
-                '✅ Instance and config directories',
-                '✅ Restoration script',
-                '🎯 All Education Departments Data',
-                '🎯 All Teacher Login Information',
-                '🎯 All Student Upload Data (Database + Files)',
-                '🎯 Complete System State'
+                'Alumni registration data',
+                'All templates and HTML files',
+                'Static files (CSS, JS, images)',
+                'Python application files',
+                'Configuration files',
+                'Upload directories',
+                'Restoration script'
             ],
             'restoration_steps': [
                 '1. Extract backup ZIP file',
@@ -10201,8 +9005,6 @@ def restore_backup():
             import tempfile
             import zipfile
             import os
-            import json
-            import shutil
             
             with tempfile.NamedTemporaryFile(delete=False, suffix='.zip') as tmp:
                 file.save(tmp.name)
