@@ -4280,8 +4280,8 @@ def delete_student_marks(roll_no):
         print(f"Error in delete_student_marks: {e}")
         return jsonify({'success': False, 'message': str(e)}), 500
 
-@app.route('/school-reports/delete-student/<int:roll_no>', methods=['DELETE'])
-def delete_student(roll_no):
+@app.route('/school-reports/delete-student-marks/<int:roll_no>', methods=['DELETE'])
+def delete_student_marks_only(roll_no):
     """Delete a student from specific exam type participation only"""
     try:
         # Check teacher session
@@ -5582,8 +5582,11 @@ def download_students_excel():
 def delete_student_from_class(student_id):
     """Delete a student from teacher's class data (DATABASE + FILE)"""
     try:
+        print(f"🎯 MAIN DELETE ENDPOINT CALLED: student_id={student_id}")
+        
         # Check teacher session first
         if not session.get('teacher_logged_in'):
+            print("❌ Teacher not logged in")
             return jsonify({'success': False, 'message': 'Teacher login required'}), 401
         
         # Get teacher info

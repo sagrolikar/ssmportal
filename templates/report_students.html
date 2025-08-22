@@ -410,6 +410,8 @@
         
         async function deleteStudent(studentId, studentName) {
             try {
+                console.log(`🎯 Attempting to delete student ID: ${studentId}, Name: ${studentName}`);
+                
                 const response = await fetch(`/school-reports/delete-student/${studentId}`, {
                     method: 'DELETE',
                     headers: {
@@ -417,12 +419,21 @@
                     }
                 });
                 
-                if (response.ok) {
-                    alert(`✓ "${studentName}" हा विद्यार्थी यशस्वीरित्या हटवला!`);
+                console.log(`📡 Delete response status: ${response.status}`);
+                
+                const result = await response.json();
+                console.log(`📋 Delete response data:`, result);
+                
+                if (response.ok && result.success) {
+                    // Show success message with any warnings
+                    let message = result.message;
+                    if (result.marks_warning) {
+                        message += '\n\n' + result.marks_warning;
+                    }
+                    alert(message);
                     location.reload(); // Refresh page
                 } else {
-                    const errorData = await response.json();
-                    alert(`Error: ${errorData.message || 'विद्यार्थी हटवण्यात त्रुटी!'}`);
+                    alert(`Error: ${result.message || 'विद्यार्थी हटवण्यात त्रुटी!'}`);
                 }
             } catch (error) {
                 console.error('Delete error:', error);
