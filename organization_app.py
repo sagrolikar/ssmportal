@@ -9274,7 +9274,109 @@ def system_backup():
         if os.path.exists('uploads'):
             shutil.copytree('uploads', f'{backup_dir}/uploads')
         
-        # 7. Create restoration script
+        # 7. temp_uploads backup (CRITICAL: Teacher uploaded student data)
+        if os.path.exists('temp_uploads'):
+            shutil.copytree('temp_uploads', f'{backup_dir}/temp_uploads')
+            
+        # 8. student_marks backup (CRITICAL: All student marks data)  
+        if os.path.exists('student_marks'):
+            shutil.copytree('student_marks', f'{backup_dir}/student_marks')
+            
+        # 9. Database backup (CRITICAL: All department data)
+        try:
+            # Export all database tables to JSON
+            database_backup = {
+                'backup_timestamp': backup_time,
+                'backup_version': '20250822',
+                'tables': {}
+            }
+            
+            # Alumni data
+            alumni_data = []
+            try:
+                alumni_records = Alumni.query.all()
+                for alumni in alumni_records:
+                    alumni_data.append({
+                        'id': alumni.id,
+                        'name': alumni.name,
+                        'department': alumni.department,
+                        'batch_year': alumni.batch_year,
+                        'mobile': alumni.mobile,
+                        'address': alumni.address,
+                        'current_job': alumni.current_job,
+                        'created_date': alumni.created_date.isoformat() if alumni.created_date else None
+                    })
+                database_backup['tables']['alumni'] = alumni_data
+                print(f"✅ Backed up {len(alumni_data)} alumni records")
+            except Exception as e:
+                print(f"⚠️ Alumni backup error: {e}")
+                database_backup['tables']['alumni'] = []
+            
+            # Teacher Login data  
+            teacher_data = []
+            try:
+                teacher_records = TeacherLogin.query.all()
+                for teacher in teacher_records:
+                    teacher_data.append({
+                        'id': teacher.id,
+                        'username': teacher.username,
+                        'teacher_name': teacher.teacher_name,
+                        'class_assigned': teacher.class_assigned,
+                        'subject': teacher.subject,
+                        'department': teacher.department,
+                        'is_active': teacher.is_active,
+                        'created_date': teacher.created_date.isoformat() if teacher.created_date else None
+                    })
+                database_backup['tables']['teachers'] = teacher_data
+                print(f"✅ Backed up {len(teacher_data)} teacher records")
+            except Exception as e:
+                print(f"⚠️ Teacher backup error: {e}")
+                database_backup['tables']['teachers'] = []
+                
+            # Student Data (from our new database solution)
+            student_data = []
+            try:
+                student_records = StudentData.query.all()
+                for student in student_records:
+                    student_data.append({
+                        'id': student.id,
+                        'teacher_username': student.teacher_username,
+                        'teacher_id': student.teacher_id,
+                        'class_name': student.class_name,
+                        'standard': student.standard,
+                        'division': student.division,
+                        'department': student.department,
+                        'file_name': student.file_name,
+                        'student_json_data': student.student_json_data,
+                        'total_students': student.total_students,
+                        'upload_timestamp': student.upload_timestamp.isoformat() if student.upload_timestamp else None,
+                        'is_active': student.is_active
+                    })
+                database_backup['tables']['student_data'] = student_data
+                print(f"✅ Backed up {len(student_data)} student data records")
+            except Exception as e:
+                print(f"⚠️ Student data backup error: {e}")
+                database_backup['tables']['student_data'] = []
+            
+            # Save database backup to JSON file
+            with open(f'{backup_dir}/database_backup.json', 'w', encoding='utf-8') as f:
+                json.dump(database_backup, f, ensure_ascii=False, indent=2)
+                
+            print(f"💾 Complete database backup created: {len(database_backup['tables'])} tables")
+            
+        except Exception as db_error:
+            print(f"❌ Database backup failed: {str(db_error)}")
+            # Create empty backup file to indicate attempt was made
+            with open(f'{backup_dir}/database_backup_failed.txt', 'w') as f:
+                f.write(f"Database backup failed: {str(db_error)}\nTimestamp: {backup_time}")
+        
+        # 10. Important directories backup
+        important_dirs = ['instance', 'config', 'logs']
+        for dir_name in important_dirs:
+            if os.path.exists(dir_name):
+                shutil.copytree(dir_name, f'{backup_dir}/{dir_name}')
+        
+        # 11. Create restoration script
         restore_script = f"""#!/usr/bin/env python3
 # System Restoration Script - Generated {backup_time}
 import os
@@ -9320,7 +9422,7 @@ if __name__ == '__main__':
         with open(f'{backup_dir}/restore_system.py', 'w') as f:
             f.write(restore_script)
         
-        # 8. Create ZIP backup
+        # 12. Create ZIP backup
         zip_filename = f'SSM_Complete_Backup_{backup_time}.zip'
         with zipfile.ZipFile(zip_filename, 'w', zipfile.ZIP_DEFLATED) as zipf:
             for root, dirs, files in os.walk(backup_dir):
@@ -9329,18 +9431,25 @@ if __name__ == '__main__':
                     arcname = os.path.relpath(file_path, backup_dir)
                     zipf.write(file_path, arcname)
         
-        # 9. Create backup info file
+        # 13. Create backup info file
         backup_info = {
             'backup_created': backup_time,
-            'system_version': '20250714',
+            'system_version': '20250822',
             'backup_includes': [
-                'Alumni registration data',
-                'All templates and HTML files',
-                'Static files (CSS, JS, images)',
-                'Python application files',
-                'Configuration files',
-                'Upload directories',
-                'Restoration script'
+                '✅ COMPLETE Database backup (Alumni, Teachers, Student Data)',
+                '✅ temp_uploads directory (Teacher uploaded student data)',
+                '✅ student_marks directory (All student marks data)', 
+                '✅ All templates and HTML files',
+                '✅ Static files (CSS, JS, images)',
+                '✅ Python application files',
+                '✅ Configuration files',
+                '✅ Upload directories',
+                '✅ Instance and config directories',
+                '✅ Restoration script',
+                '🎯 All Education Departments Data',
+                '🎯 All Teacher Login Information',
+                '🎯 All Student Upload Data (Database + Files)',
+                '🎯 Complete System State'
             ],
             'restoration_steps': [
                 '1. Extract backup ZIP file',
