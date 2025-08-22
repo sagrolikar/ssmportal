@@ -8151,17 +8151,17 @@ def export_teacher_logins_excel():
         try:
             current_date = datetime.now().strftime('%d_%m_%Y')
             
-            # Department name mapping for filename
+            # Department name mapping for filename (English only for HTTP compatibility)
             dept_names = {
-                'SCSHS': 'SCSHS_शिक्षक',
-                'SCSSV': 'SCSSV_शिक्षक', 
-                'JBS': 'JBS_शिक्षक',
-                'MES': 'MES_शिक्षक',
-                'TCS': 'TCS_शिक्षक',
-                'ADMIN': 'ADMIN_शिक्षक'
+                'SCSHS': 'SCSHS_Teachers',
+                'SCSSV': 'SCSSV_Teachers', 
+                'JBS': 'JBS_Teachers',
+                'MES': 'MES_Teachers',
+                'TCS': 'TCS_Teachers',
+                'ADMIN': 'ADMIN_Teachers'
             }
-            dept_name = dept_names.get(current_department, f'{current_department}_शिक्षक')
-            filename = f'{dept_name}_Login_यादी_{current_date}.xlsx'
+            dept_name = dept_names.get(current_department, f'{current_department}_Teachers')
+            filename = f'{dept_name}_Login_List_{current_date}.xlsx'
             
             # Use BytesIO for better memory handling
             excel_buffer = BytesIO()
@@ -8215,7 +8215,7 @@ def export_teacher_logins_excel():
             
             response = make_response(excel_buffer.getvalue())
             response.headers['Content-Type'] = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-            response.headers['Content-Disposition'] = f'attachment; filename="{filename}"'
+            response.headers['Content-Disposition'] = f'attachment; filename={filename}'
             response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
             response.headers['Pragma'] = 'no-cache'
             response.headers['Expires'] = '0'
