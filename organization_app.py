@@ -7073,12 +7073,27 @@ def create_teacher_login():
 def list_teacher_logins():
     """Get teacher logins for current department only"""
     try:
-        # Get current user's department from session or current_user
-        current_department = session.get('user_department') or session.get('logged_in_department')
-        if not current_department and current_user.is_authenticated:
-            current_department = getattr(current_user, 'department', 'SCSHS')
-        if not current_department:
-            current_department = 'SCSHS'  # Default fallback
+        # Get current user's department from multiple sources
+        # Extract department from referrer URL first (most reliable)
+        referrer = request.headers.get('Referer', '')
+        if '/jbs-dashboard' in referrer:
+            current_department = 'JBS'
+        elif '/scssv-dashboard' in referrer:
+            current_department = 'SCSSV'
+        elif '/mes-dashboard' in referrer:
+            current_department = 'MES'
+        elif '/tcs-dashboard' in referrer:
+            current_department = 'TCS'
+        elif '/scshs-dashboard' in referrer:
+            current_department = 'SCSHS'
+        else:
+            # Fallback to session
+            current_department = (session.get('logged_in_department') or 
+                                session.get('user_department'))
+            if not current_department and current_user.is_authenticated:
+                current_department = getattr(current_user, 'department', 'SCSHS')
+            if not current_department:
+                current_department = 'SCSHS'  # Default fallback
         
         print(f"DEBUG: Filtering teachers for department: {current_department}")
         
@@ -7101,6 +7116,7 @@ def list_teacher_logins():
         teacher_list = []
         for teacher in teachers:
             teacher_list.append({
+                'id': teacher.id,  # CRITICAL: Add ID field for edit modal
                 'name': teacher.name,
                 'class': teacher.class_assigned,
                 'username': teacher.username,
