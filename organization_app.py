@@ -3470,9 +3470,14 @@ def load_student_saved_marks(roll_no, standard, test_name):
         subjects = ['मराठी', 'हिंदी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल']
         student_subjects = []
         
+        # Get teacher's actual division from session
+        teacher_class = session.get('teacher_class', '5th A')
+        class_parts = teacher_class.split(' ')
+        division = class_parts[1] if len(class_parts) > 1 else 'A'
+        
         # Load marks from each subject file
         for subject in subjects:
-            marks_pattern = f"student_marks/ghatak_{standard}_A_{subject}_{test_name}_*.json"
+            marks_pattern = f"student_marks/ghatak_{standard}_{division}_{subject}_{test_name}_*.json"
             subject_files = glob.glob(marks_pattern)
             
             if subject_files:
@@ -3704,6 +3709,15 @@ def get_unit_test_marks():
         standard = request.args.get('standard', '5th')
         division = request.args.get('division', 'A')
         test_no = request.args.get('test_no', 'चाचणी 1')
+        
+        # Use teacher's actual class if parameters not provided properly
+        if division == 'A' and session.get('teacher_logged_in'):
+            teacher_class = session.get('teacher_class', '5th A')
+            class_parts = teacher_class.split(' ')
+            if len(class_parts) > 1:
+                standard = class_parts[0]
+                division = class_parts[1]
+                print(f"🔄 Using teacher's actual class: {standard} {division}")
         
         # Clean up standard format
         if standard and standard.endswith('th'):
@@ -4308,7 +4322,13 @@ def delete_student_exam_participation(roll_no):
         # Delete associated marks from student_marks directory
         marks_deleted = 0
         try:
-            marks_pattern = f"student_marks/ghatak_{teacher_class}_A_*_चाचणी 1_*.json"
+            # Get teacher's actual division from session
+            teacher_class_full = session.get('teacher_class', '5th A')
+            class_parts = teacher_class_full.split(' ')
+            teacher_standard = class_parts[0] if class_parts else '5th'
+            teacher_division = class_parts[1] if len(class_parts) > 1 else 'A'
+            
+            marks_pattern = f"student_marks/ghatak_{teacher_standard}_{teacher_division}_*_चाचणी 1_*.json"
             marks_files = glob.glob(marks_pattern)
             
             for marks_file in marks_files:

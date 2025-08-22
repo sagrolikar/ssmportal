@@ -1,0 +1,982 @@
+{% extends 'base.html' %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/settings.js') }}"></script>
+<script src="{{ url_for('static', filename='js/settings_additions.js') }}"></script>
+<script src="{{ url_for('static', filename='js/backup-restore.js') }}"></script>
+<script src="{{ url_for('static', filename='js/receipt-management.js') }}"></script>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.nav-tab-3d {
+    transition: all 0.2s ease-in-out;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+    font-weight: 600;
+}
+
+.nav-tab-3d:hover {
+    transform: translateY(-2px);
+    box-shadow: inset 0 3px 6px rgba(255,255,255,0.4), 0 4px 8px rgba(0,0,0,0.3) !important;
+    color: white !important;
+}
+
+.nav-tab-3d:active {
+    transform: translateY(1px);
+    box-shadow: inset 0 1px 3px rgba(0,0,0,0.4), 0 1px 3px rgba(0,0,0,0.2) !important;
+}
+
+.active-tab {
+    transform: translateY(-1px);
+    box-shadow: inset 0 3px 6px rgba(255,255,255,0.5), 0 6px 12px rgba(0,0,0,0.25) !important;
+}
+
+/* Card 3D Effects */
+.card {
+    border: 2px solid #dee2e6;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    transition: all 0.3s ease;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 16px rgba(0,0,0,0.15);
+}
+
+.card-header {
+    border-bottom: 2px solid rgba(255,255,255,0.2);
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- School Name Header -->
+<div class="row mb-3">
+    <div class="col-12 text-center">
+        <h2 style="color: #000080; font-weight: 700; text-shadow: 1px 1px 2px rgba(0,0,0,0.1);">संस्कृती संवर्धन मंडळ श्री छत्रपती शिवाजी हायस्कूल जुनियर कॉलेज</h2>
+        <h4 style="color: #138808;">फी व्यवस्थापन प्रणाली</h4>
+    </div>
+</div>
+
+<!-- Navigation Bar -->
+<div class="row mb-4">
+    <div class="col-12">
+        <nav style="border-radius: 12px; overflow: hidden; box-shadow: 0 4px 8px rgba(0,0,0,0.2);">
+            <div class="d-flex">
+                <a href="{{ url_for('index') }}" class="flex-fill text-center py-3 text-white text-decoration-none nav-tab-3d" 
+                   style="background: linear-gradient(135deg, #FF9933 0%, #e68a00 100%); 
+                          border: 2px solid #cc7a00; 
+                          box-shadow: inset 0 2px 4px rgba(255,255,255,0.3), 0 2px 4px rgba(0,0,0,0.2);
+                          border-right: 1px solid rgba(0,0,0,0.3);">
+                    <i class="fas fa-home me-1"></i> मुख्यपृष्ठ
+                </a>
+                <a href="{{ url_for('fee_collection') }}" class="flex-fill text-center py-3 text-white text-decoration-none nav-tab-3d" 
+                   style="background: linear-gradient(135deg, #138808 0%, #0f6b06 100%); 
+                          border: 2px solid #0d5a05; 
+                          box-shadow: inset 0 2px 4px rgba(255,255,255,0.3), 0 2px 4px rgba(0,0,0,0.2);
+                          border-right: 1px solid rgba(0,0,0,0.3);">
+                    <i class="fas fa-money-bill-wave me-1"></i> फी भरणा
+                </a>
+                <a href="{{ url_for('reports') }}" class="flex-fill text-center py-3 text-white text-decoration-none nav-tab-3d" 
+                   style="background: linear-gradient(135deg, #000080 0%, #000066 100%); 
+                          border: 2px solid #000055; 
+                          box-shadow: inset 0 2px 4px rgba(255,255,255,0.3), 0 2px 4px rgba(0,0,0,0.2);
+                          border-right: 1px solid rgba(0,0,0,0.3);">
+                    <i class="fas fa-chart-bar me-1"></i> अहवाल
+                </a>
+                <a href="{{ url_for('settings') }}" class="flex-fill text-center py-3 text-white text-decoration-none nav-tab-3d active-tab" 
+                   style="background: linear-gradient(135deg, #6c757d 0%, #5a6268 100%); 
+                          border: 2px solid #495057; 
+                          box-shadow: inset 0 2px 4px rgba(255,255,255,0.3), 0 2px 4px rgba(0,0,0,0.2);">
+                    <i class="fas fa-cog me-1"></i> सेटिंग्ज
+                </a>
+            </div>
+        </nav>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">फी सेटिंग्ज</h4>
+            </div>
+            <div class="card-body">
+                <ul class="nav nav-tabs" id="feeSettingsTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="regular-fee-tab" data-bs-toggle="tab" data-bs-target="#regular-fee" type="button" role="tab" aria-controls="regular-fee" aria-selected="true">
+                            नियमित फी
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="package-fee-tab" data-bs-toggle="tab" data-bs-target="#package-fee" type="button" role="tab" aria-controls="package-fee" aria-selected="false">
+                            पॅकेज फी
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="add-fee-tab" data-bs-toggle="tab" data-bs-target="#add-fee" type="button" role="tab" aria-controls="add-fee" aria-selected="false">
+                            नवीन फी प्रकार जोडा
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="class-division-tab" data-bs-toggle="tab" data-bs-target="#class-division" type="button" role="tab" aria-controls="class-division" aria-selected="false">
+                            वर्ग व तुकडी व्यवस्थापन
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="file-upload-tab" data-bs-toggle="tab" data-bs-target="#file-upload" type="button" role="tab" aria-controls="file-upload" aria-selected="false">
+                            फाईल अपलोड
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="manage-students-tab" data-bs-toggle="tab" data-bs-target="#manage-students" type="button" role="tab" aria-controls="manage-students" aria-selected="false">
+                            विद्यार्थी व्यवस्थापन
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="receipt-mgmt-tab" data-bs-toggle="tab" data-bs-target="#receipt-mgmt" type="button" role="tab" aria-controls="receipt-mgmt" aria-selected="false">
+                            <i class="fas fa-trash me-2"></i>पावती डिलीट
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="receipt-print-tab" data-bs-toggle="tab" data-bs-target="#receipt-print" type="button" role="tab" aria-controls="receipt-print" aria-selected="false">
+                            <i class="fas fa-print me-2"></i>पावती पुन्हा प्रिंट
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="school-info-tab" data-bs-toggle="tab" data-bs-target="#school-info" type="button" role="tab" aria-controls="school-info" aria-selected="false">
+                            शाळा माहिती
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="backup-restore-tab" data-bs-toggle="tab" data-bs-target="#backup-restore" type="button" role="tab" aria-controls="backup-restore" aria-selected="false">
+                            बॅकअप आणि रिस्टोर
+                        </button>
+                    </li>
+                </ul>
+                
+                <div class="tab-content mt-4" id="feeSettingsTabsContent">
+                    <!-- Student Management Tab -->
+                    <div class="tab-pane fade" id="manage-students" role="tabpanel" aria-labelledby="manage-students-tab">
+                        <ul class="nav nav-pills mb-3" id="student-management-tabs" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active" id="delete-student-tab" data-bs-toggle="pill" data-bs-target="#delete-student" type="button" role="tab" aria-controls="delete-student" aria-selected="true">
+                                    विद्यार्थी हटवा
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="modify-student-tab" data-bs-toggle="pill" data-bs-target="#modify-student" type="button" role="tab" aria-controls="modify-student" aria-selected="false">
+                                    विद्यार्थी संपादित करा
+                                </button>
+                            </li>
+                        </ul>
+                        
+                        <div class="tab-content" id="student-management-content">
+                            <!-- Delete Student Tab -->
+                            <div class="tab-pane fade show active" id="delete-student" role="tabpanel" aria-labelledby="delete-student-tab">
+                                <div class="card">
+                                    <div class="card-header bg-danger text-white">
+                                        <h5 class="mb-0">विद्यार्थी हटवा</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <form id="deleteStudentForm">
+                                            <div class="row mb-3">
+                                                <div class="col-md-9">
+                                                    <div class="input-group">
+                                                        <input type="text" class="form-control" id="studentSearchInput" placeholder="विद्यार्थ्याचे नाव, रोल नंबर किंवा प्रवेश क्रमांक टाईप करा...">
+                                                        <button class="btn btn-primary" type="button" id="searchStudentBtn">
+                                                            <i class="fas fa-search"></i> शोधा
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <div class="d-grid gap-2">
+                                                        <button class="btn btn-warning" type="button" id="deleteAllFeeRecordsBtn">
+                                                            <i class="fas fa-receipt"></i> फक्त फी रेकॉर्ड हटवा
+                                                        </button>
+                                                        <button class="btn btn-danger" type="button" id="deleteAllStudentsBtn">
+                                                            <i class="fas fa-trash"></i> सर्व विद्यार्थी हटवा
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </form>
+                                        
+                                        <div id="studentSearchResults" class="mt-4">
+                                            <div class="table-responsive">
+                                                <table class="table table-striped table-bordered">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>प्रवेश क्रमांक</th>
+                                                            <th>नाव</th>
+                                                            <th>वर्ग</th>
+                                                            <th>विभाग</th>
+                                                            <th>कृती</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody id="studentResultsBody">
+                                                        <!-- Students will be loaded here dynamically -->
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="alert alert-warning mt-3">
+                                            <i class="fas fa-exclamation-triangle"></i> <strong>सावधान:</strong> विद्यार्थी हटविल्यानंतर त्याची फी जमा केलेली माहिती देखील हटविली जाईल. ही क्रिया मागे घेता येणार नाही.
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Modify Student Tab -->
+                            <div class="tab-pane fade" id="modify-student" role="tabpanel" aria-labelledby="modify-student-tab">
+                                <div class="card">
+                                    <div class="card-header bg-primary text-white">
+                                        <h5 class="mb-0">विद्यार्थी संपादित करा</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <form id="findStudentForm">
+                                            <div class="row mb-3">
+                                                <div class="col-md-12">
+                                                    <div class="input-group">
+                                                        <input type="text" class="form-control" id="studentModifySearchInput" placeholder="विद्यार्थ्याचे नाव, रोल नंबर किंवा प्रवेश क्रमांक टाईप करा...">
+                                                        <button class="btn btn-primary" type="button" id="searchStudentForModifyBtn">
+                                                            <i class="fas fa-search"></i> शोधा
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </form>
+                                        
+                                        <div id="studentModifyResults" class="mt-4">
+                                            <div class="table-responsive">
+                                                <table class="table table-striped table-bordered">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>प्रवेश क्रमांक</th>
+                                                            <th>नाव</th>
+                                                            <th>वर्ग</th>
+                                                            <th>विभाग</th>
+                                                            <th>कृती</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody id="studentModifyResultsBody">
+                                                        <!-- Students will be loaded here dynamically -->
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- Student Edit Form (Initially Hidden) -->
+                                        <div id="studentEditForm" class="card mt-4 d-none">
+                                            <div class="card-header bg-info text-white">
+                                                <h5 class="mb-0">विद्यार्थी माहिती संपादित करा</h5>
+                                            </div>
+                                            <div class="card-body">
+                                                <form id="updateStudentForm">
+                                                    <input type="hidden" id="editStudentId">
+                                                    
+                                                    <div class="row mb-3">
+                                                        <div class="col-md-6">
+                                                            <label for="editStudentName" class="form-label">विद्यार्थ्याचे नाव</label>
+                                                            <input type="text" class="form-control" id="editStudentName" required>
+                                                        </div>
+                                                        <div class="col-md-6">
+                                                            <label for="editAdmissionNumber" class="form-label">प्रवेश क्रमांक</label>
+                                                            <input type="text" class="form-control" id="editAdmissionNumber" required>
+                                                        </div>
+                                                    </div>
+                                                    
+                                                    <div class="row mb-3">
+                                                        <div class="col-md-4">
+                                                            <label for="editRollNumber" class="form-label">रोल नंबर</label>
+                                                            <input type="text" class="form-control" id="editRollNumber" required>
+                                                        </div>
+                                                        <div class="col-md-4">
+                                                            <label for="editStandard" class="form-label">वर्ग/इयत्ता</label>
+                                                            <select class="form-select" id="editStandard" required>
+                                                                <option value="">वर्ग निवडा</option>
+                                                                <option value="5">5</option>
+                                                                <option value="6">6</option>
+                                                                <option value="7">7</option>
+                                                                <option value="8">8</option>
+                                                                <option value="9">9</option>
+                                                                <option value="10">10</option>
+                                                                <option value="11 Science">11 Science</option>
+                                                                <option value="11 Commerce">11 Commerce</option>
+                                                                <option value="11 Arts">11 Arts</option>
+                                                                <option value="12 Science">12 Science</option>
+                                                                <option value="12 Commerce">12 Commerce</option>
+                                                                <option value="12 Arts">12 Arts</option>
+                                                            </select>
+                                                        </div>
+                                                        <div class="col-md-4">
+                                                            <label for="editDivision" class="form-label">तुकडी/विभाग</label>
+                                                            <select class="form-select" id="editDivision" required>
+                                                                <option value="">तुकडी निवडा</option>
+                                                                <option value="A">A</option>
+                                                                <option value="B">B</option>
+                                                                <option value="C">C</option>
+                                                                <option value="D">D</option>
+                                                                <option value="E">E</option>
+                                                                <option value="F">F</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    
+                                                    <div class="row">
+                                                        <div class="col-12 d-flex justify-content-end">
+                                                            <button type="button" class="btn btn-secondary me-2" id="cancelEditBtn">
+                                                                <i class="fas fa-times"></i> रद्द करा
+                                                            </button>
+                                                            <button type="submit" class="btn btn-success">
+                                                                <i class="fas fa-save"></i> बदल सेव करा
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Regular Fee Tab -->
+                    <div class="tab-pane fade show active" id="regular-fee" role="tabpanel" aria-labelledby="regular-fee-tab">
+                        <form id="feeSettingsForm">
+                            <div class="table-responsive">
+                                <table class="table table-striped table-bordered fee-settings-table">
+                                    <thead>
+                                        <tr>
+                                            <th>फी प्रकार</th>
+                                            <th style="width: 200px;">रक्कम (₹)</th>
+                                            <th style="width: 100px;">कृती</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="regularFeeTableBody">
+                                        <!-- Fee types will be loaded here dynamically -->
+                                        <tr>
+                                            <td colspan="3" class="text-center">लोड होत आहे...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            
+                            <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-3">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-save"></i> फी रक्कम सेव करा
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <!-- Receipt Management Tab -->
+                    <div class="tab-pane fade" id="receipt-mgmt" role="tabpanel" aria-labelledby="receipt-mgmt-tab">
+                        <div class="card">
+                            <div class="card-header bg-danger text-white">
+                                <h5 class="mb-0"><i class="fas fa-receipt me-2"></i>पावती व्यवस्थापन</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="alert alert-warning" role="alert">
+                                    <i class="fas fa-exclamation-triangle me-2"></i>
+                                    <strong>सावधान:</strong> पावती delete केल्यानंतर ती कायमची गेली जाईल. हे केवळ चुकून भरलेल्या पावत्या करिता वापरावे.
+                                </div>
+                                
+                                <!-- Search and Delete Receipt Section -->
+                                <div class="row mb-4">
+                                    <div class="col-md-8">
+                                        <div class="input-group">
+                                            <span class="input-group-text">
+                                                <i class="fas fa-search"></i>
+                                            </span>
+                                            <input type="text" class="form-control" id="receiptDeleteSearch" placeholder="पावती क्रमांक किंवा विद्यार्थ्याचे नाव शोधा...">
+                                            <button class="btn btn-primary" type="button" id="searchReceiptDeleteBtn">
+                                                <i class="fas fa-search"></i> शोधा
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <button class="btn btn-info w-100" type="button" id="loadRecentReceiptsBtn">
+                                            <i class="fas fa-clock"></i> नवीनतम पावत्या
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <!-- Receipts Table -->
+                                <div class="table-responsive">
+                                    <table class="table table-striped table-bordered">
+                                        <thead class="table-dark">
+                                            <tr>
+                                                <th>पावती क्रमांक</th>
+                                                <th>विद्यार्थ्याचे नाव</th>
+                                                <th>इयत्ता</th>
+                                                <th>दिनांक</th>
+                                                <th>रक्कम</th>
+                                                <th>पद्धत</th>
+                                                <th>तयार केलेले</th>
+                                                <th>कृती</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="receiptDeleteList">
+                                            <tr>
+                                                <td colspan="8" class="text-center">कृपया शोध करा किंवा "नवीनतम पावत्या" बटन क्लिक करा</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                
+                                <!-- Delete Statistics -->
+                                <div class="row mt-4">
+                                    <div class="col-md-6">
+                                        <div class="card border-info">
+                                            <div class="card-header bg-info text-white">
+                                                <h6 class="mb-0">आज तयार केलेल्या पावत्या</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <h4 class="text-info" id="todayReceiptsCount">-</h4>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="card border-success">
+                                            <div class="card-header bg-success text-white">
+                                                <h6 class="mb-0">एकूण पावत्या</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <h4 class="text-success" id="totalReceiptsCount">-</h4>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- School Info Tab -->
+                    <div class="tab-pane fade" id="school-info" role="tabpanel" aria-labelledby="school-info-tab">
+                        <div class="card">
+                            <div class="card-header bg-info text-white">
+                                <h5 class="mb-0">शाळा माहिती संपादित करा</h5>
+                            </div>
+                            <div class="card-body">
+                                <form id="schoolInfoForm" enctype="multipart/form-data">
+                                    <div class="mb-4">
+                                        <div class="text-center mb-3">
+                                            {% if school_logo %}
+                                            <img src="{{ url_for('static', filename='uploads/' + school_logo) }}" alt="School Logo" class="img-fluid mb-2" style="max-height: 100px;">
+                                            {% else %}
+                                            <div class="border p-4 mb-2 text-center">
+                                                <i class="fas fa-school fa-3x mb-2 text-muted"></i>
+                                                <p class="text-muted">शाळेचा लोगो अपलोड केलेला नाही</p>
+                                            </div>
+                                            {% endif %}
+                                        </div>
+                                        
+                                        <label for="schoolLogo" class="form-label">शाळेचा लोगो</label>
+                                        <input type="file" class="form-control" id="schoolLogo" name="schoolLogo" accept="image/*">
+                                        <div class="form-text">लोगो 300 x 300 पिक्सेल पेक्षा मोठा नसावा. फक्त JPG, PNG किंवा GIF प्रारूप स्वीकारले जाते.</div>
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label for="schoolName" class="form-label">शाळेचे नाव</label>
+                                        <input type="text" class="form-control" id="schoolName" name="schoolName" value="{{ school_name }}" required>
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label for="schoolAddress" class="form-label">शाळेचा पत्ता</label>
+                                        <textarea class="form-control" id="schoolAddress" name="schoolAddress" rows="2">{{ school_address or '' }}</textarea>
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label for="schoolContact" class="form-label">संपर्क माहिती</label>
+                                        <input type="text" class="form-control" id="schoolContact" name="schoolContact" value="{{ school_contact or '' }}" placeholder="दूरध्वनी, ईमेल, संकेतस्थळ...">
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label for="schoolEstablished" class="form-label">स्थापना वर्ष</label>
+                                        <input type="text" class="form-control" id="schoolEstablished" name="schoolEstablished" value="{{ school_established or '' }}">
+                                    </div>
+                                    
+                                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="fas fa-save"></i> माहिती सेव करा
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Package Fee Tab -->
+                    <div class="tab-pane fade" id="package-fee" role="tabpanel" aria-labelledby="package-fee-tab">
+                        <form id="packageFeeSettingsForm">
+                            <div class="table-responsive">
+                                <table class="table table-striped table-bordered fee-settings-table">
+                                    <thead>
+                                        <tr>
+                                            <th>फी प्रकार</th>
+                                            <th style="width: 200px;">रक्कम (₹)</th>
+                                            <th style="width: 100px;">कृती</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="packageFeeTableBody">
+                                        <!-- Package fee types will be loaded here dynamically -->
+                                        <tr>
+                                            <td colspan="3" class="text-center">लोड होत आहे...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            
+                            <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-3">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-save"></i> फी रक्कम सेव करा
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <!-- Add New Fee Type Tab -->
+                    <div class="tab-pane fade" id="add-fee" role="tabpanel" aria-labelledby="add-fee-tab">
+                        <form id="addFeeTypeForm">
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="newFeeName" class="form-label">फी प्रकाराचे नाव</label>
+                                    <input type="text" class="form-control" id="newFeeName" required>
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="newFeeAmount" class="form-label">रक्कम (₹)</label>
+                                    <input type="number" class="form-control" id="newFeeAmount" min="0" step="1" required>
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="newFeeCategory" class="form-label">श्रेणी</label>
+                                    <select class="form-select" id="newFeeCategory" required>
+                                        <option value="नियमित फी">नियमित फी</option>
+                                        <option value="पॅकेज फी">पॅकेज फी</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                                <button type="submit" class="btn btn-success">
+                                    <i class="fas fa-plus"></i> नवीन फी प्रकार जोडा
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <!-- File Upload Tab -->
+                    <div class="tab-pane fade" id="file-upload" role="tabpanel" aria-labelledby="file-upload-tab">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="card mb-4">
+                                    <div class="card-header bg-primary text-white">
+                                        <h5 class="mb-0">नियमित फी फाईल अपलोड</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <form id="regularFeeUploadForm" enctype="multipart/form-data">
+                                            <div class="mb-3">
+                                                <label for="regularFeeFile" class="form-label">एक्सेल फाईल निवडा (नियमित फी)</label>
+                                                <input type="file" class="form-control" id="regularFeeFile" name="file" accept=".xlsx, .xls" required>
+                                            </div>
+                                            <div class="mb-3">
+                                                <p>फाईल स्वरूप: 
+                                                    <a href="/download/new_regular_fee_template" class="btn btn-sm btn-outline-primary">टेम्पलेट डाउनलोड करा (S.No, Class, Division, Student Name)</a>
+                                                </p>
+                                            </div>
+                                            <div class="d-grid">
+                                                <button type="submit" class="btn btn-primary">
+                                                    <i class="fas fa-upload"></i> फाईल अपलोड करा
+                                                </button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                    
+                    <!-- Class Division Management Tab -->
+                    <div class="tab-pane fade" id="class-division" role="tabpanel" aria-labelledby="class-division-tab">
+                        <div class="row">
+                            <!-- Class Management -->
+                            <div class="col-md-6">
+                                <div class="card mb-4">
+                                    <div class="card-header bg-info text-white">
+                                        <h5 class="mb-0">वर्ग व्यवस्थापन</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <!-- Add new class -->
+                                        <div class="mb-3">
+                                            <label for="newClass" class="form-label">नवीन वर्ग जोडा</label>
+                                            <div class="input-group">
+                                                <input type="text" class="form-control" id="newClass" placeholder="उदा: १०वी, ११वी, १२वी">
+                                                <button class="btn btn-success" type="button" onclick="addClass()">
+                                                    <i class="fas fa-plus"></i> जोडा
+                                                </button>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- Existing classes -->
+                                        <div class="mb-3">
+                                            <label class="form-label">उपलब्ध वर्ग</label>
+                                            <div id="classList" class="border rounded p-2" style="max-height: 200px; overflow-y: auto;">
+                                                <div class="text-center text-muted p-3">
+                                                    <i class="fas fa-graduation-cap fa-2x mb-2"></i>
+                                                    <p>वर्ग load होत आहेत...</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Division Management -->
+                            <div class="col-md-6">
+                                <div class="card mb-4">
+                                    <div class="card-header bg-warning text-dark">
+                                        <h5 class="mb-0">तुकडी व्यवस्थापन</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <!-- Add new division -->
+                                        <div class="mb-3">
+                                            <label for="newDivision" class="form-label">नवीन तुकडी जोडा</label>
+                                            <div class="input-group">
+                                                <input type="text" class="form-control" id="newDivision" placeholder="उदा: अ, आ, इ, ई">
+                                                <button class="btn btn-success" type="button" onclick="addDivision()">
+                                                    <i class="fas fa-plus"></i> जोडा
+                                                </button>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- Existing divisions -->
+                                        <div class="mb-3">
+                                            <label class="form-label">उपलब्ध तुकड्या</label>
+                                            <div id="divisionList" class="border rounded p-2" style="max-height: 200px; overflow-y: auto;">
+                                                <div class="text-center text-muted p-3">
+                                                    <i class="fas fa-list fa-2x mb-2"></i>
+                                                    <p>तुकड्या load होत आहेत...</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- School Info Tab -->
+                    <div class="tab-pane fade" id="school-info" role="tabpanel" aria-labelledby="school-info-tab">
+                        <div class="card">
+                            <div class="card-header bg-info text-white">
+                                <h5 class="mb-0">शाळेची माहिती संपादित करा</h5>
+                            </div>
+                            <div class="card-body">
+                                <form id="schoolInfoForm" enctype="multipart/form-data">
+                                    <div class="mb-4">
+                                        <div class="text-center mb-3">
+                                            {% if school_logo %}
+                                            <img src="{{ url_for('static', filename='uploads/' + school_logo) }}" alt="School Logo" class="img-fluid mb-2" style="max-height: 100px;">
+                                            {% else %}
+                                            <div class="border p-4 mb-2 text-center">
+                                                <i class="fas fa-school fa-3x mb-2 text-muted"></i>
+                                                <p class="text-muted">शाळेचा लोगो अपलोड केलेला नाही</p>
+                                            </div>
+                                            {% endif %}
+                                        </div>
+                                        
+                                        <label for="schoolLogo" class="form-label">शाळेचा लोगो</label>
+                                        <input type="file" class="form-control" id="schoolLogo" name="schoolLogo" accept="image/*">
+                                        <div class="form-text">लोगो 300 x 300 पिक्सेल पेक्षा मोठा नसावा. फक्त JPG, PNG किंवा GIF प्रारूप स्वीकारले जाते.</div>
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label for="schoolName" class="form-label">शाळेचे नाव</label>
+                                        <input type="text" class="form-control" id="schoolName" name="schoolName" value="{{ school_name }}" required>
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label for="schoolAddress" class="form-label">शाळेचा पत्ता</label>
+                                        <textarea class="form-control" id="schoolAddress" name="schoolAddress" rows="2">{{ school_address or '' }}</textarea>
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label for="schoolContact" class="form-label">संपर्क क्रमांक</label>
+                                        <input type="text" class="form-control" id="schoolContact" name="schoolContact" value="{{ school_contact or '' }}">
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label for="schoolEstablished" class="form-label">स्थापना वर्ष</label>
+                                        <input type="text" class="form-control" id="schoolEstablished" name="schoolEstablished" value="{{ school_established or '' }}">
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label for="schoolWebsite" class="form-label">वेबसाइट</label>
+                                        <input type="text" class="form-control" id="schoolWebsite" name="schoolWebsite" value="{{ school_website or '' }}">
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label for="schoolEmail" class="form-label">ईमेल पत्ता</label>
+                                        <input type="text" class="form-control" id="schoolEmail" name="schoolEmail" value="{{ school_email or '' }}">
+                                        <div class="form-text">एकाधिक ईमेल कॉमा (,) ने विभक्त करा</div>
+                                    </div>
+                                    
+                                    <div class="d-grid">
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="fas fa-save"></i> माहिती जतन करा
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Backup and Restore Tab -->
+                    <div class="tab-pane fade" id="backup-restore" role="tabpanel" aria-labelledby="backup-restore-tab">
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <div class="alert alert-info">
+                                    <strong>दोन प्रकारचे बॅकअप उपलब्ध:</strong><br>
+                                    <b>JSON बॅकअप:</b> Simple data export/import<br>
+                                    <b>Instance फोल्डर बॅकअप:</b> Complete offline application ready (recommended)
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-header bg-success text-white">
+                                        <h5 class="card-title mb-0">
+                                            <i class="fas fa-folder-open me-2"></i>Instance फोल्डर बॅकअप (Offline Ready)
+                                        </h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <p><strong>Complete offline application तयार करा</strong></p>
+                                        <div class="mb-3">
+                                            <strong>Instance बॅकअप मध्ये समाविष्ट:</strong>
+                                            <ul class="mt-2">
+                                                <li>SQLite database (school_fees.db)</li>
+                                                <li>School settings (school_settings.json)</li>
+                                                <li>Offline application ready format</li>
+                                                <li>Portable application साठी perfect</li>
+                                            </ul>
+                                        </div>
+                                        <button id="downloadOfflineBackupBtn" class="btn btn-success btn-lg">
+                                            <i class="fas fa-folder-open me-2"></i>Instance बॅकअप डाउनलोड
+                                        </button>
+                                        <div id="offlineBackupStatus" class="mt-3"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-header bg-primary text-white">
+                                        <h5 class="card-title mb-0">
+                                            <i class="fas fa-download me-2"></i>JSON डेटाबेस बॅकअप
+                                        </h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <p>संपूर्ण डेटाबेस (विद्यार्थी, फी, पावत्या) चा बॅकअप डाउनलोड करा.</p>
+                                        <div class="mb-3">
+                                            <strong>बॅकअप मध्ये समाविष्ट:</strong>
+                                            <ul class="mt-2">
+                                                <li>सर्व विद्यार्थ्यांची माहिती</li>
+                                                <li>फी प्रकार आणि दर</li>
+                                                <li>पावत्या आणि payments</li>
+                                                <li>Users आणि login माहिती</li>
+                                                <li>वर्ग आणि तुकडी माहिती</li>
+                                            </ul>
+                                        </div>
+                                        <button id="downloadBackupBtn" class="btn btn-primary btn-lg">
+                                            <i class="fas fa-download me-2"></i>बॅकअप डाउनलोड करा
+                                        </button>
+                                        <div id="backupStatus" class="mt-3"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <div class="row mt-4">
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-header bg-success text-white">
+                                        <h5 class="card-title mb-0">
+                                            <i class="fas fa-folder-upload me-2"></i>Instance फोल्डर रिस्टोर
+                                        </h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="alert alert-warning">
+                                            <strong>सावधान!</strong> Instance बॅकअप restore केल्यावर सध्याचा सर्व डेटा replace होईल.
+                                        </div>
+                                        
+                                        <form id="restoreOfflineForm" enctype="multipart/form-data">
+                                            <div class="mb-3">
+                                                <label for="offlineBackupFile" class="form-label">Instance बॅकअप फाईल निवडा (.tar.gz)</label>
+                                                <input type="file" class="form-control" id="offlineBackupFile" name="backup_file" accept=".tar.gz,.tgz" required>
+                                            </div>
+                                            
+                                            <div class="form-check mb-3">
+                                                <input class="form-check-input" type="checkbox" id="confirmOfflineRestore" required>
+                                                <label class="form-check-label text-danger" for="confirmOfflineRestore">
+                                                    <strong>मी पुष्टी करतो की सध्याचा डेटा delete होईल</strong>
+                                                </label>
+                                            </div>
+                                            
+                                            <button type="submit" class="btn btn-warning btn-lg" disabled id="offlineRestoreBtn">
+                                                <i class="fas fa-folder-upload me-2"></i>Instance डेटा रिस्टोर करा
+                                            </button>
+                                        </form>
+                                        
+                                        <div id="offlineRestoreStatus" class="mt-3"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-header bg-warning text-white">
+                                        <h5 class="card-title mb-0">
+                                            <i class="fas fa-upload me-2"></i>JSON डेटाबेस रिस्टोर
+                                        </h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="alert alert-warning">
+                                            <strong>सावधान!</strong> रिस्टोर केल्यावर सध्याचा सर्व डेटा replace होईल.
+                                        </div>
+                                        
+                                        <form id="restoreForm" enctype="multipart/form-data">
+                                            <div class="mb-3">
+                                                <label for="backupFile" class="form-label">बॅकअप फाईल निवडा (.json)</label>
+                                                <input type="file" class="form-control" id="backupFile" name="backup_file" accept=".json" required>
+                                            </div>
+                                            
+                                            <div class="form-check mb-3">
+                                                <input class="form-check-input" type="checkbox" id="confirmRestore" required>
+                                                <label class="form-check-label text-danger" for="confirmRestore">
+                                                    <strong>मी पुष्टी करतो की सध्याचा डेटा delete होईल</strong>
+                                                </label>
+                                            </div>
+                                            
+                                            <button type="submit" class="btn btn-warning btn-lg" disabled id="restoreBtn">
+                                                <i class="fas fa-upload me-2"></i>डेटा रिस्टोर करा
+                                            </button>
+                                        </form>
+                                        
+                                        <div id="restoreStatus" class="mt-3"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <div class="card">
+                                    <div class="card-header bg-info text-white">
+                                        <h5 class="card-title mb-0">
+                                            <i class="fas fa-info-circle me-2"></i>बॅकअप आणि रिस्टोर माहिती
+                                        </h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <h6>बॅकअप वापर:</h6>
+                                                <ul>
+                                                    <li>ऑनलाइन डेटा ऑफलाइन वापरण्यासाठी</li>
+                                                    <li>डेटा सुरक्षेसाठी नियमित बॅकअप</li>
+                                                    <li>Google Drive वर store करा</li>
+                                                    <li>इतर PC वर data transfer करा</li>
+                                                </ul>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <h6>रिस्टोर वापर:</h6>
+                                                <ul>
+                                                    <li>ऑफलाइन डेटा ऑनलाइन करण्यासाठी</li>
+                                                    <li>जुना बॅकअप परत आणण्यासाठी</li>
+                                                    <li>इतर location चा डेटा import करा</li>
+                                                    <li>Data migration साठी</li>
+                                                </ul>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="alert alert-success mt-3">
+                                            <strong>सुझाव:</strong> महत्वाचे changes करण्यापूर्वी नेहमी बॅकअप घ्या!
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Receipt Reprint Tab -->
+                    <div class="tab-pane fade" id="receipt-print" role="tabpanel" aria-labelledby="receipt-print-tab">
+                        <div class="card">
+                            <div class="card-header bg-success text-white">
+                                <h5 class="mb-0"><i class="fas fa-print me-2"></i>पावती पुन्हा प्रिंट करा</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="alert alert-info" role="alert">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    येथून आपण कोणत्याही विद्यार्थ्याची existing पावती पुन्हा शोधू आणि प्रिंट करू शकता.
+                                </div>
+                                
+                                <!-- Search Receipt Section -->
+                                <div class="row mb-4">
+                                    <div class="col-md-8">
+                                        <div class="input-group">
+                                            <span class="input-group-text">
+                                                <i class="fas fa-search"></i>
+                                            </span>
+                                            <input type="text" class="form-control" id="receiptPrintSearch" placeholder="पावती क्रमांक किंवा विद्यार्थ्याचे नाव शोधा...">
+                                            <button class="btn btn-success" type="button" id="searchReceiptPrintBtn">
+                                                <i class="fas fa-search"></i> शोधा
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <button class="btn btn-info w-100" type="button" id="loadRecentReceiptsPrintBtn">
+                                            <i class="fas fa-clock"></i> नवीनतम पावत्या
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <!-- Receipts Table for Print -->
+                                <div class="table-responsive">
+                                    <table class="table table-striped table-bordered">
+                                        <thead class="table-success">
+                                            <tr>
+                                                <th>पावती क्रमांक</th>
+                                                <th>विद्यार्थ्याचे नाव</th>
+                                                <th>इयत्ता</th>
+                                                <th>दिनांक</th>
+                                                <th>रक्कम</th>
+                                                <th>पद्धत</th>
+                                                <th>तयार केलेले</th>
+                                                <th>प्रिंट</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="receiptPrintList">
+                                            <tr>
+                                                <td colspan="8" class="text-center">कृपया शोध करा किंवा "नवीनतम पावत्या" बटन क्लिक करा</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/class-division-management.js') }}"></script>
+<script src="{{ url_for('static', filename='js/school-info.js') }}"></script>
+{% endblock %}
