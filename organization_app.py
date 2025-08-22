@@ -308,6 +308,31 @@ class TeacherLogin(db.Model):
     created_by = db.Column(db.String(100), default='admin')
     is_active = db.Column(db.Boolean, default=True)
 
+class StudentData(db.Model):
+    """Model to permanently store all student data uploads - prevents data loss during deployments"""
+    __tablename__ = 'student_data'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    teacher_username = db.Column(db.String(80), nullable=False)  # sarika, shital, etc.
+    teacher_id = db.Column(db.String(50), nullable=False)  # sarika_5th, shital_5th, etc.
+    class_name = db.Column(db.String(20), nullable=False)  # 5th A, 6th B, etc.
+    standard = db.Column(db.String(10), nullable=False)  # 5th, 6th, etc.
+    division = db.Column(db.String(10), nullable=False)  # A, B, C, D
+    department = db.Column(db.String(20), default='SCSHS')
+    file_name = db.Column(db.String(200), nullable=False)  # students_sarika_5th.json
+    student_json_data = db.Column(db.Text, nullable=False)  # JSON array of students
+    total_students = db.Column(db.Integer, default=0)
+    upload_timestamp = db.Column(db.DateTime, default=datetime.utcnow)
+    last_updated = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    is_active = db.Column(db.Boolean, default=True)
+    backup_file_path = db.Column(db.String(500))  # Original file path as backup reference
+    
+    # Add unique constraint to prevent duplicate entries
+    __table_args__ = (db.UniqueConstraint('teacher_username', 'class_name', 'department', name='_teacher_class_dept_uc'),)
+    
+    def __repr__(self):
+        return f"<StudentData {self.teacher_username} - {self.class_name} ({self.total_students} students)>"
+
 class Announcement(db.Model):
     """Announcements for different departments"""
     __tablename__ = 'announcements'
@@ -2099,19 +2124,41 @@ def school_report_students():
     uploaded_data = []
     data_source = "none"
     
-    # Check cache first
-    current_time = time.time()
-    if temp_file in _file_cache and (current_time - _cache_timestamp.get(temp_file, 0)) < 300:  # 5 min cache
-        uploaded_data = _file_cache[temp_file]
-        data_source = "cached_teacher_specific"
-    elif os.path.exists(temp_file):
+    # 🚀 PRIORITY 1: Check DATABASE first (PREVENTS DATA LOSS!)
+    try:
+        teacher_class_original = session.get('teacher_class', 'unknown')  # 5th B, 6th A, etc.
+        db_record = StudentData.query.filter_by(
+            teacher_username=teacher_id,
+            class_name=teacher_class_original,
+            department='SCSHS',
+            is_active=True
+        ).first()
+        
+        if db_record and db_record.student_json_data:
+            uploaded_data = json.loads(db_record.student_json_data)
+            data_source = "database_permanent"
+            print(f"✅ DATABASE READ: Loaded {len(uploaded_data)} students for {teacher_id} - {teacher_class_original}")
+        else:
+            print(f"⚠️ DATABASE: No record found for {teacher_id} - {teacher_class_original}")
+    except Exception as db_error:
+        print(f"❌ DATABASE READ FAILED: {str(db_error)}")
+    
+    # FALLBACK 2: Check cache (if database failed)
+    if not uploaded_data:
+        current_time = time.time()
+        if temp_file in _file_cache and (current_time - _cache_timestamp.get(temp_file, 0)) < 300:  # 5 min cache
+            uploaded_data = _file_cache[temp_file]
+            data_source = "cached_teacher_specific"
+    
+    # FALLBACK 3: Check file (if database and cache failed)
+    if not uploaded_data and os.path.exists(temp_file):
         try:
             with open(temp_file, 'r', encoding='utf-8') as f:
                 uploaded_data = json.load(f)
             # Cache the data
             _file_cache[temp_file] = uploaded_data
             _cache_timestamp[temp_file] = current_time
-            data_source = "teacher_specific"
+            data_source = "teacher_specific_file"
         except Exception as e:
             pass
     
@@ -6419,6 +6466,54 @@ def upload_students():
                 with open(temp_file, 'w', encoding='utf-8') as f:
                     json.dump(processed_students, f, ensure_ascii=False, indent=2)
                 
+                # 🚀 DATABASE BACKUP: Save to database for permanent storage (PREVENTS DATA LOSS!)
+                try:
+                    # Parse teacher class properly
+                    original_teacher_class = session.get('teacher_class', 'unknown')  # 5th B, 6th A, etc.
+                    parts = original_teacher_class.split()
+                    standard = parts[0] if parts else 'unknown'  # 5th, 6th, etc.
+                    division = parts[1] if len(parts) > 1 else 'A'  # A, B, C, D
+                    
+                    # Check if this teacher's data already exists
+                    existing_data = StudentData.query.filter_by(
+                        teacher_username=teacher_id,
+                        class_name=original_teacher_class,
+                        department='SCSHS'
+                    ).first()
+                    
+                    if existing_data:
+                        # Update existing record
+                        existing_data.student_json_data = json.dumps(processed_students, ensure_ascii=False)
+                        existing_data.total_students = len(processed_students)
+                        existing_data.last_updated = datetime.utcnow()
+                        existing_data.backup_file_path = temp_file
+                        print(f"🔄 UPDATED database record for {teacher_id} - {original_teacher_class}")
+                    else:
+                        # Create new record
+                        student_data_record = StudentData(
+                            teacher_username=teacher_id,
+                            teacher_id=f"{teacher_id}_{standard}",
+                            class_name=original_teacher_class,
+                            standard=standard,
+                            division=division,
+                            department='SCSHS',
+                            file_name=f'students_{teacher_id}_{teacher_class}.json',
+                            student_json_data=json.dumps(processed_students, ensure_ascii=False),
+                            total_students=len(processed_students),
+                            backup_file_path=temp_file,
+                            is_active=True
+                        )
+                        db.session.add(student_data_record)
+                        print(f"✅ NEW database record created for {teacher_id} - {original_teacher_class}")
+                    
+                    db.session.commit()
+                    print(f"💾 DATABASE BACKUP SUCCESSFUL: {len(processed_students)} students saved permanently!")
+                    
+                except Exception as db_error:
+                    print(f"❌ DATABASE BACKUP FAILED: {str(db_error)}")
+                    db.session.rollback()
+                    # Continue with file-only backup (graceful fallback)
+                
                 session['has_uploaded_data'] = True
                 session['teacher_data_file'] = temp_file
                 print(f"DEBUG: Teacher {teacher_id} uploaded {len(processed_students)} students for class {teacher_class}")
@@ -7499,15 +7594,39 @@ def export_teacher_logins_excel():
 
 @app.route('/api/check-class-student-data')
 def check_class_student_data():
-    """Check which classes have uploaded student data in temp_uploads directory"""
+    """Check which classes have uploaded student data - DATABASE FIRST, then files"""
     try:
         import os
         import glob
         import json
         
-        print("📊 ALL CLASS ROOM: Checking student data availability...")
+        print("📊 ALL CLASS ROOM: Checking student data availability (Database + Files)...")
         
         classes_with_data = []
+        class_student_counts = {}
+        
+        # 🚀 PRIORITY 1: Check DATABASE for student data
+        try:
+            db_records = StudentData.query.filter_by(
+                department='SCSHS',
+                is_active=True
+            ).all()
+            
+            for record in db_records:
+                class_name = record.class_name
+                student_count = record.total_students
+                
+                if class_name not in classes_with_data:
+                    classes_with_data.append(class_name)
+                    class_student_counts[class_name] = student_count
+                    print(f"✅ DATABASE: Found student data for {class_name} ({student_count} students)")
+                    
+            print(f"📊 DATABASE CHECK: Found data for {len(classes_with_data)} classes")
+            
+        except Exception as db_error:
+            print(f"❌ DATABASE CHECK FAILED: {str(db_error)}")
+        
+        # FALLBACK: Check files (for classes not in database)
         temp_uploads_dir = 'temp_uploads'
         
         if os.path.exists(temp_uploads_dir):
@@ -7541,19 +7660,23 @@ def check_class_student_data():
                                     parts[0] = parts[0] + 'th'
                                     full_class_name = ' '.join(parts)
                             
+                            # Only add if not already found in database
                             if full_class_name not in classes_with_data:
                                 classes_with_data.append(full_class_name)
-                                print(f"✅ Found student data for: {full_class_name} ({len(students)} students)")
+                                class_student_counts[full_class_name] = len(students)
+                                print(f"✅ FILE: Found student data for: {full_class_name} ({len(students)} students)")
                 
                 except Exception as file_error:
                     print(f"❌ Error reading file {file_path}: {file_error}")
                     continue
         
-        print(f"📊 STUDENT DATA CHECK: Found data for {len(classes_with_data)} classes")
+        print(f"📊 TOTAL STUDENT DATA CHECK: Found data for {len(classes_with_data)} classes")
         return jsonify({
             'success': True,
             'classes': sorted(classes_with_data),
-            'total_classes_with_data': len(classes_with_data)
+            'class_counts': class_student_counts,
+            'total_classes_with_data': len(classes_with_data),
+            'source': 'database_and_files'
         })
         
     except Exception as e:
