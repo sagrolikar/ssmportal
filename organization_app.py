@@ -6908,7 +6908,22 @@ def teacher_auth_login():
             })
         
         # Get current logged-in department for security validation
-        current_dept = session.get('logged_in_department') or session.get('user_department', 'UNKNOWN')
+        # Extract department from referrer URL or use logged-in department
+        referrer = request.headers.get('Referer', '')
+        if '/scshs-dashboard' in referrer:
+            current_dept = 'SCSHS'
+        elif '/scssv-dashboard' in referrer:
+            current_dept = 'SCSSV'
+        elif '/jbs-dashboard' in referrer:
+            current_dept = 'JBS'
+        elif '/mes-dashboard' in referrer:
+            current_dept = 'MES'
+        elif '/tcs-dashboard' in referrer:
+            current_dept = 'TCS'
+        else:
+            current_dept = (session.get('logged_in_department') or 
+                           session.get('user_department') or 
+                           session.get('department') or 'UNKNOWN')
         
         # STRICT DEPARTMENT ISOLATION - Teachers can only login from their own department
         teacher = TeacherLogin.query.filter_by(
