@@ -27,8 +27,8 @@ app.config['JSON_SORT_KEYS'] = False
 _file_cache = {}
 _cache_timestamp = {}
 
-# Automatic Backup System Configuration
-AUTO_BACKUP_ENABLED = True
+# Automatic Backup System Configuration - DISABLED FOR PERFORMANCE
+AUTO_BACKUP_ENABLED = False
 LAST_AUTO_BACKUP = None
 AUTO_BACKUP_INTERVAL = 2 * 60 * 60  # 2 hours in seconds
 CHANGE_TRACKING = {
@@ -417,8 +417,12 @@ with app.app_context():
 
 # AUTOMATIC BACKUP SYSTEM FUNCTIONS
 def trigger_auto_backup():
-    """Trigger automatic backup in background thread"""
+    """Trigger automatic backup in background thread - DISABLED FOR PERFORMANCE"""
     global CHANGE_TRACKING, LAST_AUTO_BACKUP
+    
+    # AUTO BACKUP DISABLED TO IMPROVE SITE PERFORMANCE
+    if not AUTO_BACKUP_ENABLED:
+        return
     
     try:
         # Mark change detected
@@ -570,8 +574,9 @@ def perform_auto_backup():
         print(f"❌ AUTO BACKUP: Failed to create backup: {str(e)}")
 
 def detect_changes():
-    """Detect if significant changes occurred to trigger backup"""
-    trigger_auto_backup()
+    """Detect if significant changes occurred to trigger backup - DISABLED FOR PERFORMANCE"""
+    # AUTO BACKUP DISABLED - Manual backup only
+    pass
 
 # STUDENT MANAGEMENT API ROUTES
 @app.route('/school-reports/delete-student-main/<int:student_id>', methods=['DELETE'])
