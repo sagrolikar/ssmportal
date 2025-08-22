@@ -1,0 +1,1723 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>संस्कृति संवर्धन मंडळ - SSM Management System | ssmportal.net</title>
+    
+    <!-- SEO Meta Tags for Google Search -->
+    <meta name="description" content="संस्कृति संवर्धन मंडळ (SSM) - Complete Educational Management System. SCSHS, SCSSV, JBS, MES, Utkarsh Agro, Environment Department, BBA College, Guest House Management. Established 1960, Shardanagar Sagaroli, Maharashtra.">
+    <meta name="keywords" content="संस्कृति संवर्धन मंडळ, SSM, Educational Management, SCSHS, SCSSV, JBS, MES, Utkarsh Agro, Environment Department, BBA College, Maharashtra, Nanded, Shardanagar Sagaroli">
+    <meta name="author" content="संस्कृति संवर्धन मंडळ">
+    <meta name="robots" content="index, follow">
+    <meta name="language" content="Marathi, English">
+    
+    <!-- Open Graph Tags for Social Media -->
+    <meta property="og:title" content="संस्कृति संवर्धन मंडळ - SSM Management System">
+    <meta property="og:description" content="Complete Educational Management System for 15 departments including schools, colleges, and business units.">
+    <meta property="og:url" content="https://ssmportal.net">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="SSM Portal">
+    
+    <!-- Canonical URL -->
+    <link rel="canonical" href="https://ssmportal.net">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css?v=20250720" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css?v=20250720" rel="stylesheet">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <meta name="cache-buster" content="20250806-1300-DASHBOARD-DIRECT" />
+    <!-- Aggressive Cache Prevention -->
+    <script>
+        // AGGRESSIVE Cache Clear with Force Reload
+        if ('caches' in window) {
+            caches.keys().then(function(names) {
+                names.forEach(function(name) {
+                    caches.delete(name);
+                });
+            });
+        }
+        localStorage.clear();
+        sessionStorage.clear();
+        
+        // NO FORCE RELOAD - causing server issues
+        
+        console.log('🔄 FORCE All cache cleared + reload');
+    </script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #FF9933 0%, #FFFFFF 50%, #138808 100%);
+            min-height: 100vh;
+            padding: 0;
+            margin: 0;
+        }
+        
+        .container {
+            max-width: 1200px;
+            padding: 0 15px;
+        }
+        
+        .main-header {
+            background: linear-gradient(135deg, #FF6B35 0%, #F7931E 100%);
+            color: white;
+            padding: 20px 15px;
+            text-align: center;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.15);
+        }
+        
+        .main-header h1 {
+            font-size: 2.2rem;
+            font-weight: bold;
+            margin-bottom: 8px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .department-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+            transition: all 0.3s ease;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+            border: 2px solid transparent;
+            height: 180px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            text-align: center;
+        }
+        
+        .department-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+            border-color: #FF6B35;
+        }
+        
+        .educational-dept-card {
+            background: linear-gradient(135deg, #fff, #f8f9fa);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            border: 2px solid #e9ecef;
+            height: 160px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        
+        .educational-dept-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+            border-color: #FF9933;
+        }
+        
+        .educational-login-btn {
+            background: linear-gradient(135deg, #FF9933, #138808);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 25px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            display: inline-block;
+        }
+        
+        .educational-login-btn:hover {
+            background: linear-gradient(135deg, #138808, #FF9933);
+            color: white;
+            text-decoration: none;
+            transform: scale(1.05);
+        }
+        
+        .nav-tabs .nav-link {
+            background: linear-gradient(135deg, #FF9933, #138808);
+            color: white;
+            border: none;
+            margin: 0 5px;
+            border-radius: 10px 10px 0 0;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-tabs .nav-link:hover {
+            background: linear-gradient(135deg, #138808, #FF9933);
+            color: white;
+            transform: translateY(-2px);
+        }
+        
+        .nav-tabs .nav-link.active {
+            background: linear-gradient(135deg, #007bff, #6f42c1);
+            color: white;
+            border-color: transparent;
+        }
+        
+        /* Special styling for Central Office Tab */
+        .central-office-tab {
+            background: linear-gradient(135deg, #8e44ad, #9b59b6) !important;
+            color: white !important;
+        }
+        
+        .central-office-tab:hover {
+            background: linear-gradient(135deg, #9b59b6, #8e44ad) !important;
+            color: white !important;
+            transform: translateY(-2px);
+        }
+        
+        .central-office-tab.active {
+            background: linear-gradient(135deg, #6c3483, #8e44ad) !important;
+            color: white !important;
+            border-color: transparent !important;
+        }
+        
+        .tab-content {
+            background: white;
+            border-radius: 0 0 10px 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        }
+        
+        .dept-icon {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            color: #FF6B35;
+        }
+        
+        .dept-title {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 8px;
+        }
+        
+        .dept-subtitle {
+            color: #7f8c8d;
+            font-size: 0.8rem;
+            margin-bottom: 12px;
+        }
+        
+        .login-btn {
+            background: linear-gradient(135deg, #FF6B35 0%, #F7931E 100%);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+        
+        .login-btn:hover {
+            background: linear-gradient(135deg, #E55A2B 0%, #E0841A 100%);
+            transform: translateY(-2px);
+            color: white;
+        }
+        
+        .stats-card {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        
+        .stats-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #FF6B35;
+        }
+        
+        .footer-section {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container mt-2">
+        <!-- Live Digital Clock - Top Left Corner -->
+        <div class="position-fixed" style="top: 20px; left: 20px; z-index: 1000;">
+            <div id="liveDateTimeBox" class="rounded-3 shadow-lg border border-2 border-light" style="background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%); padding: 8px 12px; min-width: 140px;">
+                <div class="text-center">
+                    <div class="d-flex align-items-center justify-content-center mb-1">
+                        <i class="fas fa-clock text-warning me-1" style="font-size: 10px;"></i>
+                        <span class="text-warning fw-bold" style="font-size: 9px; letter-spacing: 0.5px;">LIVE CLOCK</span>
+                    </div>
+                    <div id="currentTime" class="text-white fw-bold" style="font-size: 16px; letter-spacing: 1px; font-family: 'Courier New', monospace; margin-bottom: 2px; text-shadow: 1px 1px 2px rgba(0,0,0,0.5);"></div>
+                    <div id="currentDate" class="text-light" style="font-size: 10px; line-height: 1; text-shadow: 1px 1px 1px rgba(0,0,0,0.3);"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Header with Organization Logos -->
+        <div class="main-header">
+            <div class="row align-items-center">
+                <div class="col-md-2" style="padding-left: 180px;">
+                    <!-- Shifted right to avoid clock overlap -->
+                    <img src="/static/uploads/baba_100.jpg" alt="Baba Logo" class="img-fluid rounded-circle" style="width: 80px; height: 80px; object-fit: cover; border: 3px solid white;">
+                </div>
+                <div class="col-md-2">
+                    <!-- Space for clock positioning -->
+                </div>
+                <div class="col-md-6 text-center">
+                    <h1>संस्कृति संवर्धन मंडळ</h1>
+                    <p class="fs-6 mb-1">केंद्रीय व्यवस्थापन प्रणाली</p>
+                    <p class="mb-0 small">SSM Central Management System</p>
+                </div>
+                <div class="col-md-2 position-relative d-flex flex-column align-items-end">
+                    <!-- Notification Button - Right Side -->
+                    <button id="notificationBtn" class="btn btn-warning mb-2" style="border-radius: 25px; padding: 6px 12px; border: none; box-shadow: 0 4px 8px rgba(255, 193, 7, 0.4); font-weight: bold; font-size: 12px;" onclick="showNotifications()">
+                        <i class="fas fa-bell me-1" style="font-size: 12px;"></i>New Changes
+                        <span id="notificationBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="display: none; font-size: 8px;">
+                            0
+                        </span>
+                    </button>
+                    
+                    <!-- SSM Professional Logo -->
+                    <div>
+                        <img src="/static/ssm_logo_header.png" alt="Sanskruti Samvardhan Mandal" class="img-fluid" style="max-width: 140px; height: auto; border-radius: 3px;">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics Row -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="stats-card">
+                    <div class="stats-number">15</div>
+                    <div>विभाग</div>
+                    <small class="text-muted">Departments</small>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card">
+                    <div class="stats-number">5</div>
+                    <div>सक्रिय शाळा</div>
+                    <small class="text-muted">Active Schools</small>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card">
+                    <div class="stats-number">CMS</div>
+                    <div>शीट सिस्टम</div>
+                    <small class="text-muted">Sheet System</small>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card">
+                    <div class="stats-number">2025</div>
+                    <div>शैक्षणिक वर्ष</div>
+                    <small class="text-muted">Academic Year</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Organization Information -->
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="footer-section">
+                    <h5><i class="fas fa-university text-primary"></i> संस्थेची माहिती (Organization Details)</h5>
+                    <div class="mt-3">
+                        <div class="card border-0 shadow-sm">
+                            <div class="card-body" id="organizationInfoCard">
+                                <h6 class="card-title text-primary">
+                                    <i class="fas fa-building"></i> <span id="orgName">संस्कृति संवर्धन मंडळ</span> (<span id="orgEnglishName">SSM</span>)
+                                </h6>
+                                <p class="card-text">
+                                    <strong>स्थापना:</strong> <span id="orgEstablished">1960</span><br>
+                                    <strong>उद्देश:</strong> <span id="orgPurpose">शिक्षण, संस्कृति आणि सामाजिक विकास</span><br>
+                                    <strong>मुख्यालय:</strong> <span id="orgHeadquarters">शारदानगर सगरोळी तालुका बिलोली जिल्हा नांदेड</span><br>
+                                    <strong>पत्ता:</strong> <span id="orgAddress">शारदानगर सगरोळी तालुका बिलोली जिल्हा नांदेड</span><br>
+                                    <strong>विभाग:</strong> <span id="orgDepartments">15</span> संस्था
+                                </p>
+                                <div class="mt-2" id="orgContactInfo" style="display: none;">
+                                    <small class="text-muted">
+                                        <span id="orgPhoneDisplay"></span>
+                                        <span id="orgEmailDisplay"></span>
+                                        <span id="orgWebsiteDisplay"></span>
+                                    </small>
+                                </div>
+                                <div class="mt-2">
+                                    <span class="badge bg-success me-1">शैक्षणिक विभाग</span>
+                                    <span class="badge bg-info me-1">संस्था प्रकल्प</span>
+                                    <span class="badge bg-warning text-dark">संस्था मध्यवर्ती कार्यालय</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="footer-section">
+                    <h5><i class="fas fa-bullhorn text-warning"></i> ताजी घोषणा (Latest Announcements)</h5>
+                    <div class="mt-3">
+                        {% if announcements %}
+                        {% for announcement in announcements[:2] %}
+                        <div class="alert alert-info mb-2">
+                            <h6 class="alert-heading mb-1">
+                                <i class="fas fa-bell"></i> {{ announcement.title }}
+                            </h6>
+                            <p class="mb-1 small">{{ announcement.content[:80] }}{% if announcement.content|length > 80 %}...{% endif %}</p>
+                            <small class="text-muted">
+                                <i class="fas fa-calendar"></i> 
+                                {% if announcement.created_at %}
+                                    {{ announcement.created_at.strftime('%d/%m/%Y') }}
+                                {% else %}
+                                    आज
+                                {% endif %}
+                            </small>
+                        </div>
+                        {% endfor %}
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Navigation Tabs -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <nav>
+                    <div class="nav nav-tabs nav-justified" id="nav-tab" role="tablist">
+                        <button class="nav-link" id="nav-other-depts-tab" data-bs-toggle="tab" data-bs-target="#nav-other-depts" type="button" role="tab">
+                            <i class="fas fa-building me-2"></i>संस्था प्रकल्प (Business)
+                        </button>
+                        <button class="nav-link" id="nav-edu-depts-tab" data-bs-toggle="tab" data-bs-target="#nav-edu-depts" type="button" role="tab">
+                            <i class="fas fa-graduation-cap me-2"></i>संस्थेतील सर्व शैक्षणिक विभाग
+                        </button>
+                        <button class="nav-link central-office-tab" id="nav-central-office-tab" data-bs-toggle="tab" data-bs-target="#nav-central-office" type="button" role="tab">
+                            <i class="fas fa-city me-2"></i>संस्था मध्यवर्ती कार्यालय विभाग
+                        </button>
+                    </div>
+                </nav>
+                <div class="tab-content p-4" id="nav-tabContent">
+                    <!-- Educational Departments Tab -->
+                    <div class="tab-pane fade" id="nav-edu-depts" role="tabpanel">
+                        <div class="row justify-content-center">
+                            {% for dept in departments %}
+                            {% if dept.code in ['SCSHS', 'JBS', 'SCSSV', 'MES', 'TCS', 'BBA'] %}
+                            <div class="col-md-6 col-lg-4 mb-3">
+                                <div class="educational-dept-card">
+                                    {% if dept.code == 'SCSHS' %}
+                                        <i class="fas fa-graduation-cap dept-icon text-primary"></i>
+                                        <div class="dept-title">{{ dept.marathi_name }}</div>
+                                        <div class="dept-subtitle">
+                                            <small class="text-muted">8th-12th | जुनिअर कॉलेज (iZest)</small>
+                                        </div>
+                                    {% elif dept.code == 'JBS' %}
+                                        <i class="fas fa-child dept-icon text-warning"></i>
+                                        <div class="dept-title">{{ dept.marathi_name }}</div>
+                                        <div class="dept-subtitle">
+                                            <small class="text-muted">जुनियर बेसिक स्कूल</small>
+                                        </div>
+                                    {% elif dept.code == 'SCSSV' %}
+                                        <i class="fas fa-shield-alt dept-icon text-success"></i>
+                                        <div class="dept-title">{{ dept.marathi_name }}</div>
+                                        <div class="dept-subtitle">
+                                            <small class="text-muted">सैनिक विद्यालय | हॉस्टेल सुविधा</small>
+                                        </div>
+                                    {% elif dept.code == 'MES' %}
+                                        <i class="fas fa-star dept-icon text-info"></i>
+                                        <div class="dept-title">{{ dept.marathi_name }}</div>
+                                        <div class="dept-subtitle">
+                                            <small class="text-muted">मिलेनियम स्कूल</small>
+                                        </div>
+                                    {% elif dept.code == 'TCS' %}
+                                        <i class="fas fa-lightbulb dept-icon text-warning"></i>
+                                        <div class="dept-title">{{ dept.marathi_name }}</div>
+                                        <div class="dept-subtitle">
+                                            <small class="text-muted">The Concept School | Innovation</small>
+                                        </div>
+                                    {% elif dept.code == 'BBA' %}
+                                        <i class="fas fa-university dept-icon text-danger"></i>
+                                        <div class="dept-title">{{ dept.marathi_name }}</div>
+                                        <div class="dept-subtitle">
+                                            <small class="text-muted">Business Administration | College</small>
+                                        </div>
+                                    {% endif %}
+                                    
+                                    <div class="mt-3">
+                                        {% if dept.code == 'SCSHS' %}
+                                        <a href="/scshs-dashboard" class="educational-login-btn">
+                                            <i class="fas fa-sign-in-alt me-1"></i> डॅशबोर्ड
+                                        </a>
+                                        {% elif dept.code == 'BBA' %}
+                                        <a href="/bba-dashboard" class="educational-login-btn">
+                                            <i class="fas fa-sign-in-alt me-1"></i> डॅशबोर्ड
+                                        </a>
+                                        {% elif dept.code == 'TCS' %}
+                                        <a href="/tcs-dashboard" class="educational-login-btn">
+                                            <i class="fas fa-sign-in-alt me-1"></i> डॅशबोर्ड
+                                        </a>
+                                        {% elif dept.code == 'SCSSV' %}
+                                        <a href="/scssv-dashboard" class="educational-login-btn">
+                                            <i class="fas fa-sign-in-alt me-1"></i> डॅशबोर्ड
+                                        </a>
+                                        {% elif dept.code == 'JBS' %}
+                                        <a href="/jbs-dashboard" class="educational-login-btn">
+                                            <i class="fas fa-sign-in-alt me-1"></i> डॅशबोर्ड
+                                        </a>
+                                        {% elif dept.code == 'MES' %}
+                                        <a href="/mes-dashboard" class="educational-login-btn">
+                                            <i class="fas fa-sign-in-alt me-1"></i> डॅशबोर्ड
+                                        </a>
+                                        {% else %}
+                                        <a href="/department/{{ dept.code }}" class="educational-login-btn">
+                                            <i class="fas fa-sign-in-alt me-1"></i> डॅशबोर्ड
+                                        </a>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            {% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    <!-- Business Departments Tab with Admin Login -->
+                    <div class="tab-pane fade" id="nav-other-depts" role="tabpanel" style="position: relative; min-height: 600px;">
+                        
+                        <!-- Business Admin Login Box (Fixed Position - Next to Content) -->
+                        <div id="businessAdminLoginBox" style="position: fixed; top: 200px; right: 30px; z-index: 1000; display: block !important;">
+                            <div class="card border-0" style="width: 150px; box-shadow: 0 4px 12px rgba(0,0,0,0.25); border-radius: 8px; background: linear-gradient(135deg, #667eea, #764ba2);">
+                                <div class="card-header text-center py-1 border-0" style="background: transparent;">
+                                    <small class="text-white fw-bold">
+                                        <i class="fas fa-lock"></i> Admin Login
+                                    </small>
+                                </div>
+                                <div class="card-body" style="padding: 6px;">
+                                    <input type="text" id="businessAdminUsername" class="form-control form-control-sm mb-1" placeholder="Username" style="font-size: 10px; height: 20px;">
+                                    <input type="password" id="businessAdminPassword" class="form-control form-control-sm mb-1" placeholder="Password" style="font-size: 10px; height: 20px;">
+                                    <button onclick="businessAdminLogin()" class="btn btn-warning btn-sm w-100" style="font-size: 10px; padding: 1px; height: 20px;">
+                                        <i class="fas fa-sign-in-alt"></i> Login
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Business Admin Panel (Initially Hidden) -->
+                        <div id="businessAdminPanel" style="display: none; background: rgba(255,255,255,0.95); padding: 20px; border-radius: 10px; margin-bottom: 20px;">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h4 class="text-primary">
+                                    <i class="fas fa-crown text-warning"></i> Business Admin Control Panel
+                                </h4>
+                                <button onclick="businessAdminLogout()" class="btn btn-danger btn-sm">
+                                    <i class="fas fa-sign-out-alt"></i> Logout
+                                </button>
+                            </div>
+                            
+                            <!-- Business Department Password Management -->
+                            <div class="card mb-3">
+                                <div class="card-header bg-primary text-white">
+                                    <i class="fas fa-key"></i> Business Department Passwords
+                                </div>
+                                <div class="card-body">
+                                    <div class="table-responsive">
+                                        <table class="table table-sm">
+                                            <thead>
+                                                <tr>
+                                                    <th>Department</th>
+                                                    <th>Current Password</th>
+                                                    <th>New Password</th>
+                                                    <th>Action</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr>
+                                                    <td>KVK (कृषी)</td>
+                                                    <td id="kvk-current-pwd">kvk123</td>
+                                                    <td><input type="text" id="kvk-new-pwd" class="form-control form-control-sm" placeholder="New password"></td>
+                                                    <td><button onclick="changeBusinessPassword('kvk')" class="btn btn-sm btn-success">Change</button></td>
+                                                </tr>
+                                                <tr>
+                                                    <td>UDYAMITA (उद्यमिता)</td>
+                                                    <td id="udyamita-current-pwd">udyamita123</td>
+                                                    <td><input type="text" id="udyamita-new-pwd" class="form-control form-control-sm" placeholder="New password"></td>
+                                                    <td><button onclick="changeBusinessPassword('udyamita')" class="btn btn-sm btn-success">Change</button></td>
+                                                </tr>
+                                                <tr>
+                                                    <td>UTKARSH (उत्कर्ष)</td>
+                                                    <td id="utkarsh-current-pwd">utkarsh123</td>
+                                                    <td><input type="text" id="utkarsh-new-pwd" class="form-control form-control-sm" placeholder="New password"></td>
+                                                    <td><button onclick="changeBusinessPassword('utkarsh')" class="btn btn-sm btn-success">Change</button></td>
+                                                </tr>
+                                                <tr>
+                                                    <td>NIDHI (निधी)</td>
+                                                    <td id="nidhi-current-pwd">nidhi123</td>
+                                                    <td><input type="text" id="nidhi-new-pwd" class="form-control form-control-sm" placeholder="New password"></td>
+                                                    <td><button onclick="changeBusinessPassword('nidhi')" class="btn btn-sm btn-success">Change</button></td>
+                                                </tr>
+                                                <tr>
+                                                    <td>GUESTHOUSE</td>
+                                                    <td id="guesthouse-current-pwd">guest123</td>
+                                                    <td><input type="text" id="guesthouse-new-pwd" class="form-control form-control-sm" placeholder="New password"></td>
+                                                    <td><button onclick="changeBusinessPassword('guesthouse')" class="btn btn-sm btn-success">Change</button></td>
+                                                </tr>
+                                                <tr>
+                                                    <td>VEDA (वेदायन)</td>
+                                                    <td id="veda-current-pwd">veda123</td>
+                                                    <td><input type="text" id="veda-new-pwd" class="form-control form-control-sm" placeholder="New password"></td>
+                                                    <td><button onclick="changeBusinessPassword('veda')" class="btn btn-sm btn-success">Change</button></td>
+                                                </tr>
+                                                <tr>
+                                                    <td>ENV (पर्यावरण)</td>
+                                                    <td id="env-current-pwd">env123</td>
+                                                    <td><input type="text" id="env-new-pwd" class="form-control form-control-sm" placeholder="New password"></td>
+                                                    <td><button onclick="changeBusinessPassword('env')" class="btn btn-sm btn-success">Change</button></td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Department Activation Control -->
+                            <div class="card">
+                                <div class="card-header bg-info text-white">
+                                    <i class="fas fa-toggle-on"></i> Department Activation Control
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-3 mb-2">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input" type="checkbox" id="kvk-active" checked onchange="toggleBusinessDept('kvk', this.checked)">
+                                                <label class="form-check-label" for="kvk-active">KVK</label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3 mb-2">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input" type="checkbox" id="udyamita-active" checked onchange="toggleBusinessDept('udyamita', this.checked)">
+                                                <label class="form-check-label" for="udyamita-active">UDYAMITA</label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3 mb-2">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input" type="checkbox" id="utkarsh-active" checked onchange="toggleBusinessDept('utkarsh', this.checked)">
+                                                <label class="form-check-label" for="utkarsh-active">UTKARSH</label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3 mb-2">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input" type="checkbox" id="nidhi-active" checked onchange="toggleBusinessDept('nidhi', this.checked)">
+                                                <label class="form-check-label" for="nidhi-active">NIDHI</label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3 mb-2">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input" type="checkbox" id="guesthouse-active" checked onchange="toggleBusinessDept('guesthouse', this.checked)">
+                                                <label class="form-check-label" for="guesthouse-active">GUESTHOUSE</label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3 mb-2">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input" type="checkbox" id="veda-active" checked onchange="toggleBusinessDept('veda', this.checked)">
+                                                <label class="form-check-label" for="veda-active">VEDA</label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3 mb-2">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input" type="checkbox" id="env-active" checked onchange="toggleBusinessDept('env', this.checked)">
+                                                <label class="form-check-label" for="env-active">ENV</label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row justify-content-center">
+                            {% for dept in departments %}
+                            {% if dept.code not in ['SCSHS', 'JBS', 'SCSSV', 'MES', 'TCS', 'BBA', 'ADMIN', 'SANTHA'] %}
+                            <div class="col-md-6 col-lg-4 mb-3">
+                                <div class="department-card">
+                    {% if dept.code == 'SCSHS' %}
+                        <i class="fas fa-graduation-cap dept-icon"></i>
+                    {% elif dept.code == 'SCSSV' %}
+                        <i class="fas fa-shield-alt dept-icon"></i>
+                    {% elif dept.code == 'JBS' %}
+                        <i class="fas fa-child dept-icon"></i>
+                    {% elif dept.code == 'SANTHA' %}
+                        <i class="fas fa-theater-masks dept-icon"></i>
+                    {% elif dept.code == 'KVK' %}
+                        <i class="fas fa-seedling dept-icon" style="color: #28A745;"></i>
+                    {% elif dept.code == 'UDYAMITA' %}
+                        <i class="fas fa-rocket dept-icon" style="color: #9C27B0;"></i>
+                    {% elif dept.code == 'TCS' %}
+                        <i class="fas fa-lightbulb dept-icon" style="color: #FD7E14;"></i>
+                    {% elif dept.code == 'UTKARSH' %}
+                        <i class="fas fa-industry dept-icon" style="color: #28A745;"></i>
+                    {% elif dept.code == 'NIDHI' %}
+                        <i class="fas fa-hand-holding-usd dept-icon" style="color: #6f42c1;"></i>
+                    {% elif dept.code == 'GUESTHOUSE' %}
+                        <i class="fas fa-bed dept-icon" style="color: #8B4513;"></i>
+                    {% elif dept.code == 'VEDA' %}
+                        <i class="fas fa-atom dept-icon" style="color: #FF6B35;"></i>
+                    {% elif dept.code == 'BBA' %}
+                        <i class="fas fa-graduation-cap dept-icon" style="color: #FF6B35;"></i>
+                    {% elif dept.code == 'ENV' %}
+                        <i class="fas fa-leaf dept-icon" style="color: #228B22;"></i>
+                    {% elif dept.code == 'ADMIN' %}
+                        <i class="fas fa-user-shield dept-icon"></i>
+                    {% elif dept.code == 'MES' %}
+                        <i class="fas fa-star dept-icon"></i>
+                    {% else %}
+                        <i class="fas fa-building dept-icon"></i>
+                    {% endif %}
+                    
+                    <div class="dept-title">{{ dept.marathi_name }}</div>
+                    <div class="dept-subtitle">
+                        {% if dept.code == 'UTKARSH' %}
+                        <small class="text-muted">फूड प्रोसेसिंग | विसावा कॅन्टीन | प्रॉडक्ट सेलिंग</small>
+                        {% elif dept.code == 'GUESTHOUSE' %}
+                        <small class="text-muted">खोली व्यवस्थापन | भोजन व्यवस्था | ऑनलाइन बुकिंग</small>
+                        {% elif dept.code == 'VEDA' %}
+                        <small class="text-muted">अवकाश विज्ञान | भौतिक शास्त्र | रसायनशास्त्र | जीवशास्त्र</small>
+                        {% elif dept.code == 'BBA' %}
+                        <small class="text-muted">Student Admissions | Examination Department | Programs & Activities</small>
+                        {% elif dept.code == 'ENV' %}
+                        <small class="text-muted">भूमी व जल संरक्षण | वनीकरण कार्य | कृषी विकास | समुदाय संघटना</small>
+                        {% else %}
+                        {{ dept.name or 'Business Management System' }}
+                        {% endif %}
+                    </div>
+                    
+                    {% if dept.code == 'KVK' %}
+                    <a href="#" onclick="showDeptLogin('kvk'); return false;" class="login-btn">
+                        <i class="fas fa-leaf"></i> कृषी डॅशबोर्ड
+                    </a>
+                    {% elif dept.code == 'UDYAMITA' %}
+                    <a href="#" onclick="showDeptLogin('udyamita'); return false;" class="login-btn">
+                        <i class="fas fa-rocket"></i> उद्यमिता डॅशबोर्ड
+                    </a>
+                    {% elif dept.code == 'TCS' %}
+                    <a href="/tcs-direct" class="login-btn">
+                        <i class="fas fa-lightbulb"></i> TCS डॅशबोर्ड
+                    </a>
+                    {% elif dept.code == 'UTKARSH' %}
+                    <div class="text-center mb-2">
+                        <div class="badge bg-success me-1">25 उत्पादने</div>
+                        <div class="badge bg-primary me-1">₹50K विक्री</div>
+                        <div class="badge bg-warning">150 बिल</div>
+                    </div>
+                    <a href="#" onclick="showDeptLogin('utkarsh'); return false;" class="login-btn">
+                        <i class="fas fa-industry"></i> उत्कर्ष डॅशबोर्ड
+                    </a>
+                    {% elif dept.code == 'NIDHI' %}
+                    <div class="text-center mb-2">
+                        <div class="badge bg-success me-1">156 डोनर्स</div>
+                        <div class="badge bg-primary me-1">₹25L निधी</div>
+                        <div class="badge bg-warning">24 प्रपोजल</div>
+                    </div>
+                    <a href="#" onclick="showDeptLogin('nidhi'); return false;" class="login-btn">
+                        <i class="fas fa-hand-holding-usd"></i> निधी व्यवस्थापन
+                    </a>
+                    {% elif dept.code == 'GUESTHOUSE' %}
+                    <div class="text-center mb-2">
+                        <div class="badge bg-success me-1">12 खोल्या</div>
+                        <div class="badge bg-primary me-1">25 पाहुणे</div>
+                        <div class="badge bg-warning">8 भरलेल्या</div>
+                    </div>
+                    <a href="#" onclick="showDeptLogin('guesthouse'); return false;" class="login-btn">
+                        <i class="fas fa-bed"></i> गेस्ट हाऊस डॅशबोर्ड
+                    </a>
+                    {% elif dept.code == 'VEDA' %}
+                    <div class="text-center mb-2">
+                        <div class="badge bg-success me-1">250+ विद्यार्थी</div>
+                        <div class="badge bg-primary me-1">15 उपकरणे</div>
+                        <div class="badge bg-warning">5 प्रयोगशाळा</div>
+                    </div>
+                    <a href="#" onclick="showDeptLogin('veda'); return false;" class="login-btn">
+                        <i class="fas fa-atom"></i> वेदायन डॅशबोर्ड
+                    </a>
+                    
+
+                    {% elif dept.code == 'BBA' %}
+                    <div class="text-center mb-2">
+                        <div class="badge bg-success me-1">1,250 Students</div>
+                        <div class="badge bg-primary me-1">85 Faculty</div>
+                        <div class="badge bg-warning">95% Placement</div>
+                    </div>
+                    <a href="/bba-direct" class="login-btn">
+                        <i class="fas fa-graduation-cap"></i> BBA College Dashboard
+                    </a>
+                    {% elif dept.code == 'ENV' %}
+                    <div class="text-center mb-2">
+                        <div class="badge bg-success me-1">450 हेक्टर</div>
+                        <div class="badge bg-primary me-1">25 प्रकल्प</div>
+                        <div class="badge bg-warning">85% यशस्वी</div>
+                    </div>
+                    <a href="#" onclick="showDeptLogin('env'); return false;" class="login-btn">
+                        <i class="fas fa-leaf"></i> पर्यावरण डॅशबोर्ड
+                    </a>
+                    {% else %}
+                    <a href="/login" class="login-btn">
+                        <i class="fas fa-sign-in-alt"></i> प्रवेश करा
+                    </a>
+                    {% endif %}
+                    
+                    <!-- Admin Direct Access Button (Only visible to Admin) -->
+                    <div class="mt-2" id="admin-access-{{ dept.code }}" style="display: none;">
+                        <a href="/admin/access-department/{{ dept.code }}" class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-user-shield"></i> Admin Access
+                        </a>
+                    </div>
+                                </div>
+                            </div>
+                            {% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    <!-- Central Office Department Tab -->
+                    <div class="tab-pane fade" id="nav-central-office" role="tabpanel">
+                        <div class="row justify-content-center">
+                            <div class="col-md-8 col-lg-6">
+                                <div class="card border-0 shadow-lg" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                                    <div class="card-body text-center p-5">
+                                        <div class="mb-4">
+                                            <i class="fas fa-city fa-4x text-white mb-3"></i>
+                                            <h3 class="text-white mb-3">संस्था मध्यवर्ती कार्यालय विभाग</h3>
+                                            <p class="text-white-50 mb-4">
+                                                SANTHA HR - समन्वय समिती व केंद्रीय व्यवस्थापन
+                                            </p>
+                                        </div>
+                                        
+                                        <div class="row text-center mb-4">
+                                            <div class="col-4">
+                                                <div class="bg-white bg-opacity-20 rounded p-3">
+                                                    <h4 class="text-white mb-1">15</h4>
+                                                    <small class="text-white-50">विभाग</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-4">
+                                                <div class="bg-white bg-opacity-20 rounded p-3">
+                                                    <h4 class="text-white mb-1">250+</h4>
+                                                    <small class="text-white-50">कर्मचारी</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-4">
+                                                <div class="bg-white bg-opacity-20 rounded p-3">
+                                                    <h4 class="text-white mb-1">60+</h4>
+                                                    <small class="text-white-50">वर्षे सेवा</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="mb-4">
+                                            <div class="bg-white bg-opacity-10 rounded p-3 mb-3">
+                                                <h6 class="text-white mb-2">
+                                                    <i class="fas fa-users me-2"></i>मुख्य सेवा
+                                                </h6>
+                                                <p class="text-white-50 small mb-0">
+                                                    समन्वय समिती मीटिंग, HR व्यवस्थापन, केंद्रीय निर्णय, विभागीय समन्वय
+                                                </p>
+                                            </div>
+                                        </div>
+                                        
+                                        <a href="/dashboard?dept=SANTHA" class="btn btn-light btn-lg px-5 py-3">
+                                            <i class="fas fa-university me-2"></i>SANTHA Dashboard
+                                        </a>
+                                        
+                                        <div class="mt-3">
+                                            <small class="text-white-50">
+                                                <i class="fas fa-shield-alt me-1"></i>केंद्रीय कार्यालय प्रवेश
+                                            </small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Daily Announcements & System Info Section -->
+                <div class="row mt-4">
+                    <div class="col-md-12">
+                        <div class="card border-0 shadow-sm" style="background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);">
+                            <div class="card-body p-4">
+                                <div class="row">
+                                    <!-- Daily Announcements -->
+                                    <div class="col-md-6">
+                                        <h5 class="mb-3" style="color: #495057;">
+                                            <i class="fas fa-bullhorn text-warning me-2"></i>आजच्या उद्घोषणा
+                                        </h5>
+                                        <div class="announcement-box p-3 rounded" style="background: rgba(255,193,7,0.1); border-left: 4px solid #ffc107; max-height: 200px; overflow-y: auto;">
+                                            <div class="announcement-item mb-2">
+                                                <strong>सर्वर मेंटेनन्स:</strong> <small class="text-muted">23 July 2025</small><br>
+                                                <small>आज रात्री 11:00 ते 12:00 पर्यंत system maintenance असेल। कृपया त्या वेळी login करू नका.</small>
+                                            </div>
+                                            <div class="announcement-item mb-2">
+                                                <strong>नवीन फीचर्स:</strong> <small class="text-muted">22 July 2025</small><br>
+                                                <small>मुख्य वैशिष्ट्ये section removed केले आहे homepage वरून user feedback नुसार.</small>
+                                            </div>
+                                            <div class="announcement-item mb-2">
+                                                <strong>डेली बॅकअप:</strong> <small class="text-muted">Daily</small><br>
+                                                <small>प्रत्येक रात्री 2:00 वाजता automatic database backup होते. तुमचा डेटा सुरक्षित आहे.</small>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- System Usage Guide -->
+                                    <div class="col-md-6">
+                                        <h5 class="mb-3" style="color: #495057;">
+                                            <i class="fas fa-question-circle text-info me-2"></i>सिस्टम वापरण्याची माहिती
+                                        </h5>
+                                        <div class="guide-box p-3 rounded" style="background: rgba(13,202,240,0.1); border-left: 4px solid #0dcaf0; max-height: 200px; overflow-y: auto;">
+                                            <div class="guide-item mb-3">
+                                                <strong><i class="fas fa-file-pdf text-danger me-1"></i> Guidelines PDF:</strong>
+                                                <a href="/static/system-guidelines.pdf" class="btn btn-sm btn-outline-danger ms-2" target="_blank">
+                                                    <i class="fas fa-download"></i> Download
+                                                </a>
+                                            </div>
+                                            <div class="guide-item mb-2">
+                                                <strong>1. Login करण्यासाठी:</strong><br>
+                                                <small>वरील "सिस्टम Login" बटण वापरा किंवा department card वर click करा</small>
+                                            </div>
+                                            <div class="guide-item mb-2">
+                                                <strong>2. Cache समस्या:</strong><br>
+                                                <small>Browser cache clear करण्यासाठी "Force Refresh" बटण वापरा</small>
+                                            </div>
+                                            <div class="guide-item mb-2">
+                                                <strong>3. सपोर्ट:</strong><br>
+                                                <small>Technical support साठी admin@ssmportal.net वर संपर्क करा</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- New Coming Soon Features Section -->
+        <div class="row mt-4">
+            <div class="col-md-12">
+                <div class="card border-0 shadow-sm" style="background: linear-gradient(135deg, #e3f2fd 0%, #f3e5f5 100%);">
+                    <div class="card-body text-center p-4">
+                        <h4 class="mb-4" style="color: #1976d2;">
+                            <i class="fas fa-star"></i> New Coming Soon Features
+                        </h4>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="d-flex align-items-center justify-content-center mb-3">
+                                    <i class="fas fa-seedling fa-3x text-success me-3"></i>
+                                    <div class="text-start">
+                                        <h6 class="mb-1">नवीन तंत्रज्ञान प्रकल्प</h6>
+                                        <small class="text-muted">AI powered कृषी तंत्रज्ञान with real-time farmer guidance</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="d-flex align-items-center justify-content-center mb-3">
+                                    <i class="fas fa-mobile-alt fa-3x text-primary me-3"></i>
+                                    <div class="text-start">
+                                        <h6 class="mb-1">मोबाईल ॲप्लिकेशन</h6>
+                                        <small class="text-muted">Android app with QR code based student management system</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-3 p-3 rounded" style="background: rgba(255,193,7,0.1); border-left: 4px solid #ffc107;">
+                            <p class="mb-0" style="color: #e65100;">
+                                <i class="fas fa-info-circle me-2"></i>
+                                आगामी अपडेट: व्यावसायिक प्रशिक्षण योजना, ऑनलाइन परीक्षा सिस्टम, डिजिटल प्रमाणपत्र व्यवस्थापन आणि आधुनिक ग्रंथालय व्यवस्थापन
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- System Login and Actions -->
+        <div class="row mt-4">
+            <div class="col-md-12">
+                <div class="footer-section">
+                    <div class="mt-4">
+                        <a href="/login" class="login-btn me-3">
+                            <i class="fas fa-sign-in-alt"></i> सिस्टम Login
+                        </a>
+
+                        <button class="btn btn-sm btn-warning me-2" onclick="forceClearAndRefresh()">
+                            <i class="fas fa-sync-alt"></i> Force Refresh
+                        </button>
+                        
+                        <span class="text-muted">
+                            Version: SMS_Fixed_20250720 | Status: Online System Ready
+                        </span>
+                        <br><small class="text-muted mt-2 d-block">
+                            <i class="fas fa-code"></i> Developed by Shitalkumar Joshi SSM CVR Lab
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+                    
+                    <!-- Contact Information -->
+                    <div class="mt-4 p-3 bg-light rounded">
+                        <div class="row">
+                            <div class="col-md-12">
+                                <h6><i class="fas fa-map-marker-alt text-danger"></i> संपर्क माहिती</h6>
+                                <p class="mb-1"><strong>संस्कृति संवर्धन मंडळ</strong></p>
+                                <p class="mb-1">शारदानगर सगरोळी तालुका बिलोली जिल्हा नांदेड</p>
+                                <p class="mb-0"><strong>संपर्क:</strong> संस्कृति संवर्धन मंडळ कार्यालय</p>
+                                <p class="mb-0"><strong>स्थिती:</strong> ऑनलाइन सिस्टम active आहे</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Department Login Modal -->
+    <div class="modal fade" id="deptLoginModal" tabindex="-1" aria-hidden="true" style="backdrop-filter: blur(5px); background-color: rgba(0,0,0,0.8) !important;">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content" style="border-radius: 15px; overflow: hidden; box-shadow: 0 15px 35px rgba(0,0,0,0.5); background-color: white !important;">
+                <div class="modal-header" id="deptModalHeader" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none;">
+                    <h5 class="modal-title text-white">
+                        <i class="fas fa-lock me-2"></i>
+                        <span id="deptModalTitle">Department Login</span>
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="text-center mb-3">
+                        <i id="deptModalIcon" class="fas fa-building fa-3x" style="color: #667eea;"></i>
+                    </div>
+                    <form id="deptLoginForm">
+                        <div class="mb-3">
+                            <label class="form-label">Password</label>
+                            <input type="password" id="deptPassword" class="form-control" placeholder="Enter department password" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-sign-in-alt me-2"></i>Login
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Modal -->
+    <div class="modal fade" id="notificationModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header bg-warning">
+                    <h5 class="modal-title">
+                        <i class="fas fa-bell me-2"></i>ताजे बदल (Recent Changes)
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="notificationContent">
+                        <div class="text-center">
+                            <div class="spinner-border text-warning" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            <p class="mt-2">Changes लोड होत आहेत...</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">बंद करा</button>
+                    <button type="button" class="btn btn-warning" onclick="markAllRead()">सर्व वाचले म्हणा</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Load organization information from API
+        function loadOrganizationInfo() {
+            fetch('/api/organization-info')
+                .then(response => response.json())
+                .then(data => {
+                    // Update organization info card
+                    if (document.getElementById('orgName')) {
+                        document.getElementById('orgName').textContent = data.name;
+                    }
+                    if (document.getElementById('orgEnglishName')) {
+                        document.getElementById('orgEnglishName').textContent = data.english_name;
+                    }
+                    if (document.getElementById('orgEstablished')) {
+                        document.getElementById('orgEstablished').textContent = data.established_year;
+                    }
+                    if (document.getElementById('orgPurpose')) {
+                        document.getElementById('orgPurpose').textContent = data.purpose;
+                    }
+                    if (document.getElementById('orgHeadquarters')) {
+                        document.getElementById('orgHeadquarters').textContent = data.headquarters;
+                    }
+                    if (document.getElementById('orgAddress')) {
+                        document.getElementById('orgAddress').textContent = data.address;
+                    }
+                    if (document.getElementById('orgDepartments')) {
+                        document.getElementById('orgDepartments').textContent = data.total_departments;
+                    }
+                    
+                    // Show contact info if available
+                    if (data.phone || data.email || data.website) {
+                        const contactInfo = document.getElementById('orgContactInfo');
+                        if (contactInfo) {
+                            contactInfo.style.display = 'block';
+                            
+                            if (document.getElementById('orgPhoneDisplay') && data.phone) {
+                                document.getElementById('orgPhoneDisplay').textContent = `📞 ${data.phone}`;
+                            }
+                            if (document.getElementById('orgEmailDisplay') && data.email) {
+                                document.getElementById('orgEmailDisplay').textContent = ` 📧 ${data.email}`;
+                            }
+                            if (document.getElementById('orgWebsiteDisplay') && data.website) {
+                                document.getElementById('orgWebsiteDisplay').textContent = ` 🌐 ${data.website}`;
+                            }
+                        }
+                    }
+                })
+                .catch(error => {
+                    console.log('Organization info API not available, using default values');
+                });
+        }
+        
+        // Force Clear and Refresh function
+        function forceClearAndRefresh() {
+            console.log('🔄 Force clearing all cache and refreshing...');
+            
+            // Clear all types of browser storage
+            localStorage.clear();
+            sessionStorage.clear();
+            
+            // Clear all caches
+            if ('caches' in window) {
+                caches.keys().then(function(names) {
+                    names.forEach(function(name) {
+                        caches.delete(name);
+                    });
+                });
+            }
+            
+            // Show loading indicator
+            document.body.innerHTML = '<div class="text-center mt-5"><div class="spinner-border text-primary" role="status"></div><br><h5 class="mt-3">पेज refresh होत आहे...</h5><p>कृपया थांबा...</p></div>';
+            
+            // Force complete page reload with cache bypass
+            setTimeout(() => {
+                window.location.reload(true);
+            }, 1000);
+        }
+        
+        // Auto clear cache every 30 seconds to prevent issues
+        setInterval(() => {
+            if ('caches' in window) {
+                caches.keys().then(function(names) {
+                    names.forEach(function(name) {
+                        caches.delete(name);
+                    });
+                });
+            }
+        }, 30000);
+        
+        // Educational Department Login Function
+        function loginToDepartment(deptCode) {
+            const deptLoginMap = {
+                'scshs': '/login?dept=scshs',
+                'jbs': '/login?dept=jbs', 
+                'scssv': '/login?dept=scssv',
+                'mes': '/login?dept=mes',
+                'tcs': '/tcs-direct',
+                'bba': '/bba-direct'
+            };
+            
+            if (deptLoginMap[deptCode]) {
+                window.location.href = deptLoginMap[deptCode];
+            } else {
+                alert('डॅशबोर्ड लवकरच उपलब्ध होईल!');
+            }
+        }
+        
+        // Load organization info on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadOrganizationInfo();
+            // Initialize Business department passwords from storage
+            initializeBusinessPasswords();
+            
+            // Initialize department login form handler
+            const deptLoginForm = document.getElementById('deptLoginForm');
+            if (deptLoginForm) {
+                deptLoginForm.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    
+                    const password = document.getElementById('deptPassword').value;
+                    const storedPassword = sessionStorage.getItem(`business_pwd_${currentDept}`) || getDefaultPassword(currentDept);
+                    
+                    if (password === storedPassword) {
+                        // Close modal
+                        bootstrap.Modal.getInstance(document.getElementById('deptLoginModal')).hide();
+                        
+                        // Redirect to department dashboard
+                        const redirectMap = {
+                            'kvk': '/kvk-direct',
+                            'udyamita': '/udyamita-direct',
+                            'utkarsh': '/utkarsh-direct',
+                            'nidhi': '/nidhi-direct',
+                            'guesthouse': '/guesthouse-direct',
+                            'veda': '/veda-direct',
+                            'env': '/env-direct'
+                        };
+                        
+                        if (redirectMap[currentDept]) {
+                            window.location.href = redirectMap[currentDept];
+                        }
+                    } else {
+                        alert('❌ Invalid password! Please try again.');
+                    }
+                });
+            }
+        });
+        
+        // Business Admin Functions
+        function businessAdminLogin() {
+            const username = document.getElementById('businessAdminUsername').value;
+            const password = document.getElementById('businessAdminPassword').value;
+            
+            if (username === 'admin' && password === 'admin123') {
+                sessionStorage.setItem('businessAdminLoggedIn', 'true');
+                document.getElementById('businessAdminLoginBox').style.display = 'none';
+                document.getElementById('businessAdminPanel').style.display = 'block';
+                alert('✅ Business Admin login successful!');
+            } else {
+                alert('❌ Invalid credentials!');
+            }
+        }
+        
+        function businessAdminLogout() {
+            sessionStorage.removeItem('businessAdminLoggedIn');
+            document.getElementById('businessAdminLoginBox').style.display = 'block';
+            document.getElementById('businessAdminPanel').style.display = 'none';
+        }
+        
+        // Initialize Business passwords from storage
+        function initializeBusinessPasswords() {
+            const depts = ['kvk', 'udyamita', 'utkarsh', 'nidhi', 'guesthouse', 'veda', 'env'];
+            const defaultPasswords = {
+                'kvk': 'kvk123',
+                'udyamita': 'udyamita123',
+                'utkarsh': 'utkarsh123',
+                'nidhi': 'nidhi123',
+                'guesthouse': 'guest123',
+                'veda': 'veda123',
+                'env': 'env123'
+            };
+            
+            depts.forEach(dept => {
+                const storedPassword = sessionStorage.getItem(`business_pwd_${dept}`);
+                if (storedPassword) {
+                    const pwdElement = document.getElementById(`${dept}-current-pwd`);
+                    if (pwdElement) {
+                        pwdElement.textContent = storedPassword;
+                    }
+                } else {
+                    sessionStorage.setItem(`business_pwd_${dept}`, defaultPasswords[dept]);
+                }
+                
+                // Check activation status
+                const isActive = sessionStorage.getItem(`business_active_${dept}`) !== 'false';
+                const checkbox = document.getElementById(`${dept}-active`);
+                if (checkbox) {
+                    checkbox.checked = isActive;
+                }
+            });
+            
+            // Check if admin is already logged in
+            if (sessionStorage.getItem('businessAdminLoggedIn') === 'true') {
+                const loginBox = document.getElementById('businessAdminLoginBox');
+                const adminPanel = document.getElementById('businessAdminPanel');
+                if (loginBox) loginBox.style.display = 'none';
+                if (adminPanel) adminPanel.style.display = 'block';
+            } else {
+                // Ensure login box is visible
+                const loginBox = document.getElementById('businessAdminLoginBox');
+                if (loginBox) {
+                    loginBox.style.display = 'block';
+                    loginBox.style.visibility = 'visible';
+                    loginBox.style.opacity = '1';
+                }
+            }
+        }
+        
+        // Change Business department password
+        function changeBusinessPassword(dept) {
+            const newPassword = document.getElementById(`${dept}-new-pwd`).value;
+            if (newPassword && newPassword.trim() !== '') {
+                sessionStorage.setItem(`business_pwd_${dept}`, newPassword);
+                document.getElementById(`${dept}-current-pwd`).textContent = newPassword;
+                document.getElementById(`${dept}-new-pwd`).value = '';
+                alert(`✅ Password changed for ${dept.toUpperCase()}`);
+            } else {
+                alert('❌ Please enter a valid password!');
+            }
+        }
+        
+        // Toggle Business department activation
+        function toggleBusinessDept(dept, isActive) {
+            sessionStorage.setItem(`business_active_${dept}`, isActive ? 'true' : 'false');
+            
+            // Find and update the department card visibility
+            const deptCards = document.querySelectorAll('.department-card');
+            deptCards.forEach(card => {
+                const titleElement = card.querySelector('.dept-title');
+                if (titleElement) {
+                    const title = titleElement.textContent.toLowerCase();
+                    if ((dept === 'kvk' && title.includes('कृषी')) ||
+                        (dept === 'udyamita' && title.includes('उद्यमिता')) ||
+                        (dept === 'utkarsh' && title.includes('उत्कर्ष')) ||
+                        (dept === 'nidhi' && title.includes('निधी')) ||
+                        (dept === 'guesthouse' && title.includes('गेस्ट')) ||
+                        (dept === 'veda' && title.includes('वेदायन')) ||
+                        (dept === 'env' && title.includes('पर्यावरण'))) {
+                        card.parentElement.style.display = isActive ? 'block' : 'none';
+                    }
+                }
+            });
+            
+            console.log(`Department ${dept} is now ${isActive ? 'active' : 'inactive'}`);
+        }
+        
+        // Department Login Functions
+        let currentDept = '';
+        
+        function showDeptLogin(dept) {
+            currentDept = dept;
+            const modal = new bootstrap.Modal(document.getElementById('deptLoginModal'));
+            
+            // Set department-specific info
+            const deptInfo = {
+                'kvk': { title: 'KVK Login - कृषी विज्ञान केंद्र', icon: 'fa-seedling', color: '#28A745' },
+                'udyamita': { title: 'UDYAMITA Login - उद्यमिता विकास केंद्र', icon: 'fa-rocket', color: '#9C27B0' },
+                'utkarsh': { title: 'UTKARSH Login - उत्कर्ष ऍग्रो', icon: 'fa-industry', color: '#28A745' },
+                'nidhi': { title: 'NIDHI Login - निधी संकलन विभाग', icon: 'fa-hand-holding-usd', color: '#6f42c1' },
+                'guesthouse': { title: 'Guest House Login - गेस्ट हाऊस', icon: 'fa-bed', color: '#8B4513' },
+                'veda': { title: 'VEDA Login - वेदायन सायन्स सेंटर', icon: 'fa-atom', color: '#FF6B35' },
+                'env': { title: 'ENV Login - पर्यावरण व ग्रामीण विकास', icon: 'fa-leaf', color: '#228B22' }
+            };
+            
+            const info = deptInfo[dept];
+            if (info) {
+                document.getElementById('deptModalTitle').textContent = info.title;
+                const iconElement = document.getElementById('deptModalIcon');
+                iconElement.className = `fas ${info.icon} fa-3x`;
+                iconElement.style.color = info.color;
+                document.getElementById('deptModalHeader').style.background = `linear-gradient(135deg, ${info.color}, #764ba2)`;
+            }
+            
+            // Check if department is active
+            const isActive = sessionStorage.getItem(`business_active_${dept}`) !== 'false';
+            if (!isActive) {
+                alert('❌ This department is currently inactive. Contact admin to activate.');
+                return;
+            }
+            
+            // Clear password field
+            document.getElementById('deptPassword').value = '';
+            
+            modal.show();
+        }
+        
+
+        
+        function getDefaultPassword(dept) {
+            const defaults = {
+                'kvk': 'kvk123',
+                'udyamita': 'udyamita123',
+                'utkarsh': 'utkarsh123',
+                'nidhi': 'nidhi123',
+                'guesthouse': 'guest123',
+                'veda': 'veda123',
+                'env': 'env123'
+            };
+            return defaults[dept] || '';
+        }
+
+        // Notification System Functions
+        function showNotifications() {
+            // Show modal
+            const modal = new bootstrap.Modal(document.getElementById('notificationModal'));
+            modal.show();
+            
+            // Load recent changes
+            loadRecentChanges();
+        }
+
+        function loadRecentChanges() {
+            fetch('/api/get-recent-changes')
+                .then(response => response.json())
+                .then(data => {
+                    const content = document.getElementById('notificationContent');
+                    
+                    if (data.changes && data.changes.length > 0) {
+                        let html = '<div class="list-group">';
+                        data.changes.forEach(change => {
+                            const changeDate = new Date(change.created_at).toLocaleDateString('mr-IN');
+                            html += `
+                                <div class="list-group-item ${change.is_read ? '' : 'list-group-item-warning'}">
+                                    <div class="d-flex w-100 justify-content-between">
+                                        <h6 class="mb-1">
+                                            <i class="fas fa-${getDepartmentIcon(change.department)} me-2"></i>
+                                            ${change.department}
+                                        </h6>
+                                        <small>${changeDate}</small>
+                                    </div>
+                                    <p class="mb-1">${change.description}</p>
+                                    ${!change.is_read ? '<span class="badge bg-warning text-dark">नवीन</span>' : ''}
+                                </div>
+                            `;
+                        });
+                        html += '</div>';
+                        content.innerHTML = html;
+                        
+                        // Update badge
+                        const unreadCount = data.changes.filter(c => !c.is_read).length;
+                        updateNotificationBadge(unreadCount);
+                    } else {
+                        content.innerHTML = '<div class="text-center text-muted"><i class="fas fa-check-circle fa-3x mb-3"></i><p>कोणतेही नवीन बदल नाहीत</p></div>';
+                        updateNotificationBadge(0);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading changes:', error);
+                    document.getElementById('notificationContent').innerHTML = '<div class="alert alert-danger">बदल लोड करण्यात समस्या आली</div>';
+                });
+        }
+
+        function markAllRead() {
+            fetch('/api/mark-changes-read', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    updateNotificationBadge(0);
+                    loadRecentChanges(); // Refresh the list
+                }
+            })
+            .catch(error => {
+                console.error('Error marking changes as read:', error);
+            });
+        }
+
+        function updateNotificationBadge(count) {
+            const badge = document.getElementById('notificationBadge');
+            if (count > 0) {
+                badge.textContent = count;
+                badge.style.display = 'block';
+            } else {
+                badge.style.display = 'none';
+            }
+        }
+
+        function getDepartmentIcon(department) {
+            const icons = {
+                'SANTHA': 'university',
+                'ADMIN': 'cogs',
+                'KVK': 'seedling',
+                'UTKARSH': 'industry',
+                'NIDHI': 'coins',
+                'ENV': 'leaf',
+                'BBA': 'graduation-cap',
+                'GUESTHOUSE': 'home',
+                'VEDA': 'microscope',
+                'SCSHS': 'school',
+                'SCSSV': 'shield-alt',
+                'JBS': 'child',
+                'TCS': 'laptop',
+                'MES': 'book-open'
+            };
+            return icons[department] || 'building';
+        }
+
+        // Load notification count on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            // Load notifications when page loads
+            setTimeout(loadRecentChanges, 1000);
+        });
+    </script>
+
+    <!-- Change Notification Modal -->
+    <div class="modal fade" id="changeNotificationModal" tabindex="-1" aria-labelledby="changeNotificationModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header" style="background: linear-gradient(135deg, #FF6B35 0%, #F7931E 100%); color: white;">
+                    <h5 class="modal-title" id="changeNotificationModalLabel">
+                        <i class="fas fa-bell me-2"></i>नवीन बदल सूचना
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="changeNotificationContent">
+                    <div class="text-center">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p class="mt-2">बदल सूचना लोड करत आहे...</p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">बंद करा</button>
+                    <button type="button" class="btn btn-primary" onclick="markAllChangesRead()">
+                        <i class="fas fa-check me-1"></i>सर्व वाचले म्हणून चिन्हांकित करा
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Change notification system
+        let changeNotificationModal;
+        
+        function checkForChanges() {
+            fetch('/api/get-recent-changes')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'success' && data.count > 0) {
+                        showChangeNotificationBadge(data.count);
+                        // Only show badge, no auto-popup
+                    } else {
+                        // Remove badge if no changes
+                        const badge = document.getElementById('changesBadge');
+                        if (badge) {
+                            badge.remove();
+                        }
+                    }
+                })
+                .catch(error => {
+                    console.error('Changes check error:', error);
+                });
+        }
+        
+        function showChangeNotificationBadge(count) {
+            // Add notification badge to header if not exists
+            let badge = document.getElementById('changesBadge');
+            if (!badge) {
+                badge = document.createElement('div');
+                badge.id = 'changesBadge';
+                badge.className = 'position-fixed top-0 end-0 m-3';
+                badge.style.zIndex = '1050';
+                badge.innerHTML = `
+                    <button class="btn btn-warning btn-sm position-relative" onclick="showChangeNotificationPopup()" title="नवीन बदल पहा">
+                        <i class="fas fa-bell"></i> बदल
+                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                            ${count}
+                            <span class="visually-hidden">नवीन बदल</span>
+                        </span>
+                    </button>
+                `;
+                document.body.appendChild(badge);
+            } else {
+                // Update count if badge already exists
+                const countBadge = badge.querySelector('.badge');
+                if (countBadge) {
+                    countBadge.textContent = count;
+                }
+            }
+        }
+        
+        function showChangeNotificationPopup(changes = null) {
+            if (!changeNotificationModal) {
+                changeNotificationModal = new bootstrap.Modal(document.getElementById('changeNotificationModal'));
+            }
+            
+            if (changes) {
+                displayChanges(changes);
+            } else {
+                // Fetch changes if not provided
+                document.getElementById('changeNotificationContent').innerHTML = `
+                    <div class="text-center">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p class="mt-2">बदल सूचना लोड करत आहे...</p>
+                    </div>
+                `;
+                
+                fetch('/api/get-recent-changes')
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.status === 'success') {
+                            displayChanges(data.changes);
+                        } else {
+                            document.getElementById('changeNotificationContent').innerHTML = `
+                                <div class="alert alert-warning">
+                                    <i class="fas fa-exclamation-triangle me-2"></i>बदल सूचना लोड करणे शक्य झाले नाही.
+                                </div>
+                            `;
+                        }
+                    })
+                    .catch(error => {
+                        document.getElementById('changeNotificationContent').innerHTML = `
+                            <div class="alert alert-danger">
+                                <i class="fas fa-exclamation-circle me-2"></i>त्रुटी: ${error.message}
+                            </div>
+                        `;
+                    });
+            }
+            
+            changeNotificationModal.show();
+        }
+        
+        function displayChanges(changes) {
+            let html = '';
+            
+            if (changes.length === 0) {
+                html = `
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>कोणतेही नवीन बदल नाहीत.
+                    </div>
+                `;
+            } else {
+                html = '<div class="list-group">';
+                
+                changes.forEach(change => {
+                    const priorityClass = change.is_critical ? 'list-group-item-danger' : 'list-group-item-light';
+                    const icon = getChangeTypeIcon(change.change_type);
+                    
+                    html += `
+                        <div class="list-group-item ${priorityClass}">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1">
+                                    <i class="${icon} me-2"></i>${change.department_name}
+                                    ${change.is_critical ? '<span class="badge bg-danger ms-2">महत्वाचे</span>' : ''}
+                                </h6>
+                                <small>${change.timestamp}</small>
+                            </div>
+                            <p class="mb-1">${change.description}</p>
+                            <small>
+                                <strong>प्रकार:</strong> ${getChangeTypeText(change.change_type)} |
+                                <strong>विभाग:</strong> ${change.tab_section || 'N/A'} |
+                                <strong>बदलकर्ता:</strong> ${change.changed_by}
+                            </small>
+                        </div>
+                    `;
+                });
+                
+                html += '</div>';
+            }
+            
+            document.getElementById('changeNotificationContent').innerHTML = html;
+        }
+        
+        function getChangeTypeIcon(type) {
+            const icons = {
+                'content_update': 'fas fa-edit',
+                'setting_change': 'fas fa-cog',
+                'teacher_login': 'fas fa-user-graduate',
+                'demand_request': 'fas fa-shopping-cart',
+                'data_import': 'fas fa-file-import',
+                'system_update': 'fas fa-sync-alt'
+            };
+            return icons[type] || 'fas fa-info-circle';
+        }
+        
+        function getChangeTypeText(type) {
+            const texts = {
+                'content_update': 'सामग्री अपडेट',
+                'setting_change': 'सेटिंग बदल',
+                'teacher_login': 'शिक्षक लॉगिन',
+                'demand_request': 'मागणी विनंती',
+                'data_import': 'डेटा आयात',
+                'system_update': 'सिस्टम अपडेट'
+            };
+            return texts[type] || type;
+        }
+        
+        function markAllChangesRead() {
+            fetch('/api/mark-changes-read', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    // Remove badge
+                    const badge = document.getElementById('changesBadge');
+                    if (badge) {
+                        badge.remove();
+                    }
+                    // Close modal
+                    changeNotificationModal.hide();
+                } else {
+                    alert('बदल चिन्हांकित करण्यात त्रुटी: ' + data.message);
+                }
+            })
+            .catch(error => {
+                alert('त्रुटी: ' + error.message);
+            });
+        }
+        
+        // Check for changes every 30 seconds
+        setInterval(checkForChanges, 30000);
+        
+        // Check immediately on page load
+        setTimeout(checkForChanges, 2000);
+        
+        // Live Date and Time Display Functions
+        function updateLiveDateTime() {
+            const now = new Date();
+            
+            // Date in compact Marathi format 
+            const dayNames = ['रवि', 'सोम', 'मंगळ', 'बुध', 'गुरू', 'शुक्र', 'शनि'];
+            const monthNames = ['जान', 'फेब', 'मार्च', 'एप्रिल', 'मे', 'जून', 'जुलै', 'ऑग', 'सप्टें', 'ऑक्टो', 'नोव्हें', 'डिसें'];
+            
+            const day = dayNames[now.getDay()];
+            const date = now.getDate();
+            const month = monthNames[now.getMonth()];
+            const year = now.getFullYear();
+            
+            // Time in digital clock format
+            let hours = now.getHours();
+            const minutes = now.getMinutes().toString().padStart(2, '0');
+            const seconds = now.getSeconds().toString().padStart(2, '0');
+            const ampm = hours >= 12 ? 'PM' : 'AM';
+            hours = hours % 12;
+            hours = hours ? hours : 12; // 0 should be 12
+            hours = hours.toString().padStart(2, '0');
+            
+            const currentDate = `${day} ${date} ${month} ${year}`;
+            const currentTime = `${hours}:${minutes}:${seconds} ${ampm}`;
+            
+            // Update display elements
+            const dateElement = document.getElementById('currentDate');
+            const timeElement = document.getElementById('currentTime');
+            
+            if (dateElement) {
+                dateElement.textContent = currentDate;
+            }
+            if (timeElement) {
+                timeElement.textContent = currentTime;
+            }
+        }
+        
+        // Initialize live date-time on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            updateLiveDateTime();
+            // Update every second
+            setInterval(updateLiveDateTime, 1000);
+        });
+    </script>
+</body>
+</html>

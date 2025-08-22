@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>विद्यार्थी डेटा अपलोड - संस्कृती संवर्धन मंडळ</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans Devanagari', sans-serif;
+            background: linear-gradient(135deg, #FF9933 0%, #FFFFFF 50%, #138808 100%);
+            min-height: 100vh;
+        }
+        
+        .navbar-custom {
+            background: linear-gradient(135deg, #FF9933, #138808);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        
+        .content-card {
+            background: rgba(255,255,255,0.95);
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            border: none;
+        }
+        
+        .upload-area {
+            border: 3px dashed #FF9933;
+            border-radius: 15px;
+            padding: 50px 20px;
+            text-align: center;
+            background: #f8f9fa;
+            transition: all 0.3s ease;
+        }
+        
+        .upload-area:hover {
+            border-color: #138808;
+            background: #e8f5e8;
+        }
+        
+        .upload-area.dragover {
+            border-color: #138808;
+            background: #e8f5e8;
+            transform: scale(1.02);
+        }
+        
+        .upload-icon {
+            font-size: 4rem;
+            color: #FF9933;
+            margin-bottom: 20px;
+        }
+        
+        .btn-upload {
+            background: linear-gradient(135deg, #FF9933, #138808);
+            border: none;
+            color: white;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-upload:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            color: white;
+        }
+        
+        .format-info {
+            background: linear-gradient(135deg, #e3f2fd, #f3e5f5);
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        
+        .sample-table {
+            font-size: 0.85rem;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-custom mb-4">
+        <div class="container">
+            <a class="navbar-brand fw-bold text-white" href="/school-reports">
+                <i class="fas fa-upload"></i> विद्यार्थी डेटा अपलोड
+            </a>
+            
+            <div class="navbar-nav ms-auto">
+                <a href="/school-reports/students" class="btn btn-outline-light">
+                    <i class="fas fa-arrow-left"></i> परत
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="row">
+            <!-- Upload Section -->
+            <div class="col-lg-6">
+                <div class="content-card p-4 mb-4">
+                    <h3><i class="fas fa-file-excel text-success"></i> Excel File Upload</h3>
+                    <p class="text-muted">विद्यार्थ्यांचा Excel file upload करा</p>
+                    
+                    <form action="{{ url_for('upload_students') }}" method="post" enctype="multipart/form-data" id="uploadForm">
+                        <div class="upload-area" id="uploadArea">
+                            <div class="upload-icon">
+                                <i class="fas fa-cloud-upload-alt"></i>
+                            </div>
+                            <h4>Excel File Drop करा किंवा Select करा</h4>
+                            <p class="text-muted mb-3">Supported formats: .xlsx, .xls</p>
+                            
+                            <input type="file" name="file" id="fileInput" class="d-none" accept=".xlsx,.xls" required>
+                            <button type="button" class="btn btn-upload" onclick="document.getElementById('fileInput').click()">
+                                <i class="fas fa-folder-open"></i> File निवडा
+                            </button>
+                            
+                            <div id="selectedFile" class="mt-3 d-none">
+                                <div class="alert alert-info">
+                                    <i class="fas fa-file-excel"></i> 
+                                    <span id="fileName"></span>
+                                    <button type="button" class="btn-close ms-2" onclick="clearFile()"></button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="text-center mt-3">
+                            <button type="submit" class="btn btn-success btn-lg" id="uploadBtn" disabled>
+                                <i class="fas fa-upload"></i> Upload करा
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Format Information -->
+            <div class="col-lg-6">
+                <div class="content-card p-4 mb-4">
+                    <h3><i class="fas fa-info-circle text-primary"></i> Excel Format माहिती</h3>
+                    
+                    <div class="format-info">
+                        <h5><i class="fas fa-list-ul"></i> अपेक्षित Columns:</h5>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <ul class="list-unstyled">
+                                    <li><i class="fas fa-check text-success"></i> Roll No</li>
+                                    <li><i class="fas fa-check text-success"></i> Class</li>
+                                    <li><i class="fas fa-check text-success"></i> GR No</li>
+                                    <li><i class="fas fa-check text-success"></i> Student ID</li>
+                                    <li><i class="fas fa-check text-success"></i> Marathi Name</li>
+                                    <li><i class="fas fa-check text-success"></i> English Name</li>
+                                </ul>
+                            </div>
+                            <div class="col-md-6">
+                                <ul class="list-unstyled">
+                                    <li><i class="fas fa-check text-success"></i> Mother Name</li>
+                                    <li><i class="fas fa-check text-success"></i> Date of Birth</li>
+                                    <li><i class="fas fa-check text-success"></i> Mobile No</li>
+                                    <li><i class="fas fa-check text-success"></i> Address</li>
+                                    <li><i class="fas fa-check text-success"></i> Father Name</li>
+                                    <li><i class="fas fa-check text-success"></i> Fee Details</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <strong>लक्षात ठेवा:</strong>
+                        <ul class="mt-2 mb-0">
+                            <li>Excel file मध्ये headers असणे आवश्यक आहे</li>
+                            <li>किमान Marathi किंवा English name असावे</li>
+                            <li>Maximum file size: 16MB</li>
+                            <li>Upload करण्यापूर्वी preview मिळेल</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Sample Data Preview -->
+        <div class="content-card p-4">
+            <h4><i class="fas fa-table text-info"></i> Sample Excel Format</h4>
+            <div class="table-responsive sample-table">
+                <table class="table table-bordered table-sm">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Roll No</th>
+                            <th>Class</th>
+                            <th>GR No</th>
+                            <th>Student ID</th>
+                            <th>Marathi Name</th>
+                            <th>English Name</th>
+                            <th>Mother Name</th>
+                            <th>Date of Birth</th>
+                            <th>Mobile</th>
+                            <th>Address</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>1</td>
+                            <td>8 वा अ</td>
+                            <td>27405</td>
+                            <td>STU001</td>
+                            <td>राहुल शर्मा</td>
+                            <td>Rahul Sharma</td>
+                            <td>सुनीता शर्मा</td>
+                            <td>15/08/2010</td>
+                            <td>9876543210</td>
+                            <td>पुणे महाराष्ट्र</td>
+                        </tr>
+                        <tr>
+                            <td>2</td>
+                            <td>8 वा अ</td>
+                            <td>27348</td>
+                            <td>STU002</td>
+                            <td>प्रिया पाटील</td>
+                            <td>Priya Patil</td>
+                            <td>आशा पाटील</td>
+                            <td>22/03/2010</td>
+                            <td>9876543211</td>
+                            <td>मुंबई महाराष्ट्र</td>
+                        </tr>
+                        <tr>
+                            <td>3</td>
+                            <td>9 वा ब</td>
+                            <td>27395</td>
+                            <td>STU003</td>
+                            <td>अमित देसाई</td>
+                            <td>Amit Desai</td>
+                            <td>मीना देसाई</td>
+                            <td>10/11/2009</td>
+                            <td>9876543212</td>
+                            <td>नाशिक महाराष्ट्र</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // File upload functionality
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const selectedFile = document.getElementById('selectedFile');
+        const fileName = document.getElementById('fileName');
+        const uploadBtn = document.getElementById('uploadBtn');
+
+        // Click to select file
+        uploadArea.addEventListener('click', () => fileInput.click());
+
+        // Drag and drop functionality
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                const file = files[0];
+                if (file.type.includes('spreadsheet') || file.name.endsWith('.xlsx') || file.name.endsWith('.xls')) {
+                    fileInput.files = files;
+                    showSelectedFile(file);
+                } else {
+                    alert('कृपया .xlsx किंवा .xls file select करा!');
+                }
+            }
+        });
+
+        // File input change
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                showSelectedFile(e.target.files[0]);
+            }
+        });
+
+        function showSelectedFile(file) {
+            fileName.textContent = file.name;
+            selectedFile.classList.remove('d-none');
+            uploadBtn.disabled = false;
+        }
+
+        function clearFile() {
+            fileInput.value = '';
+            selectedFile.classList.add('d-none');
+            uploadBtn.disabled = true;
+        }
+
+        // Form submission
+        document.getElementById('uploadForm').addEventListener('submit', (e) => {
+            uploadBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Upload होत आहे...';
+            uploadBtn.disabled = true;
+        });
+    </script>
+</body>
+</html>

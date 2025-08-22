@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>संस्कृती संवर्धन मंडळ - SSM Management System | ssmportal.net</title>
+    
+    <!-- SEO Meta Tags for Google Search -->
+    <meta name="description" content="संस्कृती संवर्धन मंडळ (SSM) - Complete Educational Management System. SCSHS, SCSSV, JBS, MES, Utkarsh Agro, Environment Department, BBA College, Guest House Management. Established 1960, Shardanagar Sagaroli, Maharashtra.">
+    <meta name="keywords" content="संस्कृती संवर्धन मंडळ, SSM, Educational Management, SCSHS, SCSSV, JBS, MES, Utkarsh Agro, Environment Department, BBA College, Maharashtra, Nanded, Shardanagar Sagaroli">
+    <meta name="author" content="संस्कृती संवर्धन मंडळ">
+    <meta name="robots" content="index, follow">
+    <meta name="language" content="Marathi, English">
+    
+    <!-- Open Graph Tags for Social Media -->
+    <meta property="og:title" content="संस्कृती संवर्धन मंडळ - SSM Management System">
+    <meta property="og:description" content="Complete Educational Management System for 15 departments including schools, colleges, and business units.">
+    <meta property="og:url" content="https://ssmportal.net">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="SSM Portal">
+    
+    <!-- Canonical URL -->
+    <link rel="canonical" href="https://ssmportal.net">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css?v=20250720" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css?v=20250720" rel="stylesheet">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <meta name="cache-buster" content="20250723-1216-FEATURES-GONE-FINAL" />
+    <!-- Aggressive Cache Prevention -->
+    <script>
+        // AGGRESSIVE Cache Clear with Force Reload
+        if ('caches' in window) {
+            caches.keys().then(function(names) {
+                names.forEach(function(name) {
+                    caches.delete(name);
+                });
+            });
+        }
+        localStorage.clear();
+        sessionStorage.clear();
+        
+        // NO FORCE RELOAD - causing server issues
+        
+        console.log('🔄 FORCE All cache cleared + reload');
+    </script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #FF9933 0%, #FFFFFF 50%, #138808 100%);
+            min-height: 100vh;
+            padding: 0;
+            margin: 0;
+        }
+        
+        .container {
+            max-width: 1200px;
+            padding: 0 15px;
+        }
+        
+        .main-header {
+            background: linear-gradient(135deg, #FF6B35 0%, #F7931E 100%);
+            color: white;
+            padding: 20px 15px;
+            text-align: center;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.15);
+        }
+        
+        .main-header h1 {
+            font-size: 2.2rem;
+            font-weight: bold;
+            margin-bottom: 8px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .department-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+            transition: all 0.3s ease;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+            border: 2px solid transparent;
+            height: 180px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            text-align: center;
+        }
+        
+        .department-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+            border-color: #FF6B35;
+        }
+        
+        .educational-dept-card {
+            background: linear-gradient(135deg, #fff, #f8f9fa);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            border: 2px solid #e9ecef;
+            height: 160px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        
+        .educational-dept-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+            border-color: #FF9933;
+        }
+        
+        .educational-login-btn {
+            background: linear-gradient(135deg, #FF9933, #138808);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 25px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            display: inline-block;
+        }
+        
+        .educational-login-btn:hover {
+            background: linear-gradient(135deg, #138808, #FF9933);
+            color: white;
+            text-decoration: none;
+            transform: scale(1.05);
+        }
+        
+        .nav-tabs .nav-link {
+            background: linear-gradient(135deg, #FF9933, #138808);
+            color: white;
+            border: none;
+            margin: 0 5px;
+            border-radius: 10px 10px 0 0;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-tabs .nav-link:hover {
+            background: linear-gradient(135deg, #138808, #FF9933);
+            color: white;
+            transform: translateY(-2px);
+        }
+        
+        .nav-tabs .nav-link.active {
+            background: linear-gradient(135deg, #007bff, #6f42c1);
+            color: white;
+            border-color: transparent;
+        }
+        
+        .tab-content {
+            background: white;
+            border-radius: 0 0 10px 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        }
+        
+        .dept-icon {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            color: #FF6B35;
+        }
+        
+        .dept-title {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 8px;
+        }
+        
+        .dept-subtitle {
+            color: #7f8c8d;
+            font-size: 0.8rem;
+            margin-bottom: 12px;
+        }
+        
+        .login-btn {
+            background: linear-gradient(135deg, #FF6B35 0%, #F7931E 100%);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+        
+        .login-btn:hover {
+            background: linear-gradient(135deg, #E55A2B 0%, #E0841A 100%);
+            transform: translateY(-2px);
+            color: white;
+        }
+        
+        .stats-card {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        
+        .stats-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #FF6B35;
+        }
+        
+        .footer-section {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container mt-2">
+        <!-- Main Header with Organization Logos -->
+        <div class="main-header">
+            <div class="row align-items-center">
+                <div class="col-md-2">
+                    <img src="/static/uploads/baba_100.jpg" alt="Baba Logo" class="img-fluid rounded-circle" style="width: 80px; height: 80px; object-fit: cover; border: 3px solid white;">
+                </div>
+                <div class="col-md-2">
+                    <img src="/static/uploads/sanskruti_logo.jpg" alt="Sanskruti Logo" class="img-fluid rounded" style="width: 120px; height: 80px; object-fit: contain; background: white; padding: 8px; border-radius: 8px;">
+                </div>
+                <div class="col-md-6 text-center">
+                    <h1>संस्कृती संवर्धन मंडळ</h1>
+                    <p class="fs-6 mb-1">केंद्रीय व्यवस्थापन प्रणाली</p>
+                    <p class="mb-0 small">SSM Central Management System</p>
+                </div>
+                <div class="col-md-2">
+                    <img src="/static/uploads/main_logo.jpg" alt="Main Organization Logo" class="img-fluid rounded-circle" style="width: 80px; height: 80px; object-fit: cover; border: 3px solid white;">
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics Row -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="stats-card">
+                    <div class="stats-number">8</div>
+                    <div>विभाग</div>
+                    <small class="text-muted">Departments</small>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card">
+                    <div class="stats-number">{{ departments|length }}</div>
+                    <div>सक्रिय शाळा</div>
+                    <small class="text-muted">Active Schools</small>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card">
+                    <div class="stats-number">SMS</div>
+                    <div>शीट सिस्टम</div>
+                    <small class="text-muted">Sheet System</small>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card">
+                    <div class="stats-number">2025</div>
+                    <div>शैक्षणिक वर्ष</div>
+                    <small class="text-muted">Academic Year</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Organization Information -->
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="footer-section">
+                    <h5><i class="fas fa-university text-primary"></i> संस्थेची माहिती (Organization Details)</h5>
+                    <div class="mt-3">
+                        <div class="card border-0 shadow-sm">
+                            <div class="card-body" id="organizationInfoCard">
+                                <h6 class="card-title text-primary">
+                                    <i class="fas fa-building"></i> <span id="orgName">संस्कृती संवर्धन मंडळ</span> (<span id="orgEnglishName">SSM</span>)
+                                </h6>
+                                <p class="card-text">
+                                    <strong>स्थापना:</strong> <span id="orgEstablished">1960</span><br>
+                                    <strong>उद्देश:</strong> <span id="orgPurpose">शिक्षण, संस्कृती आणि सामाजिक विकास</span><br>
+                                    <strong>मुख्यालय:</strong> <span id="orgHeadquarters">शारदानगर सगरोळी तालुका बिलोली जिल्हा नांदेड</span><br>
+                                    <strong>पत्ता:</strong> <span id="orgAddress">शारदानगर सगरोळी तालुका बिलोली जिल्हा नांदेड</span><br>
+                                    <strong>विभाग:</strong> <span id="orgDepartments">8</span> संस्था
+                                </p>
+                                <div class="mt-2" id="orgContactInfo" style="display: none;">
+                                    <small class="text-muted">
+                                        <span id="orgPhoneDisplay"></span>
+                                        <span id="orgEmailDisplay"></span>
+                                        <span id="orgWebsiteDisplay"></span>
+                                    </small>
+                                </div>
+                                <div class="mt-2">
+                                    <span class="badge bg-success me-1">शैक्षणिक संस्था</span>
+                                    <span class="badge bg-info me-1">सांस्कृतिक केंद्र</span>
+                                    <span class="badge bg-warning text-dark">प्रशासकीय विभाग</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="footer-section">
+                    <h5><i class="fas fa-bullhorn text-warning"></i> ताजी घोषणा (Latest Announcements)</h5>
+                    <div class="mt-3">
+                        {% if announcements %}
+                        {% for announcement in announcements[:2] %}
+                        <div class="alert alert-info mb-2">
+                            <h6 class="alert-heading mb-1">
+                                <i class="fas fa-bell"></i> {{ announcement.title }}
+                            </h6>
+                            <p class="mb-1 small">{{ announcement.content[:80] }}{% if announcement.content|length > 80 %}...{% endif %}</p>
+                            <small class="text-muted">
+                                <i class="fas fa-calendar"></i> 
+                                {% if announcement.created_at %}
+                                    {{ announcement.created_at.strftime('%d/%m/%Y') }}
+                                {% else %}
+                                    आज
+                                {% endif %}
+                            </small>
+                        </div>
+                        {% endfor %}
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Navigation Tabs -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <nav>
+                    <div class="nav nav-tabs nav-justified" id="nav-tab" role="tablist">
+                        <button class="nav-link active" id="nav-other-depts-tab" data-bs-toggle="tab" data-bs-target="#nav-other-depts" type="button" role="tab">
+                            <i class="fas fa-building me-2"></i>व्यावसायिक विभाग
+                        </button>
+                        <button class="nav-link" id="nav-edu-depts-tab" data-bs-toggle="tab" data-bs-target="#nav-edu-depts" type="button" role="tab">
+                            <i class="fas fa-graduation-cap me-2"></i>संस्थेतील सर्व शैक्षणिक विभाग
+                        </button>
+                    </div>
+                </nav>
+                <div class="tab-content p-4" id="nav-tabContent">
+                    <!-- Educational Departments Tab -->
+                    <div class="tab-pane fade" id="nav-edu-depts" role="tabpanel">
+                        <div class="row">
+                            {% for dept in departments %}
+                            {% if dept.code in ['SCSHS', 'JBS', 'SCSSV', 'MES', 'TCS', 'BBA'] %}
+                            <div class="col-md-6 col-lg-4 mb-3">
+                                <div class="educational-dept-card">
+                                    {% if dept.code == 'SCSHS' %}
+                                        <i class="fas fa-graduation-cap dept-icon text-primary"></i>
+                                        <div class="dept-title">{{ dept.marathi_name }}</div>
+                                        <div class="dept-subtitle">
+                                            <small class="text-muted">8th-12th | जुनिअर कॉलेज (iZest)</small>
+                                        </div>
+                                    {% elif dept.code == 'JBS' %}
+                                        <i class="fas fa-child dept-icon text-warning"></i>
+                                        <div class="dept-title">{{ dept.marathi_name }}</div>
+                                        <div class="dept-subtitle">
+                                            <small class="text-muted">जुनियर बेसिक स्कूल</small>
+                                        </div>
+                                    {% elif dept.code == 'SCSSV' %}
+                                        <i class="fas fa-shield-alt dept-icon text-success"></i>
+                                        <div class="dept-title">{{ dept.marathi_name }}</div>
+                                        <div class="dept-subtitle">
+                                            <small class="text-muted">सैनिक विद्यालय | हॉस्टेल सुविधा</small>
+                                        </div>
+                                    {% elif dept.code == 'MES' %}
+                                        <i class="fas fa-star dept-icon text-info"></i>
+                                        <div class="dept-title">{{ dept.marathi_name }}</div>
+                                        <div class="dept-subtitle">
+                                            <small class="text-muted">मिलेनियम स्कूल</small>
+                                        </div>
+                                    {% elif dept.code == 'TCS' %}
+                                        <i class="fas fa-lightbulb dept-icon text-warning"></i>
+                                        <div class="dept-title">{{ dept.marathi_name }}</div>
+                                        <div class="dept-subtitle">
+                                            <small class="text-muted">The Concept School | Innovation</small>
+                                        </div>
+                                    {% elif dept.code == 'BBA' %}
+                                        <i class="fas fa-university dept-icon text-danger"></i>
+                                        <div class="dept-title">{{ dept.marathi_name }}</div>
+                                        <div class="dept-subtitle">
+                                            <small class="text-muted">Business Administration | College</small>
+                                        </div>
+                                    {% endif %}
+                                    
+                                    <div class="mt-3">
+                                        <a href="#" onclick="loginToDepartment('{{ dept.code.lower() }}')" class="educational-login-btn">
+                                            <i class="fas fa-sign-in-alt me-1"></i> डॅशबोर्ड
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    <!-- Other Departments Tab -->
+                    <div class="tab-pane fade show active" id="nav-other-depts" role="tabpanel">
+                        <div class="row">
+                            {% for dept in departments %}
+                            {% if dept.code not in ['SCSHS', 'JBS', 'SCSSV', 'MES', 'TCS', 'BBA', 'ADMIN'] %}
+                            <div class="col-md-6 col-lg-4">
+                                <div class="department-card">
+                    {% if dept.code == 'SCSHS' %}
+                        <i class="fas fa-graduation-cap dept-icon"></i>
+                    {% elif dept.code == 'SCSSV' %}
+                        <i class="fas fa-shield-alt dept-icon"></i>
+                    {% elif dept.code == 'JBS' %}
+                        <i class="fas fa-child dept-icon"></i>
+                    {% elif dept.code == 'SANTHA' %}
+                        <i class="fas fa-theater-masks dept-icon"></i>
+                    {% elif dept.code == 'KVK' %}
+                        <i class="fas fa-seedling dept-icon" style="color: #28A745;"></i>
+                    {% elif dept.code == 'UDYAMITA' %}
+                        <i class="fas fa-rocket dept-icon" style="color: #9C27B0;"></i>
+                    {% elif dept.code == 'TCS' %}
+                        <i class="fas fa-lightbulb dept-icon" style="color: #FD7E14;"></i>
+                    {% elif dept.code == 'UTKARSH' %}
+                        <i class="fas fa-industry dept-icon" style="color: #28A745;"></i>
+                    {% elif dept.code == 'NIDHI' %}
+                        <i class="fas fa-hand-holding-usd dept-icon" style="color: #6f42c1;"></i>
+                    {% elif dept.code == 'GUESTHOUSE' %}
+                        <i class="fas fa-bed dept-icon" style="color: #8B4513;"></i>
+                    {% elif dept.code == 'VEDA' %}
+                        <i class="fas fa-atom dept-icon" style="color: #FF6B35;"></i>
+                    {% elif dept.code == 'BBA' %}
+                        <i class="fas fa-graduation-cap dept-icon" style="color: #FF6B35;"></i>
+                    {% elif dept.code == 'ENV' %}
+                        <i class="fas fa-leaf dept-icon" style="color: #228B22;"></i>
+                    {% elif dept.code == 'ADMIN' %}
+                        <i class="fas fa-user-shield dept-icon"></i>
+                    {% elif dept.code == 'MES' %}
+                        <i class="fas fa-star dept-icon"></i>
+                    {% else %}
+                        <i class="fas fa-building dept-icon"></i>
+                    {% endif %}
+                    
+                    <div class="dept-title">{{ dept.marathi_name }}</div>
+                    <div class="dept-subtitle">
+                        {% if dept.code == 'UTKARSH' %}
+                        <small class="text-muted">फूड प्रोसेसिंग | विसावा कॅन्टीन | प्रॉडक्ट सेलिंग</small>
+                        {% elif dept.code == 'GUESTHOUSE' %}
+                        <small class="text-muted">खोली व्यवस्थापन | भोजन व्यवस्था | ऑनलाइन बुकिंग</small>
+                        {% elif dept.code == 'VEDA' %}
+                        <small class="text-muted">अवकाश विज्ञान | भौतिक शास्त्र | रसायनशास्त्र | जीवशास्त्र</small>
+                        {% elif dept.code == 'BBA' %}
+                        <small class="text-muted">Student Admissions | Examination Department | Programs & Activities</small>
+                        {% elif dept.code == 'ENV' %}
+                        <small class="text-muted">भूमी व जल संरक्षण | वनीकरण कार्य | कृषी विकास | समुदाय संघटना</small>
+                        {% else %}
+                        {{ dept.name or 'Business Management System' }}
+                        {% endif %}
+                    </div>
+                    
+                    {% if dept.code == 'KVK' %}
+                    <a href="/kvk-direct" class="login-btn">
+                        <i class="fas fa-leaf"></i> कृषी डॅशबोर्ड
+                    </a>
+                    {% elif dept.code == 'UDYAMITA' %}
+                    <a href="/udyamita-direct" class="login-btn">
+                        <i class="fas fa-rocket"></i> उद्यमिता डॅशबोर्ड
+                    </a>
+                    {% elif dept.code == 'TCS' %}
+                    <a href="/tcs-direct" class="login-btn">
+                        <i class="fas fa-lightbulb"></i> TCS डॅशबोर्ड
+                    </a>
+                    {% elif dept.code == 'UTKARSH' %}
+                    <div class="text-center mb-2">
+                        <div class="badge bg-success me-1">25 उत्पादने</div>
+                        <div class="badge bg-primary me-1">₹50K विक्री</div>
+                        <div class="badge bg-warning">150 बिल</div>
+                    </div>
+                    <a href="/utkarsh-direct" class="login-btn">
+                        <i class="fas fa-industry"></i> उत्कर्ष डॅशबोर्ड
+                    </a>
+                    {% elif dept.code == 'NIDHI' %}
+                    <div class="text-center mb-2">
+                        <div class="badge bg-success me-1">156 डोनर्स</div>
+                        <div class="badge bg-primary me-1">₹25L निधी</div>
+                        <div class="badge bg-warning">24 प्रपोजल</div>
+                    </div>
+                    <a href="/nidhi-direct" class="login-btn">
+                        <i class="fas fa-hand-holding-usd"></i> निधी व्यवस्थापन
+                    </a>
+                    {% elif dept.code == 'GUESTHOUSE' %}
+                    <div class="text-center mb-2">
+                        <div class="badge bg-success me-1">12 खोल्या</div>
+                        <div class="badge bg-primary me-1">25 पाहुणे</div>
+                        <div class="badge bg-warning">8 भरलेल्या</div>
+                    </div>
+                    <a href="/guesthouse-direct" class="login-btn">
+                        <i class="fas fa-bed"></i> गेस्ट हाऊस डॅशबोर्ड
+                    </a>
+                    {% elif dept.code == 'VEDA' %}
+                    <div class="text-center mb-2">
+                        <div class="badge bg-success me-1">250+ विद्यार्थी</div>
+                        <div class="badge bg-primary me-1">15 उपकरणे</div>
+                        <div class="badge bg-warning">5 प्रयोगशाळा</div>
+                    </div>
+                    <a href="/veda-direct" class="login-btn">
+                        <i class="fas fa-atom"></i> वेदायन डॅशबोर्ड
+                    </a>
+                    {% elif dept.code == 'BBA' %}
+                    <div class="text-center mb-2">
+                        <div class="badge bg-success me-1">1,250 Students</div>
+                        <div class="badge bg-primary me-1">85 Faculty</div>
+                        <div class="badge bg-warning">95% Placement</div>
+                    </div>
+                    <a href="/bba-direct" class="login-btn">
+                        <i class="fas fa-graduation-cap"></i> BBA College Dashboard
+                    </a>
+                    {% elif dept.code == 'ENV' %}
+                    <div class="text-center mb-2">
+                        <div class="badge bg-success me-1">450 हेक्टर</div>
+                        <div class="badge bg-primary me-1">25 प्रकल्प</div>
+                        <div class="badge bg-warning">85% यशस्वी</div>
+                    </div>
+                    <a href="/env-direct" class="login-btn">
+                        <i class="fas fa-leaf"></i> पर्यावरण डॅशबोर्ड
+                    </a>
+                    {% else %}
+                    <a href="/login" class="login-btn">
+                        <i class="fas fa-sign-in-alt"></i> प्रवेश करा
+                    </a>
+                    {% endif %}
+                    
+                    <!-- Admin Direct Access Button (Only visible to Admin) -->
+                    <div class="mt-2" id="admin-access-{{ dept.code }}" style="display: none;">
+                        <a href="/admin/access-department/{{ dept.code }}" class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-user-shield"></i> Admin Access
+                        </a>
+                    </div>
+                                </div>
+                            </div>
+                            {% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- New Coming Soon Features Section -->
+        <div class="row mt-4">
+            <div class="col-md-12">
+                <div class="card border-0 shadow-sm" style="background: linear-gradient(135deg, #e3f2fd 0%, #f3e5f5 100%);">
+                    <div class="card-body text-center p-4">
+                        <h4 class="mb-4" style="color: #1976d2;">
+                            <i class="fas fa-star"></i> New Coming Soon Features
+                        </h4>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="d-flex align-items-center justify-content-center mb-3">
+                                    <i class="fas fa-seedling fa-3x text-success me-3"></i>
+                                    <div class="text-start">
+                                        <h6 class="mb-1">नवीन तंत्रज्ञान प्रकल्प</h6>
+                                        <small class="text-muted">AI powered कृषी तंत्रज्ञान with real-time farmer guidance</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="d-flex align-items-center justify-content-center mb-3">
+                                    <i class="fas fa-mobile-alt fa-3x text-primary me-3"></i>
+                                    <div class="text-start">
+                                        <h6 class="mb-1">मोबाईल ॲप्लिकेशन</h6>
+                                        <small class="text-muted">Android app with QR code based student management system</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-3 p-3 rounded" style="background: rgba(255,193,7,0.1); border-left: 4px solid #ffc107;">
+                            <p class="mb-0" style="color: #e65100;">
+                                <i class="fas fa-info-circle me-2"></i>
+                                आगामी अपडेट: व्यावसायिक प्रशिक्षण योजना, ऑनलाइन परीक्षा सिस्टम, डिजिटल प्रमाणपत्र व्यवस्थापन आणि आधुनिक ग्रंथालय व्यवस्थापन
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- System Login and Actions -->
+        <div class="row mt-4">
+            <div class="col-md-12">
+                <div class="footer-section">
+                    <div class="mt-4">
+                        <a href="/login" class="login-btn me-3">
+                            <i class="fas fa-sign-in-alt"></i> सिस्टम Login
+                        </a>
+
+                        <button class="btn btn-sm btn-warning me-2" onclick="forceClearAndRefresh()">
+                            <i class="fas fa-sync-alt"></i> Force Refresh
+                        </button>
+                        
+                        <span class="text-muted">
+                            Version: SMS_Fixed_20250720 | Status: Online System Ready
+                        </span>
+                        <br><small class="text-muted mt-2 d-block">
+                            <i class="fas fa-code"></i> Developed by Shitalkumar Joshi SSM CVR Lab
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+                    
+                    <!-- Contact Information -->
+                    <div class="mt-4 p-3 bg-light rounded">
+                        <div class="row">
+                            <div class="col-md-12">
+                                <h6><i class="fas fa-map-marker-alt text-danger"></i> संपर्क माहिती</h6>
+                                <p class="mb-1"><strong>संस्कृती संवर्धन मंडळ</strong></p>
+                                <p class="mb-1">शारदानगर सगरोळी तालुका बिलोली जिल्हा नांदेड</p>
+                                <p class="mb-0"><strong>संपर्क:</strong> संस्कृती संवर्धन मंडळ कार्यालय</p>
+                                <p class="mb-0"><strong>स्थिती:</strong> ऑनलाइन सिस्टम active आहे</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Load organization information from API
+        function loadOrganizationInfo() {
+            fetch('/api/organization-info')
+                .then(response => response.json())
+                .then(data => {
+                    // Update organization info card
+                    if (document.getElementById('orgName')) {
+                        document.getElementById('orgName').textContent = data.name;
+                    }
+                    if (document.getElementById('orgEnglishName')) {
+                        document.getElementById('orgEnglishName').textContent = data.english_name;
+                    }
+                    if (document.getElementById('orgEstablished')) {
+                        document.getElementById('orgEstablished').textContent = data.established_year;
+                    }
+                    if (document.getElementById('orgPurpose')) {
+                        document.getElementById('orgPurpose').textContent = data.purpose;
+                    }
+                    if (document.getElementById('orgHeadquarters')) {
+                        document.getElementById('orgHeadquarters').textContent = data.headquarters;
+                    }
+                    if (document.getElementById('orgAddress')) {
+                        document.getElementById('orgAddress').textContent = data.address;
+                    }
+                    if (document.getElementById('orgDepartments')) {
+                        document.getElementById('orgDepartments').textContent = data.total_departments;
+                    }
+                    
+                    // Show contact info if available
+                    if (data.phone || data.email || data.website) {
+                        const contactInfo = document.getElementById('orgContactInfo');
+                        if (contactInfo) {
+                            contactInfo.style.display = 'block';
+                            
+                            if (document.getElementById('orgPhoneDisplay') && data.phone) {
+                                document.getElementById('orgPhoneDisplay').textContent = `📞 ${data.phone}`;
+                            }
+                            if (document.getElementById('orgEmailDisplay') && data.email) {
+                                document.getElementById('orgEmailDisplay').textContent = ` 📧 ${data.email}`;
+                            }
+                            if (document.getElementById('orgWebsiteDisplay') && data.website) {
+                                document.getElementById('orgWebsiteDisplay').textContent = ` 🌐 ${data.website}`;
+                            }
+                        }
+                    }
+                })
+                .catch(error => {
+                    console.log('Organization info API not available, using default values');
+                });
+        }
+        
+        // Force Clear and Refresh function
+        function forceClearAndRefresh() {
+            console.log('🔄 Force clearing all cache and refreshing...');
+            
+            // Clear all types of browser storage
+            localStorage.clear();
+            sessionStorage.clear();
+            
+            // Clear all caches
+            if ('caches' in window) {
+                caches.keys().then(function(names) {
+                    names.forEach(function(name) {
+                        caches.delete(name);
+                    });
+                });
+            }
+            
+            // Show loading indicator
+            document.body.innerHTML = '<div class="text-center mt-5"><div class="spinner-border text-primary" role="status"></div><br><h5 class="mt-3">पेज refresh होत आहे...</h5><p>कृपया थांबा...</p></div>';
+            
+            // Force complete page reload with cache bypass
+            setTimeout(() => {
+                window.location.reload(true);
+            }, 1000);
+        }
+        
+        // Auto clear cache every 30 seconds to prevent issues
+        setInterval(() => {
+            if ('caches' in window) {
+                caches.keys().then(function(names) {
+                    names.forEach(function(name) {
+                        caches.delete(name);
+                    });
+                });
+            }
+        }, 30000);
+        
+        // Educational Department Login Function
+        function loginToDepartment(deptCode) {
+            const deptLoginMap = {
+                'scshs': '/login?dept=scshs',
+                'jbs': '/login?dept=jbs', 
+                'scssv': '/login?dept=scssv',
+                'mes': '/login?dept=mes',
+                'tcs': '/tcs-direct',
+                'bba': '/bba-direct'
+            };
+            
+            if (deptLoginMap[deptCode]) {
+                window.location.href = deptLoginMap[deptCode];
+            } else {
+                alert('डॅशबोर्ड लवकरच उपलब्ध होईल!');
+            }
+        }
+        
+        // Load organization info on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadOrganizationInfo();
+        });
+    </script>
+</body>
+</html>

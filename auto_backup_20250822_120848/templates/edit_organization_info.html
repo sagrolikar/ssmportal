@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>संस्थेची माहिती संपादित करा - Admin Panel</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #FF9933 0%, #FFFFFF 50%, #138808 100%);
+            min-height: 100vh;
+        }
+        
+        .main-card {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            margin: 20px 0;
+            padding: 30px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-label {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 8px;
+        }
+        
+        .form-control, .form-select {
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            padding: 12px 15px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+        
+        .form-control:focus, .form-select:focus {
+            border-color: #FF6B35;
+            box-shadow: 0 0 0 0.2rem rgba(255, 107, 53, 0.25);
+        }
+        
+        .save-btn {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            border: none;
+            color: white;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .save-btn:hover {
+            background: linear-gradient(135deg, #218838 0%, #1c7e6b 100%);
+            transform: translateY(-2px);
+        }
+        
+        .cancel-btn {
+            background: #6c757d;
+            border: none;
+            color: white;
+            padding: 12px 25px;
+            border-radius: 8px;
+            text-decoration: none;
+            margin-right: 10px;
+            transition: all 0.3s ease;
+        }
+        
+        .cancel-btn:hover {
+            background: #5a6268;
+            color: white;
+            transform: translateY(-2px);
+        }
+        
+        .section-header {
+            border-bottom: 2px solid #FF6B35;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+            color: #2c3e50;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="row">
+            <div class="col-12">
+                <div class="main-card">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h2><i class="fas fa-edit text-warning"></i> संस्थेची माहिती संपादित करा</h2>
+                        <a href="{{ url_for('view_organization_info') }}" class="cancel-btn">
+                            <i class="fas fa-times"></i> रद्द करा
+                        </a>
+                    </div>
+
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% if messages %}
+                            {% for category, message in messages %}
+                                <div class="alert alert-{{ 'danger' if category == 'error' else 'success' if category == 'success' else 'warning' }} alert-dismissible fade show">
+                                    {{ message }}
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                                </div>
+                            {% endfor %}
+                        {% endif %}
+                    {% endwith %}
+
+                    <form method="POST" id="orgInfoForm">
+                        <div class="row">
+                            <!-- Basic Information -->
+                            <div class="col-12">
+                                <h4 class="section-header"><i class="fas fa-info-circle"></i> मूलभूत माहिती</h4>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="name" class="form-label">संस्थेचे नाव (मराठी) *</label>
+                                    <input type="text" class="form-control" id="name" name="name" 
+                                           value="{{ org_info.name }}" required>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="english_name" class="form-label">Organization Name (English) *</label>
+                                    <input type="text" class="form-control" id="english_name" name="english_name" 
+                                           value="{{ org_info.english_name }}" required>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="established_year" class="form-label">स्थापना वर्ष *</label>
+                                    <input type="number" class="form-control" id="established_year" name="established_year" 
+                                           value="{{ org_info.established_year }}" min="1900" max="2030" required>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="total_departments" class="form-label">एकूण विभाग *</label>
+                                    <input type="number" class="form-control" id="total_departments" name="total_departments" 
+                                           value="{{ org_info.total_departments }}" min="1" max="50" required>
+                                </div>
+                            </div>
+                            
+                            <div class="col-12">
+                                <div class="form-group">
+                                    <label for="purpose" class="form-label">उद्देश</label>
+                                    <textarea class="form-control" id="purpose" name="purpose" rows="3" 
+                                              placeholder="संस्थेचा मुख्य उद्देश...">{{ org_info.purpose }}</textarea>
+                                </div>
+                            </div>
+                            
+                            <!-- Contact Information -->
+                            <div class="col-12 mt-4">
+                                <h4 class="section-header"><i class="fas fa-map-marker-alt"></i> संपर्क माहिती</h4>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="address" class="form-label">पत्ता</label>
+                                    <textarea class="form-control" id="address" name="address" rows="3" 
+                                              placeholder="संपूर्ण पत्ता...">{{ org_info.address }}</textarea>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="headquarters" class="form-label">मुख्यालय</label>
+                                    <input type="text" class="form-control" id="headquarters" name="headquarters" 
+                                           value="{{ org_info.headquarters }}" placeholder="शहर, राज्य">
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label for="phone" class="form-label">फोन नंबर</label>
+                                    <input type="tel" class="form-control" id="phone" name="phone" 
+                                           value="{{ org_info.phone }}" placeholder="+91-1234567890">
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label for="email" class="form-label">ईमेल</label>
+                                    <input type="email" class="form-control" id="email" name="email" 
+                                           value="{{ org_info.email }}" placeholder="info@organization.com">
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label for="website" class="form-label">वेबसाइट</label>
+                                    <input type="url" class="form-control" id="website" name="website" 
+                                           value="{{ org_info.website }}" placeholder="https://www.organization.com">
+                                </div>
+                            </div>
+                            
+                            <!-- Leadership -->
+                            <div class="col-12 mt-4">
+                                <h4 class="section-header"><i class="fas fa-users"></i> नेतृत्व</h4>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="chairman_name" class="form-label">अध्यक्ष नाव</label>
+                                    <input type="text" class="form-control" id="chairman_name" name="chairman_name" 
+                                           value="{{ org_info.chairman_name }}" placeholder="श्री/श्रीमती...">
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="secretary_name" class="form-label">सचिव नाव</label>
+                                    <input type="text" class="form-control" id="secretary_name" name="secretary_name" 
+                                           value="{{ org_info.secretary_name }}" placeholder="श्री/श्रीमती...">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <div class="d-flex justify-content-end">
+                                    <a href="{{ url_for('view_organization_info') }}" class="cancel-btn">
+                                        <i class="fas fa-times"></i> रद्द करा
+                                    </a>
+                                    <button type="submit" class="save-btn">
+                                        <i class="fas fa-save"></i> सेव्ह करा
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Form validation
+        document.getElementById('orgInfoForm').addEventListener('submit', function(e) {
+            const requiredFields = ['name', 'english_name', 'established_year', 'total_departments'];
+            let isValid = true;
+            
+            requiredFields.forEach(field => {
+                const input = document.getElementById(field);
+                if (!input.value.trim()) {
+                    input.classList.add('is-invalid');
+                    isValid = false;
+                } else {
+                    input.classList.remove('is-invalid');
+                }
+            });
+            
+            if (!isValid) {
+                e.preventDefault();
+                alert('कृपया सर्व आवश्यक फील्ड भरा!');
+            }
+        });
+        
+        // Auto-save indication
+        const form = document.getElementById('orgInfoForm');
+        const inputs = form.querySelectorAll('input, textarea');
+        
+        inputs.forEach(input => {
+            input.addEventListener('input', function() {
+                this.style.borderColor = '#ffc107';
+                setTimeout(() => {
+                    this.style.borderColor = '#e9ecef';
+                }, 1000);
+            });
+        });
+    </script>
+</body>
+</html>

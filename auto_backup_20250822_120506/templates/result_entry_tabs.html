@@ -1,0 +1,1525 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>परिणाम नोंदणी - संस्कृती संवर्धन मंडळ</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans Devanagari', sans-serif;
+            background: linear-gradient(135deg, #FF9933 0%, #FFFFFF 50%, #138808 100%);
+            min-height: 100vh;
+        }
+        
+        .navbar-custom {
+            background: linear-gradient(135deg, #FF9933, #138808);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        
+        .content-card {
+            background: rgba(255,255,255,0.95);
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            border: none;
+        }
+        
+        .exam-tabs .nav-link {
+            border: none;
+            border-radius: 10px;
+            margin-right: 10px;
+            padding: 10px 20px;
+            font-weight: 600;
+            color: #495057;
+            background: #f8f9fa;
+            transition: all 0.3s ease;
+        }
+        
+        .exam-tabs .nav-link.active {
+            background: linear-gradient(135deg, #FF9933, #138808);
+            color: white;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        
+        .exam-tabs .nav-link:hover {
+            background: linear-gradient(135deg, #FF9933, #138808);
+            color: white;
+            transform: translateY(-2px);
+        }
+        
+        .marks-input {
+            width: 80px;
+            text-align: center;
+        }
+        
+        .marks-input-20 {
+            width: 70px;
+            text-align: center;
+        }
+        
+        .student-row {
+            transition: all 0.3s ease;
+        }
+        
+        .student-row:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .grade-badge {
+            font-size: 0.8rem;
+            padding: 3px 8px;
+            border-radius: 12px;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .ghatak-controls {
+            background: linear-gradient(135deg, #FF9933, #138808);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .ghatak-controls select {
+            background: white;
+            border: none;
+            border-radius: 5px;
+            padding: 8px;
+            margin-right: 10px;
+        }
+        
+        .batch-marks-input {
+            width: 100px;
+            text-align: center;
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-custom mb-4">
+        <div class="container">
+            <a class="navbar-brand fw-bold text-white" href="/school-reports">
+                <i class="fas fa-edit"></i> परिणाम नोंदणी प्रणाली
+            </a>
+            
+            <div class="navbar-nav ms-auto">
+                {% if teacher_class %}
+                <span class="navbar-text text-white me-3">
+                    <i class="fas fa-user-tie"></i> {{ teacher_name }} | {{ teacher_class }}
+                </span>
+                <a href="{{ url_for('school_reports_dashboard', teacherClass=teacher_class, teacherName=teacher_name) }}" class="btn btn-outline-light">
+                    <i class="fas fa-arrow-left"></i> परत
+                </a>
+                {% else %}
+                <a href="/school-reports" class="btn btn-outline-light">
+                    <i class="fas fa-arrow-left"></i> परत
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Header -->
+        <div class="content-card p-4 mb-4">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h2>
+                        <i class="fas fa-pencil-alt text-primary"></i>
+                        परिणाम नोंदणी प्रणाली
+                        {% if class_filter_active %}
+                        <span class="badge bg-success">{{ teacher_class }} class only</span>
+                        {% endif %}
+                    </h2>
+                    {% if class_filter_active %}
+                    <p class="text-muted mb-0">{{ teacher_name }} साठी {{ teacher_class }} वर्गातील {{ total_students }} विद्यार्थ्यांचे परीक्षा परिणाम नोंदवा</p>
+                    {% else %}
+                    <p class="text-muted mb-0">विद्यार्थ्यांचे परीक्षा परिणाम नोंदवा</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Exam Type Tabs -->
+        <div class="content-card p-4 mb-4">
+            <ul class="nav nav-tabs exam-tabs" id="examTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="first-term-tab" data-bs-toggle="tab" data-bs-target="#first-term" type="button" role="tab">
+                        प्रथम सत्र परीक्षा
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="second-term-tab" data-bs-toggle="tab" data-bs-target="#second-term" type="button" role="tab">
+                        द्वितीय सत्र परीक्षा
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="ghatak-test-tab" data-bs-toggle="tab" data-bs-target="#ghatak-test" type="button" role="tab">
+                        घटक चाचणी
+                    </button>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Tab Content -->
+        <div class="tab-content" id="examTabContent">
+            
+            <!-- प्रथम सत्र परीक्षा Tab -->
+            <div class="tab-pane fade show active" id="first-term" role="tabpanel">
+                <div class="content-card p-4">
+                    <!-- Default blank state -->
+                    <div id="firstTermResultDefault" class="text-center py-5">
+                        <i class="fas fa-pencil-alt fa-3x text-success mb-3"></i>
+                        <h4>प्रथम सत्र परीक्षा - गुण नोंदणी</h4>
+                        <p class="text-muted">विद्यार्थ्यांचे गुण नोंदवण्यासाठी खालील button वर click करा</p>
+                        <button class="btn btn-success btn-lg" onclick="loadFirstTermResultEntry()">
+                            <i class="fas fa-edit me-2"></i>प्रथम सत्र गुण नोंदणी सुरू करा
+                        </button>
+                    </div>
+                    
+                    <!-- Actual content - hidden initially -->
+                    <div id="firstTermResultContent" style="display: none;">
+                        <h5 class="mb-3">
+                            <i class="fas fa-list text-success"></i> प्रथम सत्र परीक्षा - विद्यार्थी यादी (100 गुण)
+                        </h5>
+                    
+                    <!-- प्रथम सत्र Controls - Enhanced like गहतक चाचणी -->
+                    <div class="ghatak-controls">
+                        <div class="row align-items-end">
+                            <div class="col-md-2">
+                                <label class="form-label text-white fw-bold">विषय निवडा:</label>
+                                <div class="d-flex gap-1">
+                                    <select class="form-select" id="firstTermSubject">
+                                        <option>मराठी</option>
+                                        <option>गणित</option>
+                                        <option>विज्ञान</option>
+                                        <option>इंग्रजी</option>
+                                        <option>इतिहास</option>
+                                        <option>भूगोल</option>
+                                        <option>संस्कृत</option>
+                                    </select>
+                                    <button class="btn btn-light btn-sm" onclick="addNewSubject('first')" title="नवा विषय जोडा">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-md-2">
+                                {% if teacher_class %}
+                                <label class="form-label text-white fw-bold">आपला वर्ग:</label>
+                                <input class="form-control" value="{{ teacher_class }}" readonly>
+                                <input type="hidden" id="firstTermClass" value="{{ teacher_class }}">
+                                {% else %}
+                                <label class="form-label text-white fw-bold">वर्ग निवडा:</label>
+                                <select class="form-select" id="firstTermClass">
+                                    <option>5th A</option>
+                                    <option>6th A</option>
+                                    <option>7th A</option>
+                                    <option>8th A</option>
+                                    <option>9th A</option>
+                                    <option>10th A</option>
+                                </select>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label text-white fw-bold">सर्वांसाठी गुण:</label>
+                                <input type="number" class="batch-marks-input" id="batchMarksFirstTerm" min="0" max="100" placeholder="0-100">
+                            </div>
+                            <div class="col-md-2">
+                                <button class="btn btn-warning w-100" onclick="setBatchMarksFirstTerm()" title="सर्व विद्यार्थ्यांना समान गुण द्या">
+                                    <i class="fas fa-users"></i> सर्वांसाठी गुण
+                                </button>
+                            </div>
+                            <div class="col-md-2">
+                                <button class="btn btn-success w-100" onclick="loadFirstTermStudents()">
+                                    <i class="fas fa-users"></i> विद्यार्थी लोड करा
+                                </button>
+                            </div>
+                            <div class="col-md-2">
+                                <button class="btn btn-danger w-100" onclick="clearAllFirstTermMarks()" title="सर्व गुण साफ करा">
+                                    <i class="fas fa-eraser"></i> गुण साफ करा
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>अ.क्र.</th>
+                                    <th>नाव</th>
+                                    <th>वर्ग</th>
+                                    <th>गुण (100 पैकी)</th>
+                                    <th>श्रेणी</th>
+                                    <th>स्थिती</th>
+                                </tr>
+                            </thead>
+                            <tbody id="firstTermStudents">
+                                <!-- Students will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="text-center mt-3">
+                        <button class="btn btn-success" onclick="saveFirstTermMarks()">
+                            <i class="fas fa-save"></i> प्रथम सत्र गुण जतन करा
+                        </button>
+                    </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- द्वितीय सत्र परीक्षा Tab -->
+            <div class="tab-pane fade" id="second-term" role="tabpanel">
+                <div class="content-card p-4">
+                    <!-- Default blank state -->
+                    <div id="secondTermResultDefault" class="text-center py-5">
+                        <i class="fas fa-pencil-alt fa-3x text-info mb-3"></i>
+                        <h4>द्वितीय सत्र परीक्षा - गुण नोंदणी</h4>
+                        <p class="text-muted">विद्यार्थ्यांचे द्वितीय सत्र गुण नोंदवण्यासाठी खालील button वर click करा</p>
+                        <button class="btn btn-info btn-lg" onclick="loadSecondTermResultEntry()">
+                            <i class="fas fa-edit me-2"></i>द्वितीय सत्र गुण नोंदणी सुरू करा
+                        </button>
+                    </div>
+                    
+                    <!-- Actual content - hidden initially -->
+                    <div id="secondTermResultContent" style="display: none;">
+                        <h5 class="mb-3">
+                            <i class="fas fa-list text-info"></i> द्वितीय सत्र परीक्षा - विद्यार्थी यादी (100 गुण)
+                        </h5>
+                    
+                    <!-- द्वितीय सत्र Controls - Enhanced like गहतक चाचणी -->
+                    <div class="ghatak-controls">
+                        <div class="row align-items-end">
+                            <div class="col-md-2">
+                                <label class="form-label text-white fw-bold">विषय निवडा:</label>
+                                <div class="d-flex gap-1">
+                                    <select class="form-select" id="secondTermSubject">
+                                        <option>मराठी</option>
+                                        <option>गणित</option>
+                                        <option>विज्ञान</option>
+                                        <option>इंग्रजी</option>
+                                        <option>इतिहास</option>
+                                        <option>भूगोल</option>
+                                        <option>संस्कृत</option>
+                                    </select>
+                                    <button class="btn btn-light btn-sm" onclick="addNewSubject('second')" title="नवा विषय जोडा">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-md-2">
+                                {% if teacher_class %}
+                                <label class="form-label text-white fw-bold">आपला वर्ग:</label>
+                                <input class="form-control" value="{{ teacher_class }}" readonly>
+                                <input type="hidden" id="secondTermClass" value="{{ teacher_class }}">
+                                {% else %}
+                                <label class="form-label text-white fw-bold">वर्ग निवडा:</label>
+                                <select class="form-select" id="secondTermClass">
+                                    <option>5th A</option>
+                                    <option>6th A</option>
+                                    <option>7th A</option>
+                                    <option>8th A</option>
+                                    <option>9th A</option>
+                                    <option>10th A</option>
+                                </select>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label text-white fw-bold">सर्वांसाठी गुण:</label>
+                                <input type="number" class="batch-marks-input" id="batchMarksSecondTerm" min="0" max="100" placeholder="0-100">
+                            </div>
+                            <div class="col-md-2">
+                                <button class="btn btn-warning w-100" onclick="setBatchMarksSecondTerm()" title="सर्व विद्यार्थ्यांना समान गुण द्या">
+                                    <i class="fas fa-users"></i> सर्वांसाठी गुण
+                                </button>
+                            </div>
+                            <div class="col-md-2">
+                                <button class="btn btn-success w-100" onclick="loadSecondTermStudents()">
+                                    <i class="fas fa-users"></i> विद्यार्थी लोड करा
+                                </button>
+                            </div>
+                            <div class="col-md-2">
+                                <button class="btn btn-danger w-100" onclick="clearAllSecondTermMarks()" title="सर्व गुण साफ करा">
+                                    <i class="fas fa-eraser"></i> गुण साफ करा
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>अ.क्र.</th>
+                                    <th>नाव</th>
+                                    <th>वर्ग</th>
+                                    <th>गुण (100 पैकी)</th>
+                                    <th>श्रेणी</th>
+                                    <th>स्थिती</th>
+                                </tr>
+                            </thead>
+                            <tbody id="secondTermStudents">
+                                <!-- Students will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="text-center mt-3">
+                        <button class="btn btn-success" onclick="saveSecondTermMarks()">
+                            <i class="fas fa-save"></i> द्वितीय सत्र गुण जतन करा
+                        </button>
+                    </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- घटक चाचणी Tab -->
+            <div class="tab-pane fade" id="ghatak-test" role="tabpanel">
+                <div class="content-card p-4">
+                    <!-- Default blank state -->
+                    <div id="ghatakResultDefault" class="text-center py-5">
+                        <i class="fas fa-clipboard-check fa-3x text-warning mb-3"></i>
+                        <h4>घटक चाचणी - गुण नोंदणी</h4>
+                        <p class="text-muted">घटक चाचणी गुण नोंदवण्यासाठी खालील button वर click करा</p>
+                        <button class="btn btn-warning btn-lg" onclick="loadGhatakResultEntry()">
+                            <i class="fas fa-edit me-2"></i>घटक चाचणी गुण नोंदणी सुरू करा
+                        </button>
+                    </div>
+                    
+                    <!-- Actual content - hidden initially -->
+                    <div id="ghatakResultContent" style="display: none;">
+                        <h5 class="mb-3">
+                            <i class="fas fa-clipboard-check text-warning"></i> घटक चाचणी - बॅच मार्क्स एंट्री (20 गुण)
+                        </h5>
+                    
+                    <!-- घटक चाचणी Controls -->
+                    <div class="ghatak-controls">
+                        <div class="row align-items-center">
+                            <div class="col-md-2">
+                                <label class="form-label">चाचणी क्रमांक:</label>
+                                <select class="form-select" id="ghatakTestNo">
+                                    <option>चाचणी 1</option>
+                                    <option>चाचणी 2</option>
+                                    <option>चाचणी 3</option>
+                                    <option>चाचणी 4</option>
+                                    <option>चाचणी 5</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">विषय:</label>
+                                <div class="d-flex gap-1">
+                                    <select class="form-select" id="ghatakSubject">
+                                        <option>मराठी</option>
+                                        <option>गणित</option>
+                                        <option>विज्ञान</option>
+                                        <option>इंग्रजी</option>
+                                        <option>इतिहास</option>
+                                        <option>भूगोल</option>
+                                    </select>
+                                    <button class="btn btn-outline-success btn-sm" onclick="addNewSubject('ghatak')" title="नवा विषय जोडा">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-md-2">
+                                {% if teacher_class %}
+                                <label class="form-label">आपला वर्ग:</label>
+                                <input class="form-control" value="{{ teacher_class }}" readonly style="background-color: #e9ecef; color: #000;">
+                                <input type="hidden" id="ghatakClass" value="{{ teacher_class.split(' ')[0] if teacher_class and ' ' in teacher_class else '5th' }}">
+                                <input type="hidden" id="ghatakDivision" value="{{ teacher_class.split(' ')[1] if teacher_class and ' ' in teacher_class else 'A' }}">
+                                {% else %}
+                                <label class="form-label">वर्ग:</label>
+                                <select class="form-select" id="ghatakClass">
+                                    <option value="5th">5th</option>
+                                    <option value="6th">6th</option>
+                                    <option value="7th">7th</option>
+                                    <option value="8th">8th</option>
+                                    <option value="9th">9th</option>
+                                    <option value="10th">10th</option>
+                                </select>
+                                <select class="form-select mt-1" id="ghatakDivision">
+                                    <option value="A">A</option>
+                                    <option value="B">B</option>
+                                    <option value="C">C</option>
+                                </select>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">बॅच मार्क्स:</label>
+                                <input type="number" class="form-control batch-marks-input" id="batchMarks" placeholder="20" min="0" max="20" 
+                                       oninput="validateBatchMarks(this)" onchange="validateBatchMarks(this)">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">&nbsp;</label>
+                                <button class="btn btn-light w-100" onclick="loadGhatakStudents()">
+                                    <i class="fas fa-users"></i> विद्यार्थी लोड करा
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Batch Actions -->
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <button class="btn btn-warning" onclick="fillBatchMarks()">
+                                <i class="fas fa-fill-drip"></i> सर्व विद्यार्थ्यांना समान गुण द्या
+                            </button>
+                        </div>
+                        <div class="col-md-6 text-end">
+                            <button class="btn btn-info" onclick="clearAllMarks()">
+                                <i class="fas fa-eraser"></i> सर्व गुण साफ करा
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>अ.क्र.</th>
+                                    <th>नाव</th>
+                                    <th>वर्ग</th>
+                                    <th>गुण (20 पैकी)</th>
+                                    <th>श्रेणी</th>
+                                    <th>स्थिती</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ghatakStudents">
+                                <!-- Students will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="text-center mt-3">
+                        <button class="btn btn-success" onclick="saveGhatakMarks()">
+                            <i class="fas fa-save"></i> घटक चाचणी गुण जतन करा
+                        </button>
+                    </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Load students for different exam types - TEACHER CLASS ONLY
+        async function loadFirstTermStudents() {
+            const subject = document.getElementById('firstTermSubject').value;
+            const classValue = document.getElementById('firstTermClass').value;
+            
+            // Extract standard and division from teacher's assigned class (e.g., "6th A" -> standard="6th", division="A")
+            let standard, division;
+            if (classValue && classValue.includes(' ')) {
+                [standard, division] = classValue.split(' ');
+            } else {
+                standard = classValue || '6th';
+                division = 'A';
+            }
+            
+            try {
+                const response = await fetch(`/api/get-students?standard=${standard}&division=${division}`);
+                const students = await response.json();
+                
+                const tbody = document.getElementById('firstTermStudents');
+                tbody.innerHTML = '';
+                
+                students.forEach((student, index) => {
+                    const row = `
+                        <tr class="student-row">
+                            <td>${student.roll}</td>
+                            <td class="fw-bold">${student.name}</td>
+                            <td>${standard} ${division}</td>
+                            <td>
+                                <input type="number" class="form-control marks-input" 
+                                       min="0" max="100" placeholder="0" 
+                                       onchange="validateFirstTermMarks(this, ${index + 1})" 
+                                       oninput="validateFirstTermMarks(this, ${index + 1})">
+                            </td>
+                            <td>
+                                <span id="grade-${index + 1}" class="grade-badge bg-secondary text-white">-</span>
+                            </td>
+                            <td>
+                                <span id="status-${index + 1}" class="badge bg-warning">प्रलंबित</span>
+                            </td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                });
+            } catch (error) {
+                alert('विद्यार्थी लोड करण्यात त्रुटी!');
+            }
+        }
+        
+        async function loadSecondTermStudents() {
+            const subject = document.getElementById('secondTermSubject').value;
+            const classValue = document.getElementById('secondTermClass').value;
+            
+            // Extract standard and division from teacher's assigned class
+            let standard, division;
+            if (classValue && classValue.includes(' ')) {
+                [standard, division] = classValue.split(' ');
+            } else {
+                standard = classValue || '6th';
+                division = 'A';
+            }
+            
+            try {
+                const response = await fetch(`/api/get-students?standard=${standard}&division=${division}`);
+                const students = await response.json();
+                
+                const tbody = document.getElementById('secondTermStudents');
+                tbody.innerHTML = '';
+                
+                students.forEach((student, index) => {
+                    const row = `
+                        <tr class="student-row">
+                            <td>${student.roll}</td>
+                            <td class="fw-bold">${student.name}</td>
+                            <td>${standard} ${division}</td>
+                            <td>
+                                <input type="number" class="form-control marks-input" 
+                                       min="0" max="100" placeholder="0" 
+                                       onchange="validateSecondTermMarks(this, ${index + 100})" 
+                                       oninput="validateSecondTermMarks(this, ${index + 100})">
+                            </td>
+                            <td>
+                                <span id="grade-${index + 100}" class="grade-badge bg-secondary text-white">-</span>
+                            </td>
+                            <td>
+                                <span id="status-${index + 100}" class="badge bg-warning">प्रलंबित</span>
+                            </td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                });
+            } catch (error) {
+                alert('विद्यार्थी लोड करण्यात त्रुटी!');
+            }
+        }
+        
+        async function loadGhatakStudents() {
+            const testNo = document.getElementById('ghatakTestNo').value;
+            const subject = document.getElementById('ghatakSubject').value;
+            const classValue = document.getElementById('ghatakClass').value;
+            
+            // Extract standard and division from teacher's assigned class
+            let standard, division;
+            if (classValue && classValue.includes(' ')) {
+                [standard, division] = classValue.split(' ');
+            } else {
+                standard = classValue || '6th';
+                division = 'A';
+            }
+            
+            try {
+                const response = await fetch(`/api/get-students?standard=${standard}&division=${division}`);
+                const students = await response.json();
+                
+                const tbody = document.getElementById('ghatakStudents');
+                tbody.innerHTML = '';
+                
+                students.forEach((student, index) => {
+                    const row = `
+                        <tr class="student-row">
+                            <td>${student.roll}</td>
+                            <td class="fw-bold">${student.name}</td>
+                            <td>${standard} ${division}</td>
+                            <td>
+                                <input type="number" class="form-control marks-input-20" 
+                                       min="0" max="20" placeholder="0" 
+                                       onchange="validateGhatakMarks(this, ${index + 200})" 
+                                       oninput="validateGhatakMarks(this, ${index + 200})">
+                            </td>
+                            <td>
+                                <span id="grade-${index + 200}" class="grade-badge bg-secondary text-white">-</span>
+                            </td>
+                            <td>
+                                <span id="status-${index + 200}" class="badge bg-warning">प्रलंबित</span>
+                            </td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                });
+                
+                alert(`${testNo} - ${subject} विषयाचे ${standard} ${division} वर्गाचे विद्यार्थी लोड केले!`);
+            } catch (error) {
+                alert('विद्यार्थी लोड करण्यात त्रुटी!');
+            }
+        }
+        
+        function fillBatchMarks() {
+            const batchMarks = document.getElementById('batchMarks').value;
+            if (!batchMarks) {
+                alert('पहिले बॅच मार्क्स एंटर करा!');
+                return;
+            }
+            
+            // Validate batch marks for घटक चाचणी
+            if (parseInt(batchMarks) > 20) {
+                alert('⚠️ घटक चाचणीमध्ये 20 पेक्षा जास्त गुण देता येत नाहीत!\n\nकृपया 0 ते 20 दरम्यान गुण एंटर करा.');
+                document.getElementById('batchMarks').value = '';
+                document.getElementById('batchMarks').focus();
+                return;
+            }
+            
+            const marksInputs = document.querySelectorAll('#ghatakStudents .marks-input-20');
+            marksInputs.forEach((input, index) => {
+                input.value = batchMarks;
+                calculateGrade(input, index + 200, 20);
+            });
+            
+            alert(`सर्व विद्यार्थ्यांना ${batchMarks} गुण दिले!`);
+        }
+        
+        function validateBatchMarks(input) {
+            const marks = parseInt(input.value);
+            
+            if (marks > 20) {
+                alert('⚠️ घटक चाचणीमध्ये 20 पेक्षा जास्त गुण देता येत नाहीत!\n\nकृपया 0 ते 20 दरम्यान गुण एंटर करा.');
+                input.value = '';
+                input.focus();
+            }
+        }
+        
+        function validateFirstTermMarks(input, rowIndex) {
+            const marks = parseInt(input.value);
+            
+            // Check if marks exceed 100
+            if (marks > 100) {
+                alert('⚠️ प्रथम सत्र परीक्षेमध्ये 100 पेक्षा जास्त गुण देता येत नाहीत!\n\nकृपया 0 ते 100 दरम्यान गुण एंटर करा.');
+                input.value = '';
+                input.focus();
+                
+                // Reset grade and status
+                const gradeElement = document.getElementById(`grade-${rowIndex}`);
+                const statusElement = document.getElementById(`status-${rowIndex}`);
+                gradeElement.textContent = '-';
+                gradeElement.className = 'grade-badge bg-secondary text-white';
+                statusElement.textContent = 'प्रलंबित';
+                statusElement.className = 'badge bg-warning';
+                return;
+            }
+            
+            // If valid, calculate grade
+            if (marks >= 0 && marks <= 100) {
+                calculateGrade(input, rowIndex, 100);
+            }
+        }
+        
+        function validateSecondTermMarks(input, rowIndex) {
+            const marks = parseInt(input.value);
+            
+            // Check if marks exceed 100
+            if (marks > 100) {
+                alert('⚠️ द्वितीय सत्र परीक्षेमध्ये 100 पेक्षा जास्त गुण देता येत नाहीत!\n\nकृपया 0 ते 100 दरम्यान गुण एंटर करा.');
+                input.value = '';
+                input.focus();
+                
+                // Reset grade and status
+                const gradeElement = document.getElementById(`grade-${rowIndex}`);
+                const statusElement = document.getElementById(`status-${rowIndex}`);
+                gradeElement.textContent = '-';
+                gradeElement.className = 'grade-badge bg-secondary text-white';
+                statusElement.textContent = 'प्रलंबित';
+                statusElement.className = 'badge bg-warning';
+                return;
+            }
+            
+            // If valid, calculate grade
+            if (marks >= 0 && marks <= 100) {
+                calculateGrade(input, rowIndex, 100);
+            }
+        }
+        
+        function validateGhatakMarks(input, rowIndex) {
+            const marks = parseInt(input.value);
+            
+            // Check if marks exceed 20
+            if (marks > 20) {
+                alert('⚠️ घटक चाचणीमध्ये 20 पेक्षा जास्त गुण देता येत नाहीत!\n\nकृपया 0 ते 20 दरम्यान गुण एंटर करा.');
+                input.value = '';
+                input.focus();
+                
+                // Reset grade and status
+                const gradeElement = document.getElementById(`grade-${rowIndex}`);
+                const statusElement = document.getElementById(`status-${rowIndex}`);
+                gradeElement.textContent = '-';
+                gradeElement.className = 'grade-badge bg-secondary text-white';
+                statusElement.textContent = 'प्रलंबित';
+                statusElement.className = 'badge bg-warning';
+                return;
+            }
+            
+            // If valid, calculate grade
+            if (marks >= 0 && marks <= 20) {
+                calculateGrade(input, rowIndex, 20);
+            }
+        }
+        
+        // Add new subject function
+        // Functions to load content when buttons are clicked
+        function loadFirstTermResultEntry() {
+            document.getElementById('firstTermResultDefault').style.display = 'none';
+            document.getElementById('firstTermResultContent').style.display = 'block';
+        }
+        
+        function loadSecondTermResultEntry() {
+            document.getElementById('secondTermResultDefault').style.display = 'none';
+            document.getElementById('secondTermResultContent').style.display = 'block';
+        }
+        
+        function loadGhatakResultEntry() {
+            document.getElementById('ghatakResultDefault').style.display = 'none';
+            document.getElementById('ghatakResultContent').style.display = 'block';
+        }
+
+        function addNewSubject(examType) {
+            const subjectName = prompt('नवा विषय नाव टाका:');
+            
+            if (subjectName && subjectName.trim() !== '') {
+                const trimmedSubject = subjectName.trim();
+                
+                // Get the appropriate dropdown based on exam type
+                let dropdownId = '';
+                switch(examType) {
+                    case 'first':
+                        dropdownId = 'firstTermSubject';
+                        break;
+                    case 'second':
+                        dropdownId = 'secondTermSubject';
+                        break;
+                    case 'ghatak':
+                        dropdownId = 'ghatakSubject';
+                        break;
+                    default:
+                        alert('Invalid exam type');
+                        return;
+                }
+                
+                const dropdown = document.getElementById(dropdownId);
+                
+                // Check if subject already exists
+                const existingOptions = Array.from(dropdown.options);
+                const subjectExists = existingOptions.some(option => 
+                    option.text.toLowerCase() === trimmedSubject.toLowerCase()
+                );
+                
+                if (subjectExists) {
+                    alert(`"${trimmedSubject}" हा विषय आधीपासूनच आहे!`);
+                    return;
+                }
+                
+                // Add new option
+                const newOption = document.createElement('option');
+                newOption.value = trimmedSubject;
+                newOption.text = trimmedSubject;
+                dropdown.appendChild(newOption);
+                
+                // Select the newly added subject
+                dropdown.value = trimmedSubject;
+                
+                // Save to localStorage for persistence
+                const storageKey = `customSubjects_${examType}`;
+                let customSubjects = JSON.parse(localStorage.getItem(storageKey) || '[]');
+                if (!customSubjects.includes(trimmedSubject)) {
+                    customSubjects.push(trimmedSubject);
+                    localStorage.setItem(storageKey, JSON.stringify(customSubjects));
+                }
+                
+                alert(`✅ "${trimmedSubject}" विषय successfully जोडला गेला!`);
+            } else if (subjectName !== null) {
+                alert('कृपया valid विषय नाव टाका!');
+            }
+        }
+
+        function clearAllMarks() {
+            const marksInputs = document.querySelectorAll('#ghatakStudents .marks-input-20');
+            marksInputs.forEach((input, index) => {
+                input.value = '';
+                document.getElementById(`grade-${index + 200}`).textContent = '-';
+                document.getElementById(`grade-${index + 200}`).className = 'grade-badge bg-secondary text-white';
+                document.getElementById(`status-${index + 200}`).textContent = 'प्रलंबित';
+                document.getElementById(`status-${index + 200}`).className = 'badge bg-warning';
+            });
+            
+            alert('सर्व गुण साफ केले!');
+        }
+        
+        function calculateGrade(input, rowIndex, maxMarks) {
+            const marks = parseInt(input.value) || 0;
+            const gradeElement = document.getElementById(`grade-${rowIndex}`);
+            const statusElement = document.getElementById(`status-${rowIndex}`);
+            
+            let grade, gradeClass;
+            const percentage = (marks / maxMarks) * 100;
+            
+            if (percentage >= 90) {
+                grade = 'A+';
+                gradeClass = 'bg-success';
+            } else if (percentage >= 75) {
+                grade = 'A';
+                gradeClass = 'bg-primary';
+            } else if (percentage >= 60) {
+                grade = 'B+';
+                gradeClass = 'bg-info';
+            } else if (percentage >= 50) {
+                grade = 'B';
+                gradeClass = 'bg-warning';
+            } else if (percentage >= 35) {
+                grade = 'C';
+                gradeClass = 'bg-secondary';
+            } else {
+                grade = 'F';
+                gradeClass = 'bg-danger';
+            }
+            
+            gradeElement.textContent = grade;
+            gradeElement.className = `grade-badge ${gradeClass} text-white`;
+            
+            const passPercentage = maxMarks === 20 ? 35 : 35; // 35% for both
+            if (percentage >= passPercentage) {
+                statusElement.textContent = 'उत्तीर्ण';
+                statusElement.className = 'badge bg-success';
+            } else {
+                statusElement.textContent = 'अनुत्तीर्ण';
+                statusElement.className = 'badge bg-danger';
+            }
+        }
+        
+        // प्रथम सत्र Functions - Complete Feature Parity
+        async function loadFirstTermStudents() {
+            const subject = document.getElementById('firstTermSubject').value;
+            const standard = document.getElementById('firstTermClass').value;
+            
+            // Parse standard and division
+            const parts = standard.split(' ');
+            const stdNum = parts[0];
+            const division = parts[1] || 'A';
+            
+            try {
+                const response = await fetch(`/api/get-students?standard=${stdNum}&division=${division}`);
+                const students = await response.json();
+                
+                const tbody = document.getElementById('firstTermStudents');
+                tbody.innerHTML = '';
+                
+                students.forEach((student, index) => {
+                    const uniqueId = 100 + index;  // Unique for first term
+                    const row = `
+                        <tr class="student-row">
+                            <td>${student.roll_no}</td>
+                            <td>${student.name}</td>
+                            <td>${student.standard}</td>
+                            <td>
+                                <input type="number" class="form-control marks-input" 
+                                       min="0" max="100" 
+                                       oninput="validateFirstTermMarks(this, ${uniqueId})"
+                                       id="marks-${uniqueId}">
+                            </td>
+                            <td><span class="grade-badge bg-secondary text-white" id="grade-${uniqueId}">-</span></td>
+                            <td><span class="badge bg-warning" id="status-${uniqueId}">प्रलंबित</span></td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                });
+                
+                console.log(`प्रथम सत्र: ${students.length} students loaded for ${subject}`);
+            } catch (error) {
+                console.error('Error loading first term students:', error);
+                alert('विद्यार्थी लोड करण्यात त्रुटी झाली!');
+            }
+        }
+
+        function setBatchMarksFirstTerm() {
+            const batchMarks = document.getElementById('batchMarksFirstTerm').value;
+            if (!batchMarks || batchMarks < 0 || batchMarks > 100) {
+                alert('कृपया 0-100 मध्ये योग्य गुण प्रविष्ट करा!');
+                return;
+            }
+            
+            const marksInputs = document.querySelectorAll('#firstTermStudents input[type="number"]');
+            marksInputs.forEach(input => {
+                input.value = batchMarks;
+                // Trigger validation to update grades
+                const event = new Event('input', { bubbles: true });
+                input.dispatchEvent(event);
+            });
+            
+            alert(`सर्व विद्यार्थ्यांना ${batchMarks} गुण दिले!`);
+        }
+
+        function clearAllFirstTermMarks() {
+            const confirmation = confirm('⚠️ प्रथम सत्र परीक्षा के सर्व गुण साफ करायचे?\n\nही क्रिया अपरिवर्तनीय आहे!');
+            if (!confirmation) return;
+            
+            const marksInputs = document.querySelectorAll('#firstTermStudents input[type="number"]');
+            marksInputs.forEach((input, index) => {
+                const uniqueId = 100 + index;
+                input.value = '';
+                document.getElementById(`grade-${uniqueId}`).textContent = '-';
+                document.getElementById(`grade-${uniqueId}`).className = 'grade-badge bg-secondary text-white';
+                document.getElementById(`status-${uniqueId}`).textContent = 'प्रलंबित';
+                document.getElementById(`status-${uniqueId}`).className = 'badge bg-warning';
+            });
+            
+            alert('प्रथम सत्र चे सर्व गुण साफ केले!');
+        }
+
+        function validateFirstTermMarks(input, uniqueId) {
+            const marks = parseInt(input.value);
+            const maxMarks = 100;
+            
+            if (marks > maxMarks) {
+                input.value = maxMarks;
+                alert(`कमाल ${maxMarks} गुण देऊ शकता!`);
+                return;
+            }
+            
+            if (marks < 0) {
+                input.value = 0;
+                return;
+            }
+            
+            calculateGrade100(uniqueId, marks, maxMarks);
+        }
+
+        // द्वितीय सत्र Functions - Complete Feature Parity  
+        async function loadSecondTermStudents() {
+            const subject = document.getElementById('secondTermSubject').value;
+            const standard = document.getElementById('secondTermClass').value;
+            
+            // Parse standard and division
+            const parts = standard.split(' ');
+            const stdNum = parts[0];
+            const division = parts[1] || 'A';
+            
+            try {
+                const response = await fetch(`/api/get-students?standard=${stdNum}&division=${division}`);
+                const students = await response.json();
+                
+                const tbody = document.getElementById('secondTermStudents');
+                tbody.innerHTML = '';
+                
+                students.forEach((student, index) => {
+                    const uniqueId = 200 + index;  // Unique for second term
+                    const row = `
+                        <tr class="student-row">
+                            <td>${student.roll_no}</td>
+                            <td>${student.name}</td>
+                            <td>${student.standard}</td>
+                            <td>
+                                <input type="number" class="form-control marks-input" 
+                                       min="0" max="100" 
+                                       oninput="validateSecondTermMarks(this, ${uniqueId})"
+                                       id="marks-${uniqueId}">
+                            </td>
+                            <td><span class="grade-badge bg-secondary text-white" id="grade-${uniqueId}">-</span></td>
+                            <td><span class="badge bg-warning" id="status-${uniqueId}">प्रलंबित</span></td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                });
+                
+                console.log(`द्वितीय सत्र: ${students.length} students loaded for ${subject}`);
+            } catch (error) {
+                console.error('Error loading second term students:', error);
+                alert('विद्यार्थी लोड करण्यात त्रुटी झाली!');
+            }
+        }
+
+        function setBatchMarksSecondTerm() {
+            const batchMarks = document.getElementById('batchMarksSecondTerm').value;
+            if (!batchMarks || batchMarks < 0 || batchMarks > 100) {
+                alert('कृपया 0-100 मध्ये योग्य गुण प्रविष्ट करा!');
+                return;
+            }
+            
+            const marksInputs = document.querySelectorAll('#secondTermStudents input[type="number"]');
+            marksInputs.forEach(input => {
+                input.value = batchMarks;
+                // Trigger validation to update grades
+                const event = new Event('input', { bubbles: true });
+                input.dispatchEvent(event);
+            });
+            
+            alert(`सर्व विद्यार्थ्यांना ${batchMarks} गुण दिले!`);
+        }
+
+        function clearAllSecondTermMarks() {
+            const confirmation = confirm('⚠️ द्वितीय सत्र परीक्षा के सर्व गुण साफ करायचे?\n\nही क्रिया अपरिवर्तनीय आहे!');
+            if (!confirmation) return;
+            
+            const marksInputs = document.querySelectorAll('#secondTermStudents input[type="number"]');
+            marksInputs.forEach((input, index) => {
+                const uniqueId = 200 + index;
+                input.value = '';
+                document.getElementById(`grade-${uniqueId}`).textContent = '-';
+                document.getElementById(`grade-${uniqueId}`).className = 'grade-badge bg-secondary text-white';
+                document.getElementById(`status-${uniqueId}`).textContent = 'प्रलंबित';
+                document.getElementById(`status-${uniqueId}`).className = 'badge bg-warning';
+            });
+            
+            alert('द्वितीय सत्र चे सर्व गुण साफ केले!');
+        }
+
+        function validateSecondTermMarks(input, uniqueId) {
+            const marks = parseInt(input.value);
+            const maxMarks = 100;
+            
+            if (marks > maxMarks) {
+                input.value = maxMarks;
+                alert(`कमाल ${maxMarks} गुण देऊ शकता!`);
+                return;
+            }
+            
+            if (marks < 0) {
+                input.value = 0;
+                return;
+            }
+            
+            calculateGrade100(uniqueId, marks, maxMarks);
+        }
+
+        // Common Grade Calculation for 100 marks exams
+        function calculateGrade100(uniqueId, marks, maxMarks) {
+            const gradeElement = document.getElementById(`grade-${uniqueId}`);
+            const statusElement = document.getElementById(`status-${uniqueId}`);
+            
+            if (!gradeElement || !statusElement) return;
+            
+            const percentage = (marks / maxMarks) * 100;
+            let grade = '';
+            let gradeClass = '';
+            
+            if (percentage >= 90) {
+                grade = 'A+';
+                gradeClass = 'bg-success';
+            } else if (percentage >= 80) {
+                grade = 'A';
+                gradeClass = 'bg-success';
+            } else if (percentage >= 70) {
+                grade = 'B+';
+                gradeClass = 'bg-primary';
+            } else if (percentage >= 60) {
+                grade = 'B';
+                gradeClass = 'bg-primary';
+            } else if (percentage >= 50) {
+                grade = 'C+';
+                gradeClass = 'bg-warning';
+            } else if (percentage >= 35) {
+                grade = 'C';
+                gradeClass = 'bg-warning';
+            } else {
+                grade = 'D';
+                gradeClass = 'bg-danger';
+            }
+            
+            gradeElement.textContent = grade;
+            gradeElement.className = `grade-badge ${gradeClass} text-white`;
+            
+            const passPercentage = 35; // 35% for passing
+            if (percentage >= passPercentage) {
+                statusElement.textContent = 'उत्तीर्ण';
+                statusElement.className = 'badge bg-success';
+            } else {
+                statusElement.textContent = 'अनुत्तीर्ण';
+                statusElement.className = 'badge bg-danger';
+            }
+        }
+
+        async function saveFirstTermMarks() {
+            const subject = document.getElementById('firstTermSubject').value;
+            const classValue = document.getElementById('firstTermClass').value;
+            
+            if (!subject) {
+                alert('कृपया विषय निवडा!');
+                return;
+            }
+            
+            // Parse standard and division
+            const parts = classValue.split(' ');
+            const standard = parts[0];
+            const division = parts[1] || 'A';
+            
+            // Collect marks data
+            const marksData = [];
+            const marksInputs = document.querySelectorAll('#firstTermStudents input[type="number"]');
+            const studentRows = document.querySelectorAll('#firstTermStudents .student-row');
+            
+            if (marksInputs.length === 0) {
+                alert('कृपया आधी विद्यार्थी लोड करा!');
+                return;
+            }
+            
+            let hasMarks = false;
+            studentRows.forEach((row, index) => {
+                const rollCell = row.cells[0].textContent;
+                const nameCell = row.cells[1].textContent;
+                const marksInput = marksInputs[index];
+                const marks = parseInt(marksInput.value) || 0;
+                
+                if (marks > 0) hasMarks = true;
+                
+                marksData.push({
+                    roll_no: rollCell,
+                    student_name: nameCell,
+                    marks: marks
+                });
+            });
+            
+            if (!hasMarks) {
+                alert('कृपया किमान एकाला गुण द्या!');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/save-first-term-marks', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        subject: subject,
+                        standard: standard,
+                        division: division,
+                        marks_data: marksData
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    alert(`✅ ${result.message}`);
+                } else {
+                    alert(`❌ ${result.message}`);
+                }
+                
+            } catch (error) {
+                console.error('Error saving first term marks:', error);
+                alert('प्रथम सत्र गुण save करण्यात त्रुटी झाली!');
+            }
+        }
+        
+        async function saveSecondTermMarks() {
+            const subject = document.getElementById('secondTermSubject').value;
+            const classValue = document.getElementById('secondTermClass').value;
+            
+            if (!subject) {
+                alert('कृपया विषय निवडा!');
+                return;
+            }
+            
+            // Parse standard and division
+            const parts = classValue.split(' ');
+            const standard = parts[0];
+            const division = parts[1] || 'A';
+            
+            // Collect marks data
+            const marksData = [];
+            const marksInputs = document.querySelectorAll('#secondTermStudents input[type="number"]');
+            const studentRows = document.querySelectorAll('#secondTermStudents .student-row');
+            
+            if (marksInputs.length === 0) {
+                alert('कृपया आधी विद्यार्थी लोड करा!');
+                return;
+            }
+            
+            let hasMarks = false;
+            studentRows.forEach((row, index) => {
+                const rollCell = row.cells[0].textContent;
+                const nameCell = row.cells[1].textContent;
+                const marksInput = marksInputs[index];
+                const marks = parseInt(marksInput.value) || 0;
+                
+                if (marks > 0) hasMarks = true;
+                
+                marksData.push({
+                    roll_no: rollCell,
+                    student_name: nameCell,
+                    marks: marks
+                });
+            });
+            
+            if (!hasMarks) {
+                alert('कृपया किमान एकाला गुण द्या!');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/save-second-term-marks', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        subject: subject,
+                        standard: standard,
+                        division: division,
+                        marks_data: marksData
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    alert(`✅ ${result.message}`);
+                } else {
+                    alert(`❌ ${result.message}`);
+                }
+                
+            } catch (error) {
+                console.error('Error saving second term marks:', error);
+                alert('द्वितीय सत्र गुण save करण्यात त्रुटी झाली!');
+            }
+        }
+        
+        function validateGhatakMarks(input, uniqueId) {
+            const marks = parseInt(input.value);
+            const maxMarks = 20;
+            
+            if (marks > maxMarks) {
+                input.value = maxMarks;
+                alert(`कमाल ${maxMarks} गुण देऊ शकता!`);
+                return;
+            }
+            
+            if (marks < 0) {
+                input.value = 0;
+                return;
+            }
+            
+            // Update grade and status
+            const gradeElement = document.getElementById(`grade-${uniqueId}`);
+            const statusElement = document.getElementById(`status-${uniqueId}`);
+            
+            if (!gradeElement || !statusElement) return;
+            
+            const percentage = (marks / maxMarks) * 100;
+            let grade = '';
+            let gradeClass = '';
+            
+            if (percentage >= 90) {
+                grade = 'A+';
+                gradeClass = 'bg-success';
+            } else if (percentage >= 80) {
+                grade = 'A';
+                gradeClass = 'bg-success';
+            } else if (percentage >= 70) {
+                grade = 'B+';
+                gradeClass = 'bg-primary';
+            } else if (percentage >= 60) {
+                grade = 'B';
+                gradeClass = 'bg-primary';
+            } else if (percentage >= 50) {
+                grade = 'C+';
+                gradeClass = 'bg-warning';
+            } else if (percentage >= 35) {
+                grade = 'C';
+                gradeClass = 'bg-warning';
+            } else {
+                grade = 'D';
+                gradeClass = 'bg-danger';
+            }
+            
+            gradeElement.textContent = grade;
+            gradeElement.className = `grade-badge ${gradeClass} text-white`;
+            
+            const passPercentage = 35; // 35% for passing
+            if (percentage >= passPercentage) {
+                statusElement.textContent = 'उत्तीर्ण';
+                statusElement.className = 'badge bg-success';
+            } else {
+                statusElement.textContent = 'अनुत्तीर्ण';
+                statusElement.className = 'badge bg-danger';
+            }
+        }
+        
+        async function loadGhatakStudents() {
+            const subject = document.getElementById('ghatakSubject').value;
+            const standard = document.getElementById('ghatakClass').value;
+            const division = document.getElementById('ghatakDivision') ? document.getElementById('ghatakDivision').value : 'A';
+            
+            try {
+                const response = await fetch(`/api/get-students?standard=${standard}&division=${division}`);
+                const students = await response.json();
+                
+                const tbody = document.getElementById('ghatakStudents');
+                tbody.innerHTML = '';
+                
+                students.forEach((student, index) => {
+                    const row = `
+                        <tr class="student-row">
+                            <td>${student.roll}</td>
+                            <td class="fw-bold">${student.name}</td>
+                            <td>${standard} ${division}</td>
+                            <td>
+                                <input type="number" class="form-control marks-input-20" 
+                                       min="0" max="20" placeholder="0" 
+                                       onchange="validateGhatakMarks(this, ${index + 200})" 
+                                       oninput="validateGhatakMarks(this, ${index + 200})">
+                            </td>
+                            <td>
+                                <span id="grade-${index + 200}" class="grade-badge bg-secondary text-white">-</span>
+                            </td>
+                            <td>
+                                <span id="status-${index + 200}" class="badge bg-warning">प्रलंबित</span>
+                            </td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                });
+            } catch (error) {
+                alert('विद्यार्थी लोड करण्यात त्रुटी!');
+            }
+        }
+
+        async function saveGhatakMarks() {
+            const testNo = document.getElementById('ghatakTestNo').value;
+            const subject = document.getElementById('ghatakSubject').value;
+            const standard = document.getElementById('ghatakClass').value;
+            const division = document.getElementById('ghatakDivision') ? document.getElementById('ghatakDivision').value : 'A';
+            
+            // Collect all marks from the form
+            const marksData = [];
+            const marksInputs = document.querySelectorAll('#ghatakStudents .marks-input-20');
+            const studentRows = document.querySelectorAll('#ghatakStudents tr');
+            
+            studentRows.forEach((row, index) => {
+                const rollCell = row.children[0];
+                const nameCell = row.children[1];
+                const marksInput = row.children[3].querySelector('input');
+                const gradeCell = row.children[4];
+                const statusCell = row.children[5];
+                
+                if (rollCell && nameCell && marksInput) {
+                    const studentData = {
+                        roll_no: rollCell.textContent.trim(),
+                        name: nameCell.textContent.trim(),
+                        marks: parseInt(marksInput.value) || 0,
+                        grade: gradeCell.textContent.trim(),
+                        status: statusCell.textContent.trim(),
+                        test_type: 'घटक चाचणी',
+                        test_no: testNo,
+                        subject: subject,
+                        standard: standard,
+                        division: division
+                    };
+                    marksData.push(studentData);
+                }
+            });
+            
+            if (marksData.length === 0) {
+                alert('कोणतेही गुण भरलेले नाहीत!');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/save-ghatak-marks', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        test_no: testNo,
+                        subject: subject,
+                        standard: standard,
+                        division: division,
+                        marks_data: marksData
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    alert(`✅ ${testNo} - ${subject} विषयाचे ${standard} ${division} वर्गाचे घटक चाचणी गुण जतन केले!\n\n${marksData.length} विद्यार्थ्यांचे गुण save झाले.`);
+                } else if (result.duplicate_warning) {
+                    // Handle duplicate marks warning
+                    const userChoice = confirm(`${result.message}\n\nआता आहवाल केंद्रावर जायचे आहे का?`);
+                    if (userChoice) {
+                        // Redirect to आहवाल केंद्र
+                        window.open('/school-reports/ahwal', '_blank');
+                    }
+                } else {
+                    alert(`❌ गुण जतन करण्यात त्रुटी: ${result.error || result.message || 'Unknown error'}`);
+                }
+            } catch (error) {
+                alert(`❌ Server error: ${error.message}`);
+            }
+        }
+        
+        // Functions to load content on demand for result entry
+        function loadFirstTermResultEntry() {
+            document.getElementById('firstTermResultDefault').style.display = 'none';
+            document.getElementById('firstTermResultContent').style.display = 'block';
+            setTimeout(loadFirstTermStudents, 300);
+            console.log('✅ प्रथम सत्र result entry loaded');
+        }
+        
+        function loadSecondTermResultEntry() {
+            document.getElementById('secondTermResultDefault').style.display = 'none';
+            document.getElementById('secondTermResultContent').style.display = 'block';
+            setTimeout(loadSecondTermStudents, 300);
+            console.log('✅ द्वितीय सत्र result entry loaded');
+        }
+        
+        function loadGhatakResultEntry() {
+            document.getElementById('ghatakResultDefault').style.display = 'none';
+            document.getElementById('ghatakResultContent').style.display = 'block';
+            setTimeout(loadGhatakStudents, 300);
+            console.log('✅ घटक चाचणी result entry loaded');
+        }
+
+        // Load custom subjects from localStorage on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            // Don't auto-load students - only when tabs are clicked
+            // loadFirstTermStudents();
+            
+            // Load custom subjects for all tabs
+            ['first', 'second', 'ghatak'].forEach(examType => {
+                const storageKey = `customSubjects_${examType}`;
+                const customSubjects = JSON.parse(localStorage.getItem(storageKey) || '[]');
+                
+                let dropdownId = '';
+                switch(examType) {
+                    case 'first':
+                        dropdownId = 'firstTermSubject';
+                        break;
+                    case 'second':
+                        dropdownId = 'secondTermSubject';
+                        break;
+                    case 'ghatak':
+                        dropdownId = 'ghatakSubject';
+                        break;
+                }
+                
+                const dropdown = document.getElementById(dropdownId);
+                if (dropdown && customSubjects.length > 0) {
+                    customSubjects.forEach(subject => {
+                        // Check if subject doesn't already exist
+                        const existingOptions = Array.from(dropdown.options);
+                        const subjectExists = existingOptions.some(option => option.text === subject);
+                        
+                        if (!subjectExists) {
+                            const newOption = document.createElement('option');
+                            newOption.value = subject;
+                            newOption.text = subject;
+                            dropdown.appendChild(newOption);
+                        }
+                    });
+                }
+            });
+        });
+    </script>
+</body>
+</html>
