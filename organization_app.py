@@ -727,11 +727,17 @@ def edit_student_data(student_id):
         # Update student data (student_id is 1-based, array is 0-based)
         student_index = student_id - 1
         original_roll = students[student_index].get('roll_number', '')
+        new_roll = data.get('roll_number', original_roll)
+        
+        # 🚨 CRITICAL CHECK: If roll number changes, update marks files too!
+        if original_roll != new_roll and original_roll and new_roll:
+            print(f"⚠️ ROLL NUMBER CHANGE DETECTED: {original_roll} → {new_roll}")
+            update_marks_files_for_roll_change(original_roll, new_roll, teacher_class)
         
         # Update student fields
         students[student_index].update({
             'name': data.get('name', students[student_index].get('name', '')),
-            'roll_number': data.get('roll_number', students[student_index].get('roll_number', '')),
+            'roll_number': new_roll,
             'standard': data.get('standard', students[student_index].get('standard', '')),
             'division': data.get('division', students[student_index].get('division', '')),
             'admission_number': data.get('admission_number', students[student_index].get('admission_number', '')),
@@ -778,6 +784,118 @@ def edit_student_data(student_id):
     except Exception as e:
         print(f"Error editing student: {str(e)}")
         return jsonify({'success': False, 'message': f'Error editing student: {str(e)}'}), 500
+
+# MARKS SYSTEM PROTECTION FUNCTIONS
+def update_marks_files_for_roll_change(old_roll, new_roll, teacher_class):
+    """Update all marks files when student roll number changes"""
+    try:
+        import json
+        import os
+        import glob
+        
+        # Parse class info
+        class_parts = teacher_class.split()
+        standard = class_parts[0] if class_parts else '5th'
+        division = class_parts[1] if len(class_parts) > 1 else 'A'
+        
+        marks_dir = 'student_marks'
+        if not os.path.exists(marks_dir):
+            return
+        
+        # Find all marks files for this class
+        patterns = [
+            f'{marks_dir}/ghatak_{standard}_{division}_*.json',
+            f'{marks_dir}/first_term_{standard}_{division}_*.json',
+            f'{marks_dir}/second_term_{standard}_{division}_*.json'
+        ]
+        
+        updated_files = 0
+        for pattern in patterns:
+            files = glob.glob(pattern)
+            for file_path in files:
+                try:
+                    with open(file_path, 'r', encoding='utf-8') as f:
+                        data = json.load(f)
+                    
+                    # Update roll number in marks_data
+                    marks_data = data.get('marks_data', [])
+                    updated = False
+                    
+                    for student_marks in marks_data:
+                        if str(student_marks.get('roll_no', '')) == str(old_roll):
+                            student_marks['roll_no'] = new_roll
+                            updated = True
+                            print(f"📝 Updated roll number in {os.path.basename(file_path)}: {old_roll} → {new_roll}")
+                    
+                    if updated:
+                        with open(file_path, 'w', encoding='utf-8') as f:
+                            json.dump(data, f, ensure_ascii=False, indent=2)
+                        updated_files += 1
+                        
+                except Exception as file_error:
+                    print(f"❌ Error updating marks file {file_path}: {str(file_error)}")
+        
+        print(f"✅ MARKS PROTECTION: Updated {updated_files} marks files for roll change {old_roll} → {new_roll}")
+        
+    except Exception as e:
+        print(f"❌ Error in update_marks_files_for_roll_change: {str(e)}")
+
+def check_student_marks_before_delete(roll_no, teacher_class):
+    """Check if student has marks data before deletion and return warning"""
+    try:
+        import json
+        import os
+        import glob
+        
+        # Parse class info
+        class_parts = teacher_class.split()
+        standard = class_parts[0] if class_parts else '5th'
+        division = class_parts[1] if len(class_parts) > 1 else 'A'
+        
+        marks_dir = 'student_marks'
+        if not os.path.exists(marks_dir):
+            return None
+        
+        # Find all marks files for this class
+        patterns = [
+            f'{marks_dir}/ghatak_{standard}_{division}_*.json',
+            f'{marks_dir}/first_term_{standard}_{division}_*.json', 
+            f'{marks_dir}/second_term_{standard}_{division}_*.json'
+        ]
+        
+        found_marks = []
+        for pattern in patterns:
+            files = glob.glob(pattern)
+            for file_path in files:
+                try:
+                    with open(file_path, 'r', encoding='utf-8') as f:
+                        data = json.load(f)
+                    
+                    # Check if this student has marks in this file
+                    marks_data = data.get('marks_data', [])
+                    for student_marks in marks_data:
+                        if str(student_marks.get('roll_no', '')) == str(roll_no):
+                            test_info = data.get('test_info', {})
+                            exam_type = test_info.get('exam_type', 'Unknown')
+                            subject = test_info.get('subject', 'Unknown')
+                            marks = student_marks.get('marks', 0)
+                            
+                            found_marks.append(f"{exam_type} - {subject}: {marks} गुण")
+                            break
+                            
+                except Exception as file_error:
+                    print(f"❌ Error checking marks file {file_path}: {str(file_error)}")
+        
+        if found_marks:
+            warning = f"⚠️ या विद्यार्थ्याचे {len(found_marks)} marks records आहेत:\n" + "\n".join(found_marks)
+            print(f"🚨 MARKS WARNING for Roll {roll_no}: {len(found_marks)} marks records found")
+            return warning
+        else:
+            return None
+            
+    except Exception as e:
+        print(f"❌ Error in check_student_marks_before_delete: {str(e)}")
+        return None
 
 # AUTOMATIC BACKUP STATUS API
 @app.route('/api/auto-backup-status', methods=['GET'])
@@ -5518,10 +5636,15 @@ def delete_student_from_class(student_id):
                         # 🚀 TRIGGER AUTO BACKUP: Student deleted
                         detect_changes()
                         
+                        # 🚨 CRITICAL CHECK: Check if deleted student has marks data
+                        deleted_roll = deleted_student.get('roll_number', '')
+                        marks_warning = check_student_marks_before_delete(deleted_roll, teacher_class)
+                        
                         return jsonify({
                             'success': True, 
                             'message': f'✅ विद्यार्थी "{deleted_student.get("name", "अज्ञात")}" यशस्वीपणे हटवला गेला!',
-                            'remaining_students': len(students)
+                            'remaining_students': len(students),
+                            'marks_warning': marks_warning
                         })
                     else:
                         return jsonify({'success': False, 'message': 'Invalid student index'}), 404
