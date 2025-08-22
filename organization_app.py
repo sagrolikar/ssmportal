@@ -7093,7 +7093,7 @@ def list_teacher_logins():
                 'subject': teacher.subject,
                 'mobile': teacher.mobile,
                 'department': teacher.department,
-                'created_date': teacher.created_date.strftime('%d/%m/%Y'),
+                'created_date': teacher.created_date.strftime('%d/%m/%Y') if teacher.created_date else 'N/A',
                 'status': teacher.status
             })
         
