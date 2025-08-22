@@ -574,6 +574,77 @@ def detect_changes():
     trigger_auto_backup()
 
 # STUDENT MANAGEMENT API ROUTES
+@app.route('/school-reports/delete-student-main/<int:student_id>', methods=['DELETE'])
+def delete_student_from_main_data(student_id):
+    """Delete a student from main uploaded data - NEW UNIFIED ROUTE"""
+    try:
+        # Check teacher session
+        if not session.get('teacher_logged_in'):
+            return jsonify({'success': False, 'message': 'Teacher login required'}), 401
+        
+        # Get teacher info
+        teacher_id = session.get('teacher_username', 'unknown')
+        teacher_class = session.get('teacher_class', 'unknown')
+        teacher_class_file = teacher_class.replace(' ', '_')
+        
+        # Load students from teacher's file
+        import json
+        import os
+        
+        temp_dir = 'temp_uploads'
+        temp_file = os.path.join(temp_dir, f'students_{teacher_id}_{teacher_class_file}.json')
+        
+        if not os.path.exists(temp_file):
+            return jsonify({'success': False, 'message': 'Student data file not found'}), 404
+        
+        with open(temp_file, 'r', encoding='utf-8') as f:
+            students = json.load(f)
+        
+        # Find and delete student by index (student_id is row number)
+        if student_id < 1 or student_id > len(students):
+            return jsonify({'success': False, 'message': 'Student not found'}), 404
+        
+        # Remove student (student_id is 1-based, array is 0-based)
+        deleted_student = students.pop(student_id - 1)
+        student_name = deleted_student.get('marathi_name', deleted_student.get('english_name', f'Student {student_id}'))
+        
+        # Save updated list to file
+        with open(temp_file, 'w', encoding='utf-8') as f:
+            json.dump(students, f, ensure_ascii=False, indent=2)
+        
+        # Update database backup
+        try:
+            db_record = StudentData.query.filter_by(
+                teacher_username=teacher_id,
+                class_name=teacher_class,
+                department='SCSHS',
+                is_active=True
+            ).first()
+            
+            if db_record:
+                db_record.student_json_data = json.dumps(students, ensure_ascii=False)
+                db_record.total_students = len(students)
+                db_record.upload_timestamp = datetime.utcnow()
+                db.session.commit()
+                print(f"✅ Database updated: Student {student_id} deleted")
+            
+        except Exception as db_error:
+            print(f"❌ Database backup failed: {str(db_error)}")
+            db.session.rollback()
+        
+        # 🚀 TRIGGER AUTO BACKUP: Student deleted
+        detect_changes()
+        
+        return jsonify({
+            'success': True,
+            'message': f'✅ Student {student_name} deleted successfully!',
+            'remaining_students': len(students)
+        })
+        
+    except Exception as e:
+        print(f"Error deleting student: {str(e)}")
+        return jsonify({'success': False, 'message': f'Error deleting student: {str(e)}'}), 500
+
 @app.route('/school-reports/add-student', methods=['POST'])
 def add_student_to_class():
     """Add new student to teacher's class"""
@@ -2705,17 +2776,10 @@ def school_report_students():
             print(f"DEBUG: Error loading teacher data: {str(e)}")
             flash(f'Teacher data वाचण्यात त्रुटी: {str(e)}', 'warning')
     
-    # Fallback to demo data if no uploaded data
+    # NO DEMO DATA - Only show actual uploaded students
     if not all_students:
-        all_students = [
-            # 6th A Students (for dhanjay user)
-            {'id': 1, 'name': 'राहुल शर्मा', 'standard': '6th', 'division': 'A', 'roll_number': '001', 'admission_number': 'ADM001', 'father_name': 'श्री राम शर्मा', 'mobile_number': '9876543210',
-             'subjects': {'मराठी': 85, 'गणित': 92, 'विज्ञान': 88, 'इंग्रजी': 76, 'इतिहास': 82}},
-            {'id': 2, 'name': 'प्रिया पाटील', 'standard': '6th', 'division': 'A', 'roll_number': '002', 'admission_number': 'ADM002', 'father_name': 'श्री सुनील पाटील', 'mobile_number': '9876543211',
-             'subjects': {'मराठी': 90, 'गणित': 85, 'विज्ञान': 93, 'इंग्रजी': 89, 'इतिहास': 87}},
-            {'id': 3, 'name': 'अर्जुन देसाई', 'standard': '6th', 'division': 'A', 'roll_number': '003', 'admission_number': 'ADM003', 'father_name': 'श्री रमेश देसाई', 'mobile_number': '9876543212',
-             'subjects': {'मराठी': 78, 'गणित': 82, 'विज्ञान': 76, 'इंग्रजी': 84, 'इतिहास': 80}}
-        ]
+        print(f"⚠️ No student data found for teacher: {teacher_name} - {teacher_class}")
+        all_students = []
     
     # Class-based filtering - FLEXIBLE enforcement for teacher class formats
     if is_master_admin:
@@ -4453,14 +4517,10 @@ def result_entry():
         # Use demo data if no uploaded data found
         pass
     
-    # Fallback to demo data if no uploaded data
+    # NO DEMO DATA - Only show actual uploaded students
     if not all_students:
-        all_students = [
-            # 6th A Students
-            {'id': 1, 'name': 'राहुल शर्मा', 'roll': '001', 'standard': '6th', 'division': 'A'},
-            {'id': 2, 'name': 'प्रिया पाटील', 'roll': '002', 'standard': '6th', 'division': 'A'},
-            {'id': 3, 'name': 'अर्जुन देसाई', 'roll': '003', 'standard': '6th', 'division': 'A'}
-        ]
+        print(f"⚠️ No student data found for teacher: {teacher_name} - {teacher_class}")
+        all_students = []
     
     # Filter students - STRICT class-based filtering
     if is_master_admin:
@@ -4525,22 +4585,9 @@ def get_all_students_api():
         except Exception as e:
             print(f"Error loading students: {e}")
     
-    # Return filtered demo data
-    demo_students = [
-        {'id': 1, 'name': 'राहुल शर्मा', 'roll': '001', 'standard': '10th', 'division': 'अ'},
-        {'id': 2, 'name': 'प्रिया पटेल', 'roll': '002', 'standard': '10th', 'division': 'अ'},
-        {'id': 3, 'name': 'अमित कुमार', 'roll': '003', 'standard': '10th', 'division': 'ब'},
-        {'id': 4, 'name': 'सुनीता देशमुख', 'roll': '004', 'standard': '9th', 'division': 'अ'},
-        {'id': 5, 'name': 'विकास मोरे', 'roll': '005', 'standard': '9th', 'division': 'ब'},
-        {'id': 6, 'name': 'अनिता कुमार', 'roll': '006', 'standard': '8th', 'division': 'अ'},
-        {'id': 7, 'name': 'संजय जोशी', 'roll': '007', 'standard': '8th', 'division': 'ब'}
-    ]
-    
-    # Filter demo data by teacher class if specified
-    if teacher_class_filter:
-        demo_students = [s for s in demo_students if s['standard'] == teacher_class_filter]
-    
-    return jsonify(demo_students)
+    # NO DEMO DATA - Return empty list if no actual student data
+    print(f"⚠️ No student data found - returning empty list")
+    return jsonify([])
 
 @app.route('/api/get-students')
 def get_students_api():
@@ -6839,13 +6886,58 @@ def school_report_analytics():
 
 @app.route('/school-reports/students-detailed')
 def school_students():
-    """Student Performance Report"""
-    students = [
-        {'id': 1, 'name': 'राहुल शर्मा', 'class': '10', 'division': 'अ', 'roll_no': '001', 'marks': {'मराठी': 85, 'गणित': 92, 'विज्ञान': 88, 'इंग्रजी': 76}},
-        {'id': 2, 'name': 'प्रिया पाटील', 'class': '10', 'division': 'अ', 'roll_no': '002', 'marks': {'मराठी': 90, 'गणित': 85, 'विज्ञान': 93, 'इंग्रजी': 89}},
-        {'id': 3, 'name': 'अमित देसाई', 'class': '9', 'division': 'ब', 'roll_no': '003', 'marks': {'मराठी': 78, 'गणित': 82, 'विज्ञान': 76, 'इंग्रजी': 84}},
-    ]
-    return render_template('school_students_report.html', students=students)
+    """Student Performance Report - Use ACTUAL Student Data"""
+    # Check teacher session
+    if not session.get('teacher_logged_in'):
+        flash('कृपया आधी शिक्षक Login करा', 'warning')
+        return redirect('/teacher-login')
+    
+    # Get teacher info
+    teacher_name = session.get('teacher_name', 'Unknown Teacher')
+    teacher_class = session.get('teacher_class', '')
+    teacher_id = session.get('teacher_username', 'unknown')
+    
+    # Load actual student data from uploaded files
+    import json
+    import os
+    import glob
+    
+    students = []
+    
+    # Try to load actual uploaded student data
+    try:
+        # First try teacher-specific file
+        teacher_class_file = teacher_class.replace(' ', '_')
+        temp_file = os.path.join('temp_uploads', f'students_{teacher_id}_{teacher_class_file}.json')
+        
+        if os.path.exists(temp_file):
+            with open(temp_file, 'r', encoding='utf-8') as f:
+                student_data = json.load(f)
+                
+            # Convert to expected format
+            for i, student in enumerate(student_data, 1):
+                students.append({
+                    'id': i,
+                    'name': student.get('marathi_name', student.get('english_name', f'Student {i}')),
+                    'class': teacher_class.split()[0] if ' ' in teacher_class else teacher_class,
+                    'division': teacher_class.split()[1] if ' ' in teacher_class else 'A',
+                    'roll_no': student.get('roll_no', f'{i:03d}'),
+                    'marks': {}  # Empty marks - can be loaded from marks files if needed
+                })
+                
+            print(f"✅ Loaded {len(students)} actual students for {teacher_class}")
+            
+        else:
+            print(f"⚠️ No student data file found for teacher: {teacher_id} - {teacher_class}")
+            
+    except Exception as e:
+        print(f"❌ Error loading student data: {str(e)}")
+    
+    # Pass teacher info to template
+    return render_template('school_students_report.html', 
+                         students=students,
+                         teacher_name=teacher_name,
+                         teacher_class=teacher_class)
 
 @app.route('/school-reports/upload-students', methods=['GET', 'POST'])
 def upload_students():
