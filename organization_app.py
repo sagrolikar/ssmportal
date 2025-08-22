@@ -7023,8 +7023,8 @@ def list_teacher_logins():
         
         print(f"DEBUG: Filtering teachers for department: {current_department}")
         
-        # Filter teachers by department
-        teachers = TeacherLogin.query.filter_by(department=current_department).all()
+        # Filter teachers by department with strict isolation
+        teachers = TeacherLogin.query.filter_by(department=current_department).filter(TeacherLogin.department.isnot(None)).filter(TeacherLogin.department != '').all()
         print(f"DEBUG: Found {len(teachers)} teachers for {current_department}")
         
         teacher_list = []
@@ -7194,8 +7194,8 @@ def export_teacher_logins_excel():
         # Get current user's department from session
         current_department = session.get('user_department', 'SCSHS')
         
-        # Get teachers from current department only
-        teachers = TeacherLogin.query.filter_by(department=current_department).all()
+        # Get teachers from current department only with strict filtering
+        teachers = TeacherLogin.query.filter_by(department=current_department).filter(TeacherLogin.department.isnot(None)).filter(TeacherLogin.department != '').all()
         
         if not teachers:
             return jsonify({
