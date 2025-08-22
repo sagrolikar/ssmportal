@@ -3785,7 +3785,43 @@ def get_unit_test_marks():
             print(f"❌ No marks files found for pattern: {pattern}")
             return jsonify({'error': 'No marks found', 'pattern': pattern}), 404
         
-        # Aggregate marks from all subjects
+        # FIRST: Load actual uploaded student data for correct names
+        actual_student_data = {}  # roll_no -> actual student info
+        teacher_username = session.get('teacher_username', '')
+        
+        try:
+            # Load actual student names from temp_uploads (not marks files)
+            import glob
+            student_files = glob.glob(f'temp_uploads/students_{teacher_username}_*.json') + glob.glob(f'temp_uploads/students_*_{standard}*.json')
+            
+            print(f"🔍 Looking for actual student data files: {student_files}")
+            
+            for student_file in student_files:
+                try:
+                    with open(student_file, 'r', encoding='utf-8') as f:
+                        students_data = json.load(f)
+                    
+                    for student in students_data:
+                        roll_no = str(student.get('roll_no', ''))
+                        actual_name = student.get('marathi_name', student.get('english_name', ''))
+                        std = student.get('standard', '')
+                        
+                        # Check if this student belongs to requested class
+                        if std and (f"{standard.replace('th', '')} {division}" in std or f"{standard} {division}" in std):
+                            actual_student_data[roll_no] = {
+                                'name': actual_name,
+                                'standard': standard,
+                                'division': division
+                            }
+                            print(f"✅ Found actual student: Roll {roll_no} = {actual_name}")
+                            
+                except Exception as e:
+                    print(f"❌ Error reading student file {student_file}: {e}")
+                    
+        except Exception as e:
+            print(f"❌ Error loading actual student data: {e}")
+
+        # Aggregate marks from all subjects (using actual names)
         student_marks = {}  # roll_no -> student data with all subjects
         subjects_found = set()
         
@@ -3808,16 +3844,24 @@ def get_unit_test_marks():
                     if 'marks_data' in file_data:
                         for student_data in file_data['marks_data']:
                             roll_no = str(student_data.get('roll_no', ''))
-                            name = student_data.get('name', '')
+                            
+                            # USE ACTUAL STUDENT NAME (not from marks file)
+                            if roll_no in actual_student_data:
+                                actual_name = actual_student_data[roll_no]['name']
+                                print(f"🔄 Using actual name for Roll {roll_no}: {actual_name}")
+                            else:
+                                actual_name = student_data.get('name', f'विद्यार्थी {roll_no}')
+                                print(f"⚠️ No actual name found for Roll {roll_no}, using: {actual_name}")
+                            
                             marks = student_data.get('marks', 0)
                             
                             # Initialize student record if not exists
                             if roll_no not in student_marks:
                                 student_marks[roll_no] = {
                                     'roll_no': roll_no,
-                                    'name': name,
-                                    'standard': student_data.get('standard', standard),
-                                    'division': student_data.get('division', division),
+                                    'name': actual_name,  # Use actual uploaded name
+                                    'standard': standard,
+                                    'division': division,
                                     'test_type': 'घटक चाचणी',
                                     'test_no': test_no,
                                     'subjects': {},
