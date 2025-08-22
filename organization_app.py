@@ -7084,6 +7084,8 @@ def list_teacher_logins():
             current_department = 'MES'
         elif '/tcs-dashboard' in referrer:
             current_department = 'TCS'
+        elif '/bba-dashboard' in referrer:
+            current_department = 'BBA'
         elif '/scshs-dashboard' in referrer:
             current_department = 'SCSHS'
         else:
@@ -7098,7 +7100,7 @@ def list_teacher_logins():
         print(f"DEBUG: Filtering teachers for department: {current_department}")
         
         # VALIDATE DEPARTMENT SECURITY
-        if current_department not in ['SCSHS', 'SCSSV', 'JBS', 'MES', 'TCS', 'ADMIN']:
+        if current_department not in ['SCSHS', 'SCSSV', 'JBS', 'MES', 'TCS', 'BBA', 'ADMIN']:
             return jsonify({
                 'success': False,
                 'message': f'अवैध विभाग कोड: {current_department}. डेटा सुरक्षा उल्लंघन!'
@@ -7109,7 +7111,7 @@ def list_teacher_logins():
             TeacherLogin.department == current_department,
             TeacherLogin.department.isnot(None),
             TeacherLogin.department != '',
-            TeacherLogin.department.in_(['SCSHS', 'SCSSV', 'JBS', 'MES', 'TCS', 'ADMIN'])
+            TeacherLogin.department.in_(['SCSHS', 'SCSSV', 'JBS', 'MES', 'TCS', 'BBA', 'ADMIN'])
         ).all()
         print(f"DEBUG: Found {len(teachers)} teachers for {current_department}")
         
@@ -7293,7 +7295,7 @@ def export_teacher_logins_excel():
             TeacherLogin.department == current_department,
             TeacherLogin.department.isnot(None),
             TeacherLogin.department != '',
-            TeacherLogin.department.in_(['SCSHS', 'SCSSV', 'JBS', 'MES', 'TCS', 'ADMIN'])
+            TeacherLogin.department.in_(['SCSHS', 'SCSSV', 'JBS', 'MES', 'TCS', 'BBA', 'ADMIN'])
         ).all()
         
         if not teachers:
