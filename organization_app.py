@@ -4227,7 +4227,7 @@ def delete_student_marks(roll_no):
         return jsonify({'success': False, 'message': str(e)}), 500
 
 @app.route('/school-reports/delete-student/<int:roll_no>', methods=['DELETE'])
-def delete_student(roll_no):
+def delete_student_exam_participation(roll_no):
     """Delete a student from specific exam type participation only"""
     try:
         # Check teacher session
