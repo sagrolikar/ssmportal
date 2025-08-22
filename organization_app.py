@@ -8054,106 +8054,189 @@ def update_teacher_login():
 
 @app.route('/api/teacher-login/export-excel')
 def export_teacher_logins_excel():
-    """Export teacher logins for current department to Excel file for printing"""
+    """Export teacher logins for current department to Excel file for printing - FIXED VERSION"""
     try:
         import pandas as pd
         from datetime import datetime
         import tempfile
         import os
+        from io import BytesIO
         
-        # Get current user's department from session
-        current_department = session.get('user_department') or session.get('logged_in_department', 'SCSHS')
+        print("🔄 Starting Excel export for teacher logins...")
+        
+        # Get current user's department from session with better fallback
+        current_department = session.get('user_department') or session.get('logged_in_department') or session.get('department', 'SCSHS')
+        print(f"📊 Excel Export Department: {current_department}")
         
         # VALIDATE DEPARTMENT SECURITY FOR EXCEL EXPORT
-        if current_department not in ['SCSHS', 'SCSSV', 'JBS', 'MES', 'TCS', 'ADMIN']:
+        valid_departments = ['SCSHS', 'SCSSV', 'JBS', 'MES', 'TCS', 'ADMIN']
+        if current_department not in valid_departments:
+            print(f"❌ Invalid department: {current_department}")
             return jsonify({
                 'success': False,
                 'message': f'अवैध विभाग कोड: {current_department}. Excel Export सुरक्षा उल्लंघन!'
             }), 403
         
-        # STRICT DEPARTMENT ISOLATION - EXCEL EXPORT PROTECTION
-        teachers = TeacherLogin.query.filter(
-            TeacherLogin.department == current_department,
-            TeacherLogin.department.isnot(None),
-            TeacherLogin.department != '',
-            TeacherLogin.department.in_(['SCSHS', 'SCSSV', 'JBS', 'MES', 'TCS', 'BBA', 'ADMIN'])
-        ).all()
-        
-        if not teachers:
+        # STRICT DEPARTMENT ISOLATION - EXCEL EXPORT PROTECTION with better query
+        try:
+            teachers = TeacherLogin.query.filter(
+                TeacherLogin.department == current_department,
+                TeacherLogin.is_active == True
+            ).order_by(TeacherLogin.class_assigned).all()
+            
+            print(f"📋 Found {len(teachers)} teachers for department: {current_department}")
+            
+        except Exception as db_error:
+            print(f"❌ Database query error: {db_error}")
             return jsonify({
                 'success': False,
-                'message': 'कोणतेही शिक्षक database मध्ये सापडले नाही!'
+                'message': f'Database connection त्रुटी: {str(db_error)}'
+            }), 500
+        
+        if not teachers:
+            print("❌ No teachers found")
+            return jsonify({
+                'success': False,
+                'message': f'{current_department} विभागासाठी कोणतेही शिक्षक database मध्ये सापडले नाही!'
             }), 404
         
-        # Prepare data for Excel
+        # Prepare data for Excel with better encoding handling
         teacher_data = []
         for i, teacher in enumerate(teachers, 1):
-            teacher_data.append({
-                'अनुक्रमांक': i,
-                'शिक्षकाचे नाव': teacher.name,
-                'वर्ग': teacher.class_assigned,
-                'Username': teacher.username,
-                'Password': teacher.password,
-                'विषय': teacher.subject or 'सर्वसाधारण',
-                'मोबाईल नंबर': teacher.mobile or 'N/A',
-                'स्थिती': teacher.status,
-                'तयार केल्याची तारीख': teacher.created_date.strftime('%d/%m/%Y') if teacher.created_date else 'N/A'
-            })
+            try:
+                # Ensure all text fields are properly encoded
+                name = str(teacher.name or 'नाव उपलब्ध नाही').strip()
+                class_assigned = str(teacher.class_assigned or 'वर्ग नाही').strip()
+                username = str(teacher.username or 'username_नाही').strip()
+                password = str(teacher.password or '123').strip()
+                subject = str(teacher.subject or 'सर्वसाधारण').strip()
+                mobile = str(teacher.mobile or 'N/A').strip()
+                status = str(teacher.status or 'सक्रिय').strip()
+                
+                teacher_data.append({
+                    'अनुक्रमांक': i,
+                    'शिक्षकाचे नाव': name,
+                    'वर्ग': class_assigned,
+                    'Username': username,
+                    'Password': password,
+                    'विषय': subject,
+                    'मोबाईल नंबर': mobile,
+                    'स्थिती': status,
+                    'तयार केल्याची तारीख': teacher.created_date.strftime('%d/%m/%Y') if teacher.created_date else 'N/A'
+                })
+                
+            except Exception as teacher_error:
+                print(f"⚠️ Error processing teacher {teacher.id}: {teacher_error}")
+                continue
         
-        # Create DataFrame
-        df = pd.DataFrame(teacher_data)
+        if not teacher_data:
+            return jsonify({
+                'success': False,
+                'message': 'Teacher data processing मध्ये त्रुटी झाली!'
+            }), 500
         
-        # Create temporary file
-        temp_dir = tempfile.gettempdir()
-        current_date = datetime.now().strftime('%d_%m_%Y')
-        
-        # Department name mapping for filename
-        dept_names = {
-            'SCSHS': 'SCSHS',
-            'SCSSV': 'SCSSV', 
-            'JBS': 'JBS',
-            'MES': 'MES',
-            'TCS': 'TCS',
-            'ADMIN': 'ADMIN'
-        }
-        dept_name = dept_names.get(current_department, current_department)
-        filename = f'{dept_name}_शिक्षक_Login_यादी_{current_date}.xlsx'
-        filepath = os.path.join(temp_dir, filename)
-        
-        # Write to Excel with proper formatting
-        with pd.ExcelWriter(filepath, engine='openpyxl') as writer:
-            df.to_excel(writer, sheet_name='शिक्षक Login यादी', index=False)
+        # Create DataFrame with explicit UTF-8 handling
+        try:
+            df = pd.DataFrame(teacher_data)
+            print(f"✅ DataFrame created with {len(df)} rows")
             
-            # Get the workbook and worksheet
-            workbook = writer.book
-            worksheet = writer.sheets['शिक्षक Login यादी']
-            
-            # Adjust column widths
-            for col in worksheet.columns:
-                max_length = 0
-                column = col[0].column_letter
-                for cell in col:
-                    try:
-                        if len(str(cell.value)) > max_length:
-                            max_length = len(str(cell.value))
-                    except:
-                        pass
-                adjusted_width = min(max_length + 2, 50)
-                worksheet.column_dimensions[column].width = adjusted_width
+        except Exception as df_error:
+            print(f"❌ DataFrame creation error: {df_error}")
+            return jsonify({
+                'success': False,
+                'message': f'Data processing error: {str(df_error)}'
+            }), 500
         
-        # Send file for download
-        from flask import send_file
-        return send_file(
-            filepath,
-            as_attachment=True,
-            download_name=filename,
-            mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-        )
+        # Create temporary file with BytesIO for better memory handling
+        try:
+            current_date = datetime.now().strftime('%d_%m_%Y')
+            
+            # Department name mapping for filename
+            dept_names = {
+                'SCSHS': 'SCSHS_शिक्षक',
+                'SCSSV': 'SCSSV_शिक्षक', 
+                'JBS': 'JBS_शिक्षक',
+                'MES': 'MES_शिक्षक',
+                'TCS': 'TCS_शिक्षक',
+                'ADMIN': 'ADMIN_शिक्षक'
+            }
+            dept_name = dept_names.get(current_department, f'{current_department}_शिक्षक')
+            filename = f'{dept_name}_Login_यादी_{current_date}.xlsx'
+            
+            # Use BytesIO for better memory handling
+            excel_buffer = BytesIO()
+            
+            # Write to Excel with proper UTF-8 encoding
+            with pd.ExcelWriter(excel_buffer, engine='openpyxl', options={'remove_timezone': True}) as writer:
+                df.to_excel(writer, sheet_name='Teacher Login Data', index=False, startrow=2)
+                
+                # Get the workbook and worksheet for formatting
+                workbook = writer.book
+                worksheet = writer.sheets['Teacher Login Data']
+                
+                # Add header information
+                worksheet['A1'] = f'{current_department} विभाग - शिक्षक Login माहिती'
+                worksheet['A2'] = f'तयार केल्याची तारीख: {datetime.now().strftime("%d/%m/%Y %H:%M")}'
+                
+                # Style the headers
+                from openpyxl.styles import Font, PatternFill, Alignment
+                header_font = Font(bold=True, size=12)
+                header_fill = PatternFill(start_color='CCCCCC', end_color='CCCCCC', fill_type='solid')
+                
+                # Apply styling to header row (row 3, since we start data at row 2)
+                for col_num in range(1, len(df.columns) + 1):
+                    cell = worksheet.cell(row=3, column=col_num)
+                    cell.font = header_font
+                    cell.fill = header_fill
+                    cell.alignment = Alignment(horizontal='center')
+                
+                # Adjust column widths intelligently
+                for col in worksheet.columns:
+                    max_length = 0
+                    column = col[0].column_letter
+                    
+                    for cell in col:
+                        try:
+                            cell_value = str(cell.value) if cell.value is not None else ''
+                            if len(cell_value) > max_length:
+                                max_length = len(cell_value)
+                        except:
+                            pass
+                    
+                    # Set reasonable width limits
+                    adjusted_width = min(max(max_length + 3, 10), 40)
+                    worksheet.column_dimensions[column].width = adjusted_width
+                
+            excel_buffer.seek(0)
+            print(f"✅ Excel file created successfully: {filename}")
+            
+            # Send file for download using BytesIO
+            from flask import send_file, make_response
+            
+            response = make_response(excel_buffer.getvalue())
+            response.headers['Content-Type'] = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            response.headers['Content-Disposition'] = f'attachment; filename="{filename}"'
+            response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+            response.headers['Pragma'] = 'no-cache'
+            response.headers['Expires'] = '0'
+            
+            return response
+            
+        except Exception as excel_error:
+            print(f"❌ Excel creation error: {excel_error}")
+            return jsonify({
+                'success': False,
+                'message': f'Excel file तयार करताना त्रुटी: {str(excel_error)}'
+            }), 500
         
     except Exception as e:
+        print(f"❌ General Excel export error: {e}")
+        import traceback
+        print(f"Full traceback: {traceback.format_exc()}")
+        
         return jsonify({
             'success': False,
-            'message': f'Excel export error: {str(e)}'
+            'message': f'Excel export मध्ये त्रुटी: {str(e)}'
         }), 500
 
 @app.route('/api/check-class-student-data')
