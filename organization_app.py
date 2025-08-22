@@ -3552,9 +3552,16 @@ def load_first_term_marks(roll_no, class_standard):
         import glob
         import os
         
+        # Get teacher's actual division from session
+        teacher_class = session.get('teacher_class', '5th A')
+        class_parts = teacher_class.split(' ')
+        standard = class_parts[0] if class_parts else '5th'
+        division = class_parts[1] if len(class_parts) > 1 else 'A'
+        
         # Pattern to match ONLY first term marks files - NO cross-contamination
-        pattern = f'student_marks/first_term_{class_standard}_*'
+        pattern = f'student_marks/first_term_{standard}_{division}_*'
         files = glob.glob(pattern)
+        print(f"🔍 FIRST TERM LOAD: Using pattern {pattern} for teacher class {teacher_class}")
         
         print(f"🔍 FIRST TERM LOAD: Searching pattern {pattern}")
         print(f"📁 Found {len(files)} potential files")
@@ -3628,9 +3635,16 @@ def load_second_term_marks(roll_no, class_standard):
         import glob
         import os
         
+        # Get teacher's actual division from session
+        teacher_class = session.get('teacher_class', '5th A')
+        class_parts = teacher_class.split(' ')
+        standard = class_parts[0] if class_parts else '5th'
+        division = class_parts[1] if len(class_parts) > 1 else 'A'
+        
         # Pattern to match ONLY second term marks files - NO cross-contamination
-        pattern = f'student_marks/second_term_{class_standard}_*'
+        pattern = f'student_marks/second_term_{standard}_{division}_*'
         files = glob.glob(pattern)
+        print(f"🔍 SECOND TERM LOAD: Using pattern {pattern} for teacher class {teacher_class}")
         
         print(f"🔍 SECOND TERM LOAD: Searching pattern {pattern}")
         print(f"📁 Found {len(files)} potential files")
