@@ -8167,7 +8167,7 @@ def export_teacher_logins_excel():
             excel_buffer = BytesIO()
             
             # Write to Excel with proper UTF-8 encoding
-            with pd.ExcelWriter(excel_buffer, engine='openpyxl', options={'remove_timezone': True}) as writer:
+            with pd.ExcelWriter(excel_buffer, engine='openpyxl') as writer:
                 df.to_excel(writer, sheet_name='Teacher Login Data', index=False, startrow=2)
                 
                 # Get the workbook and worksheet for formatting
