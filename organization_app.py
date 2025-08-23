@@ -4449,13 +4449,39 @@ def result_entry():
     uploaded_data = []
     data_source = "none"
     
-    # Try 1: Teacher-specific files
-    if teacher_files:
+    # 🚀 PRIORITY 1: Check DATABASE first (SAME AS 6TH CLASS WORKING LOGIC!)
+    try:
+        teacher_class_original = session.get('teacher_class', 'unknown')  # 5th B, 6th A, etc.
+        print(f"🔍 RESULT_ENTRY: SEARCHING DATABASE for teacher_id='{teacher_id}' class='{teacher_class_original}'")
+        
+        db_record = StudentData.query.filter_by(
+            teacher_username=teacher_id,
+            class_name=teacher_class_original,
+            department='SCSHS',
+            is_active=True
+        ).first()
+        
+        print(f"🔍 RESULT_ENTRY: DATABASE QUERY RESULT: {db_record}")
+        if db_record:
+            print(f"🔍 RESULT_ENTRY: DB RECORD DATA LENGTH: {len(db_record.student_json_data) if db_record.student_json_data else 0}")
+        
+        if db_record and db_record.student_json_data:
+            uploaded_data = json.loads(db_record.student_json_data)
+            data_source = "database_permanent"
+            print(f"✅ RESULT_ENTRY: DATABASE READ: Loaded {len(uploaded_data)} students for {teacher_id} - {teacher_class_original}")
+        else:
+            print(f"⚠️ RESULT_ENTRY: DATABASE: No record found for {teacher_id} - {teacher_class_original}")
+    except Exception as db_error:
+        print(f"❌ RESULT_ENTRY: DATABASE READ FAILED: {str(db_error)}")
+    
+    # FALLBACK 2: Try teacher-specific files (if database failed)
+    if not uploaded_data and teacher_files:
         temp_file = teacher_files[0]
         try:
             with open(temp_file, 'r', encoding='utf-8') as f:
                 uploaded_data = json.load(f)
             data_source = f"teacher_specific: {os.path.basename(temp_file)}"
+            print(f"📁 RESULT_ENTRY: FILE READ: Loaded {len(uploaded_data)} students from {temp_file}")
         except Exception as e:
             pass
     
