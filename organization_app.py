@@ -4443,8 +4443,25 @@ def result_entry():
     uploaded_data = []
     data_source = "none"
     
-    # Try 1: Teacher-specific files
-    if teacher_files:
+    # PRIORITY 1: Load from DATABASE first (permanent storage)
+    try:
+        teacher_class_original = session.get('teacher_class', 'unknown')  # 5th B, 6th A, etc.
+        db_record = StudentData.query.filter_by(
+            teacher_username=teacher_id,
+            class_name=teacher_class_original,
+            department='SCSHS',
+            is_active=True
+        ).first()
+        
+        if db_record and db_record.student_json_data:
+            uploaded_data = json.loads(db_record.student_json_data)
+            data_source = "database_permanent"
+            print(f"✅ DATABASE READ: Loaded {len(uploaded_data)} students for {teacher_id} - {teacher_class_original}")
+    except Exception as e:
+        print(f"Database read error: {e}")
+    
+    # Try 1: Teacher-specific files if no database data
+    if not uploaded_data and teacher_files:
         temp_file = teacher_files[0]
         try:
             with open(temp_file, 'r', encoding='utf-8') as f:
@@ -4651,77 +4668,112 @@ def get_students_api():
     import glob
     
     all_students = []
-    
-    # If no teacher session, search ALL teacher files for matching standard/division
-    temp_dir = 'temp_uploads'
-    
-    if teacher_logged_in and teacher_id != 'unknown':
-        # Search for specific teacher files
-        teacher_pattern = os.path.join(temp_dir, f'students_{teacher_id}_*.json')
-        teacher_files = glob.glob(teacher_pattern)
-        # Searching for student files
-    else:
-        # Search ALL student files to find matching class data
-        teacher_files = glob.glob(os.path.join(temp_dir, 'students_*.json'))
-        # Searching all patterns for class data
-    
-    # Located teacher files for processing
-    
-    # Try each file until we find students matching the requested standard/division
     matching_students = []
-    for temp_file in teacher_files:
-        if os.path.exists(temp_file):
-            try:
-                with open(temp_file, 'r', encoding='utf-8') as f:
-                    uploaded_data = json.load(f)
+    
+    # PRIORITY 1: Try to load from DATABASE first
+    if teacher_logged_in and teacher_id != 'unknown':
+        try:
+            # Build class name like "5th D" from standard and division
+            class_name_to_search = f"{standard} {division}"
+            db_record = StudentData.query.filter_by(
+                teacher_username=teacher_id,
+                class_name=class_name_to_search,
+                department='SCSHS',
+                is_active=True
+            ).first()
+            
+            if db_record and db_record.student_json_data:
+                uploaded_data = json.loads(db_record.student_json_data)
+                print(f"✅ DATABASE READ: Loaded {len(uploaded_data)} students for {teacher_id} - {class_name_to_search}")
                 
-                # Loaded student data from file
-                
-                # Convert uploaded data to API format and filter for matching class
+                # Convert database data to API format
                 for i, student in enumerate(uploaded_data, 1):
-                    # Use the actual standard from uploaded data (e.g., "5 A")
-                    uploaded_standard = student.get('standard', '6th A')
-                    if ' ' in uploaded_standard:
-                        std_class, std_div = uploaded_standard.split(' ', 1)
-                        # Convert "5" -> "5th", "8" -> "8th", etc.
-                        if std_class.isdigit():
-                            if std_class == '5':
-                                std_class = '5th'
-                            elif std_class == '8':
-                                std_class = '8th'
-                            elif std_class == '6':
-                                std_class = '6th'
-                            elif std_class == '9':
-                                std_class = '9th'
-                            elif std_class == '10':
-                                std_class = '10th'
-                    else:
-                        std_class, std_div = '6th', 'A'
+                    student_dict = {
+                        'id': i,
+                        'name': student.get('marathi_name', student.get('english_name', f'विद्यार्थी {i}')),
+                        'roll': str(student.get('roll_no', f'{i:03d}')),
+                        'roll_no': str(student.get('roll_no', f'{i:03d}')),
+                        'standard': standard,
+                        'division': division,
+                        'gr_no': str(student.get('gr_no', f'GR{i:03d}')),
+                        'father_name': student.get('father_name_marathi', ''),
+                    }
+                    matching_students.append(student_dict)
+                all_students = matching_students
+        except Exception as e:
+            print(f"Database read error in API: {e}")
+    
+    # If no database data, check temp files
+    if not all_students:
+        # If no teacher session, search ALL teacher files for matching standard/division
+        temp_dir = 'temp_uploads'
+        
+        if teacher_logged_in and teacher_id != 'unknown':
+            # Search for specific teacher files
+            teacher_pattern = os.path.join(temp_dir, f'students_{teacher_id}_*.json')
+            teacher_files = glob.glob(teacher_pattern)
+            # Searching for student files
+        else:
+            # Search ALL student files to find matching class data
+            teacher_files = glob.glob(os.path.join(temp_dir, 'students_*.json'))
+            # Searching all patterns for class data
+        
+        # Located teacher files for processing
+        
+        # Try each file until we find students matching the requested standard/division
+        for temp_file in teacher_files:
+            if os.path.exists(temp_file):
+                try:
+                    with open(temp_file, 'r', encoding='utf-8') as f:
+                        uploaded_data = json.load(f)
                     
-                    # Only include students that match the requested standard and division
-                    if std_class == standard and std_div == division:
-                        student_dict = {
-                            'id': len(matching_students) + 1,
-                            'name': student.get('marathi_name', student.get('english_name', f'विद्यार्थी {i}')),
-                            'roll': str(student.get('roll_no', f'{i:03d}')),
-                            'roll_no': str(student.get('roll_no', f'{i:03d}')),  # Add this for compatibility
-                            'standard': std_class,
-                            'division': std_div,
-                            'gr_no': str(student.get('gr_no', f'GR{i:03d}')),
-                            'father_name': student.get('father_name_marathi', ''),
-                        }
-                        matching_students.append(student_dict)
-                
-                # Found matching students
-                
-                # If we found matching students, use them and break
-                if matching_students:
-                    all_students = matching_students
-                    break
+                    # Loaded student data from file
                     
-            except Exception as e:
-                # Error loading file data
-                continue
+                    # Convert uploaded data to API format and filter for matching class
+                    for i, student in enumerate(uploaded_data, 1):
+                        # Use the actual standard from uploaded data (e.g., "5 A")
+                        uploaded_standard = student.get('standard', '6th A')
+                        if ' ' in uploaded_standard:
+                            std_class, std_div = uploaded_standard.split(' ', 1)
+                            # Convert "5" -> "5th", "8" -> "8th", etc.
+                            if std_class.isdigit():
+                                if std_class == '5':
+                                    std_class = '5th'
+                                elif std_class == '8':
+                                    std_class = '8th'
+                                elif std_class == '6':
+                                    std_class = '6th'
+                                elif std_class == '9':
+                                    std_class = '9th'
+                                elif std_class == '10':
+                                    std_class = '10th'
+                        else:
+                            std_class, std_div = '6th', 'A'
+                        
+                        # Only include students that match the requested standard and division
+                        if std_class == standard and std_div == division:
+                            student_dict = {
+                                'id': len(matching_students) + 1,
+                                'name': student.get('marathi_name', student.get('english_name', f'विद्यार्थी {i}')),
+                                'roll': str(student.get('roll_no', f'{i:03d}')),
+                                'roll_no': str(student.get('roll_no', f'{i:03d}')),  # Add this for compatibility
+                                'standard': std_class,
+                                'division': std_div,
+                                'gr_no': str(student.get('gr_no', f'GR{i:03d}')),
+                                'father_name': student.get('father_name_marathi', ''),
+                            }
+                            matching_students.append(student_dict)
+                    
+                    # Found matching students
+                    
+                    # If we found matching students, use them and break
+                    if matching_students:
+                        all_students = matching_students
+                        break
+                        
+                except Exception as e:
+                    # Error loading file data
+                    continue
     
     # Final student data ready
     
