@@ -4624,14 +4624,44 @@ def get_all_students_api():
     # Get teacher class filter from query parameters
     teacher_class_filter = request.args.get('teacherClass', '')
     
-    # Load from temp file if available
-    temp_file = os.path.join('temp_uploads', 'latest_upload.json')
-    if os.path.exists(temp_file):
+    # 🚀 PRIORITY 1: Check DATABASE first (SAME AS 6TH CLASS WORKING LOGIC!)
+    uploaded_students = []
+    try:
+        # Get all active student records from database
+        db_records = StudentData.query.filter_by(
+            department='SCSHS',
+            is_active=True
+        ).all()
+        
+        print(f"🔍 GET_ALL_STUDENTS_API: Found {len(db_records)} database records")
+        
+        for db_record in db_records:
+            if db_record.student_json_data:
+                try:
+                    students_data = json.loads(db_record.student_json_data)
+                    uploaded_students.extend(students_data)
+                    print(f"✅ GET_ALL_STUDENTS_API: Loaded {len(students_data)} students from {db_record.teacher_username} - {db_record.class_name}")
+                except Exception as e:
+                    print(f"❌ GET_ALL_STUDENTS_API: Error parsing data for {db_record.teacher_username}: {e}")
+        
+        print(f"✅ GET_ALL_STUDENTS_API: Total loaded from DATABASE: {len(uploaded_students)} students")
+    except Exception as db_error:
+        print(f"❌ GET_ALL_STUDENTS_API: DATABASE READ FAILED: {str(db_error)}")
+    
+    # FALLBACK: Load from temp file if database failed
+    if not uploaded_students:
+        temp_file = os.path.join('temp_uploads', 'latest_upload.json')
+        if os.path.exists(temp_file):
+            try:
+                with open(temp_file, 'r', encoding='utf-8') as f:
+                    uploaded_students = json.load(f)
+                print(f"📁 GET_ALL_STUDENTS_API: Loaded {len(uploaded_students)} students from fallback file")
+            except Exception as e:
+                print(f"Error loading students: {e}")
+    
+    # Convert to format expected by frontend 
+    if uploaded_students:
         try:
-            with open(temp_file, 'r', encoding='utf-8') as f:
-                uploaded_students = json.load(f)
-            
-            # Convert to format expected by frontend
             students = []
             for student in uploaded_students:
                 student_std = student.get('standard', '')
@@ -4677,25 +4707,55 @@ def get_students_api():
     teacher_id = session.get('teacher_username', 'unknown')
     teacher_class = session.get('teacher_class', '')
     
-    # Load teacher-specific uploaded data FIRST - SEARCH ALL FILES FOR MATCHING CLASS
-    import json
-    import os
-    import glob
-    
+    # 🚀 PRIORITY 1: Check DATABASE first (SAME AS 6TH CLASS WORKING LOGIC!)
     all_students = []
+    try:
+        if teacher_logged_in and teacher_id != 'unknown':
+            # Get specific teacher's data from database
+            db_record = StudentData.query.filter_by(
+                teacher_username=teacher_id,
+                department='SCSHS',
+                is_active=True
+            ).first()
+            
+            if db_record and db_record.student_json_data:
+                all_students = json.loads(db_record.student_json_data)
+                print(f"✅ GET_STUDENTS_API: DATABASE READ: Loaded {len(all_students)} students for {teacher_id}")
+            else:
+                print(f"⚠️ GET_STUDENTS_API: No database record for {teacher_id}")
+        else:
+            # Get all student data from database
+            db_records = StudentData.query.filter_by(
+                department='SCSHS',
+                is_active=True
+            ).all()
+            
+            for db_record in db_records:
+                if db_record.student_json_data:
+                    try:
+                        students_data = json.loads(db_record.student_json_data)
+                        all_students.extend(students_data)
+                    except Exception as e:
+                        continue
+            
+            print(f"✅ GET_STUDENTS_API: DATABASE READ: Loaded {len(all_students)} total students")
+    except Exception as db_error:
+        print(f"❌ GET_STUDENTS_API: DATABASE READ FAILED: {str(db_error)}")
     
-    # If no teacher session, search ALL teacher files for matching standard/division
+    # FALLBACK: Load teacher-specific uploaded data from files (if database failed)
+    import glob
     temp_dir = 'temp_uploads'
     
-    if teacher_logged_in and teacher_id != 'unknown':
-        # Search for specific teacher files
-        teacher_pattern = os.path.join(temp_dir, f'students_{teacher_id}_*.json')
-        teacher_files = glob.glob(teacher_pattern)
-        # Searching for student files
-    else:
-        # Search ALL student files to find matching class data
-        teacher_files = glob.glob(os.path.join(temp_dir, 'students_*.json'))
-        # Searching all patterns for class data
+    if not all_students:
+        if teacher_logged_in and teacher_id != 'unknown':
+            # Search for specific teacher files
+            teacher_pattern = os.path.join(temp_dir, f'students_{teacher_id}_*.json')
+            teacher_files = glob.glob(teacher_pattern)
+            # Searching for student files
+        else:
+            # Search ALL student files to find matching class data
+            teacher_files = glob.glob(os.path.join(temp_dir, 'students_*.json'))
+            # Searching all patterns for class data
     
     # Located teacher files for processing
     
@@ -6660,9 +6720,32 @@ def get_students():
     standard = request.args.get('standard')
     division = request.args.get('division')
     
-    # Check if we have uploaded students data
+    # 🚀 PRIORITY 1: Check DATABASE first (SAME AS 6TH CLASS WORKING LOGIC!)
     uploaded_students = []
-    if session.get('has_uploaded_data'):
+    try:
+        # Get all active student records from database
+        db_records = StudentData.query.filter_by(
+            department='SCSHS',
+            is_active=True
+        ).all()
+        
+        print(f"🔍 GET_STUDENTS: Found {len(db_records)} database records for standard='{standard}' division='{division}'")
+        
+        for db_record in db_records:
+            if db_record.student_json_data:
+                try:
+                    students_data = json.loads(db_record.student_json_data)
+                    uploaded_students.extend(students_data)
+                    print(f"✅ GET_STUDENTS: Loaded {len(students_data)} students from {db_record.teacher_username} - {db_record.class_name}")
+                except Exception as e:
+                    print(f"❌ GET_STUDENTS: Error parsing data for {db_record.teacher_username}: {e}")
+        
+        print(f"✅ GET_STUDENTS: Total loaded from DATABASE: {len(uploaded_students)} students")
+    except Exception as db_error:
+        print(f"❌ GET_STUDENTS: DATABASE READ FAILED: {str(db_error)}")
+    
+    # FALLBACK: Check if we have uploaded students data in session
+    if not uploaded_students and session.get('has_uploaded_data'):
         # Load from temp file
         import json
         import os
@@ -6671,6 +6754,7 @@ def get_students():
             try:
                 with open(temp_file, 'r', encoding='utf-8') as f:
                     uploaded_students = json.load(f)
+                print(f"📁 GET_STUDENTS: Loaded {len(uploaded_students)} students from fallback file")
             except Exception as e:
                 print(f"Error loading uploaded data: {e}")
     
