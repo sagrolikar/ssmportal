@@ -2826,7 +2826,15 @@ def school_report_students():
                 student.get('name', student.get('marathi_name', student.get('english_name', 'zzz'))).lower(),
                 int(student.get('roll_number', student.get('id', 999)))
             ))
-            print(f"✅ Sorted {len(filtered_students)} students alphabetically by name")
+            
+            # 🔢 REASSIGN SEQUENTIAL ROLL NUMBERS after sorting (1, 2, 3, 4...)
+            for i, student in enumerate(filtered_students, 1):
+                student['id'] = i
+                student['roll_number'] = str(i).zfill(3)  # 001, 002, 003...
+                if 'roll' in student:
+                    student['roll'] = str(i).zfill(3)
+            
+            print(f"✅ Sorted {len(filtered_students)} students alphabetically + reassigned sequential roll numbers")
         except Exception as sort_error:
             print(f"⚠️ Sorting error: {sort_error}, using original order")
     
@@ -4606,7 +4614,15 @@ def result_entry():
                 student.get('name', f'विद्यार्थी {student.get("id", 999)}').lower(),
                 int(student.get('roll', student.get('id', 999)))
             ))
-            print(f"✅ Result Entry: Sorted {len(filtered_students)} students alphabetically by name")
+            
+            # 🔢 REASSIGN SEQUENTIAL ROLL NUMBERS for result entry (1, 2, 3, 4...)
+            for i, student in enumerate(filtered_students, 1):
+                student['id'] = i
+                student['roll'] = str(i).zfill(3)  # 001, 002, 003...
+                if 'roll_number' in student:
+                    student['roll_number'] = str(i).zfill(3)
+            
+            print(f"✅ Result Entry: Sorted {len(filtered_students)} students alphabetically + reassigned sequential roll numbers")
         except Exception as sort_error:
             print(f"⚠️ Result Entry sorting error: {sort_error}, using original order")
     
@@ -4662,7 +4678,15 @@ def get_all_students_api():
             
             # 🔤 ALPHABETICAL SORTING for API
             students.sort(key=lambda s: s.get('name', 'zzz').lower())
-            print(f"✅ API: Sorted {len(students)} students alphabetically")
+            
+            # 🔢 REASSIGN SEQUENTIAL ROLL NUMBERS for get-all-students API (1, 2, 3, 4...)
+            for i, student in enumerate(students, 1):
+                student['id'] = str(i).zfill(3)  # 001, 002, 003...
+                student['roll_number'] = str(i).zfill(3)
+                if 'roll' in student:
+                    student['roll'] = str(i).zfill(3)
+            
+            print(f"✅ API: Sorted {len(students)} students alphabetically + reassigned sequential roll numbers")
             
             return jsonify(students)
         except Exception as e:
@@ -4821,7 +4845,16 @@ def get_students_api():
     if filtered_students:
         try:
             filtered_students.sort(key=lambda s: s.get('name', 'zzz').lower())
-            print(f"✅ Get-Students API: Sorted {len(filtered_students)} students alphabetically")
+            
+            # 🔢 REASSIGN SEQUENTIAL ROLL NUMBERS for API (1, 2, 3, 4...)
+            for i, student in enumerate(filtered_students, 1):
+                student['id'] = i
+                student['roll'] = str(i).zfill(3)  # 001, 002, 003...
+                student['roll_no'] = str(i).zfill(3)
+                if 'roll_number' in student:
+                    student['roll_number'] = str(i).zfill(3)
+            
+            print(f"✅ Get-Students API: Sorted {len(filtered_students)} students alphabetically + reassigned sequential roll numbers")
         except Exception as sort_error:
             print(f"⚠️ Get-Students API sorting error: {sort_error}")
     
