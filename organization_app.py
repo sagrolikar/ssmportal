@@ -2621,12 +2621,18 @@ def school_report_students():
     # 🚀 PRIORITY 1: Check DATABASE first (PREVENTS DATA LOSS!)
     try:
         teacher_class_original = session.get('teacher_class', 'unknown')  # 5th B, 6th A, etc.
+        print(f"🔍 SEARCHING DATABASE for teacher_id='{teacher_id}' class='{teacher_class_original}'")
+        
         db_record = StudentData.query.filter_by(
             teacher_username=teacher_id,
             class_name=teacher_class_original,
             department='SCSHS',
             is_active=True
         ).first()
+        
+        print(f"🔍 DATABASE QUERY RESULT: {db_record}")
+        if db_record:
+            print(f"🔍 DB RECORD DATA LENGTH: {len(db_record.student_json_data) if db_record.student_json_data else 0}")
         
         if db_record and db_record.student_json_data:
             uploaded_data = json.loads(db_record.student_json_data)
