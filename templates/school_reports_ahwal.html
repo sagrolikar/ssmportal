@@ -994,7 +994,7 @@
                             <i class="fas fa-user me-1"></i>${name}
                         </a>
                     </td>
-                    <td>5th A</td>
+                    <td>${student.standard || '{{ teacher_class or "N/A" }}'} ${student.division || ''}</td>
                     <td class="text-center">${student.mobile_number || 'N/A'}</td>
                     ${subjectMarksHtml}
                     <td class="fw-bold text-primary">${totalMarks}</td>
@@ -1724,7 +1724,7 @@
                 button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Clearing...';
                 button.disabled = true;
                 
-                const targetClass = document.getElementById('firstTermClass').value || '5th A';
+                const targetClass = document.getElementById('firstTermClass').value || getCurrentClass();
                 
                 // Parse class into standard and division
                 const classParts = targetClass.split(' ');
@@ -1778,7 +1778,7 @@
                 button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Clearing...';
                 button.disabled = true;
                 
-                const targetClass = document.getElementById('firstTermClass').value || '5th A';
+                const targetClass = document.getElementById('firstTermClass').value || getCurrentClass();
                 
                 // Parse class into standard and division
                 const classParts = targetClass.split(' ');
@@ -1832,7 +1832,7 @@
                 button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Clearing...';
                 button.disabled = true;
                 
-                const targetClass = document.getElementById('secondTermClass').value || '5th A';
+                const targetClass = document.getElementById('secondTermClass').value || getCurrentClass();
                 
                 // Parse class into standard and division
                 const classParts = targetClass.split(' ');
@@ -1891,7 +1891,7 @@
                 button.disabled = true;
                 
                 // Get current class information - default 5th A
-                let targetClass = '5th A';
+                let targetClass = getCurrentClass();
                 if (window.teacherClass) {
                     targetClass = window.teacherClass;
                 }
@@ -1951,7 +1951,7 @@
                 button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Clearing...';
                 button.disabled = true;
                 
-                const targetClass = document.getElementById('secondTermClass').value || '5th A';
+                const targetClass = document.getElementById('secondTermClass').value || getCurrentClass();
                 
                 // Parse class into standard and division
                 const classParts = targetClass.split(' ');
@@ -2142,6 +2142,17 @@
             }
         }
 
+        // Function to get current selected class
+        function getCurrentClass() {
+            // Try to get from different dropdowns based on active tab
+            const firstTermClass = document.getElementById('firstTermClass')?.value;
+            const secondTermClass = document.getElementById('secondTermClass')?.value;
+            const unitTestClass = document.getElementById('unitTestClass')?.value;
+            
+            // Return the active class or teacher_class from server or default
+            return firstTermClass || secondTermClass || unitTestClass || '{{ teacher_class or "6th C" }}' || 'N/A';
+        }
+
         // Generate PDF of entire Unit Test page
         async function generateUnitTestPagePDF() {
             const testNo = document.getElementById('unitTestNo').value;
@@ -2207,7 +2218,7 @@
                         <div class="header">
                             <div class="title">Shri Chhatrapati Shivaji Highschool & Jr. Collage Sagroli</div>
                             <div class="subtitle">घटक चाचणी आहवाल - ${testNo}</div>
-                            <div style="margin-top: 10px;">वर्ग: 5th A | दिनांक: ${currentDate}</div>
+                            <div style="margin-top: 10px;">वर्ग: ${getCurrentClass()} | दिनांक: ${currentDate}</div>
                         </div>
                         ${tableClone.outerHTML}
                         <div class="footer">
@@ -2451,11 +2462,11 @@
                 let classValue, year, actualExamType;
                 
                 if (examType === 'प्रथम सत्र') {
-                    classValue = document.getElementById('firstTermClass').value || '5th A';
+                    classValue = document.getElementById('firstTermClass').value || getCurrentClass();
                     year = document.getElementById('firstTermYear').value || '2024-25';
                     actualExamType = 'प्रथम सत्र परीक्षा';
                 } else if (examType === 'द्वितीय सत्र') {
-                    classValue = document.getElementById('secondTermClass').value || '5th A'; 
+                    classValue = document.getElementById('secondTermClass').value || getCurrentClass(); 
                     year = document.getElementById('secondTermYear').value || '2024-25';
                     actualExamType = 'द्वितीय सत्र परीक्षा';
                 }
@@ -2528,18 +2539,18 @@
                 let classValue, year, actualExamType;
                 
                 if (activeTab && activeTab.getAttribute('data-bs-target') === '#first-term') {
-                    classValue = document.getElementById('firstTermClass').value || '5th A';
+                    classValue = document.getElementById('firstTermClass').value || getCurrentClass();
                     year = document.getElementById('firstTermYear').value || '2024-25';
                     actualExamType = 'प्रथम सत्र परीक्षा';
                 } else if (activeTab && activeTab.getAttribute('data-bs-target') === '#second-term') {
-                    classValue = document.getElementById('secondTermClass').value || '5th A'; 
+                    classValue = document.getElementById('secondTermClass').value || getCurrentClass(); 
                     year = document.getElementById('secondTermYear').value || '2024-25';
                     actualExamType = 'द्वितीय सत्र परीक्षा';
                 } else {
                     // Default fallback
                     classValue = examType === 'प्रथम सत्र' ? 
-                        (document.getElementById('firstTermClass')?.value || '5th A') : 
-                        (document.getElementById('secondTermClass')?.value || '5th A');
+                        (document.getElementById('firstTermClass')?.value || getCurrentClass()) : 
+                        (document.getElementById('secondTermClass')?.value || getCurrentClass());
                     year = examType === 'प्रथम सत्र' ? 
                         (document.getElementById('firstTermYear')?.value || '2024-25') : 
                         (document.getElementById('secondTermYear')?.value || '2024-25');
