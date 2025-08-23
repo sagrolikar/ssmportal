@@ -2818,6 +2818,18 @@ def school_report_students():
         # If no class assigned, show empty
         filtered_students = []
     
+    # 🔤 ALPHABETICAL SORTING - Sort students by name for all classes
+    if filtered_students:
+        try:
+            # Sort students alphabetically by name (primary) and then by roll number (secondary)
+            filtered_students.sort(key=lambda student: (
+                student.get('name', student.get('marathi_name', student.get('english_name', 'zzz'))).lower(),
+                int(student.get('roll_number', student.get('id', 999)))
+            ))
+            print(f"✅ Sorted {len(filtered_students)} students alphabetically by name")
+        except Exception as sort_error:
+            print(f"⚠️ Sorting error: {sort_error}, using original order")
+    
     # Convert dictionaries to objects with attributes
     class StudentObj:
         def __init__(self, data):
@@ -4586,6 +4598,18 @@ def result_entry():
     else:
         filtered_students = []
     
+    # 🔤 ALPHABETICAL SORTING - Sort students by name for marks entry
+    if filtered_students:
+        try:
+            # Sort students alphabetically by name (primary) and then by roll number (secondary)
+            filtered_students.sort(key=lambda student: (
+                student.get('name', f'विद्यार्थी {student.get("id", 999)}').lower(),
+                int(student.get('roll', student.get('id', 999)))
+            ))
+            print(f"✅ Result Entry: Sorted {len(filtered_students)} students alphabetically by name")
+        except Exception as sort_error:
+            print(f"⚠️ Result Entry sorting error: {sort_error}, using original order")
+    
     subjects = ['मराठी', 'हिंदी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल']
     
     # Pass teacher info and filtered data to template
@@ -4635,6 +4659,10 @@ def get_all_students_api():
                     'father_name': 'N/A',
                     'mobile_number': 'N/A'
                 })
+            
+            # 🔤 ALPHABETICAL SORTING for API
+            students.sort(key=lambda s: s.get('name', 'zzz').lower())
+            print(f"✅ API: Sorted {len(students)} students alphabetically")
             
             return jsonify(students)
         except Exception as e:
@@ -4788,6 +4816,14 @@ def get_students_api():
     # Filter by standard and division
     filtered_students = [s for s in all_students 
                         if s['standard'] == standard and s['division'] == division]
+    
+    # 🔤 ALPHABETICAL SORTING for get-students API
+    if filtered_students:
+        try:
+            filtered_students.sort(key=lambda s: s.get('name', 'zzz').lower())
+            print(f"✅ Get-Students API: Sorted {len(filtered_students)} students alphabetically")
+        except Exception as sort_error:
+            print(f"⚠️ Get-Students API sorting error: {sort_error}")
     
     return jsonify(filtered_students)
 
