@@ -4743,38 +4743,32 @@ def get_students_api():
         print(f"❌ GET_STUDENTS_API: DATABASE READ FAILED: {str(db_error)}")
     
     # FALLBACK: Load teacher-specific uploaded data from files (if database failed)
-    import glob
-    temp_dir = 'temp_uploads'
-    
     if not all_students:
+        import glob
+        temp_dir = 'temp_uploads'
+        
         if teacher_logged_in and teacher_id != 'unknown':
             # Search for specific teacher files
             teacher_pattern = os.path.join(temp_dir, f'students_{teacher_id}_*.json')
             teacher_files = glob.glob(teacher_pattern)
-            # Searching for student files
         else:
             # Search ALL student files to find matching class data
             teacher_files = glob.glob(os.path.join(temp_dir, 'students_*.json'))
-            # Searching all patterns for class data
-    
-    # Located teacher files for processing
-    
-    # Try each file until we find students matching the requested standard/division
-    matching_students = []
-    for temp_file in teacher_files:
-        if os.path.exists(temp_file):
-            try:
-                with open(temp_file, 'r', encoding='utf-8') as f:
-                    uploaded_data = json.load(f)
-                
-                # Loaded student data from file
-                
-                # Convert uploaded data to API format and filter for matching class
-                for i, student in enumerate(uploaded_data, 1):
-                    # Use the actual standard from uploaded data (e.g., "5 A")
-                    uploaded_standard = student.get('standard', '6th A')
-                    if ' ' in uploaded_standard:
-                        std_class, std_div = uploaded_standard.split(' ', 1)
+        
+        # Try each file until we find students matching the requested standard/division
+        matching_students = []
+        for temp_file in teacher_files:
+            if os.path.exists(temp_file):
+                try:
+                    with open(temp_file, 'r', encoding='utf-8') as f:
+                        uploaded_data = json.load(f)
+                    
+                    # Convert uploaded data to API format and filter for matching class
+                    for i, student in enumerate(uploaded_data, 1):
+                        # Use the actual standard from uploaded data (e.g., "5 A")
+                        uploaded_standard = student.get('standard', '6th A')
+                        if ' ' in uploaded_standard:
+                            std_class, std_div = uploaded_standard.split(' ', 1)
                         # Convert "5" -> "5th", "8" -> "8th", etc.
                         if std_class.isdigit():
                             if std_class == '5':
