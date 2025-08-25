@@ -3184,6 +3184,7 @@ def school_reports_ahwal():
         print(f"❌ DATABASE READ FAILED: {str(db_error)}")
     
     # FALLBACK 2: Check temp files (if database failed)
+    teacher_files = []  # Initialize to avoid UnboundLocalError
     if not uploaded_data:
         # Search for teacher files
         teacher_pattern = os.path.join(temp_dir, f'students_{teacher_id}_*.json')
