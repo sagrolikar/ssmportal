@@ -7123,7 +7123,7 @@ def upload_students():
                 with open(temp_file, 'w', encoding='utf-8') as f:
                     json.dump(processed_students, f, ensure_ascii=False, indent=2)
                 
-                # 🚀 DATABASE BACKUP: Save to database for permanent storage (PREVENTS DATA LOSS!)
+                # 🚀 DATABASE BACKUP: DELETE + CREATE approach for clean uploads
                 try:
                     # Parse teacher class properly
                     original_teacher_class = session.get('teacher_class', 'unknown')  # 5th B, 6th A, etc.
@@ -7131,40 +7131,39 @@ def upload_students():
                     standard = parts[0] if parts else 'unknown'  # 5th, 6th, etc.
                     division = parts[1] if len(parts) > 1 else 'A'  # A, B, C, D
                     
-                    # Check if this teacher's data already exists
-                    existing_data = StudentData.query.filter_by(
+                    # 🗑️ STEP 1: DELETE any existing records for this teacher+class
+                    existing_records = StudentData.query.filter_by(
                         teacher_username=teacher_id,
                         class_name=original_teacher_class,
                         department='SCSHS'
-                    ).first()
+                    ).all()
                     
-                    if existing_data:
-                        # Update existing record
-                        existing_data.student_json_data = json.dumps(processed_students, ensure_ascii=False)
-                        existing_data.total_students = len(processed_students)
-                        existing_data.last_updated = datetime.utcnow()
-                        existing_data.backup_file_path = temp_file
-                        print(f"🔄 UPDATED database record for {teacher_id} - {original_teacher_class}")
-                    else:
-                        # Create new record
-                        student_data_record = StudentData(
-                            teacher_username=teacher_id,
-                            teacher_id=f"{teacher_id}_{standard}",
-                            class_name=original_teacher_class,
-                            standard=standard,
-                            division=division,
-                            department='SCSHS',
-                            file_name=f'students_{teacher_id}_{teacher_class}.json',
-                            student_json_data=json.dumps(processed_students, ensure_ascii=False),
-                            total_students=len(processed_students),
-                            backup_file_path=temp_file,
-                            is_active=True
-                        )
-                        db.session.add(student_data_record)
-                        print(f"✅ NEW database record created for {teacher_id} - {original_teacher_class}")
+                    if existing_records:
+                        for record in existing_records:
+                            db.session.delete(record)
+                        print(f"🗑️ DELETED {len(existing_records)} old database records for {teacher_id} - {original_teacher_class}")
+                    
+                    # ✅ STEP 2: CREATE fresh new record  
+                    student_data_record = StudentData(
+                        teacher_username=teacher_id,
+                        teacher_id=f"{teacher_id}_{standard}",
+                        class_name=original_teacher_class,
+                        standard=standard,
+                        division=division,
+                        department='SCSHS',
+                        file_name=f'students_{teacher_id}_{teacher_class}.json',
+                        student_json_data=json.dumps(processed_students, ensure_ascii=False),
+                        total_students=len(processed_students),
+                        backup_file_path=temp_file,
+                        is_active=True,
+                        upload_timestamp=datetime.utcnow(),
+                        last_updated=datetime.utcnow()
+                    )
+                    db.session.add(student_data_record)
+                    print(f"✅ FRESH database record created for {teacher_id} - {original_teacher_class}")
                     
                     db.session.commit()
-                    print(f"💾 DATABASE BACKUP SUCCESSFUL: {len(processed_students)} students saved permanently!")
+                    print(f"💾 DATABASE FRESH UPLOAD SUCCESSFUL: {len(processed_students)} students saved permanently!")
                     
                     # Auto backup disabled for performance
                     
