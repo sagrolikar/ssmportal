@@ -7123,7 +7123,7 @@ def upload_students():
                 with open(temp_file, 'w', encoding='utf-8') as f:
                     json.dump(processed_students, f, ensure_ascii=False, indent=2)
                 
-                # 🚀 DATABASE BACKUP: DELETE + CREATE approach for clean uploads
+                # 🚀 SMART DATABASE UPLOAD: Preserve marks if they exist
                 try:
                     # Parse teacher class properly
                     original_teacher_class = session.get('teacher_class', 'unknown')  # 5th B, 6th A, etc.
@@ -7131,39 +7131,97 @@ def upload_students():
                     standard = parts[0] if parts else 'unknown'  # 5th, 6th, etc.
                     division = parts[1] if len(parts) > 1 else 'A'  # A, B, C, D
                     
-                    # 🗑️ STEP 1: DELETE any existing records for this teacher+class
-                    existing_records = StudentData.query.filter_by(
+                    # 🔍 STEP 1: Check if existing data has marks
+                    existing_record = StudentData.query.filter_by(
                         teacher_username=teacher_id,
                         class_name=original_teacher_class,
                         department='SCSHS'
-                    ).all()
+                    ).first()
                     
-                    if existing_records:
-                        for record in existing_records:
-                            db.session.delete(record)
-                        print(f"🗑️ DELETED {len(existing_records)} old database records for {teacher_id} - {original_teacher_class}")
+                    has_marks = False
+                    existing_marks_data = {}
                     
-                    # ✅ STEP 2: CREATE fresh new record  
-                    student_data_record = StudentData(
-                        teacher_username=teacher_id,
-                        teacher_id=f"{teacher_id}_{standard}",
-                        class_name=original_teacher_class,
-                        standard=standard,
-                        division=division,
-                        department='SCSHS',
-                        file_name=f'students_{teacher_id}_{teacher_class}.json',
-                        student_json_data=json.dumps(processed_students, ensure_ascii=False),
-                        total_students=len(processed_students),
-                        backup_file_path=temp_file,
-                        is_active=True,
-                        upload_timestamp=datetime.utcnow(),
-                        last_updated=datetime.utcnow()
-                    )
-                    db.session.add(student_data_record)
-                    print(f"✅ FRESH database record created for {teacher_id} - {original_teacher_class}")
+                    if existing_record and existing_record.student_json_data:
+                        try:
+                            existing_students = json.loads(existing_record.student_json_data)
+                            # Check if any student has non-zero marks
+                            for student in existing_students:
+                                if 'subjects' in student:
+                                    for subject, mark in student['subjects'].items():
+                                        if mark and mark > 0:  # Non-zero marks found
+                                            has_marks = True
+                                            break
+                                if has_marks:
+                                    break
+                            
+                            # Create marks mapping by roll number for preservation
+                            if has_marks:
+                                for student in existing_students:
+                                    roll_no = student.get('roll_no', 'unknown')
+                                    if 'subjects' in student:
+                                        existing_marks_data[roll_no] = student['subjects']
+                                print(f"📊 MARKS DETECTED: Preserving marks for {len(existing_marks_data)} students")
+                            
+                        except Exception as e:
+                            print(f"⚠️ Error checking existing marks: {e}")
                     
-                    db.session.commit()
-                    print(f"💾 DATABASE FRESH UPLOAD SUCCESSFUL: {len(processed_students)} students saved permanently!")
+                    # 🎯 STEP 2: Process new upload based on marks status
+                    if has_marks and existing_marks_data:
+                        # PRESERVE MARKS: Update student list but keep existing marks
+                        print(f"🔐 MARKS PRESERVATION MODE: Keeping existing marks while updating student list")
+                        
+                        # Merge new student data with existing marks
+                        for student in processed_students:
+                            roll_no = student.get('roll_no', 'unknown')
+                            if roll_no in existing_marks_data:
+                                student['subjects'] = existing_marks_data[roll_no]  # Restore marks
+                                print(f"✅ Marks preserved for Roll {roll_no}")
+                            else:
+                                # New student - default empty marks
+                                student['subjects'] = {'मराठी': 0, 'गणित': 0, 'विज्ञान': 0, 'इंग्रजी': 0, 'इतिहास': 0}
+                        
+                        # Update existing record
+                        existing_record.student_json_data = json.dumps(processed_students, ensure_ascii=False)
+                        existing_record.total_students = len(processed_students)
+                        existing_record.last_updated = datetime.utcnow()
+                        existing_record.backup_file_path = temp_file
+                        
+                        db.session.commit()
+                        print(f"🔒 MARKS PRESERVED UPLOAD: {len(processed_students)} students with existing marks intact!")
+                        
+                    else:
+                        # NO MARKS: Safe to do clean DELETE + CREATE
+                        print(f"🆕 CLEAN UPLOAD MODE: No marks found, safe to create fresh record")
+                        
+                        if existing_record:
+                            db.session.delete(existing_record)
+                            print(f"🗑️ Deleted old record (no marks to preserve)")
+                        
+                        # Add default empty subjects to new students
+                        for student in processed_students:
+                            if 'subjects' not in student:
+                                student['subjects'] = {'मराठी': 0, 'गणित': 0, 'विज्ञान': 0, 'इंग्रजी': 0, 'इतिहास': 0}
+                        
+                        # Create fresh record
+                        student_data_record = StudentData(
+                            teacher_username=teacher_id,
+                            teacher_id=f"{teacher_id}_{standard}",
+                            class_name=original_teacher_class,
+                            standard=standard,
+                            division=division,
+                            department='SCSHS',
+                            file_name=f'students_{teacher_id}_{teacher_class}.json',
+                            student_json_data=json.dumps(processed_students, ensure_ascii=False),
+                            total_students=len(processed_students),
+                            backup_file_path=temp_file,
+                            is_active=True,
+                            upload_timestamp=datetime.utcnow(),
+                            last_updated=datetime.utcnow()
+                        )
+                        db.session.add(student_data_record)
+                        
+                        db.session.commit()
+                        print(f"✅ FRESH UPLOAD SUCCESSFUL: {len(processed_students)} students saved permanently!")
                     
                     # Auto backup disabled for performance
                     
