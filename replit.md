@@ -63,3 +63,11 @@ CRITICAL: All student content, uploaded data, marks, and user information must r
 ### Domain Configuration
 - Primary access via: `https://ssmportal.net`
 - Backup URL: `https://sanskruti-educational-system-martandmayank12.replit.app`
+
+## Recent Changes
+- Added 9 navigation tabs to school reports dashboard with proper gradient styling and FontAwesome icons
+- Fixed template file confusion - corrected implementation to use report_dashboard.html
+- Enhanced database integration to prioritize loading student data from database for all classes
+- Resolved hardcoded class display issue - now dynamically displays correct class names
+- Implemented alphabetical sorting for student lists across all modules (student management, result entry, API endpoints)
+- Added sequential roll number assignment (1, 2, 3, 4...) after alphabetical sorting across all student displays for better organization and consistent numbering system
