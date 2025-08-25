@@ -7148,13 +7148,13 @@ def upload_students():
                 print(f"DEBUG: Rendering preview with {len(processed_students)} students")
                 print(f"DEBUG: First student data: {processed_students[0] if processed_students else 'None'}")
                 
-                flash(f'✓ Excel फाइल यशस्वीरित्या वाचली! {len(processed_students)} विद्यार्थी आढळले.', 'success')
+                flash(f'✅ Excel Sheet Successfully Uploaded! {len(processed_students)} विद्यार्थी यशस्वीरित्या upload झाले आहेत.', 'success')
                 
                 # Auto backup disabled for performance
                 
-                return render_template('student_upload_preview.html', 
-                                     students=processed_students[:10], 
-                                     total=len(processed_students))
+                # ✅ REDIRECT BACK TO STUDENT MANAGEMENT - Teacher session preserved!
+                # Instead of showing preview, redirect to students page where teacher can see their uploaded data
+                return redirect('/school-reports/students')
                 
             except Exception as e:
                 flash(f'Excel फाइल वाचण्यात त्रुटी: {str(e)}', 'danger')
