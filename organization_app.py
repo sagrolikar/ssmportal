@@ -3156,87 +3156,116 @@ def school_reports_ahwal():
     
     all_students = []
     
-    # Load student data from files
+    # 🚀 DATABASE-FIRST APPROACH - Same as student management page
     teacher_id = session.get('teacher_username', 'unknown')
     temp_dir = 'temp_uploads'
     
-    # Search for teacher files
-    teacher_pattern = os.path.join(temp_dir, f'students_{teacher_id}_*.json')
-    teacher_files = glob.glob(teacher_pattern)
+    # Try multiple fallback options for student data with database priority
+    uploaded_data = []
+    data_source = "none"
     
-    if teacher_files:
+    # 🚀 PRIORITY 1: Check DATABASE first (PREVENTS DATA LOSS!)
+    try:
+        teacher_class_original = session.get('teacher_class', 'unknown')  # 6th C, 5th B, etc.
+        db_record = StudentData.query.filter_by(
+            teacher_username=teacher_id,
+            class_name=teacher_class_original,
+            department='SCSHS',
+            is_active=True
+        ).first()
+        
+        if db_record and db_record.student_json_data:
+            uploaded_data = json.loads(db_record.student_json_data)
+            data_source = "database_permanent"
+            print(f"✅ DATABASE READ: Loaded {len(uploaded_data)} students for {teacher_id} - {teacher_class_original}")
+        else:
+            print(f"⚠️ DATABASE: No record found for {teacher_id} - {teacher_class_original}")
+    except Exception as db_error:
+        print(f"❌ DATABASE READ FAILED: {str(db_error)}")
+    
+    # FALLBACK 2: Check temp files (if database failed)
+    if not uploaded_data:
+        # Search for teacher files
+        teacher_pattern = os.path.join(temp_dir, f'students_{teacher_id}_*.json')
+        teacher_files = glob.glob(teacher_pattern)
+    
+    if teacher_files and not uploaded_data:
         # Located teacher files
         try:
             with open(teacher_files[0], 'r', encoding='utf-8') as f:
                 uploaded_data = json.load(f)
+        except Exception as e:
+            print(f"❌ Error loading temp file: {str(e)}")
+    
+    # ✅ PROCESS UPLOADED DATA (from database OR temp files)
+    if uploaded_data:
+        print(f"📊 Processing {len(uploaded_data)} students from {data_source}")
+        
+        # Convert to display format with existing marks
+        for i, student in enumerate(uploaded_data, 1):
+            # Use actual roll number from data, not sequential
+            actual_roll_no = student.get('roll_no', str(i))
+            student_name = (student.get('marathi_name') or 
+                           student.get('english_name') or 
+                           student.get('name', f'Student {actual_roll_no}'))
             
-            # Processing uploaded students
+            # Parse standard and division from TEACHER SESSION - NOT from student data
+            if teacher_class and ' ' in teacher_class:
+                std_parts = teacher_class.split(' ')
+                standard = std_parts[0]  # e.g. '5th' -> '5'
+                division = std_parts[1]  # e.g. 'B'
+                # Remove 'th' suffix if present
+                if standard.endswith('th'):
+                    standard = standard[:-2]
+            else:
+                standard = '5'
+                division = 'A'
+            print(f"🔄 Using teacher's actual class for marks loading: {teacher_class} -> {standard}_{division}")
             
-            # Convert to display format with existing marks
-            for i, student in enumerate(uploaded_data, 1):
-                # Use actual roll number from data, not sequential
-                actual_roll_no = student.get('roll_no', str(i))
-                student_name = (student.get('marathi_name') or 
-                               student.get('english_name') or 
-                               student.get('name', f'Student {actual_roll_no}'))
+            # Load actual saved marks from student_marks directory - NOT participation files
+            saved_marks = {
+                'marathi': 0, 'english': 0, 'mathematics': 0, 
+                'science': 0, 'sanskrit': 0, 'history': 0, 'geography': 0, 'hindi': 0
+            }
+            
+            # Load marks based on tab type - STRICT TAB ISOLATION
+            marks_dir = 'student_marks'
+            if os.path.exists(marks_dir):
+                # Define expected exam type for first/second term validation
+                expected_type = None
+                if tab_type == 'first':
+                    expected_type = 'प्रथम सत्र'
+                elif tab_type == 'second':
+                    expected_type = 'द्वितीय सत्र'
                 
-                # Parse standard and division from TEACHER SESSION - NOT from student data
-                if teacher_class and ' ' in teacher_class:
-                    std_parts = teacher_class.split(' ')
-                    standard = std_parts[0]  # e.g. '5th' -> '5'
-                    division = std_parts[1]  # e.g. 'B'
-                    # Remove 'th' suffix if present
-                    if standard.endswith('th'):
-                        standard = standard[:-2]
+                if tab_type == 'unit':
+                    # STRICT ISOLATION: Only load marks from ghatak files with exact test match
+                    pattern1 = os.path.join(marks_dir, f'ghatak_{standard}th_{division}_*_{test_name}_*.json')  
+                    pattern2 = os.path.join(marks_dir, f'ghatak_{standard}_{division}_*_{test_name}_*.json')     
+                    marks_files = glob.glob(pattern1) + glob.glob(pattern2)
+                    relevant_files = [f for f in marks_files if 'ghatak_' in os.path.basename(f)]
+                    # Loading unit test marks
+                elif tab_type == 'first':
+                    # Load प्रथम सत्र marks files - Multiple patterns for file format variations
+                    pattern1 = os.path.join(marks_dir, f'first_term_{standard}_{division}_*.json')      # 5_A format
+                    pattern2 = os.path.join(marks_dir, f'first_term_{standard}th_{division}_*.json')   # 5th_A format  
+                    pattern3 = os.path.join(marks_dir, f'first_term_{standard}th _{division}_*.json')  # 5th A format
+                    pattern4 = os.path.join(marks_dir, f'first_term_*_{division}_*.json')              # Any standard
+                    marks_files = glob.glob(pattern1) + glob.glob(pattern2) + glob.glob(pattern3) + glob.glob(pattern4)
+                    relevant_files = [f for f in marks_files if 'first_term_' in os.path.basename(f)]
+                    # Loading first term marks
+                elif tab_type == 'second':
+                    # Load द्वितीय सत्र marks files - Multiple patterns for file format variations
+                    pattern1 = os.path.join(marks_dir, f'second_term_{standard}_{division}_*.json')     # 5_A format
+                    pattern2 = os.path.join(marks_dir, f'second_term_{standard}th_{division}_*.json')  # 5th_A format
+                    pattern3 = os.path.join(marks_dir, f'second_term_{standard}th _{division}_*.json') # 5th A format  
+                    pattern4 = os.path.join(marks_dir, f'second_term_*_{division}_*.json')             # Any standard
+                    marks_files = glob.glob(pattern1) + glob.glob(pattern2) + glob.glob(pattern3) + glob.glob(pattern4)
+                    relevant_files = [f for f in marks_files if 'second_term_' in os.path.basename(f)]
+                    # Loading second term marks
+                    print(f"DEBUG: Patterns used: {pattern1}, {pattern2}, {pattern3}, {pattern4}")
                 else:
-                    standard = '5'
-                    division = 'A'
-                print(f"🔄 Using teacher's actual class for marks loading: {teacher_class} -> {standard}_{division}")
-                
-                # Load actual saved marks from student_marks directory - NOT participation files
-                saved_marks = {
-                    'marathi': 0, 'english': 0, 'mathematics': 0, 
-                    'science': 0, 'sanskrit': 0, 'history': 0, 'geography': 0, 'hindi': 0
-                }
-                
-                # Load marks based on tab type - STRICT TAB ISOLATION
-                marks_dir = 'student_marks'
-                if os.path.exists(marks_dir):
-                    # Define expected exam type for first/second term validation
-                    expected_type = None
-                    if tab_type == 'first':
-                        expected_type = 'प्रथम सत्र'
-                    elif tab_type == 'second':
-                        expected_type = 'द्वितीय सत्र'
-                    
-                    if tab_type == 'unit':
-                        # STRICT ISOLATION: Only load marks from ghatak files with exact test match
-                        pattern1 = os.path.join(marks_dir, f'ghatak_{standard}th_{division}_*_{test_name}_*.json')  
-                        pattern2 = os.path.join(marks_dir, f'ghatak_{standard}_{division}_*_{test_name}_*.json')     
-                        marks_files = glob.glob(pattern1) + glob.glob(pattern2)
-                        relevant_files = [f for f in marks_files if 'ghatak_' in os.path.basename(f)]
-                        # Loading unit test marks
-                    elif tab_type == 'first':
-                        # Load प्रथम सत्र marks files - Multiple patterns for file format variations
-                        pattern1 = os.path.join(marks_dir, f'first_term_{standard}_{division}_*.json')      # 5_A format
-                        pattern2 = os.path.join(marks_dir, f'first_term_{standard}th_{division}_*.json')   # 5th_A format  
-                        pattern3 = os.path.join(marks_dir, f'first_term_{standard}th _{division}_*.json')  # 5th A format
-                        pattern4 = os.path.join(marks_dir, f'first_term_*_{division}_*.json')              # Any standard
-                        marks_files = glob.glob(pattern1) + glob.glob(pattern2) + glob.glob(pattern3) + glob.glob(pattern4)
-                        relevant_files = [f for f in marks_files if 'first_term_' in os.path.basename(f)]
-                        # Loading first term marks
-                    elif tab_type == 'second':
-                        # Load द्वितीय सत्र marks files - Multiple patterns for file format variations
-                        pattern1 = os.path.join(marks_dir, f'second_term_{standard}_{division}_*.json')     # 5_A format
-                        pattern2 = os.path.join(marks_dir, f'second_term_{standard}th_{division}_*.json')  # 5th_A format
-                        pattern3 = os.path.join(marks_dir, f'second_term_{standard}th _{division}_*.json') # 5th A format  
-                        pattern4 = os.path.join(marks_dir, f'second_term_*_{division}_*.json')             # Any standard
-                        marks_files = glob.glob(pattern1) + glob.glob(pattern2) + glob.glob(pattern3) + glob.glob(pattern4)
-                        relevant_files = [f for f in marks_files if 'second_term_' in os.path.basename(f)]
-                        # Loading second term marks
-                        print(f"DEBUG: Patterns used: {pattern1}, {pattern2}, {pattern3}, {pattern4}")
-                    else:
-                        relevant_files = []
+                    relevant_files = []
                     
                     # Group files by subject and get latest for each subject
                     subject_files = {}
@@ -3380,6 +3409,9 @@ def school_reports_ahwal():
                 
                 all_students.append(student_dict)
                 
+        try:
+            # Error handling for student processing
+            pass
         except Exception as e:
             print(f"Error loading student data: {e}")
     
