@@ -8371,49 +8371,9 @@ def check_class_student_data():
         except Exception as db_error:
             print(f"❌ DATABASE CHECK FAILED: {str(db_error)}")
         
-        # FALLBACK: Check files (for classes not in database)
-        temp_uploads_dir = 'temp_uploads'
-        
-        if os.path.exists(temp_uploads_dir):
-            # Find all JSON files with student data
-            student_files = glob.glob(os.path.join(temp_uploads_dir, 'students_*.json'))
-            print(f"📊 Found {len(student_files)} student data files")
-            
-            for file_path in student_files:
-                try:
-                    with open(file_path, 'r', encoding='utf-8') as f:
-                        students = json.load(f)
-                    
-                    if students and len(students) > 0:
-                        # Extract class information from first student's data
-                        first_student = students[0]
-                        class_name = first_student.get('class', '') or first_student.get('standard', '')
-                        division = first_student.get('division', '')
-                        
-                        if class_name:
-                            # Handle different format variations
-                            if division:
-                                full_class_name = f"{class_name} {division}"
-                            else:
-                                full_class_name = class_name
-                            
-                            # Normalize class names to standard format
-                            if 'th' not in full_class_name.lower():
-                                # Convert numbers to ordinal (5 -> 5th)
-                                parts = full_class_name.split()
-                                if parts[0].isdigit():
-                                    parts[0] = parts[0] + 'th'
-                                    full_class_name = ' '.join(parts)
-                            
-                            # Only add if not already found in database
-                            if full_class_name not in classes_with_data:
-                                classes_with_data.append(full_class_name)
-                                class_student_counts[full_class_name] = len(students)
-                                print(f"✅ FILE: Found student data for: {full_class_name} ({len(students)} students)")
-                
-                except Exception as file_error:
-                    print(f"❌ Error reading file {file_path}: {file_error}")
-                    continue
+        # PERMANENT DATA ONLY: Database is the single source of truth
+        print(f"📊 PERMANENT DATABASE PRIORITY: Using only database records")
+        print(f"📊 Temporary files are ignored - Database is the single source of truth")
         
         print(f"📊 TOTAL STUDENT DATA CHECK: Found data for {len(classes_with_data)} classes")
         return jsonify({
