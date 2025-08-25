@@ -69,5 +69,4 @@ CRITICAL: All student content, uploaded data, marks, and user information must r
 - Fixed template file confusion - corrected implementation to use report_dashboard.html
 - Enhanced database integration to prioritize loading student data from database for all classes
 - Resolved hardcoded class display issue - now dynamically displays correct class names
-- Implemented alphabetical sorting for student lists across all modules (student management, result entry, API endpoints)
-- Added sequential roll number assignment (1, 2, 3, 4...) after alphabetical sorting across all student displays for better organization and consistent numbering system
+- Preserved original teacher-uploaded order and roll numbers exactly as provided in Excel sheets - no automatic sorting or roll number modifications to maintain consistency with teacher's attendance registers
