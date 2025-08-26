@@ -82,3 +82,10 @@ CRITICAL: All student content, uploaded data, marks, and user information must r
   - **100% Database Priority**: System now exclusively loads students from PostgreSQL database, eliminating random demo data appearances
   - **Stable Reports**: 6th C now consistently shows 52 actual uploaded students, 5th C shows 51 students - no more confusion between real and demo data
   - **COMPREHENSIVE SYSTEM VERIFICATION**: Verified all 29 classes (5th A to 10th E) are clean with no confusing demo data issues. Every class displays only actual uploaded students with database-first approach working correctly across entire system.
+- **AUGUST 26, 2025 - UPLOAD SYSTEM & MARKS ENTRY ENHANCEMENTS**:
+  - **SMART UPLOAD LOGIC**: Implemented intelligent "DELETE + CREATE" upload process that automatically preserves existing marks when teachers re-upload student data
+  - **MARKS PRESERVATION**: System now detects if marks have been entered and preserves them during Excel re-uploads, preventing data loss
+  - **ABSENT STUDENT SUPPORT**: Added comprehensive "A" input support for absent students across all exam types (घटक चाचणी, प्रथम सत्र परीक्षा, द्वितीय सत्र परीक्षा)
+  - **ENHANCED VALIDATION**: Added marks range validation (0-100 for main exams, 0-20 for unit tests) with proper error messages
+  - **ALL CLASSES SECURED**: Fixed remaining 3 classes (6th B, 6th D, 7th B) to have permanent database storage - all 29 classes now fully secure
+  - **DEPLOYMENT READY**: Complete system ready for production deployment with all data safely stored in permanent PostgreSQL database
