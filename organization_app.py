@@ -7193,35 +7193,40 @@ def upload_students():
                         # NO MARKS: Safe to do clean DELETE + CREATE
                         print(f"🆕 CLEAN UPLOAD MODE: No marks found, safe to create fresh record")
                         
-                        if existing_record:
-                            db.session.delete(existing_record)
-                            print(f"🗑️ Deleted old record (no marks to preserve)")
-                        
-                        # Add default empty subjects to new students
+                        # Add default empty subjects to new students first
                         for student in processed_students:
                             if 'subjects' not in student:
                                 student['subjects'] = {'मराठी': 0, 'गणित': 0, 'विज्ञान': 0, 'इंग्रजी': 0, 'इतिहास': 0}
                         
-                        # Create fresh record
-                        student_data_record = StudentData(
-                            teacher_username=teacher_id,
-                            teacher_id=f"{teacher_id}_{standard}",
-                            class_name=original_teacher_class,
-                            standard=standard,
-                            division=division,
-                            department='SCSHS',
-                            file_name=f'students_{teacher_id}_{teacher_class}.json',
-                            student_json_data=json.dumps(processed_students, ensure_ascii=False),
-                            total_students=len(processed_students),
-                            backup_file_path=temp_file,
-                            is_active=True,
-                            upload_timestamp=datetime.utcnow(),
-                            last_updated=datetime.utcnow()
-                        )
-                        db.session.add(student_data_record)
+                        if existing_record:
+                            # UPDATE existing record instead of DELETE + CREATE to avoid constraint issues
+                            existing_record.student_json_data = json.dumps(processed_students, ensure_ascii=False)
+                            existing_record.total_students = len(processed_students)
+                            existing_record.last_updated = datetime.utcnow()
+                            existing_record.backup_file_path = temp_file
+                            print(f"🔄 Updated existing record (replacing old data)")
+                        else:
+                            # Create fresh record only if no existing record
+                            student_data_record = StudentData(
+                                teacher_username=teacher_id,
+                                teacher_id=f"{teacher_id}_{standard}",
+                                class_name=original_teacher_class,
+                                standard=standard,
+                                division=division,
+                                department='SCSHS',
+                                file_name=f'students_{teacher_id}_{teacher_class}.json',
+                                student_json_data=json.dumps(processed_students, ensure_ascii=False),
+                                total_students=len(processed_students),
+                                backup_file_path=temp_file,
+                                is_active=True,
+                                upload_timestamp=datetime.utcnow(),
+                                last_updated=datetime.utcnow()
+                            )
+                            db.session.add(student_data_record)
+                            print(f"➕ Created new record")
                         
                         db.session.commit()
-                        print(f"✅ FRESH UPLOAD SUCCESSFUL: {len(processed_students)} students saved permanently!")
+                        print(f"✅ AUTOMATIC UPLOAD SUCCESSFUL: {len(processed_students)} students saved permanently!")
                     
                     # Auto backup disabled for performance
                     
