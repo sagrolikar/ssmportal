@@ -3240,25 +3240,92 @@ def school_reports_ahwal():
             # Parse standard and division from TEACHER SESSION - NOT from student data
             if teacher_class and ' ' in teacher_class:
                 std_parts = teacher_class.split(' ')
-                standard = std_parts[0]  # e.g. '5th' -> '5'
-                division = std_parts[1]  # e.g. 'B'
-                # Remove 'th' suffix if present
-                if standard.endswith('th'):
-                    standard = standard[:-2]
+                standard = std_parts[0]  # e.g. '5th', '9th' - KEEP AS IS
+                division = std_parts[1]  # e.g. 'B', 'D'
+                # DON'T REMOVE 'th' suffix - keep class name as it is for database matching
             else:
-                standard = '5'
+                standard = '5th'
                 division = 'A'
-            print(f"🔄 Using teacher's actual class for marks loading: {teacher_class} -> {standard}_{division}")
+            print(f"🔄 Using teacher's actual class for marks loading: {teacher_class} -> {standard} {division}")
             
-            # Load actual saved marks from student_marks directory - NOT participation files
+            # Load actual saved marks from DATABASE - NOT from files
             saved_marks = {
                 'marathi': 0, 'english': 0, 'mathematics': 0, 
                 'science': 0, 'sanskrit': 0, 'history': 0, 'geography': 0, 'hindi': 0
             }
             
-            # Load marks based on tab type - STRICT TAB ISOLATION
+            # ALWAYS load marks from DATABASE first
+            print(f"📊 Loading marks from DATABASE for {standard} {division}")
+            
+            # Define all subjects to check
+            subjects = ['मराठी', 'हिंदी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल']
+            
+            for subject_name in subjects:
+                try:
+                    # Query database for marks based on tab type
+                    marks_record = None
+                    if tab_type == 'unit':
+                        marks_record = MarksData.query.filter_by(
+                            class_name=f"{standard} {division}",
+                            exam_type='ghatak',
+                            subject=subject_name,
+                            test_name=test_name,
+                            is_active=True
+                        ).first()
+                    elif tab_type == 'first':
+                        marks_record = MarksData.query.filter_by(
+                            class_name=f"{standard} {division}",
+                            exam_type='first_term',
+                            subject=subject_name,
+                            is_active=True
+                        ).first()
+                    elif tab_type == 'second':
+                        marks_record = MarksData.query.filter_by(
+                            class_name=f"{standard} {division}",
+                            exam_type='second_term',
+                            subject=subject_name,
+                            is_active=True
+                        ).first()
+                    
+                    if marks_record:
+                        # Parse JSON marks data from database
+                        marks_dict = json.loads(marks_record.marks_json_data)
+                        
+                        # Find marks for current student
+                        roll_key = str(actual_roll_no)
+                        if roll_key in marks_dict:
+                            student_data = marks_dict[roll_key]
+                            marks_value = student_data.get('marks', 0)
+                            
+                            print(f"✅ DATABASE: Found marks for Roll {actual_roll_no}, Subject {subject_name}: {marks_value}")
+                            
+                            # Map subject names to correct columns
+                            if subject_name == 'मराठी':
+                                saved_marks['marathi'] = marks_value
+                            elif subject_name == 'गणित':
+                                saved_marks['mathematics'] = marks_value
+                            elif subject_name == 'विज्ञान':
+                                saved_marks['science'] = marks_value
+                            elif subject_name == 'इंग्रजी':
+                                saved_marks['english'] = marks_value
+                            elif subject_name == 'इतिहास':
+                                saved_marks['history'] = marks_value
+                            elif subject_name == 'भूगोल':
+                                saved_marks['geography'] = marks_value
+                            elif subject_name == 'संस्कृत':
+                                saved_marks['sanskrit'] = marks_value
+                            elif subject_name == 'हिंदी':
+                                saved_marks['hindi'] = marks_value
+                        else:
+                            print(f"❌ DATABASE: No marks for Roll {actual_roll_no} in {subject_name}")
+                    else:
+                        print(f"❌ DATABASE: No marks record found for {subject_name} in database")
+                except Exception as e:
+                    print(f"Error reading marks from database: {e}")
+            
+            # OLD FILE-BASED LOADING (kept as fallback if needed)
             marks_dir = 'student_marks'
-            if os.path.exists(marks_dir):
+            if False and os.path.exists(marks_dir):  # Disabled - using DATABASE now
                 # Define expected exam type for first/second term validation
                 expected_type = None
                 if tab_type == 'first':
