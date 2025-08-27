@@ -29,7 +29,8 @@ def auto_backup():
             
             data = {
                 'export_date': datetime.now().isoformat(),
-                'student_uploads': []
+                'student_uploads': [],
+                'marks_files': []
             }
             
             for upload in student_uploads:
@@ -46,6 +47,17 @@ def auto_backup():
                     'is_active': upload.is_active
                 })
             
+            # Backup marks files too
+            marks_dir = Path('student_marks')
+            if marks_dir.exists():
+                for marks_file in marks_dir.glob('*.json'):
+                    with open(marks_file, 'r', encoding='utf-8') as f:
+                        marks_content = f.read()
+                    data['marks_files'].append({
+                        'filename': marks_file.name,
+                        'content': marks_content
+                    })
+            
             # Save automatic backup
             backup_dir = Path('auto_backups')
             backup_dir.mkdir(exist_ok=True)
@@ -61,7 +73,8 @@ def auto_backup():
                 json.dump(data, f, ensure_ascii=False, indent=2)
             
             total_students = sum(upload.total_students for upload in student_uploads)
-            print(f"🔐 AUTO-BACKUP: {len(data['student_uploads'])} classes, {total_students} students saved")
+            marks_count = len(data.get('marks_files', []))
+            print(f"🔐 AUTO-BACKUP: {len(data['student_uploads'])} classes, {total_students} students, {marks_count} marks files saved")
             return True
             
         except Exception as e:
@@ -134,7 +147,19 @@ def auto_restore():
             
             db.session.commit()
             
-            print(f"✅ AUTO-RESTORE COMPLETE: {restored_count} classes, {total_students_restored} students")
+            # Restore marks files too
+            marks_restored = 0
+            if 'marks_files' in data:
+                marks_dir = Path('student_marks')
+                marks_dir.mkdir(exist_ok=True)
+                
+                for marks_data in data['marks_files']:
+                    marks_file = marks_dir / marks_data['filename']
+                    with open(marks_file, 'w', encoding='utf-8') as f:
+                        f.write(marks_data['content'])
+                    marks_restored += 1
+            
+            print(f"✅ AUTO-RESTORE COMPLETE: {restored_count} classes, {total_students_restored} students, {marks_restored} marks files")
             return True
             
         except Exception as e:
