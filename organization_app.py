@@ -3265,13 +3265,31 @@ def school_reports_ahwal():
                     # Query database for marks based on tab type
                     marks_record = None
                     if tab_type == 'unit':
+                        # Debug logging
+                        query_class = f"{standard} {division}"
+                        print(f"🔍 QUERY: class={query_class}, type=ghatak, subject={subject_name}, test={test_name}")
+                        
                         marks_record = MarksData.query.filter_by(
-                            class_name=f"{standard} {division}",
+                            class_name=query_class,
                             exam_type='ghatak',
                             subject=subject_name,
                             test_name=test_name,
                             is_active=True
                         ).first()
+                        
+                        if marks_record:
+                            print(f"✅ FOUND in DB: {subject_name}")
+                        else:
+                            print(f"❌ NOT FOUND: {subject_name} - checking without test_name...")
+                            # Try without test_name to see if records exist
+                            alt_record = MarksData.query.filter_by(
+                                class_name=query_class,
+                                exam_type='ghatak',
+                                subject=subject_name,
+                                is_active=True
+                            ).first()
+                            if alt_record:
+                                print(f"   ⚠️ Found record with test_name: [{alt_record.test_name}]")
                     elif tab_type == 'first':
                         marks_record = MarksData.query.filter_by(
                             class_name=f"{standard} {division}",
