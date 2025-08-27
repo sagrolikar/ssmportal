@@ -3326,54 +3326,75 @@ def school_reports_ahwal():
                     # DEBUG: Log which subject files were selected
                     print(f"DEBUG: Selected subject files: {subject_files}")
                     
-                    # Load marks from latest file for each subject
-                    for subject_name, marks_file in subject_files.items():
+                    # Load marks from DATABASE instead of files
+                    print(f"DEBUG: Loading marks from DATABASE for {standard} {division}")
+                    
+                    # Define all subjects to check
+                    subjects = ['मराठी', 'हिंदी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल']
+                    
+                    for subject_name in subjects:
                         try:
-                            with open(marks_file, 'r', encoding='utf-8') as f:
-                                marks_data = json.load(f)
+                            # Query database for marks based on tab type
+                            if tab_type == 'ghatak':
+                                marks_record = MarksData.query.filter_by(
+                                    class_name=f"{standard} {division}",
+                                    exam_type='ghatak',
+                                    subject=subject_name,
+                                    test_name=test_name,
+                                    is_active=True
+                                ).first()
+                            elif tab_type == 'first':
+                                marks_record = MarksData.query.filter_by(
+                                    class_name=f"{standard} {division}",
+                                    exam_type='first_term',
+                                    subject=subject_name,
+                                    is_active=True
+                                ).first()
+                            elif tab_type == 'second':
+                                marks_record = MarksData.query.filter_by(
+                                    class_name=f"{standard} {division}",
+                                    exam_type='second_term',
+                                    subject=subject_name,
+                                    is_active=True
+                                ).first()
+                            else:
+                                marks_record = None
                             
-                            # Find marks for current student
-                            found_student = False
-                            for student_mark in marks_data.get('marks_data', []):
-                                if str(student_mark.get('roll_no')) == str(actual_roll_no):
-                                    marks_value = student_mark.get('marks', 0)
-                                    found_student = True
-                                    print(f"DEBUG: Found marks for Roll {actual_roll_no}, Subject {subject_name}: {marks_value}")
+                            if marks_record:
+                                # Parse JSON marks data from database
+                                marks_dict = json.loads(marks_record.marks_json_data)
+                                
+                                # Find marks for current student
+                                roll_key = str(actual_roll_no)
+                                if roll_key in marks_dict:
+                                    student_data = marks_dict[roll_key]
+                                    marks_value = student_data.get('marks', 0)
+                                    
+                                    print(f"✅ DATABASE: Found marks for Roll {actual_roll_no}, Subject {subject_name}: {marks_value}")
                                     
                                     # Map subject names to correct columns
-                                    print(f"DEBUG: Mapping subject '{subject_name}' with marks {marks_value} for Roll {actual_roll_no}")
                                     if subject_name == 'मराठी':
                                         saved_marks['marathi'] = marks_value
-                                        print(f"DEBUG: Set marathi = {marks_value}")
                                     elif subject_name == 'गणित':
                                         saved_marks['mathematics'] = marks_value
-                                        print(f"DEBUG: Set mathematics = {marks_value}")
                                     elif subject_name == 'विज्ञान':
                                         saved_marks['science'] = marks_value
-                                        print(f"DEBUG: Set science = {marks_value}")
                                     elif subject_name == 'इंग्रजी':
                                         saved_marks['english'] = marks_value
-                                        print(f"DEBUG: Set english = {marks_value}")
                                     elif subject_name == 'इतिहास':
                                         saved_marks['history'] = marks_value
-                                        print(f"DEBUG: Set history = {marks_value}")
                                     elif subject_name == 'भूगोल':
                                         saved_marks['geography'] = marks_value
-                                        print(f"DEBUG: Set geography = {marks_value}")
                                     elif subject_name == 'संस्कृत':
                                         saved_marks['sanskrit'] = marks_value
-                                        print(f"DEBUG: Set sanskrit = {marks_value}")
                                     elif subject_name == 'हिंदी':
                                         saved_marks['hindi'] = marks_value
-                                        print(f"DEBUG: Set hindi = {marks_value}")
-                                    else:
-                                        print(f"DEBUG: Unknown subject name: '{subject_name}'")
-                                    break
-                            
-                            if not found_student:
-                                print(f"DEBUG: No marks found for Roll {actual_roll_no} in {subject_name} file")
+                                else:
+                                    print(f"❌ DATABASE: No marks for Roll {actual_roll_no} in {subject_name}")
+                            else:
+                                print(f"❌ DATABASE: No marks record found for {subject_name} in database")
                         except Exception as e:
-                            pass
+                            print(f"Error reading marks from database: {e}")
                 
                 student_dict = {
                     'roll_no': actual_roll_no,
