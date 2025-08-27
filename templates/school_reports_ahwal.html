@@ -829,7 +829,13 @@
             }
         }
         
-        // REMOVED: Duplicate function definition
+        // Function to load unit test report with proper tab_type parameter
+        function loadUnitTestReport() {
+            console.log('🔄 Loading घटक चाचणी data with proper tab_type=unit...');
+            const testSelect = document.getElementById('unitTestSelect');
+            const testParam = testSelect ? testSelect.value : '1';
+            window.location.href = `/school-reports/ahwal?tab_type=unit&test=${testParam}`;
+        }
         
         // Function to load specific unit test data based on user selection
         async function loadSpecificUnitTestData(testNumber) {

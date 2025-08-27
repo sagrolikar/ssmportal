@@ -1,0 +1,152 @@
+{
+  "test_info": {
+    "test_no": "चाचणी 1",
+    "subject": "मराठी",
+    "standard": "5th",
+    "division": "D",
+    "saved_at": "2025-08-27T15:16:37.825855",
+    "total_students": 23
+  },
+  "marks": {
+    "1": {
+      "name": "Yashraj Shivaji Pund",
+      "marks": 16,
+      "grade": "A",
+      "status": "उत्तीर्ण"
+    },
+    "2": {
+      "name": "Saksham Rajendra Darmod",
+      "marks": 0,
+      "grade": "-",
+      "status": "प्रलंबित"
+    },
+    "3": {
+      "name": "Narendra Hanmant Thadke",
+      "marks": 0,
+      "grade": "-",
+      "status": "प्रलंबित"
+    },
+    "4": {
+      "name": "Chandale Soham Sugriv",
+      "marks": 0,
+      "grade": "-",
+      "status": "प्रलंबित"
+    },
+    "5": {
+      "name": "Devansh Gajanan Kanthale",
+      "marks": 0,
+      "grade": "-",
+      "status": "प्रलंबित"
+    },
+    "6": {
+      "name": "Manoj",
+      "marks": 0,
+      "grade": "-",
+      "status": "प्रलंबित"
+    },
+    "7": {
+      "name": "Swraj Madhavrao Kale",
+      "marks": 0,
+      "grade": "-",
+      "status": "प्रलंबित"
+    },
+    "8": {
+      "name": "Sudksh Santosh Punde",
+      "marks": 0,
+      "grade": "-",
+      "status": "प्रलंबित"
+    },
+    "9": {
+      "name": "Shorya Sachin Donglikar",
+      "marks": 0,
+      "grade": "-",
+      "status": "प्रलंबित"
+    },
+    "10": {
+      "name": "Sidhant Deepak Narnaware",
+      "marks": 0,
+      "grade": "-",
+      "status": "प्रलंबित"
+    },
+    "11": {
+      "name": "Shlok Sachin Donglikar",
+      "marks": 0,
+      "grade": "-",
+      "status": "प्रलंबित"
+    },
+    "12": {
+      "name": "Sainath Sanjay Waghmare",
+      "marks": 0,
+      "grade": "-",
+      "status": "प्रलंबित"
+    },
+    "13": {
+      "name": "Ansh Yadav",
+      "marks": 0,
+      "grade": "-",
+      "status": "प्रलंबित"
+    },
+    "14": {
+      "name": "Ansh Yadav",
+      "marks": 0,
+      "grade": "-",
+      "status": "प्रलंबित"
+    },
+    "15": {
+      "name": "Dattahari Sanjay Shinde",
+      "marks": 0,
+      "grade": "-",
+      "status": "प्रलंबित"
+    },
+    "16": {
+      "name": "Harshad Santosh Patil",
+      "marks": 0,
+      "grade": "-",
+      "status": "प्रलंबित"
+    },
+    "17": {
+      "name": "Arun Kishor Dugade",
+      "marks": 0,
+      "grade": "-",
+      "status": "प्रलंबित"
+    },
+    "18": {
+      "name": "Naman Pavan Suryawanshi",
+      "marks": 0,
+      "grade": "-",
+      "status": "प्रलंबित"
+    },
+    "19": {
+      "name": "Sarthak Satish Tekale",
+      "marks": 0,
+      "grade": "-",
+      "status": "प्रलंबित"
+    },
+    "20": {
+      "name": "Saiprasad Devanand Jadhav",
+      "marks": 0,
+      "grade": "-",
+      "status": "प्रलंबित"
+    },
+    "21": {
+      "name": "Devesh Vishal Bhalerao",
+      "marks": 0,
+      "grade": "-",
+      "status": "प्रलंबित"
+    },
+    "22": {
+      "name": "Devesh Vishal Bhalerao",
+      "marks": 0,
+      "grade": "-",
+      "status": "प्रलंबित"
+    },
+    "23": {
+      "name": "Vihan Datta Bhutte",
+      "marks": 0,
+      "grade": "-",
+      "status": "प्रलंबित"
+    }
+  },
+  "max_marks": 20,
+  "teacher": "manohar"
+}
