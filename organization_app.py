@@ -414,6 +414,13 @@ class DemandRequest(db.Model):
 with app.app_context():
     db.create_all()
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    # AUTO DATA PROTECTION - Runs on every startup
+    try:
+        from auto_backup_on_startup import run_auto_protection
+        run_auto_protection()
+    except Exception as e:
+        print(f"⚠️ Auto-protection warning: {e}")
 
 # AUTOMATIC BACKUP SYSTEM FUNCTIONS
 def trigger_auto_backup():
