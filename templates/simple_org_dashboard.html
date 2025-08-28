@@ -7435,6 +7435,9 @@
                                             <i class="fas fa-exclamation-triangle me-1"></i>
                                             <strong>सूचना:</strong> येथून तुम्ही इतर tabs on/off करू शकता. Off केलेल्या tabs वापरकर्त्यांना दिसणार नाहीत.
                                         </div>
+                                        <button class="btn btn-danger btn-sm mb-2" onclick="clearTabStatesAndReload()">
+                                            <i class="fas fa-trash"></i> Clear All Settings & Fresh Start
+                                        </button>
                                         <div class="row" id="tabToggleList">
                                             <!-- Accounts Tab -->
                                             <div class="col-md-4 mb-2">
@@ -35423,9 +35426,23 @@ Check browser console for detailed logs.`);
             });
         }
         
+        // Clear function for testing
+        function clearTabStatesAndReload() {
+            if(confirm('सर्व tab settings clear करायचे आहेत का? Page reload होईल.')) {
+                localStorage.removeItem('tabStates');
+                console.log('🗑️ Cleared all tab states');
+                alert('✅ सर्व tab settings clear केले! Page reload होत आहे...');
+                location.reload(true);
+            }
+        }
+        
         // Apply tab states when page loads
         document.addEventListener('DOMContentLoaded', function() {
-            setTimeout(applyTabStates, 500); // Delay to ensure tabs are loaded
+            console.log('📋 DOMContentLoaded - Waiting to apply tab states...');
+            setTimeout(() => {
+                applyTabStates();
+                console.log('✅ Tab states applied on page load');
+            }, 1500); // Increased delay to ensure tabs are fully loaded
         });
         
         // Intercept tab clicks to check if disabled
