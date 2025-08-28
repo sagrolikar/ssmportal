@@ -4871,8 +4871,38 @@ def get_students_api():
     all_students = []
     matching_students = []
     
-    # PRIORITY 1: Try to load from DATABASE first
+    # PRIORITY 1: Try to load from LATEST TEMP FILES first (for fresh uploads)
+    temp_dir = 'temp_uploads'
     if teacher_logged_in and teacher_id != 'unknown':
+        teacher_pattern = os.path.join(temp_dir, f'students_{teacher_id}_*.json')
+        teacher_files = glob.glob(teacher_pattern)
+        
+        if teacher_files:
+            try:
+                # Use latest uploaded temp file
+                latest_file = max(teacher_files, key=os.path.getmtime)
+                with open(latest_file, 'r', encoding='utf-8') as f:
+                    uploaded_data = json.load(f)
+                print(f"✅ TEMP FILE READ: Loaded {len(uploaded_data)} students from latest upload")
+                
+                # Convert temp file data to API format
+                for i, student in enumerate(uploaded_data, 1):
+                    student_dict = {
+                        'id': i,
+                        'name': student.get('marathi_name', student.get('english_name', f'विद्यार्थी {i}')),
+                        'roll': str(student.get('roll_no', f'{i:03d}')),
+                        'roll_no': str(student.get('roll_no', f'{i:03d}')),
+                        'standard': standard,
+                        'division': division,
+                        'gr_no': str(student.get('gr_no', f'GR{i:03d}')),
+                        'father_name': student.get('father_name_marathi', ''),
+                    }
+                    matching_students.append(student_dict)
+            except Exception as e:
+                print(f"❌ Error loading temp file: {e}")
+    
+    # FALLBACK 2: Try to load from DATABASE if temp files failed
+    if not matching_students and teacher_logged_in and teacher_id != 'unknown':
         try:
             # Build class name like "5th D" from standard and division
             class_name_to_search = f"{standard} {division}"
