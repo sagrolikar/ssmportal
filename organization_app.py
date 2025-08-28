@@ -338,33 +338,13 @@ class StudentData(db.Model):
     upload_timestamp = db.Column(db.DateTime, default=datetime.utcnow)
     last_updated = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     is_active = db.Column(db.Boolean, default=True)
-
-class MarksData(db.Model):
-    """Model to permanently store all marks data - prevents data loss during deployments"""
-    __tablename__ = 'marks_data'
-    
-    id = db.Column(db.Integer, primary_key=True)
-    class_name = db.Column(db.String(20), nullable=False)  # 5th D, 6th C, etc.
-    standard = db.Column(db.String(10), nullable=False)  # 5th, 6th, etc.
-    division = db.Column(db.String(10), nullable=False)  # A, B, C, D
-    exam_type = db.Column(db.String(30), nullable=False)  # ghatak, first_term, second_term
-    subject = db.Column(db.String(50), nullable=False)  # मराठी, गणित, English, etc.
-    test_name = db.Column(db.String(100), nullable=False)  # चाचणी 1, प्रथम सत्र, etc.
-    marks_json_data = db.Column(db.Text, nullable=False)  # JSON object with roll numbers as keys
-    total_students = db.Column(db.Integer, default=0)
-    max_marks = db.Column(db.Integer, nullable=False)  # Maximum marks for the test
-    teacher_username = db.Column(db.String(80))  # Who entered the marks
-    department = db.Column(db.String(20), default='SCSHS')
-    upload_timestamp = db.Column(db.DateTime, default=datetime.utcnow)
-    last_updated = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-    is_active = db.Column(db.Boolean, default=True)
     backup_file_path = db.Column(db.String(500))  # Original file path as backup reference
     
     # Add unique constraint to prevent duplicate entries
-    __table_args__ = (db.UniqueConstraint('class_name', 'exam_type', 'subject', 'test_name', name='_marks_unique_uc'),)
+    __table_args__ = (db.UniqueConstraint('teacher_username', 'class_name', 'department', name='_teacher_class_dept_uc'),)
     
     def __repr__(self):
-        return f"<MarksData {self.class_name} - {self.subject} - {self.test_name}>"
+        return f"<StudentData {self.teacher_username} - {self.class_name} ({self.total_students} students)>"
 
 class Announcement(db.Model):
     """Announcements for different departments"""
@@ -434,13 +414,6 @@ class DemandRequest(db.Model):
 with app.app_context():
     db.create_all()
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    
-    # AUTO DATA PROTECTION - Runs on every startup
-    try:
-        from auto_backup_on_startup import run_auto_protection
-        run_auto_protection()
-    except Exception as e:
-        print(f"⚠️ Auto-protection warning: {e}")
 
 # AUTOMATIC BACKUP SYSTEM FUNCTIONS
 def trigger_auto_backup():
@@ -2845,11 +2818,6 @@ def school_report_students():
         # If no class assigned, show empty
         filtered_students = []
     
-    # ✅ PRESERVE ORIGINAL ORDER - Teacher ने already alphabetical order में upload किया है
-    # कोई sorting या roll number changes नहीं करते - data exactly वैसा ही रखते हैं जैसा teacher ने upload किया
-    if filtered_students:
-        print(f"✅ Loaded {len(filtered_students)} students in original teacher-uploaded order")
-    
     # Convert dictionaries to objects with attributes
     class StudentObj:
         def __init__(self, data):
@@ -3183,191 +3151,87 @@ def school_reports_ahwal():
     
     all_students = []
     
-    # 🚀 DATABASE-FIRST APPROACH - Same as student management page
+    # Load student data from files
     teacher_id = session.get('teacher_username', 'unknown')
     temp_dir = 'temp_uploads'
     
-    # Try multiple fallback options for student data with database priority
-    uploaded_data = []
-    data_source = "none"
-    
-    # 🚀 PRIORITY 1: Check LATEST TEMP FILES first (for fresh uploads) - EXACTLY LIKE 9th D
-    teacher_files = []
+    # Search for teacher files
     teacher_pattern = os.path.join(temp_dir, f'students_{teacher_id}_*.json')
     teacher_files = glob.glob(teacher_pattern)
     
     if teacher_files:
-        # Use latest uploaded temp file - HIGHEST PRIORITY
+        # Located teacher files
         try:
-            latest_file = max(teacher_files, key=os.path.getmtime)  # Get most recent file
-            with open(latest_file, 'r', encoding='utf-8') as f:
+            with open(teacher_files[0], 'r', encoding='utf-8') as f:
                 uploaded_data = json.load(f)
-            data_source = "temp_file_latest"
-            print(f"✅ TEMP FILE READ: Loaded {len(uploaded_data)} students from latest upload - FRESH DATA!")
-        except Exception as e:
-            print(f"❌ Error loading temp file: {str(e)}")
-    
-    # FALLBACK 2: Check DATABASE only if NO temp files exist
-    if not uploaded_data and not teacher_files:
-        try:
-            teacher_class_original = session.get('teacher_class', 'unknown')  # 6th C, 5th B, etc.
-            db_record = StudentData.query.filter_by(
-                teacher_username=teacher_id,
-                class_name=teacher_class_original,
-                department='SCSHS',
-                is_active=True
-            ).first()
             
-            if db_record and db_record.student_json_data:
-                uploaded_data = json.loads(db_record.student_json_data)
-                data_source = "database_permanent"
-                print(f"✅ DATABASE READ: Loaded {len(uploaded_data)} students for {teacher_id} - {teacher_class_original}")
-            else:
-                print(f"⚠️ DATABASE: No record found for {teacher_id} - {teacher_class_original}")
-        except Exception as db_error:
-            print(f"❌ DATABASE READ FAILED: {str(db_error)}")
-    
-    # ✅ PROCESS UPLOADED DATA (from database OR temp files)
-    if uploaded_data:
-        print(f"📊 Processing {len(uploaded_data)} students from {data_source}")
-        
-        # Convert to display format with existing marks
-        for i, student in enumerate(uploaded_data, 1):
-            # Use actual roll number from data, not sequential
-            actual_roll_no = student.get('roll_no', str(i))
-            student_name = (student.get('marathi_name') or 
-                           student.get('english_name') or 
-                           student.get('name', f'Student {actual_roll_no}'))
+            # Processing uploaded students
             
-            # Parse standard and division from TEACHER SESSION - NOT from student data
-            if teacher_class and ' ' in teacher_class:
-                std_parts = teacher_class.split(' ')
-                standard = std_parts[0]  # e.g. '5th', '9th' - KEEP AS IS
-                division = std_parts[1]  # e.g. 'B', 'D'
-                # DON'T REMOVE 'th' suffix - keep class name as it is for database matching
-            else:
-                standard = '5th'
-                division = 'A'
-            # Using teacher's actual class for marks loading
-            
-            # Load actual saved marks from DATABASE - NOT from files
-            saved_marks = {
-                'marathi': 0, 'english': 0, 'mathematics': 0, 
-                'science': 0, 'sanskrit': 0, 'history': 0, 'geography': 0, 'hindi': 0
-            }
-            
-            # ALWAYS load marks from DATABASE first
-            # Loading marks from DATABASE
-            
-            # Define all subjects to check
-            subjects = ['मराठी', 'हिंदी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल']
-            
-            for subject_name in subjects:
-                try:
-                    # Query database for marks based on tab type
-                    marks_record = None
-                    if tab_type == 'unit':
-                        # Query unit tests without test_name restriction
-                        query_class = f"{standard} {division}"
-                        
-                        marks_record = MarksData.query.filter_by(
-                            class_name=query_class,
-                            exam_type='ghatak',
-                            subject=subject_name,
-                            is_active=True
-                        ).first()
-                    elif tab_type == 'first':
-                        marks_record = MarksData.query.filter_by(
-                            class_name=f"{standard} {division}",
-                            exam_type='first_term',
-                            subject=subject_name,
-                            is_active=True
-                        ).first()
-                    elif tab_type == 'second':
-                        marks_record = MarksData.query.filter_by(
-                            class_name=f"{standard} {division}",
-                            exam_type='second_term',
-                            subject=subject_name,
-                            is_active=True
-                        ).first()
-                    
-                    if marks_record:
-                        # Parse JSON marks data from database
-                        marks_dict = json.loads(marks_record.marks_json_data)
-                        
-                        # Find marks for current student
-                        roll_key = str(actual_roll_no)
-                        if roll_key in marks_dict:
-                            student_data = marks_dict[roll_key]
-                            marks_value = student_data.get('marks', 0)
-                            
-                            # Found marks in database
-                            
-                            # Map subject names to correct columns
-                            if subject_name == 'मराठी':
-                                saved_marks['marathi'] = marks_value
-                            elif subject_name == 'गणित':
-                                saved_marks['mathematics'] = marks_value
-                            elif subject_name == 'विज्ञान':
-                                saved_marks['science'] = marks_value
-                            elif subject_name == 'इंग्रजी':
-                                saved_marks['english'] = marks_value
-                            elif subject_name == 'इतिहास':
-                                saved_marks['history'] = marks_value
-                            elif subject_name == 'भूगोल':
-                                saved_marks['geography'] = marks_value
-                            elif subject_name == 'संस्कृत':
-                                saved_marks['sanskrit'] = marks_value
-                            elif subject_name == 'हिंदी':
-                                saved_marks['hindi'] = marks_value
-                        else:
-                            # No marks found for this student
-                            pass
-                    else:
-                        # No marks record in database
-                        pass
-                except Exception as e:
-                    # Database error occurred
-                    pass
-            
-            # OLD FILE-BASED LOADING (kept as fallback if needed)
-            marks_dir = 'student_marks'
-            if False and os.path.exists(marks_dir):  # Disabled - using DATABASE now
-                # Define expected exam type for first/second term validation
-                expected_type = None
-                if tab_type == 'first':
-                    expected_type = 'प्रथम सत्र'
-                elif tab_type == 'second':
-                    expected_type = 'द्वितीय सत्र'
+            # Convert to display format with existing marks
+            for i, student in enumerate(uploaded_data, 1):
+                # Use actual roll number from data, not sequential
+                actual_roll_no = student.get('roll_no', str(i))
+                student_name = (student.get('marathi_name') or 
+                               student.get('english_name') or 
+                               student.get('name', f'Student {actual_roll_no}'))
                 
-                if tab_type == 'unit':
-                    # STRICT ISOLATION: Only load marks from ghatak files with exact test match
-                    pattern1 = os.path.join(marks_dir, f'ghatak_{standard}th_{division}_*_{test_name}_*.json')  
-                    pattern2 = os.path.join(marks_dir, f'ghatak_{standard}_{division}_*_{test_name}_*.json')     
-                    marks_files = glob.glob(pattern1) + glob.glob(pattern2)
-                    relevant_files = [f for f in marks_files if 'ghatak_' in os.path.basename(f)]
-                    # Loading unit test marks
-                elif tab_type == 'first':
-                    # Load प्रथम सत्र marks files - Multiple patterns for file format variations
-                    pattern1 = os.path.join(marks_dir, f'first_term_{standard}_{division}_*.json')      # 5_A format
-                    pattern2 = os.path.join(marks_dir, f'first_term_{standard}th_{division}_*.json')   # 5th_A format  
-                    pattern3 = os.path.join(marks_dir, f'first_term_{standard}th _{division}_*.json')  # 5th A format
-                    pattern4 = os.path.join(marks_dir, f'first_term_*_{division}_*.json')              # Any standard
-                    marks_files = glob.glob(pattern1) + glob.glob(pattern2) + glob.glob(pattern3) + glob.glob(pattern4)
-                    relevant_files = [f for f in marks_files if 'first_term_' in os.path.basename(f)]
-                    # Loading first term marks
-                elif tab_type == 'second':
-                    # Load द्वितीय सत्र marks files - Multiple patterns for file format variations
-                    pattern1 = os.path.join(marks_dir, f'second_term_{standard}_{division}_*.json')     # 5_A format
-                    pattern2 = os.path.join(marks_dir, f'second_term_{standard}th_{division}_*.json')  # 5th_A format
-                    pattern3 = os.path.join(marks_dir, f'second_term_{standard}th _{division}_*.json') # 5th A format  
-                    pattern4 = os.path.join(marks_dir, f'second_term_*_{division}_*.json')             # Any standard
-                    marks_files = glob.glob(pattern1) + glob.glob(pattern2) + glob.glob(pattern3) + glob.glob(pattern4)
-                    relevant_files = [f for f in marks_files if 'second_term_' in os.path.basename(f)]
-                    # Loading second term marks
-                    print(f"DEBUG: Patterns used: {pattern1}, {pattern2}, {pattern3}, {pattern4}")
+                # Parse standard and division from TEACHER SESSION - NOT from student data
+                if teacher_class and ' ' in teacher_class:
+                    std_parts = teacher_class.split(' ')
+                    standard = std_parts[0]  # e.g. '5th' -> '5'
+                    division = std_parts[1]  # e.g. 'B'
+                    # Remove 'th' suffix if present
+                    if standard.endswith('th'):
+                        standard = standard[:-2]
                 else:
-                    relevant_files = []
+                    standard = '5'
+                    division = 'A'
+                print(f"🔄 Using teacher's actual class for marks loading: {teacher_class} -> {standard}_{division}")
+                
+                # Load actual saved marks from student_marks directory - NOT participation files
+                saved_marks = {
+                    'marathi': 0, 'english': 0, 'mathematics': 0, 
+                    'science': 0, 'sanskrit': 0, 'history': 0, 'geography': 0, 'hindi': 0
+                }
+                
+                # Load marks based on tab type - STRICT TAB ISOLATION
+                marks_dir = 'student_marks'
+                if os.path.exists(marks_dir):
+                    # Define expected exam type for first/second term validation
+                    expected_type = None
+                    if tab_type == 'first':
+                        expected_type = 'प्रथम सत्र'
+                    elif tab_type == 'second':
+                        expected_type = 'द्वितीय सत्र'
+                    
+                    if tab_type == 'unit':
+                        # STRICT ISOLATION: Only load marks from ghatak files with exact test match
+                        pattern1 = os.path.join(marks_dir, f'ghatak_{standard}th_{division}_*_{test_name}_*.json')  
+                        pattern2 = os.path.join(marks_dir, f'ghatak_{standard}_{division}_*_{test_name}_*.json')     
+                        marks_files = glob.glob(pattern1) + glob.glob(pattern2)
+                        relevant_files = [f for f in marks_files if 'ghatak_' in os.path.basename(f)]
+                        # Loading unit test marks
+                    elif tab_type == 'first':
+                        # Load प्रथम सत्र marks files - Multiple patterns for file format variations
+                        pattern1 = os.path.join(marks_dir, f'first_term_{standard}_{division}_*.json')      # 5_A format
+                        pattern2 = os.path.join(marks_dir, f'first_term_{standard}th_{division}_*.json')   # 5th_A format  
+                        pattern3 = os.path.join(marks_dir, f'first_term_{standard}th _{division}_*.json')  # 5th A format
+                        pattern4 = os.path.join(marks_dir, f'first_term_*_{division}_*.json')              # Any standard
+                        marks_files = glob.glob(pattern1) + glob.glob(pattern2) + glob.glob(pattern3) + glob.glob(pattern4)
+                        relevant_files = [f for f in marks_files if 'first_term_' in os.path.basename(f)]
+                        # Loading first term marks
+                    elif tab_type == 'second':
+                        # Load द्वितीय सत्र marks files - Multiple patterns for file format variations
+                        pattern1 = os.path.join(marks_dir, f'second_term_{standard}_{division}_*.json')     # 5_A format
+                        pattern2 = os.path.join(marks_dir, f'second_term_{standard}th_{division}_*.json')  # 5th_A format
+                        pattern3 = os.path.join(marks_dir, f'second_term_{standard}th _{division}_*.json') # 5th A format  
+                        pattern4 = os.path.join(marks_dir, f'second_term_*_{division}_*.json')             # Any standard
+                        marks_files = glob.glob(pattern1) + glob.glob(pattern2) + glob.glob(pattern3) + glob.glob(pattern4)
+                        relevant_files = [f for f in marks_files if 'second_term_' in os.path.basename(f)]
+                        # Loading second term marks
+                        print(f"DEBUG: Patterns used: {pattern1}, {pattern2}, {pattern3}, {pattern4}")
+                    else:
+                        relevant_files = []
                     
                     # Group files by subject and get latest for each subject
                     subject_files = {}
@@ -3400,75 +3264,54 @@ def school_reports_ahwal():
                     # DEBUG: Log which subject files were selected
                     print(f"DEBUG: Selected subject files: {subject_files}")
                     
-                    # Load marks from DATABASE instead of files
-                    print(f"DEBUG: Loading marks from DATABASE for {standard} {division}")
-                    
-                    # Define all subjects to check
-                    subjects = ['मराठी', 'हिंदी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल']
-                    
-                    for subject_name in subjects:
+                    # Load marks from latest file for each subject
+                    for subject_name, marks_file in subject_files.items():
                         try:
-                            # Query database for marks based on tab type
-                            if tab_type == 'ghatak':
-                                marks_record = MarksData.query.filter_by(
-                                    class_name=f"{standard} {division}",
-                                    exam_type='ghatak',
-                                    subject=subject_name,
-                                    test_name=test_name,
-                                    is_active=True
-                                ).first()
-                            elif tab_type == 'first':
-                                marks_record = MarksData.query.filter_by(
-                                    class_name=f"{standard} {division}",
-                                    exam_type='first_term',
-                                    subject=subject_name,
-                                    is_active=True
-                                ).first()
-                            elif tab_type == 'second':
-                                marks_record = MarksData.query.filter_by(
-                                    class_name=f"{standard} {division}",
-                                    exam_type='second_term',
-                                    subject=subject_name,
-                                    is_active=True
-                                ).first()
-                            else:
-                                marks_record = None
+                            with open(marks_file, 'r', encoding='utf-8') as f:
+                                marks_data = json.load(f)
                             
-                            if marks_record:
-                                # Parse JSON marks data from database
-                                marks_dict = json.loads(marks_record.marks_json_data)
-                                
-                                # Find marks for current student
-                                roll_key = str(actual_roll_no)
-                                if roll_key in marks_dict:
-                                    student_data = marks_dict[roll_key]
-                                    marks_value = student_data.get('marks', 0)
-                                    
-                                    # Found marks in database
+                            # Find marks for current student
+                            found_student = False
+                            for student_mark in marks_data.get('marks_data', []):
+                                if str(student_mark.get('roll_no')) == str(actual_roll_no):
+                                    marks_value = student_mark.get('marks', 0)
+                                    found_student = True
+                                    print(f"DEBUG: Found marks for Roll {actual_roll_no}, Subject {subject_name}: {marks_value}")
                                     
                                     # Map subject names to correct columns
+                                    print(f"DEBUG: Mapping subject '{subject_name}' with marks {marks_value} for Roll {actual_roll_no}")
                                     if subject_name == 'मराठी':
                                         saved_marks['marathi'] = marks_value
+                                        print(f"DEBUG: Set marathi = {marks_value}")
                                     elif subject_name == 'गणित':
                                         saved_marks['mathematics'] = marks_value
+                                        print(f"DEBUG: Set mathematics = {marks_value}")
                                     elif subject_name == 'विज्ञान':
                                         saved_marks['science'] = marks_value
+                                        print(f"DEBUG: Set science = {marks_value}")
                                     elif subject_name == 'इंग्रजी':
                                         saved_marks['english'] = marks_value
+                                        print(f"DEBUG: Set english = {marks_value}")
                                     elif subject_name == 'इतिहास':
                                         saved_marks['history'] = marks_value
+                                        print(f"DEBUG: Set history = {marks_value}")
                                     elif subject_name == 'भूगोल':
                                         saved_marks['geography'] = marks_value
+                                        print(f"DEBUG: Set geography = {marks_value}")
                                     elif subject_name == 'संस्कृत':
                                         saved_marks['sanskrit'] = marks_value
+                                        print(f"DEBUG: Set sanskrit = {marks_value}")
                                     elif subject_name == 'हिंदी':
                                         saved_marks['hindi'] = marks_value
-                                else:
-                                    print(f"❌ DATABASE: No marks for Roll {actual_roll_no} in {subject_name}")
-                            else:
-                                print(f"❌ DATABASE: No marks record found for {subject_name} in database")
+                                        print(f"DEBUG: Set hindi = {marks_value}")
+                                    else:
+                                        print(f"DEBUG: Unknown subject name: '{subject_name}'")
+                                    break
+                            
+                            if not found_student:
+                                print(f"DEBUG: No marks found for Roll {actual_roll_no} in {subject_name} file")
                         except Exception as e:
-                            print(f"Error reading marks from database: {e}")
+                            pass
                 
                 student_dict = {
                     'roll_no': actual_roll_no,
@@ -3532,55 +3375,18 @@ def school_reports_ahwal():
                 
                 all_students.append(student_dict)
                 
-        try:
-            # Error handling for student processing
-            pass
         except Exception as e:
             print(f"Error loading student data: {e}")
     
     # DEBUG: Log how many students were loaded from actual data
     print(f"DEBUG: Loaded {len(all_students)} students from actual saved marks")
     
-    # If no students with marks, still show uploaded students with zero marks
-    if not all_students and uploaded_data:
-        print(f"DEBUG: No marks found but students exist - showing students with zero marks")
-        # Create student entries even without marks
-        for i, student in enumerate(uploaded_data, 1):
-            actual_roll_no = student.get('roll_no', str(i))
-            student_name = (student.get('marathi_name') or 
-                           student.get('english_name') or 
-                           student.get('name', f'Student {actual_roll_no}'))
-            
-            if teacher_class and ' ' in teacher_class:
-                std_parts = teacher_class.split(' ')
-                standard = std_parts[0]
-                division = std_parts[1]
-            else:
-                standard = '5th'
-                division = 'A'
-            
-            student_dict = {
-                'roll_no': actual_roll_no,
-                'name': student_name,
-                'standard': standard,
-                'division': division,
-                'marathi': 0,
-                'english': 0,
-                'mathematics': 0,
-                'science': 0,
-                'sanskrit': 0,
-                'history': 0,
-                'geography': 0,
-                'hindi': 0,
-                'total_marks': 0,
-                'percentage': 0.0,
-                'grade': 'D',
-                'result': 'मार्क्स भरा'
-            }
-            all_students.append(student_dict)
-    elif not all_students:
+    # If no uploaded data, return empty student list instead of demo data
+    if not all_students:
         print(f"DEBUG: No actual students found - returning empty data (marks cleared)")
         all_students = []
+        # No demo data - keep empty list when marks are cleared
+        pass
     
     # Calculate class ranking for passed students only
     if all_students:
@@ -3658,8 +3464,10 @@ def get_profile_name(field_name, default_name):
     return default_name
 
 def load_student_saved_marks(roll_no, standard, test_name):
-    """Load saved marks for a specific student from DATABASE"""
+    """Load saved marks for a specific student from all subjects"""
     import json
+    import os
+    import glob
     
     try:
         # Define subjects to look for - Including Hindi and Sanskrit
@@ -3671,30 +3479,29 @@ def load_student_saved_marks(roll_no, standard, test_name):
         class_parts = teacher_class.split(' ')
         division = class_parts[1] if len(class_parts) > 1 else 'A'
         
-        class_name = f"{standard} {division}"
-        
-        # Load marks from DATABASE for each subject
+        # Load marks from each subject file
         for subject in subjects:
-            # Query database for marks
-            marks_record = MarksData.query.filter_by(
-                class_name=class_name,
-                exam_type='ghatak',
-                subject=subject,
-                test_name=test_name,
-                is_active=True
-            ).first()
+            marks_pattern = f"student_marks/ghatak_{standard}_{division}_{subject}_{test_name}_*.json"
+            subject_files = glob.glob(marks_pattern)
             
-            if marks_record:
+            if subject_files:
+                # Get the latest file (by filename)
+                latest_file = sorted(subject_files)[-1]
+                
                 try:
-                    # Parse JSON marks data
-                    marks_dict = json.loads(marks_record.marks_json_data)
+                    with open(latest_file, 'r', encoding='utf-8') as f:
+                        marks_data = json.load(f)
                     
                     # Find marks for this specific roll number
-                    roll_key = str(roll_no)
-                    if roll_key in marks_dict:
-                        student_data = marks_dict[roll_key]
-                        student_mark = student_data.get('marks', 0)
-                        
+                    marks_list = marks_data.get('marks_data', [])
+                    student_mark = None
+                    
+                    for student in marks_list:
+                        if student.get('roll_no') == roll_no:
+                            student_mark = student.get('marks', 0)
+                            break
+                    
+                    if student_mark is not None:
                         # Calculate grade based on marks (out of 20)
                         if student_mark >= 18:
                             grade = 'A+'
@@ -3714,33 +3521,32 @@ def load_student_saved_marks(roll_no, standard, test_name):
                         student_subjects.append({
                             'name': subject,
                             'marks': student_mark,
-                            'max_marks': marks_record.max_marks,
+                            'max_marks': 20,
                             'grade': grade
                         })
-                        print(f"✅ Loaded from DB: {subject}: {student_mark}/{marks_record.max_marks} for roll {roll_no}")
+                        print(f"✅ Loaded {subject}: {student_mark}/20 for roll {roll_no}")
                     else:
                         # No marks found for this student in this subject
                         student_subjects.append({
                             'name': subject,
                             'marks': 0,
-                            'max_marks': marks_record.max_marks,
+                            'max_marks': 20,
                             'grade': 'N/A'
                         })
-                        print(f"❌ No marks in DB for {subject} - roll {roll_no}")
+                        print(f"❌ No marks found for {subject} - roll {roll_no}")
                         
                 except Exception as e:
-                    # Database error occurred
-                    pass
+                    print(f"Error reading {latest_file}: {e}")
         
         if student_subjects:
-            print(f"✅ Successfully loaded marks from DATABASE for {len(student_subjects)} subjects for roll {roll_no}")
+            print(f"✅ Successfully loaded marks for {len(student_subjects)} subjects for roll {roll_no}")
             return student_subjects
         else:
-            print(f"❌ No saved marks found in DATABASE for roll {roll_no}")
+            print(f"❌ No saved marks found for roll {roll_no}")
             return None
             
     except Exception as e:
-        print(f"Error loading student saved marks from database: {e}")
+        print(f"Error loading student saved marks: {e}")
         return None
 
 def load_first_term_marks(roll_no, class_standard):
@@ -4780,10 +4586,6 @@ def result_entry():
     else:
         filtered_students = []
     
-    # ✅ PRESERVE ORIGINAL ORDER for Result Entry - Teacher का order maintain करते हैं
-    if filtered_students:
-        print(f"✅ Result Entry: Loaded {len(filtered_students)} students in original teacher-uploaded order")
-    
     subjects = ['मराठी', 'हिंदी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल']
     
     # Pass teacher info and filtered data to template
@@ -4834,9 +4636,6 @@ def get_all_students_api():
                     'mobile_number': 'N/A'
                 })
             
-            # ✅ PRESERVE ORIGINAL ORDER for API - Teacher के upload किए गए order में
-            print(f"✅ API: Loaded {len(students)} students in original teacher-uploaded order")
-            
             return jsonify(students)
         except Exception as e:
             print(f"Error loading students: {e}")
@@ -4871,38 +4670,8 @@ def get_students_api():
     all_students = []
     matching_students = []
     
-    # PRIORITY 1: Try to load from LATEST TEMP FILES first (for fresh uploads)
-    temp_dir = 'temp_uploads'
+    # PRIORITY 1: Try to load from DATABASE first
     if teacher_logged_in and teacher_id != 'unknown':
-        teacher_pattern = os.path.join(temp_dir, f'students_{teacher_id}_*.json')
-        teacher_files = glob.glob(teacher_pattern)
-        
-        if teacher_files:
-            try:
-                # Use latest uploaded temp file
-                latest_file = max(teacher_files, key=os.path.getmtime)
-                with open(latest_file, 'r', encoding='utf-8') as f:
-                    uploaded_data = json.load(f)
-                print(f"✅ TEMP FILE READ: Loaded {len(uploaded_data)} students from latest upload")
-                
-                # Convert temp file data to API format
-                for i, student in enumerate(uploaded_data, 1):
-                    student_dict = {
-                        'id': i,
-                        'name': student.get('marathi_name', student.get('english_name', f'विद्यार्थी {i}')),
-                        'roll': str(student.get('roll_no', f'{i:03d}')),
-                        'roll_no': str(student.get('roll_no', f'{i:03d}')),
-                        'standard': standard,
-                        'division': division,
-                        'gr_no': str(student.get('gr_no', f'GR{i:03d}')),
-                        'father_name': student.get('father_name_marathi', ''),
-                    }
-                    matching_students.append(student_dict)
-            except Exception as e:
-                print(f"❌ Error loading temp file: {e}")
-    
-    # FALLBACK 2: Try to load from DATABASE if temp files failed
-    if not matching_students and teacher_logged_in and teacher_id != 'unknown':
         try:
             # Build class name like "5th D" from standard and division
             class_name_to_search = f"{standard} {division}"
@@ -5019,10 +4788,6 @@ def get_students_api():
     # Filter by standard and division
     filtered_students = [s for s in all_students 
                         if s['standard'] == standard and s['division'] == division]
-    
-    # ✅ PRESERVE ORIGINAL ORDER for get-students API
-    if filtered_students:
-        print(f"✅ Get-Students API: Loaded {len(filtered_students)} students in original teacher-uploaded order")
     
     return jsonify(filtered_students)
 
@@ -5190,104 +4955,106 @@ def save_ghatak_marks():
         print(f"DEBUG: Saving Ghatak marks - {test_no}, {subject}, {standard} {division}")
         print(f"DEBUG: {len(marks_data)} students' marks to save")
         
-        # Save to DATABASE instead of files - PERMANENT STORAGE
+        # Here you can implement actual database saving
+        # For now, we'll create a simple JSON file to store the marks
         import json
+        import os
         from datetime import datetime
         
-        class_name = f"{standard} {division}"
-        
-        # Check for existing marks in database
-        existing = MarksData.query.filter_by(
-            class_name=class_name,
-            exam_type='ghatak',
-            subject=subject,
-            test_name=test_no,
-            is_active=True
-        ).first()
-        
-        # Convert marks_data list to dictionary with roll numbers as keys
-        marks_dict = {}
-        for student in marks_data:
-            roll_no = str(student.get('roll_no', student.get('rollNumber', 0)))
-            # Handle absent students (marks = "A") properly
-            student_marks = student.get('marks', 0)
-            if student_marks == "A" or student_marks == 'A':
-                student_marks = "A"  # Keep as "A" for absent
-            marks_dict[roll_no] = {
-                'name': student.get('name', ''),
-                'marks': student_marks,  # Preserve "A" for absent students
-                'grade': student.get('grade', 'A+'),
-                'status': student.get('status', 'उत्तीर्ण')
-            }
-        
-        if existing:
-            # UPDATE existing record
-            existing.marks_json_data = json.dumps(marks_dict, ensure_ascii=False)
-            existing.total_students = len(marks_dict)
-            existing.max_marks = 20  # घटक चाचणी is always 20 marks
-            existing.teacher_username = session.get('teacher_username', 'unknown')
-            existing.last_updated = datetime.utcnow()
-            db.session.commit()
-            print(f"✅ UPDATED marks in database: {class_name} - {subject} - {test_no}")
-            filename = f"database_record_{existing.id}"
-        else:
-            # CREATE new record
-            new_marks = MarksData(
-                class_name=class_name,
-                standard=standard,
-                division=division,
-                exam_type='ghatak',
-                subject=subject,
-                test_name=test_no,
-                marks_json_data=json.dumps(marks_dict, ensure_ascii=False),
-                total_students=len(marks_dict),
-                max_marks=20,
-                teacher_username=session.get('teacher_username', 'unknown'),
-                department='SCSHS',
-                is_active=True
-            )
-            db.session.add(new_marks)
-            db.session.commit()
-            print(f"✅ SAVED new marks to database: {class_name} - {subject} - {test_no}")
-            filename = f"database_record_{new_marks.id}"
-        
-        # Also save to file as backup (optional)
-        import os
+        # Create marks directory if not exists
         marks_dir = 'student_marks'
         if not os.path.exists(marks_dir):
             os.makedirs(marks_dir)
         
-        timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-        backup_file = f"ghatak_{standard}_{division}_{subject}_{test_no}_{timestamp}.json"
-        filepath = os.path.join(marks_dir, backup_file)
+        # Check for existing marks files for same test/subject/class
+        import glob
+        existing_pattern = f"ghatak_{standard}_{division}_{subject}_{test_no}_*.json"
+        existing_files = glob.glob(os.path.join(marks_dir, existing_pattern))
         
-        # Save backup file
-        save_data = {
-            'test_info': {
-                'test_no': test_no,
-                'subject': subject,
-                'standard': standard,
-                'division': division,
-                'saved_at': datetime.now().isoformat(),
-                'total_students': len(marks_dict)
-            },
-            'marks': marks_dict,
-            'max_marks': 20,
-            'teacher': session.get('teacher_username', 'unknown')
-        }
+        filename = None
+        filepath = None
+        
+        if existing_files:
+            # UPDATE existing file instead of creating new one
+            filepath = existing_files[0]  # Use first existing file
+            filename = os.path.basename(filepath)
+            print(f"DEBUG: Updating existing file: {filename}")
+            
+            # Load existing data
+            with open(filepath, 'r', encoding='utf-8') as f:
+                existing_data = json.load(f)
+            
+            existing_marks = existing_data.get('marks_data', [])
+            
+            # Update marks for students in the request
+            updated_marks = []
+            updated_rolls = set()
+            
+            # First, add/update students from the request
+            for new_student in marks_data:
+                updated_marks.append({
+                    'roll_no': new_student.get('roll_no'),
+                    'name': new_student.get('name'), 
+                    'marks': new_student.get('marks'),
+                    'grade': new_student.get('grade', 'A+'),
+                    'status': new_student.get('status', 'उत्तीर्ण'),
+                    'test_type': 'घटक चाचणी',
+                    'test_no': test_no,
+                    'subject': subject,
+                    'standard': standard,
+                    'division': division
+                })
+                updated_rolls.add(str(new_student.get('roll_no')))
+            
+            # Then, keep existing students that weren't updated
+            for existing_student in existing_marks:
+                if str(existing_student.get('roll_no')) not in updated_rolls:
+                    updated_marks.append(existing_student)
+            
+            # Update the save data
+            save_data = {
+                'test_info': {
+                    'test_no': test_no,
+                    'subject': subject,
+                    'standard': standard,
+                    'division': division,
+                    'saved_at': datetime.now().isoformat(),
+                    'total_students': len(updated_marks)
+                },
+                'marks_data': updated_marks
+            }
+        else:
+            # CREATE new file
+            timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+            filename = f"ghatak_{standard}_{division}_{subject}_{test_no}_{timestamp}.json"
+            filepath = os.path.join(marks_dir, filename)
+            
+            # Save marks data
+            save_data = {
+                'test_info': {
+                    'test_no': test_no,
+                    'subject': subject,
+                    'standard': standard,
+                    'division': division,
+                    'saved_at': datetime.now().isoformat(),
+                    'total_students': len(marks_data)
+                },
+                'marks_data': marks_data
+            }
+        
+        # Write the data to file (either updated or new)
         
         with open(filepath, 'w', encoding='utf-8') as f:
             json.dump(save_data, f, ensure_ascii=False, indent=2)
         
-        print(f"💾 Backup file also saved: {filepath}")
+        print(f"DEBUG: Ghatak marks saved to {filepath}")
         
         # Auto backup disabled for performance
         
         return jsonify({
             'success': True,
-            'message': f'✅ {len(marks_data)} विद्यार्थ्यांचे गुण Database मध्ये permanently save केले!',
-            'file_saved': filename,
-            'storage_type': 'database'
+            'message': f'{len(marks_data)} विद्यार्थ्यांचे गुण जतन केले',
+            'file_saved': filename
         })
         
     except Exception as e:
@@ -7307,7 +7074,7 @@ def upload_students():
                 with open(temp_file, 'w', encoding='utf-8') as f:
                     json.dump(processed_students, f, ensure_ascii=False, indent=2)
                 
-                # 🚀 SMART DATABASE UPLOAD: Preserve marks if they exist
+                # 🚀 DATABASE BACKUP: Save to database for permanent storage (PREVENTS DATA LOSS!)
                 try:
                     # Parse teacher class properly
                     original_teacher_class = session.get('teacher_class', 'unknown')  # 5th B, 6th A, etc.
@@ -7315,102 +7082,40 @@ def upload_students():
                     standard = parts[0] if parts else 'unknown'  # 5th, 6th, etc.
                     division = parts[1] if len(parts) > 1 else 'A'  # A, B, C, D
                     
-                    # 🔍 STEP 1: Check if existing data has marks
-                    existing_record = StudentData.query.filter_by(
+                    # Check if this teacher's data already exists
+                    existing_data = StudentData.query.filter_by(
                         teacher_username=teacher_id,
                         class_name=original_teacher_class,
                         department='SCSHS'
                     ).first()
                     
-                    has_marks = False
-                    existing_marks_data = {}
-                    
-                    if existing_record and existing_record.student_json_data:
-                        try:
-                            existing_students = json.loads(existing_record.student_json_data)
-                            # Check if any student has non-zero marks
-                            for student in existing_students:
-                                if 'subjects' in student:
-                                    for subject, mark in student['subjects'].items():
-                                        if mark and mark > 0:  # Non-zero marks found
-                                            has_marks = True
-                                            break
-                                if has_marks:
-                                    break
-                            
-                            # Create marks mapping by roll number for preservation
-                            if has_marks:
-                                for student in existing_students:
-                                    roll_no = student.get('roll_no', 'unknown')
-                                    if 'subjects' in student:
-                                        existing_marks_data[roll_no] = student['subjects']
-                                print(f"📊 MARKS DETECTED: Preserving marks for {len(existing_marks_data)} students")
-                            
-                        except Exception as e:
-                            print(f"⚠️ Error checking existing marks: {e}")
-                    
-                    # 🎯 STEP 2: Process new upload based on marks status
-                    if has_marks and existing_marks_data:
-                        # PRESERVE MARKS: Update student list but keep existing marks
-                        print(f"🔐 MARKS PRESERVATION MODE: Keeping existing marks while updating student list")
-                        
-                        # Merge new student data with existing marks
-                        for student in processed_students:
-                            roll_no = student.get('roll_no', 'unknown')
-                            if roll_no in existing_marks_data:
-                                student['subjects'] = existing_marks_data[roll_no]  # Restore marks
-                                print(f"✅ Marks preserved for Roll {roll_no}")
-                            else:
-                                # New student - default empty marks
-                                student['subjects'] = {'मराठी': 0, 'गणित': 0, 'विज्ञान': 0, 'इंग्रजी': 0, 'इतिहास': 0}
-                        
+                    if existing_data:
                         # Update existing record
-                        existing_record.student_json_data = json.dumps(processed_students, ensure_ascii=False)
-                        existing_record.total_students = len(processed_students)
-                        existing_record.last_updated = datetime.utcnow()
-                        existing_record.backup_file_path = temp_file
-                        
-                        db.session.commit()
-                        print(f"🔒 MARKS PRESERVED UPLOAD: {len(processed_students)} students with existing marks intact!")
-                        
+                        existing_data.student_json_data = json.dumps(processed_students, ensure_ascii=False)
+                        existing_data.total_students = len(processed_students)
+                        existing_data.last_updated = datetime.utcnow()
+                        existing_data.backup_file_path = temp_file
+                        print(f"🔄 UPDATED database record for {teacher_id} - {original_teacher_class}")
                     else:
-                        # NO MARKS: Safe to do clean DELETE + CREATE
-                        print(f"🆕 CLEAN UPLOAD MODE: No marks found, safe to create fresh record")
-                        
-                        # Add default empty subjects to new students first
-                        for student in processed_students:
-                            if 'subjects' not in student:
-                                student['subjects'] = {'मराठी': 0, 'गणित': 0, 'विज्ञान': 0, 'इंग्रजी': 0, 'इतिहास': 0}
-                        
-                        if existing_record:
-                            # UPDATE existing record instead of DELETE + CREATE to avoid constraint issues
-                            existing_record.student_json_data = json.dumps(processed_students, ensure_ascii=False)
-                            existing_record.total_students = len(processed_students)
-                            existing_record.last_updated = datetime.utcnow()
-                            existing_record.backup_file_path = temp_file
-                            print(f"🔄 Updated existing record (replacing old data)")
-                        else:
-                            # Create fresh record only if no existing record
-                            student_data_record = StudentData(
-                                teacher_username=teacher_id,
-                                teacher_id=f"{teacher_id}_{standard}",
-                                class_name=original_teacher_class,
-                                standard=standard,
-                                division=division,
-                                department='SCSHS',
-                                file_name=f'students_{teacher_id}_{teacher_class}.json',
-                                student_json_data=json.dumps(processed_students, ensure_ascii=False),
-                                total_students=len(processed_students),
-                                backup_file_path=temp_file,
-                                is_active=True,
-                                upload_timestamp=datetime.utcnow(),
-                                last_updated=datetime.utcnow()
-                            )
-                            db.session.add(student_data_record)
-                            print(f"➕ Created new record")
-                        
-                        db.session.commit()
-                        print(f"✅ AUTOMATIC UPLOAD SUCCESSFUL: {len(processed_students)} students saved permanently!")
+                        # Create new record
+                        student_data_record = StudentData(
+                            teacher_username=teacher_id,
+                            teacher_id=f"{teacher_id}_{standard}",
+                            class_name=original_teacher_class,
+                            standard=standard,
+                            division=division,
+                            department='SCSHS',
+                            file_name=f'students_{teacher_id}_{teacher_class}.json',
+                            student_json_data=json.dumps(processed_students, ensure_ascii=False),
+                            total_students=len(processed_students),
+                            backup_file_path=temp_file,
+                            is_active=True
+                        )
+                        db.session.add(student_data_record)
+                        print(f"✅ NEW database record created for {teacher_id} - {original_teacher_class}")
+                    
+                    db.session.commit()
+                    print(f"💾 DATABASE BACKUP SUCCESSFUL: {len(processed_students)} students saved permanently!")
                     
                     # Auto backup disabled for performance
                     
@@ -7427,13 +7132,13 @@ def upload_students():
                 print(f"DEBUG: Rendering preview with {len(processed_students)} students")
                 print(f"DEBUG: First student data: {processed_students[0] if processed_students else 'None'}")
                 
-                flash(f'✅ Excel Sheet Successfully Uploaded! {len(processed_students)} विद्यार्थी यशस्वीरित्या upload झाले आहेत.', 'success')
+                flash(f'✓ Excel फाइल यशस्वीरित्या वाचली! {len(processed_students)} विद्यार्थी आढळले.', 'success')
                 
                 # Auto backup disabled for performance
                 
-                # ✅ REDIRECT BACK TO STUDENT MANAGEMENT - Teacher session preserved!
-                # Instead of showing preview, redirect to students page where teacher can see their uploaded data
-                return redirect('/school-reports/students')
+                return render_template('student_upload_preview.html', 
+                                     students=processed_students[:10], 
+                                     total=len(processed_students))
                 
             except Exception as e:
                 flash(f'Excel फाइल वाचण्यात त्रुटी: {str(e)}', 'danger')
@@ -8617,9 +8322,49 @@ def check_class_student_data():
         except Exception as db_error:
             print(f"❌ DATABASE CHECK FAILED: {str(db_error)}")
         
-        # PERMANENT DATA ONLY: Database is the single source of truth
-        print(f"📊 PERMANENT DATABASE PRIORITY: Using only database records")
-        print(f"📊 Temporary files are ignored - Database is the single source of truth")
+        # FALLBACK: Check files (for classes not in database)
+        temp_uploads_dir = 'temp_uploads'
+        
+        if os.path.exists(temp_uploads_dir):
+            # Find all JSON files with student data
+            student_files = glob.glob(os.path.join(temp_uploads_dir, 'students_*.json'))
+            print(f"📊 Found {len(student_files)} student data files")
+            
+            for file_path in student_files:
+                try:
+                    with open(file_path, 'r', encoding='utf-8') as f:
+                        students = json.load(f)
+                    
+                    if students and len(students) > 0:
+                        # Extract class information from first student's data
+                        first_student = students[0]
+                        class_name = first_student.get('class', '') or first_student.get('standard', '')
+                        division = first_student.get('division', '')
+                        
+                        if class_name:
+                            # Handle different format variations
+                            if division:
+                                full_class_name = f"{class_name} {division}"
+                            else:
+                                full_class_name = class_name
+                            
+                            # Normalize class names to standard format
+                            if 'th' not in full_class_name.lower():
+                                # Convert numbers to ordinal (5 -> 5th)
+                                parts = full_class_name.split()
+                                if parts[0].isdigit():
+                                    parts[0] = parts[0] + 'th'
+                                    full_class_name = ' '.join(parts)
+                            
+                            # Only add if not already found in database
+                            if full_class_name not in classes_with_data:
+                                classes_with_data.append(full_class_name)
+                                class_student_counts[full_class_name] = len(students)
+                                print(f"✅ FILE: Found student data for: {full_class_name} ({len(students)} students)")
+                
+                except Exception as file_error:
+                    print(f"❌ Error reading file {file_path}: {file_error}")
+                    continue
         
         print(f"📊 TOTAL STUDENT DATA CHECK: Found data for {len(classes_with_data)} classes")
         return jsonify({

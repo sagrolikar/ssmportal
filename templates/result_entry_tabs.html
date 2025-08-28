@@ -541,9 +541,8 @@
                             <td class="fw-bold">${student.name}</td>
                             <td>${standard} ${division}</td>
                             <td>
-                                <input type="text" class="form-control marks-input" 
-                                       placeholder="0 किंवा A" pattern="[0-9]*|A|a"
-                                       title="गुण (0-100) किंवा अनुपस्थितीसाठी 'A' टाका"
+                                <input type="number" class="form-control marks-input" 
+                                       min="0" max="100" placeholder="0" 
                                        onchange="validateFirstTermMarks(this, ${index + 1})" 
                                        oninput="validateFirstTermMarks(this, ${index + 1})">
                             </td>
@@ -589,9 +588,8 @@
                             <td class="fw-bold">${student.name}</td>
                             <td>${standard} ${division}</td>
                             <td>
-                                <input type="text" class="form-control marks-input" 
-                                       placeholder="0 किंवा A" pattern="[0-9]*|A|a"
-                                       title="गुण (0-100) किंवा अनुपस्थितीसाठी 'A' टाका"
+                                <input type="number" class="form-control marks-input" 
+                                       min="0" max="100" placeholder="0" 
                                        onchange="validateSecondTermMarks(this, ${index + 100})" 
                                        oninput="validateSecondTermMarks(this, ${index + 100})">
                             </td>
@@ -638,9 +636,8 @@
                             <td class="fw-bold">${student.name}</td>
                             <td>${standard} ${division}</td>
                             <td>
-                                <input type="text" class="form-control marks-input-20" 
-                                       placeholder="0 किंवा A" pattern="[0-9]*|A|a"
-                                       title="गुण (0-20) किंवा अनुपस्थितीसाठी 'A' टाका"
+                                <input type="number" class="form-control marks-input-20" 
+                                       min="0" max="20" placeholder="0" 
                                        onchange="validateGhatakMarks(this, ${index + 200})" 
                                        oninput="validateGhatakMarks(this, ${index + 200})">
                             </td>
@@ -860,64 +857,31 @@
         }
         
         function calculateGrade(input, rowIndex, maxMarks) {
-            const inputValue = input.value.trim().toUpperCase();
+            const marks = parseInt(input.value) || 0;
             const gradeElement = document.getElementById(`grade-${rowIndex}`);
             const statusElement = document.getElementById(`status-${rowIndex}`);
             
             let grade, gradeClass;
+            const percentage = (marks / maxMarks) * 100;
             
-            // Check if input is 'A' for absent
-            if (inputValue === 'A') {
-                grade = 'अनुपस्थित';
+            if (percentage >= 90) {
+                grade = 'A+';
+                gradeClass = 'bg-success';
+            } else if (percentage >= 75) {
+                grade = 'A';
+                gradeClass = 'bg-primary';
+            } else if (percentage >= 60) {
+                grade = 'B+';
+                gradeClass = 'bg-info';
+            } else if (percentage >= 50) {
+                grade = 'B';
                 gradeClass = 'bg-warning';
-                statusElement.textContent = 'अनुपस्थित';
-                statusElement.className = 'badge bg-warning';
+            } else if (percentage >= 35) {
+                grade = 'C';
+                gradeClass = 'bg-secondary';
             } else {
-                const marks = parseInt(inputValue) || 0;
-                
-                // Validate marks range
-                if (marks > maxMarks) {
-                    input.value = '';
-                    alert(`गुण ${maxMarks} पेक्षा जास्त असू शकत नाहीत!`);
-                    return;
-                }
-                
-                const percentage = (marks / maxMarks) * 100;
-                
-                if (percentage >= 90) {
-                    grade = 'A+';
-                    gradeClass = 'bg-success';
-                } else if (percentage >= 75) {
-                    grade = 'A';
-                    gradeClass = 'bg-primary';
-                } else if (percentage >= 60) {
-                    grade = 'B+';
-                    gradeClass = 'bg-info';
-                } else if (percentage >= 50) {
-                    grade = 'B';
-                    gradeClass = 'bg-warning';
-                } else if (percentage >= 35) {
-                    grade = 'C';
-                    gradeClass = 'bg-secondary';
-                } else if (marks > 0) {
-                    grade = 'F';
-                    gradeClass = 'bg-danger';
-                } else {
-                    grade = '-';
-                    gradeClass = 'bg-secondary';
-                }
-                
-                // Update status for numeric marks
-                if (percentage >= 35) {
-                    statusElement.textContent = 'उत्तीर्ण';
-                    statusElement.className = 'badge bg-success';
-                } else if (marks > 0) {
-                    statusElement.textContent = 'अनुत्तीर्ण';
-                    statusElement.className = 'badge bg-danger';
-                } else {
-                    statusElement.textContent = 'प्रलंबित';
-                    statusElement.className = 'badge bg-warning';
-                }
+                grade = 'F';
+                gradeClass = 'bg-danger';
             }
             
             gradeElement.textContent = grade;
@@ -1400,9 +1364,8 @@
                             <td class="fw-bold">${student.name}</td>
                             <td>${standard} ${division}</td>
                             <td>
-                                <input type="text" class="form-control marks-input-20" 
-                                       placeholder="0 किंवा A" pattern="[0-9]*|A|a"
-                                       title="गुण (0-20) किंवा अनुपस्थितीसाठी 'A' टाका"
+                                <input type="number" class="form-control marks-input-20" 
+                                       min="0" max="20" placeholder="0" 
                                        onchange="validateGhatakMarks(this, ${index + 200})" 
                                        oninput="validateGhatakMarks(this, ${index + 200})">
                             </td>
