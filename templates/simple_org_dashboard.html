@@ -7327,6 +7327,12 @@
                                             <button class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.8em; background-color: #e3f2fd; border: 2px solid #2196f3; cursor: pointer;" onclick="showAllClassRoomDashboard()" id="allClassRoomBtn">
                                                 <i class="fas fa-chart-pie text-primary me-2"></i><strong>All Class Room - डेटा पूर्णता तपासा</strong>
                                             </button>
+                                            <button class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.8em; background-color: #fff8dc; border: 2px solid #ffc107; cursor: pointer;" onclick="backupMarksEd()" id="marksBackupBtn">
+                                                <i class="fas fa-download text-warning me-2"></i><strong>Marks Backup घ्या</strong>
+                                            </button>
+                                            <button class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.8em; background-color: #e0f7fa; border: 2px solid #00bcd4; cursor: pointer;" onclick="showRestoreDialogEd()" id="marksRestoreBtn">
+                                                <i class="fas fa-upload text-info me-2"></i><strong>Marks Restore करा</strong>
+                                            </button>
                                         </div>
                                     </div>
                                 </div>
@@ -33607,6 +33613,7 @@ Check browser console for detailed logs.`);
     <!-- SSM Safety & Backup System -->
     <link rel="stylesheet" href="{{ url_for('static', filename='safety_menu.css') }}">
     <script src="{{ url_for('static', filename='backup_safety.js') }}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     
     <!-- Enhanced Admin Safety System Functions -->
     <script>
@@ -35107,6 +35114,151 @@ Check browser console for detailed logs.`);
                     }
                 }
             });
+        }
+        
+        // Marks Backup and Restore Functions for Education Department
+        function backupMarksEd() {
+            // Show loading message
+            Swal.fire({
+                title: 'Marks Backup तयार करत आहे...',
+                text: 'कृपया थांबा',
+                allowOutsideClick: false,
+                showConfirmButton: false,
+                willOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+            
+            fetch('/api/backup-marks', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            })
+            .then(response => response.blob())
+            .then(blob => {
+                // Create download link
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.style.display = 'none';
+                a.href = url;
+                // Create filename with date
+                const date = new Date().toISOString().split('T')[0];
+                a.download = `marks_backup_${date}.json`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Backup Successful!',
+                    text: 'सर्व marks चा backup download झाला आहे',
+                    confirmButtonColor: '#28a745'
+                });
+            })
+            .catch(error => {
+                console.error('Backup error:', error);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Backup Failed',
+                    text: 'Backup तयार करताना error आली: ' + error,
+                    confirmButtonColor: '#dc3545'
+                });
+            });
+        }
+        
+        function showRestoreDialogEd() {
+            Swal.fire({
+                title: 'Marks Restore करा',
+                html: `
+                    <div class="text-start">
+                        <p class="text-warning"><i class="fas fa-exclamation-triangle"></i> <strong>सावधान:</strong> Restore केल्यावर सध्याचे सर्व marks replace होतील!</p>
+                        <label class="form-label">Backup File निवडा:</label>
+                        <input type="file" id="restoreFile" class="form-control" accept=".json">
+                    </div>
+                `,
+                showCancelButton: true,
+                confirmButtonText: 'Restore करा',
+                cancelButtonText: 'रद्द करा',
+                confirmButtonColor: '#17a2b8',
+                preConfirm: () => {
+                    const fileInput = document.getElementById('restoreFile');
+                    if (!fileInput.files[0]) {
+                        Swal.showValidationMessage('कृपया backup file निवडा');
+                        return false;
+                    }
+                    return fileInput.files[0];
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    restoreMarksEd(result.value);
+                }
+            });
+        }
+        
+        function restoreMarksEd(file) {
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                try {
+                    const backupData = JSON.parse(e.target.result);
+                    
+                    // Show loading
+                    Swal.fire({
+                        title: 'Marks Restore करत आहे...',
+                        text: 'कृपया थांबा',
+                        allowOutsideClick: false,
+                        showConfirmButton: false,
+                        willOpen: () => {
+                            Swal.showLoading();
+                        }
+                    });
+                    
+                    // Send to server
+                    fetch('/api/restore-marks', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(backupData)
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Restore Successful!',
+                                text: `${data.restored_count} marks successfully restore झाले`,
+                                confirmButtonColor: '#28a745'
+                            }).then(() => {
+                                // Reload page to show restored data
+                                location.reload();
+                            });
+                        } else {
+                            throw new Error(data.error || 'Restore failed');
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Restore error:', error);
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Restore Failed',
+                            text: 'Marks restore करताना error आली: ' + error,
+                            confirmButtonColor: '#dc3545'
+                        });
+                    });
+                    
+                } catch (error) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Invalid File',
+                        text: 'हि valid backup file नाही',
+                        confirmButtonColor: '#dc3545'
+                    });
+                }
+            };
+            
+            reader.readAsText(file);
         }
         
     </script>
