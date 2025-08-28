@@ -3191,39 +3191,41 @@ def school_reports_ahwal():
     uploaded_data = []
     data_source = "none"
     
-    # 🚀 PRIORITY 1: Check DATABASE first (PREVENTS DATA LOSS!)
-    try:
-        teacher_class_original = session.get('teacher_class', 'unknown')  # 6th C, 5th B, etc.
-        db_record = StudentData.query.filter_by(
-            teacher_username=teacher_id,
-            class_name=teacher_class_original,
-            department='SCSHS',
-            is_active=True
-        ).first()
-        
-        if db_record and db_record.student_json_data:
-            uploaded_data = json.loads(db_record.student_json_data)
-            data_source = "database_permanent"
-            print(f"✅ DATABASE READ: Loaded {len(uploaded_data)} students for {teacher_id} - {teacher_class_original}")
-        else:
-            print(f"⚠️ DATABASE: No record found for {teacher_id} - {teacher_class_original}")
-    except Exception as db_error:
-        print(f"❌ DATABASE READ FAILED: {str(db_error)}")
+    # 🚀 PRIORITY 1: Check LATEST TEMP FILES first (for fresh uploads)
+    teacher_files = []
+    teacher_pattern = os.path.join(temp_dir, f'students_{teacher_id}_*.json')
+    teacher_files = glob.glob(teacher_pattern)
     
-    # FALLBACK 2: Check temp files (if database failed)
-    teacher_files = []  # Initialize to avoid UnboundLocalError
-    if not uploaded_data:
-        # Search for teacher files
-        teacher_pattern = os.path.join(temp_dir, f'students_{teacher_id}_*.json')
-        teacher_files = glob.glob(teacher_pattern)
-    
-    if teacher_files and not uploaded_data:
-        # Located teacher files
+    if teacher_files:
+        # Use latest uploaded temp file
         try:
-            with open(teacher_files[0], 'r', encoding='utf-8') as f:
+            latest_file = max(teacher_files, key=os.path.getmtime)  # Get most recent file
+            with open(latest_file, 'r', encoding='utf-8') as f:
                 uploaded_data = json.load(f)
+            data_source = "temp_file_latest"
+            print(f"✅ TEMP FILE READ: Loaded {len(uploaded_data)} students from latest upload")
         except Exception as e:
             print(f"❌ Error loading temp file: {str(e)}")
+    
+    # FALLBACK 2: Check DATABASE (if temp files failed)
+    if not uploaded_data:
+        try:
+            teacher_class_original = session.get('teacher_class', 'unknown')  # 6th C, 5th B, etc.
+            db_record = StudentData.query.filter_by(
+                teacher_username=teacher_id,
+                class_name=teacher_class_original,
+                department='SCSHS',
+                is_active=True
+            ).first()
+            
+            if db_record and db_record.student_json_data:
+                uploaded_data = json.loads(db_record.student_json_data)
+                data_source = "database_permanent"
+                print(f"✅ DATABASE READ: Loaded {len(uploaded_data)} students for {teacher_id} - {teacher_class_original}")
+            else:
+                print(f"⚠️ DATABASE: No record found for {teacher_id} - {teacher_class_original}")
+        except Exception as db_error:
+            print(f"❌ DATABASE READ FAILED: {str(db_error)}")
     
     # ✅ PROCESS UPLOADED DATA (from database OR temp files)
     if uploaded_data:
