@@ -3191,24 +3191,24 @@ def school_reports_ahwal():
     uploaded_data = []
     data_source = "none"
     
-    # 🚀 PRIORITY 1: Check LATEST TEMP FILES first (for fresh uploads)
+    # 🚀 PRIORITY 1: Check LATEST TEMP FILES first (for fresh uploads) - EXACTLY LIKE 9th D
     teacher_files = []
     teacher_pattern = os.path.join(temp_dir, f'students_{teacher_id}_*.json')
     teacher_files = glob.glob(teacher_pattern)
     
     if teacher_files:
-        # Use latest uploaded temp file
+        # Use latest uploaded temp file - HIGHEST PRIORITY
         try:
             latest_file = max(teacher_files, key=os.path.getmtime)  # Get most recent file
             with open(latest_file, 'r', encoding='utf-8') as f:
                 uploaded_data = json.load(f)
             data_source = "temp_file_latest"
-            print(f"✅ TEMP FILE READ: Loaded {len(uploaded_data)} students from latest upload")
+            print(f"✅ TEMP FILE READ: Loaded {len(uploaded_data)} students from latest upload - FRESH DATA!")
         except Exception as e:
             print(f"❌ Error loading temp file: {str(e)}")
     
-    # FALLBACK 2: Check DATABASE (if temp files failed)
-    if not uploaded_data:
+    # FALLBACK 2: Check DATABASE only if NO temp files exist
+    if not uploaded_data and not teacher_files:
         try:
             teacher_class_original = session.get('teacher_class', 'unknown')  # 6th C, 5th B, etc.
             db_record = StudentData.query.filter_by(
