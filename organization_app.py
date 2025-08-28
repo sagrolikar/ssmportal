@@ -3265,9 +3265,8 @@ def school_reports_ahwal():
                     # Query database for marks based on tab type
                     marks_record = None
                     if tab_type == 'unit':
-                        # FIXED: Always query WITHOUT test_name restriction for unit tests
+                        # Query unit tests without test_name restriction
                         query_class = f"{standard} {division}"
-                        print(f"🔍 UNIT TEST QUERY: class={query_class}, type=ghatak, subject={subject_name}")
                         
                         marks_record = MarksData.query.filter_by(
                             class_name=query_class,
@@ -3275,11 +3274,6 @@ def school_reports_ahwal():
                             subject=subject_name,
                             is_active=True
                         ).first()
-                        
-                        if marks_record:
-                            print(f"✅ UNIT TEST FOUND in DB: {subject_name}")
-                        else:
-                            print(f"❌ UNIT TEST NOT FOUND: {subject_name}")
                     elif tab_type == 'first':
                         marks_record = MarksData.query.filter_by(
                             class_name=f"{standard} {division}",
@@ -3305,7 +3299,7 @@ def school_reports_ahwal():
                             student_data = marks_dict[roll_key]
                             marks_value = student_data.get('marks', 0)
                             
-                            print(f"✅ DATABASE: Found marks for Roll {actual_roll_no}, Subject {subject_name}: {marks_value}")
+                            # Found marks in database
                             
                             # Map subject names to correct columns
                             if subject_name == 'मराठी':
@@ -3325,11 +3319,14 @@ def school_reports_ahwal():
                             elif subject_name == 'हिंदी':
                                 saved_marks['hindi'] = marks_value
                         else:
-                            print(f"❌ DATABASE: No marks for Roll {actual_roll_no} in {subject_name}")
+                            # No marks found for this student
+                            pass
                     else:
-                        print(f"❌ DATABASE: No marks record found for {subject_name} in database")
+                        # No marks record in database
+                        pass
                 except Exception as e:
-                    print(f"Error reading marks from database: {e}")
+                    # Database error occurred
+                    pass
             
             # OLD FILE-BASED LOADING (kept as fallback if needed)
             marks_dir = 'student_marks'
@@ -3445,7 +3442,7 @@ def school_reports_ahwal():
                                     student_data = marks_dict[roll_key]
                                     marks_value = student_data.get('marks', 0)
                                     
-                                    print(f"✅ DATABASE: Found marks for Roll {actual_roll_no}, Subject {subject_name}: {marks_value}")
+                                    # Found marks in database
                                     
                                     # Map subject names to correct columns
                                     if subject_name == 'मराठी':
@@ -3696,7 +3693,8 @@ def load_student_saved_marks(roll_no, standard, test_name):
                         print(f"❌ No marks in DB for {subject} - roll {roll_no}")
                         
                 except Exception as e:
-                    print(f"Error reading marks from database: {e}")
+                    # Database error occurred
+                    pass
         
         if student_subjects:
             print(f"✅ Successfully loaded marks from DATABASE for {len(student_subjects)} subjects for roll {roll_no}")
