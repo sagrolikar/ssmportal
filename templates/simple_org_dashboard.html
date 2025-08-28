@@ -35119,7 +35119,33 @@ Check browser console for detailed logs.`);
         // Direct functions for marks backup/restore (no event propagation issues)
         function directBackupMarks() {
             console.log('🎯 Direct backup function called');
-            backupMarksEd();
+            
+            // Simple direct fetch approach
+            fetch('/api/backup-marks', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            })
+            .then(response => {
+                if (!response.ok) throw new Error('Backup failed');
+                return response.blob();
+            })
+            .then(blob => {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `marks_backup_${new Date().toISOString().split('T')[0]}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                alert('✅ Marks backup download successful!');
+            })
+            .catch(error => {
+                console.error('Backup error:', error);
+                alert('❌ Backup failed: ' + error.message);
+            });
+            
             return false;
         }
         
