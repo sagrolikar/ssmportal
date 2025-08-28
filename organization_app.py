@@ -3248,7 +3248,7 @@ def school_reports_ahwal():
             else:
                 standard = '5th'
                 division = 'A'
-            print(f"🔄 Using teacher's actual class for marks loading: {teacher_class} -> {standard} {division}")
+            # Using teacher's actual class for marks loading
             
             # Load actual saved marks from DATABASE - NOT from files
             saved_marks = {
@@ -3257,7 +3257,7 @@ def school_reports_ahwal():
             }
             
             # ALWAYS load marks from DATABASE first
-            print(f"📊 Loading marks from DATABASE for {standard} {division}")
+            # Loading marks from DATABASE
             
             # Define all subjects to check
             subjects = ['मराठी', 'हिंदी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल']
@@ -3541,12 +3541,46 @@ def school_reports_ahwal():
     # DEBUG: Log how many students were loaded from actual data
     print(f"DEBUG: Loaded {len(all_students)} students from actual saved marks")
     
-    # If no uploaded data, return empty student list instead of demo data
-    if not all_students:
+    # If no students with marks, still show uploaded students with zero marks
+    if not all_students and uploaded_data:
+        print(f"DEBUG: No marks found but students exist - showing students with zero marks")
+        # Create student entries even without marks
+        for i, student in enumerate(uploaded_data, 1):
+            actual_roll_no = student.get('roll_no', str(i))
+            student_name = (student.get('marathi_name') or 
+                           student.get('english_name') or 
+                           student.get('name', f'Student {actual_roll_no}'))
+            
+            if teacher_class and ' ' in teacher_class:
+                std_parts = teacher_class.split(' ')
+                standard = std_parts[0]
+                division = std_parts[1]
+            else:
+                standard = '5th'
+                division = 'A'
+            
+            student_dict = {
+                'roll_no': actual_roll_no,
+                'name': student_name,
+                'standard': standard,
+                'division': division,
+                'marathi': 0,
+                'english': 0,
+                'mathematics': 0,
+                'science': 0,
+                'sanskrit': 0,
+                'history': 0,
+                'geography': 0,
+                'hindi': 0,
+                'total_marks': 0,
+                'percentage': 0.0,
+                'grade': 'D',
+                'result': 'मार्क्स भरा'
+            }
+            all_students.append(student_dict)
+    elif not all_students:
         print(f"DEBUG: No actual students found - returning empty data (marks cleared)")
         all_students = []
-        # No demo data - keep empty list when marks are cleared
-        pass
     
     # Calculate class ranking for passed students only
     if all_students:
