@@ -5145,9 +5145,13 @@ def save_ghatak_marks():
         marks_dict = {}
         for student in marks_data:
             roll_no = str(student.get('roll_no', student.get('rollNumber', 0)))
+            # Handle absent students (marks = "A") properly
+            student_marks = student.get('marks', 0)
+            if student_marks == "A" or student_marks == 'A':
+                student_marks = "A"  # Keep as "A" for absent
             marks_dict[roll_no] = {
                 'name': student.get('name', ''),
-                'marks': student.get('marks', 0),
+                'marks': student_marks,  # Preserve "A" for absent students
                 'grade': student.get('grade', 'A+'),
                 'status': student.get('status', 'उत्तीर्ण')
             }
