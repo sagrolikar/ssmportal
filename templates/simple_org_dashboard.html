@@ -35218,7 +35218,7 @@ Check browser console for detailed logs.`);
             });
         }
         
-        // Tab Management Functions - VISIBLE BUT DISABLED VERSION
+        // Tab Management Functions - FIXED FOR DUPLICATE IDS
         window.toggleTabStatus = function(tabId, tabName, isEnabled) {
             console.log(`🔧 Toggle called: ${tabId}, ${tabName}, enabled=${isEnabled}`);
             
@@ -35245,109 +35245,11 @@ Check browser console for detailed logs.`);
                 };
                 localStorage.setItem('tabStates', JSON.stringify(tabStates));
                 
-                // DISABLE the tab (but keep visible) - Find it properly
-                const tabElement = document.getElementById(tabId);
-                if (tabElement) {
-                    // Make tab look disabled
-                    tabElement.style.opacity = '0.4';
-                    tabElement.style.cursor = 'not-allowed';
-                    tabElement.style.backgroundColor = '#cccccc';
-                    tabElement.style.pointerEvents = 'none';
-                    tabElement.classList.add('disabled');
-                    tabElement.setAttribute('data-disabled-reason', reason.trim());
-                    
-                    // Add disabled indicator with click handler on parent
-                    const parentLi = tabElement.closest('li');
-                    if (parentLi) {
-                        parentLi.style.opacity = '0.5';
-                        parentLi.style.position = 'relative';
-                        
-                        // Add overlay to catch clicks
-                        let overlay = parentLi.querySelector('.tab-disabled-overlay');
-                        if (!overlay) {
-                            overlay = document.createElement('div');
-                            overlay.className = 'tab-disabled-overlay';
-                            overlay.style.cssText = 'position: absolute; top: 0; left: 0; right: 0; bottom: 0; cursor: not-allowed; z-index: 10;';
-                            overlay.onclick = function(e) {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                alert(`❌ ${tabName} tab बंद आहे!\n\nकारण: ${reason}\n\nBand केले: Admin\nतारीख: ${new Date().toLocaleDateString('mr-IN')}\n\nकृपया Admin ला संपर्क करा.`);
-                                return false;
-                            };
-                            parentLi.appendChild(overlay);
-                        }
-                    }
-                    
-                    console.log(`🚫 Tab ${tabName} disabled but visible`);
-                }
+                // DISABLE ALL tabs with this ID (handles duplicates)
+                const tabElements = document.querySelectorAll(`#${tabId}`);
+                console.log(`🔍 Found ${tabElements.length} tabs with ID ${tabId}`);
                 
-                // Hide the tab content pane (keep tab visible but content hidden)
-                const tabContentId = tabId.replace('-tab', '');
-                const tabContent = document.getElementById(tabContentId);
-                if (tabContent) {
-                    tabContent.classList.remove('show', 'active');
-                    tabContent.style.display = 'none';
-                    console.log(`🚫 Tab content ${tabContentId} hidden`);
-                }
-                
-                console.log(`🚫 Tab ${tabName} disabled with reason: ${reason}`);
-                alert(`✅ ${tabName} tab बंद केला गेला. Tab दिसेल पण click होणार नाही.`);
-                
-            } else {
-                // Enable the tab
-                const tabStates = JSON.parse(localStorage.getItem('tabStates') || '{}');
-                delete tabStates[tabId];
-                localStorage.setItem('tabStates', JSON.stringify(tabStates));
-                
-                // RE-ENABLE the tab - Find it properly
-                const tabElement = document.getElementById(tabId);
-                if (tabElement) {
-                    // Restore normal appearance
-                    tabElement.style.opacity = '1';
-                    tabElement.style.cursor = 'pointer';
-                    tabElement.style.backgroundColor = '';
-                    tabElement.style.pointerEvents = '';
-                    tabElement.classList.remove('disabled');
-                    tabElement.removeAttribute('data-disabled-reason');
-                    
-                    // Remove overlay if exists
-                    const parentLi = tabElement.closest('li');
-                    if (parentLi) {
-                        parentLi.style.opacity = '1';
-                        const overlay = parentLi.querySelector('.tab-disabled-overlay');
-                        if (overlay) {
-                            overlay.remove();
-                        }
-                    }
-                    
-                    console.log(`✅ Tab ${tabName} enabled`);
-                }
-                
-                // Show the tab content pane
-                const tabContentId = tabId.replace('-tab', '');
-                const tabContent = document.getElementById(tabContentId);
-                if (tabContent) {
-                    tabContent.style.display = '';
-                    console.log(`✅ Tab content ${tabContentId} shown`);
-                }
-                
-                console.log(`✅ Tab ${tabName} enabled`);
-                alert(`✅ ${tabName} tab सुरू केला गेला.`);
-            }
-            
-            // Apply tab states immediately
-            setTimeout(applyTabStates, 100);
-        }
-        
-        // Apply saved tab states on page load - VISIBLE BUT DISABLED VERSION
-        function applyTabStates() {
-            const tabStates = JSON.parse(localStorage.getItem('tabStates') || '{}');
-            
-            Object.keys(tabStates).forEach(tabId => {
-                const state = tabStates[tabId];
-                if (!state.enabled) {
-                    // DISABLE tabs (but keep visible)
-                    const tabElement = document.getElementById(tabId);
+                tabElements.forEach(tabElement => {
                     if (tabElement) {
                         // Make tab look disabled
                         tabElement.style.opacity = '0.4';
@@ -35355,7 +35257,9 @@ Check browser console for detailed logs.`);
                         tabElement.style.backgroundColor = '#cccccc';
                         tabElement.style.pointerEvents = 'none';
                         tabElement.classList.add('disabled');
-                        tabElement.setAttribute('data-disabled-reason', state.reason);
+                        tabElement.setAttribute('data-disabled-reason', reason.trim());
+                        tabElement.setAttribute('disabled', 'true');
+                        tabElement.removeAttribute('data-bs-toggle');
                         
                         // Add disabled indicator with click handler on parent
                         const parentLi = tabElement.closest('li');
@@ -35368,17 +35272,137 @@ Check browser console for detailed logs.`);
                             if (!overlay) {
                                 overlay = document.createElement('div');
                                 overlay.className = 'tab-disabled-overlay';
-                                overlay.style.cssText = 'position: absolute; top: 0; left: 0; right: 0; bottom: 0; cursor: not-allowed; z-index: 10;';
+                                overlay.style.cssText = 'position: absolute; top: 0; left: 0; right: 0; bottom: 0; cursor: not-allowed; z-index: 1000;';
                                 overlay.onclick = function(e) {
                                     e.preventDefault();
                                     e.stopPropagation();
-                                    alert(`❌ ${tabId.replace('-tab', '')} tab बंद आहे.\n\nकारण: ${state.reason}\n\nBand केले: ${state.disabledBy}\nतारीख: ${new Date(state.disabledAt).toLocaleDateString('mr-IN')}\n\nकृपया Admin ला संपर्क करा.`);
+                                    alert(`❌ ${tabName} tab बंद आहे!\n\nकारण: ${reason}\n\nBand केले: Admin\nतारीख: ${new Date().toLocaleDateString('mr-IN')}\n\nकृपया Admin ला संपर्क करा.`);
                                     return false;
                                 };
                                 parentLi.appendChild(overlay);
+                                console.log(`🚫 Disabled tab: ${tabElement.textContent.trim()}`);
                             }
                         }
                     }
+                });
+                
+                // Hide ALL tab content panes with this ID
+                const tabContentId = tabId.replace('-tab', '');
+                const tabContents = document.querySelectorAll(`#${tabContentId}`);
+                tabContents.forEach(tabContent => {
+                    if (tabContent) {
+                        tabContent.classList.remove('show', 'active');
+                        tabContent.style.display = 'none';
+                        console.log(`🚫 Tab content ${tabContentId} hidden`);
+                    }
+                });
+                
+                console.log(`🚫 Tab ${tabName} disabled with reason: ${reason}`);
+                alert(`✅ ${tabName} tab बंद केला गेला. Tab दिसेल पण click होणार नाही.`);
+                
+            } else {
+                // Enable the tab
+                const tabStates = JSON.parse(localStorage.getItem('tabStates') || '{}');
+                delete tabStates[tabId];
+                localStorage.setItem('tabStates', JSON.stringify(tabStates));
+                
+                // RE-ENABLE ALL tabs with this ID (handles duplicates)
+                const tabElements = document.querySelectorAll(`#${tabId}`);
+                console.log(`🔍 Found ${tabElements.length} tabs with ID ${tabId} to re-enable`);
+                
+                tabElements.forEach(tabElement => {
+                    if (tabElement) {
+                        // Restore normal appearance
+                        tabElement.style.opacity = '1';
+                        tabElement.style.cursor = 'pointer';
+                        tabElement.style.backgroundColor = '';
+                        tabElement.style.pointerEvents = '';
+                        tabElement.classList.remove('disabled');
+                        tabElement.removeAttribute('data-disabled-reason');
+                        tabElement.removeAttribute('disabled');
+                        tabElement.setAttribute('data-bs-toggle', 'tab');
+                        
+                        // Remove overlay if exists
+                        const parentLi = tabElement.closest('li');
+                        if (parentLi) {
+                            parentLi.style.opacity = '1';
+                            const overlay = parentLi.querySelector('.tab-disabled-overlay');
+                            if (overlay) {
+                                overlay.remove();
+                            }
+                        }
+                        
+                        console.log(`✅ Tab ${tabElement.textContent.trim()} enabled`);
+                    }
+                });
+                
+                // Show ALL tab content panes with this ID
+                const tabContentId = tabId.replace('-tab', '');
+                const tabContents = document.querySelectorAll(`#${tabContentId}`);
+                tabContents.forEach(tabContent => {
+                    if (tabContent) {
+                        tabContent.style.display = '';
+                        console.log(`✅ Tab content ${tabContentId} shown`);
+                    }
+                });
+                
+                console.log(`✅ Tab ${tabName} enabled`);
+                alert(`✅ ${tabName} tab सुरू केला गेला.`);
+            }
+            
+            // Apply tab states immediately
+            setTimeout(applyTabStates, 100);
+        }
+        
+        // Apply saved tab states on page load - FIX FOR DUPLICATE IDS
+        function applyTabStates() {
+            const tabStates = JSON.parse(localStorage.getItem('tabStates') || '{}');
+            console.log('📋 Applying tab states:', tabStates);
+            
+            Object.keys(tabStates).forEach(tabId => {
+                const state = tabStates[tabId];
+                if (!state.enabled) {
+                    // DISABLE ALL tabs with this ID (handles duplicates)
+                    const tabElements = document.querySelectorAll(`#${tabId}`);
+                    console.log(`🔍 Found ${tabElements.length} tabs with ID ${tabId}`);
+                    
+                    tabElements.forEach(tabElement => {
+                        if (tabElement) {
+                            // Make tab look disabled
+                            tabElement.style.opacity = '0.4';
+                            tabElement.style.cursor = 'not-allowed';
+                            tabElement.style.backgroundColor = '#cccccc';
+                            tabElement.style.pointerEvents = 'none';
+                            tabElement.classList.add('disabled');
+                            tabElement.setAttribute('data-disabled-reason', state.reason);
+                            tabElement.setAttribute('disabled', 'true');
+                            tabElement.removeAttribute('data-bs-toggle');
+                            
+                            // Add disabled indicator with click handler on parent
+                            const parentLi = tabElement.closest('li');
+                            if (parentLi) {
+                                parentLi.style.opacity = '0.5';
+                                parentLi.style.position = 'relative';
+                                
+                                // Add overlay to catch clicks
+                                let overlay = parentLi.querySelector('.tab-disabled-overlay');
+                                if (!overlay) {
+                                    overlay = document.createElement('div');
+                                    overlay.className = 'tab-disabled-overlay';
+                                    overlay.style.cssText = 'position: absolute; top: 0; left: 0; right: 0; bottom: 0; cursor: not-allowed; z-index: 1000;';
+                                    overlay.onclick = function(e) {
+                                        e.preventDefault();
+                                        e.stopPropagation();
+                                        const tabName = tabElement.textContent.trim();
+                                        alert(`❌ ${tabName} tab बंद आहे!\n\nकारण: ${state.reason}\n\nBand केले: ${state.disabledBy}\nतारीख: ${new Date(state.disabledAt).toLocaleDateString('mr-IN')}\n\nकृपया Admin ला संपर्क करा.`);
+                                        return false;
+                                    };
+                                    parentLi.appendChild(overlay);
+                                    console.log(`🚫 Disabled tab: ${tabElement.textContent.trim()}`);
+                                }
+                            }
+                        }
+                    });
                     
                     // Update toggle state in admin panel
                     const toggleElement = document.getElementById('toggle-' + tabId);
@@ -35386,13 +35410,15 @@ Check browser console for detailed logs.`);
                         toggleElement.checked = false;
                     }
                     
-                    // Hide tab content
+                    // Hide ALL tab contents with this ID
                     const tabContentId = tabId.replace('-tab', '');
-                    const tabContent = document.getElementById(tabContentId);
-                    if (tabContent) {
-                        tabContent.classList.remove('show', 'active');
-                        tabContent.style.display = 'none';
-                    }
+                    const tabContents = document.querySelectorAll(`#${tabContentId}`);
+                    tabContents.forEach(tabContent => {
+                        if (tabContent) {
+                            tabContent.classList.remove('show', 'active');
+                            tabContent.style.display = 'none';
+                        }
+                    });
                 }
             });
         }
