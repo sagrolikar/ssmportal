@@ -7327,10 +7327,10 @@
                                             <button class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.8em; background-color: #e3f2fd; border: 2px solid #2196f3; cursor: pointer;" onclick="showAllClassRoomDashboard()" id="allClassRoomBtn">
                                                 <i class="fas fa-chart-pie text-primary me-2"></i><strong>All Class Room - डेटा पूर्णता तपासा</strong>
                                             </button>
-                                            <button type="button" class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.8em; background-color: #fff8dc; border: 2px solid #ffc107; cursor: pointer;" onclick="event.preventDefault(); event.stopPropagation(); backupMarksEd(); return false;" id="marksBackupBtn">
+                                            <button type="button" class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.8em; background-color: #fff8dc; border: 2px solid #ffc107; cursor: pointer;" id="marksBackupBtn">
                                                 <i class="fas fa-download text-warning me-2"></i><strong>Marks Backup घ्या</strong>
                                             </button>
-                                            <button type="button" class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.8em; background-color: #e0f7fa; border: 2px solid #00bcd4; cursor: pointer;" onclick="event.preventDefault(); event.stopPropagation(); showRestoreDialogEd(); return false;" id="marksRestoreBtn">
+                                            <button type="button" class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.8em; background-color: #e0f7fa; border: 2px solid #00bcd4; cursor: pointer;" id="marksRestoreBtn">
                                                 <i class="fas fa-upload text-info me-2"></i><strong>Marks Restore करा</strong>
                                             </button>
                                         </div>
@@ -35126,7 +35126,8 @@ Check browser console for detailed logs.`);
                     e.preventDefault();
                     e.stopPropagation();
                     e.stopImmediatePropagation();
-                    console.log('Backup button clicked - preventing tab switch');
+                    console.log('Backup button clicked - calling function');
+                    backupMarksEd();
                     return false;
                 });
             }
@@ -35136,7 +35137,8 @@ Check browser console for detailed logs.`);
                     e.preventDefault();
                     e.stopPropagation();
                     e.stopImmediatePropagation();
-                    console.log('Restore button clicked - preventing tab switch');
+                    console.log('Restore button clicked - calling function');
+                    showRestoreDialogEd();
                     return false;
                 });
             }
