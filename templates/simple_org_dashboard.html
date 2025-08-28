@@ -7327,10 +7327,10 @@
                                             <button class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.8em; background-color: #e3f2fd; border: 2px solid #2196f3; cursor: pointer;" onclick="showAllClassRoomDashboard()" id="allClassRoomBtn">
                                                 <i class="fas fa-chart-pie text-primary me-2"></i><strong>All Class Room - डेटा पूर्णता तपासा</strong>
                                             </button>
-                                            <button class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.8em; background-color: #fff8dc; border: 2px solid #ffc107; cursor: pointer;" onclick="backupMarksEd()" id="marksBackupBtn">
+                                            <button type="button" class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.8em; background-color: #fff8dc; border: 2px solid #ffc107; cursor: pointer;" onclick="event.preventDefault(); event.stopPropagation(); backupMarksEd(); return false;" id="marksBackupBtn">
                                                 <i class="fas fa-download text-warning me-2"></i><strong>Marks Backup घ्या</strong>
                                             </button>
-                                            <button class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.8em; background-color: #e0f7fa; border: 2px solid #00bcd4; cursor: pointer;" onclick="showRestoreDialogEd()" id="marksRestoreBtn">
+                                            <button type="button" class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.8em; background-color: #e0f7fa; border: 2px solid #00bcd4; cursor: pointer;" onclick="event.preventDefault(); event.stopPropagation(); showRestoreDialogEd(); return false;" id="marksRestoreBtn">
                                                 <i class="fas fa-upload text-info me-2"></i><strong>Marks Restore करा</strong>
                                             </button>
                                         </div>
@@ -35116,8 +35116,36 @@ Check browser console for detailed logs.`);
             });
         }
         
+        // Add event listeners for marks backup/restore buttons to prevent tab switching
+        document.addEventListener('DOMContentLoaded', function() {
+            const backupBtn = document.getElementById('marksBackupBtn');
+            const restoreBtn = document.getElementById('marksRestoreBtn');
+            
+            if (backupBtn) {
+                backupBtn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    e.stopImmediatePropagation();
+                    console.log('Backup button clicked - preventing tab switch');
+                    return false;
+                });
+            }
+            
+            if (restoreBtn) {
+                restoreBtn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    e.stopImmediatePropagation();
+                    console.log('Restore button clicked - preventing tab switch');
+                    return false;
+                });
+            }
+        });
+        
         // Marks Backup and Restore Functions for Education Department
         function backupMarksEd() {
+            console.log('Starting marks backup from Education Department dashboard...');
+            
             // Show loading message
             Swal.fire({
                 title: 'Marks Backup तयार करत आहे...',
