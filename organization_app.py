@@ -4975,14 +4975,32 @@ def save_ghatak_marks():
         filepath = None
         
         if existing_files:
-            # UPDATE existing file instead of creating new one
-            filepath = existing_files[0]  # Use first existing file
+            # CHECK if marks already exist - PREVENT OVERWRITING
+            filepath = existing_files[0]  # First existing file
             filename = os.path.basename(filepath)
-            print(f"DEBUG: Updating existing file: {filename}")
             
-            # Load existing data
+            # Load existing data to check if it has marks
             with open(filepath, 'r', encoding='utf-8') as f:
                 existing_data = json.load(f)
+            
+            existing_marks = existing_data.get('marks_data', [])
+            
+            # Check if any student has non-zero marks
+            has_existing_marks = False
+            for student in existing_marks:
+                if student.get('marks', 0) > 0:
+                    has_existing_marks = True
+                    break
+            
+            if has_existing_marks:
+                # PREVENT OVERWRITING - Marks already exist
+                return jsonify({
+                    'success': False,
+                    'message': f'❌ {subject} विषयाचे {test_no} चे गुण आधीच भरलेले आहेत!\n\n📌 नवीन गुण भरण्यासाठी आधी जुने गुण Clear करा.\n\n👉 "Clear Marks" बटन वापरा आणि नंतर नवीन गुण भरा.',
+                    'error': 'MARKS_ALREADY_EXIST'
+                }), 400
+            
+            print(f"DEBUG: Updating existing file with zero marks: {filename}")
             
             existing_marks = existing_data.get('marks_data', [])
             
