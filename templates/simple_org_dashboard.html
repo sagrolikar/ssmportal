@@ -7327,12 +7327,12 @@
                                             <button class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.8em; background-color: #e3f2fd; border: 2px solid #2196f3; cursor: pointer;" onclick="showAllClassRoomDashboard()" id="allClassRoomBtn">
                                                 <i class="fas fa-chart-pie text-primary me-2"></i><strong>All Class Room - डेटा पूर्णता तपासा</strong>
                                             </button>
-                                            <button type="button" class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.8em; background-color: #fff8dc; border: 2px solid #ffc107; cursor: pointer; opacity: 1 !important; pointer-events: auto !important;" id="marksBackupBtn">
+                                            <div class="list-group-item py-1 px-2" style="font-size: 0.8em; background-color: #fff8dc; border: 2px solid #ffc107; cursor: pointer;" onclick="directBackupMarks()" id="marksBackupBtn">
                                                 <i class="fas fa-download text-warning me-2"></i><strong>Marks Backup घ्या</strong>
-                                            </button>
-                                            <button type="button" class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.8em; background-color: #e0f7fa; border: 2px solid #00bcd4; cursor: pointer; opacity: 1 !important; pointer-events: auto !important;" id="marksRestoreBtn">
+                                            </div>
+                                            <div class="list-group-item py-1 px-2" style="font-size: 0.8em; background-color: #e0f7fa; border: 2px solid #00bcd4; cursor: pointer;" onclick="directRestoreMarks()" id="marksRestoreBtn">
                                                 <i class="fas fa-upload text-info me-2"></i><strong>Marks Restore करा</strong>
-                                            </button>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
@@ -35116,52 +35116,18 @@ Check browser console for detailed logs.`);
             });
         }
         
-        // Add event listeners for marks backup/restore buttons to prevent tab switching
-        document.addEventListener('DOMContentLoaded', function() {
-            console.log('🔧 Setting up marks backup/restore buttons...');
-            
-            const backupBtn = document.getElementById('marksBackupBtn');
-            const restoreBtn = document.getElementById('marksRestoreBtn');
-            
-            console.log('🔧 Backup button found:', !!backupBtn);
-            console.log('🔧 Restore button found:', !!restoreBtn);
-            
-            if (backupBtn) {
-                console.log('🔧 Button styles:', backupBtn.getAttribute('style'));
-                console.log('🔧 Button disabled:', backupBtn.disabled);
-                console.log('🔧 Button computed style:', window.getComputedStyle(backupBtn).pointerEvents);
-                
-                // Force enable the button
-                backupBtn.disabled = false;
-                backupBtn.style.pointerEvents = 'auto';
-                backupBtn.style.opacity = '1';
-                
-                backupBtn.addEventListener('click', function(e) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    e.stopImmediatePropagation();
-                    console.log('✅ Backup button clicked - calling function');
-                    backupMarksEd();
-                    return false;
-                });
-            }
-            
-            if (restoreBtn) {
-                // Force enable the button
-                restoreBtn.disabled = false;
-                restoreBtn.style.pointerEvents = 'auto';
-                restoreBtn.style.opacity = '1';
-                
-                restoreBtn.addEventListener('click', function(e) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    e.stopImmediatePropagation();
-                    console.log('✅ Restore button clicked - calling function');
-                    showRestoreDialogEd();
-                    return false;
-                });
-            }
-        });
+        // Direct functions for marks backup/restore (no event propagation issues)
+        function directBackupMarks() {
+            console.log('🎯 Direct backup function called');
+            backupMarksEd();
+            return false;
+        }
+        
+        function directRestoreMarks() {
+            console.log('🎯 Direct restore function called');
+            showRestoreDialogEd();
+            return false;
+        }
         
         // Marks Backup and Restore Functions for Education Department
         function backupMarksEd() {
