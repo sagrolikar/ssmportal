@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, jsonify, session, redirect, url_for, flash, send_file, make_response
+from flask import Flask, render_template, request, jsonify, session, redirect, url_for, flash, send_file, make_response, Response
 import time
 import random
 from flask_sqlalchemy import SQLAlchemy
@@ -5075,6 +5075,161 @@ def clear_selected_marks():
         
     except Exception as e:
         print(f"❌ Error clearing selected marks: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
+
+@app.route('/api/backup-marks', methods=['POST'])
+def backup_marks():
+    """Create backup of all marks data from database"""
+    try:
+        backup_data = {
+            'backup_date': datetime.now().isoformat(),
+            'ghatak_marks': [],
+            'first_term_marks': [],
+            'second_term_marks': []
+        }
+        
+        # Backup Ghatak marks
+        ghatak_marks = GhatakMarks.query.all()
+        for mark in ghatak_marks:
+            backup_data['ghatak_marks'].append({
+                'roll_no': mark.roll_no,
+                'name': mark.name,
+                'standard': mark.standard,
+                'division': mark.division,
+                'test_no': mark.test_no,
+                'subject': mark.subject,
+                'marks': mark.marks,
+                'grade': mark.grade,
+                'status': mark.status
+            })
+        
+        # Backup First Term marks
+        first_term_marks = FirstTermMarks.query.all()
+        for mark in first_term_marks:
+            backup_data['first_term_marks'].append({
+                'roll_no': mark.roll_no,
+                'name': mark.name,
+                'standard': mark.standard,
+                'division': mark.division,
+                'subject': mark.subject,
+                'marks': mark.marks,
+                'grade': mark.grade,
+                'status': mark.status
+            })
+        
+        # Backup Second Term marks  
+        second_term_marks = SecondTermMarks.query.all()
+        for mark in second_term_marks:
+            backup_data['second_term_marks'].append({
+                'roll_no': mark.roll_no,
+                'name': mark.name,
+                'standard': mark.standard,
+                'division': mark.division,
+                'subject': mark.subject,
+                'marks': mark.marks,
+                'grade': mark.grade,
+                'status': mark.status
+            })
+        
+        total_count = len(backup_data['ghatak_marks']) + len(backup_data['first_term_marks']) + len(backup_data['second_term_marks'])
+        backup_data['total_marks'] = total_count
+        
+        print(f"✅ Backup created with {total_count} marks")
+        
+        # Convert to JSON and return as downloadable file
+        json_data = json.dumps(backup_data, ensure_ascii=False, indent=2)
+        response = Response(json_data, mimetype='application/json')
+        response.headers['Content-Disposition'] = f'attachment; filename=marks_backup_{datetime.now().strftime("%Y%m%d_%H%M%S")}.json'
+        return response
+        
+    except Exception as e:
+        print(f"❌ Backup error: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
+
+@app.route('/api/restore-marks', methods=['POST'])
+def restore_marks():
+    """Restore marks data from backup file to database"""
+    try:
+        backup_data = request.get_json()
+        
+        if not backup_data:
+            return jsonify({
+                'success': False,
+                'error': 'No backup data provided'
+            }), 400
+        
+        restored_count = 0
+        
+        # Clear existing marks before restore
+        GhatakMarks.query.delete()
+        FirstTermMarks.query.delete()
+        SecondTermMarks.query.delete()
+        
+        # Restore Ghatak marks
+        for mark_data in backup_data.get('ghatak_marks', []):
+            mark = GhatakMarks(
+                roll_no=str(mark_data['roll_no']),
+                name=mark_data['name'],
+                standard=mark_data['standard'],
+                division=mark_data['division'],
+                test_no=mark_data['test_no'],
+                subject=mark_data['subject'],
+                marks=mark_data['marks'],
+                grade=mark_data.get('grade', 'A+'),
+                status=mark_data.get('status', 'उत्तीर्ण')
+            )
+            db.session.add(mark)
+            restored_count += 1
+        
+        # Restore First Term marks
+        for mark_data in backup_data.get('first_term_marks', []):
+            mark = FirstTermMarks(
+                roll_no=str(mark_data['roll_no']),
+                name=mark_data['name'],
+                standard=mark_data['standard'],
+                division=mark_data['division'],
+                subject=mark_data['subject'],
+                marks=mark_data['marks'],
+                grade=mark_data.get('grade', 'A+'),
+                status=mark_data.get('status', 'उत्तीर्ण')
+            )
+            db.session.add(mark)
+            restored_count += 1
+        
+        # Restore Second Term marks
+        for mark_data in backup_data.get('second_term_marks', []):
+            mark = SecondTermMarks(
+                roll_no=str(mark_data['roll_no']),
+                name=mark_data['name'],
+                standard=mark_data['standard'],
+                division=mark_data['division'],
+                subject=mark_data['subject'],
+                marks=mark_data['marks'],
+                grade=mark_data.get('grade', 'A+'),
+                status=mark_data.get('status', 'उत्तीर्ण')
+            )
+            db.session.add(mark)
+            restored_count += 1
+        
+        db.session.commit()
+        
+        print(f"✅ Restored {restored_count} marks from backup")
+        
+        return jsonify({
+            'success': True,
+            'restored_count': restored_count,
+            'message': f'{restored_count} marks successfully restored from backup'
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"❌ Restore error: {str(e)}")
         return jsonify({
             'success': False,
             'error': str(e)
