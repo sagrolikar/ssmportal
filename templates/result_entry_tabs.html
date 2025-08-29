@@ -551,10 +551,16 @@
                             <td class="fw-bold">${student.name}</td>
                             <td>${standard} ${division}</td>
                             <td>
-                                <input type="number" class="form-control marks-input" 
-                                       min="0" max="100" placeholder="0" 
-                                       onchange="validateFirstTermMarks(this, ${index + 1})" 
-                                       oninput="validateFirstTermMarks(this, ${index + 1})">
+                                <div class="d-flex align-items-center gap-2">
+                                    <input type="number" class="form-control marks-input" 
+                                           min="0" max="100" placeholder="0" 
+                                           onchange="validateFirstTermMarks(this, ${index + 1})" 
+                                           oninput="validateFirstTermMarks(this, ${index + 1})">
+                                    <button type="button" class="btn btn-sm btn-outline-danger" 
+                                            onclick="clearStudentMarks(this, ${index + 1})" title="Clear">
+                                        ×
+                                    </button>
+                                </div>
                             </td>
                             <td>
                                 <span id="grade-${index + 1}" class="grade-badge bg-secondary text-white">-</span>
@@ -598,10 +604,16 @@
                             <td class="fw-bold">${student.name}</td>
                             <td>${standard} ${division}</td>
                             <td>
-                                <input type="number" class="form-control marks-input" 
-                                       min="0" max="100" placeholder="0" 
-                                       onchange="validateSecondTermMarks(this, ${index + 100})" 
-                                       oninput="validateSecondTermMarks(this, ${index + 100})">
+                                <div class="d-flex align-items-center gap-2">
+                                    <input type="number" class="form-control marks-input" 
+                                           min="0" max="100" placeholder="0" 
+                                           onchange="validateSecondTermMarks(this, ${index + 100})" 
+                                           oninput="validateSecondTermMarks(this, ${index + 100})">
+                                    <button type="button" class="btn btn-sm btn-outline-danger" 
+                                            onclick="clearStudentMarks(this, ${index + 100})" title="Clear">
+                                        ×
+                                    </button>
+                                </div>
                             </td>
                             <td>
                                 <span id="grade-${index + 100}" class="grade-badge bg-secondary text-white">-</span>
@@ -906,6 +918,28 @@
             });
             
             alert('सर्व गुण साफ केले!');
+        }
+        
+        function clearStudentMarks(button, uniqueId) {
+            // Find the input field in the same row
+            const input = button.parentElement.querySelector('input');
+            if (input) {
+                input.value = '';
+                
+                // Reset grade and status
+                const gradeElement = document.getElementById(`grade-${uniqueId}`);
+                const statusElement = document.getElementById(`status-${uniqueId}`);
+                
+                if (gradeElement) {
+                    gradeElement.textContent = '-';
+                    gradeElement.className = 'grade-badge bg-secondary text-white';
+                }
+                
+                if (statusElement) {
+                    statusElement.textContent = 'प्रलंबित';
+                    statusElement.className = 'badge bg-warning';
+                }
+            }
         }
         
         function calculateGrade(input, rowIndex, maxMarks) {
@@ -1238,15 +1272,19 @@
                 const rollCell = row.cells[0].textContent;
                 const nameCell = row.cells[1].textContent;
                 const marksInput = marksInputs[index];
-                const marks = parseInt(marksInput.value) || 0;
+                const inputValue = marksInput.value.trim();
                 
-                if (marks > 0) hasMarks = true;
-                
-                marksData.push({
-                    roll_no: rollCell,
-                    student_name: nameCell,
-                    marks: marks
-                });
+                // Only save students with actual marks entered (not empty fields)
+                if (inputValue !== '') {
+                    const marks = parseInt(inputValue) || 0;
+                    hasMarks = true;
+                    
+                    marksData.push({
+                        roll_no: rollCell,
+                        student_name: nameCell,
+                        marks: marks
+                    });
+                }
             });
             
             if (!hasMarks) {
@@ -1311,15 +1349,19 @@
                 const rollCell = row.cells[0].textContent;
                 const nameCell = row.cells[1].textContent;
                 const marksInput = marksInputs[index];
-                const marks = parseInt(marksInput.value) || 0;
+                const inputValue = marksInput.value.trim();
                 
-                if (marks > 0) hasMarks = true;
-                
-                marksData.push({
-                    roll_no: rollCell,
-                    student_name: nameCell,
-                    marks: marks
-                });
+                // Only save students with actual marks entered (not empty fields)
+                if (inputValue !== '') {
+                    const marks = parseInt(inputValue) || 0;
+                    hasMarks = true;
+                    
+                    marksData.push({
+                        roll_no: rollCell,
+                        student_name: nameCell,
+                        marks: marks
+                    });
+                }
             });
             
             if (!hasMarks) {

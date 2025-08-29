@@ -6618,8 +6618,15 @@ def download_ahwal_sms_pdf():
                 if not mobile_number:
                     mobile_number = student.get('mother_mobile', '')
                 
-                # Get marks for each subject
+                # Get marks for each subject - handle absent vs zero marks
                 roll_no = str(student.get('roll_no', ''))
+                
+                # Function to format marks display (0 = absent, >0 = actual marks)
+                def format_marks_display(marks_value):
+                    if marks_value is None or marks_value == 0:
+                        return "A - Absent"
+                    return marks_value
+                
                 marathi_marks = marks_by_subject.get('मराठी', {}).get(roll_no, 0)
                 sanskrit_marks = marks_by_subject.get('संस्कृत', {}).get(roll_no, 0)
                 hindi_marks = marks_by_subject.get('हिंदी', {}).get(roll_no, 0)
@@ -6647,14 +6654,14 @@ def download_ahwal_sms_pdf():
                     'विद्यार्थीचे नाव': student.get('marathi_name', student.get('english_name', 'Unknown')),
                     'वर्ग': f"{standard} {division}",
                     'मोबाइल नंबर': mobile_number,
-                    'मराठी': marathi_marks,
-                    'संस्कृत': sanskrit_marks,
-                    'हिंदी': hindi_marks,
-                    'इंग्रजी': english_marks,
-                    'गणित': math_marks,
-                    'विज्ञान': science_marks,
-                    'इतिहास': history_marks,
-                    'भूगोल': geography_marks,
+                    'मराठी': format_marks_display(marathi_marks),
+                    'संस्कृत': format_marks_display(sanskrit_marks),
+                    'हिंदी': format_marks_display(hindi_marks),
+                    'इंग्रजी': format_marks_display(english_marks),
+                    'गणित': format_marks_display(math_marks),
+                    'विज्ञान': format_marks_display(science_marks),
+                    'इतिहास': format_marks_display(history_marks),
+                    'भूगोल': format_marks_display(geography_marks),
                     'एकूण गुण': total_marks,
                     'टक्केवारी': f"{percentage}%",
                     'परिणाम': result
