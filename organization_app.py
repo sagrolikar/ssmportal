@@ -4754,7 +4754,7 @@ def save_first_term_marks():
             roll_no = str(student.get('roll_no', ''))
             
             # Only save if marks were actually entered (not empty)
-            if marks_value is not None and marks_value != '' and isinstance(marks_value, (int, float)):
+            if marks_value is not None and marks_value != '':
                 # Check if this student already has marks for this subject
                 existing_mark = FirstTermMarks.query.filter_by(
                     roll_no=roll_no,
@@ -4835,7 +4835,7 @@ def save_second_term_marks():
             roll_no = str(student.get('roll_no', ''))
             
             # Only save if marks were actually entered (not empty)
-            if marks_value is not None and marks_value != '' and isinstance(marks_value, (int, float)):
+            if marks_value is not None and marks_value != '':
                 # Check if this student already has marks for this subject
                 existing_mark = SecondTermMarks.query.filter_by(
                     roll_no=roll_no,
@@ -4924,7 +4924,7 @@ def save_ghatak_marks():
             roll_no = str(student.get('roll_no', ''))
             
             # Only save if marks were actually entered (not empty)
-            if marks_value is not None and marks_value != '' and isinstance(marks_value, (int, float)):
+            if marks_value is not None and marks_value != '':
                 # Check if this student already has marks for this test/subject
                 existing_mark = GhatakMarks.query.filter_by(
                     roll_no=roll_no,
