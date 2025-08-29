@@ -660,7 +660,6 @@
                             <td>
                                 <input type="number" class="form-control marks-input-20" 
                                        min="0" max="20" placeholder="0" 
-                                       id="marks-${student.roll}"
                                        onchange="validateGhatakMarks(this, ${index + 200})" 
                                        oninput="validateGhatakMarks(this, ${index + 200})">
                             </td>
@@ -680,7 +679,6 @@
                 alert('विद्यार्थी लोड करण्यात त्रुटी!');
             }
         }
-        
         
         function fillBatchMarks() {
             const batchMarks = document.getElementById('batchMarks').value;
@@ -1482,6 +1480,44 @@
             }
         }
         
+        async function loadGhatakStudents() {
+            const subject = document.getElementById('ghatakSubject').value;
+            const standard = document.getElementById('ghatakClass').value;
+            const division = document.getElementById('ghatakDivision') ? document.getElementById('ghatakDivision').value : 'A';
+            
+            try {
+                const response = await fetch(`/api/get-students?standard=${standard}&division=${division}`);
+                const students = await response.json();
+                
+                const tbody = document.getElementById('ghatakStudents');
+                tbody.innerHTML = '';
+                
+                students.forEach((student, index) => {
+                    const row = `
+                        <tr class="student-row">
+                            <td>${student.roll}</td>
+                            <td class="fw-bold">${student.name}</td>
+                            <td>${standard} ${division}</td>
+                            <td>
+                                <input type="number" class="form-control marks-input-20" 
+                                       min="0" max="20" placeholder="0" 
+                                       onchange="validateGhatakMarks(this, ${index + 200})" 
+                                       oninput="validateGhatakMarks(this, ${index + 200})">
+                            </td>
+                            <td>
+                                <span id="grade-${index + 200}" class="grade-badge bg-secondary text-white">-</span>
+                            </td>
+                            <td>
+                                <span id="status-${index + 200}" class="badge bg-warning">प्रलंबित</span>
+                            </td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                });
+            } catch (error) {
+                alert('विद्यार्थी लोड करण्यात त्रुटी!');
+            }
+        }
 
         async function saveGhatakMarks() {
             const testNo = document.getElementById('ghatakTestNo').value;
