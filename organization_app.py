@@ -4743,27 +4743,9 @@ def save_first_term_marks():
         print(f"DEBUG: Saving First Term marks to DATABASE - {subject}, {standard} {division}")
         print(f"DEBUG: {len(marks_data)} students' marks to save")
         
-        # Check if marks already exist in database
-        existing_marks = FirstTermMarks.query.filter_by(
-            standard=standard,
-            division=division,
-            subject=subject
-        ).first()
-        
-        if existing_marks and existing_marks.marks and existing_marks.marks > 0:
-            return jsonify({
-                'success': False,
-                'duplicate_warning': True,
-                'message': f'⚠️ {subject} - प्रथम सत्र चे marks आधीपासून save केले आहेत!\n\nकृपया आधी "Clear Marks" करा, मग नवे marks save करा.',
-                'error': 'MARKS_ALREADY_EXIST'
-            }), 409
-        
-        # Delete any existing marks for this subject/class (to update)
-        FirstTermMarks.query.filter_by(
-            standard=standard,
-            division=division,
-            subject=subject
-        ).delete()
+        # Enable incremental marks entry - allow adding new marks without clearing existing ones
+        # This supports workflow: today save 4 students, tomorrow add 10 more students
+        # No blocking for existing marks - teachers can add marks incrementally
         
         # Save each student's marks to database - ONLY STUDENTS WITH ACTUAL MARKS
         saved_count = 0
@@ -4819,27 +4801,9 @@ def save_second_term_marks():
         print(f"DEBUG: Saving Second Term marks to DATABASE - {subject}, {standard} {division}")
         print(f"DEBUG: {len(marks_data)} students' marks to save")
         
-        # Check if marks already exist in database
-        existing_marks = SecondTermMarks.query.filter_by(
-            standard=standard,
-            division=division,
-            subject=subject
-        ).first()
-        
-        if existing_marks and existing_marks.marks and existing_marks.marks > 0:
-            return jsonify({
-                'success': False,
-                'duplicate_warning': True,
-                'message': f'⚠️ {subject} - द्वितीय सत्र चे marks आधीपासून save केले आहेत!\n\nकृपया आधी "Clear Marks" करा, मग नवे marks save करा.',
-                'error': 'MARKS_ALREADY_EXIST'
-            }), 409
-        
-        # Delete any existing marks for this subject/class (to update)
-        SecondTermMarks.query.filter_by(
-            standard=standard,
-            division=division,
-            subject=subject
-        ).delete()
+        # Enable incremental marks entry - allow adding new marks without clearing existing ones
+        # This supports workflow: today save 4 students, tomorrow add 10 more students
+        # No blocking for existing marks - teachers can add marks incrementally
         
         # Save each student's marks to database - ONLY STUDENTS WITH ACTUAL MARKS
         saved_count = 0
@@ -4903,29 +4867,9 @@ def save_ghatak_marks():
         print(f"DEBUG: Saving Ghatak marks to DATABASE - {test_no}, {subject}, {standard} {division}")
         print(f"DEBUG: {len(marks_data)} students' marks to save")
         
-        # Check if marks already exist in database
-        existing_marks = GhatakMarks.query.filter_by(
-            standard=standard,
-            division=division,
-            test_no=test_no,
-            subject=subject
-        ).first()
-        
-        if existing_marks and existing_marks.marks and existing_marks.marks > 0:
-            # PREVENT OVERWRITING - Marks already exist
-            return jsonify({
-                'success': False,
-                'message': f'❌ {subject} विषयाचे {test_no} चे गुण आधीच भरलेले आहेत!\n\n📌 नवीन गुण भरण्यासाठी आधी जुने गुण Clear करा.\n\n👉 "Clear Marks" बटन वापरा आणि नंतर नवीन गुण भरा.',
-                'error': 'MARKS_ALREADY_EXIST'
-            }), 400
-        
-        # Delete any existing marks for this test/subject/class (to update)
-        GhatakMarks.query.filter_by(
-            standard=standard,
-            division=division,
-            test_no=test_no,
-            subject=subject
-        ).delete()
+        # Enable incremental marks entry - allow adding new marks without clearing existing ones
+        # This supports workflow: today save 4 students, tomorrow add 10 more students
+        # No blocking for existing marks - teachers can add marks incrementally
         
         # Save each student's marks to database - ONLY STUDENTS WITH ACTUAL MARKS
         saved_count = 0
