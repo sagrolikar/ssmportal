@@ -660,6 +660,7 @@
                             <td>
                                 <input type="number" class="form-control marks-input-20" 
                                        min="0" max="20" placeholder="0" 
+                                       id="marks-${student.roll}"
                                        onchange="validateGhatakMarks(this, ${index + 200})" 
                                        oninput="validateGhatakMarks(this, ${index + 200})">
                             </td>
@@ -674,9 +675,43 @@
                     tbody.innerHTML += row;
                 });
                 
+                // Load existing marks after students are loaded
+                await loadExistingMarks(testNo, subject, standard, division);
+                
                 alert(`${testNo} - ${subject} विषयाचे ${standard} ${division} वर्गाचे विद्यार्थी लोड केले!`);
             } catch (error) {
                 alert('विद्यार्थी लोड करण्यात त्रुटी!');
+            }
+        }
+        
+        async function loadExistingMarks(testNo, subject, standard, division) {
+            try {
+                // Fetch existing marks from API
+                const response = await fetch(`/api/get-unit-test-marks?standard=${standard}&division=${division}&test_no=${testNo}`);
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    
+                    // Display existing marks in input fields
+                    result.forEach(student => {
+                        const rollNo = student.roll_no;
+                        const marks = student.subjects[subject] || '';
+                        
+                        // Find input field for this student
+                        const marksInput = document.getElementById(`marks-${rollNo}`);
+                        if (marksInput && marks !== '') {
+                            marksInput.value = marks;
+                            marksInput.style.backgroundColor = '#e8f4fd'; // Light blue to show existing data
+                            marksInput.title = 'आधी भरलेले गुण - संपादित करू शकता';
+                        }
+                    });
+                    
+                    console.log('✅ Existing marks loaded successfully');
+                } else {
+                    console.log('ℹ️ No existing marks found for this test');
+                }
+            } catch (error) {
+                console.error('Error loading existing marks:', error);
             }
         }
         
