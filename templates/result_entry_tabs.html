@@ -727,12 +727,17 @@
                         
                         // Find input field for this student
                         const marksInput = document.getElementById(`marks-${rollNo}`);
-                        if (marksInput && marks !== '' && marks !== null && marks !== undefined && marks !== 0) {
+                        console.log(`🔍 Looking for input: marks-${rollNo}, found: ${marksInput ? 'YES' : 'NO'}, marks: ${marks}`);
+                        
+                        if (marksInput && marks !== '' && marks !== null && marks !== undefined && marks > 0) {
                             marksInput.value = marks;
                             marksInput.style.backgroundColor = '#e8f4fd'; // Light blue to show existing data
                             marksInput.style.fontWeight = 'bold';
                             marksInput.title = 'आधी भरलेले गुण - संपादित करू शकता';
                             marksLoaded++;
+                            console.log(`✅ Loaded marks ${marks} for student ${rollNo}`);
+                        } else {
+                            console.log(`❌ Skipped student ${rollNo}: input=${marksInput ? 'found' : 'not found'}, marks=${marks}`);
                         }
                     });
                     
