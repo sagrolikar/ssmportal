@@ -4767,12 +4767,12 @@ def save_first_term_marks():
                     # Update existing mark
                     existing_mark.marks = marks_value
                     existing_mark.grade = 'A' if marks_value == 0 else student.get('grade', 'A+')
-                    existing_mark.status = 'A - Absent' if marks_value == 0 else student.get('status', 'उत्तीर्ण')
+                    existing_mark.status = 'A' if marks_value == 0 else student.get('status', 'उत्तीर्ण')
                     print(f"DEBUG: Updated marks for roll {roll_no}")
                 else:
                     # Create new mark entry
                     grade = 'A' if marks_value == 0 else student.get('grade', 'A+')
-                    status = 'A - Absent' if marks_value == 0 else student.get('status', 'उत्तीर्ण')
+                    status = 'A' if marks_value == 0 else student.get('status', 'उत्तीर्ण')
                     
                     mark_entry = FirstTermMarks(
                         roll_no=roll_no,
@@ -4848,12 +4848,12 @@ def save_second_term_marks():
                     # Update existing mark
                     existing_mark.marks = marks_value
                     existing_mark.grade = 'A' if marks_value == 0 else student.get('grade', 'A+')
-                    existing_mark.status = 'A - Absent' if marks_value == 0 else student.get('status', 'उत्तीर्ण')
+                    existing_mark.status = 'A' if marks_value == 0 else student.get('status', 'उत्तीर्ण')
                     print(f"DEBUG: Updated marks for roll {roll_no}")
                 else:
                     # Create new mark entry
                     grade = 'A' if marks_value == 0 else student.get('grade', 'A+')
-                    status = 'A - Absent' if marks_value == 0 else student.get('status', 'उत्तीर्ण')
+                    status = 'A' if marks_value == 0 else student.get('status', 'उत्तीर्ण')
                     
                     mark_entry = SecondTermMarks(
                         roll_no=roll_no,
@@ -4938,12 +4938,12 @@ def save_ghatak_marks():
                     # Update existing mark
                     existing_mark.marks = marks_value
                     existing_mark.grade = 'A' if marks_value == 0 else student.get('grade', 'A+')
-                    existing_mark.status = 'A - Absent' if marks_value == 0 else student.get('status', 'उत्तीर्ण')
+                    existing_mark.status = 'A' if marks_value == 0 else student.get('status', 'उत्तीर्ण')
                     print(f"DEBUG: Updated marks for roll {roll_no}")
                 else:
                     # Create new mark entry
                     grade = 'A' if marks_value == 0 else student.get('grade', 'A+')
-                    status = 'A - Absent' if marks_value == 0 else student.get('status', 'उत्तीर्ण')
+                    status = 'A' if marks_value == 0 else student.get('status', 'उत्तीर्ण')
                     
                     mark_entry = GhatakMarks(
                         roll_no=roll_no,
@@ -6653,7 +6653,7 @@ def download_ahwal_sms_pdf():
                 # Function to format marks display (0 = absent, >0 = actual marks)
                 def format_marks_display(marks_value):
                     if marks_value is None or marks_value == 0:
-                        return "A - Absent"
+                        return "A"
                     return marks_value
                 
                 marathi_marks = marks_by_subject.get('मराठी', {}).get(roll_no, 0)
