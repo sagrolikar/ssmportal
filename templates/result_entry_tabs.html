@@ -898,7 +898,13 @@
             gradeElement.className = `grade-badge ${gradeClass} text-white`;
             
             const passPercentage = maxMarks === 20 ? 35 : 35; // 35% for both
-            if (percentage >= passPercentage) {
+            if (marks === 0) {
+                // Absent student - use "A" for alphabetical sorting
+                statusElement.textContent = 'A';
+                statusElement.className = 'badge bg-warning';
+                gradeElement.textContent = 'A';
+                gradeElement.className = 'grade-badge bg-warning text-white';
+            } else if (percentage >= passPercentage) {
                 statusElement.textContent = 'उत्तीर्ण';
                 statusElement.className = 'badge bg-success';
             } else {
@@ -1139,7 +1145,13 @@
             gradeElement.className = `grade-badge ${gradeClass} text-white`;
             
             const passPercentage = 35; // 35% for passing
-            if (percentage >= passPercentage) {
+            if (marks === 0) {
+                // Absent student - use "A" for alphabetical sorting
+                statusElement.textContent = 'A';
+                statusElement.className = 'badge bg-warning';
+                gradeElement.textContent = 'A';
+                gradeElement.className = 'grade-badge bg-warning text-white';
+            } else if (percentage >= passPercentage) {
                 statusElement.textContent = 'उत्तीर्ण';
                 statusElement.className = 'badge bg-success';
             } else {
@@ -1346,7 +1358,13 @@
             gradeElement.className = `grade-badge ${gradeClass} text-white`;
             
             const passPercentage = 35; // 35% for passing
-            if (percentage >= passPercentage) {
+            if (marks === 0) {
+                // Absent student - use "A" for alphabetical sorting
+                statusElement.textContent = 'A';
+                statusElement.className = 'badge bg-warning';
+                gradeElement.textContent = 'A';
+                gradeElement.className = 'grade-badge bg-warning text-white';
+            } else if (percentage >= passPercentage) {
                 statusElement.textContent = 'उत्तीर्ण';
                 statusElement.className = 'badge bg-success';
             } else {
