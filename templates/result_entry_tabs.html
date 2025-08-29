@@ -703,7 +703,21 @@
         }
         
         function validateFirstTermMarks(input, rowIndex) {
-            const marks = parseInt(input.value);
+            const inputValue = input.value.trim();
+            const isAbsent = inputValue === '';
+            
+            if (isAbsent) {
+                // Absent student - show "A"
+                const gradeElement = document.getElementById(`grade-${rowIndex}`);
+                const statusElement = document.getElementById(`status-${rowIndex}`);
+                gradeElement.textContent = 'A';
+                gradeElement.className = 'grade-badge bg-warning text-white';
+                statusElement.textContent = 'A';
+                statusElement.className = 'badge bg-warning';
+                return;
+            }
+            
+            const marks = parseInt(inputValue);
             
             // Check if marks exceed 100
             if (marks > 100) {
@@ -728,7 +742,21 @@
         }
         
         function validateSecondTermMarks(input, rowIndex) {
-            const marks = parseInt(input.value);
+            const inputValue = input.value.trim();
+            const isAbsent = inputValue === '';
+            
+            if (isAbsent) {
+                // Absent student - show "A"
+                const gradeElement = document.getElementById(`grade-${rowIndex}`);
+                const statusElement = document.getElementById(`status-${rowIndex}`);
+                gradeElement.textContent = 'A';
+                gradeElement.className = 'grade-badge bg-warning text-white';
+                statusElement.textContent = 'A';
+                statusElement.className = 'badge bg-warning';
+                return;
+            }
+            
+            const marks = parseInt(inputValue);
             
             // Check if marks exceed 100
             if (marks > 100) {
@@ -753,7 +781,21 @@
         }
         
         function validateGhatakMarks(input, rowIndex) {
-            const marks = parseInt(input.value);
+            const inputValue = input.value.trim();
+            const isAbsent = inputValue === '';
+            
+            if (isAbsent) {
+                // Absent student - show "A"
+                const gradeElement = document.getElementById(`grade-${rowIndex}`);
+                const statusElement = document.getElementById(`status-${rowIndex}`);
+                gradeElement.textContent = 'A';
+                gradeElement.className = 'grade-badge bg-warning text-white';
+                statusElement.textContent = 'A';
+                statusElement.className = 'badge bg-warning';
+                return;
+            }
+            
+            const marks = parseInt(inputValue);
             
             // Check if marks exceed 20
             if (marks > 20) {
@@ -1314,7 +1356,23 @@
         }
         
         function validateGhatakMarks(input, uniqueId) {
-            const marks = parseInt(input.value);
+            const inputValue = input.value.trim();
+            const isAbsent = inputValue === '';
+            
+            if (isAbsent) {
+                // Absent student - show "A"
+                const gradeElement = document.getElementById(`grade-${uniqueId}`);
+                const statusElement = document.getElementById(`status-${uniqueId}`);
+                if (gradeElement && statusElement) {
+                    gradeElement.textContent = 'A';
+                    gradeElement.className = 'grade-badge bg-warning text-white';
+                    statusElement.textContent = 'A';
+                    statusElement.className = 'badge bg-warning';
+                }
+                return;
+            }
+            
+            const marks = parseInt(inputValue);
             const maxMarks = 20;
             
             if (marks > maxMarks) {
