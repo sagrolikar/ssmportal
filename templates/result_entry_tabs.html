@@ -1310,6 +1310,13 @@
                 
                 if (result.success) {
                     alert(`✅ ${result.message}`);
+                } else if (result.duplicate_warning) {
+                    // Handle duplicate marks warning
+                    const userChoice = confirm(`${result.message}\n\nआता आहवाल केंद्रावर जायचे आहे का?`);
+                    if (userChoice) {
+                        // Redirect to आहवाल केंद्र
+                        window.open('/school-reports/ahwal', '_blank');
+                    }
                 } else {
                     alert(`❌ ${result.message}`);
                 }
@@ -1387,6 +1394,13 @@
                 
                 if (result.success) {
                     alert(`✅ ${result.message}`);
+                } else if (result.duplicate_warning) {
+                    // Handle duplicate marks warning
+                    const userChoice = confirm(`${result.message}\n\nआता आहवाल केंद्रावर जायचे आहे का?`);
+                    if (userChoice) {
+                        // Redirect to आहवाल केंद्र
+                        window.open('/school-reports/ahwal', '_blank');
+                    }
                 } else {
                     alert(`❌ ${result.message}`);
                 }
