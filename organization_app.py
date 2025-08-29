@@ -4750,9 +4750,17 @@ def save_first_term_marks():
         # Save each student's marks to database - ONLY STUDENTS WITH ACTUAL MARKS
         saved_count = 0
         for student in marks_data:
-            # Only save if marks are entered (not 0 or empty)
+            # Save all entered marks including 0 (which means absent)
             marks_value = student.get('marks')
-            if marks_value is not None and marks_value != '' and marks_value > 0:
+            if marks_value is not None and marks_value != '':
+                # Set grade and status based on marks
+                if marks_value == 0:
+                    grade = 'A'  # Absent
+                    status = 'A - Absent'
+                else:
+                    grade = student.get('grade', 'A+')
+                    status = student.get('status', 'उत्तीर्ण')
+                
                 mark_entry = FirstTermMarks(
                     roll_no=str(student.get('roll_no', '')),
                     name=student.get('name', ''),
@@ -4760,8 +4768,8 @@ def save_first_term_marks():
                     division=division,
                     subject=subject,
                     marks=marks_value,
-                    grade=student.get('grade', 'A+'),
-                    status=student.get('status', 'उत्तीर्ण')
+                    grade=grade,
+                    status=status
                 )
                 db.session.add(mark_entry)
                 saved_count += 1
@@ -4808,9 +4816,17 @@ def save_second_term_marks():
         # Save each student's marks to database - ONLY STUDENTS WITH ACTUAL MARKS
         saved_count = 0
         for student in marks_data:
-            # Only save if marks are entered (not 0 or empty)
+            # Save all entered marks including 0 (which means absent)
             marks_value = student.get('marks')
-            if marks_value is not None and marks_value != '' and marks_value > 0:
+            if marks_value is not None and marks_value != '':
+                # Set grade and status based on marks
+                if marks_value == 0:
+                    grade = 'A'  # Absent
+                    status = 'A - Absent'
+                else:
+                    grade = student.get('grade', 'A+')
+                    status = student.get('status', 'उत्तीर्ण')
+                
                 mark_entry = SecondTermMarks(
                     roll_no=str(student.get('roll_no', '')),
                     name=student.get('name', ''),
@@ -4818,8 +4834,8 @@ def save_second_term_marks():
                     division=division,
                     subject=subject,
                     marks=marks_value,
-                    grade=student.get('grade', 'A+'),
-                    status=student.get('status', 'उत्तीर्ण')
+                    grade=grade,
+                    status=status
                 )
                 db.session.add(mark_entry)
                 saved_count += 1
@@ -4874,9 +4890,17 @@ def save_ghatak_marks():
         # Save each student's marks to database - ONLY STUDENTS WITH ACTUAL MARKS
         saved_count = 0
         for student in marks_data:
-            # Only save if marks are entered (not 0 or empty)
+            # Save all entered marks including 0 (which means absent)
             marks_value = student.get('marks')
-            if marks_value is not None and marks_value != '' and marks_value > 0:
+            if marks_value is not None and marks_value != '':
+                # Set grade and status based on marks
+                if marks_value == 0:
+                    grade = 'A'  # Absent
+                    status = 'A - Absent'
+                else:
+                    grade = student.get('grade', 'A+')
+                    status = student.get('status', 'उत्तीर्ण')
+                
                 mark_entry = GhatakMarks(
                     roll_no=str(student.get('roll_no', '')),
                     name=student.get('name', ''),
@@ -4885,8 +4909,8 @@ def save_ghatak_marks():
                     test_no=test_no,
                     subject=subject,
                     marks=marks_value,
-                    grade=student.get('grade', 'A+'),
-                    status=student.get('status', 'उत्तीर्ण')
+                    grade=grade,
+                    status=status
                 )
                 db.session.add(mark_entry)
                 saved_count += 1
