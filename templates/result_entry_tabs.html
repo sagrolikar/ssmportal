@@ -686,32 +686,47 @@
         
         async function loadExistingMarks(testNo, subject, standard, division) {
             try {
+                console.log(`🔍 Loading existing marks for ${testNo} - ${subject} - ${standard} ${division}`);
+                
                 // Fetch existing marks from API
                 const response = await fetch(`/api/get-unit-test-marks?standard=${standard}&division=${division}&test_no=${testNo}`);
                 
                 if (response.ok) {
                     const result = await response.json();
+                    console.log('📊 API Response:', result);
+                    
+                    let marksLoaded = 0;
                     
                     // Display existing marks in input fields
                     result.forEach(student => {
                         const rollNo = student.roll_no;
-                        const marks = student.subjects[subject] || '';
+                        const marks = student.subjects && student.subjects[subject] ? student.subjects[subject] : '';
+                        
+                        console.log(`📝 Student ${rollNo}: ${subject} = ${marks}`);
                         
                         // Find input field for this student
                         const marksInput = document.getElementById(`marks-${rollNo}`);
-                        if (marksInput && marks !== '') {
+                        if (marksInput && marks !== '' && marks !== null && marks !== undefined) {
                             marksInput.value = marks;
                             marksInput.style.backgroundColor = '#e8f4fd'; // Light blue to show existing data
+                            marksInput.style.fontWeight = 'bold';
                             marksInput.title = 'आधी भरलेले गुण - संपादित करू शकता';
+                            marksLoaded++;
                         }
                     });
                     
-                    console.log('✅ Existing marks loaded successfully');
+                    if (marksLoaded > 0) {
+                        console.log(`✅ ${marksLoaded} existing marks loaded successfully`);
+                        alert(`✅ ${marksLoaded} विद्यार्थ्यांचे आधीचे गुण load केले!`);
+                    } else {
+                        console.log('ℹ️ No existing marks found for this subject');
+                    }
                 } else {
                     console.log('ℹ️ No existing marks found for this test');
                 }
             } catch (error) {
-                console.error('Error loading existing marks:', error);
+                console.error('❌ Error loading existing marks:', error);
+                alert('आधीचे गुण load करण्यात त्रुटी!');
             }
         }
         
