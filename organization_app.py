@@ -4910,6 +4910,40 @@ def save_ghatak_marks():
         print(f"ERROR: Failed to save Ghatak marks: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
+@app.route('/api/get-ghatak-marks', methods=['GET'])
+def get_ghatak_marks():
+    """Get existing घटक चाचणी marks from database"""
+    try:
+        standard = request.args.get('standard')
+        division = request.args.get('division') 
+        test_no = request.args.get('test_no')
+        subject = request.args.get('subject')
+        
+        # Query database for existing marks
+        marks = GhatakMarks.query.filter_by(
+            standard=standard,
+            division=division,
+            test_no=test_no,
+            subject=subject
+        ).all()
+        
+        # Convert to JSON format
+        marks_data = []
+        for mark in marks:
+            marks_data.append({
+                'roll_no': mark.roll_no,
+                'name': mark.name,
+                'marks': mark.marks,
+                'grade': mark.grade,
+                'status': mark.status
+            })
+        
+        return jsonify(marks_data)
+        
+    except Exception as e:
+        print(f"ERROR: Failed to get Ghatak marks: {str(e)}")
+        return jsonify([]), 500
+
 @app.route('/api/clear-selected-marks', methods=['POST'])
 def clear_selected_marks():
     """Clear marks for SELECTED students only - NOT all students"""
