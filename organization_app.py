@@ -4747,12 +4747,12 @@ def save_first_term_marks():
         # This supports workflow: today save 4 students, tomorrow add 10 more students
         # No blocking for existing marks - teachers can add marks incrementally
         
-        # Save each student's marks to database - ONLY STUDENTS WITH ACTUAL MARKS
+        # Save each student's marks to database - INCLUDING ABSENT STUDENTS (0 marks)
         saved_count = 0
         for student in marks_data:
-            # Only save if marks are entered (not 0 or empty)
+            # Save if marks are entered (including 0 for absent students)
             marks_value = student.get('marks')
-            if marks_value is not None and marks_value != '' and marks_value > 0:
+            if marks_value is not None and marks_value != '':
                 mark_entry = FirstTermMarks(
                     roll_no=str(student.get('roll_no', '')),
                     name=student.get('name', ''),
@@ -4805,12 +4805,12 @@ def save_second_term_marks():
         # This supports workflow: today save 4 students, tomorrow add 10 more students
         # No blocking for existing marks - teachers can add marks incrementally
         
-        # Save each student's marks to database - ONLY STUDENTS WITH ACTUAL MARKS
+        # Save each student's marks to database - INCLUDING ABSENT STUDENTS (0 marks)
         saved_count = 0
         for student in marks_data:
-            # Only save if marks are entered (not 0 or empty)
+            # Save if marks are entered (including 0 for absent students)
             marks_value = student.get('marks')
-            if marks_value is not None and marks_value != '' and marks_value > 0:
+            if marks_value is not None and marks_value != '':
                 mark_entry = SecondTermMarks(
                     roll_no=str(student.get('roll_no', '')),
                     name=student.get('name', ''),
@@ -4871,12 +4871,12 @@ def save_ghatak_marks():
         # This supports workflow: today save 4 students, tomorrow add 10 more students
         # No blocking for existing marks - teachers can add marks incrementally
         
-        # Save each student's marks to database - ONLY STUDENTS WITH ACTUAL MARKS
+        # Save each student's marks to database - INCLUDING ABSENT STUDENTS (0 marks)
         saved_count = 0
         for student in marks_data:
-            # Only save if marks are entered (not 0 or empty)
+            # Save if marks are entered (including 0 for absent students)
             marks_value = student.get('marks')
-            if marks_value is not None and marks_value != '' and marks_value > 0:
+            if marks_value is not None and marks_value != '':
                 mark_entry = GhatakMarks(
                     roll_no=str(student.get('roll_no', '')),
                     name=student.get('name', ''),
