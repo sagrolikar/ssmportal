@@ -675,86 +675,12 @@
                     tbody.innerHTML += row;
                 });
                 
-                // Load existing marks after students are loaded
-                await loadExistingMarks(testNo, subject, standard, division);
-                
                 alert(`${testNo} - ${subject} विषयाचे ${standard} ${division} वर्गाचे विद्यार्थी लोड केले!`);
             } catch (error) {
                 alert('विद्यार्थी लोड करण्यात त्रुटी!');
             }
         }
         
-        async function loadExistingMarks(testNo, subject, standard, division) {
-            try {
-                console.log(`🔍 Loading existing marks for ${testNo} - ${subject} - ${standard} ${division}`);
-                
-                // Fetch existing marks from API
-                const response = await fetch(`/api/get-unit-test-marks?standard=${standard}&division=${division}&test_no=${testNo}`);
-                
-                if (response.ok) {
-                    const result = await response.json();
-                    console.log('📊 API Response:', result);
-                    console.log('📊 Response type:', typeof result);
-                    console.log('📊 Response length:', result.length);
-                    
-                    let marksLoaded = 0;
-                    
-                    // Handle API response format - it has marks_data array
-                    const studentsData = result.marks_data || result;
-                    console.log('📊 Students data:', studentsData);
-                    
-                    // Display existing marks in input fields
-                    studentsData.forEach(student => {
-                        const rollNo = student.roll_no;
-                        
-                        // Get marks for the specific subject
-                        let marks = '';
-                        if (student.subjects && student.subjects[subject]) {
-                            marks = student.subjects[subject];
-                        } else {
-                            // Try different subject name mappings
-                            if (subject === 'मराठी') marks = student.marathi || student.subjects?.['मराठी'] || '';
-                            else if (subject === 'इंग्रजी') marks = student.english || student.subjects?.['इंग्रजी'] || '';
-                            else if (subject === 'गणित') marks = student.mathematics || student.subjects?.['गणित'] || '';
-                            else if (subject === 'विज्ञान') marks = student.science || student.subjects?.['विज्ञान'] || '';
-                            else if (subject === 'संस्कृत') marks = student.sanskrit || student.subjects?.['संस्कृत'] || '';
-                            else if (subject === 'इतिहास') marks = student.history || student.subjects?.['इतिहास'] || '';
-                            else if (subject === 'भूगोल') marks = student.geography || student.subjects?.['भूगोल'] || '';
-                            else if (subject === 'हिंदी') marks = student.hindi || student.subjects?.['हिंदी'] || '';
-                        }
-                        
-                        console.log(`📝 Student ${rollNo}: ${subject} = ${marks}`);
-                        
-                        // Find input field for this student
-                        const marksInput = document.getElementById(`marks-${rollNo}`);
-                        console.log(`🔍 Looking for input: marks-${rollNo}, found: ${marksInput ? 'YES' : 'NO'}, marks: ${marks}`);
-                        
-                        if (marksInput && marks !== '' && marks !== null && marks !== undefined && marks > 0) {
-                            marksInput.value = marks;
-                            marksInput.style.backgroundColor = '#e8f4fd'; // Light blue to show existing data
-                            marksInput.style.fontWeight = 'bold';
-                            marksInput.title = 'आधी भरलेले गुण - संपादित करू शकता';
-                            marksLoaded++;
-                            console.log(`✅ Loaded marks ${marks} for student ${rollNo}`);
-                        } else {
-                            console.log(`❌ Skipped student ${rollNo}: input=${marksInput ? 'found' : 'not found'}, marks=${marks}`);
-                        }
-                    });
-                    
-                    if (marksLoaded > 0) {
-                        console.log(`✅ ${marksLoaded} existing marks loaded successfully`);
-                        alert(`✅ ${marksLoaded} विद्यार्थ्यांचे आधीचे गुण load केले!`);
-                    } else {
-                        console.log('ℹ️ No existing marks found for this subject');
-                    }
-                } else {
-                    console.log('ℹ️ No existing marks found for this test');
-                }
-            } catch (error) {
-                console.error('❌ Error loading existing marks:', error);
-                alert('आधीचे गुण load करण्यात त्रुटी!');
-            }
-        }
         
         function fillBatchMarks() {
             const batchMarks = document.getElementById('batchMarks').value;
