@@ -1310,6 +1310,10 @@
                 
                 if (result.success) {
                     alert(`✅ ${result.message}`);
+                    // Reload students to show updated marks
+                    setTimeout(() => {
+                        loadFirstTermStudents();
+                    }, 1000);
                 } else {
                     alert(`❌ ${result.message}`);
                 }
@@ -1387,6 +1391,10 @@
                 
                 if (result.success) {
                     alert(`✅ ${result.message}`);
+                    // Reload students to show updated marks
+                    setTimeout(() => {
+                        loadSecondTermStudents();
+                    }, 1000);
                 } else {
                     alert(`❌ ${result.message}`);
                 }
@@ -1578,6 +1586,10 @@
                 
                 if (response.ok) {
                     alert(`✅ ${testNo} - ${subject} विषयाचे ${standard} ${division} वर्गाचे घटक चाचणी गुण जतन केले!\n\n${marksData.length} विद्यार्थ्यांचे गुण save झाले.`);
+                    // Reload students to show updated marks
+                    setTimeout(() => {
+                        loadGhatakStudents();
+                    }, 1000);
                 } else if (result.duplicate_warning) {
                     // Handle duplicate marks warning
                     const userChoice = confirm(`${result.message}\n\nआता आहवाल केंद्रावर जायचे आहे का?`);
