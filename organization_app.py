@@ -4748,22 +4748,43 @@ def save_first_term_marks():
         # No blocking for existing marks - teachers can add marks incrementally
         
         # Save each student's marks to database - INCLUDING ABSENT STUDENTS (0 marks)
+        # Handle incremental saves by checking for existing entries and updating them
         saved_count = 0
         for student in marks_data:
             # Save if marks are entered (including 0 for absent students)
             marks_value = student.get('marks')
             if marks_value is not None and marks_value != '':
-                mark_entry = FirstTermMarks(
-                    roll_no=str(student.get('roll_no', '')),
-                    name=student.get('name', ''),
+                roll_no = str(student.get('roll_no', ''))
+                
+                # Check if this student's marks already exist
+                existing_mark = FirstTermMarks.query.filter_by(
+                    roll_no=roll_no,
                     standard=standard,
                     division=division,
-                    subject=subject,
-                    marks=marks_value,
-                    grade=student.get('grade', 'A+'),
-                    status=student.get('status', 'उत्तीर्ण')
-                )
-                db.session.add(mark_entry)
+                    subject=subject
+                ).first()
+                
+                if existing_mark:
+                    # Update existing entry
+                    existing_mark.marks = marks_value
+                    existing_mark.grade = student.get('grade', 'A+')
+                    existing_mark.status = student.get('status', 'उत्तीर्ण')
+                    existing_mark.name = student.get('name', '')
+                    print(f"DEBUG: Updated existing First Term marks for Roll {roll_no}")
+                else:
+                    # Create new entry
+                    mark_entry = FirstTermMarks(
+                        roll_no=roll_no,
+                        name=student.get('name', ''),
+                        standard=standard,
+                        division=division,
+                        subject=subject,
+                        marks=marks_value,
+                        grade=student.get('grade', 'A+'),
+                        status=student.get('status', 'उत्तीर्ण')
+                    )
+                    db.session.add(mark_entry)
+                    print(f"DEBUG: Added new First Term marks for Roll {roll_no}")
                 saved_count += 1
             else:
                 print(f"DEBUG: Skipping student {student.get('roll_no')} - no marks entered")
@@ -4806,22 +4827,43 @@ def save_second_term_marks():
         # No blocking for existing marks - teachers can add marks incrementally
         
         # Save each student's marks to database - INCLUDING ABSENT STUDENTS (0 marks)
+        # Handle incremental saves by checking for existing entries and updating them
         saved_count = 0
         for student in marks_data:
             # Save if marks are entered (including 0 for absent students)
             marks_value = student.get('marks')
             if marks_value is not None and marks_value != '':
-                mark_entry = SecondTermMarks(
-                    roll_no=str(student.get('roll_no', '')),
-                    name=student.get('name', ''),
+                roll_no = str(student.get('roll_no', ''))
+                
+                # Check if this student's marks already exist
+                existing_mark = SecondTermMarks.query.filter_by(
+                    roll_no=roll_no,
                     standard=standard,
                     division=division,
-                    subject=subject,
-                    marks=marks_value,
-                    grade=student.get('grade', 'A+'),
-                    status=student.get('status', 'उत्तीर्ण')
-                )
-                db.session.add(mark_entry)
+                    subject=subject
+                ).first()
+                
+                if existing_mark:
+                    # Update existing entry
+                    existing_mark.marks = marks_value
+                    existing_mark.grade = student.get('grade', 'A+')
+                    existing_mark.status = student.get('status', 'उत्तीर्ण')
+                    existing_mark.name = student.get('name', '')
+                    print(f"DEBUG: Updated existing Second Term marks for Roll {roll_no}")
+                else:
+                    # Create new entry
+                    mark_entry = SecondTermMarks(
+                        roll_no=roll_no,
+                        name=student.get('name', ''),
+                        standard=standard,
+                        division=division,
+                        subject=subject,
+                        marks=marks_value,
+                        grade=student.get('grade', 'A+'),
+                        status=student.get('status', 'उत्तीर्ण')
+                    )
+                    db.session.add(mark_entry)
+                    print(f"DEBUG: Added new Second Term marks for Roll {roll_no}")
                 saved_count += 1
             else:
                 print(f"DEBUG: Skipping student {student.get('roll_no')} - no marks entered")
@@ -4872,23 +4914,45 @@ def save_ghatak_marks():
         # No blocking for existing marks - teachers can add marks incrementally
         
         # Save each student's marks to database - INCLUDING ABSENT STUDENTS (0 marks)
+        # Handle incremental saves by checking for existing entries and updating them
         saved_count = 0
         for student in marks_data:
             # Save if marks are entered (including 0 for absent students)
             marks_value = student.get('marks')
             if marks_value is not None and marks_value != '':
-                mark_entry = GhatakMarks(
-                    roll_no=str(student.get('roll_no', '')),
-                    name=student.get('name', ''),
+                roll_no = str(student.get('roll_no', ''))
+                
+                # Check if this student's marks already exist
+                existing_mark = GhatakMarks.query.filter_by(
+                    roll_no=roll_no,
                     standard=standard,
                     division=division,
                     test_no=test_no,
-                    subject=subject,
-                    marks=marks_value,
-                    grade=student.get('grade', 'A+'),
-                    status=student.get('status', 'उत्तीर्ण')
-                )
-                db.session.add(mark_entry)
+                    subject=subject
+                ).first()
+                
+                if existing_mark:
+                    # Update existing entry
+                    existing_mark.marks = marks_value
+                    existing_mark.grade = student.get('grade', 'A+')
+                    existing_mark.status = student.get('status', 'उत्तीर्ण')
+                    existing_mark.name = student.get('name', '')  # Update name too in case of changes
+                    print(f"DEBUG: Updated existing marks for Roll {roll_no}")
+                else:
+                    # Create new entry
+                    mark_entry = GhatakMarks(
+                        roll_no=roll_no,
+                        name=student.get('name', ''),
+                        standard=standard,
+                        division=division,
+                        test_no=test_no,
+                        subject=subject,
+                        marks=marks_value,
+                        grade=student.get('grade', 'A+'),
+                        status=student.get('status', 'उत्तीर्ण')
+                    )
+                    db.session.add(mark_entry)
+                    print(f"DEBUG: Added new marks for Roll {roll_no}")
                 saved_count += 1
             else:
                 print(f"DEBUG: Skipping student {student.get('roll_no')} - no marks entered")
