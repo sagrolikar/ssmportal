@@ -4765,21 +4765,26 @@ def save_first_term_marks():
             subject=subject
         ).delete()
         
-        # Save each student's marks to database
+        # Save each student's marks to database - ONLY STUDENTS WITH ACTUAL MARKS
         saved_count = 0
         for student in marks_data:
-            mark_entry = FirstTermMarks(
-                roll_no=str(student.get('roll_no', '')),
-                name=student.get('name', ''),
-                standard=standard,
-                division=division,
-                subject=subject,
-                marks=student.get('marks', 0),
-                grade=student.get('grade', 'A+'),
-                status=student.get('status', 'उत्तीर्ण')
-            )
-            db.session.add(mark_entry)
-            saved_count += 1
+            # Only save if marks are entered (not 0 or empty)
+            marks_value = student.get('marks')
+            if marks_value is not None and marks_value != '' and marks_value > 0:
+                mark_entry = FirstTermMarks(
+                    roll_no=str(student.get('roll_no', '')),
+                    name=student.get('name', ''),
+                    standard=standard,
+                    division=division,
+                    subject=subject,
+                    marks=marks_value,
+                    grade=student.get('grade', 'A+'),
+                    status=student.get('status', 'उत्तीर्ण')
+                )
+                db.session.add(mark_entry)
+                saved_count += 1
+            else:
+                print(f"DEBUG: Skipping student {student.get('roll_no')} - no marks entered")
         
         # Commit to database
         db.session.commit()
@@ -4836,21 +4841,26 @@ def save_second_term_marks():
             subject=subject
         ).delete()
         
-        # Save each student's marks to database
+        # Save each student's marks to database - ONLY STUDENTS WITH ACTUAL MARKS
         saved_count = 0
         for student in marks_data:
-            mark_entry = SecondTermMarks(
-                roll_no=str(student.get('roll_no', '')),
-                name=student.get('name', ''),
-                standard=standard,
-                division=division,
-                subject=subject,
-                marks=student.get('marks', 0),
-                grade=student.get('grade', 'A+'),
-                status=student.get('status', 'उत्तीर्ण')
-            )
-            db.session.add(mark_entry)
-            saved_count += 1
+            # Only save if marks are entered (not 0 or empty)
+            marks_value = student.get('marks')
+            if marks_value is not None and marks_value != '' and marks_value > 0:
+                mark_entry = SecondTermMarks(
+                    roll_no=str(student.get('roll_no', '')),
+                    name=student.get('name', ''),
+                    standard=standard,
+                    division=division,
+                    subject=subject,
+                    marks=marks_value,
+                    grade=student.get('grade', 'A+'),
+                    status=student.get('status', 'उत्तीर्ण')
+                )
+                db.session.add(mark_entry)
+                saved_count += 1
+            else:
+                print(f"DEBUG: Skipping student {student.get('roll_no')} - no marks entered")
         
         # Commit to database
         db.session.commit()
@@ -4917,22 +4927,27 @@ def save_ghatak_marks():
             subject=subject
         ).delete()
         
-        # Save each student's marks to database
+        # Save each student's marks to database - ONLY STUDENTS WITH ACTUAL MARKS
         saved_count = 0
         for student in marks_data:
-            mark_entry = GhatakMarks(
-                roll_no=str(student.get('roll_no', '')),
-                name=student.get('name', ''),
-                standard=standard,
-                division=division,
-                test_no=test_no,
-                subject=subject,
-                marks=student.get('marks', 0),
-                grade=student.get('grade', 'A+'),
-                status=student.get('status', 'उत्तीर्ण')
-            )
-            db.session.add(mark_entry)
-            saved_count += 1
+            # Only save if marks are entered (not 0 or empty)
+            marks_value = student.get('marks')
+            if marks_value is not None and marks_value != '' and marks_value > 0:
+                mark_entry = GhatakMarks(
+                    roll_no=str(student.get('roll_no', '')),
+                    name=student.get('name', ''),
+                    standard=standard,
+                    division=division,
+                    test_no=test_no,
+                    subject=subject,
+                    marks=marks_value,
+                    grade=student.get('grade', 'A+'),
+                    status=student.get('status', 'उत्तीर्ण')
+                )
+                db.session.add(mark_entry)
+                saved_count += 1
+            else:
+                print(f"DEBUG: Skipping student {student.get('roll_no')} - no marks entered")
         
         # Commit to database
         db.session.commit()
