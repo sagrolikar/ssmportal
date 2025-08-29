@@ -551,16 +551,10 @@
                             <td class="fw-bold">${student.name}</td>
                             <td>${standard} ${division}</td>
                             <td>
-                                <div class="d-flex align-items-center gap-2">
-                                    <input type="number" class="form-control marks-input" 
-                                           min="0" max="100" placeholder="0" 
-                                           onchange="validateFirstTermMarks(this, ${index + 1})" 
-                                           oninput="validateFirstTermMarks(this, ${index + 1})">
-                                    <button type="button" class="btn btn-sm btn-outline-danger" 
-                                            onclick="clearStudentMarks(this, ${index + 1})" title="Clear">
-                                        ×
-                                    </button>
-                                </div>
+                                <input type="number" class="form-control marks-input" 
+                                       min="0" max="100" placeholder="0" 
+                                       onchange="validateFirstTermMarks(this, ${index + 1})" 
+                                       oninput="validateFirstTermMarks(this, ${index + 1})">
                             </td>
                             <td>
                                 <span id="grade-${index + 1}" class="grade-badge bg-secondary text-white">-</span>
@@ -604,16 +598,10 @@
                             <td class="fw-bold">${student.name}</td>
                             <td>${standard} ${division}</td>
                             <td>
-                                <div class="d-flex align-items-center gap-2">
-                                    <input type="number" class="form-control marks-input" 
-                                           min="0" max="100" placeholder="0" 
-                                           onchange="validateSecondTermMarks(this, ${index + 100})" 
-                                           oninput="validateSecondTermMarks(this, ${index + 100})">
-                                    <button type="button" class="btn btn-sm btn-outline-danger" 
-                                            onclick="clearStudentMarks(this, ${index + 100})" title="Clear">
-                                        ×
-                                    </button>
-                                </div>
+                                <input type="number" class="form-control marks-input" 
+                                       min="0" max="100" placeholder="0" 
+                                       onchange="validateSecondTermMarks(this, ${index + 100})" 
+                                       oninput="validateSecondTermMarks(this, ${index + 100})">
                             </td>
                             <td>
                                 <span id="grade-${index + 100}" class="grade-badge bg-secondary text-white">-</span>
@@ -715,21 +703,7 @@
         }
         
         function validateFirstTermMarks(input, rowIndex) {
-            const inputValue = input.value.trim();
-            const isAbsent = inputValue === '';
-            
-            if (isAbsent) {
-                // Absent student - show "A"
-                const gradeElement = document.getElementById(`grade-${rowIndex}`);
-                const statusElement = document.getElementById(`status-${rowIndex}`);
-                gradeElement.textContent = 'A';
-                gradeElement.className = 'grade-badge bg-warning text-white';
-                statusElement.textContent = 'A';
-                statusElement.className = 'badge bg-warning';
-                return;
-            }
-            
-            const marks = parseInt(inputValue);
+            const marks = parseInt(input.value);
             
             // Check if marks exceed 100
             if (marks > 100) {
@@ -754,21 +728,7 @@
         }
         
         function validateSecondTermMarks(input, rowIndex) {
-            const inputValue = input.value.trim();
-            const isAbsent = inputValue === '';
-            
-            if (isAbsent) {
-                // Absent student - show "A"
-                const gradeElement = document.getElementById(`grade-${rowIndex}`);
-                const statusElement = document.getElementById(`status-${rowIndex}`);
-                gradeElement.textContent = 'A';
-                gradeElement.className = 'grade-badge bg-warning text-white';
-                statusElement.textContent = 'A';
-                statusElement.className = 'badge bg-warning';
-                return;
-            }
-            
-            const marks = parseInt(inputValue);
+            const marks = parseInt(input.value);
             
             // Check if marks exceed 100
             if (marks > 100) {
@@ -793,21 +753,7 @@
         }
         
         function validateGhatakMarks(input, rowIndex) {
-            const inputValue = input.value.trim();
-            const isAbsent = inputValue === '';
-            
-            if (isAbsent) {
-                // Absent student - show "A"
-                const gradeElement = document.getElementById(`grade-${rowIndex}`);
-                const statusElement = document.getElementById(`status-${rowIndex}`);
-                gradeElement.textContent = 'A';
-                gradeElement.className = 'grade-badge bg-warning text-white';
-                statusElement.textContent = 'A';
-                statusElement.className = 'badge bg-warning';
-                return;
-            }
-            
-            const marks = parseInt(inputValue);
+            const marks = parseInt(input.value);
             
             // Check if marks exceed 20
             if (marks > 20) {
@@ -920,45 +866,10 @@
             alert('सर्व गुण साफ केले!');
         }
         
-        function clearStudentMarks(button, uniqueId) {
-            // Find the input field in the same row
-            const input = button.parentElement.querySelector('input');
-            if (input) {
-                input.value = '';
-                
-                // Reset grade and status
-                const gradeElement = document.getElementById(`grade-${uniqueId}`);
-                const statusElement = document.getElementById(`status-${uniqueId}`);
-                
-                if (gradeElement) {
-                    gradeElement.textContent = '-';
-                    gradeElement.className = 'grade-badge bg-secondary text-white';
-                }
-                
-                if (statusElement) {
-                    statusElement.textContent = 'प्रलंबित';
-                    statusElement.className = 'badge bg-warning';
-                }
-            }
-        }
-        
         function calculateGrade(input, rowIndex, maxMarks) {
-            // Check if field is empty (absent) vs explicit 0 (zero marks)
-            const inputValue = input.value.trim();
-            const isAbsent = inputValue === '';
-            const marks = isAbsent ? null : parseInt(inputValue) || 0;
-            
+            const marks = parseInt(input.value) || 0;
             const gradeElement = document.getElementById(`grade-${rowIndex}`);
             const statusElement = document.getElementById(`status-${rowIndex}`);
-            
-            if (isAbsent) {
-                // Absent student
-                statusElement.textContent = 'A';
-                statusElement.className = 'badge bg-warning';
-                gradeElement.textContent = 'A';
-                gradeElement.className = 'grade-badge bg-warning text-white';
-                return;
-            }
             
             let grade, gradeClass;
             const percentage = (marks / maxMarks) * 100;
@@ -987,7 +898,13 @@
             gradeElement.className = `grade-badge ${gradeClass} text-white`;
             
             const passPercentage = maxMarks === 20 ? 35 : 35; // 35% for both
-            if (percentage >= passPercentage) {
+            if (marks === 0) {
+                // Absent student - use "A" for alphabetical sorting
+                statusElement.textContent = 'A';
+                statusElement.className = 'badge bg-warning';
+                gradeElement.textContent = 'A';
+                gradeElement.className = 'grade-badge bg-warning text-white';
+            } else if (percentage >= passPercentage) {
                 statusElement.textContent = 'उत्तीर्ण';
                 statusElement.className = 'badge bg-success';
             } else {
@@ -1272,19 +1189,15 @@
                 const rollCell = row.cells[0].textContent;
                 const nameCell = row.cells[1].textContent;
                 const marksInput = marksInputs[index];
-                const inputValue = marksInput.value.trim();
+                const marks = parseInt(marksInput.value) || 0;
                 
-                // Only save students with actual marks entered (not empty fields)
-                if (inputValue !== '') {
-                    const marks = parseInt(inputValue) || 0;
-                    hasMarks = true;
-                    
-                    marksData.push({
-                        roll_no: rollCell,
-                        student_name: nameCell,
-                        marks: marks
-                    });
-                }
+                if (marks > 0) hasMarks = true;
+                
+                marksData.push({
+                    roll_no: rollCell,
+                    student_name: nameCell,
+                    marks: marks
+                });
             });
             
             if (!hasMarks) {
@@ -1349,19 +1262,15 @@
                 const rollCell = row.cells[0].textContent;
                 const nameCell = row.cells[1].textContent;
                 const marksInput = marksInputs[index];
-                const inputValue = marksInput.value.trim();
+                const marks = parseInt(marksInput.value) || 0;
                 
-                // Only save students with actual marks entered (not empty fields)
-                if (inputValue !== '') {
-                    const marks = parseInt(inputValue) || 0;
-                    hasMarks = true;
-                    
-                    marksData.push({
-                        roll_no: rollCell,
-                        student_name: nameCell,
-                        marks: marks
-                    });
-                }
+                if (marks > 0) hasMarks = true;
+                
+                marksData.push({
+                    roll_no: rollCell,
+                    student_name: nameCell,
+                    marks: marks
+                });
             });
             
             if (!hasMarks) {
@@ -1398,23 +1307,7 @@
         }
         
         function validateGhatakMarks(input, uniqueId) {
-            const inputValue = input.value.trim().toUpperCase();
-            
-            // Handle "A" for absent students
-            if (inputValue === 'A' || inputValue === '') {
-                const gradeElement = document.getElementById(`grade-${uniqueId}`);
-                const statusElement = document.getElementById(`status-${uniqueId}`);
-                if (gradeElement && statusElement) {
-                    gradeElement.textContent = 'A';
-                    gradeElement.className = 'grade-badge bg-warning text-white';
-                    statusElement.textContent = 'A - Absent';
-                    statusElement.className = 'badge bg-warning';
-                }
-                input.value = 'A'; // Set to standardized "A"
-                return;
-            }
-            
-            const marks = parseInt(inputValue);
+            const marks = parseInt(input.value);
             const maxMarks = 20;
             
             if (marks > maxMarks) {
@@ -1484,48 +1377,23 @@
             const subject = document.getElementById('ghatakSubject').value;
             const standard = document.getElementById('ghatakClass').value;
             const division = document.getElementById('ghatakDivision') ? document.getElementById('ghatakDivision').value : 'A';
-            const testNo = document.getElementById('ghatakTestNo').value;
             
             try {
                 const response = await fetch(`/api/get-students?standard=${standard}&division=${division}`);
                 const students = await response.json();
                 
-                // Get existing marks for this test/subject/class
-                let existingMarks = {};
-                try {
-                    const marksResponse = await fetch(`/api/get-ghatak-marks?standard=${standard}&division=${division}&test_no=${testNo}&subject=${subject}`);
-                    if (marksResponse.ok) {
-                        const marksData = await marksResponse.json();
-                        marksData.forEach(mark => {
-                            existingMarks[mark.roll_no] = mark.marks;
-                        });
-                    }
-                } catch (e) {
-                    console.log('No existing marks found');
-                }
-                
                 const tbody = document.getElementById('ghatakStudents');
                 tbody.innerHTML = '';
                 
                 students.forEach((student, index) => {
-                    // Check if student has existing marks, otherwise default to "A" for absent
-                    const studentMarks = existingMarks[student.roll] || existingMarks[student.roll_no];
-                    let marksValue = '';
-                    
-                    if (studentMarks !== undefined && studentMarks > 0) {
-                        marksValue = `value="${studentMarks}"`;  // Show saved marks
-                    } else {
-                        marksValue = 'value="A"';  // Default to "A" for absent students
-                    }
-                    
                     const row = `
                         <tr class="student-row">
                             <td>${student.roll}</td>
                             <td class="fw-bold">${student.name}</td>
                             <td>${standard} ${division}</td>
                             <td>
-                                <input type="text" class="form-control marks-input-20" 
-                                       min="0" max="20" placeholder="A" ${marksValue}
+                                <input type="number" class="form-control marks-input-20" 
+                                       min="0" max="20" placeholder="0" 
                                        onchange="validateGhatakMarks(this, ${index + 200})" 
                                        oninput="validateGhatakMarks(this, ${index + 200})">
                             </td>
@@ -1539,8 +1407,6 @@
                     `;
                     tbody.innerHTML += row;
                 });
-                
-                console.log(`घटक चाचणी: ${students.length} students loaded for ${subject}`);
             } catch (error) {
                 alert('विद्यार्थी लोड करण्यात त्रुटी!');
             }
@@ -1565,32 +1431,19 @@
                 const statusCell = row.children[5];
                 
                 if (rollCell && nameCell && marksInput) {
-                    const marksValue = marksInput.value.trim().toUpperCase();
-                    let numericMarks = 0;
-                    
-                    // Convert "A" to 0 for absent students, else parse integer
-                    if (marksValue === 'A' || marksValue === '') {
-                        numericMarks = 0;
-                    } else {
-                        numericMarks = parseInt(marksValue) || 0;
-                    }
-                    
-                    // Only save students with actual marks > 0 (skip absent students)
-                    if (numericMarks > 0) {
-                        const studentData = {
-                            roll_no: rollCell.textContent.trim(),
-                            name: nameCell.textContent.trim(),
-                            marks: numericMarks,
-                            grade: gradeCell.textContent.trim(),
-                            status: statusCell.textContent.trim(),
-                            test_type: 'घटक चाचणी',
-                            test_no: testNo,
-                            subject: subject,
-                            standard: standard,
-                            division: division
-                        };
-                        marksData.push(studentData);
-                    }
+                    const studentData = {
+                        roll_no: rollCell.textContent.trim(),
+                        name: nameCell.textContent.trim(),
+                        marks: parseInt(marksInput.value) || 0,
+                        grade: gradeCell.textContent.trim(),
+                        status: statusCell.textContent.trim(),
+                        test_type: 'घटक चाचणी',
+                        test_no: testNo,
+                        subject: subject,
+                        standard: standard,
+                        division: division
+                    };
+                    marksData.push(studentData);
                 }
             });
             

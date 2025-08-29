@@ -4743,30 +4743,43 @@ def save_first_term_marks():
         print(f"DEBUG: Saving First Term marks to DATABASE - {subject}, {standard} {division}")
         print(f"DEBUG: {len(marks_data)} students' marks to save")
         
-        # Enable incremental marks entry - allow adding new marks without clearing existing ones
-        # This supports workflow: today save 4 students, tomorrow add 10 more students
-        # No blocking for existing marks - teachers can add marks incrementally
+        # Check if marks already exist in database
+        existing_marks = FirstTermMarks.query.filter_by(
+            standard=standard,
+            division=division,
+            subject=subject
+        ).first()
         
-        # Save each student's marks to database - ONLY STUDENTS WITH ACTUAL MARKS
+        if existing_marks and existing_marks.marks and existing_marks.marks > 0:
+            return jsonify({
+                'success': False,
+                'duplicate_warning': True,
+                'message': f'⚠️ {subject} - प्रथम सत्र चे marks आधीपासून save केले आहेत!\n\nकृपया आधी "Clear Marks" करा, मग नवे marks save करा.',
+                'error': 'MARKS_ALREADY_EXIST'
+            }), 409
+        
+        # Delete any existing marks for this subject/class (to update)
+        FirstTermMarks.query.filter_by(
+            standard=standard,
+            division=division,
+            subject=subject
+        ).delete()
+        
+        # Save each student's marks to database
         saved_count = 0
         for student in marks_data:
-            # Only save if marks are entered (not 0 or empty)
-            marks_value = student.get('marks')
-            if marks_value is not None and marks_value != '' and marks_value > 0:
-                mark_entry = FirstTermMarks(
-                    roll_no=str(student.get('roll_no', '')),
-                    name=student.get('name', ''),
-                    standard=standard,
-                    division=division,
-                    subject=subject,
-                    marks=marks_value,
-                    grade=student.get('grade', 'A+'),
-                    status=student.get('status', 'उत्तीर्ण')
-                )
-                db.session.add(mark_entry)
-                saved_count += 1
-            else:
-                print(f"DEBUG: Skipping student {student.get('roll_no')} - no marks entered")
+            mark_entry = FirstTermMarks(
+                roll_no=str(student.get('roll_no', '')),
+                name=student.get('name', ''),
+                standard=standard,
+                division=division,
+                subject=subject,
+                marks=student.get('marks', 0),
+                grade=student.get('grade', 'A+'),
+                status=student.get('status', 'उत्तीर्ण')
+            )
+            db.session.add(mark_entry)
+            saved_count += 1
         
         # Commit to database
         db.session.commit()
@@ -4801,30 +4814,43 @@ def save_second_term_marks():
         print(f"DEBUG: Saving Second Term marks to DATABASE - {subject}, {standard} {division}")
         print(f"DEBUG: {len(marks_data)} students' marks to save")
         
-        # Enable incremental marks entry - allow adding new marks without clearing existing ones
-        # This supports workflow: today save 4 students, tomorrow add 10 more students
-        # No blocking for existing marks - teachers can add marks incrementally
+        # Check if marks already exist in database
+        existing_marks = SecondTermMarks.query.filter_by(
+            standard=standard,
+            division=division,
+            subject=subject
+        ).first()
         
-        # Save each student's marks to database - ONLY STUDENTS WITH ACTUAL MARKS
+        if existing_marks and existing_marks.marks and existing_marks.marks > 0:
+            return jsonify({
+                'success': False,
+                'duplicate_warning': True,
+                'message': f'⚠️ {subject} - द्वितीय सत्र चे marks आधीपासून save केले आहेत!\n\nकृपया आधी "Clear Marks" करा, मग नवे marks save करा.',
+                'error': 'MARKS_ALREADY_EXIST'
+            }), 409
+        
+        # Delete any existing marks for this subject/class (to update)
+        SecondTermMarks.query.filter_by(
+            standard=standard,
+            division=division,
+            subject=subject
+        ).delete()
+        
+        # Save each student's marks to database
         saved_count = 0
         for student in marks_data:
-            # Only save if marks are entered (not 0 or empty)
-            marks_value = student.get('marks')
-            if marks_value is not None and marks_value != '' and marks_value > 0:
-                mark_entry = SecondTermMarks(
-                    roll_no=str(student.get('roll_no', '')),
-                    name=student.get('name', ''),
-                    standard=standard,
-                    division=division,
-                    subject=subject,
-                    marks=marks_value,
-                    grade=student.get('grade', 'A+'),
-                    status=student.get('status', 'उत्तीर्ण')
-                )
-                db.session.add(mark_entry)
-                saved_count += 1
-            else:
-                print(f"DEBUG: Skipping student {student.get('roll_no')} - no marks entered")
+            mark_entry = SecondTermMarks(
+                roll_no=str(student.get('roll_no', '')),
+                name=student.get('name', ''),
+                standard=standard,
+                division=division,
+                subject=subject,
+                marks=student.get('marks', 0),
+                grade=student.get('grade', 'A+'),
+                status=student.get('status', 'उत्तीर्ण')
+            )
+            db.session.add(mark_entry)
+            saved_count += 1
         
         # Commit to database
         db.session.commit()
@@ -4867,53 +4893,46 @@ def save_ghatak_marks():
         print(f"DEBUG: Saving Ghatak marks to DATABASE - {test_no}, {subject}, {standard} {division}")
         print(f"DEBUG: {len(marks_data)} students' marks to save")
         
-        # Enable incremental marks entry - allow adding new marks without clearing existing ones
-        # This supports workflow: today save 4 students, tomorrow add 10 more students
-        # No blocking for existing marks - teachers can add marks incrementally
+        # Check if marks already exist in database
+        existing_marks = GhatakMarks.query.filter_by(
+            standard=standard,
+            division=division,
+            test_no=test_no,
+            subject=subject
+        ).first()
         
-        # Save each student's marks to database using UPSERT logic - ONLY STUDENTS WITH ACTUAL MARKS
+        if existing_marks and existing_marks.marks and existing_marks.marks > 0:
+            # PREVENT OVERWRITING - Marks already exist
+            return jsonify({
+                'success': False,
+                'message': f'❌ {subject} विषयाचे {test_no} चे गुण आधीच भरलेले आहेत!\n\n📌 नवीन गुण भरण्यासाठी आधी जुने गुण Clear करा.\n\n👉 "Clear Marks" बटन वापरा आणि नंतर नवीन गुण भरा.',
+                'error': 'MARKS_ALREADY_EXIST'
+            }), 400
+        
+        # Delete any existing marks for this test/subject/class (to update)
+        GhatakMarks.query.filter_by(
+            standard=standard,
+            division=division,
+            test_no=test_no,
+            subject=subject
+        ).delete()
+        
+        # Save each student's marks to database
         saved_count = 0
         for student in marks_data:
-            # Only save if marks are entered (not 0 or empty)
-            marks_value = student.get('marks')
-            if marks_value is not None and marks_value != '' and marks_value > 0:
-                roll_no = str(student.get('roll_no', ''))
-                
-                # Check if this student's marks already exist
-                existing_mark = GhatakMarks.query.filter_by(
-                    roll_no=roll_no,
-                    standard=standard,
-                    division=division,
-                    test_no=test_no,
-                    subject=subject
-                ).first()
-                
-                if existing_mark:
-                    # UPDATE existing marks
-                    existing_mark.marks = marks_value
-                    existing_mark.name = student.get('name', '')
-                    existing_mark.grade = student.get('grade', 'A+')
-                    existing_mark.status = student.get('status', 'उत्तीर्ण')
-                    print(f"DEBUG: Updated marks for Roll {roll_no}")
-                else:
-                    # INSERT new marks
-                    mark_entry = GhatakMarks(
-                        roll_no=roll_no,
-                        name=student.get('name', ''),
-                        standard=standard,
-                        division=division,
-                        test_no=test_no,
-                        subject=subject,
-                        marks=marks_value,
-                        grade=student.get('grade', 'A+'),
-                        status=student.get('status', 'उत्तीर्ण')
-                    )
-                    db.session.add(mark_entry)
-                    print(f"DEBUG: Added new marks for Roll {roll_no}")
-                
-                saved_count += 1
-            else:
-                print(f"DEBUG: Skipping student {student.get('roll_no')} - no marks entered")
+            mark_entry = GhatakMarks(
+                roll_no=str(student.get('roll_no', '')),
+                name=student.get('name', ''),
+                standard=standard,
+                division=division,
+                test_no=test_no,
+                subject=subject,
+                marks=student.get('marks', 0),
+                grade=student.get('grade', 'A+'),
+                status=student.get('status', 'उत्तीर्ण')
+            )
+            db.session.add(mark_entry)
+            saved_count += 1
         
         # Commit to database
         db.session.commit()
@@ -4931,40 +4950,6 @@ def save_ghatak_marks():
     except Exception as e:
         print(f"ERROR: Failed to save Ghatak marks: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500
-
-@app.route('/api/get-ghatak-marks', methods=['GET'])
-def get_ghatak_marks():
-    """Get existing घटक चाचणी marks from database"""
-    try:
-        standard = request.args.get('standard')
-        division = request.args.get('division') 
-        test_no = request.args.get('test_no')
-        subject = request.args.get('subject')
-        
-        # Query database for existing marks
-        marks = GhatakMarks.query.filter_by(
-            standard=standard,
-            division=division,
-            test_no=test_no,
-            subject=subject
-        ).all()
-        
-        # Convert to JSON format
-        marks_data = []
-        for mark in marks:
-            marks_data.append({
-                'roll_no': mark.roll_no,
-                'name': mark.name,
-                'marks': mark.marks,
-                'grade': mark.grade,
-                'status': mark.status
-            })
-        
-        return jsonify(marks_data)
-        
-    except Exception as e:
-        print(f"ERROR: Failed to get Ghatak marks: {str(e)}")
-        return jsonify([]), 500
 
 @app.route('/api/clear-selected-marks', methods=['POST'])
 def clear_selected_marks():
@@ -6633,15 +6618,8 @@ def download_ahwal_sms_pdf():
                 if not mobile_number:
                     mobile_number = student.get('mother_mobile', '')
                 
-                # Get marks for each subject - handle absent vs zero marks
+                # Get marks for each subject
                 roll_no = str(student.get('roll_no', ''))
-                
-                # Function to format marks display (0 = absent, >0 = actual marks)
-                def format_marks_display(marks_value):
-                    if marks_value is None or marks_value == 0:
-                        return "A - Absent"
-                    return marks_value
-                
                 marathi_marks = marks_by_subject.get('मराठी', {}).get(roll_no, 0)
                 sanskrit_marks = marks_by_subject.get('संस्कृत', {}).get(roll_no, 0)
                 hindi_marks = marks_by_subject.get('हिंदी', {}).get(roll_no, 0)
@@ -6669,14 +6647,14 @@ def download_ahwal_sms_pdf():
                     'विद्यार्थीचे नाव': student.get('marathi_name', student.get('english_name', 'Unknown')),
                     'वर्ग': f"{standard} {division}",
                     'मोबाइल नंबर': mobile_number,
-                    'मराठी': format_marks_display(marathi_marks),
-                    'संस्कृत': format_marks_display(sanskrit_marks),
-                    'हिंदी': format_marks_display(hindi_marks),
-                    'इंग्रजी': format_marks_display(english_marks),
-                    'गणित': format_marks_display(math_marks),
-                    'विज्ञान': format_marks_display(science_marks),
-                    'इतिहास': format_marks_display(history_marks),
-                    'भूगोल': format_marks_display(geography_marks),
+                    'मराठी': marathi_marks,
+                    'संस्कृत': sanskrit_marks,
+                    'हिंदी': hindi_marks,
+                    'इंग्रजी': english_marks,
+                    'गणित': math_marks,
+                    'विज्ञान': science_marks,
+                    'इतिहास': history_marks,
+                    'भूगोल': geography_marks,
                     'एकूण गुण': total_marks,
                     'टक्केवारी': f"{percentage}%",
                     'परिणाम': result
