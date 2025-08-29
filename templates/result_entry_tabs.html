@@ -1537,11 +1537,12 @@
                 const gradeCell = row.children[4];
                 const statusCell = row.children[5];
                 
-                if (rollCell && nameCell && marksInput) {
+                // Only include students with actually entered marks (not empty boxes)
+                if (rollCell && nameCell && marksInput && marksInput.value.trim() !== '') {
                     const studentData = {
                         roll_no: rollCell.textContent.trim(),
                         name: nameCell.textContent.trim(),
-                        marks: parseInt(marksInput.value) || 0,
+                        marks: parseInt(marksInput.value),
                         grade: gradeCell.textContent.trim(),
                         status: statusCell.textContent.trim(),
                         test_type: 'घटक चाचणी',
