@@ -867,9 +867,22 @@
         }
         
         function calculateGrade(input, rowIndex, maxMarks) {
-            const marks = parseInt(input.value) || 0;
+            // Check if field is empty (absent) vs explicit 0 (zero marks)
+            const inputValue = input.value.trim();
+            const isAbsent = inputValue === '';
+            const marks = isAbsent ? null : parseInt(inputValue) || 0;
+            
             const gradeElement = document.getElementById(`grade-${rowIndex}`);
             const statusElement = document.getElementById(`status-${rowIndex}`);
+            
+            if (isAbsent) {
+                // Absent student
+                statusElement.textContent = 'A';
+                statusElement.className = 'badge bg-warning';
+                gradeElement.textContent = 'A';
+                gradeElement.className = 'grade-badge bg-warning text-white';
+                return;
+            }
             
             let grade, gradeClass;
             const percentage = (marks / maxMarks) * 100;
@@ -898,13 +911,7 @@
             gradeElement.className = `grade-badge ${gradeClass} text-white`;
             
             const passPercentage = maxMarks === 20 ? 35 : 35; // 35% for both
-            if (marks === 0) {
-                // Absent student - use "A" for alphabetical sorting
-                statusElement.textContent = 'A';
-                statusElement.className = 'badge bg-warning';
-                gradeElement.textContent = 'A';
-                gradeElement.className = 'grade-badge bg-warning text-white';
-            } else if (percentage >= passPercentage) {
+            if (percentage >= passPercentage) {
                 statusElement.textContent = 'उत्तीर्ण';
                 statusElement.className = 'badge bg-success';
             } else {
