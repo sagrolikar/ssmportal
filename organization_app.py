@@ -4871,46 +4871,24 @@ def save_ghatak_marks():
         # This supports workflow: today save 4 students, tomorrow add 10 more students
         # No blocking for existing marks - teachers can add marks incrementally
         
-        # Save each student's marks to database using UPSERT logic - ONLY STUDENTS WITH ACTUAL MARKS
+        # Save each student's marks to database - ONLY STUDENTS WITH ACTUAL MARKS
         saved_count = 0
         for student in marks_data:
             # Only save if marks are entered (not 0 or empty)
             marks_value = student.get('marks')
             if marks_value is not None and marks_value != '' and marks_value > 0:
-                roll_no = str(student.get('roll_no', ''))
-                
-                # Check if this student's marks already exist
-                existing_mark = GhatakMarks.query.filter_by(
-                    roll_no=roll_no,
+                mark_entry = GhatakMarks(
+                    roll_no=str(student.get('roll_no', '')),
+                    name=student.get('name', ''),
                     standard=standard,
                     division=division,
                     test_no=test_no,
-                    subject=subject
-                ).first()
-                
-                if existing_mark:
-                    # UPDATE existing marks
-                    existing_mark.marks = marks_value
-                    existing_mark.name = student.get('name', '')
-                    existing_mark.grade = student.get('grade', 'A+')
-                    existing_mark.status = student.get('status', 'उत्तीर्ण')
-                    print(f"DEBUG: Updated marks for Roll {roll_no}")
-                else:
-                    # INSERT new marks
-                    mark_entry = GhatakMarks(
-                        roll_no=roll_no,
-                        name=student.get('name', ''),
-                        standard=standard,
-                        division=division,
-                        test_no=test_no,
-                        subject=subject,
-                        marks=marks_value,
-                        grade=student.get('grade', 'A+'),
-                        status=student.get('status', 'उत्तीर्ण')
-                    )
-                    db.session.add(mark_entry)
-                    print(f"DEBUG: Added new marks for Roll {roll_no}")
-                
+                    subject=subject,
+                    marks=marks_value,
+                    grade=student.get('grade', 'A+'),
+                    status=student.get('status', 'उत्तीर्ण')
+                )
+                db.session.add(mark_entry)
                 saved_count += 1
             else:
                 print(f"DEBUG: Skipping student {student.get('roll_no')} - no marks entered")
@@ -4931,40 +4909,6 @@ def save_ghatak_marks():
     except Exception as e:
         print(f"ERROR: Failed to save Ghatak marks: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500
-
-@app.route('/api/get-ghatak-marks', methods=['GET'])
-def get_ghatak_marks():
-    """Get existing घटक चाचणी marks from database"""
-    try:
-        standard = request.args.get('standard')
-        division = request.args.get('division') 
-        test_no = request.args.get('test_no')
-        subject = request.args.get('subject')
-        
-        # Query database for existing marks
-        marks = GhatakMarks.query.filter_by(
-            standard=standard,
-            division=division,
-            test_no=test_no,
-            subject=subject
-        ).all()
-        
-        # Convert to JSON format
-        marks_data = []
-        for mark in marks:
-            marks_data.append({
-                'roll_no': mark.roll_no,
-                'name': mark.name,
-                'marks': mark.marks,
-                'grade': mark.grade,
-                'status': mark.status
-            })
-        
-        return jsonify(marks_data)
-        
-    except Exception as e:
-        print(f"ERROR: Failed to get Ghatak marks: {str(e)}")
-        return jsonify([]), 500
 
 @app.route('/api/clear-selected-marks', methods=['POST'])
 def clear_selected_marks():

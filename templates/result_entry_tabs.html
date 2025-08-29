@@ -1398,19 +1398,19 @@
         }
         
         function validateGhatakMarks(input, uniqueId) {
-            const inputValue = input.value.trim().toUpperCase();
+            const inputValue = input.value.trim();
+            const isAbsent = inputValue === '';
             
-            // Handle "A" for absent students
-            if (inputValue === 'A' || inputValue === '') {
+            if (isAbsent) {
+                // Absent student - show "A"
                 const gradeElement = document.getElementById(`grade-${uniqueId}`);
                 const statusElement = document.getElementById(`status-${uniqueId}`);
                 if (gradeElement && statusElement) {
                     gradeElement.textContent = 'A';
                     gradeElement.className = 'grade-badge bg-warning text-white';
-                    statusElement.textContent = 'A - Absent';
+                    statusElement.textContent = 'A';
                     statusElement.className = 'badge bg-warning';
                 }
-                input.value = 'A'; // Set to standardized "A"
                 return;
             }
             
@@ -1484,48 +1484,23 @@
             const subject = document.getElementById('ghatakSubject').value;
             const standard = document.getElementById('ghatakClass').value;
             const division = document.getElementById('ghatakDivision') ? document.getElementById('ghatakDivision').value : 'A';
-            const testNo = document.getElementById('ghatakTestNo').value;
             
             try {
                 const response = await fetch(`/api/get-students?standard=${standard}&division=${division}`);
                 const students = await response.json();
                 
-                // Get existing marks for this test/subject/class
-                let existingMarks = {};
-                try {
-                    const marksResponse = await fetch(`/api/get-ghatak-marks?standard=${standard}&division=${division}&test_no=${testNo}&subject=${subject}`);
-                    if (marksResponse.ok) {
-                        const marksData = await marksResponse.json();
-                        marksData.forEach(mark => {
-                            existingMarks[mark.roll_no] = mark.marks;
-                        });
-                    }
-                } catch (e) {
-                    console.log('No existing marks found');
-                }
-                
                 const tbody = document.getElementById('ghatakStudents');
                 tbody.innerHTML = '';
                 
                 students.forEach((student, index) => {
-                    // Check if student has existing marks, otherwise default to "A" for absent
-                    const studentMarks = existingMarks[student.roll] || existingMarks[student.roll_no];
-                    let marksValue = '';
-                    
-                    if (studentMarks !== undefined && studentMarks > 0) {
-                        marksValue = `value="${studentMarks}"`;  // Show saved marks
-                    } else {
-                        marksValue = 'value="A"';  // Default to "A" for absent students
-                    }
-                    
                     const row = `
                         <tr class="student-row">
                             <td>${student.roll}</td>
                             <td class="fw-bold">${student.name}</td>
                             <td>${standard} ${division}</td>
                             <td>
-                                <input type="text" class="form-control marks-input-20" 
-                                       min="0" max="20" placeholder="A" ${marksValue}
+                                <input type="number" class="form-control marks-input-20" 
+                                       min="0" max="20" placeholder="0" 
                                        onchange="validateGhatakMarks(this, ${index + 200})" 
                                        oninput="validateGhatakMarks(this, ${index + 200})">
                             </td>
@@ -1539,8 +1514,6 @@
                     `;
                     tbody.innerHTML += row;
                 });
-                
-                console.log(`घटक चाचणी: ${students.length} students loaded for ${subject}`);
             } catch (error) {
                 alert('विद्यार्थी लोड करण्यात त्रुटी!');
             }
@@ -1565,32 +1538,19 @@
                 const statusCell = row.children[5];
                 
                 if (rollCell && nameCell && marksInput) {
-                    const marksValue = marksInput.value.trim().toUpperCase();
-                    let numericMarks = 0;
-                    
-                    // Convert "A" to 0 for absent students, else parse integer
-                    if (marksValue === 'A' || marksValue === '') {
-                        numericMarks = 0;
-                    } else {
-                        numericMarks = parseInt(marksValue) || 0;
-                    }
-                    
-                    // Only save students with actual marks > 0 (skip absent students)
-                    if (numericMarks > 0) {
-                        const studentData = {
-                            roll_no: rollCell.textContent.trim(),
-                            name: nameCell.textContent.trim(),
-                            marks: numericMarks,
-                            grade: gradeCell.textContent.trim(),
-                            status: statusCell.textContent.trim(),
-                            test_type: 'घटक चाचणी',
-                            test_no: testNo,
-                            subject: subject,
-                            standard: standard,
-                            division: division
-                        };
-                        marksData.push(studentData);
-                    }
+                    const studentData = {
+                        roll_no: rollCell.textContent.trim(),
+                        name: nameCell.textContent.trim(),
+                        marks: parseInt(marksInput.value) || 0,
+                        grade: gradeCell.textContent.trim(),
+                        status: statusCell.textContent.trim(),
+                        test_type: 'घटक चाचणी',
+                        test_no: testNo,
+                        subject: subject,
+                        standard: standard,
+                        division: division
+                    };
+                    marksData.push(studentData);
                 }
             });
             
