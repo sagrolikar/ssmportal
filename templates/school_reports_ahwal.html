@@ -328,14 +328,14 @@
                                                 </a>
                                             </td>
                                             <td>{{ student.standard }} {{ student.division }}</td>
-                                            <td title="Value: {{ student.marathi }}">{{ "A - Absent" if student.marathi == 0 else student.marathi }}</td>
-                                            <td>{{ "A - Absent" if (student.sanskrit == 0 and student.sanskrit is not none) else (student.sanskrit or '-') }}</td>
-                                            <td>{{ "A - Absent" if student.english == 0 else student.english }}</td>
-                                            <td>{{ "A - Absent" if student.mathematics == 0 else student.mathematics }}</td>
-                                            <td>{{ "A - Absent" if student.science == 0 else student.science }}</td>
-                                            <td>{{ "A - Absent" if student.history == 0 else student.history }}</td>
-                                            <td>{{ "A - Absent" if student.geography == 0 else student.geography }}</td>
-                                            <td>{{ "A - Absent" if (student.hindi == 0 and student.hindi is not none) else (student.hindi or '-') }}</td>
+                                            <td title="Value: {{ student.marathi }}">{{ "A" if student.marathi == 0 else student.marathi }}</td>
+                                            <td>{{ "A" if (student.sanskrit == 0 and student.sanskrit is not none) else (student.sanskrit or '-') }}</td>
+                                            <td>{{ "A" if student.english == 0 else student.english }}</td>
+                                            <td>{{ "A" if student.mathematics == 0 else student.mathematics }}</td>
+                                            <td>{{ "A" if student.science == 0 else student.science }}</td>
+                                            <td>{{ "A" if student.history == 0 else student.history }}</td>
+                                            <td>{{ "A" if student.geography == 0 else student.geography }}</td>
+                                            <td>{{ "A" if (student.hindi == 0 and student.hindi is not none) else (student.hindi or '-') }}</td>
                                             <td class="fw-bold text-primary">{{ student.total_marks }}</td>
                                             <td class="fw-bold text-success">{{ student.percentage }}%</td>
                                             <td>
@@ -539,14 +539,14 @@
                                                 </a>
                                             </td>
                                             <td>{{ student.standard }} {{ student.division }}</td>
-                                            <td>{{ "A - Absent" if student.marathi == 0 else student.marathi }}</td>
-                                            <td>{{ "A - Absent" if (student.sanskrit == 0 and student.sanskrit is not none) else (student.sanskrit or '-') }}</td>
-                                            <td>{{ "A - Absent" if student.english == 0 else student.english }}</td>
-                                            <td>{{ "A - Absent" if student.mathematics == 0 else student.mathematics }}</td>
-                                            <td>{{ "A - Absent" if student.science == 0 else student.science }}</td>
-                                            <td>{{ "A - Absent" if student.history == 0 else student.history }}</td>
-                                            <td>{{ "A - Absent" if student.geography == 0 else student.geography }}</td>
-                                            <td>{{ "A - Absent" if (student.hindi == 0 and student.hindi is not none) else (student.hindi or '-') }}</td>
+                                            <td>{{ "A" if student.marathi == 0 else student.marathi }}</td>
+                                            <td>{{ "A" if (student.sanskrit == 0 and student.sanskrit is not none) else (student.sanskrit or '-') }}</td>
+                                            <td>{{ "A" if student.english == 0 else student.english }}</td>
+                                            <td>{{ "A" if student.mathematics == 0 else student.mathematics }}</td>
+                                            <td>{{ "A" if student.science == 0 else student.science }}</td>
+                                            <td>{{ "A" if student.history == 0 else student.history }}</td>
+                                            <td>{{ "A" if student.geography == 0 else student.geography }}</td>
+                                            <td>{{ "A" if (student.hindi == 0 and student.hindi is not none) else (student.hindi or '-') }}</td>
                                             <td class="fw-bold text-primary">{{ student.total_marks }}</td>
                                             <td class="fw-bold text-success">{{ student.percentage }}%</td>
                                             <td>
@@ -974,7 +974,7 @@
                         case 'हिंदी': marks = student.hindi || 0; break;
                         default: marks = 0;
                     }
-                    return `<td class="text-center fw-bold">${marks === 0 ? 'A - Absent' : marks}</td>`;
+                    return `<td class="text-center fw-bold">${marks === 0 ? 'A' : marks}</td>`;
                 }).join('');
                 
                 html += `
@@ -1557,7 +1557,7 @@
                         marks = savedMarks[student.roll].marks;
                         grade = savedMarks[student.roll].grade;
                         status = savedMarks[student.roll].status;
-                        displayMarks = marks === 0 ? 'A - Absent' : marks;
+                        displayMarks = marks === 0 ? 'A' : marks;
                         
                         if (status === 'उत्तीर्ण') passedStudents++;
                         else failedStudents++;
