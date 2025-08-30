@@ -2227,6 +2227,86 @@
                         </div>
                         ${tableClone.outerHTML}
                         
+                        <!-- Summary Statistics Table -->
+                        <div style="margin-top: 30px; page-break-inside: avoid;">
+                            <table style="width: 100%; border-collapse: collapse; border: 2px solid #000; font-size: 11px;">
+                                <thead>
+                                    <tr style="background-color: #f8f9fa;">
+                                        <th style="border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; width: 15%;">TOTAL STUDENTS</th>
+                                        <th style="border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; width: 15%;">APPEARED</th>
+                                        <th style="border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; width: 15%;">PASS</th>
+                                        <th style="border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; width: 15%;">FAIL</th>
+                                        <th style="border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; width: 15%;">PERCENTAGE</th>
+                                        <th style="border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; width: 25%;">STATISTICS</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td style="border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; background-color: #e3f2fd;">${(() => {
+                                            const rows = tableClone.querySelectorAll('tbody tr');
+                                            return rows.length || 0;
+                                        })()}</td>
+                                        <td style="border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; background-color: #e8f5e8;">${(() => {
+                                            const rows = tableClone.querySelectorAll('tbody tr');
+                                            let appeared = 0;
+                                            rows.forEach(row => {
+                                                const cells = row.querySelectorAll('td');
+                                                if (cells.length > 5) {
+                                                    const totalCell = cells[cells.length - 3]; // Total marks column
+                                                    if (totalCell && parseInt(totalCell.textContent) > 0) appeared++;
+                                                }
+                                            });
+                                            return appeared;
+                                        })()}</td>
+                                        <td style="border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; background-color: #e8f5e8;">${(() => {
+                                            const rows = tableClone.querySelectorAll('tbody tr');
+                                            let pass = 0;
+                                            rows.forEach(row => {
+                                                const cells = row.querySelectorAll('td');
+                                                if (cells.length > 5) {
+                                                    const resultCell = cells[cells.length - 1]; // Result column
+                                                    if (resultCell && resultCell.textContent.includes('उत्तीर्ण')) pass++;
+                                                }
+                                            });
+                                            return pass;
+                                        })()}</td>
+                                        <td style="border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; background-color: #ffebee;">${(() => {
+                                            const rows = tableClone.querySelectorAll('tbody tr');
+                                            let fail = 0;
+                                            rows.forEach(row => {
+                                                const cells = row.querySelectorAll('td');
+                                                if (cells.length > 5) {
+                                                    const resultCell = cells[cells.length - 1]; // Result column
+                                                    if (resultCell && resultCell.textContent.includes('अनुत्तीर्ण')) fail++;
+                                                }
+                                            });
+                                            return fail;
+                                        })()}</td>
+                                        <td style="border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; background-color: #fff3e0;">${(() => {
+                                            const rows = tableClone.querySelectorAll('tbody tr');
+                                            let total = 0, pass = 0;
+                                            rows.forEach(row => {
+                                                const cells = row.querySelectorAll('td');
+                                                if (cells.length > 5) {
+                                                    const totalCell = cells[cells.length - 3];
+                                                    const resultCell = cells[cells.length - 1];
+                                                    if (totalCell && parseInt(totalCell.textContent) > 0) {
+                                                        total++;
+                                                        if (resultCell && resultCell.textContent.includes('उत्तीर्ण')) pass++;
+                                                    }
+                                                }
+                                            });
+                                            return total > 0 ? ((pass / total) * 100).toFixed(2) + '%' : '0%';
+                                        })()}</td>
+                                        <td style="border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; background-color: #f3e5f5;">
+                                            Class: ${getCurrentClass()}<br>
+                                            Test: ${testNo}
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
                         <!-- Signature Section -->
                         <div style="margin-top: 40px; display: flex; justify-content: space-between; align-items: flex-end; page-break-inside: avoid;">
                             <div style="text-align: center; width: 30%;">
