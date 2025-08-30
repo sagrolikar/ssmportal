@@ -645,37 +645,79 @@
             }
             
             try {
+                // Load students
                 const response = await fetch(`/api/get-students?standard=${standard}&division=${division}`);
                 const students = await response.json();
+                
+                // Load existing saved marks for Unit Test
+                const marksResponse = await fetch(`/api/get-unit-test-marks?standard=${standard}&division=${division}&subject=${subject}&test_no=${testNo}`);
+                const savedMarks = await marksResponse.json();
+                const marksMap = {};
+                
+                // Create a map of saved marks by roll number
+                if (savedMarks && savedMarks.students) {
+                    savedMarks.students.forEach(student => {
+                        marksMap[student.roll_no] = {
+                            marks: student.marks,
+                            grade: student.grade,
+                            status: student.status
+                        };
+                    });
+                }
                 
                 const tbody = document.getElementById('ghatakStudents');
                 tbody.innerHTML = '';
                 
                 students.forEach((student, index) => {
+                    const rollNo = student.roll;
+                    const savedData = marksMap[rollNo];
+                    const isAlreadySaved = savedData && savedData.marks !== undefined && savedData.marks !== 'A';
+                    
+                    // Determine input properties based on saved status
+                    const inputProps = isAlreadySaved 
+                        ? `readonly class="form-control marks-input-20 text-muted" style="background-color: #f8f9fa; opacity: 0.7;"` 
+                        : `class="form-control marks-input-20"`;
+                    
+                    const inputValue = isAlreadySaved ? savedData.marks : (savedData && savedData.marks === 'A' ? 'A' : '');
+                    const grade = isAlreadySaved ? savedData.grade : (savedData && savedData.marks === 'A' ? 'A' : '-');
+                    const status = isAlreadySaved ? savedData.status : (savedData && savedData.marks === 'A' ? 'A' : 'प्रलंबित');
+                    const gradeClass = isAlreadySaved ? 'bg-success' : (savedData && savedData.marks === 'A' ? 'bg-warning' : 'bg-secondary');
+                    const statusClass = isAlreadySaved ? 'bg-success' : (savedData && savedData.marks === 'A' ? 'bg-warning' : 'bg-warning');
+                    
                     const row = `
-                        <tr class="student-row">
-                            <td>${student.roll}</td>
-                            <td class="fw-bold">${student.name}</td>
+                        <tr class="student-row ${isAlreadySaved || (savedData && savedData.marks === 'A') ? 'saved-student' : ''}">
+                            <td>${rollNo}</td>
+                            <td class="fw-bold ${isAlreadySaved || (savedData && savedData.marks === 'A') ? 'text-muted' : ''}">${student.name}</td>
                             <td>${standard} ${division}</td>
                             <td>
-                                <input type="number" class="form-control marks-input-20" 
-                                       min="0" max="20" placeholder="0" 
+                                <input type="number" ${inputProps}
+                                       min="0" max="20" placeholder="0" value="${inputValue}"
                                        onchange="validateGhatakMarks(this, ${index + 200})" 
-                                       oninput="validateGhatakMarks(this, ${index + 200})">
+                                       oninput="validateGhatakMarks(this, ${index + 200})"
+                                       ${isAlreadySaved || (savedData && savedData.marks === 'A') ? 'title="या विद्यार्थ्याचे marks आधीच भरले आहेत"' : ''}>
+                                ${isAlreadySaved || (savedData && savedData.marks === 'A') ? '<small class="text-success d-block">✓ Saved</small>' : ''}
                             </td>
                             <td>
-                                <span id="grade-${index + 200}" class="grade-badge bg-secondary text-white">-</span>
+                                <span id="grade-${index + 200}" class="grade-badge ${gradeClass} text-white">${grade}</span>
                             </td>
                             <td>
-                                <span id="status-${index + 200}" class="badge bg-warning">प्रलंबित</span>
+                                <span id="status-${index + 200}" class="badge ${statusClass}">${status}</span>
                             </td>
                         </tr>
                     `;
                     tbody.innerHTML += row;
                 });
                 
+                // Show summary
+                const savedCount = Object.keys(marksMap).length;
+                const totalCount = students.length;
+                if (savedCount > 0) {
+                    console.log(`📊 घटक चाचणी: ${savedCount}/${totalCount} students already have saved marks`);
+                }
+                
                 alert(`${testNo} - ${subject} विषयाचे ${standard} ${division} वर्गाचे विद्यार्थी लोड केले!`);
             } catch (error) {
+                console.error('Error loading ghatak students:', error);
                 alert('विद्यार्थी लोड करण्यात त्रुटी!');
             }
         }
