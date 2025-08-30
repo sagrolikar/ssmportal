@@ -2298,9 +2298,34 @@
                                             });
                                             return total > 0 ? ((pass / total) * 100).toFixed(2) + '%' : '0%';
                                         })()}</td>
-                                        <td style="border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; background-color: #f3e5f5;">
-                                            Class: ${getCurrentClass()}<br>
-                                            Test: ${testNo}
+                                        <td style="border: 1px solid #000; padding: 8px; text-align: left; font-weight: bold; background-color: #f3e5f5; font-size: 9px;">
+                                            <strong>अनुक्रमानुसार श्रेणी:</strong><br>
+                                            ${(() => {
+                                                const rows = Array.from(tableClone.querySelectorAll('tbody tr'));
+                                                const students = [];
+                                                rows.forEach(row => {
+                                                    const cells = row.querySelectorAll('td');
+                                                    if (cells.length > 5) {
+                                                        const nameCell = cells[1]; // Name column
+                                                        const totalCell = cells[cells.length - 3]; // Total marks column
+                                                        const resultCell = cells[cells.length - 1]; // Result column
+                                                        if (nameCell && totalCell && resultCell) {
+                                                            const total = parseInt(totalCell.textContent) || 0;
+                                                            const name = nameCell.textContent.trim();
+                                                            const result = resultCell.textContent;
+                                                            if (total > 0 && result.includes('उत्तीर्ण')) {
+                                                                students.push({ name, total });
+                                                            }
+                                                        }
+                                                    }
+                                                });
+                                                students.sort((a, b) => b.total - a.total);
+                                                let result = '';
+                                                if (students[0]) result += `प्रथम: ${students[0].name}<br>`;
+                                                if (students[1]) result += `द्वितीय: ${students[1].name}<br>`;
+                                                if (students[2]) result += `तृतीय: ${students[2].name}`;
+                                                return result || 'कोणतेही students उत्तीर्ण नाहीत';
+                                            })()}
                                         </td>
                                     </tr>
                                 </tbody>
