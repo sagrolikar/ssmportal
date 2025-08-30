@@ -1007,31 +1007,72 @@
             const division = parts[1] || 'A';
             
             try {
+                // Load students
                 const response = await fetch(`/api/get-students?standard=${stdNum}&division=${division}`);
                 const students = await response.json();
+                
+                // Load existing saved marks for First Term
+                const marksResponse = await fetch(`/api/get-first-term-marks?standard=${stdNum}&division=${division}&subject=${subject}`);
+                const savedMarks = await marksResponse.json();
+                const marksMap = {};
+                
+                // Create a map of saved marks by roll number
+                if (savedMarks && savedMarks.students) {
+                    savedMarks.students.forEach(student => {
+                        marksMap[student.roll_no] = {
+                            marks: student.marks,
+                            grade: student.grade,
+                            status: student.status
+                        };
+                    });
+                }
                 
                 const tbody = document.getElementById('firstTermStudents');
                 tbody.innerHTML = '';
                 
                 students.forEach((student, index) => {
                     const uniqueId = 100 + index;  // Unique for first term
+                    const rollNo = student.roll_no;
+                    const savedData = marksMap[rollNo];
+                    const isAlreadySaved = savedData && savedData.marks !== undefined;
+                    
+                    // Determine input properties based on saved status
+                    const inputProps = isAlreadySaved 
+                        ? `readonly class="form-control marks-input text-muted" style="background-color: #f8f9fa; opacity: 0.7;"` 
+                        : `class="form-control marks-input"`;
+                    
+                    const inputValue = isAlreadySaved ? savedData.marks : '';
+                    const grade = isAlreadySaved ? savedData.grade : '-';
+                    const status = isAlreadySaved ? savedData.status : 'प्रलंबित';
+                    const gradeClass = isAlreadySaved ? 'bg-success' : 'bg-secondary';
+                    const statusClass = isAlreadySaved ? (status === 'A' ? 'bg-warning' : 'bg-success') : 'bg-warning';
+                    
                     const row = `
-                        <tr class="student-row">
-                            <td>${student.roll_no}</td>
-                            <td>${student.name}</td>
+                        <tr class="student-row ${isAlreadySaved ? 'saved-student' : ''}">
+                            <td>${rollNo}</td>
+                            <td class="fw-bold ${isAlreadySaved ? 'text-muted' : ''}">${student.name}</td>
                             <td>${student.standard}</td>
                             <td>
-                                <input type="number" class="form-control marks-input" 
-                                       min="0" max="100" 
+                                <input type="number" ${inputProps}
+                                       min="0" max="100" value="${inputValue}"
                                        oninput="validateFirstTermMarks(this, ${uniqueId})"
-                                       id="marks-${uniqueId}">
+                                       id="marks-${uniqueId}"
+                                       ${isAlreadySaved ? 'title="या विद्यार्थ्याचे marks आधीच भरले आहेत"' : ''}>
+                                ${isAlreadySaved ? '<small class="text-success d-block">✓ Saved</small>' : ''}
                             </td>
-                            <td><span class="grade-badge bg-secondary text-white" id="grade-${uniqueId}">-</span></td>
-                            <td><span class="badge bg-warning" id="status-${uniqueId}">प्रलंबित</span></td>
+                            <td><span class="grade-badge ${gradeClass} text-white" id="grade-${uniqueId}">${grade}</span></td>
+                            <td><span class="badge ${statusClass}" id="status-${uniqueId}">${status}</span></td>
                         </tr>
                     `;
                     tbody.innerHTML += row;
                 });
+                
+                // Show summary
+                const savedCount = Object.keys(marksMap).length;
+                const totalCount = students.length;
+                if (savedCount > 0) {
+                    console.log(`📊 प्रथम सत्र: ${savedCount}/${totalCount} students already have saved marks`);
+                }
                 
                 console.log(`प्रथम सत्र: ${students.length} students loaded for ${subject}`);
             } catch (error) {
@@ -1058,21 +1099,51 @@
             alert(`सर्व विद्यार्थ्यांना ${batchMarks} गुण दिले!`);
         }
 
-        function clearAllFirstTermMarks() {
-            const confirmation = confirm('⚠️ प्रथम सत्र परीक्षा के सर्व गुण साफ करायचे?\n\nही क्रिया अपरिवर्तनीय आहे!');
+        async function clearAllFirstTermMarks() {
+            const subject = document.getElementById('firstTermSubject').value;
+            const standard = document.getElementById('firstTermClass').value;
+            
+            if (!subject) {
+                alert('कृपया subject निवडा!');
+                return;
+            }
+            
+            const confirmation = confirm(`⚠️ प्रथम सत्र ${subject} साठी सर्व गुण साफ करायचे?\n\nही क्रिया अपरिवर्तनीय आहे!`);
             if (!confirmation) return;
             
-            const marksInputs = document.querySelectorAll('#firstTermStudents input[type="number"]');
-            marksInputs.forEach((input, index) => {
-                const uniqueId = 100 + index;
-                input.value = '';
-                document.getElementById(`grade-${uniqueId}`).textContent = '-';
-                document.getElementById(`grade-${uniqueId}`).className = 'grade-badge bg-secondary text-white';
-                document.getElementById(`status-${uniqueId}`).textContent = 'प्रलंबित';
-                document.getElementById(`status-${uniqueId}`).className = 'badge bg-warning';
-            });
+            // Parse standard and division
+            const parts = standard.split(' ');
+            const stdNum = parts[0];
+            const division = parts[1] || 'A';
             
-            alert('प्रथम सत्र चे सर्व गुण साफ केले!');
+            try {
+                const response = await fetch('/api/clear-tab-specific-marks', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        tab_type: 'pratham_satra',
+                        subject: subject,
+                        standard: stdNum,
+                        division: division
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    alert(`✅ ${result.message}`);
+                    // Reload students to show them as editable again
+                    await loadFirstTermStudents();
+                } else {
+                    alert(`❌ ${result.message}`);
+                }
+                
+            } catch (error) {
+                console.error('Error clearing first term marks:', error);
+                alert('प्रथम सत्र marks clear करण्यात त्रुटी झाली!');
+            }
         }
 
         function validateFirstTermMarks(input, uniqueId) {
@@ -1104,31 +1175,72 @@
             const division = parts[1] || 'A';
             
             try {
+                // Load students
                 const response = await fetch(`/api/get-students?standard=${stdNum}&division=${division}`);
                 const students = await response.json();
+                
+                // Load existing saved marks for Second Term
+                const marksResponse = await fetch(`/api/get-second-term-marks?standard=${stdNum}&division=${division}&subject=${subject}`);
+                const savedMarks = await marksResponse.json();
+                const marksMap = {};
+                
+                // Create a map of saved marks by roll number
+                if (savedMarks && savedMarks.students) {
+                    savedMarks.students.forEach(student => {
+                        marksMap[student.roll_no] = {
+                            marks: student.marks,
+                            grade: student.grade,
+                            status: student.status
+                        };
+                    });
+                }
                 
                 const tbody = document.getElementById('secondTermStudents');
                 tbody.innerHTML = '';
                 
                 students.forEach((student, index) => {
                     const uniqueId = 200 + index;  // Unique for second term
+                    const rollNo = student.roll_no;
+                    const savedData = marksMap[rollNo];
+                    const isAlreadySaved = savedData && savedData.marks !== undefined;
+                    
+                    // Determine input properties based on saved status
+                    const inputProps = isAlreadySaved 
+                        ? `readonly class="form-control marks-input text-muted" style="background-color: #f8f9fa; opacity: 0.7;"` 
+                        : `class="form-control marks-input"`;
+                    
+                    const inputValue = isAlreadySaved ? savedData.marks : '';
+                    const grade = isAlreadySaved ? savedData.grade : '-';
+                    const status = isAlreadySaved ? savedData.status : 'प्रलंबित';
+                    const gradeClass = isAlreadySaved ? 'bg-success' : 'bg-secondary';
+                    const statusClass = isAlreadySaved ? (status === 'A' ? 'bg-warning' : 'bg-success') : 'bg-warning';
+                    
                     const row = `
-                        <tr class="student-row">
-                            <td>${student.roll_no}</td>
-                            <td>${student.name}</td>
+                        <tr class="student-row ${isAlreadySaved ? 'saved-student' : ''}">
+                            <td>${rollNo}</td>
+                            <td class="fw-bold ${isAlreadySaved ? 'text-muted' : ''}">${student.name}</td>
                             <td>${student.standard}</td>
                             <td>
-                                <input type="number" class="form-control marks-input" 
-                                       min="0" max="100" 
+                                <input type="number" ${inputProps}
+                                       min="0" max="100" value="${inputValue}"
                                        oninput="validateSecondTermMarks(this, ${uniqueId})"
-                                       id="marks-${uniqueId}">
+                                       id="marks-${uniqueId}"
+                                       ${isAlreadySaved ? 'title="या विद्यार्थ्याचे marks आधीच भरले आहेत"' : ''}>
+                                ${isAlreadySaved ? '<small class="text-success d-block">✓ Saved</small>' : ''}
                             </td>
-                            <td><span class="grade-badge bg-secondary text-white" id="grade-${uniqueId}">-</span></td>
-                            <td><span class="badge bg-warning" id="status-${uniqueId}">प्रलंबित</span></td>
+                            <td><span class="grade-badge ${gradeClass} text-white" id="grade-${uniqueId}">${grade}</span></td>
+                            <td><span class="badge ${statusClass}" id="status-${uniqueId}">${status}</span></td>
                         </tr>
                     `;
                     tbody.innerHTML += row;
                 });
+                
+                // Show summary
+                const savedCount = Object.keys(marksMap).length;
+                const totalCount = students.length;
+                if (savedCount > 0) {
+                    console.log(`📊 द्वितीय सत्र: ${savedCount}/${totalCount} students already have saved marks`);
+                }
                 
                 console.log(`द्वितीय सत्र: ${students.length} students loaded for ${subject}`);
             } catch (error) {
@@ -1155,21 +1267,51 @@
             alert(`सर्व विद्यार्थ्यांना ${batchMarks} गुण दिले!`);
         }
 
-        function clearAllSecondTermMarks() {
-            const confirmation = confirm('⚠️ द्वितीय सत्र परीक्षा के सर्व गुण साफ करायचे?\n\nही क्रिया अपरिवर्तनीय आहे!');
+        async function clearAllSecondTermMarks() {
+            const subject = document.getElementById('secondTermSubject').value;
+            const standard = document.getElementById('secondTermClass').value;
+            
+            if (!subject) {
+                alert('कृपया subject निवडा!');
+                return;
+            }
+            
+            const confirmation = confirm(`⚠️ द्वितीय सत्र ${subject} साठी सर्व गुण साफ करायचे?\n\nही क्रिया अपरिवर्तनीय आहे!`);
             if (!confirmation) return;
             
-            const marksInputs = document.querySelectorAll('#secondTermStudents input[type="number"]');
-            marksInputs.forEach((input, index) => {
-                const uniqueId = 200 + index;
-                input.value = '';
-                document.getElementById(`grade-${uniqueId}`).textContent = '-';
-                document.getElementById(`grade-${uniqueId}`).className = 'grade-badge bg-secondary text-white';
-                document.getElementById(`status-${uniqueId}`).textContent = 'प्रलंबित';
-                document.getElementById(`status-${uniqueId}`).className = 'badge bg-warning';
-            });
+            // Parse standard and division
+            const parts = standard.split(' ');
+            const stdNum = parts[0];
+            const division = parts[1] || 'A';
             
-            alert('द्वितीय सत्र चे सर्व गुण साफ केले!');
+            try {
+                const response = await fetch('/api/clear-tab-specific-marks', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        tab_type: 'dvitiya_satra',
+                        subject: subject,
+                        standard: stdNum,
+                        division: division
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    alert(`✅ ${result.message}`);
+                    // Reload students to show them as editable again
+                    await loadSecondTermStudents();
+                } else {
+                    alert(`❌ ${result.message}`);
+                }
+                
+            } catch (error) {
+                console.error('Error clearing second term marks:', error);
+                alert('द्वितीय सत्र marks clear करण्यात त्रुटी झाली!');
+            }
         }
 
         function validateSecondTermMarks(input, uniqueId) {
