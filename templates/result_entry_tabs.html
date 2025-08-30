@@ -649,19 +649,23 @@
                 const response = await fetch(`/api/get-students?standard=${standard}&division=${division}`);
                 const students = await response.json();
                 
-                // Load existing saved marks for Unit Test
-                const marksResponse = await fetch(`/api/get-unit-test-marks?standard=${standard}&division=${division}&subject=${subject}&test_no=${testNo}`);
+                // Load existing saved marks for Unit Test  
+                const marksResponse = await fetch(`/api/get-unit-test-marks?standard=${standard}&division=${division}&test_no=${testNo}`);
                 const savedMarks = await marksResponse.json();
                 const marksMap = {};
                 
-                // Create a map of saved marks by roll number
-                if (savedMarks && savedMarks.students) {
-                    savedMarks.students.forEach(student => {
-                        marksMap[student.roll_no] = {
-                            marks: student.marks,
-                            grade: student.grade,
-                            status: student.status
-                        };
+                // Create a map of saved marks by roll number for the selected subject
+                if (savedMarks && savedMarks.marks_data) {
+                    savedMarks.marks_data.forEach(student => {
+                        // Get marks for the selected subject
+                        const subjectMarks = student[getSubjectKey(subject)];
+                        if (subjectMarks !== undefined && subjectMarks !== 0) {
+                            marksMap[student.roll_no] = {
+                                marks: subjectMarks === 'A' ? 'A' : subjectMarks,
+                                grade: subjectMarks === 'A' ? 'A' : getGradeForMarks(subjectMarks, 20),
+                                status: subjectMarks === 'A' ? 'A' : (subjectMarks >= 7 ? 'उत्तीर्ण' : 'अनुत्तीर्ण')
+                            };
+                        }
                     });
                 }
                 
@@ -1987,6 +1991,33 @@
             };
             
             reader.readAsText(file);
+        }
+
+        // Helper function to get subject key for API response
+        function getSubjectKey(marathi_subject) {
+            const mapping = {
+                'मराठी': 'marathi',
+                'संस्कृत': 'sanskrit', 
+                'इंग्रजी': 'english',
+                'गणित': 'mathematics',
+                'विज्ञान': 'science',
+                'इतिहास': 'history',
+                'भूगोल': 'geography',
+                'हिंदी': 'hindi'
+            };
+            return mapping[marathi_subject] || 'marathi';
+        }
+        
+        // Helper function to calculate grade for given marks
+        function getGradeForMarks(marks, maxMarks) {
+            const percentage = (marks / maxMarks) * 100;
+            if (percentage >= 85) return 'A+';
+            if (percentage >= 75) return 'A';
+            if (percentage >= 65) return 'B+';
+            if (percentage >= 55) return 'B';
+            if (percentage >= 45) return 'C+';
+            if (percentage >= 35) return 'C';
+            return 'D';
         }
 
         // Clear Ghatak marks function - with re-enable editing for cleared students

@@ -3844,6 +3844,84 @@ def get_unit_test_marks():
         print(f"❌ Error loading unit test marks: {e}")
         return jsonify({'error': str(e)}), 500
 
+@app.route('/api/get-first-term-marks')
+def get_first_term_marks():
+    """API endpoint to get saved first term marks from DATABASE"""
+    try:
+        # Get parameters
+        standard = request.args.get('standard', '6th')
+        division = request.args.get('division', 'A')
+        subject = request.args.get('subject', 'मराठी')
+        
+        print(f"🔍 Loading first term marks from DATABASE: {standard} {division} {subject}")
+        
+        marks_entries = FirstTermMarks.query.filter_by(
+            standard=standard,
+            division=division,
+            subject=subject
+        ).all()
+        
+        if not marks_entries:
+            print(f"❌ No first term marks found for {standard} {division} {subject}")
+            return jsonify({'students': []}), 200
+        
+        students = []
+        for mark_entry in marks_entries:
+            student_data = {
+                'roll_no': str(mark_entry.roll_no),
+                'name': mark_entry.name,
+                'marks': mark_entry.marks,
+                'grade': mark_entry.grade,
+                'status': mark_entry.status
+            }
+            students.append(student_data)
+            
+        print(f"✅ Found {len(students)} first term marks records")
+        return jsonify({'students': students})
+        
+    except Exception as e:
+        print(f"❌ Error loading first term marks: {e}")
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/get-second-term-marks')
+def get_second_term_marks():
+    """API endpoint to get saved second term marks from DATABASE"""
+    try:
+        # Get parameters
+        standard = request.args.get('standard', '6th')
+        division = request.args.get('division', 'A')
+        subject = request.args.get('subject', 'मराठी')
+        
+        print(f"🔍 Loading second term marks from DATABASE: {standard} {division} {subject}")
+        
+        marks_entries = SecondTermMarks.query.filter_by(
+            standard=standard,
+            division=division,
+            subject=subject
+        ).all()
+        
+        if not marks_entries:
+            print(f"❌ No second term marks found for {standard} {division} {subject}")
+            return jsonify({'students': []}), 200
+        
+        students = []
+        for mark_entry in marks_entries:
+            student_data = {
+                'roll_no': str(mark_entry.roll_no),
+                'name': mark_entry.name,
+                'marks': mark_entry.marks,
+                'grade': mark_entry.grade,
+                'status': mark_entry.status
+            }
+            students.append(student_data)
+            
+        print(f"✅ Found {len(students)} second term marks records")
+        return jsonify({'students': students})
+        
+    except Exception as e:
+        print(f"❌ Error loading second term marks: {e}")
+        return jsonify({'error': str(e)}), 500
+
 def get_grade(marks, max_marks):
     """Calculate grade based on percentage"""
     try:
