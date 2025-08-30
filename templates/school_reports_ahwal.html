@@ -2158,6 +2158,9 @@
             const testNo = document.getElementById('unitTestNo').value;
             const button = event.target;
             
+            // Get teacher name from server template
+            const teacherName = '{{ teacher_name or "श्री. संजय अडेकर" }}';
+            
             try {
                 button.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>PDF तयार करत आहे...';
                 button.disabled = true;
@@ -2339,7 +2342,7 @@
                                     वर्गशिक्षक
                                 </div>
                                 <div style="font-size: 9px; color: #666; margin-top: 2px;">
-                                    श्री. संजय अडेकर
+                                    ${teacherName}
                                 </div>
                             </div>
                             <div style="text-align: center; width: 30%;">
