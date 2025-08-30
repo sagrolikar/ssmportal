@@ -486,7 +486,7 @@
                             </button>
                         </div>
                         <div class="col-md-6 text-end">
-                            <button class="btn btn-info" onclick="clearAllMarks()">
+                            <button class="btn btn-danger" onclick="clearGhatakMarks()">
                                 <i class="fas fa-eraser"></i> सर्व गुण साफ करा
                             </button>
                         </div>
@@ -1484,37 +1484,81 @@
             const subject = document.getElementById('ghatakSubject').value;
             const standard = document.getElementById('ghatakClass').value;
             const division = document.getElementById('ghatakDivision') ? document.getElementById('ghatakDivision').value : 'A';
+            const testNo = document.getElementById('ghatakTestNo').value;
             
             try {
+                // Load students
                 const response = await fetch(`/api/get-students?standard=${standard}&division=${division}`);
                 const students = await response.json();
+                
+                // Load existing saved marks
+                const marksResponse = await fetch(`/api/get-unit-test-marks?standard=${standard}&division=${division}&test_no=${testNo}&subject=${subject}`);
+                const savedMarks = await marksResponse.json();
+                const marksMap = {};
+                
+                // Create a map of saved marks by roll number
+                if (savedMarks && savedMarks.students) {
+                    savedMarks.students.forEach(student => {
+                        marksMap[student.roll_no] = {
+                            marks: student.marks,
+                            grade: student.grade,
+                            status: student.status
+                        };
+                    });
+                }
                 
                 const tbody = document.getElementById('ghatakStudents');
                 tbody.innerHTML = '';
                 
                 students.forEach((student, index) => {
+                    const rollNo = student.roll || student.roll_no;
+                    const savedData = marksMap[rollNo];
+                    const isAlreadySaved = savedData && savedData.marks !== undefined;
+                    
+                    // Determine input properties based on saved status
+                    const inputProps = isAlreadySaved 
+                        ? `readonly class="form-control marks-input-20 text-muted" style="background-color: #f8f9fa; opacity: 0.7;"` 
+                        : `class="form-control marks-input-20"`;
+                    
+                    const inputValue = isAlreadySaved ? savedData.marks : '';
+                    const grade = isAlreadySaved ? savedData.grade : '-';
+                    const status = isAlreadySaved ? savedData.status : 'प्रलंबित';
+                    const gradeClass = isAlreadySaved ? 'bg-success' : 'bg-secondary';
+                    const statusClass = isAlreadySaved ? (status === 'A' ? 'bg-warning' : 'bg-success') : 'bg-warning';
+                    
                     const row = `
-                        <tr class="student-row">
-                            <td>${student.roll}</td>
-                            <td class="fw-bold">${student.name}</td>
+                        <tr class="student-row ${isAlreadySaved ? 'saved-student' : ''}">
+                            <td>${rollNo}</td>
+                            <td class="fw-bold ${isAlreadySaved ? 'text-muted' : ''}">${student.name}</td>
                             <td>${standard} ${division}</td>
                             <td>
-                                <input type="number" class="form-control marks-input-20" 
-                                       min="0" max="20" placeholder="0" 
+                                <input type="number" ${inputProps}
+                                       min="0" max="20" placeholder="0" value="${inputValue}"
                                        onchange="validateGhatakMarks(this, ${index + 200})" 
-                                       oninput="validateGhatakMarks(this, ${index + 200})">
+                                       oninput="validateGhatakMarks(this, ${index + 200})"
+                                       ${isAlreadySaved ? 'title="या विद्यार्थ्याचे marks आधीच भरले आहेत"' : ''}>
+                                ${isAlreadySaved ? '<small class="text-success d-block">✓ Saved</small>' : ''}
                             </td>
                             <td>
-                                <span id="grade-${index + 200}" class="grade-badge bg-secondary text-white">-</span>
+                                <span id="grade-${index + 200}" class="grade-badge ${gradeClass} text-white">${grade}</span>
                             </td>
                             <td>
-                                <span id="status-${index + 200}" class="badge bg-warning">प्रलंबित</span>
+                                <span id="status-${index + 200}" class="badge ${statusClass}">${status}</span>
                             </td>
                         </tr>
                     `;
                     tbody.innerHTML += row;
                 });
+                
+                // Show summary
+                const savedCount = Object.keys(marksMap).length;
+                const totalCount = students.length;
+                if (savedCount > 0) {
+                    console.log(`📊 ${savedCount}/${totalCount} students already have saved marks`);
+                }
+                
             } catch (error) {
+                console.error('Error loading students:', error);
                 alert('विद्यार्थी लोड करण्यात त्रुटी!');
             }
         }
@@ -1759,6 +1803,53 @@
             };
             
             reader.readAsText(file);
+        }
+
+        // Clear Ghatak marks function - with re-enable editing for cleared students
+        async function clearGhatakMarks() {
+            const testNo = document.getElementById('ghatakTestNo').value;
+            const subject = document.getElementById('ghatakSubject').value;
+            const standard = document.getElementById('ghatakClass').value;
+            const division = document.getElementById('ghatakDivision') ? document.getElementById('ghatakDivision').value : 'A';
+            
+            if (!subject || !testNo) {
+                alert('कृपया test number आणि subject निवडा!');
+                return;
+            }
+            
+            // Confirm before clearing
+            const confirmClear = confirm(`❌ ${testNo} - ${subject} साठी सर्व marks clear करू?`);
+            if (!confirmClear) return;
+            
+            try {
+                const response = await fetch('/api/clear-tab-specific-marks', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        tab_type: 'ghatak',
+                        test_no: testNo,
+                        subject: subject,
+                        standard: standard,
+                        division: division
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    alert(`✅ ${result.message}`);
+                    // Reload students to show them as editable again
+                    await loadGhatakStudents();
+                } else {
+                    alert(`❌ ${result.message}`);
+                }
+                
+            } catch (error) {
+                console.error('Error clearing marks:', error);
+                alert('Marks clear करण्यात त्रुटी झाली!');
+            }
         }
 
         // Load custom subjects from localStorage on page load
