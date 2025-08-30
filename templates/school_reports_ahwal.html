@@ -2335,6 +2335,109 @@
                             </table>
                         </div>
                         
+                        <!-- Top 4 Students Table (प्रथम, द्वितीय, तृतीय, चतुर्थ) -->
+                        <div style="margin-top: 30px; page-break-inside: avoid;">
+                            <h4 style="text-align: center; font-weight: bold; color: #2E7D32; margin-bottom: 15px; font-size: 14px;">
+                                🏆 श्रेष्ठ विद्यार्थी आहवाल (टॉप 4)
+                            </h4>
+                            ${(() => {
+                                const rows = Array.from(tableClone.querySelectorAll('tbody tr'));
+                                const students = [];
+                                
+                                // Extract student data from main table
+                                rows.forEach(row => {
+                                    const cells = row.querySelectorAll('td');
+                                    if (cells.length > 5) {
+                                        const rollCell = cells[0];
+                                        const nameCell = cells[1];
+                                        const totalCell = cells[cells.length - 3];
+                                        const resultCell = cells[cells.length - 1];
+                                        
+                                        if (rollCell && nameCell && totalCell && resultCell) {
+                                            const roll = rollCell.textContent.trim();
+                                            const name = nameCell.textContent.trim();
+                                            const total = parseInt(totalCell.textContent) || 0;
+                                            const result = resultCell.textContent;
+                                            
+                                            // Only include passed students with marks > 0
+                                            if (total > 0 && result.includes('उत्तीर्ण')) {
+                                                // Extract individual subject marks from main table header
+                                                const headerCells = tableClone.querySelectorAll('thead th');
+                                                const subjectMarks = {};
+                                                
+                                                // Map subject marks (skip roll, name, total, percentage, result columns)
+                                                for (let i = 2; i < cells.length - 3; i++) {
+                                                    if (headerCells[i]) {
+                                                        const subject = headerCells[i].textContent.trim();
+                                                        const marks = parseInt(cells[i].textContent) || 0;
+                                                        subjectMarks[subject] = marks;
+                                                    }
+                                                }
+                                                
+                                                students.push({ roll, name, total, subjectMarks });
+                                            }
+                                        }
+                                    }
+                                });
+                                
+                                // Sort by total marks (highest first) and take top 4
+                                students.sort((a, b) => b.total - a.total);
+                                const top4 = students.slice(0, 4);
+                                
+                                if (top4.length === 0) {
+                                    return '<div style="text-align: center; color: #666; font-style: italic;">कोणतेही students उत्तीर्ण नाहीत</div>';
+                                }
+                                
+                                // Generate compact table
+                                let tableHTML = '<table style="width: 100%; border-collapse: collapse; border: 2px solid #000; font-size: 10px; margin: 0 auto;">';
+                                
+                                // Header row
+                                tableHTML += '<thead><tr style="background-color: #4CAF50; color: white;">';
+                                tableHTML += '<th style="border: 1px solid #000; padding: 6px; text-align: center; font-weight: bold;">क्र</th>';
+                                tableHTML += '<th style="border: 1px solid #000; padding: 6px; text-align: center; font-weight: bold;">नाव</th>';
+                                
+                                // Add subject headers dynamically
+                                const subjects = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास'];
+                                subjects.forEach(subject => {
+                                    tableHTML += \`<th style="border: 1px solid #000; padding: 6px; text-align: center; font-weight: bold;">\${subject}</th>\`;
+                                });
+                                
+                                tableHTML += '<th style="border: 1px solid #000; padding: 6px; text-align: center; font-weight: bold;">एकूण गुण</th>';
+                                tableHTML += '<th style="border: 1px solid #000; padding: 6px; text-align: center; font-weight: bold;">टक्के</th>';
+                                tableHTML += '<th style="border: 1px solid #000; padding: 6px; text-align: center; font-weight: bold;">श्रेणी</th>';
+                                tableHTML += '</tr></thead><tbody>';
+                                
+                                // Student rows
+                                const ranks = ['प्रथम श्रेणी', 'द्वितीय श्रेणी', 'तृतीय श्रेणी', 'चतुर्थ श्रेणी'];
+                                top4.forEach((student, index) => {
+                                    const rowColor = index % 2 === 0 ? '#f8f9fa' : '#ffffff';
+                                    tableHTML += \`<tr style="background-color: \${rowColor};">\`;
+                                    tableHTML += \`<td style="border: 1px solid #000; padding: 6px; text-align: center; font-weight: bold;">\${index + 1}</td>\`;
+                                    tableHTML += \`<td style="border: 1px solid #000; padding: 6px; text-align: left; font-weight: bold;">\${student.name}</td>\`;
+                                    
+                                    // Add subject marks
+                                    let totalMarks = 0;
+                                    subjects.forEach(subject => {
+                                        const marks = student.subjectMarks[subject] || 0;
+                                        totalMarks += marks;
+                                        tableHTML += \`<td style="border: 1px solid #000; padding: 6px; text-align: center;">\${marks}</td>\`;
+                                    });
+                                    
+                                    // Total and percentage
+                                    const maxMarks = subjects.length * 20; // Assuming 20 marks per subject
+                                    const percentage = ((totalMarks / maxMarks) * 100).toFixed(1);
+                                    
+                                    tableHTML += \`<td style="border: 1px solid #000; padding: 6px; text-align: center; font-weight: bold; background-color: #e3f2fd;">\${totalMarks}</td>\`;
+                                    tableHTML += \`<td style="border: 1px solid #000; padding: 6px; text-align: center; font-weight: bold; background-color: #e8f5e8;">\${percentage}</td>\`;
+                                    tableHTML += \`<td style="border: 1px solid #000; padding: 6px; text-align: center; font-weight: bold; color: #2E7D32;">\${ranks[index] || 'श्रेणी'}</td>\`;
+                                    tableHTML += '</tr>';
+                                });
+                                
+                                tableHTML += '</tbody></table>';
+                                return tableHTML;
+                            })()}
+                        </div>
+
                         <!-- Signature Section -->
                         <div style="margin-top: 40px; display: flex; justify-content: space-between; align-items: flex-end; page-break-inside: avoid;">
                             <div style="text-align: center; width: 30%;">
