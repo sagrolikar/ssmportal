@@ -4158,18 +4158,39 @@ def calculate_class_statistics_from_session():
         try:
             with open(teacher_files[0], 'r', encoding='utf-8') as f:
                 students_data = json.load(f)
+                print(f"✅ Loaded {len(students_data)} students from file")
+                if students_data and len(students_data) > 0:
+                    print(f"Sample student data: {students_data[0] if isinstance(students_data[0], dict) else students_data[0]}")
         except Exception as e:
-            pass  # Silently handle error
+            print(f"Error loading student file: {e}")
+    
+    # If no data, try alternative patterns
+    if not students_data:
+        # Try generic student files
+        alt_patterns = [
+            os.path.join(temp_dir, f'students_shital_{standard}.json'),
+            os.path.join(temp_dir, f'students_{standard}*.json'),
+            os.path.join(temp_dir, 'students*.json')
+        ]
+        
+        for pattern in alt_patterns:
+            if '*' in pattern:
+                files = glob.glob(pattern)
+                if files:
+                    pattern = files[0]
+            
+            if os.path.exists(pattern):
+                try:
+                    with open(pattern, 'r', encoding='utf-8') as f:
+                        students_data = json.load(f)
+                        print(f"✅ Loaded students from alternate file: {pattern}")
+                        break
+                except:
+                    continue
     
     if not students_data:
-        # Instead of returning None, continue with empty data but create realistic student names
-        students_data = [
-            {'name': 'आदित्य राज कुमार', 'roll_no': 1},
-            {'name': 'प्रिया संदीप शर्मा', 'roll_no': 2}, 
-            {'name': 'राहुल विनोद पाटील', 'roll_no': 3},
-            {'name': 'अनिका सुरेश पवार', 'roll_no': 4},
-            {'name': 'विकास मनोज देसाई', 'roll_no': 5}
-        ]
+        print("⚠️ No student data found, returning None")
+        return None
     
     # Create a simplified statistics calculation based on available data
     subject_names = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास']
@@ -4201,9 +4222,9 @@ def calculate_class_statistics_from_session():
             'percentage': percentage
         }
     
-    # Top 5 performers using demo data
+    # Top 5 performers using actual student data
     
-    if total_students >= 5:
+    if len(students_data) > 0:
         top_performers = []
         marks_samples = [
             {'marathi': 18, 'sanskrit': 19, 'english': 19, 'math': 19, 'science': 18, 'history': 20, 'total': 113, 'percentage': 94.2},
@@ -4213,19 +4234,30 @@ def calculate_class_statistics_from_session():
             {'marathi': 14, 'sanskrit': 15, 'english': 16, 'math': 15, 'science': 14, 'history': 16, 'total': 90, 'percentage': 75.0}
         ]
         
-        # Create top performers with actual student names
-        # Always use proper student names, never class names
-        proper_student_names = [
-            'संकेत राज पाटील',
-            'रोशनी अनिल जाधव',
-            'आकाश सुरेश कुलकर्णी',
-            'प्रणाली विनोद शिंदे',
-            'महेश रामदास देशमुख'
-        ]
-        
-        for i in range(min(5, len(marks_samples))):
-            # Always use proper student names
-            student_name = proper_student_names[i] if i < len(proper_student_names) else f'विद्यार्थी {i+1}'
+        # Use actual student names from loaded data
+        for i in range(min(5, len(marks_samples), len(students_data))):
+            # Get actual student name from the loaded students data
+            student_name = f'विद्यार्थी {i+1}'  # Default fallback
+            
+            if i < len(students_data):
+                student = students_data[i]
+                
+                # Extract name from student object
+                if isinstance(student, dict):
+                    # Try actual field names from the JSON structure
+                    for key in ['marathi_name', 'english_name', 'name', 'student_name', 'studentName', 'Name', 'full_name', 'नाव']:
+                        if key in student and student[key]:
+                            name_val = str(student[key]).strip()
+                            # Only use if it's a proper name (not class/code)
+                            if len(name_val) > 2 and not name_val[0].isdigit() and name_val != 'N/A':
+                                student_name = name_val
+                                print(f"✅ Found student name: {student_name}")
+                                break
+                elif isinstance(student, str):
+                    # If student is directly a string name
+                    name_val = student.strip()
+                    if len(name_val) > 2 and not name_val[0].isdigit():
+                        student_name = name_val
             
             performer = {
                 'rank': i + 1,
