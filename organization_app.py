@@ -3406,14 +3406,13 @@ def school_reports_ahwal():
                     print(f"DEBUG: student_dict marathi: {student_dict.get('marathi', 'MISSING')}")
                     print(f"DEBUG: student_dict mathematics: {student_dict.get('mathematics', 'MISSING')}")
                 
-                # Calculate total marks (out of 800 total for 8 subjects)
+                # Calculate total marks (out of 120 total for 6 subjects, 20 marks each)
                 marks_sum = (student_dict['marathi'] + student_dict['english'] + 
                            student_dict['mathematics'] + student_dict['science'] + 
-                           student_dict['sanskrit'] + student_dict['history'] + 
-                           student_dict['geography'] + student_dict['hindi'])
+                           student_dict['sanskrit'] + student_dict['history'])
                 
                 student_dict['total_marks'] = marks_sum
-                student_dict['percentage'] = round((marks_sum / 800) * 100, 2)
+                student_dict['percentage'] = round((marks_sum / 120) * 100, 2)
                 
                 # Assign grade based on percentage
                 if student_dict['percentage'] >= 90:
@@ -3430,16 +3429,14 @@ def school_reports_ahwal():
                     student_dict['grade'] = 'D'
                 
                 # Set basic pass/fail status for Ghatak Chachni - minimum 7 marks per subject required
-                # Check if any subject has less than 7 marks
+                # Check if any subject has less than 7 marks (6 subjects only)
                 subject_marks = [
                     student_dict.get('marathi', 0),
                     student_dict.get('english', 0),
                     student_dict.get('mathematics', 0),
                     student_dict.get('science', 0),
                     student_dict.get('sanskrit', 0),
-                    student_dict.get('history', 0),
-                    student_dict.get('geography', 0),
-                    student_dict.get('hindi', 0)
+                    student_dict.get('history', 0)
                 ]
                 
                 # If any subject has less than 7 marks, student fails
