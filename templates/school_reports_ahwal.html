@@ -2226,7 +2226,35 @@
                         <div class="header">
                             <div class="title">Shri Chhatrapati Shivaji Highschool & Jr. Collage Sagroli</div>
                             <div class="subtitle">घटक चाचणी आहवाल - ${testNo}</div>
-                            <div style="margin-top: 10px;">वर्ग: ${getCurrentClass()} | दिनांक: ${currentDate}</div>
+                            <div style="margin-top: 10px;">वर्ग: ${(() => {
+                                // Check if this is an All Student PDF by looking at current table rows
+                                const rows = tableClone.querySelectorAll('tbody tr');
+                                const classes = new Set();
+                                rows.forEach(row => {
+                                    const cells = row.querySelectorAll('td');
+                                    if (cells.length > 2) {
+                                        // Extract class from student name pattern or roll number pattern
+                                        const nameCell = cells[1];
+                                        if (nameCell) {
+                                            const text = nameCell.textContent;
+                                            // Look for class patterns in student data
+                                            const classMatch = text.match(/(\d+(?:st|nd|rd|th)\s*[A-Z]?)/i);
+                                            if (classMatch) {
+                                                classes.add(classMatch[1]);
+                                            }
+                                        }
+                                    }
+                                });
+                                
+                                // If multiple classes found, show "सर्व वर्ग"
+                                if (classes.size > 1) {
+                                    return `सर्व वर्ग (${Array.from(classes).join(', ')})`;
+                                } else if (classes.size === 1) {
+                                    return Array.from(classes)[0];
+                                } else {
+                                    return getCurrentClass();
+                                }
+                            })()} | दिनांक: ${currentDate}</div>
                         </div>
                         ${tableClone.outerHTML}
                         
