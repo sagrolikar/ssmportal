@@ -203,6 +203,87 @@
             <span><strong>दिनांक:</strong> {{ data.generated_date }}</span>
         </div>
         
+        <!-- Summary Statistics Table (like image 677) -->
+        <table class="main-table" style="margin-bottom: 10px;">
+            <thead>
+                <tr style="background: linear-gradient(135deg, #FF9933 0%, #FF6B35 100%);">
+                    <th>Name</th>
+                    <th>मराठी<br><small>20</small></th>
+                    <th>संस्कृत<br><small>20</small></th>
+                    <th>English<br><small>20</small></th>
+                    <th>Math<br><small>20</small></th>
+                    <th>Science<br><small>20</small></th>
+                    <th>History<br><small>20</small></th>
+                    <th>Total Marks</th>
+                    <th>Percentage</th>
+                    <th>Result</th>
+                    <th>Rank</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr class="summary-rows total">
+                    <td><strong>TOTAL STUDENTS</strong></td>
+                    {% for subject, stats in data.statistics.subjects.items() %}
+                    <td>{{ stats.total }}</td>
+                    {% endfor %}
+                    <td>{{ data.statistics.total_students }}</td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr class="summary-rows appeared">
+                    <td><strong>APPEARED</strong></td>
+                    {% for subject, stats in data.statistics.subjects.items() %}
+                    <td>{{ stats.appeared }}</td>
+                    {% endfor %}
+                    <td>{{ data.statistics.appeared }}</td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr class="summary-rows pass">
+                    <td><strong>PASS</strong></td>
+                    {% for subject, stats in data.statistics.subjects.items() %}
+                    <td>{{ stats.pass }}</td>
+                    {% endfor %}
+                    <td>{{ data.statistics.pass_count }}</td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr class="summary-rows fail">
+                    <td><strong>FAIL</strong></td>
+                    {% for subject, stats in data.statistics.subjects.items() %}
+                    <td>{{ stats.fail }}</td>
+                    {% endfor %}
+                    <td>{{ data.statistics.fail_count }}</td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr class="summary-rows percentage">
+                    <td><strong>PERCENTAGE</strong></td>
+                    {% for subject, stats in data.statistics.subjects.items() %}
+                    <td>{{ "%.1f"|format(stats.percentage) }}%</td>
+                    {% endfor %}
+                    <td><strong>{{ "%.1f"|format(data.statistics.percentage) }}%</strong></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td><strong>Absent</strong></td>
+                    {% for subject, stats in data.statistics.subjects.items() %}
+                    <td>{{ stats.total - stats.appeared }}</td>
+                    {% endfor %}
+                    <td>{{ data.statistics.total_students - data.statistics.appeared }}</td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+            </tbody>
+        </table>
+
         <!-- Main Student Table (Individual Students) -->
         <table class="main-table">
             <thead>
@@ -296,73 +377,6 @@
                     <td>6</td>
                 </tr>
                 
-                <!-- Summary Rows (like in your screenshot) -->
-                <tr class="summary-rows total">
-                    <td><strong>TOTAL STUDENTS</strong></td>
-                    <td>{{ data.statistics.total_students }}</td>
-                    <td>{{ data.statistics.total_students }}</td>
-                    <td>{{ data.statistics.total_students }}</td>
-                    <td>{{ data.statistics.total_students }}</td>
-                    <td>{{ data.statistics.total_students }}</td>
-                    <td>{{ data.statistics.total_students }}</td>
-                    <td>{{ data.statistics.total_students }}</td>
-                    <td></td>
-                    <td></td>
-                    <td></td>
-                </tr>
-                <tr class="summary-rows appeared">
-                    <td><strong>APPEARED</strong></td>
-                    <td>{{ data.statistics.appeared }}</td>
-                    <td>{{ data.statistics.appeared }}</td>
-                    <td>{{ data.statistics.appeared }}</td>
-                    <td>{{ data.statistics.appeared }}</td>
-                    <td>{{ data.statistics.appeared }}</td>
-                    <td>{{ data.statistics.appeared }}</td>
-                    <td>{{ data.statistics.appeared }}</td>
-                    <td></td>
-                    <td></td>
-                    <td></td>
-                </tr>
-                <tr class="summary-rows pass">
-                    <td><strong>PASS</strong></td>
-                    {% for subject, stats in data.statistics.subjects.items() %}
-                    <td>{{ stats.pass }}</td>
-                    {% endfor %}
-                    <td>{{ data.statistics.pass_count }}</td>
-                    <td></td>
-                    <td></td>
-                    <td></td>
-                </tr>
-                <tr class="summary-rows fail">
-                    <td><strong>FAIL</strong></td>
-                    {% for subject, stats in data.statistics.subjects.items() %}
-                    <td>{{ stats.fail }}</td>
-                    {% endfor %}
-                    <td>{{ data.statistics.fail_count }}</td>
-                    <td></td>
-                    <td></td>
-                    <td></td>
-                </tr>
-                <tr class="summary-rows percentage">
-                    <td><strong>PERCENTAGE</strong></td>
-                    {% for subject, stats in data.statistics.subjects.items() %}
-                    <td>{{ "%.1f"|format(stats.percentage) }}%</td>
-                    {% endfor %}
-                    <td><strong>{{ "%.1f"|format(data.statistics.percentage) }}%</strong></td>
-                    <td></td>
-                    <td></td>
-                    <td></td>
-                </tr>
-                <tr>
-                    <td><strong>Absent</strong></td>
-                    {% for subject, stats in data.statistics.subjects.items() %}
-                    <td>{{ stats.total - stats.appeared }}</td>
-                    {% endfor %}
-                    <td>{{ data.statistics.total_students - data.statistics.appeared }}</td>
-                    <td></td>
-                    <td></td>
-                    <td></td>
-                </tr>
             </tbody>
         </table>
         
