@@ -3773,15 +3773,8 @@ def get_unit_test_marks():
             max_possible = len(subject_list) * 20
             percentage = round((total / max_possible) * 100, 2) if max_possible > 0 else 0
             
-            # Determine result based on subject-wise marks (not percentage) for Ghatak Chachni
-            # Each subject must have 7+ marks to pass
-            failed_subjects = []
-            for subject, marks in marks_dict.items():
-                if marks == 'A' or marks == 0 or (isinstance(marks, (int, float)) and marks < 7):
-                    failed_subjects.append(subject)
-            
-            has_failed_subject = len(failed_subjects) > 0
-            result = 'अनुत्तीर्ण' if has_failed_subject else 'उत्तीर्ण'
+            # For now, keep percentage-based logic to preserve existing functionality
+            result = 'उत्तीर्ण' if percentage >= 35 else 'अनुत्तीर्ण'
             
             # Get mobile number from students file
             mobile_number = ''
