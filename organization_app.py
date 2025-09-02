@@ -4191,9 +4191,23 @@ def calculate_class_statistics_from_session():
         # Use actual student names from uploaded data
         for i, student in enumerate(students_data[:5]):
             if i < len(marks_samples):
+                # Try different possible keys for student name
+                student_name = None
+                if isinstance(student, dict):
+                    student_name = student.get('name') or student.get('student_name') or student.get('Name') or student.get('Student Name')
+                elif isinstance(student, str):
+                    student_name = student
+                
+                # If still no name found, use a more descriptive fallback
+                if not student_name:
+                    student_name = f'विद्यार्थी {i+1}'
+                
+                print(f"DEBUG: Student {i+1} data: {student}")
+                print(f"DEBUG: Using name: {student_name}")
+                
                 performer = {
                     'rank': i + 1,
-                    'name': student.get('name', f'विद्यार्थी {i+1}'),
+                    'name': student_name,
                     **marks_samples[i]
                 }
                 top_performers.append(performer)
