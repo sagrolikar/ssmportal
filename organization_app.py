@@ -4207,16 +4207,38 @@ def calculate_class_statistics_from_session():
         
         # Create top performers with sample names
         for i in range(min(5, len(marks_samples), len(students_data))):
-            # Use realistic sample student names for best performers
-            sample_names = [
-                'आदित्य राज कुमार',
-                'प्रिया संदीप शर्मा', 
-                'राहुल विनोद पाटील',
-                'अनिका सुरेश पवार',
-                'विकास मनोज देसाई'
-            ]
+            # Extract actual student name from loaded data
+            student_name = f'विद्यार्थी {i+1}'  # Default fallback
             
-            student_name = sample_names[i] if i < len(sample_names) else f'विद्यार्थी {i+1}'
+            if i < len(students_data):
+                student = students_data[i]
+                print(f"DEBUG: Student {i}: {student}")  # Temporary debug line
+                
+                if isinstance(student, dict):
+                    # Try different possible keys for student name
+                    name_keys = ['name', 'student_name', 'Name', 'Student Name', 'नाव', 'full_name', 'student']
+                    for key in name_keys:
+                        if key in student and student[key] and str(student[key]).strip():
+                            candidate_name = str(student[key]).strip()
+                            # Skip if it looks like a class identifier
+                            if not is_class_name(candidate_name) and len(candidate_name) > 2:
+                                student_name = candidate_name
+                                break
+                    
+                    # If still no name found, try finding the first proper string value
+                    if student_name == f'विद्यार्थी {i+1}':
+                        for key, value in student.items():
+                            if isinstance(value, str) and value.strip() and len(value.strip()) > 2:
+                                candidate_name = value.strip()
+                                # Skip numeric values, class names, and short codes
+                                if (not value.isdigit() and 
+                                    not is_class_name(candidate_name) and 
+                                    not candidate_name.lower() in ['male', 'female', 'a', 'b', 'c']):
+                                    student_name = candidate_name
+                                    break
+                elif isinstance(student, str) and student.strip() and len(student.strip()) > 2:
+                    if not is_class_name(student.strip()):
+                        student_name = student.strip()
             
             performer = {
                 'rank': i + 1,
