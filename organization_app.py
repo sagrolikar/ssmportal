@@ -3827,10 +3827,13 @@ def get_unit_test_marks():
             for subject in subject_list:
                 marks = student_data['subjects'].get(subject, 0)
                 subject_marks[subject] = marks
-                total += marks
+                # Only add positive marks to total (skip absent marks -1 and 0)
+                if marks > 0:
+                    total += marks
             
-            # Calculate percentage (out of 160 for 8 subjects × 20 marks each)
-            max_possible = len(subject_list) * 20
+            # Calculate percentage based on subjects with actual marks only
+            subjects_with_actual_marks = sum(1 for marks in subject_marks.values() if marks > 0)
+            max_possible = subjects_with_actual_marks * 20
             percentage = round((total / max_possible) * 100, 2) if max_possible > 0 else 0
             
             # Subject-based pass/fail logic for घटक चाचणी
