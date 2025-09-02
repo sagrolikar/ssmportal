@@ -3429,8 +3429,22 @@ def school_reports_ahwal():
                 else:
                     student_dict['grade'] = 'D'
                 
-                # Set basic pass/fail status (will be enhanced with ranking later)
-                student_dict['result'] = 'उत्तीर्ण' if student_dict['percentage'] >= 35 else 'अनुत्तीर्ण'
+                # Set basic pass/fail status for Ghatak Chachni - minimum 7 marks per subject required
+                # Check if any subject has less than 7 marks
+                subject_marks = [
+                    student_dict.get('marathi', 0),
+                    student_dict.get('english', 0),
+                    student_dict.get('mathematics', 0),
+                    student_dict.get('science', 0),
+                    student_dict.get('sanskrit', 0),
+                    student_dict.get('history', 0),
+                    student_dict.get('geography', 0),
+                    student_dict.get('hindi', 0)
+                ]
+                
+                # If any subject has less than 7 marks, student fails
+                has_failed_subject = any(marks < 7 for marks in subject_marks)
+                student_dict['result'] = 'अनुत्तीर्ण' if has_failed_subject else 'उत्तीर्ण'
                 
                 all_students.append(student_dict)
                 
