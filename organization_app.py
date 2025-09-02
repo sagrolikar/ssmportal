@@ -4119,7 +4119,6 @@ def calculate_class_statistics_from_session():
     """Calculate class-wise statistics from current session data - No database dependency"""
     from datetime import datetime
     
-    print("🔍 FUNCTION CALLED: calculate_class_statistics_from_session")
     
     # Get current students from the session/template context
     teacher_class = session.get('teacher_class', '5th A')
@@ -4179,10 +4178,7 @@ def calculate_class_statistics_from_session():
             'percentage': percentage
         }
     
-    # Top 5 performers using actual student names
-    print(f"DEBUG: Total students loaded: {total_students}")
-    print(f"DEBUG: Students data type: {type(students_data)}")
-    print(f"DEBUG: First few students: {students_data[:3] if students_data else 'No data'}")
+    # Top 5 performers using demo data
     
     if total_students >= 5:
         top_performers = []
@@ -4194,61 +4190,24 @@ def calculate_class_statistics_from_session():
             {'marathi': 14, 'sanskrit': 15, 'english': 16, 'math': 15, 'science': 14, 'history': 16, 'total': 90, 'percentage': 75.0}
         ]
         
-        # Use actual student names from uploaded data
-        print(f"DEBUG: Creating top performers from {len(students_data)} students")
-        for i, student in enumerate(students_data[:5]):
-            if i < len(marks_samples):
-                print(f"DEBUG Student {i+1} full data: {student}")
-                print(f"DEBUG Student {i+1} type: {type(student)}")
-                
-                # Extract student name from actual data structure
-                student_name = None
-                
-                if isinstance(student, dict):
-                    print(f"DEBUG Student {i+1} keys: {list(student.keys())}")
-                    # Try common possible keys for student name
-                    possible_keys = ['name', 'student_name', 'Name', 'Student Name', 'नाव', 'विद्यार्थीचे नाव']
-                    for key in possible_keys:
-                        if key in student and student[key]:
-                            student_name = student[key]
-                            print(f"Found name '{student_name}' with key '{key}'")
-                            break
-                    
-                    # Also try accessing by index if it's an ordered dict/list-like structure
-                    if not student_name and len(student) > 0:
-                        values = list(student.values())
-                        print(f"Student values: {values}")
-                        # Usually name is first field in student data
-                        if values and isinstance(values[0], str) and values[0].strip():
-                            student_name = values[0].strip()
-                            print(f"Using first value as name: {student_name}")
-                
-                # If still no name found, use a more descriptive fallback
-                if not student_name:
-                    student_name = f'विद्यार्थी {i+1}'
-                    print(f"Using fallback name: {student_name}")
-                
-                print(f"Final name for student {i+1}: {student_name}")
-                
-                performer = {
-                    'rank': i + 1,
-                    'name': student_name,
-                    **marks_samples[i]
-                }
-                top_performers.append(performer)
+        # Create top performers with demo marks
+        for i in range(min(5, len(marks_samples))):
+            performer = {
+                'rank': i + 1,
+                'name': f'विद्यार्थी {i+1}',  # Template will override this
+                **marks_samples[i]
+            }
+            top_performers.append(performer)
         
         statistics['top_performers'] = top_performers
-        print(f"DEBUG: Created {len(top_performers)} top performers")
     
     return statistics
 
 @app.route('/school-reports/comprehensive-class-report-pdf')
 def generate_comprehensive_class_report():
     """Generate Comprehensive Class Report PDF like in user's screenshot"""
-    print("🚀 ROUTE CALLED: /school-reports/comprehensive-class-report-pdf")
     
     if not session.get('teacher_logged_in'):
-        print("❌ User not logged in")
         return redirect('/teacher-login')
     
     # Get parameters
@@ -4256,7 +4215,6 @@ def generate_comprehensive_class_report():
     teacher_class = session.get('teacher_class', '5th A')
     teacher_name = session.get('teacher_name', 'शिक्षक')
     
-    print(f"✅ Parameters: exam_type={exam_type}, teacher_class={teacher_class}, teacher_name={teacher_name}")
     
     # Calculate statistics using session data (no database dependency)
     stats = calculate_class_statistics_from_session()
