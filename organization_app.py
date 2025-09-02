@@ -4158,9 +4158,7 @@ def calculate_class_statistics_from_session():
         try:
             with open(teacher_files[0], 'r', encoding='utf-8') as f:
                 students_data = json.load(f)
-                print(f"✅ Loaded {len(students_data)} students from file")
-                if students_data and len(students_data) > 0:
-                    print(f"Sample student data: {students_data[0] if isinstance(students_data[0], dict) else students_data[0]}")
+                pass  # Successfully loaded students
         except Exception as e:
             print(f"Error loading student file: {e}")
     
@@ -4183,13 +4181,13 @@ def calculate_class_statistics_from_session():
                 try:
                     with open(pattern, 'r', encoding='utf-8') as f:
                         students_data = json.load(f)
-                        print(f"✅ Loaded students from alternate file: {pattern}")
+                        pass  # Loaded from alternate file
                         break
                 except:
                     continue
     
     if not students_data:
-        print("⚠️ No student data found, returning None")
+        pass  # No student data found
         return None
     
     # Create a simplified statistics calculation based on available data
@@ -4251,7 +4249,7 @@ def calculate_class_statistics_from_session():
                             # Only use if it's a proper name (not class/code)
                             if len(name_val) > 2 and not name_val[0].isdigit() and name_val != 'N/A':
                                 student_name = name_val
-                                print(f"✅ Found student name: {student_name}")
+                                pass  # Found student name
                                 break
                 elif isinstance(student, str):
                     # If student is directly a string name
