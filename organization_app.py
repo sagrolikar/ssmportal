@@ -4202,8 +4202,6 @@ def calculate_class_statistics_from_session():
                 if not student_name:
                     student_name = f'विद्यार्थी {i+1}'
                 
-                print(f"DEBUG: Student {i+1} data: {student}")
-                print(f"DEBUG: Using name: {student_name}")
                 
                 performer = {
                     'rank': i + 1,
