@@ -3439,8 +3439,14 @@ def school_reports_ahwal():
                     student_dict.get('history', 0)
                 ]
                 
-                # If any subject has less than 7 marks OR is 0 (absent/fail), student fails
-                has_failed_subject = any(marks < 7 or marks == 0 for marks in subject_marks)
+                # Pass/Fail logic: 7+ marks = Pass, <7 marks or A/absent = Fail
+                failed_subjects = []
+                for i, marks in enumerate(subject_marks):
+                    subject_names = ['मराठी', 'इंग्रजी', 'गणित', 'विज्ञान', 'संस्कृत', 'इतिहास']
+                    if marks == 'A' or marks == 0 or (isinstance(marks, (int, float)) and marks < 7):
+                        failed_subjects.append(subject_names[i] if i < len(subject_names) else f'Subject {i+1}')
+                
+                has_failed_subject = len(failed_subjects) > 0
                 student_dict['result'] = 'अनुत्तीर्ण' if has_failed_subject else 'उत्तीर्ण'
                 
                 all_students.append(student_dict)
