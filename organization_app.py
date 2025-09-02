@@ -4245,13 +4245,18 @@ def calculate_class_statistics_from_session():
 @app.route('/school-reports/comprehensive-class-report-pdf')
 def generate_comprehensive_class_report():
     """Generate Comprehensive Class Report PDF like in user's screenshot"""
+    print("🚀 ROUTE CALLED: /school-reports/comprehensive-class-report-pdf")
+    
     if not session.get('teacher_logged_in'):
+        print("❌ User not logged in")
         return redirect('/teacher-login')
     
     # Get parameters
     exam_type = request.args.get('exam_type', 'unit_test')
     teacher_class = session.get('teacher_class', '5th A')
     teacher_name = session.get('teacher_name', 'शिक्षक')
+    
+    print(f"✅ Parameters: exam_type={exam_type}, teacher_class={teacher_class}, teacher_name={teacher_name}")
     
     # Calculate statistics using session data (no database dependency)
     stats = calculate_class_statistics_from_session()
