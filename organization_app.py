@@ -4119,6 +4119,8 @@ def calculate_class_statistics_from_session():
     """Calculate class-wise statistics from current session data - No database dependency"""
     from datetime import datetime
     
+    print("🔍 FUNCTION CALLED: calculate_class_statistics_from_session")
+    
     # Get current students from the session/template context
     teacher_class = session.get('teacher_class', '5th A')
     class_parts = teacher_class.split(' ')
