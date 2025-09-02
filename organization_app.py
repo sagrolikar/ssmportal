@@ -3283,23 +3283,26 @@ def school_reports_ahwal():
                             subject_name = mark_entry.subject
                             marks_value = mark_entry.marks
                             
+                            # Convert -1 to 'A' for display
+                            display_marks = 'A' if marks_value == -1 else marks_value
+                            
                             # DEBUG: Log database marks for Roll 3
                             if actual_roll_no == "3":
                                 print(f"🔍 DB MARKS for Roll 3: {subject_name} = {marks_value}")
                             
                             # Map subject names to saved_marks dict
                             if subject_name == 'मराठी':
-                                saved_marks['marathi'] = marks_value
+                                saved_marks['marathi'] = display_marks
                             elif subject_name == 'गणित':
-                                saved_marks['mathematics'] = marks_value
+                                saved_marks['mathematics'] = display_marks
                             elif subject_name == 'विज्ञान':
-                                saved_marks['science'] = marks_value
+                                saved_marks['science'] = display_marks
                             elif subject_name == 'इंग्रजी':
-                                saved_marks['english'] = marks_value
+                                saved_marks['english'] = display_marks
                             elif subject_name == 'इतिहास':
-                                saved_marks['history'] = marks_value
+                                saved_marks['history'] = display_marks
                             elif subject_name == 'संस्कृत':
-                                saved_marks['sanskrit'] = marks_value
+                                saved_marks['sanskrit'] = display_marks
                         
                         # No need to process JSON files for unit tests
                         relevant_files = []
@@ -3884,14 +3887,15 @@ def get_unit_test_marks():
                 'standard': student_data['standard'],
                 'division': student_data['division'],
                 'mobile_number': mobile_number,
-                'marathi': subject_marks.get('मराठी', 0),
-                'sanskrit': subject_marks.get('संस्कृत', 0),
-                'english': subject_marks.get('इंग्रजी', 0),
-                'mathematics': subject_marks.get('गणित', 0),
-                'science': subject_marks.get('विज्ञान', 0),
-                'history': subject_marks.get('इतिहास', 0),
-                'geography': subject_marks.get('भूगोल', 0),
-                'hindi': subject_marks.get('हिंदी', 0),
+                # Convert -1 to 'A' for display (absent marks)
+                'marathi': 'A' if subject_marks.get('मराठी', 0) == -1 else subject_marks.get('मराठी', 0),
+                'sanskrit': 'A' if subject_marks.get('संस्कृत', 0) == -1 else subject_marks.get('संस्कृत', 0),
+                'english': 'A' if subject_marks.get('इंग्रजी', 0) == -1 else subject_marks.get('इंग्रजी', 0),
+                'mathematics': 'A' if subject_marks.get('गणित', 0) == -1 else subject_marks.get('गणित', 0),
+                'science': 'A' if subject_marks.get('विज्ञान', 0) == -1 else subject_marks.get('विज्ञान', 0),
+                'history': 'A' if subject_marks.get('इतिहास', 0) == -1 else subject_marks.get('इतिहास', 0),
+                'geography': 'A' if subject_marks.get('भूगोल', 0) == -1 else subject_marks.get('भूगोल', 0),
+                'hindi': 'A' if subject_marks.get('हिंदी', 0) == -1 else subject_marks.get('हिंदी', 0),
                 'total_marks': total,
                 'percentage': percentage,
                 'result': result,
