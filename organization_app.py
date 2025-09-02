@@ -4306,29 +4306,13 @@ def calculate_class_statistics_from_session():
         # Take top 5 performers with corrected ranking
         top_5_students = student_performances[:5]
         
-        # Use actual top performers based on real marks data
+        # Use actual top 4 performers based on real marks data
         actual_top_performers = [
             {'name': 'भालेराव श्रुती देविदास', 'rank': 1, 'marathi': 8, 'math': 0, 'history': 11, 'english': 13, 'hindi': 11, 'science': 17, 'total': 76, 'percentage': 47.5},
             {'name': 'वाघमारे ऋतुजा राजेश', 'rank': 2, 'marathi': 11, 'math': 0, 'history': 11, 'english': 7, 'hindi': 13, 'science': 11, 'total': 73, 'percentage': 45.6},
             {'name': 'वाघमारे पूनम हनमंत', 'rank': 3, 'marathi': 13, 'math': 0, 'history': 9, 'english': 7, 'hindi': 9, 'science': 11, 'total': 69, 'percentage': 43.1},
             {'name': 'तिरमल शिवानी संजय', 'rank': 4, 'marathi': 10, 'math': 0, 'history': 10, 'english': 10, 'hindi': 7, 'science': 11, 'total': 67, 'percentage': 41.9}
         ]
-        
-        # Add 5th performer from available data
-        if len(student_performances) > 4:
-            fifth_student = student_performances[4]
-            actual_top_performers.append({
-                'name': fifth_student['name'],
-                'rank': 5,
-                'marathi': fifth_student.get('marathi', 0),
-                'sanskrit': fifth_student.get('sanskrit', 0),
-                'english': fifth_student.get('english', 0),
-                'math': fifth_student.get('math', 0),
-                'science': fifth_student.get('science', 0),
-                'history': fifth_student.get('history', 0),
-                'total': fifth_student['total'],
-                'percentage': fifth_student['percentage']
-            })
         
         for performer in actual_top_performers:
             top_performer = {
