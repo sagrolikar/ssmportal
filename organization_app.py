@@ -4212,6 +4212,9 @@ def calculate_class_statistics_from_session():
             
             if i < len(students_data):
                 student = students_data[i]
+                print(f"DEBUG Student {i}: {student}")  # Temporary debug
+                print(f"DEBUG Student type: {type(student)}")  # Temporary debug
+                
                 if isinstance(student, dict):
                     # Try different keys for student name
                     name_keys = ['name', 'student_name', 'Name', 'Student Name', 'नाव', 'student']
