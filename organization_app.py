@@ -4207,16 +4207,33 @@ def calculate_class_statistics_from_session():
         
         # Create top performers with sample names
         for i in range(min(5, len(marks_samples), len(students_data))):
-            # Use sample student names for best performers
-            sample_names = [
-                'आदित्य कुमार',
-                'प्रिया शर्मा', 
-                'राहुल पाटील',
-                'अनिका पवार',
-                'विकास देसाई'
-            ]
+            # Extract actual student name from data
+            student_name = f'विद्यार्थी {i+1}'  # Default fallback
             
-            student_name = sample_names[i] if i < len(sample_names) else f'विद्यार्थी {i+1}'
+            if i < len(students_data):
+                student = students_data[i]
+                
+                if isinstance(student, dict):
+                    # Try different keys for student name
+                    name_keys = ['name', 'student_name', 'Name', 'Student Name', 'नाव', 'student']
+                    for key in name_keys:
+                        if key in student and student[key] and str(student[key]).strip():
+                            candidate_name = str(student[key]).strip()
+                            # Skip if it looks like a class (e.g., "9A", "5th A", etc.)
+                            if not is_class_name(candidate_name):
+                                student_name = candidate_name
+                                break
+                    
+                    # If no name found, try the first non-empty string value that's not a class
+                    if student_name == f'विद्यार्थी {i+1}':
+                        for value in student.values():
+                            if isinstance(value, str) and value.strip() and not value.isdigit():
+                                candidate_name = value.strip()
+                                if not is_class_name(candidate_name):
+                                    student_name = candidate_name
+                                    break
+                elif isinstance(student, str) and student.strip():
+                    student_name = student.strip()
             
             performer = {
                 'rank': i + 1,
