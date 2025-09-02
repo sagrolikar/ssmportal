@@ -3773,8 +3773,15 @@ def get_unit_test_marks():
             max_possible = len(subject_list) * 20
             percentage = round((total / max_possible) * 100, 2) if max_possible > 0 else 0
             
-            # Determine result
-            result = 'उत्तीर्ण' if percentage >= 35 else 'अनुत्तीर्ण'
+            # Determine result based on subject-wise marks (not percentage) for Ghatak Chachni
+            # Each subject must have 7+ marks to pass
+            failed_subjects = []
+            for subject, marks in marks_dict.items():
+                if marks == 'A' or marks == 0 or (isinstance(marks, (int, float)) and marks < 7):
+                    failed_subjects.append(subject)
+            
+            has_failed_subject = len(failed_subjects) > 0
+            result = 'अनुत्तीर्ण' if has_failed_subject else 'उत्तीर्ण'
             
             # Get mobile number from students file
             mobile_number = ''
@@ -7041,10 +7048,25 @@ def download_ahwal_sms_pdf():
                 # Determine result
                 if total_marks == 0:
                     result = "प्रलंबित"
-                elif percentage >= 35:
-                    result = "उत्तीर्ण"
                 else:
-                    result = "अनुत्तीर्ण"
+                    # For Ghatak Chachni, check subject-wise marks instead of percentage
+                    failed_subjects = []
+                    subject_marks = [
+                        marks_data.get('मराठी', 0),
+                        marks_data.get('इंग्रजी', 0), 
+                        marks_data.get('गणित', 0),
+                        marks_data.get('विज्ञान', 0),
+                        marks_data.get('संस्कृत', 0),
+                        marks_data.get('इतिहास', 0)
+                    ]
+                    
+                    for i, marks in enumerate(subject_marks):
+                        subject_names = ['मराठी', 'इंग्रजी', 'गणित', 'विज्ञान', 'संस्कृत', 'इतिहास']
+                        if marks == 'A' or marks == 0 or (isinstance(marks, (int, float)) and marks < 7):
+                            failed_subjects.append(subject_names[i] if i < len(subject_names) else f'Subject {i+1}')
+                    
+                    has_failed = len(failed_subjects) > 0
+                    result = "अनुत्तीर्ण" if has_failed else "उत्तीर्ण"
                 
                 ahwal_row = {
                     'अनु. क्र.': roll_no,
