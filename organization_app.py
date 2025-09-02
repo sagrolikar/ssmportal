@@ -3835,8 +3835,18 @@ def get_unit_test_marks():
             failed_subjects = []
             
             for subject, marks in subject_marks.items():
-                # Only consider subjects with marks > 0
-                if marks > 0:
+                # Skip subjects with no data (0 marks means not entered or absent)
+                if marks == 0:
+                    # 0 marks could mean absent (A) or not entered - check status/grade
+                    # For now, treat 0 as not entered and skip
+                    continue
+                    
+                # Check for absent marks (stored as 'A' or negative values like -1)
+                if str(marks).upper() == 'A' or marks == -1:
+                    subjects_with_marks.append((subject, 'A'))
+                    failed_subjects.append(subject)  # Absent = Fail
+                # Only consider subjects with positive marks
+                elif marks > 0:
                     subjects_with_marks.append((subject, marks))
                     # Check if student failed in this subject (less than 7 marks)
                     if marks < 7:
@@ -5380,6 +5390,22 @@ def save_ghatak_marks():
             
             # Only save if marks were actually entered (not empty)
             if marks_value is not None and marks_value != '':
+                # Handle absent marks - store as -1 in database
+                if str(marks_value).upper() == 'A':
+                    marks_to_save = -1  # Store absent as -1 in database
+                    grade = 'A'
+                    status = 'अनुपस्थित'
+                else:
+                    marks_to_save = int(marks_value) if marks_value else 0
+                    # If marks are 0, treat as absent
+                    if marks_to_save == 0:
+                        marks_to_save = -1
+                        grade = 'A'
+                        status = 'अनुपस्थित'
+                    else:
+                        grade = student.get('grade', 'A+')
+                        status = student.get('status', 'उत्तीर्ण')
+                
                 # Check if this student already has marks for this test/subject
                 existing_mark = GhatakMarks.query.filter_by(
                     roll_no=roll_no,
@@ -5391,15 +5417,12 @@ def save_ghatak_marks():
                 
                 if existing_mark:
                     # Update existing mark
-                    existing_mark.marks = marks_value
-                    existing_mark.grade = 'A' if marks_value == 0 else student.get('grade', 'A+')
-                    existing_mark.status = 'A' if marks_value == 0 else student.get('status', 'उत्तीर्ण')
+                    existing_mark.marks = marks_to_save
+                    existing_mark.grade = grade
+                    existing_mark.status = status
                     print(f"DEBUG: Updated marks for roll {roll_no}")
                 else:
                     # Create new mark entry
-                    grade = 'A' if marks_value == 0 else student.get('grade', 'A+')
-                    status = 'A' if marks_value == 0 else student.get('status', 'उत्तीर्ण')
-                    
                     mark_entry = GhatakMarks(
                         roll_no=roll_no,
                         name=student.get('name', ''),
@@ -5407,7 +5430,7 @@ def save_ghatak_marks():
                         division=division,
                         test_no=test_no,
                         subject=subject,
-                        marks=marks_value,
+                        marks=marks_to_save,  # Use marks_to_save instead of marks_value
                         grade=grade,
                         status=status
                     )
