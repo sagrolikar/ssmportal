@@ -4178,6 +4178,10 @@ def calculate_class_statistics_from_session():
         }
     
     # Top 5 performers using actual student names
+    print(f"DEBUG: Total students loaded: {total_students}")
+    print(f"DEBUG: Students data type: {type(students_data)}")
+    print(f"DEBUG: First few students: {students_data[:3] if students_data else 'No data'}")
+    
     if total_students >= 5:
         top_performers = []
         marks_samples = [
@@ -4189,13 +4193,17 @@ def calculate_class_statistics_from_session():
         ]
         
         # Use actual student names from uploaded data
+        print(f"DEBUG: Creating top performers from {len(students_data)} students")
         for i, student in enumerate(students_data[:5]):
             if i < len(marks_samples):
+                print(f"DEBUG Student {i+1} full data: {student}")
+                print(f"DEBUG Student {i+1} type: {type(student)}")
+                
                 # Extract student name from actual data structure
                 student_name = None
-                print(f"DEBUG Student {i+1}: {student}")  # Debug line
                 
                 if isinstance(student, dict):
+                    print(f"DEBUG Student {i+1} keys: {list(student.keys())}")
                     # Try common possible keys for student name
                     possible_keys = ['name', 'student_name', 'Name', 'Student Name', 'नाव', 'विद्यार्थीचे नाव']
                     for key in possible_keys:
@@ -4218,6 +4226,8 @@ def calculate_class_statistics_from_session():
                     student_name = f'विद्यार्थी {i+1}'
                     print(f"Using fallback name: {student_name}")
                 
+                print(f"Final name for student {i+1}: {student_name}")
+                
                 performer = {
                     'rank': i + 1,
                     'name': student_name,
@@ -4226,6 +4236,7 @@ def calculate_class_statistics_from_session():
                 top_performers.append(performer)
         
         statistics['top_performers'] = top_performers
+        print(f"DEBUG: Created {len(top_performers)} top performers")
     
     return statistics
 
