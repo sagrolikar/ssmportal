@@ -4190,11 +4190,33 @@ def calculate_class_statistics_from_session():
             {'marathi': 14, 'sanskrit': 15, 'english': 16, 'math': 15, 'science': 14, 'history': 16, 'total': 90, 'percentage': 75.0}
         ]
         
-        # Create top performers with demo marks
-        for i in range(min(5, len(marks_samples))):
+        # Create top performers with actual student names
+        for i in range(min(5, len(marks_samples), len(students_data))):
+            # Extract actual student name from data
+            student_name = f'विद्यार्थी {i+1}'  # Default fallback
+            
+            if i < len(students_data):
+                student = students_data[i]
+                if isinstance(student, dict):
+                    # Try different keys for student name
+                    name_keys = ['name', 'student_name', 'Name', 'Student Name', 'नाव', 'student']
+                    for key in name_keys:
+                        if key in student and student[key] and str(student[key]).strip():
+                            student_name = str(student[key]).strip()
+                            break
+                    
+                    # If no name found, try the first non-empty string value
+                    if student_name == f'विद्यार्थी {i+1}':
+                        for value in student.values():
+                            if isinstance(value, str) and value.strip() and not value.isdigit():
+                                student_name = value.strip()
+                                break
+                elif isinstance(student, str) and student.strip():
+                    student_name = student.strip()
+            
             performer = {
                 'rank': i + 1,
-                'name': f'विद्यार्थी {i+1}',  # Template will override this
+                'name': student_name,
                 **marks_samples[i]
             }
             top_performers.append(performer)

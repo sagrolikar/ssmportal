@@ -291,7 +291,7 @@
                     {% for performer in data.statistics.top_performers %}
                     <tr {% if loop.index == 1 %}style="background: #ffd700; font-weight: bold;"{% elif loop.index == 2 %}style="background: #c0c0c0; font-weight: 600;"{% elif loop.index == 3 %}style="background: #cd7f32; font-weight: 600;"{% endif %}>
                         <td>{{ performer.rank }}</td>
-                        <td>{% if loop.index == 1 %}प्रथम विद्यार्थी{% elif loop.index == 2 %}द्वितीय विद्यार्थी{% elif loop.index == 3 %}तृतीय विद्यार्थी{% elif loop.index == 4 %}चतुर्थ विद्यार्थी{% elif loop.index == 5 %}पंचम विद्यार्थी{% else %}विद्यार्थी {{ loop.index }}{% endif %}</td>
+                        <td>{{ performer.name }}</td>
                         <td>{{ performer.marathi }}</td>
                         <td>{{ performer.sanskrit }}</td>
                         <td>{{ performer.english }}</td>
