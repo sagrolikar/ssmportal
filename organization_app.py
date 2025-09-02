@@ -3429,25 +3429,36 @@ def school_reports_ahwal():
                     student_dict['grade'] = 'D'
                 
                 # Set basic pass/fail status for Ghatak Chachni - minimum 7 marks per subject required
-                # Check if any subject has less than 7 marks or is absent (A) (6 subjects only)
-                subject_marks = [
-                    student_dict.get('marathi', 0),
-                    student_dict.get('english', 0),
-                    student_dict.get('mathematics', 0),
-                    student_dict.get('science', 0),
-                    student_dict.get('sanskrit', 0),
-                    student_dict.get('history', 0)
-                ]
+                # Only check subjects that have marks entered (skip 0 marks which means not entered)
+                subjects_with_marks = []
+                subject_names_map = {
+                    'marathi': 'मराठी',
+                    'english': 'इंग्रजी',
+                    'mathematics': 'गणित',
+                    'science': 'विज्ञान',
+                    'sanskrit': 'संस्कृत',
+                    'history': 'इतिहास'
+                }
                 
-                # Pass/Fail logic: 7+ marks = Pass, <7 marks or A/absent = Fail
+                # Collect only subjects with actual marks entered (not 0)
+                for subject_key, subject_name in subject_names_map.items():
+                    marks = student_dict.get(subject_key, 0)
+                    # Only consider subjects with marks > 0 (marks were actually entered)
+                    if marks > 0:
+                        subjects_with_marks.append((subject_name, marks))
+                
+                # Pass/Fail logic: 7+ marks in all entered subjects = Pass
                 failed_subjects = []
-                for i, marks in enumerate(subject_marks):
-                    subject_names = ['मराठी', 'इंग्रजी', 'गणित', 'विज्ञान', 'संस्कृत', 'इतिहास']
-                    if marks == 'A' or marks == 0 or (isinstance(marks, (int, float)) and marks < 7):
-                        failed_subjects.append(subject_names[i] if i < len(subject_names) else f'Subject {i+1}')
+                for subject_name, marks in subjects_with_marks:
+                    if marks == 'A' or (isinstance(marks, (int, float)) and marks < 7):
+                        failed_subjects.append(subject_name)
                 
-                has_failed_subject = len(failed_subjects) > 0
-                student_dict['result'] = 'अनुत्तीर्ण' if has_failed_subject else 'उत्तीर्ण'
+                # If no subjects have marks entered, show as "मार्क्स भरा"
+                if len(subjects_with_marks) == 0:
+                    student_dict['result'] = 'मार्क्स भरा'
+                else:
+                    has_failed_subject = len(failed_subjects) > 0
+                    student_dict['result'] = 'अनुत्तीर्ण' if has_failed_subject else 'उत्तीर्ण'
                 
                 all_students.append(student_dict)
                 
@@ -7043,23 +7054,28 @@ def download_ahwal_sms_pdf():
                     result = "प्रलंबित"
                 else:
                     # For Ghatak Chachni, check subject-wise marks instead of percentage
+                    # Only check subjects that have marks entered (skip 0 marks)
+                    subjects_with_marks = []
+                    subject_list = ['मराठी', 'इंग्रजी', 'गणित', 'विज्ञान', 'संस्कृत', 'इतिहास']
+                    
+                    for subject_name in subject_list:
+                        marks = marks_data.get(subject_name, 0)
+                        # Only consider subjects with marks > 0 (marks were actually entered)
+                        if marks > 0:
+                            subjects_with_marks.append((subject_name, marks))
+                    
+                    # Pass/Fail logic: 7+ marks in all entered subjects = Pass
                     failed_subjects = []
-                    subject_marks = [
-                        marks_data.get('मराठी', 0),
-                        marks_data.get('इंग्रजी', 0), 
-                        marks_data.get('गणित', 0),
-                        marks_data.get('विज्ञान', 0),
-                        marks_data.get('संस्कृत', 0),
-                        marks_data.get('इतिहास', 0)
-                    ]
+                    for subject_name, marks in subjects_with_marks:
+                        if marks == 'A' or (isinstance(marks, (int, float)) and marks < 7):
+                            failed_subjects.append(subject_name)
                     
-                    for i, marks in enumerate(subject_marks):
-                        subject_names = ['मराठी', 'इंग्रजी', 'गणित', 'विज्ञान', 'संस्कृत', 'इतिहास']
-                        if marks == 'A' or marks == 0 or (isinstance(marks, (int, float)) and marks < 7):
-                            failed_subjects.append(subject_names[i] if i < len(subject_names) else f'Subject {i+1}')
-                    
-                    has_failed = len(failed_subjects) > 0
-                    result = "अनुत्तीर्ण" if has_failed else "उत्तीर्ण"
+                    # If no subjects have marks, show as pending
+                    if len(subjects_with_marks) == 0:
+                        result = "प्रलंबित"
+                    else:
+                        has_failed = len(failed_subjects) > 0
+                        result = "अनुत्तीर्ण" if has_failed else "उत्तीर्ण"
                 
                 ahwal_row = {
                     'अनु. क्र.': roll_no,
