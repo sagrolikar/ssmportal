@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>वर्गाची सांख्यिकी आहवाल - {{ data.class_name }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans Devanagari', sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: white;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .report-container {
+            max-width: 210mm;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+        }
+        
+        .header {
+            text-align: center;
+            border-bottom: 3px solid #FF9933;
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            font-weight: 700;
+            color: #2c3e50;
+            margin: 0;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+        
+        .header h2 {
+            font-size: 20px;
+            font-weight: 600;
+            color: #e74c3c;
+            margin: 5px 0;
+        }
+        
+        .info-section {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 25px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .info-item {
+            text-align: center;
+        }
+        
+        .info-label {
+            font-weight: 600;
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .info-value {
+            font-weight: 700;
+            font-size: 16px;
+            color: #2c3e50;
+        }
+        
+        .summary-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .summary-table th {
+            background: linear-gradient(135deg, #FF9933 0%, #FF6B35 100%);
+            color: white;
+            padding: 12px;
+            text-align: center;
+            font-weight: 600;
+            border: 1px solid #ddd;
+        }
+        
+        .summary-table td {
+            padding: 10px;
+            text-align: center;
+            border: 1px solid #ddd;
+            font-weight: 500;
+        }
+        
+        .summary-table tbody tr:nth-child(even) {
+            background: #f8f9fa;
+        }
+        
+        .summary-table tbody tr:hover {
+            background: #e8f5e8;
+        }
+        
+        .total-row {
+            background: #138808 !important;
+            color: white;
+            font-weight: 700;
+        }
+        
+        .total-row td {
+            background: #138808 !important;
+            color: white;
+        }
+        
+        .class-summary {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        
+        .summary-card {
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .summary-card.total {
+            background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+            color: white;
+        }
+        
+        .summary-card.appeared {
+            background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);
+            color: white;
+        }
+        
+        .summary-card.pass {
+            background: linear-gradient(135deg, #27ae60 0%, #229954 100%);
+            color: white;
+        }
+        
+        .summary-card.fail {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+            color: white;
+        }
+        
+        .summary-card h3 {
+            margin: 0 0 5px 0;
+            font-size: 18px;
+        }
+        
+        .summary-card .number {
+            font-size: 28px;
+            font-weight: 700;
+            margin: 5px 0;
+        }
+        
+        .summary-card .label {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        
+        .subjects-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        
+        .subject-card {
+            background: white;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+        }
+        
+        .subject-name {
+            font-weight: 600;
+            font-size: 16px;
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        
+        .subject-stats {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 10px;
+        }
+        
+        .stat {
+            text-align: center;
+        }
+        
+        .stat-number {
+            font-weight: 700;
+            font-size: 18px;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .percentage-bar {
+            background: #e9ecef;
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+        
+        .percentage-fill {
+            height: 100%;
+            background: linear-gradient(135deg, #27ae60 0%, #229954 100%);
+            transition: width 0.3s ease;
+        }
+        
+        .percentage-text {
+            font-weight: 600;
+            font-size: 14px;
+            color: #27ae60;
+            margin-top: 5px;
+        }
+        
+        .footer {
+            margin-top: 30px;
+            padding-top: 15px;
+            border-top: 2px solid #e9ecef;
+            text-align: center;
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .signature-section {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 40px;
+            padding-top: 20px;
+        }
+        
+        .signature-box {
+            text-align: center;
+            width: 30%;
+        }
+        
+        .signature-line {
+            border-top: 1px solid #000;
+            margin-bottom: 5px;
+            padding-top: 5px;
+        }
+        
+        @media print {
+            body { 
+                margin: 0; 
+                padding: 0; 
+            }
+            .report-container {
+                max-width: none;
+                margin: 0;
+                padding: 10px;
+            }
+            .header h1 {
+                font-size: 20px;
+            }
+            .header h2 {
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="report-container">
+        <!-- Header -->
+        <div class="header">
+            <h1>शाळेची वार्षिक आहवाल</h1>
+            <h2>{{ data.exam_title }} - {{ data.class_name }}</h2>
+        </div>
+        
+        <!-- Info Section -->
+        <div class="info-section">
+            <div class="info-item">
+                <div class="info-label">शैक्षणिक वर्ष</div>
+                <div class="info-value">{{ data.academic_year }}</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">वर्ग</div>
+                <div class="info-value">{{ data.class_name }}</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">शिक्षक</div>
+                <div class="info-value">{{ data.teacher_name }}</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">दिनांक</div>
+                <div class="info-value">{{ data.generated_date }}</div>
+            </div>
+        </div>
+        
+        <!-- Class Summary Cards -->
+        <div class="class-summary">
+            <div class="summary-card total">
+                <h3>एकूण विद्यार्थी</h3>
+                <div class="number">{{ data.statistics.total_students }}</div>
+                <div class="label">TOTAL STUDENTS</div>
+            </div>
+            <div class="summary-card appeared">
+                <h3>उपस्थित</h3>
+                <div class="number">{{ data.statistics.appeared }}</div>
+                <div class="label">APPEARED</div>
+            </div>
+            <div class="summary-card pass">
+                <h3>उत्तीर्ण</h3>
+                <div class="number">{{ data.statistics.pass_count }}</div>
+                <div class="label">PASS</div>
+            </div>
+            <div class="summary-card fail">
+                <h3>अनुत्तीर्ण</h3>
+                <div class="number">{{ data.statistics.fail_count }}</div>
+                <div class="label">FAIL</div>
+            </div>
+        </div>
+        
+        <!-- Subject-wise Statistics Table -->
+        <table class="summary-table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>मराठी</th>
+                    <th>संस्कृत</th>
+                    <th>English</th>
+                    <th>Math</th>
+                    <th>Science</th>
+                    <th>History</th>
+                    {% if data.exam_type in ['first', 'second'] %}
+                    <th>भूगोल</th>
+                    <th>हिंदी</th>
+                    {% endif %}
+                    <th>Total Marks</th>
+                    <th>Percentage</th>
+                    <th>Result</th>
+                    <th>Rank</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Summary Row -->
+                <tr class="total-row">
+                    <td><strong>TOTAL STUDENTS</strong></td>
+                    {% for subject, stats in data.statistics.subjects.items() %}
+                    <td>{{ stats.total }}</td>
+                    {% endfor %}
+                    <td>{{ data.statistics.total_students }}</td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td><strong>APPEARED</strong></td>
+                    {% for subject, stats in data.statistics.subjects.items() %}
+                    <td>{{ stats.appeared }}</td>
+                    {% endfor %}
+                    <td>{{ data.statistics.appeared }}</td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr style="background: #d4edda;">
+                    <td><strong>PASS</strong></td>
+                    {% for subject, stats in data.statistics.subjects.items() %}
+                    <td>{{ stats.pass }}</td>
+                    {% endfor %}
+                    <td>{{ data.statistics.pass_count }}</td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr style="background: #f8d7da;">
+                    <td><strong>FAIL</strong></td>
+                    {% for subject, stats in data.statistics.subjects.items() %}
+                    <td>{{ stats.fail }}</td>
+                    {% endfor %}
+                    <td>{{ data.statistics.fail_count }}</td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr style="background: #fff3cd;">
+                    <td><strong>PERCENTAGE</strong></td>
+                    {% for subject, stats in data.statistics.subjects.items() %}
+                    <td>{{ "%.2f"|format(stats.percentage) }}%</td>
+                    {% endfor %}
+                    <td><strong>{{ "%.2f"|format(data.statistics.percentage) }}%</strong></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td><strong>Absent</strong></td>
+                    {% for subject, stats in data.statistics.subjects.items() %}
+                    <td>{{ stats.total - stats.appeared }}</td>
+                    {% endfor %}
+                    <td>{{ data.statistics.total_students - data.statistics.appeared }}</td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+            </tbody>
+        </table>
+        
+        <!-- Bottom Summary Table -->
+        <table class="summary-table" style="margin-top: 30px;">
+            <thead>
+                <tr>
+                    <th>क्र.</th>
+                    <th>नाव</th>
+                    <th>मराठी</th>
+                    <th>संस्कृत</th>
+                    <th>इंग्रजी</th>
+                    <th>गणित</th>
+                    <th>विज्ञान</th>
+                    <th>इतिहास</th>
+                    {% if data.exam_type in ['first', 'second'] %}
+                    <th>भूगोल</th>
+                    <th>हिंदी</th>
+                    {% endif %}
+                    <th>विद्यार्थ्यांची एकूण संख्या</th>
+                    <th>एकूण गुण</th>
+                    <th>टक्केवारी गुण</th>
+                    <th>निकाल</th>
+                    <th>रँक</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>1</td>
+                    <td>एकूण विद्यार्थी</td>
+                    {% for subject, stats in data.statistics.subjects.items() %}
+                    <td>{{ stats.total }}</td>
+                    {% endfor %}
+                    <td>{{ data.statistics.total_students }}</td>
+                    <td>100</td>
+                    <td>100%</td>
+                    <td>सर्व उपस्थित होते</td>
+                    <td>1st र वर्ष होता</td>
+                </tr>
+                <tr>
+                    <td>2</td>
+                    <td>हजर विद्यार्थी</td>
+                    {% for subject, stats in data.statistics.subjects.items() %}
+                    <td>{{ stats.appeared }}</td>
+                    {% endfor %}
+                    <td>{{ data.statistics.appeared }}</td>
+                    <td>100</td>
+                    <td>{{ "%.1f"|format(data.statistics.percentage) }}%</td>
+                    <td>सर्व उपस्थित होते</td>
+                    <td>{{ "%.1f"|format(data.statistics.percentage) }} उत्तीर्ण होते</td>
+                </tr>
+                <tr>
+                    <td>3</td>
+                    <td>उत्तीर्ण विद्यार्थी</td>
+                    {% for subject, stats in data.statistics.subjects.items() %}
+                    <td>{{ stats.pass }}</td>
+                    {% endfor %}
+                    <td>{{ data.statistics.pass_count }}</td>
+                    <td>100</td>
+                    <td>{{ "%.1f"|format(data.statistics.percentage) }}%</td>
+                    <td>उत्तीर्ण</td>
+                    <td>{{ "%.1f"|format(data.statistics.percentage) }} उत्तीर्ण होते</td>
+                </tr>
+                <tr>
+                    <td>4</td>
+                    <td>अनुत्तीर्ण विद्यार्थी</td>
+                    {% for subject, stats in data.statistics.subjects.items() %}
+                    <td>{{ stats.fail }}</td>
+                    {% endfor %}
+                    <td>{{ data.statistics.fail_count }}</td>
+                    <td>100</td>
+                    <td>{{ "%.1f"|format(100 - data.statistics.percentage) }}%</td>
+                    <td>अनुत्तीर्ण</td>
+                    <td>{{ "%.1f"|format(100 - data.statistics.percentage) }} अनुत्तीर्ण होते</td>
+                </tr>
+            </tbody>
+        </table>
+        
+        <!-- Signature Section -->
+        <div class="signature-section">
+            <div class="signature-box">
+                <div class="signature-line">वर्गशिक्षक</div>
+                <div style="font-size: 11px; color: #666;">{{ data.teacher_name }}</div>
+            </div>
+            <div class="signature-box">
+                <div class="signature-line">पर्यवेक्षक</div>
+                <div style="font-size: 11px; color: #666;">श्री. आकाश शिंदे</div>
+            </div>
+            <div class="signature-box">
+                <div class="signature-line">मुख्याध्यापक</div>
+                <div style="font-size: 11px; color: #666;">श्री गायकवाड संभाजी</div>
+            </div>
+        </div>
+        
+        <!-- Footer -->
+        <div class="footer">
+            <div>Generated on: {{ data.generated_date }}</div>
+            <div>© Shri Chhatrapati Shivaji Highschool & Jr. Collage Sagroli</div>
+            <div style="font-size: 10px; margin-top: 5px;">@software Developed by CVR lab ssm Shitalkumar Joshi</div>
+        </div>
+    </div>
+</body>
+</html>
