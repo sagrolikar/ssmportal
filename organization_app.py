@@ -3264,12 +3264,46 @@ def school_reports_ahwal():
                         expected_type = 'द्वितीय सत्र'
                     
                     if tab_type == 'unit':
-                        # STRICT ISOLATION: Only load marks from ghatak files with exact test match
-                        pattern1 = os.path.join(marks_dir, f'ghatak_{standard}th_{division}_*_{test_name}_*.json')  
-                        pattern2 = os.path.join(marks_dir, f'ghatak_{standard}_{division}_*_{test_name}_*.json')     
-                        marks_files = glob.glob(pattern1) + glob.glob(pattern2)
-                        relevant_files = [f for f in marks_files if 'ghatak_' in os.path.basename(f)]
-                        # Loading unit test marks
+                        # Load from DATABASE instead of JSON files for unit tests
+                        # This ensures we get the latest data with correct pass/fail status
+                        from sqlalchemy import and_
+                        
+                        # Query database for marks
+                        db_marks = GhatakMarks.query.filter(
+                            and_(
+                                GhatakMarks.standard == f'{standard}th',
+                                GhatakMarks.division == division,
+                                GhatakMarks.test_no == test_name,
+                                GhatakMarks.roll_no == str(actual_roll_no)
+                            )
+                        ).all()
+                        
+                        # Load marks from database
+                        for mark_entry in db_marks:
+                            subject_name = mark_entry.subject
+                            marks_value = mark_entry.marks
+                            
+                            # DEBUG: Log database marks for Roll 3
+                            if actual_roll_no == "3":
+                                print(f"🔍 DB MARKS for Roll 3: {subject_name} = {marks_value}")
+                            
+                            # Map subject names to saved_marks dict
+                            if subject_name == 'मराठी':
+                                saved_marks['marathi'] = marks_value
+                            elif subject_name == 'गणित':
+                                saved_marks['mathematics'] = marks_value
+                            elif subject_name == 'विज्ञान':
+                                saved_marks['science'] = marks_value
+                            elif subject_name == 'इंग्रजी':
+                                saved_marks['english'] = marks_value
+                            elif subject_name == 'इतिहास':
+                                saved_marks['history'] = marks_value
+                            elif subject_name == 'संस्कृत':
+                                saved_marks['sanskrit'] = marks_value
+                        
+                        # No need to process JSON files for unit tests
+                        relevant_files = []
+                        # Loading unit test marks from DATABASE
                     elif tab_type == 'first':
                         # Load प्रथम सत्र marks files - Multiple patterns for file format variations
                         pattern1 = os.path.join(marks_dir, f'first_term_{standard}_{division}_*.json')      # 5_A format
@@ -3453,12 +3487,23 @@ def school_reports_ahwal():
                     if marks == 'A' or (isinstance(marks, (int, float)) and marks < 7):
                         failed_subjects.append(subject_name)
                 
+                # DEBUG: Log pass/fail logic for Roll 3
+                if actual_roll_no == "3":
+                    print(f"🎯 Roll 3 Pass/Fail Logic:")
+                    print(f"   - Subjects with marks: {subjects_with_marks}")
+                    print(f"   - Failed subjects: {failed_subjects}")
+                    print(f"   - Has failed? {len(failed_subjects) > 0}")
+                
                 # If no subjects have marks entered, show as "मार्क्स भरा"
                 if len(subjects_with_marks) == 0:
                     student_dict['result'] = 'मार्क्स भरा'
                 else:
                     has_failed_subject = len(failed_subjects) > 0
                     student_dict['result'] = 'अनुत्तीर्ण' if has_failed_subject else 'उत्तीर्ण'
+                    
+                    # DEBUG: Final result for Roll 3
+                    if actual_roll_no == "3":
+                        print(f"   - FINAL RESULT: {student_dict['result']}")
                 
                 all_students.append(student_dict)
                 
