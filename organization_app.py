@@ -1,5 +1,4 @@
 from flask import Flask, render_template, request, jsonify, session, redirect, url_for, flash, send_file, make_response, Response
-from email_config import ZohoEmailService, EmailTemplates
 import time
 import random
 from flask_sqlalchemy import SQLAlchemy
@@ -17,14 +16,6 @@ import glob
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SESSION_SECRET", "sanskruti_samvardhan_mandal_secret")
-
-# Initialize Professional Email Service
-try:
-    email_service = ZohoEmailService()
-    print("✅ Zoho Email Service initialized for info@ssmportal.net")
-except Exception as e:
-    print(f"⚠️ Email service initialization failed: {e}")
-    email_service = None
 
 # Force template reload for development
 # Performance optimizations
