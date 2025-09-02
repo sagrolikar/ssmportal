@@ -3784,7 +3784,8 @@ def get_unit_test_marks():
                 roll_no = str(mark_entry.roll_no)
                 name = mark_entry.name
                 subject = mark_entry.subject
-                marks = mark_entry.marks or 0
+                # Don't convert -1 (absent) to 0
+                marks = mark_entry.marks if mark_entry.marks is not None else 0
                 
                 subjects_found.add(subject)
                 print(f"📝 Processing: Roll {roll_no}, Subject: {subject}, Marks: {marks}")
@@ -4356,7 +4357,8 @@ def calculate_class_statistics_from_session():
                     'name': mark_entry.name,
                     'marks': {}
                 }
-            student_marks_db[roll_no]['marks'][mark_entry.subject] = mark_entry.marks or 0
+            # Keep -1 for absent marks, don't convert to 0
+            student_marks_db[roll_no]['marks'][mark_entry.subject] = mark_entry.marks if mark_entry.marks is not None else 0
         
         # If no database marks found, use students_data with sample marks
         if not student_marks_db:
