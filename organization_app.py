@@ -4191,17 +4191,32 @@ def calculate_class_statistics_from_session():
         # Use actual student names from uploaded data
         for i, student in enumerate(students_data[:5]):
             if i < len(marks_samples):
-                # Try different possible keys for student name
+                # Extract student name from actual data structure
                 student_name = None
+                print(f"DEBUG Student {i+1}: {student}")  # Debug line
+                
                 if isinstance(student, dict):
-                    student_name = student.get('name') or student.get('student_name') or student.get('Name') or student.get('Student Name')
-                elif isinstance(student, str):
-                    student_name = student
+                    # Try common possible keys for student name
+                    possible_keys = ['name', 'student_name', 'Name', 'Student Name', 'नाव', 'विद्यार्थीचे नाव']
+                    for key in possible_keys:
+                        if key in student and student[key]:
+                            student_name = student[key]
+                            print(f"Found name '{student_name}' with key '{key}'")
+                            break
+                    
+                    # Also try accessing by index if it's an ordered dict/list-like structure
+                    if not student_name and len(student) > 0:
+                        values = list(student.values())
+                        print(f"Student values: {values}")
+                        # Usually name is first field in student data
+                        if values and isinstance(values[0], str) and values[0].strip():
+                            student_name = values[0].strip()
+                            print(f"Using first value as name: {student_name}")
                 
                 # If still no name found, use a more descriptive fallback
                 if not student_name:
                     student_name = f'विद्यार्थी {i+1}'
-                
+                    print(f"Using fallback name: {student_name}")
                 
                 performer = {
                     'rank': i + 1,
