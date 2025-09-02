@@ -4115,6 +4115,21 @@ def print_student_report(roll_no):
     # Regular HTML view
     return render_template('student_report_print.html', student=student)
 
+def is_class_name(text):
+    """Check if text looks like a class name (e.g., '9A', '5th A', '10th B')"""
+    import re
+    # Pattern for class names: digit(s) followed by optional 'st/nd/rd/th' and a letter
+    class_patterns = [
+        r'^\d+[A-Z]$',          # 9A, 10B
+        r'^\d+(st|nd|rd|th)\s*[A-Z]$',  # 5th A, 10th B
+        r'^(1st|2nd|3rd|4th|5th|6th|7th|8th|9th|10th)\s*[A-Z]$'  # Full forms
+    ]
+    
+    for pattern in class_patterns:
+        if re.match(pattern, text.strip(), re.IGNORECASE):
+            return True
+    return False
+
 def calculate_class_statistics_from_session():
     """Calculate class-wise statistics from current session data - No database dependency"""
     from datetime import datetime
@@ -4202,15 +4217,20 @@ def calculate_class_statistics_from_session():
                     name_keys = ['name', 'student_name', 'Name', 'Student Name', 'नाव', 'student']
                     for key in name_keys:
                         if key in student and student[key] and str(student[key]).strip():
-                            student_name = str(student[key]).strip()
-                            break
+                            candidate_name = str(student[key]).strip()
+                            # Skip if it looks like a class (e.g., "9A", "5th A", etc.)
+                            if not is_class_name(candidate_name):
+                                student_name = candidate_name
+                                break
                     
-                    # If no name found, try the first non-empty string value
+                    # If no name found, try the first non-empty string value that's not a class
                     if student_name == f'विद्यार्थी {i+1}':
                         for value in student.values():
                             if isinstance(value, str) and value.strip() and not value.isdigit():
-                                student_name = value.strip()
-                                break
+                                candidate_name = value.strip()
+                                if not is_class_name(candidate_name):
+                                    student_name = candidate_name
+                                    break
                 elif isinstance(student, str) and student.strip():
                     student_name = student.strip()
             
