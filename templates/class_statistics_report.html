@@ -366,8 +366,9 @@
             </tbody>
         </table>
         
-        <!-- Bottom Summary Table (like in your second screenshot) -->
+        <!-- Top Performers Table -->
         <div class="detail-summary">
+            <h3 style="text-align: center; margin: 15px 0 10px 0; color: #2c3e50; font-size: 14px;">सर्वोत्तम विद्यार्थी</h3>
             <table class="summary-table">
                 <thead>
                     <tr>
@@ -379,62 +380,27 @@
                         <th>गणित</th>
                         <th>विज्ञान</th>
                         <th>इतिहास</th>
-                        <th>विद्यार्थ्यांची एकूण संख्या</th>
                         <th>एकूण गुण</th>
-                        <th>टक्केवारी गुण</th>
-                        <th>निकाल</th>
+                        <th>टक्केवारी</th>
                         <th>रँक</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <tr>
-                        <td>1</td>
-                        <td>एकूण विद्यार्थी</td>
-                        {% for subject, stats in data.statistics.subjects.items() %}
-                        <td>{{ stats.total }}</td>
-                        {% endfor %}
-                        <td>{{ data.statistics.total_students }}</td>
-                        <td>100</td>
-                        <td>100%</td>
-                        <td>सर्व उपस्थित होते</td>
-                        <td>1st र वर्ष होता</td>
+                    {% for performer in data.statistics.top_performers %}
+                    <tr {% if loop.index == 1 %}style="background: #ffd700; font-weight: bold;"{% elif loop.index == 2 %}style="background: #c0c0c0; font-weight: 600;"{% elif loop.index == 3 %}style="background: #cd7f32; font-weight: 600;"{% endif %}>
+                        <td>{{ performer.rank }}</td>
+                        <td>{{ performer.name }}</td>
+                        <td>{{ performer.marathi }}</td>
+                        <td>{{ performer.sanskrit }}</td>
+                        <td>{{ performer.english }}</td>
+                        <td>{{ performer.math }}</td>
+                        <td>{{ performer.science }}</td>
+                        <td>{{ performer.history }}</td>
+                        <td>{{ performer.total }}</td>
+                        <td>{{ "%.1f"|format(performer.percentage) }}%</td>
+                        <td>{{ performer.rank }}{% if performer.rank == 1 %}st{% elif performer.rank == 2 %}nd{% elif performer.rank == 3 %}rd{% else %}th{% endif %}</td>
                     </tr>
-                    <tr>
-                        <td>2</td>
-                        <td>हजर विद्यार्थी</td>
-                        {% for subject, stats in data.statistics.subjects.items() %}
-                        <td>{{ stats.appeared }}</td>
-                        {% endfor %}
-                        <td>{{ data.statistics.appeared }}</td>
-                        <td>100</td>
-                        <td>{{ "%.1f"|format(data.statistics.percentage) }}%</td>
-                        <td>सर्व उपस्थित होते</td>
-                        <td>{{ "%.1f"|format(data.statistics.percentage) }} उत्तीर्ण होते</td>
-                    </tr>
-                    <tr style="background: #d4edda;">
-                        <td>3</td>
-                        <td>उत्तीर्ण विद्यार्थी</td>
-                        {% for subject, stats in data.statistics.subjects.items() %}
-                        <td>{{ stats.pass }}</td>
-                        {% endfor %}
-                        <td>{{ data.statistics.pass_count }}</td>
-                        <td>100</td>
-                        <td>{{ "%.1f"|format(data.statistics.percentage) }}%</td>
-                        <td>उत्तीर्ण</td>
-                        <td>{{ "%.1f"|format(data.statistics.percentage) }} उत्तीर्ण होते</td>
-                    </tr>
-                    <tr style="background: #f8d7da;">
-                        <td>4</td>
-                        <td>अनुत्तीर्ण विद्यार्थी</td>
-                        {% for subject, stats in data.statistics.subjects.items() %}
-                        <td>{{ stats.fail }}</td>
-                        {% endfor %}
-                        <td>{{ data.statistics.fail_count }}</td>
-                        <td>100</td>
-                        <td>{{ "%.1f"|format(100 - data.statistics.percentage) }}%</td>
-                        <td>अनुत्तीर्ण</td>
-                        <td>{{ "%.1f"|format(100 - data.statistics.percentage) }} अनुत्तीर्ण होते</td>
-                    </tr>
+                    {% endfor %}
                 </tbody>
             </table>
         </div>
