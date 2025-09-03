@@ -966,7 +966,15 @@
                 const totalMarks = student.total_marks || 0;
                 const percentage = student.percentage || 0;
                 const result = student.result || 'प्रलंबित';
-                const statusClass = result === 'उत्तीर्ण' ? 'bg-success' : 'bg-danger';
+                // Color coding for result status - all pass results should be green
+                let statusClass;
+                if (result.includes('उत्तीर्ण')) {
+                    statusClass = 'bg-success';  // Green for all pass results
+                } else if (result.includes('अनुत्तीर्ण')) {
+                    statusClass = 'bg-danger';   // Red for fail
+                } else {
+                    statusClass = 'bg-warning';  // Yellow for pending/other
+                }
                 
                 // Build subject marks dynamically
                 const subjectMarksHtml = availableSubjects.map(subject => {
