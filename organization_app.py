@@ -3474,6 +3474,7 @@ def school_reports_ahwal():
                 subjects_with_marks = []
                 subject_names_map = {
                     'marathi': 'मराठी',
+                    'hindi': 'हिंदी',
                     'english': 'इंग्रजी',
                     'mathematics': 'गणित',
                     'science': 'विज्ञान',
@@ -7168,7 +7169,7 @@ def download_ahwal_sms_pdf():
                     # For Ghatak Chachni, check subject-wise marks instead of percentage
                     # Only check subjects that have marks entered (skip 0 marks)
                     subjects_with_marks = []
-                    subject_list = ['मराठी', 'इंग्रजी', 'गणित', 'विज्ञान', 'संस्कृत', 'इतिहास']
+                    subject_list = ['मराठी', 'हिंदी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल']
                     
                     for subject_name in subject_list:
                         marks = marks_data.get(subject_name, 0)
