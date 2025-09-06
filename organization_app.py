@@ -4935,13 +4935,17 @@ def result_entry():
             pass
     
     # FORCE FRESH LOADING: Always prioritize teacher files for fresh student data
-    if teacher_files and not uploaded_data:
+    if teacher_files:
         temp_file = teacher_files[0]
         try:
             with open(temp_file, 'r', encoding='utf-8') as f:
-                uploaded_data = json.load(f)
-            data_source = f"fresh_teacher_file: {os.path.basename(temp_file)}"
-            print(f"🔄 FRESH TEACHER FILE: {len(uploaded_data)} students loaded")
+                fresh_uploaded_data = json.load(f)
+            
+            # ALWAYS use fresh file data if available - no matter what database says
+            if fresh_uploaded_data:
+                uploaded_data = fresh_uploaded_data
+                data_source = f"FORCE_FRESH_FILE: {os.path.basename(temp_file)}"
+                print(f"🔄 FORCED FRESH FILE: {len(uploaded_data)} students loaded from {data_source}")
         except Exception as e:
             print(f"Teacher file load error: {e}")
             pass
