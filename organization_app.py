@@ -12656,6 +12656,63 @@ def clear_all_marks():
         print(f"DEBUG: Clear marks error: {str(e)}")
         return jsonify({'message': f'Marks clear करण्यात त्रुटी: {str(e)}'}), 500
 
+@app.route('/api/ensure-all-subjects', methods=['GET'])
+def ensure_all_subjects():
+    """Ensure all subjects are visible in all classes - Universal Fix"""
+    try:
+        # Define complete subjects list for ALL classes (1st to 10th)
+        all_subjects = [
+            'मराठी', 'हिंदी', 'संस्कृत', 'इंग्रजी', 
+            'गणित', 'विज्ञान', 'इतिहास', 'भूगोल'
+        ]
+        
+        # All standards and divisions
+        all_standards = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th', '10th']
+        all_divisions = ['A', 'B', 'C']
+        
+        subjects_ensured = 0
+        
+        # Ensure subjects exist in all possible class combinations
+        for standard in all_standards:
+            for division in all_divisions:
+                for subject in all_subjects:
+                    # Check if this subject-class combination exists in database
+                    existing = GhatakMarks.query.filter_by(
+                        standard=standard,
+                        division=division,
+                        subject=subject
+                    ).first()
+                    
+                    # If no records exist for this combination, create placeholder
+                    if not existing:
+                        placeholder_record = GhatakMarks(
+                            roll_no='placeholder',
+                            standard=standard,
+                            division=division,
+                            subject=subject,
+                            test_no='चाचणी 1',
+                            marks=-999,  # Special placeholder value
+                            grade='P',
+                            status='placeholder'
+                        )
+                        db.session.add(placeholder_record)
+                        subjects_ensured += 1
+        
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': f'✅ सर्व {len(all_subjects)} subjects सर्व वर्गांमध्ये ensure केले!',
+            'subjects_ensured': subjects_ensured,
+            'all_subjects': all_subjects
+        })
+        
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'message': f'Error ensuring subjects: {str(e)}'
+        }), 500
+
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()
