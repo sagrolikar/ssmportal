@@ -3303,6 +3303,10 @@ def school_reports_ahwal():
                                 saved_marks['history'] = display_marks
                             elif subject_name == 'संस्कृत':
                                 saved_marks['sanskrit'] = display_marks
+                            elif subject_name == 'हिंदी':
+                                saved_marks['hindi'] = display_marks
+                            elif subject_name == 'भूगोल':
+                                saved_marks['geography'] = display_marks
                         
                         # No need to process JSON files for unit tests
                         relevant_files = []
