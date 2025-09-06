@@ -4855,6 +4855,35 @@ def result_entry():
     teacher_name = session.get('teacher_name')
     is_master_admin = (session.get('teacher_username') == '2554')
     
+    # DEBUG: Check teacher session values for 9D issue
+    print(f"🔍 RESULT ENTRY SESSION DEBUG:")
+    print(f"   - teacher_id: {teacher_id}")
+    print(f"   - teacher_class: {teacher_class}")
+    print(f"   - teacher_name: {teacher_name}")
+    
+    # AUTO-FIX: If teacher_class not set, derive from teacher file
+    if not teacher_class and teacher_files:
+        # Extract class from filename: students_malogi_9th_D.json -> 9th D
+        filename = os.path.basename(teacher_files[0])
+        if '_' in filename:
+            parts = filename.replace('.json', '').split('_')
+            if len(parts) >= 3:  # ['students', 'malogi', '9th', 'D']
+                std_part = parts[2] if parts[2].endswith('th') else parts[2] + 'th'
+                div_part = parts[3] if len(parts) > 3 else 'A'
+                teacher_class = f"{std_part} {div_part}"
+                session['teacher_class'] = teacher_class
+                print(f"🔧 AUTO-FIXED teacher_class: {teacher_class}")
+    
+    if not teacher_name and teacher_files:
+        # Extract teacher name from filename: students_malogi_9th_D.json -> malogi
+        filename = os.path.basename(teacher_files[0])
+        if '_' in filename:
+            parts = filename.replace('.json', '').split('_')
+            if len(parts) >= 2:
+                teacher_name = parts[1].title()
+                session['teacher_name'] = teacher_name
+                print(f"🔧 AUTO-FIXED teacher_name: {teacher_name}")
+    
     # Load teacher-specific uploaded student data FIRST (for marks entry) - WITH DEBUG
     import json
     import os
