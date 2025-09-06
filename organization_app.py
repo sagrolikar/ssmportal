@@ -3268,15 +3268,24 @@ def school_reports_ahwal():
                         # This ensures we get the latest data with correct pass/fail status
                         from sqlalchemy import and_
                         
-                        # Query database for marks
+                        # Query database for marks - WITH ENHANCED DEBUGGING
+                        query_standard = f'{standard}th'
+                        print(f"🔍 DB QUERY DETAILS:")
+                        print(f"   - Standard: {query_standard}")  
+                        print(f"   - Division: {division}")
+                        print(f"   - Test: {test_name}")
+                        print(f"   - Roll: {actual_roll_no}")
+                        
                         db_marks = GhatakMarks.query.filter(
                             and_(
-                                GhatakMarks.standard == f'{standard}th',
+                                GhatakMarks.standard == query_standard,
                                 GhatakMarks.division == division,
                                 GhatakMarks.test_no == test_name,
                                 GhatakMarks.roll_no == str(actual_roll_no)
                             )
                         ).all()
+                        
+                        print(f"🔍 FOUND {len(db_marks)} marks for roll {actual_roll_no}")
                         
                         # Load marks from database
                         for mark_entry in db_marks:
