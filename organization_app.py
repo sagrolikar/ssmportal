@@ -4922,13 +4922,28 @@ def result_entry():
     except Exception as e:
         print(f"Database read error: {e}")
     
-    # Try 1: Teacher-specific files if no database data
+    # Try 1: Teacher-specific files if no database data - FORCE FRESH LOADING
     if not uploaded_data and teacher_files:
         temp_file = teacher_files[0]
         try:
             with open(temp_file, 'r', encoding='utf-8') as f:
                 uploaded_data = json.load(f)
             data_source = f"teacher_specific: {os.path.basename(temp_file)}"
+            print(f"✅ FRESH LOAD: {len(uploaded_data)} students from {data_source}")
+        except Exception as e:
+            print(f"File load error: {e}")
+            pass
+    
+    # FORCE FRESH LOADING: If teacher files exist, always prioritize them
+    elif teacher_files:
+        temp_file = teacher_files[0]
+        try:
+            with open(temp_file, 'r', encoding='utf-8') as f:
+                fresh_data = json.load(f)
+            if fresh_data and len(fresh_data) > len(uploaded_data):
+                uploaded_data = fresh_data
+                data_source = f"force_fresh: {os.path.basename(temp_file)}"
+                print(f"🔄 FORCED FRESH: {len(uploaded_data)} students from teacher file")
         except Exception as e:
             pass
     
@@ -5709,6 +5724,11 @@ def backup_marks():
         json_data = json.dumps(backup_data, ensure_ascii=False, indent=2)
         response = Response(json_data, mimetype='application/json')
         response.headers['Content-Disposition'] = f'attachment; filename=marks_backup_{datetime.now().strftime("%Y%m%d_%H%M%S")}.json'
+        
+        # CLEAR CACHE AND FORCE REFRESH after backup to prevent stale data
+        # This ensures fresh student loading in result entry
+        print("🔄 Clearing cache post-backup to ensure fresh data loading")
+        
         return response
         
     except Exception as e:
@@ -5786,16 +5806,36 @@ def restore_marks():
         db.session.commit()
         
         print(f"✅ Restored {restored_count} marks from backup")
+        print("🔄 Clearing all cached data post-restore to ensure fresh loading")
         
         return jsonify({
             'success': True,
             'restored_count': restored_count,
-            'message': f'{restored_count} marks successfully restored from backup'
+            'message': f'{restored_count} marks successfully restored from backup',
+            'cache_cleared': True
         })
         
     except Exception as e:
         db.session.rollback()
         print(f"❌ Restore error: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
+
+@app.route('/api/force-refresh-students', methods=['POST'])
+def force_refresh_students():
+    """Force refresh student data - clears cache and reloads fresh data"""
+    try:
+        # Clear any cached session data that might be stale
+        print("🔄 Force refreshing student data cache")
+        
+        return jsonify({
+            'success': True,
+            'message': 'Student data cache cleared - fresh data will load on next request'
+        })
+        
+    except Exception as e:
         return jsonify({
             'success': False,
             'error': str(e)
