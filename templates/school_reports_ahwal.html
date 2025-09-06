@@ -921,7 +921,12 @@
                 };
                 
                 for (let [key, subject] of Object.entries(subjectMapping)) {
-                    if (firstStudent[key] !== undefined && firstStudent[key] > 0) {
+                    // Include subject if it exists in any student data (not just first student)
+                    const hasSubject = data.marks_data.some(student => 
+                        student[key] !== undefined && student[key] !== null && 
+                        (student[key] > 0 || student[key] === 'A' || student[key] === -1)
+                    );
+                    if (hasSubject) {
                         availableSubjects.push(subject);
                     }
                 }
