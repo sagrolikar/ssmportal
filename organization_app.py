@@ -4855,11 +4855,26 @@ def result_entry():
     teacher_name = session.get('teacher_name')
     is_master_admin = (session.get('teacher_username') == '2554')
     
+    # Load teacher-specific uploaded student data FIRST (for marks entry) - WITH DEBUG
+    import json
+    import os
+    
+    all_students = []
+    # Try teacher-specific file first - IMPROVED SEARCH
+    teacher_id = session.get('teacher_username', 'unknown')
+    
+    # Search for ANY teacher file using glob pattern (flexible matching)
+    import glob
+    temp_dir = 'temp_uploads'
+    teacher_pattern = os.path.join(temp_dir, f'students_{teacher_id}_*.json')
+    teacher_files = glob.glob(teacher_pattern)
+    
     # DEBUG: Check teacher session values for 9D issue
     print(f"🔍 RESULT ENTRY SESSION DEBUG:")
     print(f"   - teacher_id: {teacher_id}")
     print(f"   - teacher_class: {teacher_class}")
     print(f"   - teacher_name: {teacher_name}")
+    print(f"   - teacher_files found: {len(teacher_files)}")
     
     # AUTO-FIX: If teacher_class not set, derive from teacher file
     if not teacher_class and teacher_files:
@@ -4883,20 +4898,6 @@ def result_entry():
                 teacher_name = parts[1].title()
                 session['teacher_name'] = teacher_name
                 print(f"🔧 AUTO-FIXED teacher_name: {teacher_name}")
-    
-    # Load teacher-specific uploaded student data FIRST (for marks entry) - WITH DEBUG
-    import json
-    import os
-    
-    all_students = []
-    # Try teacher-specific file first - IMPROVED SEARCH
-    teacher_id = session.get('teacher_username', 'unknown')
-    
-    # Search for ANY teacher file using glob pattern (flexible matching)
-    import glob
-    temp_dir = 'temp_uploads'
-    teacher_pattern = os.path.join(temp_dir, f'students_{teacher_id}_*.json')
-    teacher_files = glob.glob(teacher_pattern)
     
     # Search for student files
     
