@@ -3200,6 +3200,12 @@ def school_reports_ahwal():
     teacher_name = session.get('teacher_name') 
     teacher_subject = session.get('teacher_subject')
     
+    # DEBUG SESSION VALUES for 8C issue
+    print(f"🔍 SESSION DEBUG:")
+    print(f"   - teacher_class: {teacher_class}")  
+    print(f"   - teacher_name: {teacher_name}")
+    print(f"   - teacher_id: {session.get('teacher_username')}")
+    
     # Master admin check
     is_master_admin = (session.get('teacher_username') == '2554')
     
