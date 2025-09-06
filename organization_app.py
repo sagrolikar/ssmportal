@@ -4934,17 +4934,16 @@ def result_entry():
             print(f"File load error: {e}")
             pass
     
-    # FORCE FRESH LOADING: If teacher files exist, always prioritize them
-    elif teacher_files:
+    # FORCE FRESH LOADING: Always prioritize teacher files for fresh student data
+    if teacher_files and not uploaded_data:
         temp_file = teacher_files[0]
         try:
             with open(temp_file, 'r', encoding='utf-8') as f:
-                fresh_data = json.load(f)
-            if fresh_data and len(fresh_data) > len(uploaded_data):
-                uploaded_data = fresh_data
-                data_source = f"force_fresh: {os.path.basename(temp_file)}"
-                print(f"🔄 FORCED FRESH: {len(uploaded_data)} students from teacher file")
+                uploaded_data = json.load(f)
+            data_source = f"fresh_teacher_file: {os.path.basename(temp_file)}"
+            print(f"🔄 FRESH TEACHER FILE: {len(uploaded_data)} students loaded")
         except Exception as e:
+            print(f"Teacher file load error: {e}")
             pass
     
     # Try 2: latest_upload.json fallback
