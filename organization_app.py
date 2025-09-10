@@ -4582,7 +4582,7 @@ def generate_comprehensive_class_report():
         'class_name': teacher_class,
         'teacher_name': teacher_name,
         'exam_type': exam_type,
-        'exam_title': 'प्रथम सत्र परीक्षा' if exam_type == 'first' else 'द्वितीय सत्र परीक्षा' if exam_type == 'second' else 'घटक चाचणी',
+        'exam_title': 'प्रथम सत्र परीक्षा' if exam_type == 'first' else 'द्वितीय सत्र परीक्षा' if exam_type == 'second' else 'घटक चाचणी क्रमांक 1',
         'statistics': stats,
         'generated_date': datetime.now().strftime('%d-%m-%Y'),
         'academic_year': '2024-25'
