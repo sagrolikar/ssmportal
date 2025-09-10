@@ -2487,17 +2487,23 @@ def school_reports_dashboard():
                     standard = class_parts[0]  # "5th"
                     division = class_parts[1]  # "A"
                     
-                    # Look for student files in temp_uploads directory
+                    # UNIVERSAL FIX: Look for student files in temp_uploads directory (ANY teacher)
                     temp_dir = 'temp_uploads'
                     if os.path.exists(temp_dir):
-                        # Try teacher-specific files first
-                        teacher_pattern = os.path.join(temp_dir, f'students_*_{standard}_{division}.json')
-                        teacher_files = glob.glob(teacher_pattern)
+                        # PRIORITY: Find exact class match (ignore teacher username)
+                        class_patterns = [
+                            os.path.join(temp_dir, f'students_*_{standard}_{division}.json'),
+                            os.path.join(temp_dir, f'students_*_{standard[:-2]}_{division}.json') if standard.endswith('th') else os.path.join(temp_dir, f'students_*_{standard}_{division}.json'),
+                            os.path.join(temp_dir, f'students_*{standard}*{division}*.json'),
+                            os.path.join(temp_dir, f'students_*.json')  # Last resort
+                        ]
                         
-                        if not teacher_files:
-                            # Try broader pattern
-                            teacher_pattern = os.path.join(temp_dir, f'students_*.json')
-                            teacher_files = glob.glob(teacher_pattern)
+                        teacher_files = []
+                        for pattern in class_patterns:
+                            files = glob.glob(pattern)
+                            if files:
+                                teacher_files = sorted(files)  # Consistent selection
+                                break
                         
                         for teacher_file in teacher_files:
                             try:
@@ -2566,17 +2572,23 @@ def school_reports_dashboard():
                         standard = class_parts[0]  # "5th"
                         division = class_parts[1]  # "A"
                         
-                        # Look for student files in temp_uploads directory
+                        # UNIVERSAL FIX: Look for student files in temp_uploads directory (ANY teacher)
                         temp_dir = 'temp_uploads'
                         if os.path.exists(temp_dir):
-                            # Try teacher-specific files first
-                            teacher_pattern = os.path.join(temp_dir, f'students_*_{standard}_{division}.json')
-                            teacher_files = glob.glob(teacher_pattern)
+                            # PRIORITY: Find exact class match (ignore teacher username)
+                            class_patterns = [
+                                os.path.join(temp_dir, f'students_*_{standard}_{division}.json'),
+                                os.path.join(temp_dir, f'students_*_{standard[:-2]}_{division}.json') if standard.endswith('th') else os.path.join(temp_dir, f'students_*_{standard}_{division}.json'),
+                                os.path.join(temp_dir, f'students_*{standard}*{division}*.json'),
+                                os.path.join(temp_dir, f'students_*.json')  # Last resort
+                            ]
                             
-                            if not teacher_files:
-                                # Try broader pattern
-                                teacher_pattern = os.path.join(temp_dir, f'students_*.json')
-                                teacher_files = glob.glob(teacher_pattern)
+                            teacher_files = []
+                            for pattern in class_patterns:
+                                files = glob.glob(pattern)
+                                if files:
+                                    teacher_files = sorted(files)  # Consistent selection
+                                    break
                             
                             for teacher_file in teacher_files:
                                 try:
