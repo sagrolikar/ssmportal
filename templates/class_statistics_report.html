@@ -269,44 +269,6 @@
         </table>
 
         
-        <!-- Top Performers Table -->
-        <div class="detail-summary" style="margin-top: 30px;">
-            <h3 style="text-align: center; margin: 15px 0 10px 0; color: #2c3e50; font-size: 14px;">घोषवारा</h3>
-            <table class="summary-table no-orange-header" style="border: none !important; margin-top: 0;">
-                <thead>
-                    <tr>
-                        <th>क्र.</th>
-                        <th>नाव</th>
-                        <th>मराठी</th>
-                        <th>संस्कृत</th>
-                        <th>इंग्रजी</th>
-                        <th>गणित</th>
-                        <th>विज्ञान</th>
-                        <th>इतिहास</th>
-                        <th>एकूण गुण</th>
-                        <th>टक्केवारी</th>
-                        <th>रँक</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for performer in data.statistics.top_performers %}
-                    <tr {% if loop.index == 1 %}style="background: #ffd700; font-weight: bold;"{% elif loop.index == 2 %}style="background: #c0c0c0; font-weight: 600;"{% elif loop.index == 3 %}style="background: #cd7f32; font-weight: 600;"{% endif %}>
-                        <td>{{ performer.rank }}</td>
-                        <td>{{ performer.name }}</td>
-                        <td>{{ performer.marathi }}</td>
-                        <td>{{ performer.sanskrit }}</td>
-                        <td>{{ performer.english }}</td>
-                        <td>{{ performer.math }}</td>
-                        <td>{{ performer.science }}</td>
-                        <td>{{ performer.history }}</td>
-                        <td>{{ performer.total }}</td>
-                        <td>{{ "%.1f"|format(performer.percentage) }}%</td>
-                        <td>{{ performer.rank }}{% if performer.rank == 1 %}st{% elif performer.rank == 2 %}nd{% elif performer.rank == 3 %}rd{% else %}th{% endif %}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
 
         <!-- Signature Section -->
         <div class="signature-section">
