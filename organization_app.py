@@ -7267,12 +7267,10 @@ def download_ahwal_sms_pdf():
                 valid_marks = [mark for mark in all_marks if mark > 0]
                 total_marks = sum(valid_marks)
                 
-                # Calculate percentage only for subjects with valid marks
-                if len(valid_marks) > 0:
-                    max_possible = len(valid_marks) * 20  # 20 marks per subject
-                    percentage = round((total_marks / max_possible) * 100, 1)
-                else:
-                    percentage = 0
+                # Calculate percentage: valid marks total ÷ ALL 6 subjects (including 'A' subjects)
+                # Your Excel formula: Numerator = valid marks only, Denominator = ALL 6 subjects × 20 = 120
+                max_possible = 6 * 20  # ALL 6 subjects (including those with 'A')
+                percentage = round((total_marks / max_possible) * 100, 1) if total_marks > 0 else 0
                 
                 # Determine result
                 if total_marks == 0:
