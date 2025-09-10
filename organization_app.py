@@ -7272,6 +7272,10 @@ def download_ahwal_sms_pdf():
                 max_possible = 6 * 20  # ALL 6 subjects (including those with 'A')
                 percentage = round((total_marks / max_possible) * 100, 1) if total_marks > 0 else 0
                 
+                # DEBUG: Log percentage calculation for absent students
+                if 'A' in [str(mark) for mark in all_marks] or 0 in all_marks:
+                    print(f"🔍 ABSENT STUDENT DEBUG: Total={total_marks}, MaxPossible={max_possible}, Percentage={percentage}%")
+                
                 # Determine result
                 if total_marks == 0:
                     result = "प्रलंबित"
