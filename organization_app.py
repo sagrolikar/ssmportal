@@ -7259,10 +7259,20 @@ def download_ahwal_sms_pdf():
                 history_marks = marks_by_subject.get('इतिहास', {}).get(roll_no, 0)
                 geography_marks = marks_by_subject.get('भूगोल', {}).get(roll_no, 0)
                 
-                # Calculate total
-                total_marks = (marathi_marks + sanskrit_marks + hindi_marks + english_marks + 
-                             math_marks + science_marks + history_marks + geography_marks)
-                percentage = round((total_marks / 160) * 100, 1) if total_marks > 0 else 0
+                # Calculate total - EXCLUDE 'A' marks (stored as 0) from percentage calculation
+                all_marks = [marathi_marks, sanskrit_marks, hindi_marks, english_marks, 
+                           math_marks, science_marks, history_marks, geography_marks]
+                
+                # Only count subjects that have actual marks (not 0/'A')
+                valid_marks = [mark for mark in all_marks if mark > 0]
+                total_marks = sum(valid_marks)
+                
+                # Calculate percentage only for subjects with valid marks
+                if len(valid_marks) > 0:
+                    max_possible = len(valid_marks) * 20  # 20 marks per subject
+                    percentage = round((total_marks / max_possible) * 100, 1)
+                else:
+                    percentage = 0
                 
                 # Determine result
                 if total_marks == 0:
