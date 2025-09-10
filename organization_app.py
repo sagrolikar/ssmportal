@@ -4457,7 +4457,7 @@ def calculate_class_statistics_from_session():
                 'science': student_marks.get('विज्ञान', 15),
                 'history': student_marks.get('इतिहास', 15),
                 'total': total_marks,
-                'percentage': round((total_marks / 120) * 100, 1)
+                'percentage': round((total_marks / 120) * 100, 1) if total_marks > 0 else 0  # Will fix later in comprehensive solution
             }
             student_performances.append(performance)
         
