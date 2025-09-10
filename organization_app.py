@@ -3462,13 +3462,27 @@ def school_reports_ahwal():
                     print(f"DEBUG: student_dict marathi: {student_dict.get('marathi', 'MISSING')}")
                     print(f"DEBUG: student_dict mathematics: {student_dict.get('mathematics', 'MISSING')}")
                 
-                # Calculate total marks (out of 120 total for 6 subjects, 20 marks each)
-                marks_sum = (student_dict['marathi'] + student_dict['english'] + 
-                           student_dict['mathematics'] + student_dict['science'] + 
-                           student_dict['sanskrit'] + student_dict['history'])
+                # Calculate total marks - EXCLUDE 'A' (absent) marks from percentage calculation
+                valid_marks = []
+                valid_subjects_count = 0
+                all_subjects = ['marathi', 'english', 'mathematics', 'science', 'sanskrit', 'history']
                 
+                for subject in all_subjects:
+                    marks = student_dict[subject]
+                    # Only include non-absent marks (not 'A' and not -1)
+                    if marks != 'A' and marks != -1 and marks > 0:
+                        valid_marks.append(marks)
+                        valid_subjects_count += 1
+                
+                marks_sum = sum(valid_marks)
                 student_dict['total_marks'] = marks_sum
-                student_dict['percentage'] = round((marks_sum / 120) * 100, 2)
+                
+                # Calculate percentage only for subjects that have valid marks (exclude absent 'A')
+                if valid_subjects_count > 0:
+                    max_possible = valid_subjects_count * 20  # 20 marks per subject
+                    student_dict['percentage'] = round((marks_sum / max_possible) * 100, 2)
+                else:
+                    student_dict['percentage'] = 0.0
                 
                 # Assign grade based on percentage
                 if student_dict['percentage'] >= 90:
