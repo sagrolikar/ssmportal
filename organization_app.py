@@ -4312,18 +4312,20 @@ def calculate_class_statistics_from_session():
     teacher_id = session.get('teacher_username', 'unknown')
     temp_dir = 'temp_uploads'
     
-    # Try multiple patterns to find the correct student file
-    teacher_patterns = [
-        os.path.join(temp_dir, f'students_{teacher_id}_{standard}_{division}.json'),
-        os.path.join(temp_dir, f'students_{teacher_id}_*.json'),
-        os.path.join(temp_dir, f'students_*_{standard}_{division}.json')
+    # UNIVERSAL FIX: Search for ANY teacher's file for this class (ignore teacher username)
+    # Priority 1: Exact class match (any teacher)
+    class_patterns = [
+        os.path.join(temp_dir, f'students_*_{standard}_{division}.json'),
+        os.path.join(temp_dir, f'students_*_{standard[:-2]}_{division}.json') if standard.endswith('th') else os.path.join(temp_dir, f'students_*_{standard}_{division}.json'),
+        os.path.join(temp_dir, f'students_*{standard}*{division}*.json')
     ]
     
     teacher_files = []
-    for pattern in teacher_patterns:
+    for pattern in class_patterns:
         files = glob.glob(pattern)
         if files:
-            teacher_files = files
+            # Sort files to ensure consistent selection
+            teacher_files = sorted(files)
             break
     
     students_data = []
@@ -4336,29 +4338,31 @@ def calculate_class_statistics_from_session():
         except Exception as e:
             print(f"Error loading student file: {e}")
     
-    # If no data, try alternative patterns
+    # If no data, try broader search patterns (UNIVERSAL BACKUP)
     if not students_data:
-        # Try generic student files
-        alt_patterns = [
-            os.path.join(temp_dir, f'students_shital_{standard}.json'),
-            os.path.join(temp_dir, f'students_{standard}*.json'),
-            os.path.join(temp_dir, 'students*.json')
+        # Try ANY student file for this standard (broader search)
+        backup_patterns = [
+            os.path.join(temp_dir, f'students_*{standard}*.json'),
+            os.path.join(temp_dir, f'students_*{standard[:-2]}*.json') if standard.endswith('th') else f'students_*{standard}*.json',
+            os.path.join(temp_dir, 'students_*.json')  # Last resort: any student file
         ]
         
-        for pattern in alt_patterns:
-            if '*' in pattern:
-                files = glob.glob(pattern)
-                if files:
-                    pattern = files[0]
-            
-            if os.path.exists(pattern):
-                try:
-                    with open(pattern, 'r', encoding='utf-8') as f:
-                        students_data = json.load(f)
-                        pass  # Loaded from alternate file
-                        break
-                except:
-                    continue
+        for pattern in backup_patterns:
+            files = glob.glob(pattern)
+            if files:
+                # Try each file until we find valid student data
+                for file_path in sorted(files):
+                    try:
+                        with open(file_path, 'r', encoding='utf-8') as f:
+                            temp_data = json.load(f)
+                            if temp_data and len(temp_data) > 0:  # Valid student data found
+                                students_data = temp_data
+                                print(f"📁 BACKUP: Loaded student data from {os.path.basename(file_path)} for class {standard} {division}")
+                                break
+                    except:
+                        continue
+                if students_data:  # If data found, break outer loop
+                    break
     
     if not students_data:
         pass  # No student data found

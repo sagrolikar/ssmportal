@@ -1,6 +1,15 @@
 ## Overview
 This project is a comprehensive fee management system for educational institutions, specifically designed for संस्कृति संवर्धन मंडळ (Cultural Development Association). Its primary purpose is to provide a robust, multi-user system for student management, fee collection, receipt generation, and reporting. Key capabilities include support for multiple fee types and payment modes, localized features like dual receipt printing and Marathi language support. The business vision is to streamline administrative tasks for educational bodies and centralize various organizational management aspects, including academic, financial, and administrative operations, contributing to efficient organizational growth and social development initiatives.
 
+## Recent Changes
+**September 10, 2025:**
+- **Universal Class Statistics Fix**: Modified `calculate_class_statistics_from_session()` function to use universal file search patterns instead of teacher-specific usernames. This ensures consistent student counts across all classes in वर्ग घोषवारा PDFs.
+- **Unit Test Heading Update**: Changed "घटक चाचणी" to "घटक चाचणी क्रमांक 1" in PDF headers.
+- **Percentage Calculation Fix**: Implemented correct formula (valid marks ÷ 120 × 100) for absent students.
+- **वर्ग घोषवारा Table**: Added subject-wise statistics table to individual student PDFs positioned before signature sections.
+- **Rankings Table Removal**: Removed 1st, 2nd, 3rd, 4th rank table from comprehensive class reports as per user request.
+- **Total Marks Column**: Removed from वर्ग घोषवारा table per user request.
+
 ## User Preferences
 Preferred communication style: Simple, everyday language.
 User feedback: Avoid creating multiple download packages repeatedly. User prefers working online system over frequent offline package downloads.
