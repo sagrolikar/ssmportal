@@ -4347,59 +4347,104 @@ def calculate_class_statistics_from_session():
     subject_names = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास']
     total_students = len(students_data)
     
-    # Simple statistics using demo/template data
+    # REAL statistics calculation from database marks (not demo data)
+    print(f"📊 Loading actual marks from database for {standard} {division}")
+    marks_entries = GhatakMarks.query.filter_by(
+        standard=standard,
+        division=division,
+        test_no='चाचणी 1'
+    ).all()
+    
+    # Build a dictionary of marks by student
+    student_marks_db = {}
+    for mark_entry in marks_entries:
+        roll_no = str(mark_entry.roll_no)
+        if roll_no not in student_marks_db:
+            student_marks_db[roll_no] = {
+                'name': mark_entry.name,
+                'marks': {}
+            }
+        # Keep -1 for absent marks, don't convert to 0
+        student_marks_db[roll_no]['marks'][mark_entry.subject] = mark_entry.marks if mark_entry.marks is not None else 0
+    
+    # Initialize statistics structure
     statistics = {
         'total_students': total_students,
-        'appeared': total_students,  # Assume all appeared
-        'pass_count': int(total_students * 0.66),  # 66% pass rate
-        'fail_count': int(total_students * 0.34),  # 34% fail rate
-        'percentage': 66.10,
+        'appeared': len(student_marks_db),  # Students with marks data
+        'pass_count': 0,
+        'fail_count': 0,
+        'percentage': 0.0,
         'subjects': {},
         'top_performers': []
     }
     
-    # Initialize subject statistics with realistic demo data
-    for i, subject in enumerate(subject_names):
-        appeared = total_students
-        pass_count = int(total_students * (0.60 + i * 0.05))  # Varying pass rates
-        fail_count = appeared - pass_count
-        percentage = round((pass_count / appeared * 100), 2) if appeared > 0 else 0
+    # Calculate real subject-wise statistics
+    for subject in subject_names:
+        total = total_students
+        appeared = 0
+        pass_count = 0
+        fail_count = 0
+        
+        for roll_no, student_info in student_marks_db.items():
+            marks = student_info['marks'].get(subject, 0)
+            
+            # Count appeared (has marks data, including 'A')
+            if marks != 0:  # 0 means not entered
+                appeared += 1
+                
+                # Pass/Fail logic: 7+ marks = pass, 'A'/absent = fail
+                if str(marks).upper() == 'A' or marks == -1 or marks < 7:
+                    fail_count += 1
+                else:
+                    pass_count += 1
+        
+        percentage = round((pass_count / appeared * 100), 1) if appeared > 0 else 0
         
         statistics['subjects'][subject] = {
-            'total': total_students,
+            'total': total,
             'appeared': appeared,
             'pass': pass_count,
             'fail': fail_count,
             'percentage': percentage
         }
     
-    # Top performers using actual database marks data
+    # Calculate overall class statistics
+    total_passed_students = 0
+    total_failed_students = 0
+    
+    for roll_no, student_info in student_marks_db.items():
+        marks = student_info['marks']
+        failed_subjects = []
+        
+        # Check each subject for pass/fail
+        for subject in subject_names:
+            subject_marks = marks.get(subject, 0)
+            
+            # Skip subjects with no data (0 marks means not entered)
+            if subject_marks == 0:
+                continue
+                
+            # Check for absent marks or fail marks
+            if str(subject_marks).upper() == 'A' or subject_marks == -1 or subject_marks < 7:
+                failed_subjects.append(subject)
+        
+        # Student passes only if no failed subjects (all subjects have 7+ marks)
+        if len(failed_subjects) == 0:
+            total_passed_students += 1
+        else:
+            total_failed_students += 1
+    
+    statistics['pass_count'] = total_passed_students
+    statistics['fail_count'] = total_failed_students
+    statistics['percentage'] = round((total_passed_students / len(student_marks_db) * 100), 1) if len(student_marks_db) > 0 else 0
+    
+    # Top performers using the same database marks data (no duplicate query)
     
     if len(students_data) > 0:
         top_performers = []
         
-        # Get actual marks data from database for all students
+        # Get actual marks data from database for all students (already loaded above)
         student_performances = []
-        
-        # Query database for actual marks
-        print(f"📊 Loading actual marks from database for {standard} {division}")
-        marks_entries = GhatakMarks.query.filter_by(
-            standard=standard,
-            division=division,
-            test_no='चाचणी 1'
-        ).all()
-        
-        # Build a dictionary of marks by student
-        student_marks_db = {}
-        for mark_entry in marks_entries:
-            roll_no = str(mark_entry.roll_no)
-            if roll_no not in student_marks_db:
-                student_marks_db[roll_no] = {
-                    'name': mark_entry.name,
-                    'marks': {}
-                }
-            # Keep -1 for absent marks, don't convert to 0
-            student_marks_db[roll_no]['marks'][mark_entry.subject] = mark_entry.marks if mark_entry.marks is not None else 0
         
         # If no database marks found, use students_data with sample marks
         if not student_marks_db:
