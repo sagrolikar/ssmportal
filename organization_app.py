@@ -3865,10 +3865,10 @@ def get_unit_test_marks():
                 if marks > 0:
                     total += marks
             
-            # Calculate percentage based on subjects with actual marks only
-            subjects_with_actual_marks = sum(1 for marks in subject_marks.values() if marks > 0)
-            max_possible = subjects_with_actual_marks * 20
-            percentage = round((total / max_possible) * 100, 2) if max_possible > 0 else 0
+            # Calculate percentage: valid marks total ÷ ALL 6 subjects (including 'A' subjects)
+            # User's Excel formula: Numerator = valid marks only, Denominator = ALL 6 subjects × 20 = 120
+            max_possible = 6 * 20  # ALL 6 subjects (including those with 'A')
+            percentage = round((total / max_possible) * 100, 2) if total > 0 else 0
             
             # Subject-based pass/fail logic for घटक चाचणी
             # Only check subjects that have marks > 0 (actually entered)
