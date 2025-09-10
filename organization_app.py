@@ -4229,6 +4229,11 @@ def print_student_report(roll_no):
     
     # Add class statistics for वर्ग घोषवारा table in PDF
     class_statistics = calculate_class_statistics_from_session()
+    print(f"🔍 CLASS STATS DEBUG: {class_statistics}")
+    if class_statistics and 'subjects' in class_statistics:
+        print(f"📊 SUBJECTS FOUND: {list(class_statistics['subjects'].keys())}")
+    else:
+        print("❌ NO CLASS STATS OR NO SUBJECTS!")
     
     # Check if PDF download is requested
     download_pdf = request.args.get('download') == 'pdf'
