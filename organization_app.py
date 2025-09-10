@@ -4227,6 +4227,9 @@ def print_student_report(roll_no):
             'percentage': 83.5
         }
     
+    # Add class statistics for वर्ग घोषवारा table in PDF
+    class_statistics = calculate_class_statistics_from_session()
+    
     # Check if PDF download is requested
     download_pdf = request.args.get('download') == 'pdf'
     
@@ -4237,7 +4240,7 @@ def print_student_report(roll_no):
             import weasyprint
             
             # Render HTML first
-            html_content = render_template('student_report_print.html', student=student, is_pdf=True)
+            html_content = render_template('student_report_print.html', student=student, class_stats=class_statistics, is_pdf=True)
             
             # Create PDF
             pdf = weasyprint.HTML(string=html_content, base_url=request.base_url).write_pdf()
@@ -4252,10 +4255,10 @@ def print_student_report(roll_no):
         except Exception as e:
             print(f"PDF generation error: {e}")
             # Fall back to regular HTML view
-            return render_template('student_report_print.html', student=student)
+            return render_template('student_report_print.html', student=student, class_stats=class_statistics)
     
     # Regular HTML view
-    return render_template('student_report_print.html', student=student)
+    return render_template('student_report_print.html', student=student, class_stats=class_statistics)
 
 def is_class_name(text):
     """Check if text looks like a class name (e.g., '9A', '5th A', '10th B')"""

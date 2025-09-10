@@ -406,6 +406,71 @@
             </div>
         </div>
 
+        <!-- वर्ग घोषवारा Table (Class Summary) -->
+        {% if class_stats %}
+        <div style="margin-top: 30px; page-break-inside: avoid;">
+            <h3 style="text-align: center; margin: 15px 0 10px 0; color: #2c3e50; font-size: 16px;">वर्ग घोषवारा</h3>
+            <table style="width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 11px;">
+                <thead>
+                    <tr style="background: linear-gradient(135deg, #FF9933 0%, #FF6B35 100%); color: white;">
+                        <th style="border: 1px solid #333; padding: 8px; text-align: center;">Name</th>
+                        <th style="border: 1px solid #333; padding: 8px; text-align: center;">मराठी<br><small>20</small></th>
+                        <th style="border: 1px solid #333; padding: 8px; text-align: center;">संस्कृत<br><small>20</small></th>
+                        <th style="border: 1px solid #333; padding: 8px; text-align: center;">English<br><small>20</small></th>
+                        <th style="border: 1px solid #333; padding: 8px; text-align: center;">Math<br><small>20</small></th>
+                        <th style="border: 1px solid #333; padding: 8px; text-align: center;">Science<br><small>20</small></th>
+                        <th style="border: 1px solid #333; padding: 8px; text-align: center;">History<br><small>20</small></th>
+                        <th style="border: 1px solid #333; padding: 8px; text-align: center;">Total Marks</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr style="background: #d1ecf1; font-weight: 600; color: #0c5460;">
+                        <td style="border: 1px solid #333; padding: 6px; text-align: center;"><strong>TOTAL STUDENTS</strong></td>
+                        {% for subject, stats in class_stats.subjects.items() %}
+                        <td style="border: 1px solid #333; padding: 6px; text-align: center;">{{ stats.total }}</td>
+                        {% endfor %}
+                        <td style="border: 1px solid #333; padding: 6px; text-align: center;">{{ class_stats.total_students }}</td>
+                    </tr>
+                    <tr style="background: #fff3cd; font-weight: 600; color: #856404;">
+                        <td style="border: 1px solid #333; padding: 6px; text-align: center;"><strong>APPEARED</strong></td>
+                        {% for subject, stats in class_stats.subjects.items() %}
+                        <td style="border: 1px solid #333; padding: 6px; text-align: center;">{{ stats.appeared }}</td>
+                        {% endfor %}
+                        <td style="border: 1px solid #333; padding: 6px; text-align: center;">{{ class_stats.appeared }}</td>
+                    </tr>
+                    <tr style="background: #d4edda; font-weight: 600; color: #155724;">
+                        <td style="border: 1px solid #333; padding: 6px; text-align: center;"><strong>PASS</strong></td>
+                        {% for subject, stats in class_stats.subjects.items() %}
+                        <td style="border: 1px solid #333; padding: 6px; text-align: center;">{{ stats.pass }}</td>
+                        {% endfor %}
+                        <td style="border: 1px solid #333; padding: 6px; text-align: center;">{{ class_stats.pass_count }}</td>
+                    </tr>
+                    <tr style="background: #f8d7da; font-weight: 600; color: #721c24;">
+                        <td style="border: 1px solid #333; padding: 6px; text-align: center;"><strong>FAIL</strong></td>
+                        {% for subject, stats in class_stats.subjects.items() %}
+                        <td style="border: 1px solid #333; padding: 6px; text-align: center;">{{ stats.fail }}</td>
+                        {% endfor %}
+                        <td style="border: 1px solid #333; padding: 6px; text-align: center;">{{ class_stats.fail_count }}</td>
+                    </tr>
+                    <tr style="background: #e2e3e5; font-weight: 600; color: #383d41;">
+                        <td style="border: 1px solid #333; padding: 6px; text-align: center;"><strong>PERCENTAGE</strong></td>
+                        {% for subject, stats in class_stats.subjects.items() %}
+                        <td style="border: 1px solid #333; padding: 6px; text-align: center;">{{ "%.1f"|format(stats.percentage) }}%</td>
+                        {% endfor %}
+                        <td style="border: 1px solid #333; padding: 6px; text-align: center;"><strong>{{ "%.1f"|format(class_stats.percentage) }}%</strong></td>
+                    </tr>
+                    <tr>
+                        <td style="border: 1px solid #333; padding: 6px; text-align: center;"><strong>Absent</strong></td>
+                        {% for subject, stats in class_stats.subjects.items() %}
+                        <td style="border: 1px solid #333; padding: 6px; text-align: center;">{{ stats.total - stats.appeared }}</td>
+                        {% endfor %}
+                        <td style="border: 1px solid #333; padding: 6px; text-align: center;">{{ class_stats.total_students - class_stats.appeared }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
         <!-- Footer -->
         <div style="margin-top: 30px; display: flex; justify-content: space-between;">
             <div style="text-align: center;">
