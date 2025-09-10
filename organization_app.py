@@ -4417,7 +4417,8 @@ def calculate_class_statistics_from_session():
     
     # Calculate real subject-wise statistics
     for subject in subject_names:
-        total = total_students
+        # EXAM-SPECIFIC TOTAL: Count only students who have marks entries for this exam
+        total = len(student_marks_db)  # Only students who appeared in the exam
         appeared = 0
         pass_count = 0
         fail_count = 0
