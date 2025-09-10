@@ -4426,8 +4426,8 @@ def calculate_class_statistics_from_session():
         for roll_no, student_info in student_marks_db.items():
             marks = student_info['marks'].get(subject, 0)
             
-            # Count appeared (has marks data, including 'A')
-            if marks != 0:  # 0 means not entered
+            # Count appeared (has marks data, excluding absent students)
+            if marks != 0 and marks != -1:  # 0 means not entered, -1 means absent
                 appeared += 1
                 
                 # Pass/Fail logic: 7+ marks = pass, 'A'/absent = fail
