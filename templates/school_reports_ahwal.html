@@ -299,13 +299,11 @@
                                             <th>विद्यार्थीचे नाव</th>
                                             <th>वर्ग</th>
                                             <th>मराठी</th>
-                                            <th>संस्कृत</th>
+                                            <th>हिंदी</th>
                                             <th>इंग्रजी</th>
                                             <th>गणित</th>
-                                            <th>विज्ञान</th>
-                                            <th>इतिहास</th>
-                                            <th>भूगोल</th>
-                                            <th>हिंदी</th>
+                                            <th>परिसर अभ्यास भाग 1</th>
+                                            <th>परिसर भाग 2</th>
                                             <th>एकूण</th>
                                             <th>टक्केवारी</th>
                                             <th>श्रेणी</th>
@@ -332,13 +330,11 @@
                                             </td>
                                             <td>{{ student.standard }} {{ student.division }}</td>
                                             <td title="Value: {{ student.marathi }}">{{ "A" if student.marathi == 0 else student.marathi }}</td>
-                                            <td>{{ "A" if (student.sanskrit == 0 and student.sanskrit is not none) else (student.sanskrit or '-') }}</td>
+                                            <td>{{ "A" if (student.hindi == 0 and student.hindi is not none) else (student.hindi or '-') }}</td>
                                             <td>{{ "A" if student.english == 0 else student.english }}</td>
                                             <td>{{ "A" if student.mathematics == 0 else student.mathematics }}</td>
-                                            <td>{{ "A" if student.science == 0 else student.science }}</td>
-                                            <td>{{ "A" if student.history == 0 else student.history }}</td>
-                                            <td>{{ "A" if student.geography == 0 else student.geography }}</td>
-                                            <td>{{ "A" if (student.hindi == 0 and student.hindi is not none) else (student.hindi or '-') }}</td>
+                                            <td>{{ "A" if (student.parisar_abhyas_1 == 0 and student.parisar_abhyas_1 is not none) else (student.parisar_abhyas_1 or '-') }}</td>
+                                            <td>{{ "A" if (student.parisar_bhag_2 == 0 and student.parisar_bhag_2 is not none) else (student.parisar_bhag_2 or '-') }}</td>
                                             <td class="fw-bold text-primary">{{ student.total_marks }}</td>
                                             <td class="fw-bold text-success">{{ student.percentage }}%</td>
                                             <td>
@@ -514,13 +510,11 @@
                                             <th>विद्यार्थीचे नाव</th>
                                             <th>वर्ग</th>
                                             <th>मराठी</th>
-                                            <th>संस्कृत</th>
+                                            <th>हिंदी</th>
                                             <th>इंग्रजी</th>
                                             <th>गणित</th>
-                                            <th>विज्ञान</th>
-                                            <th>इतिहास</th>
-                                            <th>भूगोल</th>
-                                            <th>हिंदी</th>
+                                            <th>परिसर अभ्यास भाग 1</th>
+                                            <th>परिसर भाग 2</th>
                                             <th>एकूण</th>
                                             <th>टक्केवारी</th>
                                             <th>श्रेणी</th>
@@ -987,13 +981,11 @@
                     // Map subject names to API response fields
                     switch(subject) {
                         case 'मराठी': marks = student.marathi || 0; break;
-                        case 'संस्कृत': marks = student.sanskrit || 0; break;
+                        case 'हिंदी': marks = student.hindi || 0; break;
                         case 'इंग्रजी': marks = student.english || 0; break;
                         case 'गणित': marks = student.mathematics || 0; break;
-                        case 'विज्ञान': marks = student.science || 0; break;
-                        case 'इतिहास': marks = student.history || 0; break;
-                        case 'भूगोल': marks = student.geography || 0; break;
-                        case 'हिंदी': marks = student.hindi || 0; break;
+                        case 'परिसर अभ्यास भाग 1': marks = student.parisar_abhyas_1 || 0; break;
+                        case 'परिसर भाग 2': marks = student.parisar_bhag_2 || 0; break;
                         default: marks = 0;
                     }
                     return `<td class="text-center fw-bold">${marks === 0 ? 'A' : marks}</td>`;
