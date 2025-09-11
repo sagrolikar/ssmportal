@@ -3932,7 +3932,7 @@ def get_unit_test_marks():
                 marks = mark_entry.marks if mark_entry.marks is not None else 0
                 
                 subjects_found.add(subject)
-                print(f"📝 Processing: Roll {roll_no}, Subject: {subject}, Marks: {marks}")
+                # Debug logging removed for performance
                 
                 # Initialize student record if not exists
                 if roll_no not in student_marks:
