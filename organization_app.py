@@ -3224,9 +3224,115 @@ def school_reports_ahwal():
     # 🎯 FIX: Load student data from DATABASE instead of JSON files (like गटक चाचणी does)
     print(f"🔄 Using teacher's actual class: {teacher_class}")
     
-    # Use database-based loading like गटक चाचणी tab
-    all_students = get_unit_test_marks(test_name, tab_type)
-    print(f"✅ AHWAL DATABASE LOAD: Loaded {len(all_students)} students from database")
+    # Use database-based loading directly from DATABASE (inline logic)
+    import sqlite3
+    import json
+    
+    all_students = []
+    
+    try:
+        # Parse teacher class for database query
+        if teacher_class and ' ' in teacher_class:
+            std_parts = teacher_class.split(' ')
+            standard = std_parts[0]  # e.g. '5th'
+            division = std_parts[1]  # e.g. 'A'
+        else:
+            standard = '5th'
+            division = 'A'
+            
+        test_no = test_name  # Use the test_name parameter
+        
+        # Connect to database and load marks
+        db_path = os.path.join('student_marks', 'ghatak_marks.db')
+        if os.path.exists(db_path):
+            conn = sqlite3.connect(db_path)
+            cursor = conn.cursor()
+            
+            # Get all marks for this class and test
+            query = """
+                SELECT roll_no, name, standard, division, subject, marks 
+                FROM ghatak_marks 
+                WHERE standard = ? AND division = ? AND test_name = ?
+                ORDER BY CAST(roll_no AS INTEGER)
+            """
+            cursor.execute(query, (standard, division, test_no))
+            marks_records = cursor.fetchall()
+            
+            # Group by student
+            student_marks = {}
+            for record in marks_records:
+                roll_no, name, std, div, subject, marks = record
+                if roll_no not in student_marks:
+                    student_marks[roll_no] = {
+                        'roll_no': roll_no,
+                        'name': name, 
+                        'standard': std,
+                        'division': div,
+                        'subjects': {}
+                    }
+                
+                # Convert -1 to 'A' for display
+                display_marks = 'A' if marks == -1 else marks
+                student_marks[roll_no]['subjects'][subject] = display_marks
+                
+                # Add individual subject fields for template compatibility
+                if subject == 'मराठी':
+                    student_marks[roll_no]['marathi'] = display_marks
+                elif subject == 'इंग्रजी':
+                    student_marks[roll_no]['english'] = display_marks  
+                elif subject == 'गणित':
+                    student_marks[roll_no]['mathematics'] = display_marks
+                elif subject == 'हिंदी':
+                    student_marks[roll_no]['hindi'] = display_marks
+                elif subject == 'परिसर अभ्यास भाग 1':
+                    student_marks[roll_no]['parisar_abhyas_1'] = display_marks
+                elif subject == 'परिसर भाग 2':
+                    student_marks[roll_no]['parisar_bhag_2'] = display_marks
+            
+            conn.close()
+            
+            # Convert to list and calculate totals
+            for roll_no, student in student_marks.items():
+                total = 0
+                valid_subjects = 0
+                
+                for subject, marks in student['subjects'].items():
+                    if marks != 'A' and marks > 0:
+                        total += marks
+                        valid_subjects += 1
+                
+                # Calculate percentage and result
+                percentage = round((total / (valid_subjects * 20)) * 100, 2) if valid_subjects > 0 else 0
+                
+                # Determine pass/fail based on subject performance
+                failed_subjects = 0
+                absent_subjects = 0
+                
+                for marks in student['subjects'].values():
+                    if marks == 'A':
+                        absent_subjects += 1
+                    elif marks > 0 and marks < 7:
+                        failed_subjects += 1
+                
+                # Result logic
+                if absent_subjects > 0:
+                    result = 'अनुत्तीर्ण'  # Any absent = fail
+                elif failed_subjects > 2:
+                    result = 'अनुत्तीर्ण'  # Failed more than 2 = fail  
+                else:
+                    result = 'उत्तीर्ण'    # Otherwise pass
+                
+                student['total_marks'] = total
+                student['percentage'] = percentage
+                student['result'] = result
+                
+                all_students.append(student)
+        
+        print(f"✅ AHWAL DATABASE LOAD: Loaded {len(all_students)} students from database")
+    
+    except Exception as e:
+        print(f"❌ Database loading error: {e}")
+        all_students = []
     
     # SKIP JSON file loading - use database instead
     # (Old JSON loading logic removed - now using database)
