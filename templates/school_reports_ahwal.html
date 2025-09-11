@@ -302,8 +302,8 @@
                                             <th>संस्कृत</th>
                                             <th>इंग्रजी</th>
                                             <th>गणित</th>
-                                            <th>{% if teacher_class and teacher_class.startswith('5') %}परिसर अभ्यास भाग 1{% else %}विज्ञान{% endif %}</th>
-                                            <th>{% if teacher_class and teacher_class.startswith('5') %}परिसर अभ्यास भाग 2{% else %}इतिहास{% endif %}</th>
+                                            <th>विज्ञान</th>
+                                            <th>इतिहास</th>
                                             <th>भूगोल</th>
                                             <th>हिंदी</th>
                                             <th>एकूण</th>
@@ -517,8 +517,8 @@
                                             <th>संस्कृत</th>
                                             <th>इंग्रजी</th>
                                             <th>गणित</th>
-                                            <th>{% if teacher_class and teacher_class.startswith('5') %}परिसर अभ्यास भाग 1{% else %}विज्ञान{% endif %}</th>
-                                            <th>{% if teacher_class and teacher_class.startswith('5') %}परिसर अभ्यास भाग 2{% else %}इतिहास{% endif %}</th>
+                                            <th>विज्ञान</th>
+                                            <th>इतिहास</th>
                                             <th>भूगोल</th>
                                             <th>हिंदी</th>
                                             <th>एकूण</th>
@@ -681,8 +681,8 @@
                                             <th>संस्कृत</th>
                                             <th>इंग्रजी</th>
                                             <th>गणित</th>
-                                            <th>{% if teacher_class and teacher_class.startswith('5') %}परिसर अभ्यास भाग 1{% else %}विज्ञान{% endif %}</th>
-                                            <th>{% if teacher_class and teacher_class.startswith('5') %}परिसर अभ्यास भाग 2{% else %}इतिहास{% endif %}</th>
+                                            <th>विज्ञान</th>
+                                            <th>इतिहास</th>
                                             <th>भूगोल</th>
                                             <th>एकूण गुण</th>
                                             <th>टक्केवारी</th>
@@ -852,7 +852,7 @@
                 // Update the table title
                 document.getElementById('selectedTestName').textContent = testNo;
                 
-                const response = await fetch(`/api/school-reports/unit-test-marks/${standard} ${division}/${encodeURIComponent(testNo)}`);
+                const response = await fetch(`/api/get-unit-test-marks?standard=${standard}&division=${division}&test_no=${encodeURIComponent(testNo)}`);
                 
                 if (response.ok) {
                     const data = await response.json();
@@ -909,17 +909,13 @@
             if (data.marks_data && data.marks_data.length > 0) {
                 const firstStudent = data.marks_data[0];
                 // Extract subjects that have non-zero marks
-                // Get current class for 5th grade conditional logic  
-                const currentClass = getCurrentActiveClass();
-                const isFifthClass = currentClass && currentClass.startsWith('5');
-                
                 const subjectMapping = {
                     'marathi': 'मराठी',
                     'sanskrit': 'संस्कृत', 
                     'english': 'इंग्रजी',
                     'mathematics': 'गणित',
-                    'science': isFifthClass ? 'परिसर अभ्यास भाग 1' : 'विज्ञान',
-                    'history': isFifthClass ? 'परिसर अभ्यास भाग 2' : 'इतिहास',
+                    'science': 'विज्ञान',
+                    'history': 'इतिहास',
                     'geography': 'भूगोल',
                     'hindi': 'हिंदी'
                 };
@@ -994,12 +990,9 @@
                         case 'संस्कृत': marks = student.sanskrit || 0; break;
                         case 'इंग्रजी': marks = student.english || 0; break;
                         case 'गणित': marks = student.mathematics || 0; break;
-                        case 'विज्ञान': 
-                        case 'परिसर अभ्यास भाग 1': marks = student.science || 0; break;
-                        case 'इतिहास':
-                        case 'परिसर अभ्यास भाग 2': marks = student.history || 0; break;
-                        case 'भूगोल':
-                        case 'परिसर भाग 2': marks = student.geography || 0; break;
+                        case 'विज्ञान': marks = student.science || 0; break;
+                        case 'इतिहास': marks = student.history || 0; break;
+                        case 'भूगोल': marks = student.geography || 0; break;
                         case 'हिंदी': marks = student.hindi || 0; break;
                         default: marks = 0;
                     }

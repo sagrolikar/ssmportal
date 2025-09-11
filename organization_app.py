@@ -3331,10 +3331,6 @@ def school_reports_ahwal():
                                 saved_marks['mathematics'] = display_marks
                             elif subject_name == 'विज्ञान':
                                 saved_marks['science'] = display_marks
-                            elif subject_name == 'परिसर अभ्यास भाग 1':  # NEW MAPPING
-                                saved_marks['science'] = display_marks
-                            elif subject_name == 'परिसर भाग 2':  # ADDITIONAL MAPPING
-                                saved_marks['geography'] = display_marks
                             elif subject_name == 'इंग्रजी':
                                 saved_marks['english'] = display_marks
                             elif subject_name == 'इतिहास':
@@ -3932,7 +3928,7 @@ def get_unit_test_marks():
                 marks = mark_entry.marks if mark_entry.marks is not None else 0
                 
                 subjects_found.add(subject)
-                # Debug logging removed for performance
+                print(f"📝 Processing: Roll {roll_no}, Subject: {subject}, Marks: {marks}")
                 
                 # Initialize student record if not exists
                 if roll_no not in student_marks:
