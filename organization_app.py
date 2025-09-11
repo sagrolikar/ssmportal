@@ -3195,7 +3195,7 @@ def school_reports_ahwal():
     
     # Get parameters for tab-specific data loading
     test_param = request.args.get('test', '1')
-    tab_type = request.args.get('tab_type', 'first')  # Default to 'first' for प्रथम सत्र
+    tab_type = request.args.get('tab_type', 'unit')  # Default to 'unit' for घटक चाचणी
     test_name = f'चाचणी {test_param}'
     
     # DETECT SECOND TERM FROM URL FRAGMENT OR REFERRER
