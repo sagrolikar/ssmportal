@@ -3221,22 +3221,17 @@ def school_reports_ahwal():
     # Master admin check
     is_master_admin = (session.get('teacher_username') == '2554')
     
-    # Load existing student data with marks
-    import json
-    import os
-    import glob
+    # 🎯 FIX: Load student data from DATABASE instead of JSON files (like गटक चाचणी does)
+    print(f"🔄 Using teacher's actual class: {teacher_class}")
     
-    all_students = []
+    # Use database-based loading like गटक चाचणी tab
+    all_students = get_unit_test_marks(test_name, tab_type)
+    print(f"✅ AHWAL DATABASE LOAD: Loaded {len(all_students)} students from database")
     
-    # Load student data from files
-    teacher_id = session.get('teacher_username', 'unknown')
-    temp_dir = 'temp_uploads'
+    # SKIP JSON file loading - use database instead
+    # (Old JSON loading logic removed - now using database)
     
-    # Search for teacher files
-    teacher_pattern = os.path.join(temp_dir, f'students_{teacher_id}_*.json')
-    teacher_files = glob.glob(teacher_pattern)
-    
-    if teacher_files:
+    if False:  # Skip this JSON-based loading
         # Located teacher files
         try:
             with open(teacher_files[0], 'r', encoding='utf-8') as f:
