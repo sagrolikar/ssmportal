@@ -852,7 +852,7 @@
                 // Update the table title
                 document.getElementById('selectedTestName').textContent = testNo;
                 
-                const response = await fetch(`/api/get-unit-test-marks?standard=${standard}&division=${division}&test_no=${encodeURIComponent(testNo)}`);
+                const response = await fetch(`/api/school-reports/unit-test-marks/${standard} ${division}/${encodeURIComponent(testNo)}`);
                 
                 if (response.ok) {
                     const data = await response.json();
