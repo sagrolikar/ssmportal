@@ -3547,8 +3547,12 @@ def school_reports_ahwal():
                 expected_subjects = [s.subject for s in all_class_subjects]
                 print(f"🔍 Class {standard}{division} expected subjects: {expected_subjects}")
                 
-                # Check marks for ALL expected subjects
-                failed_subjects = []
+                # Check marks for ALL expected subjects - INTELLIGENT PASS/FAIL LOGIC
+                attempted_subjects = []  # Subjects with actual marks (not missing)
+                failed_attempted = []    # Subjects attempted but failed (<7 marks)
+                missing_subjects = []    # Subjects with 0 marks (not in database)
+                absent_subjects = []     # Subjects marked absent (-1 or 'A')
+                
                 for expected_subject in expected_subjects:
                     # Map subject name to saved_marks key
                     marks = None
@@ -3569,24 +3573,52 @@ def school_reports_ahwal():
                     else:
                         marks = 0  # Unknown subject
                     
-                    # Fail if: missing (0), absent (-1), or less than 7 marks
-                    if marks == 0 or marks == -1 or marks == 'A' or (isinstance(marks, (int, float)) and marks < 7):
-                        failed_subjects.append(expected_subject)
+                    # Categorize subjects based on marks
+                    if marks == -1 or marks == 'A':
+                        absent_subjects.append(expected_subject)
+                        print(f"🚫 Roll {actual_roll_no} ABSENT in {expected_subject}")
+                    elif marks == 0:
+                        missing_subjects.append(expected_subject)
+                        print(f"❓ Roll {actual_roll_no} MISSING marks in {expected_subject}")
+                    elif isinstance(marks, (int, float)) and marks < 7:
+                        attempted_subjects.append(expected_subject)
+                        failed_attempted.append(expected_subject)
                         print(f"📛 Roll {actual_roll_no} FAILED in {expected_subject} (marks: {marks})")
+                    else:
+                        attempted_subjects.append(expected_subject)
+                        print(f"✅ Roll {actual_roll_no} PASSED in {expected_subject} (marks: {marks})")
                 
                 # DEBUG: Log pass/fail logic for Roll 3
                 if actual_roll_no == "3":
                     print(f"🎯 Roll 3 Pass/Fail Logic:")
                     print(f"   - Expected subjects: {expected_subjects}")
-                    print(f"   - Failed subjects: {failed_subjects}")
-                    print(f"   - Has failed? {len(failed_subjects) > 0}")
+                    print(f"   - Attempted: {attempted_subjects}")
+                    print(f"   - Failed attempted: {failed_attempted}")
+                    print(f"   - Missing: {missing_subjects}")
+                    print(f"   - Absent: {absent_subjects}")
                 
-                # If no expected subjects found, show as "मार्क्स भरा"
+                # INTELLIGENT PASS/FAIL DECISION
                 if len(expected_subjects) == 0:
                     student_dict['result'] = 'मार्क्स भरा'
                 else:
-                    has_failed_subject = len(failed_subjects) > 0
-                    student_dict['result'] = 'अनुत्तीर्ण' if has_failed_subject else 'उत्तीर्ण'
+                    # Fail conditions (in order of priority):
+                    # 1. If student is absent in any subject = FAIL
+                    # 2. If student failed in attempted subjects AND has too many missing = FAIL  
+                    # 3. If student failed in more than 2 attempted subjects = FAIL
+                    # 4. Otherwise = PASS
+                    
+                    if len(absent_subjects) > 0:
+                        student_dict['result'] = 'अनुत्तीर्ण'  # Any absent = fail
+                        print(f"🚫 Roll {actual_roll_no} RESULT: अनुत्तीर्ण (absent in subjects)")
+                    elif len(failed_attempted) > 2:
+                        student_dict['result'] = 'अनुत्तीर्ण'  # Failed in more than 2 attempted = fail
+                        print(f"📛 Roll {actual_roll_no} RESULT: अनुत्तीर्ण (failed {len(failed_attempted)} attempted subjects)")
+                    elif len(failed_attempted) > 0 and len(missing_subjects) > 2:
+                        student_dict['result'] = 'अनुत्तीर्ण'  # Failed + too many missing = fail
+                        print(f"❌ Roll {actual_roll_no} RESULT: अनुत्तीर्ण (failed {len(failed_attempted)} + missing {len(missing_subjects)})")
+                    else:
+                        student_dict['result'] = 'उत्तीर्ण'  # Otherwise pass
+                        print(f"✅ Roll {actual_roll_no} RESULT: उत्तीर्ण")
                     
                     # DEBUG: Final result for Roll 3
                     if actual_roll_no == "3":
