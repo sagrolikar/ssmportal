@@ -302,9 +302,9 @@
                                             <th>संस्कृत</th>
                                             <th>इंग्रजी</th>
                                             <th>गणित</th>
-                                            <th>परिसर अभ्यास भाग 1</th>
+                                            <th>{% if teacher_class and teacher_class.startswith('5') %}परिसर अभ्यास भाग 1{% else %}विज्ञान{% endif %}</th>
                                             <th>इतिहास</th>
-                                            <th>परिसर भाग 2</th>
+                                            <th>{% if teacher_class and teacher_class.startswith('5') %}परिसर भाग 2{% else %}भूगोल{% endif %}</th>
                                             <th>हिंदी</th>
                                             <th>एकूण</th>
                                             <th>टक्केवारी</th>
@@ -517,9 +517,9 @@
                                             <th>संस्कृत</th>
                                             <th>इंग्रजी</th>
                                             <th>गणित</th>
-                                            <th>परिसर अभ्यास भाग 1</th>
+                                            <th>{% if teacher_class and teacher_class.startswith('5') %}परिसर अभ्यास भाग 1{% else %}विज्ञान{% endif %}</th>
                                             <th>इतिहास</th>
-                                            <th>परिसर भाग 2</th>
+                                            <th>{% if teacher_class and teacher_class.startswith('5') %}परिसर भाग 2{% else %}भूगोल{% endif %}</th>
                                             <th>हिंदी</th>
                                             <th>एकूण</th>
                                             <th>टक्केवारी</th>
@@ -681,9 +681,9 @@
                                             <th>संस्कृत</th>
                                             <th>इंग्रजी</th>
                                             <th>गणित</th>
-                                            <th>परिसर अभ्यास भाग 1</th>
+                                            <th>{% if teacher_class and teacher_class.startswith('5') %}परिसर अभ्यास भाग 1{% else %}विज्ञान{% endif %}</th>
                                             <th>इतिहास</th>
-                                            <th>परिसर भाग 2</th>
+                                            <th>{% if teacher_class and teacher_class.startswith('5') %}परिसर भाग 2{% else %}भूगोल{% endif %}</th>
                                             <th>एकूण गुण</th>
                                             <th>टक्केवारी</th>
                                             <th>परिणाम</th>
@@ -990,9 +990,11 @@
                         case 'संस्कृत': marks = student.sanskrit || 0; break;
                         case 'इंग्रजी': marks = student.english || 0; break;
                         case 'गणित': marks = student.mathematics || 0; break;
+                        case 'विज्ञान': 
                         case 'परिसर अभ्यास भाग 1': marks = student.science || 0; break;
-                        case 'परिसर अभ्यास भाग 2': marks = student.history || 0; break;
-                        case 'भूगोल': marks = student.geography || 0; break;
+                        case 'इतिहास': marks = student.history || 0; break;
+                        case 'भूगोल':
+                        case 'परिसर भाग 2': marks = student.geography || 0; break;
                         case 'हिंदी': marks = student.hindi || 0; break;
                         default: marks = 0;
                     }
