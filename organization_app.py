@@ -3557,12 +3557,12 @@ def school_reports_ahwal():
                 # DEBUG: Log pass/fail logic for Roll 3
                 if actual_roll_no == "3":
                     print(f"🎯 Roll 3 Pass/Fail Logic:")
-                    print(f"   - Subjects with marks: {subjects_with_marks}")
+                    print(f"   - Expected subjects: {expected_subjects}")
                     print(f"   - Failed subjects: {failed_subjects}")
                     print(f"   - Has failed? {len(failed_subjects) > 0}")
                 
-                # If no subjects have marks entered, show as "मार्क्स भरा"
-                if len(subjects_with_marks) == 0:
+                # If no expected subjects found, show as "मार्क्स भरा"
+                if len(expected_subjects) == 0:
                     student_dict['result'] = 'मार्क्स भरा'
                 else:
                     has_failed_subject = len(failed_subjects) > 0
