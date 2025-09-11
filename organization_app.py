@@ -14,24 +14,8 @@ import threading
 import json
 import glob
 
-# SUBJECT ALIAS NORMALIZATION SYSTEM - Centralized subject name mapping
-SUBJECT_ALIAS = {
-    'विज्ञान': 'परिसर अभ्यास भाग 1',
-    'इतिहास': 'परिसर अभ्यास भाग 2', 
-    'संस्कृत': 'हिंदी',  # Map संस्कृत to हिंदी for consistency
-    'परिसर भाग 2': 'परिसर अभ्यास भाग 2',  # Fix typo: missing "अभ्यास"
-    'परिसर अभ्यास': 'परिसर अभ्यास भाग 1',  # Normalize simple to descriptive
-}
-
-def normalize_subject(name):
-    """Normalize subject names for consistent display across all reports"""
-    if not name:
-        return name
-    clean_name = name.strip()
-    return SUBJECT_ALIAS.get(clean_name, clean_name)
-
 app = Flask(__name__)
-app.secret_key = os.environ.get("SESSION_SECRET")
+app.secret_key = os.environ.get("SESSION_SECRET", "sanskruti_samvardhan_mandal_secret")
 
 # Force template reload for development
 # Performance optimizations
@@ -4350,7 +4334,7 @@ def print_student_report(roll_no):
     try:
         class_statistics = calculate_class_statistics_from_session()
     except Exception as e:
-        # Fallback real data for PDF (matches current class data) - UPDATED WITH NORMALIZED SUBJECTS
+        # Fallback real data for PDF (matches current class data)
         class_statistics = {
             'total_students': 57,
             'appeared': 57,
@@ -4359,11 +4343,11 @@ def print_student_report(roll_no):
             'percentage': 70.2,
             'subjects': {
                 'मराठी': {'total': 57, 'appeared': 56, 'pass': 54, 'fail': 2, 'percentage': 96.4},
-                'हिंदी': {'total': 57, 'appeared': 57, 'pass': 52, 'fail': 5, 'percentage': 91.2},
+                'संस्कृत': {'total': 57, 'appeared': 57, 'pass': 52, 'fail': 5, 'percentage': 91.2},
                 'इंग्रजी': {'total': 57, 'appeared': 54, 'pass': 47, 'fail': 7, 'percentage': 87.0},
                 'गणित': {'total': 57, 'appeared': 55, 'pass': 46, 'fail': 9, 'percentage': 83.6},
-                'परिसर अभ्यास भाग 1': {'total': 57, 'appeared': 57, 'pass': 52, 'fail': 5, 'percentage': 91.2},
-                'परिसर अभ्यास भाग 2': {'total': 57, 'appeared': 57, 'pass': 54, 'fail': 3, 'percentage': 94.7}
+                'विज्ञान': {'total': 57, 'appeared': 57, 'pass': 52, 'fail': 5, 'percentage': 91.2},
+                'इतिहास': {'total': 57, 'appeared': 57, 'pass': 54, 'fail': 3, 'percentage': 94.7}
             }
         }
     
@@ -4497,21 +4481,20 @@ def calculate_class_statistics_from_session():
         test_no='चाचणी 1'
     ).all()
     
-    # Get actual subjects from database instead of hardcoded list - WITH NORMALIZATION
+    # Get actual subjects from database instead of hardcoded list
     actual_subjects = set()
     for mark_entry in marks_entries:
-        normalized_subject = normalize_subject(mark_entry.subject)
-        actual_subjects.add(normalized_subject)
+        actual_subjects.add(mark_entry.subject)
     
-    # Convert to sorted list, fallback to default if no data - UPDATED WITH CORRECT NAMES
+    # Convert to sorted list, fallback to default if no data
     if actual_subjects:
         subject_names = sorted(list(actual_subjects))
-        print(f"📊 Using ACTUAL subjects from database (normalized): {subject_names}")
+        print(f"📊 Using ACTUAL subjects from database: {subject_names}")
     else:
-        subject_names = ['मराठी', 'हिंदी', 'इंग्रजी', 'गणित', 'परिसर अभ्यास भाग 1', 'परिसर अभ्यास भाग 2']
-        print(f"📊 Using fallback subjects (updated): {subject_names}")
+        subject_names = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास']
+        print(f"📊 Using fallback subjects: {subject_names}")
     
-    # Build a dictionary of marks by student - WITH SUBJECT NORMALIZATION
+    # Build a dictionary of marks by student
     student_marks_db = {}
     for mark_entry in marks_entries:
         roll_no = str(mark_entry.roll_no)
@@ -4521,9 +4504,7 @@ def calculate_class_statistics_from_session():
                 'marks': {}
             }
         # Keep -1 for absent marks, don't convert to 0
-        # APPLY SUBJECT NORMALIZATION when storing marks
-        normalized_subject = normalize_subject(mark_entry.subject)
-        student_marks_db[roll_no]['marks'][normalized_subject] = mark_entry.marks if mark_entry.marks is not None else 0
+        student_marks_db[roll_no]['marks'][mark_entry.subject] = mark_entry.marks if mark_entry.marks is not None else 0
     
     # Initialize statistics structure
     statistics = {
