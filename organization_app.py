@@ -3681,14 +3681,28 @@ def load_student_saved_marks(roll_no, standard, test_name):
         class_parts = teacher_class.split(' ')
         division = class_parts[1] if len(class_parts) > 1 else 'A'
         
-        # Load marks from DATABASE for each subject
+        # Load marks from DATABASE for each subject - NORMALIZE PARAMETERS
+        # Apply same normalization as class processing
+        query_standard = standard.strip()
+        if not query_standard.endswith(('th','st','nd','rd')) and query_standard.isdigit():
+            query_standard = f"{int(query_standard)}th"
+        
+        normalized_division = division.strip().upper() 
+        normalized_test = str(test_name).strip()
+        
+        print(f"🔍 INDIVIDUAL STUDENT DB QUERY for Roll {roll_no}:")
+        print(f"   - Original Standard: {standard}")
+        print(f"   - Normalized Standard: {query_standard}")  
+        print(f"   - Division: {normalized_division}")
+        print(f"   - Test: {normalized_test}")
+        
         for subject in subjects:
-            # Query database for marks
+            # Query database for marks with normalized parameters
             mark_entry = GhatakMarks.query.filter_by(
                 roll_no=str(roll_no),
-                standard=standard,
-                division=division,
-                test_no=test_name,
+                standard=query_standard,
+                division=normalized_division,
+                test_no=normalized_test,
                 subject=subject
             ).first()
             
