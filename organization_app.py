@@ -3526,14 +3526,14 @@ def school_reports_ahwal():
                 # Collect only subjects with actual marks entered (not 0)
                 for subject_key, subject_name in subject_names_map.items():
                     marks = student_dict.get(subject_key, 0)
-                    # Only consider subjects with marks > 0 (marks were actually entered)
-                    if marks > 0:
+                    # Consider subjects with marks > 0 OR marks == -1 (absent 'A')
+                    if marks > 0 or marks == -1:
                         subjects_with_marks.append((subject_name, marks))
                 
                 # Pass/Fail logic: 7+ marks in all entered subjects = Pass
                 failed_subjects = []
                 for subject_name, marks in subjects_with_marks:
-                    if marks == 'A' or (isinstance(marks, (int, float)) and marks < 7):
+                    if marks == 'A' or marks == -1 or (isinstance(marks, (int, float)) and marks < 7):
                         failed_subjects.append(subject_name)
                 
                 # DEBUG: Log pass/fail logic for Roll 3
