@@ -3286,19 +3286,26 @@ def school_reports_ahwal():
                         # This ensures we get the latest data with correct pass/fail status
                         from sqlalchemy import and_
                         
-                        # Query database for marks - WITH ENHANCED DEBUGGING
-                        query_standard = f'{standard}th'
+                        # Query database for marks - NORMALIZE STANDARD FIX
+                        query_standard = standard.strip()
+                        if not query_standard.endswith(('th','st','nd','rd')) and query_standard.isdigit():
+                            query_standard = f"{int(query_standard)}th"
+                        
+                        normalized_division = division.strip().upper() 
+                        normalized_test = str(test_name).strip()
+                        
                         print(f"🔍 DB QUERY DETAILS:")
-                        print(f"   - Standard: {query_standard}")  
-                        print(f"   - Division: {division}")
-                        print(f"   - Test: {test_name}")
+                        print(f"   - Original Standard: {standard}")
+                        print(f"   - Normalized Standard: {query_standard}")  
+                        print(f"   - Division: {normalized_division}")
+                        print(f"   - Test: {normalized_test}")
                         print(f"   - Roll: {actual_roll_no}")
                         
                         db_marks = GhatakMarks.query.filter(
                             and_(
                                 GhatakMarks.standard == query_standard,
-                                GhatakMarks.division == division,
-                                GhatakMarks.test_no == test_name,
+                                GhatakMarks.division == normalized_division,
+                                GhatakMarks.test_no == normalized_test,
                                 GhatakMarks.roll_no == str(actual_roll_no)
                             )
                         ).all()
