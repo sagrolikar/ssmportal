@@ -213,12 +213,9 @@
             <thead>
                 <tr style="background: linear-gradient(135deg, #FF9933 0%, #FF6B35 100%);">
                     <th>Name</th>
-                    <th>मराठी<br><small>20</small></th>
-                    <th>संस्कृत<br><small>20</small></th>
-                    <th>English<br><small>20</small></th>
-                    <th>Math<br><small>20</small></th>
-                    <th>Science<br><small>20</small></th>
-                    <th>History<br><small>20</small></th>
+                    {% for subject, stats in data.statistics.subjects.items() %}
+                    <th>{{ subject }}<br><small>20</small></th>
+                    {% endfor %}
                 </tr>
             </thead>
             <tbody>
