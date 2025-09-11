@@ -909,14 +909,18 @@
             if (data.marks_data && data.marks_data.length > 0) {
                 const firstStudent = data.marks_data[0];
                 // Extract subjects that have non-zero marks
+                // Get current class for 5th grade conditional logic  
+                const currentClass = getCurrentActiveClass();
+                const isFifthClass = currentClass && currentClass.startsWith('5');
+                
                 const subjectMapping = {
                     'marathi': 'मराठी',
                     'sanskrit': 'संस्कृत', 
                     'english': 'इंग्रजी',
                     'mathematics': 'गणित',
-                    'science': 'विज्ञान',
+                    'science': isFifthClass ? 'परिसर अभ्यास भाग 1' : 'विज्ञान',
                     'history': 'इतिहास',
-                    'geography': 'भूगोल',
+                    'geography': isFifthClass ? 'परिसर भाग 2' : 'भूगोल',
                     'hindi': 'हिंदी'
                 };
                 
