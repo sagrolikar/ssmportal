@@ -2,6 +2,13 @@
 This project is a comprehensive fee management system for educational institutions, specifically designed for संस्कृति संवर्धन मंडळ (Cultural Development Association). Its primary purpose is to provide a robust, multi-user system for student management, fee collection, receipt generation, and reporting. Key capabilities include support for multiple fee types and payment modes, localized features like dual receipt printing and Marathi language support. The business vision is to streamline administrative tasks for educational bodies and centralize various organizational management aspects, including academic, financial, and administrative operations, contributing to efficient organizational growth and social development initiatives.
 
 ## Recent Changes
+**September 11, 2025:**
+- **CRITICAL PASS/FAIL LOGIC FIX**: Completely overhauled pass/fail calculation system in `organization_app.py` (lines 3553-3631). Replaced overly strict logic that failed students for any missing subject with intelligent performance-based assessment.
+- **Database Loading Fix**: Fixed default tab_type parameter from 'first' to 'unit' ensuring proper database query execution for unit test marks.
+- **Database Query Normalization**: Fixed all query parameters with proper string normalization for standard, division, and test_name fields.
+- **No Database Records Bug**: Fixed critical issue where students with zero database records were incorrectly marked as उत्तीर्ण. Now properly marked as अनुत्तीर्ण (completely absent).
+- **Intelligent Pass/Fail Categorization**: Implemented smart subject categorization (attempted, failed_attempted, missing_subjects, absent_subjects) with logical hierarchy: 1) No database records = fail, 2) Any absent (-1) = fail, 3) Failed >2 subjects = fail, 4) Failed + many missing = fail, 5) Otherwise = pass.
+
 **September 10, 2025:**
 - **Universal Class Statistics Fix**: Modified `calculate_class_statistics_from_session()` function to use universal file search patterns instead of teacher-specific usernames. This ensures consistent student counts across all classes in वर्ग घोषवारा PDFs.
 - **Unit Test Heading Update**: Changed "घटक चाचणी" to "घटक चाचणी क्रमांक 1" in PDF headers.
