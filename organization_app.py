@@ -3286,7 +3286,7 @@ def school_reports_ahwal():
                     student_marks[roll_no]['mathematics'] = display_marks
                 elif subject == 'हिंदी':
                     student_marks[roll_no]['hindi'] = display_marks
-                elif subject == 'परिसर अभ्यास भाग 1':
+                elif subject == 'परिसर अभ्यास भाग 1' or subject == 'परिसर अभ्यास १':
                     student_marks[roll_no]['parisar_abhyas_1'] = display_marks
                 elif subject == 'परिसर भाग 2':
                     student_marks[roll_no]['parisar_bhag_2'] = display_marks
