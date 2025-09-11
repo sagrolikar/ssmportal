@@ -3310,8 +3310,8 @@ def school_reports_ahwal():
                             subject_name = mark_entry.subject
                             marks_value = mark_entry.marks
                             
-                            # Convert -1 to 'A' for display
-                            display_marks = 'A' if marks_value == -1 else marks_value
+                            # Keep raw marks for pass/fail logic - DON'T convert -1 to 'A' here
+                            display_marks = marks_value
                             
                             # DEBUG: Log database marks for Roll 3
                             if actual_roll_no == "3":
