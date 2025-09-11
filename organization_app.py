@@ -3954,7 +3954,9 @@ def get_unit_test_marks():
         
         # Calculate totals and convert to final format
         final_students = []
-        subject_list = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल', 'हिंदी']
+        # USE DYNAMIC SUBJECTS FROM DATABASE - NOT HARDCODED!
+        subject_list = sorted(list(subjects_found))  # Use actual subjects found in database
+        print(f"📋 DYNAMIC SUBJECTS from DATABASE: {subject_list}")
         
         for roll_no, student_data in student_marks.items():
             # Calculate total marks
@@ -3968,9 +3970,9 @@ def get_unit_test_marks():
                 if marks > 0:
                     total += marks
             
-            # Calculate percentage: valid marks total ÷ ALL 6 subjects (including 'A' subjects)
-            # User's Excel formula: Numerator = valid marks only, Denominator = ALL 6 subjects × 20 = 120
-            max_possible = 6 * 20  # ALL 6 subjects (including those with 'A')
+            # Calculate percentage: valid marks total ÷ DYNAMIC subjects count (including 'A' subjects)
+            # DYNAMIC calculation based on actual subjects from database
+            max_possible = len(subject_list) * 20  # Dynamic subject count × 20 marks each
             percentage = round((total / max_possible) * 100, 2) if total > 0 else 0
             
             # Subject-based pass/fail logic for घटक चाचणी
@@ -4021,27 +4023,44 @@ def get_unit_test_marks():
             except:
                 pass
             
+            # DYNAMIC SUBJECT MAPPING - Use only subjects with actual data
             final_student = {
                 'roll_no': roll_no,
                 'name': student_data['name'],
                 'standard': student_data['standard'],
                 'division': student_data['division'],
                 'mobile_number': mobile_number,
-                # Convert -1 to 'A' for display (absent marks)
-                'marathi': 'A' if subject_marks.get('मराठी', 0) == -1 else subject_marks.get('मराठी', 0),
-                'sanskrit': 'A' if subject_marks.get('संस्कृत', 0) == -1 else subject_marks.get('संस्कृत', 0),
-                'english': 'A' if subject_marks.get('इंग्रजी', 0) == -1 else subject_marks.get('इंग्रजी', 0),
-                'mathematics': 'A' if subject_marks.get('गणित', 0) == -1 else subject_marks.get('गणित', 0),
-                'science': 'A' if subject_marks.get('विज्ञान', 0) == -1 else subject_marks.get('विज्ञान', 0),
-                'history': 'A' if subject_marks.get('इतिहास', 0) == -1 else subject_marks.get('इतिहास', 0),
-                'geography': 'A' if subject_marks.get('भूगोल', 0) == -1 else subject_marks.get('भूगोल', 0),
-                'hindi': 'A' if subject_marks.get('हिंदी', 0) == -1 else subject_marks.get('हिंदी', 0),
                 'total_marks': total,
                 'percentage': percentage,
                 'result': result,
                 'test_type': 'घटक चाचणी',
-                'test_no': test_no
+                'test_no': test_no,
+                'subjects': {}  # Dynamic subjects container
             }
+            
+            # ADD ONLY SUBJECTS WITH ACTUAL MARKS DATA (Dynamic)
+            for subject in subject_list:
+                marks = subject_marks.get(subject, 0)
+                # Convert -1 to 'A' for display (absent marks)  
+                display_marks = 'A' if marks == -1 else marks
+                final_student['subjects'][subject] = display_marks
+                
+                # ALSO ADD AS INDIVIDUAL FIELDS for backward compatibility
+                if subject == 'मराठी':
+                    final_student['marathi'] = display_marks
+                elif subject == 'हिंदी': 
+                    final_student['hindi'] = display_marks
+                elif subject == 'इंग्रजी':
+                    final_student['english'] = display_marks
+                elif subject == 'गणित':
+                    final_student['mathematics'] = display_marks
+                elif subject == 'परिसर अभ्यास भाग 1':
+                    final_student['parisar_abhyas_1'] = display_marks
+                elif subject == 'परिसर भाग 2':
+                    final_student['parisar_bhag_2'] = display_marks
+                # Add more mappings as needed for other subjects
+            
+            print(f"📋 Student {roll_no} DYNAMIC SUBJECTS: {final_student['subjects']}")
             
             final_students.append(final_student)
         
