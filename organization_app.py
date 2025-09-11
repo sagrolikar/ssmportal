@@ -3224,8 +3224,7 @@ def school_reports_ahwal():
     # 🎯 FIX: Load student data from DATABASE instead of JSON files (like गटक चाचणी does)
     print(f"🔄 Using teacher's actual class: {teacher_class}")
     
-    # Use database-based loading directly from DATABASE (inline logic)
-    import sqlite3
+    # 🎯 FIX: Use SQLAlchemy (same as गटक चाचणी) instead of raw SQLite
     import json
     
     all_students = []
@@ -3242,32 +3241,35 @@ def school_reports_ahwal():
             
         test_no = test_name  # Use the test_name parameter
         
-        # Connect to database and load marks
-        db_path = os.path.join('student_marks', 'ghatak_marks.db')
-        if os.path.exists(db_path):
-            conn = sqlite3.connect(db_path)
-            cursor = conn.cursor()
-            
-            # Get all marks for this class and test
-            query = """
-                SELECT roll_no, name, standard, division, subject, marks 
-                FROM ghatak_marks 
-                WHERE standard = ? AND division = ? AND test_name = ?
-                ORDER BY CAST(roll_no AS INTEGER)
-            """
-            cursor.execute(query, (standard, division, test_no))
-            marks_records = cursor.fetchall()
-            
-            # Group by student
+        print(f"🔍 AHWAL Loading marks from DATABASE: {standard} {division} {test_no}")
+        
+        # Use SQLAlchemy query (same as गटक चाचणी)
+        marks_entries = GhatakMarks.query.filter_by(
+            standard=standard,
+            division=division,
+            test_no=test_no
+        ).all()
+        
+        if not marks_entries:
+            print(f"❌ No marks found in DATABASE for आहवाल: {standard} {division} {test_no}")
+            all_students = []
+        else:
+            # Group marks by student (same logic as गटक चाचणी)
             student_marks = {}
-            for record in marks_records:
-                roll_no, name, std, div, subject, marks = record
+            
+            for mark_entry in marks_entries:
+                roll_no = str(mark_entry.roll_no)
+                name = mark_entry.name
+                subject = mark_entry.subject
+                marks = mark_entry.marks if mark_entry.marks is not None else 0
+                
+                # Initialize student record if not exists
                 if roll_no not in student_marks:
                     student_marks[roll_no] = {
                         'roll_no': roll_no,
-                        'name': name, 
-                        'standard': std,
-                        'division': div,
+                        'name': name,
+                        'standard': standard,
+                        'division': division,
                         'subjects': {}
                     }
                 
@@ -3288,8 +3290,6 @@ def school_reports_ahwal():
                     student_marks[roll_no]['parisar_abhyas_1'] = display_marks
                 elif subject == 'परिसर भाग 2':
                     student_marks[roll_no]['parisar_bhag_2'] = display_marks
-            
-            conn.close()
             
             # Convert to list and calculate totals
             for roll_no, student in student_marks.items():
@@ -3328,10 +3328,10 @@ def school_reports_ahwal():
                 
                 all_students.append(student)
         
-        print(f"✅ AHWAL DATABASE LOAD: Loaded {len(all_students)} students from database")
+        print(f"✅ AHWAL DATABASE LOAD: Loaded {len(all_students)} students from SQLAlchemy")
     
     except Exception as e:
-        print(f"❌ Database loading error: {e}")
+        print(f"❌ AHWAL Database loading error: {e}")
         all_students = []
     
     # SKIP JSON file loading - use database instead
