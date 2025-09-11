@@ -3877,6 +3877,63 @@ def load_second_term_marks(roll_no, class_standard):
         print(f"❌ Error loading second term marks from DATABASE: {e}")
         return None
 
+@app.route('/api/get-ghatak-subjects')
+def get_ghatak_subjects():
+    """API endpoint to get available subjects for घटक चाचणी from DATABASE"""
+    try:
+        from sqlalchemy import and_
+        # Get parameters
+        standard = request.args.get('standard', '5th')
+        division = request.args.get('division', 'A')
+        test_no = request.args.get('test_no', 'चाचणी 1')
+        
+        # Use teacher's actual class if parameters not provided properly
+        if division == 'A' and session.get('teacher_logged_in'):
+            teacher_class = session.get('teacher_class', '5th A')
+            class_parts = teacher_class.split(' ')
+            if len(class_parts) > 1:
+                standard = class_parts[0]
+                division = class_parts[1]
+                print(f"🔄 Using teacher's actual class: {standard} {division}")
+        
+        # Clean up standard format
+        if standard and standard.endswith('th'):
+            standard = standard[:-2] + 'th'
+        
+        # Query database for available subjects
+        print(f"🔍 Loading available subjects from DATABASE: {standard} {division} {test_no}")
+        
+        subjects_query = db.session.query(GhatakMarks.subject).filter(
+            and_(
+                GhatakMarks.standard == standard,
+                GhatakMarks.division == division,
+                GhatakMarks.test_no == test_no
+            )
+        ).distinct().all()
+        
+        # Extract subject names
+        available_subjects = [s.subject for s in subjects_query]
+        available_subjects.sort()  # Sort alphabetically
+        
+        print(f"📋 Available subjects from DATABASE: {available_subjects}")
+        
+        # Default subjects if nothing found in database
+        if not available_subjects:
+            available_subjects = ['मराठी', 'हिंदी', 'इंग्रजी', 'गणित', 'परिसर अभ्यास भाग 1', 'परिसर भाग 2']
+            print(f"📋 Using default subjects (no data in DB): {available_subjects}")
+        
+        return jsonify({
+            'success': True,
+            'subjects': available_subjects,
+            'standard': standard,
+            'division': division,
+            'test_no': test_no
+        })
+        
+    except Exception as e:
+        print(f"❌ Error loading subjects: {e}")
+        return jsonify({'error': str(e)}), 500
+
 @app.route('/api/get-unit-test-marks')
 def get_unit_test_marks():
     """API endpoint to get saved unit test marks from DATABASE - ALL SUBJECTS COMBINED"""

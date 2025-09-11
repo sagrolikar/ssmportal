@@ -431,12 +431,7 @@
                                 <label class="form-label">विषय:</label>
                                 <div class="d-flex gap-1">
                                     <select class="form-select" id="ghatakSubject">
-                                        <option>मराठी</option>
-                                        <option>हिंदी</option>
-                                        <option>इंग्रजी</option>
-                                        <option>गणित</option>
-                                        <option>परिसर अभ्यास भाग 1</option>
-                                        <option>परिसर भाग 2</option>
+                                        <option>लोड करत आहे...</option>
                                     </select>
                                     <button class="btn btn-outline-success btn-sm" onclick="addNewSubject('ghatak')" title="नवा विषय जोडा">
                                         <i class="fas fa-plus"></i>
@@ -1843,12 +1838,145 @@
             console.log('✅ द्वितीय सत्र result entry loaded');
         }
         
-        function loadGhatakResultEntry() {
+        async function loadGhatakResultEntry() {
             document.getElementById('ghatakResultDefault').style.display = 'none';
             document.getElementById('ghatakResultContent').style.display = 'block';
-            setTimeout(loadGhatakStudents, 300);
-            console.log('✅ घटक चाचणी result entry loaded');
+            
+            try {
+                // Load subjects dynamically first, then load students - NO RACE CONDITION
+                await loadGhatakSubjectsDynamically();
+                
+                // After subjects are loaded and restored, load students
+                await loadGhatakStudents();
+                
+                console.log('✅ घटक चाचणी result entry loaded with dynamic subjects');
+            } catch (error) {
+                console.error('❌ Error in loadGhatakResultEntry:', error);
+                // Fallback: load default subjects and try students
+                loadDefaultGhatakSubjects();
+                setTimeout(loadGhatakStudents, 200);
+            }
         }
+        
+        // DYNAMIC SUBJECT LOADING WITH PERSISTENCE
+        async function loadGhatakSubjectsDynamically() {
+            try {
+                const testNo = document.getElementById('ghatakTestNo').value;
+                const classValue = document.getElementById('ghatakClass').value;
+                
+                // Extract standard and division
+                let standard, division;
+                if (classValue && classValue.includes(' ')) {
+                    [standard, division] = classValue.split(' ');
+                } else {
+                    standard = classValue || '5th';
+                    division = 'A';
+                }
+                
+                console.log(`🔍 Loading subjects dynamically for ${standard} ${division} ${testNo}`);
+                
+                // Fetch subjects from database
+                const response = await fetch(`/api/get-ghatak-subjects?standard=${standard}&division=${division}&test_no=${testNo}`);
+                const data = await response.json();
+                
+                if (data.success && data.subjects) {
+                    const dropdown = document.getElementById('ghatakSubject');
+                    
+                    // Clear existing options
+                    dropdown.innerHTML = '';
+                    
+                    // Add subjects from database
+                    data.subjects.forEach(subject => {
+                        const option = document.createElement('option');
+                        option.value = subject;
+                        option.textContent = subject;
+                        dropdown.appendChild(option);
+                    });
+                    
+                    // PERSISTENCE: Restore previously selected subject with SCOPED KEY
+                    const testNo = document.getElementById('ghatakTestNo').value;
+                    const classValue = document.getElementById('ghatakClass').value;
+                    const storageKey = `ghatakSelectedSubject:${classValue}:${testNo}`;
+                    
+                    const savedSubject = localStorage.getItem(storageKey);
+                    if (savedSubject && data.subjects.includes(savedSubject)) {
+                        dropdown.value = savedSubject;
+                        console.log(`✅ Restored saved subject: ${savedSubject} for ${storageKey}`);
+                    } else {
+                        // Default to first subject if no saved selection
+                        dropdown.value = data.subjects[0];
+                        console.log(`✅ Using default subject: ${data.subjects[0]} for ${storageKey}`);
+                    }
+                    
+                    console.log(`📋 Dynamic subjects loaded: ${data.subjects}`);
+                } else {
+                    console.error('❌ Failed to load subjects:', data.error);
+                    // Fallback to default subjects
+                    loadDefaultGhatakSubjects();
+                }
+                
+            } catch (error) {
+                console.error('❌ Error loading dynamic subjects:', error);
+                // Fallback to default subjects
+                loadDefaultGhatakSubjects();
+            }
+        }
+        
+        // FALLBACK: Load default subjects if API fails
+        function loadDefaultGhatakSubjects() {
+            const dropdown = document.getElementById('ghatakSubject');
+            const defaultSubjects = ['मराठी', 'हिंदी', 'इंग्रजी', 'गणित', 'परिसर अभ्यास भाग 1', 'परिसर भाग 2'];
+            
+            dropdown.innerHTML = '';
+            defaultSubjects.forEach(subject => {
+                const option = document.createElement('option');
+                option.value = subject;
+                option.textContent = subject;
+                dropdown.appendChild(option);
+            });
+            
+            console.log('📋 Fallback subjects loaded:', defaultSubjects);
+        }
+        
+        // SAVE SUBJECT SELECTION ON CHANGE WITH SCOPED KEY
+        document.addEventListener('DOMContentLoaded', function() {
+            // Add event listener to save subject selection when changed
+            const ghatakSubjectDropdown = document.getElementById('ghatakSubject');
+            if (ghatakSubjectDropdown) {
+                ghatakSubjectDropdown.addEventListener('change', function() {
+                    const selectedSubject = this.value;
+                    
+                    // Create scoped localStorage key
+                    const testNo = document.getElementById('ghatakTestNo').value;
+                    const classValue = document.getElementById('ghatakClass').value;
+                    const storageKey = `ghatakSelectedSubject:${classValue}:${testNo}`;
+                    
+                    localStorage.setItem(storageKey, selectedSubject);
+                    console.log(`💾 Saved subject selection: ${selectedSubject} for ${storageKey}`);
+                    
+                    // Reload students with new subject
+                    setTimeout(loadGhatakStudents, 100);
+                });
+            }
+            
+            // Add listeners for test number and class changes
+            const testNoDropdown = document.getElementById('ghatakTestNo');
+            const classDropdown = document.getElementById('ghatakClass');
+            
+            if (testNoDropdown) {
+                testNoDropdown.addEventListener('change', function() {
+                    console.log('🔄 Test number changed - reloading subjects');
+                    loadGhatakSubjectsDynamically();
+                });
+            }
+            
+            if (classDropdown) {
+                classDropdown.addEventListener('change', function() {
+                    console.log('🔄 Class changed - reloading subjects');
+                    loadGhatakSubjectsDynamically();
+                });
+            }
+        });
 
         // Backup and Restore Functions
         function backupMarks() {
