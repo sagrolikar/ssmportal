@@ -4380,6 +4380,16 @@ def calculate_class_statistics_from_session():
         pass  # No student data found
         return None
     
+    total_students = len(students_data)
+    
+    # REAL statistics calculation from database marks (not demo data)
+    print(f"📊 Loading actual marks from database for {standard} {division}")
+    marks_entries = GhatakMarks.query.filter_by(
+        standard=standard,
+        division=division,
+        test_no='चाचणी 1'
+    ).all()
+    
     # Get actual subjects from database instead of hardcoded list
     actual_subjects = set()
     for mark_entry in marks_entries:
@@ -4392,15 +4402,6 @@ def calculate_class_statistics_from_session():
     else:
         subject_names = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास']
         print(f"📊 Using fallback subjects: {subject_names}")
-    total_students = len(students_data)
-    
-    # REAL statistics calculation from database marks (not demo data)
-    print(f"📊 Loading actual marks from database for {standard} {division}")
-    marks_entries = GhatakMarks.query.filter_by(
-        standard=standard,
-        division=division,
-        test_no='चाचणी 1'
-    ).all()
     
     # Build a dictionary of marks by student
     student_marks_db = {}
