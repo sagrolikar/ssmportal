@@ -3331,6 +3331,10 @@ def school_reports_ahwal():
                                 saved_marks['mathematics'] = display_marks
                             elif subject_name == 'विज्ञान':
                                 saved_marks['science'] = display_marks
+                            elif subject_name == 'परिसर अभ्यास भाग 1':  # NEW MAPPING
+                                saved_marks['science'] = display_marks
+                            elif subject_name == 'परिसर भाग 2':  # ADDITIONAL MAPPING
+                                saved_marks['geography'] = display_marks
                             elif subject_name == 'इंग्रजी':
                                 saved_marks['english'] = display_marks
                             elif subject_name == 'इतिहास':
