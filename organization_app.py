@@ -3601,13 +3601,20 @@ def school_reports_ahwal():
                 if len(expected_subjects) == 0:
                     student_dict['result'] = 'मार्क्स भरा'
                 else:
-                    # Fail conditions (in order of priority):
-                    # 1. If student is absent in any subject = FAIL
-                    # 2. If student failed in attempted subjects AND has too many missing = FAIL  
-                    # 3. If student failed in more than 2 attempted subjects = FAIL
-                    # 4. Otherwise = PASS
+                    # Check if student has NO database records at all (completely absent)
+                    total_found_records = len(attempted_subjects) + len(absent_subjects)
                     
-                    if len(absent_subjects) > 0:
+                    # Fail conditions (in order of priority):
+                    # 1. If student has NO database records = FAIL (completely absent)
+                    # 2. If student is absent in any subject = FAIL
+                    # 3. If student failed in more than 2 attempted subjects = FAIL
+                    # 4. If student failed in attempted subjects AND has too many missing = FAIL  
+                    # 5. Otherwise = PASS
+                    
+                    if total_found_records == 0:
+                        student_dict['result'] = 'अनुत्तीर्ण'  # No database records = completely absent
+                        print(f"🚫 Roll {actual_roll_no} RESULT: अनुत्तीर्ण (no database records - completely absent)")
+                    elif len(absent_subjects) > 0:
                         student_dict['result'] = 'अनुत्तीर्ण'  # Any absent = fail
                         print(f"🚫 Roll {actual_roll_no} RESULT: अनुत्तीर्ण (absent in subjects)")
                     elif len(failed_attempted) > 2:
