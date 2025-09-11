@@ -4380,8 +4380,18 @@ def calculate_class_statistics_from_session():
         pass  # No student data found
         return None
     
-    # Create a simplified statistics calculation based on available data
-    subject_names = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास']
+    # Get actual subjects from database instead of hardcoded list
+    actual_subjects = set()
+    for mark_entry in marks_entries:
+        actual_subjects.add(mark_entry.subject)
+    
+    # Convert to sorted list, fallback to default if no data
+    if actual_subjects:
+        subject_names = sorted(list(actual_subjects))
+        print(f"📊 Using ACTUAL subjects from database: {subject_names}")
+    else:
+        subject_names = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास']
+        print(f"📊 Using fallback subjects: {subject_names}")
     total_students = len(students_data)
     
     # REAL statistics calculation from database marks (not demo data)
