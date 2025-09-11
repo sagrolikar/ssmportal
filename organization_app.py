@@ -3511,30 +3511,48 @@ def school_reports_ahwal():
                     student_dict['grade'] = 'D'
                 
                 # Set basic pass/fail status for Ghatak Chachni - minimum 7 marks per subject required
-                # Only check subjects that have marks entered (skip 0 marks which means not entered)
-                subjects_with_marks = []
-                subject_names_map = {
-                    'marathi': 'मराठी',
-                    'hindi': 'हिंदी',
-                    'english': 'इंग्रजी',
-                    'mathematics': 'गणित',
-                    'science': 'विज्ञान',
-                    'sanskrit': 'संस्कृत',
-                    'history': 'इतिहास'
-                }
+                # Check ALL subjects that exist in class, including missing ones (treat as absent)
                 
-                # Collect only subjects with actual marks entered (not 0)
-                for subject_key, subject_name in subject_names_map.items():
-                    marks = student_dict.get(subject_key, 0)
-                    # Consider subjects with marks > 0 OR marks == -1 (absent 'A')
-                    if marks > 0 or marks == -1:
-                        subjects_with_marks.append((subject_name, marks))
+                # Get all subjects that exist in this class from database
+                from sqlalchemy import and_
+                query_standard = f'{standard}th'
+                all_class_subjects = db.session.query(GhatakMarks.subject).filter(
+                    and_(
+                        GhatakMarks.standard == query_standard,
+                        GhatakMarks.division == division,
+                        GhatakMarks.test_no == test_name
+                    )
+                ).distinct().all()
                 
-                # Pass/Fail logic: 7+ marks in all entered subjects = Pass
+                expected_subjects = [s.subject for s in all_class_subjects]
+                print(f"🔍 Class {standard}{division} expected subjects: {expected_subjects}")
+                
+                # Check marks for ALL expected subjects
                 failed_subjects = []
-                for subject_name, marks in subjects_with_marks:
-                    if marks == 'A' or marks == -1 or (isinstance(marks, (int, float)) and marks < 7):
-                        failed_subjects.append(subject_name)
+                for expected_subject in expected_subjects:
+                    # Map subject name to saved_marks key
+                    marks = None
+                    if expected_subject == 'मराठी':
+                        marks = student_dict.get('marathi', 0)
+                    elif expected_subject == 'हिंदी':
+                        marks = student_dict.get('hindi', 0)
+                    elif expected_subject == 'इंग्रजी':
+                        marks = student_dict.get('english', 0)
+                    elif expected_subject == 'गणित':
+                        marks = student_dict.get('mathematics', 0)
+                    elif expected_subject == 'विज्ञान':
+                        marks = student_dict.get('science', 0)
+                    elif expected_subject == 'संस्कृत':
+                        marks = student_dict.get('sanskrit', 0)
+                    elif expected_subject == 'इतिहास':
+                        marks = student_dict.get('history', 0)
+                    else:
+                        marks = 0  # Unknown subject
+                    
+                    # Fail if: missing (0), absent (-1), or less than 7 marks
+                    if marks == 0 or marks == -1 or marks == 'A' or (isinstance(marks, (int, float)) and marks < 7):
+                        failed_subjects.append(expected_subject)
+                        print(f"📛 Roll {actual_roll_no} FAILED in {expected_subject} (marks: {marks})")
                 
                 # DEBUG: Log pass/fail logic for Roll 3
                 if actual_roll_no == "3":
