@@ -3520,14 +3520,27 @@ def school_reports_ahwal():
                 # Set basic pass/fail status for Ghatak Chachni - minimum 7 marks per subject required
                 # Check ALL subjects that exist in class, including missing ones (treat as absent)
                 
-                # Get all subjects that exist in this class from database
+                # Get all subjects that exist in this class from database - NORMALIZE PARAMETERS
                 from sqlalchemy import and_
-                query_standard = f'{standard}th'
+                # Apply same normalization as individual processing
+                query_standard = standard.strip()
+                if not query_standard.endswith(('th','st','nd','rd')) and query_standard.isdigit():
+                    query_standard = f"{int(query_standard)}th"
+                
+                normalized_division = division.strip().upper() 
+                normalized_test = str(test_name).strip()
+                
+                print(f"🔍 DASHBOARD DB QUERY:")
+                print(f"   - Original Standard: {standard}")
+                print(f"   - Normalized Standard: {query_standard}")
+                print(f"   - Division: {normalized_division}")
+                print(f"   - Test: {normalized_test}")
+                
                 all_class_subjects = db.session.query(GhatakMarks.subject).filter(
                     and_(
                         GhatakMarks.standard == query_standard,
-                        GhatakMarks.division == division,
-                        GhatakMarks.test_no == test_name
+                        GhatakMarks.division == normalized_division,
+                        GhatakMarks.test_no == normalized_test
                     )
                 ).distinct().all()
                 
