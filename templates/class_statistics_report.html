@@ -262,12 +262,22 @@
         <div style="margin: 20px 0; padding: 15px; background: #f8f9fa; border-radius: 8px;">
             <h4 style="text-align: center; margin: 0 0 15px 0; color: #2c3e50; font-size: 12px;">विषयवार कामगिरी चार्ट</h4>
             <div style="display: flex; flex-direction: column; gap: 8px;">
+                {% set colors = [
+                    'linear-gradient(90deg, #FF6B6B 0%, #FF8E85 100%)',
+                    'linear-gradient(90deg, #4ECDC4 0%, #44A08D 100%)', 
+                    'linear-gradient(90deg, #45B7D1 0%, #96C9F4 100%)',
+                    'linear-gradient(90deg, #FFA726 0%, #FFB74D 100%)',
+                    'linear-gradient(90deg, #AB47BC 0%, #CE93D8 100%)',
+                    'linear-gradient(90deg, #26A69A 0%, #4DB6AC 100%)',
+                    'linear-gradient(90deg, #66BB6A 0%, #81C784 100%)',
+                    'linear-gradient(90deg, #EF5350 0%, #E57373 100%)'
+                ] %}
                 {% for subject, stats in data.statistics.subjects.items() %}
                 <div style="display: flex; align-items: center; gap: 10px;">
                     <div style="width: 80px; text-align: right; font-size: 9px; font-weight: 600;">{{ subject }}:</div>
                     <div style="flex: 1; background: #e9ecef; height: 18px; border-radius: 9px; position: relative; overflow: hidden;">
-                        <div style="width: {{ "%.1f"|format(stats.percentage) }}%; height: 100%; background: linear-gradient(90deg, #28a745 0%, #20c997 100%); border-radius: 9px; position: relative;">
-                            <span style="position: absolute; right: 5px; top: 50%; transform: translateY(-50%); color: white; font-size: 8px; font-weight: bold;">{{ "%.1f"|format(stats.percentage) }}%</span>
+                        <div style="width: {{ "%.1f"|format(stats.percentage) }}%; height: 100%; background: {{ colors[loop.index0 % colors|length] }}; border-radius: 9px; position: relative;">
+                            <span style="position: absolute; right: 5px; top: 50%; transform: translateY(-50%); color: white; font-size: 8px; font-weight: bold; text-shadow: 1px 1px 1px rgba(0,0,0,0.5);">{{ "%.1f"|format(stats.percentage) }}%</span>
                         </div>
                     </div>
                     <div style="width: 40px; text-align: center; font-size: 8px; color: #666;">{{ stats.pass }}/{{ stats.appeared }}</div>
