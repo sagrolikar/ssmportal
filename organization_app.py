@@ -3628,11 +3628,16 @@ def school_reports_ahwal():
     
     # 🎯 ADD DYNAMIC SUBJECTS: Get actual subjects from database (same logic as घोषवारा PDF)
     dynamic_subjects = []
+    subject_field_mapping = {}
+    
     if all_students and len(all_students) > 0:
-        # Get current class from first student
-        first_student = all_students[0]
-        student_standard = first_student.get('standard', '5th')
-        student_division = first_student.get('division', 'A')
+        # Get current class from teacher session (more reliable than student data)
+        teacher_class = session.get('teacher_class', '5th A')
+        class_parts = teacher_class.split(' ')
+        student_standard = class_parts[0] if class_parts else '5th'
+        student_division = class_parts[1] if len(class_parts) > 1 else 'A'
+        
+        print(f"🔍 AHWAL DEBUG: Searching for subjects with standard='{student_standard}', division='{student_division}'")
         
         # Query database for actual subjects
         try:
@@ -3642,10 +3647,14 @@ def school_reports_ahwal():
                 test_no='चाचणी 1'
             ).all()
             
+            print(f"🔍 AHWAL DEBUG: Found {len(marks_entries)} marks entries")
+            
             # Get actual subjects from database instead of hardcoded list
             actual_subjects = set()
             for mark_entry in marks_entries:
                 actual_subjects.add(mark_entry.subject)
+                
+            print(f"🔍 AHWAL DEBUG: Raw subjects from DB: {actual_subjects}")
             
             # Convert to sorted list for template
             if actual_subjects:
@@ -3659,27 +3668,27 @@ def school_reports_ahwal():
                     dynamic_subjects = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल', 'हिंदी']
                 print(f"📊 AHWAL: Using fallback subjects: {dynamic_subjects}")
                 
-            # 🎯 CREATE SUBJECT TO FIELD MAPPING for template
-            subject_field_mapping = {
-                'मराठी': 'marathi',
-                'इंग्रजी': 'english',
-                'गणित': 'mathematics',
-                'हिंदी': 'hindi',
-                'संस्कृत': 'sanskrit',
-                'विज्ञान': 'science',
-                'इतिहास': 'history',
-                'भूगोल': 'geography',
-                'परिसर अभ्यास १': 'environmental_studies_1',
-                'परिसर अभ्यास २': 'environmental_studies_2'
-            }
-                
         except Exception as e:
-            print(f"Error fetching subjects from database: {e}")
+            print(f"❌ Error fetching subjects from database: {e}")
             # Safe fallback
-            if all_students and all_students[0].get('standard') == '5th':
+            if student_standard == '5th':
                 dynamic_subjects = ['मराठी', 'परिसर अभ्यास १', 'परिसर अभ्यास २', 'इंग्रजी', 'गणित', 'हिंदी']
             else:
                 dynamic_subjects = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल', 'हिंदी']
+    
+    # 🎯 CREATE SUBJECT TO FIELD MAPPING for template (always needed)
+    subject_field_mapping = {
+        'मराठी': 'marathi',
+        'इंग्रजी': 'english',
+        'गणित': 'mathematics',
+        'हिंदी': 'hindi',
+        'संस्कृत': 'sanskrit',
+        'विज्ञान': 'science',
+        'इतिहास': 'history',
+        'भूगोल': 'geography',
+        'परिसर अभ्यास १': 'environmental_studies_1',
+        'परिसर अभ्यास २': 'environmental_studies_2'
+    }
     
     return render_template('school_reports_ahwal.html', 
                          students=all_students,
