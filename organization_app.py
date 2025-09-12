@@ -4380,8 +4380,6 @@ def calculate_class_statistics_from_session():
         pass  # No student data found
         return None
     
-    total_students = len(students_data)
-    
     # REAL statistics calculation from database marks (not demo data)
     print(f"📊 Loading actual marks from database for {standard} {division}")
     marks_entries = GhatakMarks.query.filter_by(
@@ -4414,6 +4412,14 @@ def calculate_class_statistics_from_session():
             }
         # Keep -1 for absent marks, don't convert to 0
         student_marks_db[roll_no]['marks'][mark_entry.subject] = mark_entry.marks if mark_entry.marks is not None else 0
+    
+    # Get ACTUAL total students from database, not file data
+    unique_students_in_db = set()
+    for mark_entry in marks_entries:
+        unique_students_in_db.add(mark_entry.roll_no)
+    
+    total_students = len(unique_students_in_db) if unique_students_in_db else len(students_data)
+    print(f"📊 CORRECT Total students from database: {total_students} (DB: {len(unique_students_in_db)}, File: {len(students_data)})")
     
     # Initialize statistics structure
     statistics = {
