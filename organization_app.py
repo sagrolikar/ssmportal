@@ -3422,6 +3422,9 @@ def school_reports_ahwal():
                                     elif subject_name == 'इतिहास':
                                         saved_marks['history'] = marks_value
                                         print(f"DEBUG: Set history = {marks_value}")
+                                    elif subject_name == 'परिसर अभ्यास':
+                                        saved_marks['environmental_studies'] = marks_value
+                                        print(f"DEBUG: Set environmental_studies = {marks_value}")
                                     elif subject_name == 'भूगोल':
                                         saved_marks['geography'] = marks_value
                                         print(f"DEBUG: Set geography = {marks_value}")
@@ -3454,6 +3457,7 @@ def school_reports_ahwal():
                     'history': saved_marks['history'],
                     'geography': saved_marks['geography'],
                     'hindi': saved_marks['hindi'],
+                    'environmental_studies': saved_marks.get('environmental_studies', 0),
                     'total_marks': 0,
                     'percentage': 0.0,
                     'grade': 'D',
