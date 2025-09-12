@@ -3268,7 +3268,7 @@ def school_reports_ahwal():
                 # Load actual saved marks from student_marks directory - NOT participation files
                 saved_marks = {
                     'marathi': 0, 'english': 0, 'mathematics': 0, 
-                    'science': 0, 'sanskrit': 0, 'history': 0, 'geography': 0, 'hindi': 0
+                    'science': 0, 'sanskrit': 0, 'history': 0, 'geography': 0, 'hindi': 0, 'environmental_studies': 0
                 }
                 
                 # Load marks based on tab type - STRICT TAB ISOLATION
