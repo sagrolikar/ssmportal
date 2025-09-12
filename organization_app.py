@@ -3335,6 +3335,12 @@ def school_reports_ahwal():
                                 saved_marks['hindi'] = display_marks
                             elif subject_name == 'भूगोल':
                                 saved_marks['geography'] = display_marks
+                            elif subject_name == 'परिसर अभ्यास १':
+                                saved_marks['environmental_studies_1'] = display_marks
+                                print(f"✅ AHWAL: Set environmental_studies_1 = {display_marks} for Roll {actual_roll_no}")
+                            elif subject_name == 'परिसर अभ्यास २':
+                                saved_marks['environmental_studies_2'] = display_marks
+                                print(f"✅ AHWAL: Set environmental_studies_2 = {display_marks} for Roll {actual_roll_no}")
                         
                         # No need to process JSON files for unit tests
                         relevant_files = []
