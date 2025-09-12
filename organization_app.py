@@ -3681,6 +3681,9 @@ def school_reports_ahwal():
             
             # Convert to sorted list for template
             if actual_subjects:
+                # Extract standard number for filtering logic
+                std_num = int(student_standard.replace('th', '').replace('st', '').replace('nd', '').replace('rd', ''))
+                
                 # For 5th class unit tests, filter only subjects with actual marks
                 if std_num <= 5 and tab_type == 'unit':
                     # Filter subjects that have non-zero marks for this specific test
