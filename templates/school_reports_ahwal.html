@@ -982,6 +982,8 @@
                         case 'इतिहास': marks = student.history || 0; break;
                         case 'भूगोल': marks = student.geography || 0; break;
                         case 'हिंदी': marks = student.hindi || 0; break;
+                        case 'परिसर अभ्यास १': marks = student.environmental_studies_1 || 0; break;
+                        case 'परिसर अभ्यास २': marks = student.environmental_studies_2 || 0; break;
                         default: marks = 0;
                     }
                     return `<td class="text-center fw-bold">${marks === 0 ? 'A' : marks}</td>`;
