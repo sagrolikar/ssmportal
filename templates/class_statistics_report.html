@@ -258,7 +258,68 @@
             </tbody>
         </table>
 
-        
+        <!-- Performance Chart (वर्गीय प्रदर्शन चार्ट) -->
+        <h3 style="text-align: center; margin: 20px 0 15px 0; color: #2c3e50; font-size: 14px;">वर्गीय प्रदर्शन चार्ट</h3>
+        <div class="chart-container" style="margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 8px; background: #f8f9fa;">
+            <div class="chart-wrapper" style="display: flex; align-items: end; justify-content: space-around; height: 200px; border-bottom: 2px solid #333; border-left: 2px solid #333; position: relative; margin: 20px;">
+                {% for subject, stats in data.statistics.subjects.items() %}
+                <div class="bar-container" style="display: flex; flex-direction: column; align-items: center; position: relative;">
+                    <!-- Pass Bar -->
+                    <div class="pass-bar" style="
+                        width: 25px;
+                        height: {{ (stats.percentage * 1.5)|round }}px;
+                        background: linear-gradient(to top, #28a745 0%, #20c997 100%);
+                        border: 1px solid #1e7e34;
+                        position: relative;
+                        margin-bottom: 5px;
+                        border-radius: 3px 3px 0 0;
+                    ">
+                        <span style="
+                            position: absolute;
+                            top: -15px;
+                            left: 50%;
+                            transform: translateX(-50%);
+                            font-size: 8px;
+                            font-weight: bold;
+                            color: #28a745;
+                        ">{{ "%.0f"|format(stats.percentage) }}%</span>
+                    </div>
+                    <!-- Subject Label -->
+                    <div style="
+                        font-size: 9px;
+                        font-weight: 600;
+                        text-align: center;
+                        margin-top: 5px;
+                        color: #333;
+                        max-width: 40px;
+                        word-wrap: break-word;
+                    ">{{ subject }}</div>
+                    <!-- Stats Label -->
+                    <div style="
+                        font-size: 7px;
+                        text-align: center;
+                        color: #666;
+                        margin-top: 2px;
+                    ">{{ stats.pass }}/{{ stats.appeared }}</div>
+                </div>
+                {% endfor %}
+                
+                <!-- Y-axis labels -->
+                <div style="position: absolute; left: -15px; top: 0; height: 100%; display: flex; flex-direction: column-reverse; justify-content: space-between; font-size: 8px; color: #666;">
+                    <span>0%</span>
+                    <span>25%</span>
+                    <span>50%</span>
+                    <span>75%</span>
+                    <span>100%</span>
+                </div>
+            </div>
+            
+            <!-- Chart Legend -->
+            <div style="text-align: center; margin-top: 10px; font-size: 10px;">
+                <span style="color: #28a745; font-weight: bold;">■</span> पास टक्केवारी (Pass Percentage)
+                <span style="margin-left: 20px; color: #666;">कुल विद्यार्थी: {{ data.statistics.total_students }}</span>
+            </div>
+        </div>
 
         <!-- Signature Section -->
         <div class="signature-section">
