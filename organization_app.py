@@ -3685,7 +3685,7 @@ def school_reports_ahwal():
                 if std_num <= 5 and tab_type == 'unit':
                     # Filter subjects that have non-zero marks for this specific test
                     subjects_with_marks = set()
-                    for mark_entry in marks_data:
+                    for mark_entry in marks_entries:
                         if mark_entry.marks and mark_entry.marks != 0 and mark_entry.marks != -1:
                             subjects_with_marks.add(mark_entry.subject)
                     
