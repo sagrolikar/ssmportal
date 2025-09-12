@@ -3626,20 +3626,29 @@ def school_reports_ahwal():
         print(f"First student marathi mark: {all_students[0].get('marathi', 'KEY_NOT_FOUND')}")
         print(f"First student english mark: {all_students[0].get('english', 'KEY_NOT_FOUND')}")
     
-    # 🎯 ADD DYNAMIC SUBJECTS: Get actual subjects from database (same logic as घोषवारा PDF)
+    # 🎯 UNIFIED SUBJECT RESOLUTION: Use same logic as घोषवारा PDF (architect recommendation)
     dynamic_subjects = []
     subject_field_mapping = {}
     
     if all_students and len(all_students) > 0:
-        # Get current class from teacher session (more reliable than student data)
+        # ROBUST CLASS PARSING: Same as calculate_class_statistics_from_session()
         teacher_class = session.get('teacher_class', '5th A')
-        class_parts = teacher_class.split(' ')
-        student_standard = class_parts[0] if class_parts else '5th'
-        student_division = class_parts[1] if len(class_parts) > 1 else 'A'
+        import re
         
-        print(f"🔍 AHWAL DEBUG: Searching for subjects with standard='{student_standard}', division='{student_division}'")
+        # Parse class with regex for robustness
+        class_match = re.match(r'(\d+)(?:st|nd|rd|th)?\s*([A-Za-z])', teacher_class)
+        if class_match:
+            student_standard = f"{class_match.group(1)}th"  # Normalize to "5th", "6th" etc
+            student_division = class_match.group(2).upper()  # Normalize to "A", "B" etc
+        else:
+            # Fallback parsing
+            class_parts = teacher_class.split(' ')
+            student_standard = class_parts[0] if class_parts else '5th'
+            student_division = class_parts[1] if len(class_parts) > 1 else 'A'
         
-        # Query database for actual subjects
+        print(f"🔍 AHWAL UNIFIED: Parsed class '{teacher_class}' → standard='{student_standard}', division='{student_division}'")
+        
+        # SAME DATABASE QUERY AS घोषवारा: Use exact same aggregation logic
         try:
             marks_entries = GhatakMarks.query.filter_by(
                 standard=student_standard,
@@ -3647,34 +3656,41 @@ def school_reports_ahwal():
                 test_no='चाचणी 1'
             ).all()
             
-            print(f"🔍 AHWAL DEBUG: Found {len(marks_entries)} marks entries")
+            print(f"🔍 AHWAL UNIFIED: Found {len(marks_entries)} marks entries in database")
             
-            # Get actual subjects from database instead of hardcoded list
+            # EXACT SAME AGGREGATION as calculate_class_statistics_from_session()
             actual_subjects = set()
             for mark_entry in marks_entries:
                 actual_subjects.add(mark_entry.subject)
                 
-            print(f"🔍 AHWAL DEBUG: Raw subjects from DB: {actual_subjects}")
+            print(f"🔍 AHWAL UNIFIED: Raw subjects from DB: {actual_subjects}")
             
             # Convert to sorted list for template
             if actual_subjects:
                 dynamic_subjects = sorted(list(actual_subjects))
-                print(f"📊 AHWAL: Using ACTUAL subjects from database: {dynamic_subjects}")
+                print(f"📊 AHWAL subjects source: DATABASE - {dynamic_subjects}")
             else:
-                # Fallback for 5th class vs other classes
-                if student_standard == '5th':
+                # IMPROVED FALLBACK: Based on actual standard
+                std_num = int(student_standard.replace('th', '').replace('st', '').replace('nd', '').replace('rd', ''))
+                if std_num <= 5:
                     dynamic_subjects = ['मराठी', 'परिसर अभ्यास १', 'परिसर अभ्यास २', 'इंग्रजी', 'गणित', 'हिंदी']
                 else:
                     dynamic_subjects = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल', 'हिंदी']
-                print(f"📊 AHWAL: Using fallback subjects: {dynamic_subjects}")
+                print(f"📊 AHWAL subjects source: FALLBACK (std={std_num}) - {dynamic_subjects}")
                 
         except Exception as e:
-            print(f"❌ Error fetching subjects from database: {e}")
+            print(f"❌ AHWAL UNIFIED: Database error: {e}")
             # Safe fallback
-            if student_standard == '5th':
-                dynamic_subjects = ['मराठी', 'परिसर अभ्यास १', 'परिसर अभ्यास २', 'इंग्रजी', 'गणित', 'हिंदी']
-            else:
-                dynamic_subjects = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल', 'हिंदी']
+            try:
+                std_num = int(student_standard.replace('th', '').replace('st', '').replace('nd', '').replace('rd', ''))
+                if std_num <= 5:
+                    dynamic_subjects = ['मराठी', 'परिसर अभ्यास १', 'परिसर अभ्यास २', 'इंग्रजी', 'गणित', 'हिंदी']
+                else:
+                    dynamic_subjects = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल', 'हिंदी']
+                print(f"📊 AHWAL subjects source: EMERGENCY_FALLBACK (std={std_num}) - {dynamic_subjects}")
+            except:
+                dynamic_subjects = ['मराठी', 'इंग्रजी', 'गणित', 'हिंदी']
+                print(f"📊 AHWAL subjects source: MINIMAL_FALLBACK - {dynamic_subjects}")
     
     # 🎯 CREATE SUBJECT TO FIELD MAPPING for template (always needed)
     subject_field_mapping = {
