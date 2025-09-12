@@ -261,7 +261,7 @@
         <!-- Performance Chart (वर्गीय प्रदर्शन चार्ट) -->
         <h3 style="text-align: center; margin: 20px 0 15px 0; color: #2c3e50; font-size: 14px;">वर्गीय प्रदर्शन चार्ट</h3>
         <div class="chart-container" style="margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 8px; background: #f8f9fa;">
-            <div class="chart-wrapper" style="display: flex; align-items: end; justify-content: space-around; height: 200px; border-bottom: 2px solid #333; border-left: 2px solid #333; position: relative; margin: 20px;">
+            <div class="chart-wrapper" style="display: flex; align-items: end; justify-content: space-around; height: 200px; border-bottom: 1px solid #ccc; border-left: 1px solid #ccc; position: relative; margin: 20px;">
                 {% set colors = [
                     {'bg': 'linear-gradient(to top, #FF6B35 0%, #FF9933 100%)', 'border': '#CC5200', 'text': '#CC5200'},
                     {'bg': 'linear-gradient(to top, #28a745 0%, #20c997 100%)', 'border': '#1e7e34', 'text': '#1e7e34'},
@@ -314,12 +314,12 @@
                 {% endfor %}
                 
                 <!-- Y-axis labels -->
-                <div style="position: absolute; left: -15px; top: 0; height: 100%; display: flex; flex-direction: column-reverse; justify-content: space-between; font-size: 8px; color: #666;">
-                    <span>0%</span>
-                    <span>25%</span>
-                    <span>50%</span>
-                    <span>75%</span>
-                    <span>100%</span>
+                <div style="position: absolute; left: -15px; top: 0; height: 100%; display: flex; flex-direction: column-reverse; justify-content: space-between; font-size: 8px; color: #999;">
+                    <span style="background: white; padding: 1px 2px;">0%</span>
+                    <span style="background: white; padding: 1px 2px;">25%</span>
+                    <span style="background: white; padding: 1px 2px;">50%</span>
+                    <span style="background: white; padding: 1px 2px;">75%</span>
+                    <span style="background: white; padding: 1px 2px;">100%</span>
                 </div>
             </div>
             
