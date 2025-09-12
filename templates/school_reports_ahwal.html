@@ -335,6 +335,13 @@
                                             <td>{{ "A" if student.mathematics == 0 else student.mathematics }}</td>
                                             <td>{{ "A" if (student.parisar_abhyas_1 == 0 and student.parisar_abhyas_1 is not none) else (student.parisar_abhyas_1 or '-') }}</td>
                                             <td>{{ "A" if (student.parisar_bhag_2 == 0 and student.parisar_bhag_2 is not none) else (student.parisar_bhag_2 or '-') }}</td>
+                                            <!-- Show missing subjects if available -->
+                                            {% if student.subjects and student.subjects.get('विज्ञान', 0) != 0 %}
+                                            <td>{{ "A" if student.subjects.get('विज्ञान', 0) == 0 else student.subjects.get('विज्ञान', '-') }}</td>
+                                            {% endif %}
+                                            {% if student.subjects and student.subjects.get('परिसर अभ्यास १', 0) != 0 %}
+                                            <td>{{ "A" if student.subjects.get('परिसर अभ्यास १', 0) == 0 else student.subjects.get('परिसर अभ्यास १', '-') }}</td>
+                                            {% endif %}
                                             <td class="fw-bold text-primary">{{ student.total_marks }}</td>
                                             <td class="fw-bold text-success">{{ student.percentage }}%</td>
                                             <td>
