@@ -3791,8 +3791,23 @@ def school_reports_ahwal():
         print(f"First student marathi mark: {all_students[0].get('marathi', 'KEY_NOT_FOUND')}")
         print(f"First student english mark: {all_students[0].get('english', 'KEY_NOT_FOUND')}")
     
+    # Extract dynamic subjects list from ALL students data for template (not just first student)
+    dynamic_subjects = []
+    if all_students:
+        # Get subjects from ALL students to ensure we don't miss any subjects
+        subjects_set = set()
+        for student in all_students:
+            if 'subjects' in student and student['subjects']:
+                subjects_set.update(student['subjects'].keys())
+        
+        # Sort for consistent order (like backend does)
+        dynamic_subjects = sorted(list(subjects_set))
+        print(f"🎯 PASSING DYNAMIC SUBJECTS TO TEMPLATE: {dynamic_subjects}")
+        print(f"📊 Total subjects from all students: {len(dynamic_subjects)}")
+    
     return render_template('school_reports_ahwal.html', 
                          students=all_students,
+                         subject_list=dynamic_subjects,
                          teacher_class=teacher_class,
                          teacher_name=teacher_name,
                          teacher_subject=teacher_subject,
