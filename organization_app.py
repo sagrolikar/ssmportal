@@ -3626,13 +3626,70 @@ def school_reports_ahwal():
         print(f"First student marathi mark: {all_students[0].get('marathi', 'KEY_NOT_FOUND')}")
         print(f"First student english mark: {all_students[0].get('english', 'KEY_NOT_FOUND')}")
     
+    # 🎯 ADD DYNAMIC SUBJECTS: Get actual subjects from database (same logic as घोषवारा PDF)
+    dynamic_subjects = []
+    if all_students and len(all_students) > 0:
+        # Get current class from first student
+        first_student = all_students[0]
+        student_standard = first_student.get('standard', '5th')
+        student_division = first_student.get('division', 'A')
+        
+        # Query database for actual subjects
+        try:
+            marks_entries = GhatakMarks.query.filter_by(
+                standard=student_standard,
+                division=student_division,
+                test_no='चाचणी 1'
+            ).all()
+            
+            # Get actual subjects from database instead of hardcoded list
+            actual_subjects = set()
+            for mark_entry in marks_entries:
+                actual_subjects.add(mark_entry.subject)
+            
+            # Convert to sorted list for template
+            if actual_subjects:
+                dynamic_subjects = sorted(list(actual_subjects))
+                print(f"📊 AHWAL: Using ACTUAL subjects from database: {dynamic_subjects}")
+            else:
+                # Fallback for 5th class vs other classes
+                if student_standard == '5th':
+                    dynamic_subjects = ['मराठी', 'परिसर अभ्यास १', 'परिसर अभ्यास २', 'इंग्रजी', 'गणित', 'हिंदी']
+                else:
+                    dynamic_subjects = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल', 'हिंदी']
+                print(f"📊 AHWAL: Using fallback subjects: {dynamic_subjects}")
+                
+            # 🎯 CREATE SUBJECT TO FIELD MAPPING for template
+            subject_field_mapping = {
+                'मराठी': 'marathi',
+                'इंग्रजी': 'english',
+                'गणित': 'mathematics',
+                'हिंदी': 'hindi',
+                'संस्कृत': 'sanskrit',
+                'विज्ञान': 'science',
+                'इतिहास': 'history',
+                'भूगोल': 'geography',
+                'परिसर अभ्यास १': 'environmental_studies_1',
+                'परिसर अभ्यास २': 'environmental_studies_2'
+            }
+                
+        except Exception as e:
+            print(f"Error fetching subjects from database: {e}")
+            # Safe fallback
+            if all_students and all_students[0].get('standard') == '5th':
+                dynamic_subjects = ['मराठी', 'परिसर अभ्यास १', 'परिसर अभ्यास २', 'इंग्रजी', 'गणित', 'हिंदी']
+            else:
+                dynamic_subjects = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल', 'हिंदी']
+    
     return render_template('school_reports_ahwal.html', 
                          students=all_students,
                          teacher_class=teacher_class,
                          teacher_name=teacher_name,
                          teacher_subject=teacher_subject,
                          is_master_admin=is_master_admin,
-                         cache_buster=cache_buster)
+                         cache_buster=cache_buster,
+                         dynamic_subjects=dynamic_subjects,
+                         subject_field_mapping=subject_field_mapping)
 
 def get_profile_name(field_name, default_name):
     """Get name from saved class profile or return default"""
