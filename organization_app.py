@@ -4352,11 +4352,11 @@ def calculate_class_statistics_from_session():
     
     # If no data, try broader search patterns (UNIVERSAL BACKUP)
     if not students_data:
-        # Try ANY student file for this standard (broader search)
+        # Try EXACT MATCH first, then broader search for this standard
         backup_patterns = [
-            os.path.join(temp_dir, f'students_*{standard}*.json'),
-            os.path.join(temp_dir, f'students_*{standard[:-2]}*.json') if standard.endswith('th') else f'students_*{standard}*.json',
-            os.path.join(temp_dir, 'students_*.json')  # Last resort: any student file
+            os.path.join(temp_dir, f'students_*{standard}_{division}*.json'),  # Exact class match first
+            os.path.join(temp_dir, f'students_*{standard}*.json'),           # Standard match
+            os.path.join(temp_dir, f'students_*{standard[:-2]}*.json') if standard.endswith('th') else f'students_*{standard}*.json'
         ]
         
         for pattern in backup_patterns:
@@ -4365,20 +4365,32 @@ def calculate_class_statistics_from_session():
                 # Try each file until we find valid student data
                 for file_path in sorted(files):
                     try:
+                        filename = os.path.basename(file_path)
+                        print(f"🔍 Checking file: {filename} for class {standard} {division}")
+                        
+                        # STRICT VALIDATION: Skip files that clearly don't match our class
+                        if (standard in ['5th', '6th', '7th', '8th', '9th', '10th'] and 
+                            any(other_std in filename for other_std in ['5th', '6th', '7th', '8th', '9th', '10th'] 
+                                if other_std != standard)):
+                            print(f"❌ SKIPPING: File {filename} contains different standard than {standard}")
+                            continue
+                            
                         with open(file_path, 'r', encoding='utf-8') as f:
                             temp_data = json.load(f)
                             if temp_data and len(temp_data) > 0:  # Valid student data found
                                 students_data = temp_data
-                                print(f"📁 BACKUP: Loaded student data from {os.path.basename(file_path)} for class {standard} {division}")
+                                print(f"✅ BACKUP: Loaded student data from {filename} for class {standard} {division}")
                                 break
-                    except:
+                    except Exception as e:
+                        print(f"❌ Error reading {file_path}: {e}")
                         continue
                 if students_data:  # If data found, break outer loop
                     break
     
+    # If no student file found, we'll use PURE DATABASE approach
     if not students_data:
-        pass  # No student data found
-        return None
+        print(f"📄 No student file found for {standard} {division} - using DATABASE-ONLY approach")
+        # Don't return None - we'll calculate everything from database
     
     # REAL statistics calculation from database marks (not demo data)
     print(f"📊 Loading actual marks from database for {standard} {division}")
@@ -4418,8 +4430,8 @@ def calculate_class_statistics_from_session():
     for mark_entry in marks_entries:
         unique_students_in_db.add(mark_entry.roll_no)
     
-    total_students = len(unique_students_in_db) if unique_students_in_db else len(students_data)
-    print(f"📊 CORRECT Total students from database: {total_students} (DB: {len(unique_students_in_db)}, File: {len(students_data)})")
+    total_students = len(unique_students_in_db) if unique_students_in_db else len(students_data) if students_data else 0
+    print(f"📊 CORRECT Total students from database: {total_students} (DB: {len(unique_students_in_db)}, File: {len(students_data) if students_data else 0})")
     
     # Initialize statistics structure
     statistics = {
