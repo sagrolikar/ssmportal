@@ -3025,7 +3025,88 @@
             
             // Initial URL update
             setTimeout(updatePrintURLs, 100);
+            
+            // DYNAMIC SUBJECT LOADING FOR AHWAL - CRITICAL FIX
+            loadAhwalSubjectsDynamically();
         });
+        
+        // LOAD DYNAMIC SUBJECTS FOR AHWAL
+        async function loadAhwalSubjectsDynamically() {
+            try {
+                console.log('🔍 Loading आहवाल subjects dynamically...');
+                
+                // Fetch subjects from database
+                const response = await fetch('/api/get-ghatak-subjects?standard=5th&division=A&test_no=1');
+                const data = await response.json();
+                
+                if (data.success && data.subjects) {
+                    const subjects = data.subjects;
+                    console.log(`📋 Dynamic आहवाल subjects loaded: ${subjects}`);
+                    
+                    // Create dynamic headers for both tables
+                    createAhwalDynamicHeaders(subjects, 'first');
+                    createAhwalDynamicHeaders(subjects, 'second');
+                    
+                    return subjects;
+                } else {
+                    console.error('❌ Failed to load आहवाल subjects:', data.error);
+                }
+            } catch (error) {
+                console.error('❌ Error loading आहवाल subjects:', error);
+            }
+        }
+
+        function createAhwalDynamicHeaders(subjects, term) {
+            // Find correct table for term
+            const tables = document.querySelectorAll('.table');
+            let targetTable;
+            
+            if (term === 'first') {
+                targetTable = tables[0];
+            } else if (term === 'second') {
+                targetTable = tables[1];
+            }
+            
+            if (!targetTable) {
+                console.warn(`⚠️ Table not found for term: ${term}`);
+                return;
+            }
+            
+            const thead = targetTable.querySelector('thead tr');
+            if (!thead) {
+                console.warn(`⚠️ Table header not found for term: ${term}`);
+                return;
+            }
+            
+            // Get all current headers
+            const existingThs = thead.querySelectorAll('th');
+            const keepStart = 4; // checkbox, roll, name, class
+            const keepEnd = 4;   // total, percentage, grade, result, actions
+            
+            // Remove old subject headers (from position 4 to -4)
+            for (let i = existingThs.length - keepEnd - 1; i >= keepStart; i--) {
+                if (existingThs[i]) {
+                    existingThs[i].remove();
+                }
+            }
+            
+            // Add new dynamic subject headers
+            const insertBeforeElement = existingThs[existingThs.length - keepEnd];
+            
+            subjects.forEach(subject => {
+                const th = document.createElement('th');
+                th.textContent = subject;
+                th.style.minWidth = '80px';
+                th.style.textAlign = 'center';
+                
+                // Insert before total column
+                if (insertBeforeElement) {
+                    thead.insertBefore(th, insertBeforeElement);
+                }
+            });
+            
+            console.log(`✅ Dynamic headers created for ${term} term with ${subjects.length} subjects`);
+        }
     </script>
 </body>
 </html>
