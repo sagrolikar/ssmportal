@@ -3268,7 +3268,8 @@ def school_reports_ahwal():
                 # Load actual saved marks from student_marks directory - NOT participation files
                 saved_marks = {
                     'marathi': 0, 'english': 0, 'mathematics': 0, 
-                    'science': 0, 'sanskrit': 0, 'history': 0, 'geography': 0, 'hindi': 0, 'environmental_studies': 0
+                    'science': 0, 'sanskrit': 0, 'history': 0, 'geography': 0, 'hindi': 0, 
+                    'environmental_studies': 0, 'environmental_studies_1': 0, 'environmental_studies_2': 0
                 }
                 
                 # Load marks based on tab type - STRICT TAB ISOLATION
@@ -3425,6 +3426,12 @@ def school_reports_ahwal():
                                     elif subject_name == 'परिसर अभ्यास':
                                         saved_marks['environmental_studies'] = marks_value
                                         print(f"DEBUG: Set environmental_studies = {marks_value}")
+                                    elif subject_name == 'परिसर अभ्यास १':
+                                        saved_marks['environmental_studies_1'] = marks_value
+                                        print(f"DEBUG: Set environmental_studies_1 = {marks_value}")
+                                    elif subject_name == 'परिसर अभ्यास २':
+                                        saved_marks['environmental_studies_2'] = marks_value
+                                        print(f"DEBUG: Set environmental_studies_2 = {marks_value}")
                                     elif subject_name == 'भूगोल':
                                         saved_marks['geography'] = marks_value
                                         print(f"DEBUG: Set geography = {marks_value}")
@@ -3458,6 +3465,8 @@ def school_reports_ahwal():
                     'geography': saved_marks['geography'],
                     'hindi': saved_marks['hindi'],
                     'environmental_studies': saved_marks.get('environmental_studies', 0),
+                    'environmental_studies_1': saved_marks.get('environmental_studies_1', 0),
+                    'environmental_studies_2': saved_marks.get('environmental_studies_2', 0),
                     'total_marks': 0,
                     'percentage': 0.0,
                     'grade': 'D',
