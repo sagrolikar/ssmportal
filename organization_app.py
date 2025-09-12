@@ -3195,7 +3195,7 @@ def school_reports_ahwal():
     
     # Get parameters for tab-specific data loading
     test_param = request.args.get('test', '1')
-    tab_type = request.args.get('tab_type', 'unit')  # Default to 'unit' for घटक चाचणी
+    tab_type = request.args.get('tab_type', 'first')  # Default to 'first' for प्रथम सत्र
     test_name = f'चाचणी {test_param}'
     
     # DETECT SECOND TERM FROM URL FRAGMENT OR REFERRER
@@ -3221,123 +3221,22 @@ def school_reports_ahwal():
     # Master admin check
     is_master_admin = (session.get('teacher_username') == '2554')
     
-    # 🎯 FIX: Load student data from DATABASE instead of JSON files (like गटक चाचणी does)
-    print(f"🔄 Using teacher's actual class: {teacher_class}")
-    
-    # 🎯 FIX: Use SQLAlchemy (same as गटक चाचणी) instead of raw SQLite
+    # Load existing student data with marks
     import json
+    import os
+    import glob
     
     all_students = []
     
-    try:
-        # Parse teacher class for database query
-        if teacher_class and ' ' in teacher_class:
-            std_parts = teacher_class.split(' ')
-            standard = std_parts[0]  # e.g. '5th'
-            division = std_parts[1]  # e.g. 'A'
-        else:
-            standard = '5th'
-            division = 'A'
-            
-        test_no = test_name  # Use the test_name parameter
-        
-        print(f"🔍 AHWAL Loading marks from DATABASE: {standard} {division} {test_no}")
-        
-        # Use SQLAlchemy query (same as गटक चाचणी)
-        marks_entries = GhatakMarks.query.filter_by(
-            standard=standard,
-            division=division,
-            test_no=test_no
-        ).all()
-        
-        if not marks_entries:
-            print(f"❌ No marks found in DATABASE for आहवाल: {standard} {division} {test_no}")
-            all_students = []
-        else:
-            # Group marks by student (same logic as गटक चाचणी)
-            student_marks = {}
-            
-            for mark_entry in marks_entries:
-                roll_no = str(mark_entry.roll_no)
-                name = mark_entry.name
-                subject = mark_entry.subject
-                marks = mark_entry.marks if mark_entry.marks is not None else 0
-                
-                # Initialize student record if not exists
-                if roll_no not in student_marks:
-                    student_marks[roll_no] = {
-                        'roll_no': roll_no,
-                        'name': name,
-                        'standard': standard,
-                        'division': division,
-                        'subjects': {}
-                    }
-                
-                # Convert -1 to 'A' for display
-                display_marks = 'A' if marks == -1 else marks
-                student_marks[roll_no]['subjects'][subject] = display_marks
-                
-                # Add individual subject fields for template compatibility
-                if subject == 'मराठी':
-                    student_marks[roll_no]['marathi'] = display_marks
-                elif subject == 'इंग्रजी':
-                    student_marks[roll_no]['english'] = display_marks  
-                elif subject == 'गणित':
-                    student_marks[roll_no]['mathematics'] = display_marks
-                elif subject == 'हिंदी':
-                    student_marks[roll_no]['hindi'] = display_marks
-                elif subject == 'परिसर अभ्यास भाग 1' or subject == 'परिसर अभ्यास १':
-                    student_marks[roll_no]['parisar_abhyas_1'] = display_marks
-                elif subject == 'परिसर भाग 2':
-                    student_marks[roll_no]['parisar_bhag_2'] = display_marks
-            
-            # Convert to list and calculate totals
-            for roll_no, student in student_marks.items():
-                total = 0
-                valid_subjects = 0
-                
-                for subject, marks in student['subjects'].items():
-                    if marks != 'A' and marks > 0:
-                        total += marks
-                        valid_subjects += 1
-                
-                # Calculate percentage and result
-                percentage = round((total / (valid_subjects * 20)) * 100, 2) if valid_subjects > 0 else 0
-                
-                # Determine pass/fail based on subject performance
-                failed_subjects = 0
-                absent_subjects = 0
-                
-                for marks in student['subjects'].values():
-                    if marks == 'A':
-                        absent_subjects += 1
-                    elif marks > 0 and marks < 7:
-                        failed_subjects += 1
-                
-                # Result logic
-                if absent_subjects > 0:
-                    result = 'अनुत्तीर्ण'  # Any absent = fail
-                elif failed_subjects > 2:
-                    result = 'अनुत्तीर्ण'  # Failed more than 2 = fail  
-                else:
-                    result = 'उत्तीर्ण'    # Otherwise pass
-                
-                student['total_marks'] = total
-                student['percentage'] = percentage
-                student['result'] = result
-                
-                all_students.append(student)
-        
-        print(f"✅ AHWAL DATABASE LOAD: Loaded {len(all_students)} students from SQLAlchemy")
+    # Load student data from files
+    teacher_id = session.get('teacher_username', 'unknown')
+    temp_dir = 'temp_uploads'
     
-    except Exception as e:
-        print(f"❌ AHWAL Database loading error: {e}")
-        all_students = []
+    # Search for teacher files
+    teacher_pattern = os.path.join(temp_dir, f'students_{teacher_id}_*.json')
+    teacher_files = glob.glob(teacher_pattern)
     
-    # SKIP JSON file loading - use database instead
-    # (Old JSON loading logic removed - now using database)
-    
-    if False:  # Skip this JSON-based loading
+    if teacher_files:
         # Located teacher files
         try:
             with open(teacher_files[0], 'r', encoding='utf-8') as f:
@@ -3387,26 +3286,19 @@ def school_reports_ahwal():
                         # This ensures we get the latest data with correct pass/fail status
                         from sqlalchemy import and_
                         
-                        # Query database for marks - NORMALIZE STANDARD FIX
-                        query_standard = standard.strip()
-                        if not query_standard.endswith(('th','st','nd','rd')) and query_standard.isdigit():
-                            query_standard = f"{int(query_standard)}th"
-                        
-                        normalized_division = division.strip().upper() 
-                        normalized_test = str(test_name).strip()
-                        
+                        # Query database for marks - WITH ENHANCED DEBUGGING
+                        query_standard = f'{standard}th'
                         print(f"🔍 DB QUERY DETAILS:")
-                        print(f"   - Original Standard: {standard}")
-                        print(f"   - Normalized Standard: {query_standard}")  
-                        print(f"   - Division: {normalized_division}")
-                        print(f"   - Test: {normalized_test}")
+                        print(f"   - Standard: {query_standard}")  
+                        print(f"   - Division: {division}")
+                        print(f"   - Test: {test_name}")
                         print(f"   - Roll: {actual_roll_no}")
                         
                         db_marks = GhatakMarks.query.filter(
                             and_(
                                 GhatakMarks.standard == query_standard,
-                                GhatakMarks.division == normalized_division,
-                                GhatakMarks.test_no == normalized_test,
+                                GhatakMarks.division == division,
+                                GhatakMarks.test_no == test_name,
                                 GhatakMarks.roll_no == str(actual_roll_no)
                             )
                         ).all()
@@ -3418,8 +3310,8 @@ def school_reports_ahwal():
                             subject_name = mark_entry.subject
                             marks_value = mark_entry.marks
                             
-                            # Keep raw marks for pass/fail logic - DON'T convert -1 to 'A' here
-                            display_marks = marks_value
+                            # Convert -1 to 'A' for display
+                            display_marks = 'A' if marks_value == -1 else marks_value
                             
                             # DEBUG: Log database marks for Roll 3
                             if actual_roll_no == "3":
@@ -3619,114 +3511,44 @@ def school_reports_ahwal():
                     student_dict['grade'] = 'D'
                 
                 # Set basic pass/fail status for Ghatak Chachni - minimum 7 marks per subject required
-                # Check ALL subjects that exist in class, including missing ones (treat as absent)
+                # Only check subjects that have marks entered (skip 0 marks which means not entered)
+                subjects_with_marks = []
+                subject_names_map = {
+                    'marathi': 'मराठी',
+                    'hindi': 'हिंदी',
+                    'english': 'इंग्रजी',
+                    'mathematics': 'गणित',
+                    'science': 'विज्ञान',
+                    'sanskrit': 'संस्कृत',
+                    'history': 'इतिहास'
+                }
                 
-                # Get all subjects that exist in this class from database - NORMALIZE PARAMETERS
-                from sqlalchemy import and_
-                # Apply same normalization as individual processing
-                query_standard = standard.strip()
-                if not query_standard.endswith(('th','st','nd','rd')) and query_standard.isdigit():
-                    query_standard = f"{int(query_standard)}th"
+                # Collect only subjects with actual marks entered (not 0)
+                for subject_key, subject_name in subject_names_map.items():
+                    marks = student_dict.get(subject_key, 0)
+                    # Only consider subjects with marks > 0 (marks were actually entered)
+                    if marks > 0:
+                        subjects_with_marks.append((subject_name, marks))
                 
-                normalized_division = division.strip().upper() 
-                normalized_test = str(test_name).strip()
-                
-                print(f"🔍 DASHBOARD DB QUERY:")
-                print(f"   - Original Standard: {standard}")
-                print(f"   - Normalized Standard: {query_standard}")
-                print(f"   - Division: {normalized_division}")
-                print(f"   - Test: {normalized_test}")
-                
-                all_class_subjects = db.session.query(GhatakMarks.subject).filter(
-                    and_(
-                        GhatakMarks.standard == query_standard,
-                        GhatakMarks.division == normalized_division,
-                        GhatakMarks.test_no == normalized_test
-                    )
-                ).distinct().all()
-                
-                expected_subjects = [s.subject for s in all_class_subjects]
-                print(f"🔍 Class {standard}{division} expected subjects: {expected_subjects}")
-                
-                # Check marks for ALL expected subjects - INTELLIGENT PASS/FAIL LOGIC
-                attempted_subjects = []  # Subjects with actual marks (not missing)
-                failed_attempted = []    # Subjects attempted but failed (<7 marks)
-                missing_subjects = []    # Subjects with 0 marks (not in database)
-                absent_subjects = []     # Subjects marked absent (-1 or 'A')
-                
-                for expected_subject in expected_subjects:
-                    # Map subject name to saved_marks key
-                    marks = None
-                    if expected_subject == 'मराठी':
-                        marks = student_dict.get('marathi', 0)
-                    elif expected_subject == 'हिंदी':
-                        marks = student_dict.get('hindi', 0)
-                    elif expected_subject == 'इंग्रजी':
-                        marks = student_dict.get('english', 0)
-                    elif expected_subject == 'गणित':
-                        marks = student_dict.get('mathematics', 0)
-                    elif expected_subject == 'विज्ञान':
-                        marks = student_dict.get('science', 0)
-                    elif expected_subject == 'संस्कृत':
-                        marks = student_dict.get('sanskrit', 0)
-                    elif expected_subject == 'इतिहास':
-                        marks = student_dict.get('history', 0)
-                    else:
-                        marks = 0  # Unknown subject
-                    
-                    # Categorize subjects based on marks
-                    if marks == -1 or marks == 'A':
-                        absent_subjects.append(expected_subject)
-                        print(f"🚫 Roll {actual_roll_no} ABSENT in {expected_subject}")
-                    elif marks == 0:
-                        missing_subjects.append(expected_subject)
-                        print(f"❓ Roll {actual_roll_no} MISSING marks in {expected_subject}")
-                    elif isinstance(marks, (int, float)) and marks < 7:
-                        attempted_subjects.append(expected_subject)
-                        failed_attempted.append(expected_subject)
-                        print(f"📛 Roll {actual_roll_no} FAILED in {expected_subject} (marks: {marks})")
-                    else:
-                        attempted_subjects.append(expected_subject)
-                        print(f"✅ Roll {actual_roll_no} PASSED in {expected_subject} (marks: {marks})")
+                # Pass/Fail logic: 7+ marks in all entered subjects = Pass
+                failed_subjects = []
+                for subject_name, marks in subjects_with_marks:
+                    if marks == 'A' or (isinstance(marks, (int, float)) and marks < 7):
+                        failed_subjects.append(subject_name)
                 
                 # DEBUG: Log pass/fail logic for Roll 3
                 if actual_roll_no == "3":
                     print(f"🎯 Roll 3 Pass/Fail Logic:")
-                    print(f"   - Expected subjects: {expected_subjects}")
-                    print(f"   - Attempted: {attempted_subjects}")
-                    print(f"   - Failed attempted: {failed_attempted}")
-                    print(f"   - Missing: {missing_subjects}")
-                    print(f"   - Absent: {absent_subjects}")
+                    print(f"   - Subjects with marks: {subjects_with_marks}")
+                    print(f"   - Failed subjects: {failed_subjects}")
+                    print(f"   - Has failed? {len(failed_subjects) > 0}")
                 
-                # INTELLIGENT PASS/FAIL DECISION
-                if len(expected_subjects) == 0:
+                # If no subjects have marks entered, show as "मार्क्स भरा"
+                if len(subjects_with_marks) == 0:
                     student_dict['result'] = 'मार्क्स भरा'
                 else:
-                    # Check if student has NO database records at all (completely absent)
-                    total_found_records = len(attempted_subjects) + len(absent_subjects)
-                    
-                    # Fail conditions (in order of priority):
-                    # 1. If student has NO database records = FAIL (completely absent)
-                    # 2. If student is absent in any subject = FAIL
-                    # 3. If student failed in more than 2 attempted subjects = FAIL
-                    # 4. If student failed in attempted subjects AND has too many missing = FAIL  
-                    # 5. Otherwise = PASS
-                    
-                    if total_found_records == 0:
-                        student_dict['result'] = 'अनुत्तीर्ण'  # No database records = completely absent
-                        print(f"🚫 Roll {actual_roll_no} RESULT: अनुत्तीर्ण (no database records - completely absent)")
-                    elif len(absent_subjects) > 0:
-                        student_dict['result'] = 'अनुत्तीर्ण'  # Any absent = fail
-                        print(f"🚫 Roll {actual_roll_no} RESULT: अनुत्तीर्ण (absent in subjects)")
-                    elif len(failed_attempted) > 2:
-                        student_dict['result'] = 'अनुत्तीर्ण'  # Failed in more than 2 attempted = fail
-                        print(f"📛 Roll {actual_roll_no} RESULT: अनुत्तीर्ण (failed {len(failed_attempted)} attempted subjects)")
-                    elif len(failed_attempted) > 0 and len(missing_subjects) > 2:
-                        student_dict['result'] = 'अनुत्तीर्ण'  # Failed + too many missing = fail
-                        print(f"❌ Roll {actual_roll_no} RESULT: अनुत्तीर्ण (failed {len(failed_attempted)} + missing {len(missing_subjects)})")
-                    else:
-                        student_dict['result'] = 'उत्तीर्ण'  # Otherwise pass
-                        print(f"✅ Roll {actual_roll_no} RESULT: उत्तीर्ण")
+                    has_failed_subject = len(failed_subjects) > 0
+                    student_dict['result'] = 'अनुत्तीर्ण' if has_failed_subject else 'उत्तीर्ण'
                     
                     # DEBUG: Final result for Roll 3
                     if actual_roll_no == "3":
@@ -3791,23 +3613,8 @@ def school_reports_ahwal():
         print(f"First student marathi mark: {all_students[0].get('marathi', 'KEY_NOT_FOUND')}")
         print(f"First student english mark: {all_students[0].get('english', 'KEY_NOT_FOUND')}")
     
-    # Extract dynamic subjects list from ALL students data for template (not just first student)
-    dynamic_subjects = []
-    if all_students:
-        # Get subjects from ALL students to ensure we don't miss any subjects
-        subjects_set = set()
-        for student in all_students:
-            if 'subjects' in student and student['subjects']:
-                subjects_set.update(student['subjects'].keys())
-        
-        # Sort for consistent order (like backend does)
-        dynamic_subjects = sorted(list(subjects_set))
-        print(f"🎯 PASSING DYNAMIC SUBJECTS TO TEMPLATE: {dynamic_subjects}")
-        print(f"📊 Total subjects from all students: {len(dynamic_subjects)}")
-    
     return render_template('school_reports_ahwal.html', 
                          students=all_students,
-                         subject_list=dynamic_subjects,
                          teacher_class=teacher_class,
                          teacher_name=teacher_name,
                          teacher_subject=teacher_subject,
@@ -3849,28 +3656,14 @@ def load_student_saved_marks(roll_no, standard, test_name):
         class_parts = teacher_class.split(' ')
         division = class_parts[1] if len(class_parts) > 1 else 'A'
         
-        # Load marks from DATABASE for each subject - NORMALIZE PARAMETERS
-        # Apply same normalization as class processing
-        query_standard = standard.strip()
-        if not query_standard.endswith(('th','st','nd','rd')) and query_standard.isdigit():
-            query_standard = f"{int(query_standard)}th"
-        
-        normalized_division = division.strip().upper() 
-        normalized_test = str(test_name).strip()
-        
-        print(f"🔍 INDIVIDUAL STUDENT DB QUERY for Roll {roll_no}:")
-        print(f"   - Original Standard: {standard}")
-        print(f"   - Normalized Standard: {query_standard}")  
-        print(f"   - Division: {normalized_division}")
-        print(f"   - Test: {normalized_test}")
-        
+        # Load marks from DATABASE for each subject
         for subject in subjects:
-            # Query database for marks with normalized parameters
+            # Query database for marks
             mark_entry = GhatakMarks.query.filter_by(
                 roll_no=str(roll_no),
-                standard=query_standard,
-                division=normalized_division,
-                test_no=normalized_test,
+                standard=standard,
+                division=division,
+                test_no=test_name,
                 subject=subject
             ).first()
             
@@ -3993,63 +3786,6 @@ def load_second_term_marks(roll_no, class_standard):
         print(f"❌ Error loading second term marks from DATABASE: {e}")
         return None
 
-@app.route('/api/get-ghatak-subjects')
-def get_ghatak_subjects():
-    """API endpoint to get available subjects for घटक चाचणी from DATABASE"""
-    try:
-        from sqlalchemy import and_
-        # Get parameters
-        standard = request.args.get('standard', '5th')
-        division = request.args.get('division', 'A')
-        test_no = request.args.get('test_no', 'चाचणी 1')
-        
-        # Use teacher's actual class if parameters not provided properly
-        if division == 'A' and session.get('teacher_logged_in'):
-            teacher_class = session.get('teacher_class', '5th A')
-            class_parts = teacher_class.split(' ')
-            if len(class_parts) > 1:
-                standard = class_parts[0]
-                division = class_parts[1]
-                print(f"🔄 Using teacher's actual class: {standard} {division}")
-        
-        # Clean up standard format
-        if standard and standard.endswith('th'):
-            standard = standard[:-2] + 'th'
-        
-        # Query database for available subjects
-        print(f"🔍 Loading available subjects from DATABASE: {standard} {division} {test_no}")
-        
-        subjects_query = db.session.query(GhatakMarks.subject).filter(
-            and_(
-                GhatakMarks.standard == standard,
-                GhatakMarks.division == division,
-                GhatakMarks.test_no == test_no
-            )
-        ).distinct().all()
-        
-        # Extract subject names
-        available_subjects = [s.subject for s in subjects_query]
-        available_subjects.sort()  # Sort alphabetically
-        
-        print(f"📋 Available subjects from DATABASE: {available_subjects}")
-        
-        # Default subjects if nothing found in database
-        if not available_subjects:
-            available_subjects = ['मराठी', 'हिंदी', 'इंग्रजी', 'गणित', 'परिसर अभ्यास भाग 1', 'परिसर भाग 2']
-            print(f"📋 Using default subjects (no data in DB): {available_subjects}")
-        
-        return jsonify({
-            'success': True,
-            'subjects': available_subjects,
-            'standard': standard,
-            'division': division,
-            'test_no': test_no
-        })
-        
-    except Exception as e:
-        print(f"❌ Error loading subjects: {e}")
-        return jsonify({'error': str(e)}), 500
-
 @app.route('/api/get-unit-test-marks')
 def get_unit_test_marks():
     """API endpoint to get saved unit test marks from DATABASE - ALL SUBJECTS COMBINED"""
@@ -4127,9 +3863,7 @@ def get_unit_test_marks():
         
         # Calculate totals and convert to final format
         final_students = []
-        # USE DYNAMIC SUBJECTS FROM DATABASE - NOT HARDCODED!
-        subject_list = sorted(list(subjects_found))  # Use actual subjects found in database
-        print(f"📋 DYNAMIC SUBJECTS from DATABASE: {subject_list}")
+        subject_list = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल', 'हिंदी']
         
         for roll_no, student_data in student_marks.items():
             # Calculate total marks
@@ -4143,9 +3877,9 @@ def get_unit_test_marks():
                 if marks > 0:
                     total += marks
             
-            # Calculate percentage: valid marks total ÷ DYNAMIC subjects count (including 'A' subjects)
-            # DYNAMIC calculation based on actual subjects from database
-            max_possible = len(subject_list) * 20  # Dynamic subject count × 20 marks each
+            # Calculate percentage: valid marks total ÷ ALL 6 subjects (including 'A' subjects)
+            # User's Excel formula: Numerator = valid marks only, Denominator = ALL 6 subjects × 20 = 120
+            max_possible = 6 * 20  # ALL 6 subjects (including those with 'A')
             percentage = round((total / max_possible) * 100, 2) if total > 0 else 0
             
             # Subject-based pass/fail logic for घटक चाचणी
@@ -4196,44 +3930,27 @@ def get_unit_test_marks():
             except:
                 pass
             
-            # DYNAMIC SUBJECT MAPPING - Use only subjects with actual data
             final_student = {
                 'roll_no': roll_no,
                 'name': student_data['name'],
                 'standard': student_data['standard'],
                 'division': student_data['division'],
                 'mobile_number': mobile_number,
+                # Convert -1 to 'A' for display (absent marks)
+                'marathi': 'A' if subject_marks.get('मराठी', 0) == -1 else subject_marks.get('मराठी', 0),
+                'sanskrit': 'A' if subject_marks.get('संस्कृत', 0) == -1 else subject_marks.get('संस्कृत', 0),
+                'english': 'A' if subject_marks.get('इंग्रजी', 0) == -1 else subject_marks.get('इंग्रजी', 0),
+                'mathematics': 'A' if subject_marks.get('गणित', 0) == -1 else subject_marks.get('गणित', 0),
+                'science': 'A' if subject_marks.get('विज्ञान', 0) == -1 else subject_marks.get('विज्ञान', 0),
+                'history': 'A' if subject_marks.get('इतिहास', 0) == -1 else subject_marks.get('इतिहास', 0),
+                'geography': 'A' if subject_marks.get('भूगोल', 0) == -1 else subject_marks.get('भूगोल', 0),
+                'hindi': 'A' if subject_marks.get('हिंदी', 0) == -1 else subject_marks.get('हिंदी', 0),
                 'total_marks': total,
                 'percentage': percentage,
                 'result': result,
                 'test_type': 'घटक चाचणी',
-                'test_no': test_no,
-                'subjects': {}  # Dynamic subjects container
+                'test_no': test_no
             }
-            
-            # ADD ONLY SUBJECTS WITH ACTUAL MARKS DATA (Dynamic)
-            for subject in subject_list:
-                marks = subject_marks.get(subject, 0)
-                # Convert -1 to 'A' for display (absent marks)  
-                display_marks = 'A' if marks == -1 else marks
-                final_student['subjects'][subject] = display_marks
-                
-                # ALSO ADD AS INDIVIDUAL FIELDS for backward compatibility
-                if subject == 'मराठी':
-                    final_student['marathi'] = display_marks
-                elif subject == 'हिंदी': 
-                    final_student['hindi'] = display_marks
-                elif subject == 'इंग्रजी':
-                    final_student['english'] = display_marks
-                elif subject == 'गणित':
-                    final_student['mathematics'] = display_marks
-                elif subject == 'परिसर अभ्यास भाग 1':
-                    final_student['parisar_abhyas_1'] = display_marks
-                elif subject == 'परिसर भाग 2':
-                    final_student['parisar_bhag_2'] = display_marks
-                # Add more mappings as needed for other subjects
-            
-            print(f"📋 Student {roll_no} DYNAMIC SUBJECTS: {final_student['subjects']}")
             
             final_students.append(final_student)
         
