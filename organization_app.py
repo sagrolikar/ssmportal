@@ -4638,6 +4638,8 @@ def calculate_class_statistics_from_session():
     
     return class_statistics
 
+@app.route('/school-reports/comprehensive-class-report-pdf', methods=['GET'])
+@login_required  
 def generate_comprehensive_class_report():
     """Generate Comprehensive Class Report PDF like in user's screenshot"""
     
