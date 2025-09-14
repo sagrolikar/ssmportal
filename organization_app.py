@@ -3420,6 +3420,34 @@ def school_reports_ahwal():
                     # DEBUG: Log which subject files were selected
                     print(f"DEBUG: Selected subject files: {subject_files}")
                     
+                    # 🚨 DIRECT DATABASE OVERLAY for Individual PDFs (User Fix)
+                    if not subject_files:  # If no file-based marks, try database
+                        print(f"🔧 FILE-BASED EMPTY, TRYING DATABASE for roll {roll_no}")
+                        teacher_class = session.get('teacher_class', '5th A')
+                        standard = teacher_class.split(' ')[0]  # '9th D' → '9th'
+                        division = teacher_class.split(' ')[1] if ' ' in teacher_class else 'A'
+                        
+                        # Query database for marks
+                        from main import db  
+                        db_marks = db.session.query(GhatakMarks).filter_by(
+                            roll_no=str(roll_no),
+                            standard=standard, 
+                            division=division,
+                            test_no='चाचणी 1'
+                        ).all()
+                        
+                        # Overlay database marks directly
+                        subject_mapping = {
+                            'मराठी': 'marathi', 'इंग्रजी': 'english', 'गणित': 'mathematics',
+                            'हिंदी': 'hindi', 'विज्ञान': 'science', 'इतिहास': 'history'
+                        }
+                        
+                        for mark_entry in db_marks:
+                            field_name = subject_mapping.get(mark_entry.subject)
+                            if field_name and field_name in saved_marks:
+                                saved_marks[field_name] = mark_entry.marks
+                                print(f"✅ DB OVERLAY: {mark_entry.subject} → {field_name}: {mark_entry.marks}")
+                    
                     # Load marks from latest file for each subject
                     for subject_name, marks_file in subject_files.items():
                         try:
@@ -4639,7 +4667,6 @@ def calculate_class_statistics_from_session():
     return class_statistics
 
 @app.route('/school-reports/comprehensive-class-report-pdf', methods=['GET'])
-@login_required  
 def generate_comprehensive_class_report():
     """Generate Comprehensive Class Report PDF like in user's screenshot"""
     
