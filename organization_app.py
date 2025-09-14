@@ -4433,6 +4433,151 @@ def print_student_report(roll_no):
     # Regular HTML view
     return render_template('student_report_print.html', student=student, class_stats=class_statistics)
 
+def get_merged_class_roster(teacher_id, teacher_class, test_name='चाचणी 1'):
+    """
+    ROSTER-FIRST APPROACH: Load all students from file and LEFT JOIN marks from database
+    Returns: (merged_students_list, stats_dict)
+    """
+    import json
+    import os
+    import glob
+    from collections import defaultdict
+    
+    # Parse class info
+    class_parts = teacher_class.split(' ')
+    standard = class_parts[0] if class_parts else '5th'
+    division = class_parts[1] if len(class_parts) > 1 else 'A'
+    
+    print(f"🎯 ROSTER-FIRST: Loading class {teacher_class} (teacher: {teacher_id})")
+    
+    # Step 1: Load complete student roster from file
+    temp_dir = 'temp_uploads'
+    students_roster = []
+    
+    # Try teacher-specific file first
+    teacher_specific_file = os.path.join(temp_dir, f'students_{teacher_id}_{standard}_{division}.json')
+    if os.path.exists(teacher_specific_file):
+        try:
+            with open(teacher_specific_file, 'r', encoding='utf-8') as f:
+                students_roster = json.load(f)
+                print(f"📁 ROSTER: Loaded {len(students_roster)} students from {teacher_specific_file}")
+        except Exception as e:
+            print(f"❌ Error loading teacher file: {e}")
+    
+    # Fallback to any matching class file
+    if not students_roster:
+        class_patterns = [
+            os.path.join(temp_dir, f'students_*_{standard}_{division}.json'),
+            os.path.join(temp_dir, f'students_*{standard}*{division}*.json')
+        ]
+        
+        for pattern in class_patterns:
+            files = glob.glob(pattern)
+            if files:
+                try:
+                    with open(files[0], 'r', encoding='utf-8') as f:
+                        students_roster = json.load(f)
+                        print(f"📁 ROSTER: Loaded {len(students_roster)} students from {files[0]}")
+                        break
+                except Exception as e:
+                    print(f"❌ Error loading file {files[0]}: {e}")
+                    continue
+    
+    if not students_roster:
+        print(f"❌ ROSTER: No student file found for {teacher_class}")
+        return [], {}
+    
+    # Step 2: Load marks from database (LEFT JOIN approach)
+    marks_map = defaultdict(dict)  # {roll_no: {subject: marks}}
+    
+    try:
+        # Query database for marks
+        marks_query = db.session.query(GhatakMarks).filter(
+            GhatakMarks.standard == standard.replace('th', ''),
+            GhatakMarks.division == division,
+            GhatakMarks.test_no == test_name
+        ).all()
+        
+        print(f"📊 MARKS: Found {len(marks_query)} mark entries in database")
+        
+        # Build marks map
+        for mark_entry in marks_query:
+            roll_no = str(mark_entry.roll_no)
+            subject = mark_entry.subject
+            marks = mark_entry.marks if mark_entry.marks != -1 else 0
+            marks_map[roll_no][subject] = marks
+        
+        print(f"📊 MARKS: {len(marks_map)} students have marks data")
+        
+    except Exception as e:
+        print(f"❌ DATABASE: Error loading marks: {e}")
+    
+    # Step 3: Merge roster with marks (LEFT JOIN)
+    merged_students = []
+    students_with_marks = 0
+    students_without_marks = 0
+    
+    for student in students_roster:
+        roll_no = str(student.get('roll_no', ''))
+        student_marks = marks_map.get(roll_no, {})
+        
+        # Create merged student record
+        merged_student = {
+            'roll_no': roll_no,
+            'name': student.get('marathi_name', student.get('english_name', 'Unknown')),
+            'standard': standard,
+            'division': division,
+            'gr_no': student.get('gr_no', ''),
+            'has_marks': bool(student_marks),
+            'marks': student_marks,
+            'total_marks': sum(student_marks.values()) if student_marks else 0,
+            'percentage': 0.0,
+            'grade': 'Pending' if not student_marks else 'D',
+            'result': 'मार्क्स प्रतीक्षित' if not student_marks else 'मार्क्स भरा'
+        }
+        
+        # Calculate percentage if marks exist
+        if student_marks:
+            students_with_marks += 1
+            total_marks = sum(student_marks.values())
+            max_marks = len(student_marks) * 20  # Assuming 20 marks per subject
+            merged_student['percentage'] = (total_marks / max_marks * 100) if max_marks > 0 else 0.0
+            
+            # Update grade based on percentage
+            if merged_student['percentage'] >= 60:
+                merged_student['grade'] = 'A'
+                merged_student['result'] = 'उत्तीर्ण'
+            elif merged_student['percentage'] >= 35:
+                merged_student['grade'] = 'B'
+                merged_student['result'] = 'उत्तीर्ण'
+            else:
+                merged_student['grade'] = 'D'
+                merged_student['result'] = 'अनुत्तीर्ण'
+        else:
+            students_without_marks += 1
+        
+        merged_students.append(merged_student)
+    
+    # Step 4: Calculate statistics
+    total_enrolled = len(students_roster)
+    total_participating = total_enrolled  # Assume all participate unless filtered
+    
+    stats = {
+        'total_enrolled': total_enrolled,
+        'total_participating': total_participating,
+        'students_with_marks': students_with_marks,
+        'students_without_marks': students_without_marks,
+        'teacher_class': teacher_class,
+        'teacher_id': teacher_id,
+        'test_name': test_name,
+        'standard': standard,
+        'division': division
+    }
+    
+    print(f"✅ MERGED: {total_enrolled} total, {students_with_marks} with marks, {students_without_marks} pending")
+    
+    return merged_students, stats
+
 def is_class_name(text):
     """Check if text looks like a class name (e.g., '9A', '5th A', '10th B')"""
     import re
@@ -4449,309 +4594,46 @@ def is_class_name(text):
     return False
 
 def calculate_class_statistics_from_session():
-    """Calculate class-wise statistics from actual database data for the correct class"""
+    """Calculate class-wise statistics using ROSTER-FIRST approach"""
     from datetime import datetime
     
-    # Get current class from session
+    # Get current class and teacher from session
     teacher_class = session.get('teacher_class', '5th A')
-    class_parts = teacher_class.split(' ')
-    standard = class_parts[0] if class_parts else '5th'
-    division = class_parts[1] if len(class_parts) > 1 else 'A'
-    
-    # Load students from template context (same data used in the current page)
-    import json
-    import os
-    import glob
-    
-    # Load student data from temp files - use teacher's class-specific file
     teacher_id = session.get('teacher_username', 'unknown')
-    temp_dir = 'temp_uploads'
+    test_name = 'चाचणी 1'  # Default test for statistics
     
-    # TEACHER-SPECIFIC FIX: Use exact teacher's file first, then fallback to universal search
-    # Priority 1: Teacher's exact file
-    teacher_specific_file = os.path.join(temp_dir, f'students_{teacher_id}_{standard}_{division}.json')
-    if os.path.exists(teacher_specific_file):
-        teacher_files = [teacher_specific_file]
-    else:
-        # Priority 2: Any teacher's file for this class
-        class_patterns = [
-            os.path.join(temp_dir, f'students_*_{standard}_{division}.json'),
-            os.path.join(temp_dir, f'students_*_{standard[:-2]}_{division}.json') if standard.endswith('th') else os.path.join(temp_dir, f'students_*_{standard}_{division}.json'),
-            os.path.join(temp_dir, f'students_*{standard}*{division}*.json')
-        ]
-        
-        teacher_files = []
-        for pattern in class_patterns:
-            files = glob.glob(pattern)
-            if files:
-                # Sort files to ensure consistent selection
-                teacher_files = sorted(files)
-                break
+    print(f"📊 STATS: Calculating for {teacher_class} (teacher: {teacher_id})")
     
-    students_data = []
+    # Use new roster-first approach
+    merged_students, stats = get_merged_class_roster(teacher_id, teacher_class, test_name)
     
-    if teacher_files:
-        try:
-            with open(teacher_files[0], 'r', encoding='utf-8') as f:
-                students_data = json.load(f)
-                pass  # Successfully loaded students
-        except Exception as e:
-            print(f"Error loading student file: {e}")
+    if not merged_students:
+        print(f"❌ STATS: No students found for {teacher_class}")
+        return {}
     
-    # If no data, try broader search patterns (UNIVERSAL BACKUP)
-    if not students_data:
-        # Try EXACT MATCH first, then broader search for this standard
-        backup_patterns = [
-            os.path.join(temp_dir, f'students_*{standard}_{division}*.json'),  # Exact class match first
-            os.path.join(temp_dir, f'students_*{standard}*.json'),           # Standard match
-            os.path.join(temp_dir, f'students_*{standard[:-2]}*.json') if standard.endswith('th') else f'students_*{standard}*.json'
-        ]
-        
-        for pattern in backup_patterns:
-            files = glob.glob(pattern)
-            if files:
-                # Try each file until we find valid student data
-                for file_path in sorted(files):
-                    try:
-                        filename = os.path.basename(file_path)
-                        print(f"🔍 Checking file: {filename} for class {standard} {division}")
-                        
-                        # STRICT VALIDATION: Skip files that clearly don't match our class
-                        if (standard in ['5th', '6th', '7th', '8th', '9th', '10th'] and 
-                            any(other_std in filename for other_std in ['5th', '6th', '7th', '8th', '9th', '10th'] 
-                                if other_std != standard)):
-                            print(f"❌ SKIPPING: File {filename} contains different standard than {standard}")
-                            continue
-                            
-                        with open(file_path, 'r', encoding='utf-8') as f:
-                            temp_data = json.load(f)
-                            if temp_data and len(temp_data) > 0:  # Valid student data found
-                                students_data = temp_data
-                                print(f"✅ BACKUP: Loaded student data from {filename} for class {standard} {division}")
-                                break
-                    except Exception as e:
-                        print(f"❌ Error reading {file_path}: {e}")
-                        continue
-                if students_data:  # If data found, break outer loop
-                    break
+    # Calculate additional statistics for compatibility
+    total_enrolled = stats.get('total_enrolled', 0)
+    students_with_marks = stats.get('students_with_marks', 0)
+    students_without_marks = stats.get('students_without_marks', 0)
     
-    # If no student file found, we'll use PURE DATABASE approach
-    if not students_data:
-        print(f"📄 No student file found for {standard} {division} - using DATABASE-ONLY approach")
-        # Don't return None - we'll calculate everything from database
-    
-    # REAL statistics calculation from database marks (not demo data)
-    print(f"📊 Loading actual marks from database for {standard} {division}")
-    marks_entries = GhatakMarks.query.filter_by(
-        standard=standard,
-        division=division,
-        test_no='चाचणी 1'
-    ).all()
-    
-    # Get actual subjects from database instead of hardcoded list
-    actual_subjects = set()
-    for mark_entry in marks_entries:
-        actual_subjects.add(mark_entry.subject)
-    
-    # Convert to sorted list, fallback to default if no data
-    if actual_subjects:
-        subject_names = sorted(list(actual_subjects))
-        print(f"📊 Using ACTUAL subjects from database: {subject_names}")
-    else:
-        subject_names = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास']
-        print(f"📊 Using fallback subjects: {subject_names}")
-    
-    # Build a dictionary of marks by student
-    student_marks_db = {}
-    for mark_entry in marks_entries:
-        roll_no = str(mark_entry.roll_no)
-        if roll_no not in student_marks_db:
-            student_marks_db[roll_no] = {
-                'name': mark_entry.name,
-                'marks': {}
-            }
-        # Keep -1 for absent marks, don't convert to 0
-        student_marks_db[roll_no]['marks'][mark_entry.subject] = mark_entry.marks if mark_entry.marks is not None else 0
-    
-    # Get ACTUAL total students from database, not file data
-    unique_students_in_db = set()
-    for mark_entry in marks_entries:
-        unique_students_in_db.add(mark_entry.roll_no)
-    
-    total_students = len(unique_students_in_db) if unique_students_in_db else len(students_data) if students_data else 0
-    print(f"📊 CORRECT Total students from database: {total_students} (DB: {len(unique_students_in_db)}, File: {len(students_data) if students_data else 0})")
-    
-    # Initialize statistics structure
-    statistics = {
-        'total_students': total_students,
-        'appeared': len(student_marks_db),  # Students with marks data
-        'pass_count': 0,
-        'fail_count': 0,
-        'percentage': 0.0,
-        'subjects': {},
-        'top_performers': []
+    # Legacy format for existing templates
+    class_statistics = {
+        'total_students': total_enrolled,
+        'students_with_marks': students_with_marks, 
+        'students_without_marks': students_without_marks,
+        'total_subjects': 6,  # Common subject count
+        'total_exams': 4,     # Common exam count
+        'teacher_class': teacher_class,
+        'teacher_name': session.get('teacher_name', 'Unknown'),
+        'last_updated': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+        'merged_students': merged_students,  # NEW: Full student list with marks
+        'roster_first_stats': stats          # NEW: Detailed stats
     }
     
-    # Calculate real subject-wise statistics
-    for subject in subject_names:
-        # EXAM-SPECIFIC TOTAL: Count only students who have marks entries for this exam
-        total = len(student_marks_db)  # Only students who appeared in the exam
-        appeared = 0
-        pass_count = 0
-        fail_count = 0
-        
-        for roll_no, student_info in student_marks_db.items():
-            marks = student_info['marks'].get(subject, 0)
-            
-            # Count appeared (has marks data, excluding absent students)
-            # -1 means absent, but 0 means appeared with 0 marks
-            if marks != -1:  # Only exclude absent students (-1), include 0 marks
-                appeared += 1
-                
-                # Pass/Fail logic: 7+ marks = pass, 'A'/absent = fail
-                if str(marks).upper() == 'A' or marks == -1 or marks < 7:
-                    fail_count += 1
-                else:
-                    pass_count += 1
-        
-        percentage = round((pass_count / appeared * 100), 1) if appeared > 0 else 0
-        
-        statistics['subjects'][subject] = {
-            'total': total,
-            'appeared': appeared,
-            'pass': pass_count,
-            'fail': fail_count,
-            'percentage': percentage
-        }
+    print(f"✅ STATS: {total_enrolled} total, {students_with_marks} with marks, {students_without_marks} pending")
     
-    # Calculate overall class statistics
-    total_passed_students = 0
-    total_failed_students = 0
-    
-    for roll_no, student_info in student_marks_db.items():
-        marks = student_info['marks']
-        failed_subjects = []
-        
-        # Check each subject for pass/fail
-        for subject in subject_names:
-            subject_marks = marks.get(subject, 0)
-            
-            # Skip subjects with no data (0 marks means not entered)
-            if subject_marks == 0:
-                continue
-                
-            # Check for absent marks or fail marks
-            if str(subject_marks).upper() == 'A' or subject_marks == -1 or subject_marks < 7:
-                failed_subjects.append(subject)
-        
-        # Student passes only if no failed subjects (all subjects have 7+ marks)
-        if len(failed_subjects) == 0:
-            total_passed_students += 1
-        else:
-            total_failed_students += 1
-    
-    statistics['pass_count'] = total_passed_students
-    statistics['fail_count'] = total_failed_students
-    statistics['percentage'] = round((total_passed_students / len(student_marks_db) * 100), 1) if len(student_marks_db) > 0 else 0
-    
-    # Top performers using the same database marks data (no duplicate query)
-    
-    if len(students_data) > 0:
-        top_performers = []
-        
-        # Get actual marks data from database for all students (already loaded above)
-        student_performances = []
-        
-        # If no database marks found, use students_data with sample marks
-        if not student_marks_db:
-            print(f"⚠️ No marks in database, using student list with sample data")
-            for i, student in enumerate(students_data[:20]):  # Limit to 20 students
-                roll_no = str(i + 1)
-                student_name = f'विद्यार्थी {i+1}'
-                
-                # Extract actual student name
-                if isinstance(student, dict):
-                    for key in ['marathi_name', 'english_name', 'name', 'student_name', 'studentName', 'Name', 'full_name', 'नाव']:
-                        if key in student and student[key]:
-                            name_val = str(student[key]).strip()
-                            if len(name_val) > 2 and not name_val[0].isdigit() and name_val != 'N/A':
-                                student_name = name_val
-                                break
-                
-                # Generate sample marks for demo
-                student_marks_db[roll_no] = {
-                    'name': student_name,
-                    'marks': {
-                        'मराठी': max(15 - i, 7),
-                        'इंग्रजी': max(14 - i, 7),
-                        'गणित': max(16 - i, 7),
-                        'विज्ञान': max(17 - i, 7),
-                        'इतिहास': max(15 - i, 7),
-                        'संस्कृत': max(14 - i, 7)
-                    }
-                }
-        
-        # Calculate totals for each student
-        for roll_no, student_info in student_marks_db.items():
-            student_name = student_info['name']
-            marks = student_info['marks']
-            
-            subjects = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास']
-            
-            # Calculate total marks for this student
-            total_marks = 0
-            student_marks = {}
-            
-            for subject in subjects:
-                # Get marks from database data
-                subject_marks = marks.get(subject, 0)
-                student_marks[subject] = subject_marks
-                total_marks += subject_marks
-            
-            performance = {
-                'name': student_name,
-                'roll_no': roll_no,
-                'marathi': student_marks.get('मराठी', 15),
-                'sanskrit': student_marks.get('संस्कृत', 15),
-                'english': student_marks.get('इंग्रजी', 15),
-                'math': student_marks.get('गणित', 15),
-                'science': student_marks.get('विज्ञान', 15),
-                'history': student_marks.get('इतिहास', 15),
-                'total': total_marks,
-                'percentage': round((total_marks / 120) * 100, 1) if total_marks > 0 else 0  # Will fix later in comprehensive solution
-            }
-            student_performances.append(performance)
-        
-        # Sort by total marks (descending) to get actual top performers
-        student_performances.sort(key=lambda x: x['total'], reverse=True)
-        
-        # Take top 5 performers with corrected ranking
-        top_5_students = student_performances[:5]
-        
-        # Use actual top performers from the calculated data
-        # Take top 4 performers (not 5, as per user requirement)
-        top_4_students = student_performances[:4]
-        
-        for idx, performer in enumerate(top_4_students, 1):
-            top_performer = {
-                'rank': idx,
-                'name': performer['name'],
-                'marathi': performer.get('marathi', 0),
-                'sanskrit': performer.get('sanskrit', 0),
-                'english': performer.get('english', 0),
-                'math': performer.get('math', 0),
-                'science': performer.get('science', 0),
-                'history': performer.get('history', 0),
-                'total': performer['total'],
-                'percentage': performer['percentage']
-            }
-            top_performers.append(top_performer)
-        
-        statistics['top_performers'] = top_performers
-    
-    return statistics
+    return class_statistics
 
-@app.route('/school-reports/comprehensive-class-report-pdf')
 def generate_comprehensive_class_report():
     """Generate Comprehensive Class Report PDF like in user's screenshot"""
     
