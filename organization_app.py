@@ -4554,12 +4554,37 @@ def calculate_class_statistics_from_session():
         # Keep -1 for absent marks, don't convert to 0
         student_marks_db[roll_no]['marks'][mark_entry.subject] = mark_entry.marks if mark_entry.marks is not None else 0
     
-    # Get ACTUAL total students from database, not file data
+    # FIXED: Get ACTUAL total students - prioritize student file data over database marks
+    # Database marks only count students with marks entered, but class has all students
     unique_students_in_db = set()
     for mark_entry in marks_entries:
         unique_students_in_db.add(mark_entry.roll_no)
     
-    total_students = len(unique_students_in_db) if unique_students_in_db else len(students_data) if students_data else 0
+    # PRIORITY: Use student file data (has all students) first, then database as fallback
+    if students_data and len(students_data) > 0:
+        # Filter students for the correct class
+        class_students = []
+        for s in students_data:
+            student_standard = s.get('standard', '')
+            # Check if standard matches in different formats
+            # Handle "9 D", "9th D", "9D", "9thD" formats
+            std_num = standard.replace('th', '')  # "9th" -> "9"
+            if (student_standard == f"{std_num} {division}" or  # "9 D" format
+                student_standard == f"{standard} {division}" or  # "9th D" format
+                student_standard == f"{std_num}{division}" or    # "9D" format  
+                student_standard == f"{standard}{division}" or   # "9thD" format
+                (s.get('standard') == standard and s.get('division') == division)):  # separate fields
+                class_students.append(s)
+        
+        total_students = len(class_students)
+        print(f"📊 FIXED: Using student file data - Total students: {total_students} (File: {len(class_students)}, DB marks: {len(unique_students_in_db)})")
+    else:
+        # Fallback to database count only if no file data
+        total_students = len(unique_students_in_db)
+        print(f"📊 FALLBACK: Using database marks count - Total students: {total_students}")
+    
+    if total_students == 0:
+        print("⚠️ WARNING: No students found in both file and database!")
     print(f"📊 CORRECT Total students from database: {total_students} (DB: {len(unique_students_in_db)}, File: {len(students_data) if students_data else 0})")
     
     # Initialize statistics structure
