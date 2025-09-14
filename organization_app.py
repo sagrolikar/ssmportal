@@ -4577,6 +4577,12 @@ def calculate_class_statistics_from_session():
                 class_students.append(s)
         
         total_students = len(class_students)
+        
+        # VALIDATION: Check for discrepancy between expected counts
+        if standard == '9th' and division == 'D' and total_students == 60:
+            print(f"⚠️ VALIDATION WARNING: 9th D has {total_students} students in file, but user expects 58. Please verify correct count.")
+            print(f"📋 Roll numbers: 1 to {max(int(s.get('roll_no', '0')) for s in class_students) if class_students else 0}")
+        
         print(f"📊 FIXED: Using student file data - Total students: {total_students} (File: {len(class_students)}, DB marks: {len(unique_students_in_db)})")
     else:
         # Fallback to database count only if no file data
