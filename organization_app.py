@@ -2487,23 +2487,30 @@ def school_reports_dashboard():
                     standard = class_parts[0]  # "5th"
                     division = class_parts[1]  # "A"
                     
-                    # UNIVERSAL FIX: Look for student files in temp_uploads directory (ANY teacher)
+                    # TEACHER-SPECIFIC FIX: Look for teacher's specific file first
                     temp_dir = 'temp_uploads'
                     if os.path.exists(temp_dir):
-                        # PRIORITY: Find exact class match (ignore teacher username)
-                        class_patterns = [
-                            os.path.join(temp_dir, f'students_*_{standard}_{division}.json'),
-                            os.path.join(temp_dir, f'students_*_{standard[:-2]}_{division}.json') if standard.endswith('th') else os.path.join(temp_dir, f'students_*_{standard}_{division}.json'),
-                            os.path.join(temp_dir, f'students_*{standard}*{division}*.json'),
-                            os.path.join(temp_dir, f'students_*.json')  # Last resort
-                        ]
+                        # PRIORITY 1: Teacher's specific file
+                        teacher_id = session.get('teacher_username', 'unknown')
+                        teacher_specific_file = os.path.join(temp_dir, f'students_{teacher_id}_{standard}_{division}.json')
                         
-                        teacher_files = []
-                        for pattern in class_patterns:
-                            files = glob.glob(pattern)
-                            if files:
-                                teacher_files = sorted(files)  # Consistent selection
-                                break
+                        if os.path.exists(teacher_specific_file):
+                            teacher_files = [teacher_specific_file]
+                        else:
+                            # PRIORITY 2: Any teacher's class file (fallback)
+                            class_patterns = [
+                                os.path.join(temp_dir, f'students_*_{standard}_{division}.json'),
+                                os.path.join(temp_dir, f'students_*_{standard[:-2]}_{division}.json') if standard.endswith('th') else os.path.join(temp_dir, f'students_*_{standard}_{division}.json'),
+                                os.path.join(temp_dir, f'students_*{standard}*{division}*.json'),
+                                os.path.join(temp_dir, f'students_*.json')  # Last resort
+                            ]
+                            
+                            teacher_files = []
+                            for pattern in class_patterns:
+                                files = glob.glob(pattern)
+                                if files:
+                                    teacher_files = sorted(files)  # Consistent selection
+                                    break
                         
                         for teacher_file in teacher_files:
                             try:
@@ -2572,23 +2579,30 @@ def school_reports_dashboard():
                         standard = class_parts[0]  # "5th"
                         division = class_parts[1]  # "A"
                         
-                        # UNIVERSAL FIX: Look for student files in temp_uploads directory (ANY teacher)
+                        # TEACHER-SPECIFIC FIX: Look for teacher's specific file first
                         temp_dir = 'temp_uploads'
                         if os.path.exists(temp_dir):
-                            # PRIORITY: Find exact class match (ignore teacher username)
-                            class_patterns = [
-                                os.path.join(temp_dir, f'students_*_{standard}_{division}.json'),
-                                os.path.join(temp_dir, f'students_*_{standard[:-2]}_{division}.json') if standard.endswith('th') else os.path.join(temp_dir, f'students_*_{standard}_{division}.json'),
-                                os.path.join(temp_dir, f'students_*{standard}*{division}*.json'),
-                                os.path.join(temp_dir, f'students_*.json')  # Last resort
-                            ]
+                            # PRIORITY 1: Teacher's specific file
+                            teacher_id = session.get('teacher_username', 'unknown')
+                            teacher_specific_file = os.path.join(temp_dir, f'students_{teacher_id}_{standard}_{division}.json')
                             
-                            teacher_files = []
-                            for pattern in class_patterns:
-                                files = glob.glob(pattern)
-                                if files:
-                                    teacher_files = sorted(files)  # Consistent selection
-                                    break
+                            if os.path.exists(teacher_specific_file):
+                                teacher_files = [teacher_specific_file]
+                            else:
+                                # PRIORITY 2: Any teacher's class file (fallback)
+                                class_patterns = [
+                                    os.path.join(temp_dir, f'students_*_{standard}_{division}.json'),
+                                    os.path.join(temp_dir, f'students_*_{standard[:-2]}_{division}.json') if standard.endswith('th') else os.path.join(temp_dir, f'students_*_{standard}_{division}.json'),
+                                    os.path.join(temp_dir, f'students_*{standard}*{division}*.json'),
+                                    os.path.join(temp_dir, f'students_*.json')  # Last resort
+                                ]
+                                
+                                teacher_files = []
+                                for pattern in class_patterns:
+                                    files = glob.glob(pattern)
+                                    if files:
+                                        teacher_files = sorted(files)  # Consistent selection
+                                        break
                             
                             for teacher_file in teacher_files:
                                 try:
@@ -4453,21 +4467,26 @@ def calculate_class_statistics_from_session():
     teacher_id = session.get('teacher_username', 'unknown')
     temp_dir = 'temp_uploads'
     
-    # UNIVERSAL FIX: Search for ANY teacher's file for this class (ignore teacher username)
-    # Priority 1: Exact class match (any teacher)
-    class_patterns = [
-        os.path.join(temp_dir, f'students_*_{standard}_{division}.json'),
-        os.path.join(temp_dir, f'students_*_{standard[:-2]}_{division}.json') if standard.endswith('th') else os.path.join(temp_dir, f'students_*_{standard}_{division}.json'),
-        os.path.join(temp_dir, f'students_*{standard}*{division}*.json')
-    ]
-    
-    teacher_files = []
-    for pattern in class_patterns:
-        files = glob.glob(pattern)
-        if files:
-            # Sort files to ensure consistent selection
-            teacher_files = sorted(files)
-            break
+    # TEACHER-SPECIFIC FIX: Use exact teacher's file first, then fallback to universal search
+    # Priority 1: Teacher's exact file
+    teacher_specific_file = os.path.join(temp_dir, f'students_{teacher_id}_{standard}_{division}.json')
+    if os.path.exists(teacher_specific_file):
+        teacher_files = [teacher_specific_file]
+    else:
+        # Priority 2: Any teacher's file for this class
+        class_patterns = [
+            os.path.join(temp_dir, f'students_*_{standard}_{division}.json'),
+            os.path.join(temp_dir, f'students_*_{standard[:-2]}_{division}.json') if standard.endswith('th') else os.path.join(temp_dir, f'students_*_{standard}_{division}.json'),
+            os.path.join(temp_dir, f'students_*{standard}*{division}*.json')
+        ]
+        
+        teacher_files = []
+        for pattern in class_patterns:
+            files = glob.glob(pattern)
+            if files:
+                # Sort files to ensure consistent selection
+                teacher_files = sorted(files)
+                break
     
     students_data = []
     
