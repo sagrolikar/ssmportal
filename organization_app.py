@@ -3801,6 +3801,9 @@ def load_student_saved_marks(roll_no, standard, test_name):
         
         # Load marks from DATABASE for each subject
         for subject in subjects:
+            # Debug: Log exact query parameters
+            print(f"🔍 QUERY DB: roll_no={roll_no}, standard='{standard}', division='{division}', test_no='{test_name}', subject='{subject}'")
+            
             # Query database for marks
             mark_entry = GhatakMarks.query.filter_by(
                 roll_no=str(roll_no),
@@ -4284,8 +4287,9 @@ def print_student_report(roll_no):
                     exam_title = 'द्वितीय सत्र परीक्षा'
                     max_marks_per_subject = 100
                 else:
-                    # Unit test format
-                    marks_data = load_student_saved_marks(roll_no, teacher_class, 'चाचणी 1')
+                    # Unit test format - Extract just the standard part (e.g., '9th' from '9th D')
+                    standard = teacher_class.split(' ')[0] 
+                    marks_data = load_student_saved_marks(roll_no, standard, 'चाचणी 1')
                     exam_title = 'घटक चाचणी'
                     max_marks_per_subject = 20
                 
