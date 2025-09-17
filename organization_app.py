@@ -1050,7 +1050,7 @@ def index():
                 self.created_at = None
         
         recent_announcements = [
-            FakeAnnouncement('शैक्षणिक वर्ष 2024-25 सुरुवात', 'नवीन शैक्षणिक वर्ष 15 जून पासून सुरू होणार आहे. सर्व विद्यार्थ्यांनी निर्धारित दिनांकापूर्वी प्रवेश घ्यावा.'),
+            FakeAnnouncement('शैक्षणिक वर्ष 2025-26 सुरुवात', 'नवीन शैक्षणिक वर्ष 15 जून पासून सुरू होणार आहे. सर्व विद्यार्थ्यांनी निर्धारित दिनांकापूर्वी प्रवेश घ्यावा.'),
             FakeAnnouncement('परीक्षा वेळापत्रक जाहीर', 'वार्षिक परीक्षेचे वेळापत्रक उपलब्ध झाले आहे. सर्व विद्यार्थ्यांनी आपापल्या वर्गाचे वेळापत्रक तपासावे.'),
             FakeAnnouncement('स्टॉक रेकॉर्ड अपडेट', 'सर्व विभागांनी आपले स्टॉक रेकॉर्ड अपडेट करावेत. Excel फाइल द्वारे डेटा अपलोड करा.')
         ]
@@ -4316,7 +4316,7 @@ def print_student_report(roll_no):
                     'name': student_data.get('name', f'Student {roll_no}'),
                     'standard': student_data.get('standard', teacher_class),
                     'division': student_data.get('division', 'A'),
-                    'academic_year': '2024-25',
+                    'academic_year': '2025-26',
                     'exam_type': exam_title,
                     'exam_date': datetime.now().strftime('%d-%m-%Y'),
                     'teacher_name': get_profile_name('teacher_name', session.get('teacher_name', 'श्री. राज पाटील')),
@@ -4344,7 +4344,7 @@ def print_student_report(roll_no):
             'name': 'नमुना विद्यार्थी',
             'standard': '8',
             'division': 'A', 
-            'academic_year': '2024-25',
+            'academic_year': '2025-26',
             'exam_type': 'Unit Test 1',
             'exam_date': '15-01-2025',
             'teacher_name': get_profile_name('teacher_name', session.get('teacher_name', 'श्री. राज पाटील')),
@@ -4761,7 +4761,7 @@ def generate_comprehensive_class_report():
         'exam_title': 'प्रथम सत्र परीक्षा' if exam_type == 'first' else 'द्वितीय सत्र परीक्षा' if exam_type == 'second' else 'घटक चाचणी क्रमांक 1',
         'statistics': stats,
         'generated_date': datetime.now().strftime('%d-%m-%Y'),
-        'academic_year': '2024-25'
+        'academic_year': '2025-26'
     }
     
     # Generate PDF
@@ -7749,7 +7749,7 @@ def upload_timetable_excel():
             return jsonify({'success': False, 'message': 'कोणती फाइल निवडली नाही'}), 400
         
         file = request.files['file']
-        academic_year = request.form.get('academic_year', '2024-25')
+        academic_year = request.form.get('academic_year', '2025-26')
         
         if file.filename == '':
             return jsonify({'success': False, 'message': 'फाइल नाव रिकामे आहे'}), 400
