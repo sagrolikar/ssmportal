@@ -330,15 +330,7 @@
             </div>
         </div>
 
-        <!-- Overall Class Performance Summary -->
-        {% set total_appeared = 0 %}
-        {% set total_pass = 0 %}
-        {% for subject, stats in data.statistics.subjects.items() %}
-            {% set total_appeared = total_appeared + stats.appeared %}
-            {% set total_pass = total_pass + stats.pass %}
-        {% endfor %}
-        {% set overall_percentage = (total_pass / total_appeared * 100) if total_appeared > 0 else 0 %}
-        
+        <!-- Overall Class Performance Summary -->        
         <div style="margin: 20px 0; padding: 15px; border: 2px solid #FF9933; border-radius: 8px; background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%);">
             <h3 style="text-align: center; margin: 0 0 15px 0; color: #e65100; font-size: 16px; font-weight: 700;">🏆 संपूर्ण वर्गीय निकाल 🏆</h3>
             <div style="display: flex; justify-content: space-around; text-align: center;">
@@ -348,19 +340,19 @@
                 </div>
                 <div style="background: white; padding: 10px; border-radius: 8px; border: 1px solid #ddd; min-width: 120px;">
                     <div style="font-size: 12px; color: #666; margin-bottom: 5px;">उपस्थित</div>
-                    <div style="font-size: 18px; font-weight: bold; color: #f39c12;">{{ total_appeared }}</div>
+                    <div style="font-size: 18px; font-weight: bold; color: #f39c12;">{{ data.statistics.overall_totals.total_appeared }}</div>
                 </div>
                 <div style="background: white; padding: 10px; border-radius: 8px; border: 1px solid #ddd; min-width: 120px;">
                     <div style="font-size: 12px; color: #666; margin-bottom: 5px;">पास</div>
-                    <div style="font-size: 18px; font-weight: bold; color: #27ae60;">{{ total_pass }}</div>
+                    <div style="font-size: 18px; font-weight: bold; color: #27ae60;">{{ data.statistics.overall_totals.total_pass }}</div>
                 </div>
                 <div style="background: white; padding: 10px; border-radius: 8px; border: 1px solid #ddd; min-width: 120px;">
                     <div style="font-size: 12px; color: #666; margin-bottom: 5px;">फेल</div>
-                    <div style="font-size: 18px; font-weight: bold; color: #e74c3c;">{{ total_appeared - total_pass }}</div>
+                    <div style="font-size: 18px; font-weight: bold; color: #e74c3c;">{{ data.statistics.overall_totals.total_fail }}</div>
                 </div>
                 <div style="background: linear-gradient(135deg, #FF9933 0%, #FF6B35 100%); padding: 10px; border-radius: 8px; color: white; min-width: 140px; border: 2px solid #CC5200;">
                     <div style="font-size: 12px; margin-bottom: 5px;">एकूण टक्केवारी</div>
-                    <div style="font-size: 20px; font-weight: bold;">{{ "%.1f"|format(overall_percentage) }}%</div>
+                    <div style="font-size: 20px; font-weight: bold;">{{ "%.1f"|format(data.statistics.overall_totals.overall_percentage) }}%</div>
                 </div>
             </div>
         </div>

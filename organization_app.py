@@ -4752,6 +4752,28 @@ def generate_comprehensive_class_report():
         flash('Class data not available', 'warning')
         return redirect(url_for('school_reports_ahwal'))
     
+    # Calculate overall totals for संपूर्ण वर्गीय निकाल section
+    overall_totals = {
+        'total_appeared': 0,
+        'total_pass': 0,
+        'total_fail': 0,
+        'overall_percentage': 0.0
+    }
+    
+    if stats and 'subjects' in stats:
+        for subject_name, subject_stats in stats['subjects'].items():
+            overall_totals['total_appeared'] += subject_stats.get('appeared', 0)
+            overall_totals['total_pass'] += subject_stats.get('pass', 0)
+            overall_totals['total_fail'] += subject_stats.get('fail', 0)
+        
+        # Calculate overall percentage
+        if overall_totals['total_appeared'] > 0:
+            overall_totals['overall_percentage'] = (overall_totals['total_pass'] / overall_totals['total_appeared']) * 100
+    
+    # Add overall totals to stats
+    if stats:
+        stats['overall_totals'] = overall_totals
+    
     # Prepare data for template
     from datetime import datetime
     class_data = {
