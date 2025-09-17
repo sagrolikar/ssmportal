@@ -4752,7 +4752,7 @@ def generate_comprehensive_class_report():
         flash('Class data not available', 'warning')
         return redirect(url_for('school_reports_ahwal'))
     
-    # Calculate overall totals for संपूर्ण वर्गीय निकाल section
+    # Calculate proper overall totals using student-level aggregation (Architect recommendation)
     overall_totals = {
         'total_appeared': 0,
         'total_pass': 0,
@@ -4760,15 +4760,84 @@ def generate_comprehensive_class_report():
         'overall_percentage': 0.0
     }
     
+    # NEW APPROACH: Student-level calculation using intersections/unions
     if stats and 'subjects' in stats:
-        for subject_name, subject_stats in stats['subjects'].items():
-            overall_totals['total_appeared'] += subject_stats.get('appeared', 0)
-            overall_totals['total_pass'] += subject_stats.get('pass', 0)
-            overall_totals['total_fail'] += subject_stats.get('fail', 0)
+        total_students = stats.get('total_students', 0)
         
-        # Calculate overall percentage
-        if overall_totals['total_appeared'] > 0:
-            overall_totals['overall_percentage'] = (overall_totals['total_pass'] / overall_totals['total_appeared']) * 100
+        # Collect student sets per subject from database - need actual roll numbers
+        teacher_class = session.get('teacher_class', '5th A')
+        class_parts = teacher_class.split(' ')
+        standard = class_parts[0] if class_parts else '5th'
+        division = class_parts[1] if len(class_parts) > 1 else 'A'
+        
+        try:
+            # Get all marks for this class from database
+            marks_entries = GhatakMarks.query.filter_by(
+                standard=standard,
+                division=division,
+                test_no='चाचणी 1'
+            ).all()
+            
+            # Build student sets per subject
+            appeared_students_per_subject = {}
+            pass_students_per_subject = {}
+            
+            for mark_entry in marks_entries:
+                subject = mark_entry.subject
+                roll_no = str(mark_entry.roll_no)
+                marks = mark_entry.marks
+                
+                # Initialize sets if needed
+                if subject not in appeared_students_per_subject:
+                    appeared_students_per_subject[subject] = set()
+                    pass_students_per_subject[subject] = set()
+                
+                # Student appeared if they have marks (not -1 = absent)
+                if marks is not None and marks != -1:
+                    appeared_students_per_subject[subject].add(roll_no)
+                    
+                    # Student passed if marks >= 40% (passing threshold)
+                    if marks >= 8:  # Assuming 20 marks total, 40% = 8 marks
+                        pass_students_per_subject[subject].add(roll_no)
+            
+            # Calculate overall totals using union/intersection
+            if appeared_students_per_subject:
+                # Overall appeared = students who appeared in ANY subject (union)
+                all_appeared = set()
+                for students in appeared_students_per_subject.values():
+                    all_appeared.update(students)
+                
+                # Overall pass = students who passed ALL subjects (intersection)
+                all_pass = None
+                for students in pass_students_per_subject.values():
+                    if all_pass is None:
+                        all_pass = students.copy()
+                    else:
+                        all_pass.intersection_update(students)
+                
+                if all_pass is None:
+                    all_pass = set()
+                
+                # Calculate totals
+                overall_totals['total_appeared'] = len(all_appeared)
+                overall_totals['total_pass'] = len(all_pass)
+                overall_totals['total_fail'] = len(all_appeared) - len(all_pass)
+                
+                # Calculate percentage
+                if overall_totals['total_appeared'] > 0:
+                    overall_totals['overall_percentage'] = (overall_totals['total_pass'] / overall_totals['total_appeared']) * 100
+                    
+                print(f"🎯 OVERALL CALCULATION: Appeared={len(all_appeared)}, Pass={len(all_pass)}, Fail={overall_totals['total_fail']}, %={overall_totals['overall_percentage']:.1f}")
+                
+        except Exception as e:
+            print(f"❌ Error calculating overall totals: {e}")
+            # Fallback to simple calculation
+            if stats['subjects']:
+                first_subject = next(iter(stats['subjects'].values()))
+                overall_totals['total_appeared'] = first_subject.get('appeared', total_students)
+                overall_totals['total_pass'] = first_subject.get('pass', 0)
+                overall_totals['total_fail'] = first_subject.get('fail', 0)
+                overall_totals['overall_percentage'] = (overall_totals['total_pass'] / overall_totals['total_appeared']) * 100 if overall_totals['total_appeared'] > 0 else 0
     
     # Add overall totals to stats
     if stats:
