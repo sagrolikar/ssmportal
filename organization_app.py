@@ -4823,11 +4823,27 @@ def generate_comprehensive_class_report():
                 overall_totals['total_pass'] = len(all_pass)
                 overall_totals['total_fail'] = len(all_appeared) - len(all_pass)
                 
-                # Calculate percentage
+                # Calculate 4 different percentages as per user requirements
                 if overall_totals['total_appeared'] > 0:
-                    overall_totals['overall_percentage'] = (overall_totals['total_pass'] / overall_totals['total_appeared']) * 100
+                    # 1. उपस्थिती टक्केवारी (Attendance %) = appeared/total × 100
+                    overall_totals['attendance_percentage'] = (overall_totals['total_appeared'] / total_students) * 100
                     
-                print(f"🎯 OVERALL CALCULATION: Appeared={len(all_appeared)}, Pass={len(all_pass)}, Fail={overall_totals['total_fail']}, %={overall_totals['overall_percentage']:.1f}")
+                    # 2. पास टक्केवारी (Pass %) = pass_all/appeared × 100
+                    overall_totals['pass_percentage'] = (overall_totals['total_pass'] / overall_totals['total_appeared']) * 100
+                    
+                    # 3. फेल टक्केवारी (Fail %) = fail_any/appeared × 100
+                    overall_totals['fail_percentage'] = (overall_totals['total_fail'] / overall_totals['total_appeared']) * 100
+                    
+                    # 4. एकूण वर्गीय टक्केवारी (Overall Class %) = same as pass %
+                    overall_totals['overall_percentage'] = overall_totals['pass_percentage']
+                else:
+                    overall_totals['attendance_percentage'] = 0.0
+                    overall_totals['pass_percentage'] = 0.0
+                    overall_totals['fail_percentage'] = 0.0
+                    overall_totals['overall_percentage'] = 0.0
+                    
+                print(f"🎯 NEW CALCULATION: Total={total_students}, Appeared={len(all_appeared)}, Pass={len(all_pass)}, Fail={overall_totals['total_fail']}")
+                print(f"📊 PERCENTAGES: Attendance={overall_totals['attendance_percentage']:.1f}%, Pass={overall_totals['pass_percentage']:.1f}%, Fail={overall_totals['fail_percentage']:.1f}%, Overall={overall_totals['overall_percentage']:.1f}%")
                 
         except Exception as e:
             print(f"❌ Error calculating overall totals: {e}")
