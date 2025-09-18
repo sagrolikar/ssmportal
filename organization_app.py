@@ -1050,7 +1050,7 @@ def index():
                 self.created_at = None
         
         recent_announcements = [
-            FakeAnnouncement('शैक्षणिक वर्ष 2025-26 सुरुवात', 'नवीन शैक्षणिक वर्ष 15 जून पासून सुरू होणार आहे. सर्व विद्यार्थ्यांनी निर्धारित दिनांकापूर्वी प्रवेश घ्यावा.'),
+            FakeAnnouncement('शैक्षणिक वर्ष 2024-25 सुरुवात', 'नवीन शैक्षणिक वर्ष 15 जून पासून सुरू होणार आहे. सर्व विद्यार्थ्यांनी निर्धारित दिनांकापूर्वी प्रवेश घ्यावा.'),
             FakeAnnouncement('परीक्षा वेळापत्रक जाहीर', 'वार्षिक परीक्षेचे वेळापत्रक उपलब्ध झाले आहे. सर्व विद्यार्थ्यांनी आपापल्या वर्गाचे वेळापत्रक तपासावे.'),
             FakeAnnouncement('स्टॉक रेकॉर्ड अपडेट', 'सर्व विभागांनी आपले स्टॉक रेकॉर्ड अपडेट करावेत. Excel फाइल द्वारे डेटा अपलोड करा.')
         ]
@@ -4316,7 +4316,7 @@ def print_student_report(roll_no):
                     'name': student_data.get('name', f'Student {roll_no}'),
                     'standard': student_data.get('standard', teacher_class),
                     'division': student_data.get('division', 'A'),
-                    'academic_year': '2025-26',
+                    'academic_year': '2024-25',
                     'exam_type': exam_title,
                     'exam_date': datetime.now().strftime('%d-%m-%Y'),
                     'teacher_name': get_profile_name('teacher_name', session.get('teacher_name', 'श्री. राज पाटील')),
@@ -4344,7 +4344,7 @@ def print_student_report(roll_no):
             'name': 'नमुना विद्यार्थी',
             'standard': '8',
             'division': 'A', 
-            'academic_year': '2025-26',
+            'academic_year': '2024-25',
             'exam_type': 'Unit Test 1',
             'exam_date': '15-01-2025',
             'teacher_name': get_profile_name('teacher_name', session.get('teacher_name', 'श्री. राज पाटील')),
@@ -4554,12 +4554,43 @@ def calculate_class_statistics_from_session():
         # Keep -1 for absent marks, don't convert to 0
         student_marks_db[roll_no]['marks'][mark_entry.subject] = mark_entry.marks if mark_entry.marks is not None else 0
     
-    # Get ACTUAL total students from database, not file data
+    # FIXED: Get ACTUAL total students - prioritize student file data over database marks
+    # Database marks only count students with marks entered, but class has all students
     unique_students_in_db = set()
     for mark_entry in marks_entries:
         unique_students_in_db.add(mark_entry.roll_no)
     
-    total_students = len(unique_students_in_db) if unique_students_in_db else len(students_data) if students_data else 0
+    # PRIORITY: Use student file data (has all students) first, then database as fallback
+    if students_data and len(students_data) > 0:
+        # Filter students for the correct class
+        class_students = []
+        for s in students_data:
+            student_standard = s.get('standard', '')
+            # Check if standard matches in different formats
+            # Handle "9 D", "9th D", "9D", "9thD" formats
+            std_num = standard.replace('th', '')  # "9th" -> "9"
+            if (student_standard == f"{std_num} {division}" or  # "9 D" format
+                student_standard == f"{standard} {division}" or  # "9th D" format
+                student_standard == f"{std_num}{division}" or    # "9D" format  
+                student_standard == f"{standard}{division}" or   # "9thD" format
+                (s.get('standard') == standard and s.get('division') == division)):  # separate fields
+                class_students.append(s)
+        
+        total_students = len(class_students)
+        
+        # VALIDATION: Check for discrepancy between expected counts
+        if standard == '9th' and division == 'D' and total_students == 60:
+            print(f"⚠️ VALIDATION WARNING: 9th D has {total_students} students in file, but user expects 58. Please verify correct count.")
+            print(f"📋 Roll numbers: 1 to {max(int(s.get('roll_no', '0')) for s in class_students) if class_students else 0}")
+        
+        print(f"📊 FIXED: Using student file data - Total students: {total_students} (File: {len(class_students)}, DB marks: {len(unique_students_in_db)})")
+    else:
+        # Fallback to database count only if no file data
+        total_students = len(unique_students_in_db)
+        print(f"📊 FALLBACK: Using database marks count - Total students: {total_students}")
+    
+    if total_students == 0:
+        print("⚠️ WARNING: No students found in both file and database!")
     print(f"📊 CORRECT Total students from database: {total_students} (DB: {len(unique_students_in_db)}, File: {len(students_data) if students_data else 0})")
     
     # Initialize statistics structure
@@ -4752,113 +4783,6 @@ def generate_comprehensive_class_report():
         flash('Class data not available', 'warning')
         return redirect(url_for('school_reports_ahwal'))
     
-    # Calculate proper overall totals using student-level aggregation (Architect recommendation)
-    overall_totals = {
-        'total_appeared': 0,
-        'total_pass': 0,
-        'total_fail': 0,
-        'overall_percentage': 0.0
-    }
-    
-    # NEW APPROACH: Student-level calculation using intersections/unions
-    if stats and 'subjects' in stats:
-        total_students = stats.get('total_students', 0)
-        
-        # Collect student sets per subject from database - need actual roll numbers
-        teacher_class = session.get('teacher_class', '5th A')
-        class_parts = teacher_class.split(' ')
-        standard = class_parts[0] if class_parts else '5th'
-        division = class_parts[1] if len(class_parts) > 1 else 'A'
-        
-        try:
-            # Get all marks for this class from database
-            marks_entries = GhatakMarks.query.filter_by(
-                standard=standard,
-                division=division,
-                test_no='चाचणी 1'
-            ).all()
-            
-            # Build student sets per subject
-            appeared_students_per_subject = {}
-            pass_students_per_subject = {}
-            
-            for mark_entry in marks_entries:
-                subject = mark_entry.subject
-                roll_no = str(mark_entry.roll_no)
-                marks = mark_entry.marks
-                
-                # Initialize sets if needed
-                if subject not in appeared_students_per_subject:
-                    appeared_students_per_subject[subject] = set()
-                    pass_students_per_subject[subject] = set()
-                
-                # Student appeared if they have marks (not -1 = absent)
-                if marks is not None and marks != -1:
-                    appeared_students_per_subject[subject].add(roll_no)
-                    
-                    # Student passed if marks >= 40% (passing threshold)
-                    if marks >= 8:  # Assuming 20 marks total, 40% = 8 marks
-                        pass_students_per_subject[subject].add(roll_no)
-            
-            # Calculate overall totals using union/intersection
-            if appeared_students_per_subject:
-                # Overall appeared = students who appeared in ANY subject (union)
-                all_appeared = set()
-                for students in appeared_students_per_subject.values():
-                    all_appeared.update(students)
-                
-                # Overall pass = students who passed ALL subjects (intersection)
-                all_pass = None
-                for students in pass_students_per_subject.values():
-                    if all_pass is None:
-                        all_pass = students.copy()
-                    else:
-                        all_pass.intersection_update(students)
-                
-                if all_pass is None:
-                    all_pass = set()
-                
-                # Calculate totals
-                overall_totals['total_appeared'] = len(all_appeared)
-                overall_totals['total_pass'] = len(all_pass)
-                overall_totals['total_fail'] = len(all_appeared) - len(all_pass)
-                
-                # Calculate 4 different percentages as per user requirements
-                if overall_totals['total_appeared'] > 0:
-                    # 1. उपस्थिती टक्केवारी (Attendance %) = appeared/total × 100
-                    overall_totals['attendance_percentage'] = (overall_totals['total_appeared'] / total_students) * 100
-                    
-                    # 2. पास टक्केवारी (Pass %) = pass_all/appeared × 100
-                    overall_totals['pass_percentage'] = (overall_totals['total_pass'] / overall_totals['total_appeared']) * 100
-                    
-                    # 3. फेल टक्केवारी (Fail %) = fail_any/appeared × 100
-                    overall_totals['fail_percentage'] = (overall_totals['total_fail'] / overall_totals['total_appeared']) * 100
-                    
-                    # 4. एकूण वर्गीय टक्केवारी (Overall Class %) = same as pass %
-                    overall_totals['overall_percentage'] = overall_totals['pass_percentage']
-                else:
-                    overall_totals['attendance_percentage'] = 0.0
-                    overall_totals['pass_percentage'] = 0.0
-                    overall_totals['fail_percentage'] = 0.0
-                    overall_totals['overall_percentage'] = 0.0
-                    
-                print(f"🎯 NEW CALCULATION: Total={total_students}, Appeared={len(all_appeared)}, Pass={len(all_pass)}, Fail={overall_totals['total_fail']}")
-                print(f"📊 PERCENTAGES: Attendance={overall_totals['attendance_percentage']:.1f}%, Pass={overall_totals['pass_percentage']:.1f}%, Fail={overall_totals['fail_percentage']:.1f}%, Overall={overall_totals['overall_percentage']:.1f}%")
-                
-        except Exception as e:
-            print(f"❌ Error calculating overall totals: {e}")
-            # Fallback to simple calculation
-            if stats['subjects']:
-                first_subject = next(iter(stats['subjects'].values()))
-                overall_totals['total_appeared'] = first_subject.get('appeared', total_students)
-                overall_totals['total_pass'] = first_subject.get('pass', 0)
-                overall_totals['total_fail'] = first_subject.get('fail', 0)
-                overall_totals['overall_percentage'] = (overall_totals['total_pass'] / overall_totals['total_appeared']) * 100 if overall_totals['total_appeared'] > 0 else 0
-    
-    # Add overall totals to stats
-    if stats:
-        stats['overall_totals'] = overall_totals
-    
     # Prepare data for template
     from datetime import datetime
     class_data = {
@@ -4868,7 +4792,7 @@ def generate_comprehensive_class_report():
         'exam_title': 'प्रथम सत्र परीक्षा' if exam_type == 'first' else 'द्वितीय सत्र परीक्षा' if exam_type == 'second' else 'घटक चाचणी क्रमांक 1',
         'statistics': stats,
         'generated_date': datetime.now().strftime('%d-%m-%Y'),
-        'academic_year': '2025-26'
+        'academic_year': '2024-25'
     }
     
     # Generate PDF
@@ -7856,7 +7780,7 @@ def upload_timetable_excel():
             return jsonify({'success': False, 'message': 'कोणती फाइल निवडली नाही'}), 400
         
         file = request.files['file']
-        academic_year = request.form.get('academic_year', '2025-26')
+        academic_year = request.form.get('academic_year', '2024-25')
         
         if file.filename == '':
             return jsonify({'success': False, 'message': 'फाइल नाव रिकामे आहे'}), 400
