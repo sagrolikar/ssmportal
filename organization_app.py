@@ -3217,10 +3217,6 @@ def school_reports_ahwal():
     teacher_subject = session.get('teacher_subject')
     
     # DEBUG SESSION VALUES for 8C issue
-    print(f"🔍 SESSION DEBUG:")
-    print(f"   - teacher_class: {teacher_class}")  
-    print(f"   - teacher_name: {teacher_name}")
-    print(f"   - teacher_id: {session.get('teacher_username')}")
     
     # Master admin check
     is_master_admin = (session.get('teacher_username') == '2554')
@@ -3267,7 +3263,6 @@ def school_reports_ahwal():
                 else:
                     standard = '5'
                     division = 'A'
-                print(f"🔄 Using teacher's actual class for marks loading: {teacher_class} -> {standard}_{division}")
                 
                 # Load actual saved marks from student_marks directory - NOT participation files
                 # Conditional saved_marks structure for 9th F class (no संस्कृत)
@@ -3305,11 +3300,6 @@ def school_reports_ahwal():
                             query_standard = standard  # Already in '5th' format
                         else:
                             query_standard = f'{standard}th'  # Convert '5' to '5th'
-                        print(f"🔍 DB QUERY DETAILS:")
-                        print(f"   - Standard: {query_standard}")  
-                        print(f"   - Division: {division}")
-                        print(f"   - Test: {test_name}")
-                        print(f"   - Roll: {actual_roll_no}")
                         
                         db_marks = GhatakMarks.query.filter(
                             and_(
@@ -3320,7 +3310,6 @@ def school_reports_ahwal():
                             )
                         ).all()
                         
-                        print(f"🔍 FOUND {len(db_marks)} marks for roll {actual_roll_no}")
                         
                         # Load marks from database
                         for mark_entry in db_marks:
@@ -3331,8 +3320,6 @@ def school_reports_ahwal():
                             display_marks = 'A' if marks_value == -1 else marks_value
                             
                             # DEBUG: Log database marks for Roll 3
-                            if actual_roll_no == "3":
-                                print(f"🔍 DB MARKS for Roll 3: {subject_name} = {marks_value}")
                             
                             # Map subject names to saved_marks dict
                             if subject_name == 'मराठी':
@@ -3428,8 +3415,7 @@ def school_reports_ahwal():
                                 if str(student_mark.get('roll_no')) == str(actual_roll_no):
                                     marks_value = student_mark.get('marks', 0)
                                     found_student = True
-                                    print(f"DEBUG: Found marks for Roll {actual_roll_no}, Subject {subject_name}: {marks_value}")
-                                    
+                                        
                                     # Map subject names to correct columns
                                     if subject_name == 'मराठी':
                                         saved_marks['marathi'] = marks_value
@@ -3459,8 +3445,6 @@ def school_reports_ahwal():
                                         print(f"DEBUG: Unknown subject name: '{subject_name}'")
                                     break
                             
-                            if not found_student:
-                                print(f"DEBUG: No marks found for Roll {actual_roll_no} in {subject_name} file")
                         except Exception as e:
                             pass
                 
@@ -4000,7 +3984,6 @@ def get_unit_test_marks():
                 marks = mark_entry.marks if mark_entry.marks is not None else 0
                 
                 subjects_found.add(subject)
-                print(f"📝 Processing: Roll {roll_no}, Subject: {subject}, Marks: {marks}")
                 
                 # Initialize student record if not exists
                 if roll_no not in student_marks:
