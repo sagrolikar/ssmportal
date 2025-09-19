@@ -3431,42 +3431,30 @@ def school_reports_ahwal():
                                     print(f"DEBUG: Found marks for Roll {actual_roll_no}, Subject {subject_name}: {marks_value}")
                                     
                                     # Map subject names to correct columns
-                                    print(f"DEBUG: Mapping subject '{subject_name}' with marks {marks_value} for Roll {actual_roll_no}")
                                     if subject_name == 'मराठी':
                                         saved_marks['marathi'] = marks_value
-                                        print(f"DEBUG: Set marathi = {marks_value}")
                                     elif subject_name == 'गणित':
                                         saved_marks['mathematics'] = marks_value
-                                        print(f"DEBUG: Set mathematics = {marks_value}")
                                     elif subject_name == 'विज्ञान':
                                         saved_marks['science'] = marks_value
-                                        print(f"DEBUG: Set science = {marks_value}")
                                     elif subject_name == 'इंग्रजी':
                                         saved_marks['english'] = marks_value
-                                        print(f"DEBUG: Set english = {marks_value}")
                                     elif subject_name == 'इतिहास':
                                         saved_marks['history'] = marks_value
-                                        print(f"DEBUG: Set history = {marks_value}")
                                     elif subject_name == 'परिसर अभ्यास':
                                         saved_marks['environmental_studies'] = marks_value
-                                        print(f"DEBUG: Set environmental_studies = {marks_value}")
                                     elif subject_name == 'परिसर अभ्यास १':
                                         saved_marks['environmental_studies_1'] = marks_value
-                                        print(f"DEBUG: Set environmental_studies_1 = {marks_value}")
                                     elif subject_name == 'परिसर अभ्यास २':
                                         saved_marks['environmental_studies_2'] = marks_value
-                                        print(f"DEBUG: Set environmental_studies_2 = {marks_value}")
                                     elif subject_name == 'भूगोल':
                                         saved_marks['geography'] = marks_value
-                                        print(f"DEBUG: Set geography = {marks_value}")
                                     elif subject_name == 'संस्कृत':
                                         # Only set sanskrit for non-9th F classes
                                         if teacher_class != '9th F':
                                             saved_marks['sanskrit'] = marks_value
-                                            print(f"DEBUG: Set sanskrit = {marks_value}")
                                     elif subject_name == 'हिंदी':
                                         saved_marks['hindi'] = marks_value
-                                        print(f"DEBUG: Set hindi = {marks_value}")
                                     else:
                                         print(f"DEBUG: Unknown subject name: '{subject_name}'")
                                     break
@@ -3523,24 +3511,15 @@ def school_reports_ahwal():
                         'result': 'मार्क्स भरा'
                     }
                 
-                # DEBUG: Log what हिंदी marks were loaded for this student
-                if saved_marks['hindi'] > 0:
-                    print(f"DEBUG: Student {actual_roll_no} ({student_name}) - हिंदी marks: {saved_marks['hindi']}")
-                
-                # DEBUG: Log saved_marks before creating student_dict
-                if actual_roll_no == "1":
-                    print(f"DEBUG: saved_marks for Roll 1 BEFORE student_dict: {saved_marks}")
-                
-                # DEBUG: Log final student_dict for first student to verify data structure
-                if actual_roll_no == "1":
-                    print(f"DEBUG: Final student_dict for Roll 1: {student_dict}")
-                    print(f"DEBUG: student_dict marathi: {student_dict.get('marathi', 'MISSING')}")
-                    print(f"DEBUG: student_dict mathematics: {student_dict.get('mathematics', 'MISSING')}")
                 
                 # Calculate total marks - EXCLUDE 'A' (absent) marks from percentage calculation
                 valid_marks = []
                 valid_subjects_count = 0
-                all_subjects = ['marathi', 'english', 'mathematics', 'science', 'sanskrit', 'history']
+                # Conditional subject list for 9th F class (no संस्कृत)
+                if teacher_class == '9th F':
+                    all_subjects = ['marathi', 'english', 'mathematics', 'science', 'history', 'hindi']
+                else:
+                    all_subjects = ['marathi', 'english', 'mathematics', 'science', 'sanskrit', 'history']
                 
                 for subject in all_subjects:
                     marks = student_dict[subject]
@@ -4142,27 +4121,50 @@ def get_unit_test_marks():
                     'test_no': test_no
                 }
             else:
-                final_student = {
-                    'roll_no': roll_no,
-                    'name': student_data['name'],
-                    'standard': student_data['standard'],
-                    'division': student_data['division'],
-                    'mobile_number': mobile_number,
-                    # Convert -1 to 'A' for display (absent marks)
-                    'marathi': 'A' if subject_marks.get('मराठी', 0) == -1 else subject_marks.get('मराठी', 0),
-                    'sanskrit': 'A' if subject_marks.get('संस्कृत', 0) == -1 else subject_marks.get('संस्कृत', 0),
-                    'english': 'A' if subject_marks.get('इंग्रजी', 0) == -1 else subject_marks.get('इंग्रजी', 0),
-                    'mathematics': 'A' if subject_marks.get('गणित', 0) == -1 else subject_marks.get('गणित', 0),
-                    'science': 'A' if subject_marks.get('विज्ञान', 0) == -1 else subject_marks.get('विज्ञान', 0),
-                    'history': 'A' if subject_marks.get('इतिहास', 0) == -1 else subject_marks.get('इतिहास', 0),
-                    'geography': 'A' if subject_marks.get('भूगोल', 0) == -1 else subject_marks.get('भूगोल', 0),
-                    'hindi': 'A' if subject_marks.get('हिंदी', 0) == -1 else subject_marks.get('हिंदी', 0),
-                    'total_marks': total,
-                    'percentage': percentage,
-                    'result': result,
-                    'test_type': 'घटक चाचणी',
-                    'test_no': test_no
-                }
+                # Check if this is 9th F class to exclude sanskrit
+                if division == 'F' and standard == '9th':
+                    final_student = {
+                        'roll_no': roll_no,
+                        'name': student_data['name'],
+                        'standard': student_data['standard'],
+                        'division': student_data['division'],
+                        'mobile_number': mobile_number,
+                        # Convert -1 to 'A' for display (absent marks) - NO SANSKRIT for 9th F
+                        'marathi': 'A' if subject_marks.get('मराठी', 0) == -1 else subject_marks.get('मराठी', 0),
+                        'english': 'A' if subject_marks.get('इंग्रजी', 0) == -1 else subject_marks.get('इंग्रजी', 0),
+                        'mathematics': 'A' if subject_marks.get('गणित', 0) == -1 else subject_marks.get('गणित', 0),
+                        'science': 'A' if subject_marks.get('विज्ञान', 0) == -1 else subject_marks.get('विज्ञान', 0),
+                        'history': 'A' if subject_marks.get('इतिहास', 0) == -1 else subject_marks.get('इतिहास', 0),
+                        'geography': 'A' if subject_marks.get('भूगोल', 0) == -1 else subject_marks.get('भूगोल', 0),
+                        'hindi': 'A' if subject_marks.get('हिंदी', 0) == -1 else subject_marks.get('हिंदी', 0),
+                        'total_marks': total,
+                        'percentage': percentage,
+                        'result': result,
+                        'test_type': 'घटक चाचणी',
+                        'test_no': test_no
+                    }
+                else:
+                    final_student = {
+                        'roll_no': roll_no,
+                        'name': student_data['name'],
+                        'standard': student_data['standard'],
+                        'division': student_data['division'],
+                        'mobile_number': mobile_number,
+                        # Convert -1 to 'A' for display (absent marks)
+                        'marathi': 'A' if subject_marks.get('मराठी', 0) == -1 else subject_marks.get('मराठी', 0),
+                        'sanskrit': 'A' if subject_marks.get('संस्कृत', 0) == -1 else subject_marks.get('संस्कृत', 0),
+                        'english': 'A' if subject_marks.get('इंग्रजी', 0) == -1 else subject_marks.get('इंग्रजी', 0),
+                        'mathematics': 'A' if subject_marks.get('गणित', 0) == -1 else subject_marks.get('गणित', 0),
+                        'science': 'A' if subject_marks.get('विज्ञान', 0) == -1 else subject_marks.get('विज्ञान', 0),
+                        'history': 'A' if subject_marks.get('इतिहास', 0) == -1 else subject_marks.get('इतिहास', 0),
+                        'geography': 'A' if subject_marks.get('भूगोल', 0) == -1 else subject_marks.get('भूगोल', 0),
+                        'hindi': 'A' if subject_marks.get('हिंदी', 0) == -1 else subject_marks.get('हिंदी', 0),
+                        'total_marks': total,
+                        'percentage': percentage,
+                        'result': result,
+                        'test_type': 'घटक चाचणी',
+                        'test_no': test_no
+                    }
             
             final_students.append(final_student)
         
