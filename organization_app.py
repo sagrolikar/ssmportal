@@ -3270,11 +3270,19 @@ def school_reports_ahwal():
                 print(f"🔄 Using teacher's actual class for marks loading: {teacher_class} -> {standard}_{division}")
                 
                 # Load actual saved marks from student_marks directory - NOT participation files
-                saved_marks = {
-                    'marathi': 0, 'english': 0, 'mathematics': 0, 
-                    'science': 0, 'sanskrit': 0, 'history': 0, 'geography': 0, 'hindi': 0, 
-                    'environmental_studies': 0, 'environmental_studies_1': 0, 'environmental_studies_2': 0
-                }
+                # Conditional saved_marks structure for 9th F class (no संस्कृत)
+                if teacher_class == '9th F':
+                    saved_marks = {
+                        'marathi': 0, 'english': 0, 'mathematics': 0, 
+                        'science': 0, 'history': 0, 'geography': 0, 'hindi': 0, 
+                        'environmental_studies': 0, 'environmental_studies_1': 0, 'environmental_studies_2': 0
+                    }
+                else:
+                    saved_marks = {
+                        'marathi': 0, 'english': 0, 'mathematics': 0, 
+                        'science': 0, 'sanskrit': 0, 'history': 0, 'geography': 0, 'hindi': 0, 
+                        'environmental_studies': 0, 'environmental_studies_1': 0, 'environmental_studies_2': 0
+                    }
                 
                 # Load marks based on tab type - STRICT TAB ISOLATION
                 marks_dir = 'student_marks'
@@ -4072,28 +4080,50 @@ def get_unit_test_marks():
             except:
                 pass
             
-            final_student = {
-                'roll_no': roll_no,
-                'name': student_data['name'],
-                'standard': student_data['standard'],
-                'division': student_data['division'],
-                'mobile_number': mobile_number,
-                # Convert -1 to 'A' for display (absent marks)
-                'marathi': 'A' if subject_marks.get('मराठी', 0) == -1 else subject_marks.get('मराठी', 0),
-                # For 9th F class, show हिंदी in sanskrit field; for others show संस्कृत
-                'sanskrit': ('A' if subject_marks.get('हिंदी', 0) == -1 else subject_marks.get('हिंदी', 0)) if teacher_class == '9th F' else ('A' if subject_marks.get('संस्कृत', 0) == -1 else subject_marks.get('संस्कृत', 0)),
-                'english': 'A' if subject_marks.get('इंग्रजी', 0) == -1 else subject_marks.get('इंग्रजी', 0),
-                'mathematics': 'A' if subject_marks.get('गणित', 0) == -1 else subject_marks.get('गणित', 0),
-                'science': 'A' if subject_marks.get('विज्ञान', 0) == -1 else subject_marks.get('विज्ञान', 0),
-                'history': 'A' if subject_marks.get('इतिहास', 0) == -1 else subject_marks.get('इतिहास', 0),
-                'geography': 'A' if subject_marks.get('भूगोल', 0) == -1 else subject_marks.get('भूगोल', 0),
-                'hindi': 'A' if subject_marks.get('हिंदी', 0) == -1 else subject_marks.get('हिंदी', 0),
-                'total_marks': total,
-                'percentage': percentage,
-                'result': result,
-                'test_type': 'घटक चाचणी',
-                'test_no': test_no
-            }
+            # Conditional final_student structure for 9th F class (no संस्कृत field)
+            if teacher_class == '9th F':
+                final_student = {
+                    'roll_no': roll_no,
+                    'name': student_data['name'],
+                    'standard': student_data['standard'],
+                    'division': student_data['division'],
+                    'mobile_number': mobile_number,
+                    # Convert -1 to 'A' for display (absent marks)
+                    'marathi': 'A' if subject_marks.get('मराठी', 0) == -1 else subject_marks.get('मराठी', 0),
+                    'english': 'A' if subject_marks.get('इंग्रजी', 0) == -1 else subject_marks.get('इंग्रजी', 0),
+                    'mathematics': 'A' if subject_marks.get('गणित', 0) == -1 else subject_marks.get('गणित', 0),
+                    'science': 'A' if subject_marks.get('विज्ञान', 0) == -1 else subject_marks.get('विज्ञान', 0),
+                    'history': 'A' if subject_marks.get('इतिहास', 0) == -1 else subject_marks.get('इतिहास', 0),
+                    'geography': 'A' if subject_marks.get('भूगोल', 0) == -1 else subject_marks.get('भूगोल', 0),
+                    'hindi': 'A' if subject_marks.get('हिंदी', 0) == -1 else subject_marks.get('हिंदी', 0),
+                    'total_marks': total,
+                    'percentage': percentage,
+                    'result': result,
+                    'test_type': 'घटक चाचणी',
+                    'test_no': test_no
+                }
+            else:
+                final_student = {
+                    'roll_no': roll_no,
+                    'name': student_data['name'],
+                    'standard': student_data['standard'],
+                    'division': student_data['division'],
+                    'mobile_number': mobile_number,
+                    # Convert -1 to 'A' for display (absent marks)
+                    'marathi': 'A' if subject_marks.get('मराठी', 0) == -1 else subject_marks.get('मराठी', 0),
+                    'sanskrit': 'A' if subject_marks.get('संस्कृत', 0) == -1 else subject_marks.get('संस्कृत', 0),
+                    'english': 'A' if subject_marks.get('इंग्रजी', 0) == -1 else subject_marks.get('इंग्रजी', 0),
+                    'mathematics': 'A' if subject_marks.get('गणित', 0) == -1 else subject_marks.get('गणित', 0),
+                    'science': 'A' if subject_marks.get('विज्ञान', 0) == -1 else subject_marks.get('विज्ञान', 0),
+                    'history': 'A' if subject_marks.get('इतिहास', 0) == -1 else subject_marks.get('इतिहास', 0),
+                    'geography': 'A' if subject_marks.get('भूगोल', 0) == -1 else subject_marks.get('भूगोल', 0),
+                    'hindi': 'A' if subject_marks.get('हिंदी', 0) == -1 else subject_marks.get('हिंदी', 0),
+                    'total_marks': total,
+                    'percentage': percentage,
+                    'result': result,
+                    'test_type': 'घटक चाचणी',
+                    'test_no': test_no
+                }
             
             final_students.append(final_student)
         
@@ -4767,18 +4797,33 @@ def calculate_class_statistics_from_session():
                 student_marks[subject] = subject_marks
                 total_marks += subject_marks
             
-            performance = {
-                'name': student_name,
-                'roll_no': roll_no,
-                'marathi': student_marks.get('मराठी', 15),
-                'sanskrit': student_marks.get('संस्कृत', 15),
-                'english': student_marks.get('इंग्रजी', 15),
-                'math': student_marks.get('गणित', 15),
-                'science': student_marks.get('विज्ञान', 15),
-                'history': student_marks.get('इतिहास', 15),
-                'total': total_marks,
-                'percentage': round((total_marks / 120) * 100, 1) if total_marks > 0 else 0  # Will fix later in comprehensive solution
-            }
+            # Conditional performance structure for 9th F class (no संस्कृत field)
+            if teacher_class == '9th F':
+                performance = {
+                    'name': student_name,
+                    'roll_no': roll_no,
+                    'marathi': student_marks.get('मराठी', 15),
+                    'english': student_marks.get('इंग्रजी', 15),
+                    'math': student_marks.get('गणित', 15),
+                    'science': student_marks.get('विज्ञान', 15),
+                    'history': student_marks.get('इतिहास', 15),
+                    'hindi': student_marks.get('हिंदी', 15),
+                    'total': total_marks,
+                    'percentage': round((total_marks / 120) * 100, 1) if total_marks > 0 else 0
+                }
+            else:
+                performance = {
+                    'name': student_name,
+                    'roll_no': roll_no,
+                    'marathi': student_marks.get('मराठी', 15),
+                    'sanskrit': student_marks.get('संस्कृत', 15),
+                    'english': student_marks.get('इंग्रजी', 15),
+                    'math': student_marks.get('गणित', 15),
+                    'science': student_marks.get('विज्ञान', 15),
+                    'history': student_marks.get('इतिहास', 15),
+                    'total': total_marks,
+                    'percentage': round((total_marks / 120) * 100, 1) if total_marks > 0 else 0
+                }
             student_performances.append(performance)
         
         # Sort by total marks (descending) to get actual top performers
@@ -4792,18 +4837,33 @@ def calculate_class_statistics_from_session():
         top_4_students = student_performances[:4]
         
         for idx, performer in enumerate(top_4_students, 1):
-            top_performer = {
-                'rank': idx,
-                'name': performer['name'],
-                'marathi': performer.get('marathi', 0),
-                'sanskrit': performer.get('sanskrit', 0),
-                'english': performer.get('english', 0),
-                'math': performer.get('math', 0),
-                'science': performer.get('science', 0),
-                'history': performer.get('history', 0),
-                'total': performer['total'],
-                'percentage': performer['percentage']
-            }
+            # Conditional top_performer structure for 9th F class (no संस्कृत field)
+            if teacher_class == '9th F':
+                top_performer = {
+                    'rank': idx,
+                    'name': performer['name'],
+                    'marathi': performer.get('marathi', 0),
+                    'english': performer.get('english', 0),
+                    'math': performer.get('math', 0),
+                    'science': performer.get('science', 0),
+                    'history': performer.get('history', 0),
+                    'hindi': performer.get('hindi', 0),
+                    'total': performer['total'],
+                    'percentage': performer['percentage']
+                }
+            else:
+                top_performer = {
+                    'rank': idx,
+                    'name': performer['name'],
+                    'marathi': performer.get('marathi', 0),
+                    'sanskrit': performer.get('sanskrit', 0),
+                    'english': performer.get('english', 0),
+                    'math': performer.get('math', 0),
+                    'science': performer.get('science', 0),
+                    'history': performer.get('history', 0),
+                    'total': performer['total'],
+                    'percentage': performer['percentage']
+                }
             top_performers.append(top_performer)
         
         statistics['top_performers'] = top_performers
