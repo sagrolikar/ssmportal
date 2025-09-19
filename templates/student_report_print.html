@@ -356,8 +356,8 @@
                     <th rowspan="2">Roll No.</th>
                     <th rowspan="2">Name</th>
                     <th rowspan="2">मराठी</th>
-                    {% if student.standard == '9' and student.division == 'F' %}
-                    <th rowspan="2">हिंदी</th>
+                    {% if student.standard == '9' or student.standard == '10' %}
+                    <th rowspan="2">हिंदी/संस्कृत</th>
                     {% else %}
                     <th rowspan="2">संस्कृत</th>
                     {% endif %}

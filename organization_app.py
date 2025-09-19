@@ -4000,7 +4000,12 @@ def get_unit_test_marks():
         
         # Calculate totals and convert to final format
         final_students = []
-        subject_list = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल', 'हिंदी']
+        # Conditional subject list for 9th and 10th classes
+        teacher_class = f"{standard} {division}"
+        if teacher_class and ('9th' in teacher_class or '10th' in teacher_class):
+            subject_list = ['मराठी', 'हिंदी/संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल', 'हिंदी']
+        else:
+            subject_list = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल', 'हिंदी']
         
         for roll_no, student_data in student_marks.items():
             # Calculate total marks
@@ -4287,7 +4292,11 @@ def print_student_report(roll_no):
                 # Create subjects list based on exam type
                 if exam_type in ['first', 'second']:
                     # प्रथम सत्र and द्वितीय सत्र subjects
-                    subject_names = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल', 'हिंदी']
+                    # Conditional subject list for 9th and 10th classes
+                    if teacher_class and ('9th' in teacher_class or '10th' in teacher_class):
+                        subject_names = ['मराठी', 'हिंदी/संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल', 'हिंदी']
+                    else:
+                        subject_names = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल', 'हिंदी']
                     subjects = []
                     
                     if marks_data:
@@ -4604,7 +4613,11 @@ def calculate_class_statistics_from_session():
         subject_names = sorted(list(actual_subjects))
         print(f"📊 Using ACTUAL subjects from database: {subject_names}")
     else:
-        subject_names = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास']
+        # Conditional fallback subjects for 9th and 10th classes
+        if teacher_class and ('9th' in teacher_class or '10th' in teacher_class):
+            subject_names = ['मराठी', 'हिंदी/संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास']
+        else:
+            subject_names = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास']
         print(f"📊 Using fallback subjects: {subject_names}")
     
     # Build a dictionary of marks by student
@@ -7701,7 +7714,11 @@ def download_ahwal_sms_pdf():
                     # For Ghatak Chachni, check subject-wise marks instead of percentage
                     # Only check subjects that have marks entered (skip 0 marks)
                     subjects_with_marks = []
-                    subject_list = ['मराठी', 'हिंदी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल']
+                    # Conditional subject list for 9th and 10th classes  
+                    if teacher_class and ('9th' in teacher_class or '10th' in teacher_class):
+                        subject_list = ['मराठी', 'हिंदी/संस्कृत', 'हिंदी', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल']
+                    else:
+                        subject_list = ['मराठी', 'हिंदी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल']
                     
                     for subject_name in subject_list:
                         marks = marks_data.get(subject_name, 0)
