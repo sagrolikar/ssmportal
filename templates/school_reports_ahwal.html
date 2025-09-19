@@ -2499,7 +2499,11 @@
                                     पर्यवेक्षक
                                 </div>
                                 <div style="font-size: 9px; color: #666; margin-top: 2px;">
+                                    {% if teacher_class and ('9th' in teacher_class or '10th' in teacher_class) %}
+                                    उपमुख्याध्यापक श्री विभुते संभाजी
+                                    {% else %}
                                     श्री. आकाश शिंदे
+                                    {% endif %}
                                 </div>
                             </div>
                             <div style="text-align: center; width: 30%;">

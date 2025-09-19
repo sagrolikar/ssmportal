@@ -367,7 +367,13 @@
             </div>
             <div class="signature-box">
                 <div class="signature-line">पर्यवेक्षक</div>
-                <div style="font-size: 9px; color: #666;">श्री. आकाश शिंदे</div>
+                <div style="font-size: 9px; color: #666;">
+                    {% if data.class_name and ('9th' in data.class_name or '10th' in data.class_name) %}
+                    उपमुख्याध्यापक श्री विभुते संभाजी
+                    {% else %}
+                    श्री. आकाश शिंदे
+                    {% endif %}
+                </div>
             </div>
             <div class="signature-box">
                 <div class="signature-line">मुख्याध्यापक</div>
