@@ -366,10 +366,16 @@
                 <div style="font-size: 9px; color: #666;">{{ data.teacher_name }}</div>
             </div>
             <div class="signature-box">
-                <div class="signature-line">पर्यवेक्षक</div>
+                <div class="signature-line">
+                    {% if data.class_name and ('9th' in data.class_name or '10th' in data.class_name) %}
+                    उपमुख्याध्यापक
+                    {% else %}
+                    पर्यवेक्षक
+                    {% endif %}
+                </div>
                 <div style="font-size: 9px; color: #666;">
                     {% if data.class_name and ('9th' in data.class_name or '10th' in data.class_name) %}
-                    उपमुख्याध्यापक श्री विभुते संभाजी
+                    श्री विभुते संभाजी
                     {% else %}
                     श्री. आकाश शिंदे
                     {% endif %}
