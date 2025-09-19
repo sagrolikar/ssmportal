@@ -3346,7 +3346,9 @@ def school_reports_ahwal():
                             elif subject_name == 'इतिहास':
                                 saved_marks['history'] = display_marks
                             elif subject_name == 'संस्कृत':
-                                saved_marks['sanskrit'] = display_marks
+                                # Only set sanskrit for non-9th F classes
+                                if teacher_class != '9th F':
+                                    saved_marks['sanskrit'] = display_marks
                             elif subject_name == 'हिंदी':
                                 saved_marks['hindi'] = display_marks
                             elif subject_name == 'भूगोल':
@@ -3458,8 +3460,10 @@ def school_reports_ahwal():
                                         saved_marks['geography'] = marks_value
                                         print(f"DEBUG: Set geography = {marks_value}")
                                     elif subject_name == 'संस्कृत':
-                                        saved_marks['sanskrit'] = marks_value
-                                        print(f"DEBUG: Set sanskrit = {marks_value}")
+                                        # Only set sanskrit for non-9th F classes
+                                        if teacher_class != '9th F':
+                                            saved_marks['sanskrit'] = marks_value
+                                            print(f"DEBUG: Set sanskrit = {marks_value}")
                                     elif subject_name == 'हिंदी':
                                         saved_marks['hindi'] = marks_value
                                         print(f"DEBUG: Set hindi = {marks_value}")
@@ -3472,28 +3476,52 @@ def school_reports_ahwal():
                         except Exception as e:
                             pass
                 
-                student_dict = {
-                    'roll_no': actual_roll_no,
-                    'name': student_name,
-                    'standard': standard,
-                    'division': division,
-                    # Use ACTUAL saved marks - not demo data
-                    'marathi': saved_marks['marathi'],
-                    'english': saved_marks['english'], 
-                    'mathematics': saved_marks['mathematics'],
-                    'science': saved_marks['science'],
-                    'sanskrit': saved_marks['sanskrit'],
-                    'history': saved_marks['history'],
-                    'geography': saved_marks['geography'],
-                    'hindi': saved_marks['hindi'],
-                    'environmental_studies': saved_marks.get('environmental_studies', 0),
-                    'environmental_studies_1': saved_marks.get('environmental_studies_1', 0),
-                    'environmental_studies_2': saved_marks.get('environmental_studies_2', 0),
-                    'total_marks': 0,
-                    'percentage': 0.0,
-                    'grade': 'D',
-                    'result': 'मार्क्स भरा'
-                }
+                # Conditional student_dict structure for 9th F class (no sanskrit field)
+                if teacher_class == '9th F':
+                    student_dict = {
+                        'roll_no': actual_roll_no,
+                        'name': student_name,
+                        'standard': standard,
+                        'division': division,
+                        # Use ACTUAL saved marks - not demo data
+                        'marathi': saved_marks['marathi'],
+                        'english': saved_marks['english'], 
+                        'mathematics': saved_marks['mathematics'],
+                        'science': saved_marks['science'],
+                        'history': saved_marks['history'],
+                        'geography': saved_marks['geography'],
+                        'hindi': saved_marks['hindi'],
+                        'environmental_studies': saved_marks.get('environmental_studies', 0),
+                        'environmental_studies_1': saved_marks.get('environmental_studies_1', 0),
+                        'environmental_studies_2': saved_marks.get('environmental_studies_2', 0),
+                        'total_marks': 0,
+                        'percentage': 0.0,
+                        'grade': 'D',
+                        'result': 'मार्क्स भरा'
+                    }
+                else:
+                    student_dict = {
+                        'roll_no': actual_roll_no,
+                        'name': student_name,
+                        'standard': standard,
+                        'division': division,
+                        # Use ACTUAL saved marks - not demo data
+                        'marathi': saved_marks['marathi'],
+                        'english': saved_marks['english'], 
+                        'mathematics': saved_marks['mathematics'],
+                        'science': saved_marks['science'],
+                        'sanskrit': saved_marks['sanskrit'],
+                        'history': saved_marks['history'],
+                        'geography': saved_marks['geography'],
+                        'hindi': saved_marks['hindi'],
+                        'environmental_studies': saved_marks.get('environmental_studies', 0),
+                        'environmental_studies_1': saved_marks.get('environmental_studies_1', 0),
+                        'environmental_studies_2': saved_marks.get('environmental_studies_2', 0),
+                        'total_marks': 0,
+                        'percentage': 0.0,
+                        'grade': 'D',
+                        'result': 'मार्क्स भरा'
+                    }
                 
                 # DEBUG: Log what हिंदी marks were loaded for this student
                 if saved_marks['hindi'] > 0:
