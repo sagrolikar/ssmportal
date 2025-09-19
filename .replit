@@ -38,11 +38,11 @@ localPort = 5001
 externalPort = 3000
 
 [[ports]]
-localPort = 41145
-externalPort = 3001
+localPort = 38931
+externalPort = 3002
 
 [[ports]]
-localPort = 43139
-externalPort = 3002
+localPort = 41145
+externalPort = 3001
 
 [agent]

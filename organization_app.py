@@ -3548,15 +3548,26 @@ def school_reports_ahwal():
                 # Set basic pass/fail status for Ghatak Chachni - minimum 7 marks per subject required
                 # Only check subjects that have marks entered (skip 0 marks which means not entered)
                 subjects_with_marks = []
-                subject_names_map = {
-                    'marathi': 'मराठी',
-                    'hindi': 'हिंदी',
-                    'english': 'इंग्रजी',
-                    'mathematics': 'गणित',
-                    'science': 'विज्ञान',
-                    'sanskrit': 'संस्कृत',
-                    'history': 'इतिहास'
-                }
+                # Conditional subject_names_map for 9th F class (no संस्कृत)
+                if teacher_class == '9th F':
+                    subject_names_map = {
+                        'marathi': 'मराठी',
+                        'hindi': 'हिंदी',
+                        'english': 'इंग्रजी',
+                        'mathematics': 'गणित',
+                        'science': 'विज्ञान',
+                        'history': 'इतिहास'
+                    }
+                else:
+                    subject_names_map = {
+                        'marathi': 'मराठी',
+                        'hindi': 'हिंदी',
+                        'english': 'इंग्रजी',
+                        'mathematics': 'गणित',
+                        'science': 'विज्ञान',
+                        'sanskrit': 'संस्कृत',
+                        'history': 'इतिहास'
+                    }
                 
                 # Collect only subjects with actual marks entered (not 0)
                 for subject_key, subject_name in subject_names_map.items():
