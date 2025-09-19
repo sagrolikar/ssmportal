@@ -4346,56 +4346,112 @@ def print_student_report(roll_no):
             print(f"Error loading student: {e}")
     
     if not student:
+        # Check if this is 9th F class for special subject handling
+        teacher_class = session.get('teacher_class', '5th A')
+        is_9th_f_class = (teacher_class == '9th F' or teacher_class == '9F')
+        
         # Default sample student for demo
-        student = {
-            'roll_no': roll_no,
-            'name': 'नमुना विद्यार्थी',
-            'standard': '8',
-            'division': 'A', 
-            'academic_year': '2025-26',
-            'exam_type': 'Unit Test 1',
-            'exam_date': '15-01-2025',
-            'teacher_name': get_profile_name('teacher_name', session.get('teacher_name', 'श्री. राज पाटील')),
-            'supervisor_name': get_profile_name('supervisor_name', 'श्री. विकास देसाई'),
-            'principal_name': get_profile_name('principal_name', 'डॉ. सुनीता शर्मा'),
-            'profile_logo': get_profile_name('logo_path', ''),
-            'subjects': [
-                {'name': 'मराठी', 'marks': 17, 'max_marks': 20, 'grade': 'A'},
-                {'name': 'संस्कृत', 'marks': 16, 'max_marks': 20, 'grade': 'A'},
-                {'name': 'इंग्रजी', 'marks': 16, 'max_marks': 20, 'grade': 'B+'},
-                {'name': 'गणित', 'marks': 18, 'max_marks': 20, 'grade': 'A+'},
-                {'name': 'विज्ञान', 'marks': 18, 'max_marks': 20, 'grade': 'A'},
-                {'name': 'इतिहास', 'marks': 16, 'max_marks': 20, 'grade': 'B+'},
-                {'name': 'भूगोल', 'marks': 16, 'max_marks': 20, 'grade': 'A'},
-                {'name': 'नागरिकशास्त्र', 'marks': 17, 'max_marks': 20, 'grade': 'A'},
-                {'name': 'कामगिरी', 'marks': 15, 'max_marks': 20, 'grade': 'B+'},
-                {'name': 'परिणाम', 'marks': 18, 'max_marks': 20, 'grade': 'A'}
-            ],
-            'total_marks': 167,
-            'max_total': 200,
-            'percentage': 83.5
-        }
+        if is_9th_f_class:
+            # 9th F special: Use हिंदी instead of संस्कृत in demo student
+            student = {
+                'roll_no': roll_no,
+                'name': 'नमुना विद्यार्थी',
+                'standard': '9',
+                'division': 'F', 
+                'academic_year': '2025-26',
+                'exam_type': 'Unit Test 1',
+                'exam_date': '15-01-2025',
+                'teacher_name': get_profile_name('teacher_name', session.get('teacher_name', 'श्री. प्रमोद भंडारे')),
+                'supervisor_name': get_profile_name('supervisor_name', 'श्री. विकास देसाई'),
+                'principal_name': get_profile_name('principal_name', 'डॉ. सुनीता शर्मा'),
+                'profile_logo': get_profile_name('logo_path', ''),
+                'subjects': [
+                    {'name': 'मराठी', 'marks': 17, 'max_marks': 20, 'grade': 'A'},
+                    {'name': 'हिंदी', 'marks': 16, 'max_marks': 20, 'grade': 'A'},
+                    {'name': 'इंग्रजी', 'marks': 16, 'max_marks': 20, 'grade': 'B+'},
+                    {'name': 'गणित', 'marks': 18, 'max_marks': 20, 'grade': 'A+'},
+                    {'name': 'विज्ञान', 'marks': 18, 'max_marks': 20, 'grade': 'A'},
+                    {'name': 'इतिहास', 'marks': 16, 'max_marks': 20, 'grade': 'B+'},
+                    {'name': 'भूगोल', 'marks': 16, 'max_marks': 20, 'grade': 'A'}
+                ],
+                'total_marks': 119,
+                'max_total': 140,
+                'percentage': 85.0
+            }
+        else:
+            # Default demo student for other classes
+            student = {
+                'roll_no': roll_no,
+                'name': 'नमुना विद्यार्थी',
+                'standard': '8',
+                'division': 'A', 
+                'academic_year': '2025-26',
+                'exam_type': 'Unit Test 1',
+                'exam_date': '15-01-2025',
+                'teacher_name': get_profile_name('teacher_name', session.get('teacher_name', 'श्री. राज पाटील')),
+                'supervisor_name': get_profile_name('supervisor_name', 'श्री. विकास देसाई'),
+                'principal_name': get_profile_name('principal_name', 'डॉ. सुनीता शर्मा'),
+                'profile_logo': get_profile_name('logo_path', ''),
+                'subjects': [
+                    {'name': 'मराठी', 'marks': 17, 'max_marks': 20, 'grade': 'A'},
+                    {'name': 'संस्कृत', 'marks': 16, 'max_marks': 20, 'grade': 'A'},
+                    {'name': 'इंग्रजी', 'marks': 16, 'max_marks': 20, 'grade': 'B+'},
+                    {'name': 'गणित', 'marks': 18, 'max_marks': 20, 'grade': 'A+'},
+                    {'name': 'विज्ञान', 'marks': 18, 'max_marks': 20, 'grade': 'A'},
+                    {'name': 'इतिहास', 'marks': 16, 'max_marks': 20, 'grade': 'B+'},
+                    {'name': 'भूगोल', 'marks': 16, 'max_marks': 20, 'grade': 'A'},
+                    {'name': 'नागरिकशास्त्र', 'marks': 17, 'max_marks': 20, 'grade': 'A'},
+                    {'name': 'कामगिरी', 'marks': 15, 'max_marks': 20, 'grade': 'B+'},
+                    {'name': 'परिणाम', 'marks': 18, 'max_marks': 20, 'grade': 'A'}
+                ],
+                'total_marks': 167,
+                'max_total': 200,
+                'percentage': 83.5
+            }
     
     # Add class statistics for वर्ग घोषवारा table in individual PDF only
     try:
         class_statistics = calculate_class_statistics_from_session()
     except Exception as e:
+        # Check if this is 9th F class for special subject handling
+        teacher_class = session.get('teacher_class', '5th A')
+        is_9th_f_class = (teacher_class == '9th F' or teacher_class == '9F')
+        
         # Fallback real data for PDF (matches current class data)
-        class_statistics = {
-            'total_students': 57,
-            'appeared': 57,
-            'pass_count': 40,
-            'fail_count': 17,
-            'percentage': 70.2,
-            'subjects': {
-                'मराठी': {'total': 57, 'appeared': 56, 'pass': 54, 'fail': 2, 'percentage': 96.4},
-                'संस्कृत': {'total': 57, 'appeared': 57, 'pass': 52, 'fail': 5, 'percentage': 91.2},
-                'इंग्रजी': {'total': 57, 'appeared': 54, 'pass': 47, 'fail': 7, 'percentage': 87.0},
-                'गणित': {'total': 57, 'appeared': 55, 'pass': 46, 'fail': 9, 'percentage': 83.6},
-                'विज्ञान': {'total': 57, 'appeared': 57, 'pass': 52, 'fail': 5, 'percentage': 91.2},
-                'इतिहास': {'total': 57, 'appeared': 57, 'pass': 54, 'fail': 3, 'percentage': 94.7}
+        if is_9th_f_class:
+            # 9th F special: Use हिंदी instead of संस्कृत
+            class_statistics = {
+                'total_students': 57,
+                'appeared': 57,
+                'pass_count': 40,
+                'fail_count': 17,
+                'percentage': 70.2,
+                'subjects': {
+                    'मराठी': {'total': 57, 'appeared': 56, 'pass': 54, 'fail': 2, 'percentage': 96.4},
+                    'हिंदी': {'total': 57, 'appeared': 57, 'pass': 52, 'fail': 5, 'percentage': 91.2},
+                    'इंग्रजी': {'total': 57, 'appeared': 54, 'pass': 47, 'fail': 7, 'percentage': 87.0},
+                    'गणित': {'total': 57, 'appeared': 55, 'pass': 46, 'fail': 9, 'percentage': 83.6},
+                    'विज्ञान': {'total': 57, 'appeared': 57, 'pass': 52, 'fail': 5, 'percentage': 91.2},
+                    'इतिहास': {'total': 57, 'appeared': 57, 'pass': 54, 'fail': 3, 'percentage': 94.7}
+                }
             }
-        }
+        else:
+            # Default fallback for other classes
+            class_statistics = {
+                'total_students': 57,
+                'appeared': 57,
+                'pass_count': 40,
+                'fail_count': 17,
+                'percentage': 70.2,
+                'subjects': {
+                    'मराठी': {'total': 57, 'appeared': 56, 'pass': 54, 'fail': 2, 'percentage': 96.4},
+                    'संस्कृत': {'total': 57, 'appeared': 57, 'pass': 52, 'fail': 5, 'percentage': 91.2},
+                    'इंग्रजी': {'total': 57, 'appeared': 54, 'pass': 47, 'fail': 7, 'percentage': 87.0},
+                    'गणित': {'total': 57, 'appeared': 55, 'pass': 46, 'fail': 9, 'percentage': 83.6},
+                    'विज्ञान': {'total': 57, 'appeared': 57, 'pass': 52, 'fail': 5, 'percentage': 91.2},
+                    'इतिहास': {'total': 57, 'appeared': 57, 'pass': 54, 'fail': 3, 'percentage': 94.7}
+                }
+            }
     
     # Check if PDF download is requested
     download_pdf = request.args.get('download') == 'pdf'
