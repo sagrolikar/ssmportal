@@ -666,8 +666,8 @@
                                             <th>वर्ग</th>
                                             <th>मोबाइल नंबर</th>
                                             <th>मराठी</th>
-                                            {% if teacher_class == '9th F' %}
-                                            <th>हिंदी</th>
+                                            {% if teacher_class and ('9th' in teacher_class or '10th' in teacher_class) %}
+                                            <th>हिंदी/संस्कृत</th>
                                             {% else %}
                                             <th>संस्कृत</th>
                                             {% endif %}
@@ -2442,9 +2442,9 @@
                                 tableHTML += '<th style="border: 1px solid #000; padding: 4px; text-align: center;">क्र</th>';
                                 tableHTML += '<th style="border: 1px solid #000; padding: 4px; text-align: center;">नाव</th>';
                                 tableHTML += '<th style="border: 1px solid #000; padding: 4px; text-align: center;">मराठी</th>';
-                                // Conditional subject header for 9th F class
-                                if (window.teacherClass === '9th F') {
-                                    tableHTML += '<th style="border: 1px solid #000; padding: 4px; text-align: center;">हिंदी</th>';
+                                // Conditional subject header for 9th and 10th classes
+                                if (window.teacherClass && (window.teacherClass.includes('9th') || window.teacherClass.includes('10th'))) {
+                                    tableHTML += '<th style="border: 1px solid #000; padding: 4px; text-align: center;">हिंदी/संस्कृत</th>';
                                 } else {
                                     tableHTML += '<th style="border: 1px solid #000; padding: 4px; text-align: center;">संस्कृत</th>';
                                 }
