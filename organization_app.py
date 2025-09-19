@@ -4075,7 +4075,8 @@ def get_unit_test_marks():
                 'mobile_number': mobile_number,
                 # Convert -1 to 'A' for display (absent marks)
                 'marathi': 'A' if subject_marks.get('मराठी', 0) == -1 else subject_marks.get('मराठी', 0),
-                'sanskrit': 'A' if subject_marks.get('संस्कृत', 0) == -1 else subject_marks.get('संस्कृत', 0),
+                # For 9th F class, show हिंदी in sanskrit field; for others show संस्कृत
+                'sanskrit': ('A' if subject_marks.get('हिंदी', 0) == -1 else subject_marks.get('हिंदी', 0)) if teacher_class == '9th F' else ('A' if subject_marks.get('संस्कृत', 0) == -1 else subject_marks.get('संस्कृत', 0)),
                 'english': 'A' if subject_marks.get('इंग्रजी', 0) == -1 else subject_marks.get('इंग्रजी', 0),
                 'mathematics': 'A' if subject_marks.get('गणित', 0) == -1 else subject_marks.get('गणित', 0),
                 'science': 'A' if subject_marks.get('विज्ञान', 0) == -1 else subject_marks.get('विज्ञान', 0),
@@ -7664,7 +7665,11 @@ def download_ahwal_sms_pdf():
                     return marks_value
                 
                 marathi_marks = marks_by_subject.get('मराठी', {}).get(roll_no, 0)
-                sanskrit_marks = marks_by_subject.get('संस्कृत', {}).get(roll_no, 0)
+                # For 9th F class, get हिंदी marks for sanskrit field; for others get संस्कृत
+                if teacher_class == '9th F':
+                    sanskrit_marks = marks_by_subject.get('हिंदी', {}).get(roll_no, 0)
+                else:
+                    sanskrit_marks = marks_by_subject.get('संस्कृत', {}).get(roll_no, 0)
                 hindi_marks = marks_by_subject.get('हिंदी', {}).get(roll_no, 0)
                 english_marks = marks_by_subject.get('इंग्रजी', {}).get(roll_no, 0)
                 math_marks = marks_by_subject.get('गणित', {}).get(roll_no, 0)
