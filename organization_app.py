@@ -3708,6 +3708,10 @@ def school_reports_ahwal():
                 std_num = int(student_standard.replace('th', '').replace('st', '').replace('nd', '').replace('rd', ''))
                 if std_num <= 5:
                     dynamic_subjects = ['मराठी', 'परिसर अभ्यास १', 'परिसर अभ्यास २', 'इंग्रजी', 'गणित', 'हिंदी']
+                elif student_standard == '9th' and student_division == 'F':
+                    # Special case for 9th F - use हिंदी instead of संस्कृत
+                    dynamic_subjects = ['मराठी', 'हिंदी', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल']
+                    print(f"📊 AHWAL subjects source: 9th F SPECIAL - {dynamic_subjects}")
                 else:
                     dynamic_subjects = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल', 'हिंदी']
                 print(f"📊 AHWAL subjects source: FALLBACK (std={std_num}) - {dynamic_subjects}")
@@ -3719,6 +3723,10 @@ def school_reports_ahwal():
                 std_num = int(student_standard.replace('th', '').replace('st', '').replace('nd', '').replace('rd', ''))
                 if std_num <= 5:
                     dynamic_subjects = ['मराठी', 'परिसर अभ्यास १', 'परिसर अभ्यास २', 'इंग्रजी', 'गणित', 'हिंदी']
+                elif student_standard == '9th' and student_division == 'F':
+                    # Emergency fallback for 9th F - use हिंदी instead of संस्कृत
+                    dynamic_subjects = ['मराठी', 'हिंदी', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल']
+                    print(f"📊 AHWAL subjects source: 9th F EMERGENCY - {dynamic_subjects}")
                 else:
                     dynamic_subjects = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल', 'हिंदी']
                 print(f"📊 AHWAL subjects source: EMERGENCY_FALLBACK (std={std_num}) - {dynamic_subjects}")
