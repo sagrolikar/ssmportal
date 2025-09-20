@@ -907,9 +907,29 @@
                 return;
             }
             
+            // Check if marks exceed batch marks limit
+            const batchMarksInput = document.getElementById('batchMarks');
+            if (batchMarksInput && batchMarksInput.value) {
+                const batchMarksLimit = parseInt(batchMarksInput.value);
+                if (marks > batchMarksLimit) {
+                    alert(`⚠️ बॅच मार्क्स ${batchMarksLimit} आहेत!\n\nविद्यार्थ्याला ${batchMarksLimit} पेक्षा जास्त गुण देता येत नाहीत.\n\nकृपया ${batchMarksLimit} किंवा त्यापेक्षा कमी गुण एंटर करा.`);
+                    input.value = '';
+                    input.focus();
+                    
+                    // Reset grade and status
+                    const gradeElement = document.getElementById(`grade-${rowIndex}`);
+                    const statusElement = document.getElementById(`status-${rowIndex}`);
+                    gradeElement.textContent = '-';
+                    gradeElement.className = 'grade-badge bg-secondary text-white';
+                    statusElement.textContent = 'प्रलंबित';
+                    statusElement.className = 'badge bg-warning';
+                    return;
+                }
+            }
+            
             // If valid, calculate grade
-            if (marks >= 0 && marks <= 20) {
-                calculateGrade(input, rowIndex, 20);
+            if (marks >= 0 && marks <= 200) {
+                calculateGrade(input, rowIndex, 200);
             }
         }
         
