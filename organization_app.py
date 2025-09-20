@@ -3664,7 +3664,7 @@ def school_reports_ahwal():
         print(f"First student marathi mark: {all_students[0].get('marathi', 'KEY_NOT_FOUND')}")
         print(f"First student english mark: {all_students[0].get('english', 'KEY_NOT_FOUND')}")
     
-    # 🎯 UNIFIED SUBJECT RESOLUTION: Use same logic as घोषवारा PDF (architect recommendation)
+    # 🎯 UNIFIED SUBJECT RESOLUTION: Check Subject table FIRST, then marks table
     dynamic_subjects = []
     subject_field_mapping = {}
     
@@ -3686,59 +3686,83 @@ def school_reports_ahwal():
         
         print(f"🔍 AHWAL UNIFIED: Parsed class '{teacher_class}' → standard='{student_standard}', division='{student_division}'")
         
-        # SAME DATABASE QUERY AS घोषवारा: Use exact same aggregation logic
+        # 🆕 FIRST: Check Subject table for registered subjects
         try:
-            marks_entries = GhatakMarks.query.filter_by(
-                standard=student_standard,
-                division=student_division,
-                test_no='चाचणी 1'
-            ).all()
+            # Look for subjects registered for this class and exam type
+            exam_types_to_check = ['घटक चाचणी', 'प्रथम सत्र', 'द्वितीय सत्र']
+            registered_subjects = set()
             
-            print(f"🔍 AHWAL UNIFIED: Found {len(marks_entries)} marks entries in database")
-            
-            # EXACT SAME AGGREGATION as calculate_class_statistics_from_session()
-            actual_subjects = set()
-            for mark_entry in marks_entries:
-                actual_subjects.add(mark_entry.subject)
+            for exam_type in exam_types_to_check:
+                subjects_from_db = Subject.query.filter_by(
+                    standard=student_standard,
+                    division=student_division,
+                    exam_type=exam_type,
+                    is_active=True
+                ).all()
                 
-            print(f"🔍 AHWAL UNIFIED: Raw subjects from DB: {actual_subjects}")
+                for subject in subjects_from_db:
+                    registered_subjects.add(subject.name)
+                    print(f"🔍 SUBJECT TABLE: Found subject '{subject.name}' for {exam_type}")
             
-            # Convert to sorted list for template
-            if actual_subjects:
-                # Extract standard number for filtering logic
-                std_num = int(student_standard.replace('th', '').replace('st', '').replace('nd', '').replace('rd', ''))
-                
-                # For 5th class unit tests, filter only subjects with actual marks
-                if std_num <= 5 and tab_type == 'unit':
-                    # Filter subjects that have non-zero marks for this specific test
-                    subjects_with_marks = set()
-                    for mark_entry in marks_entries:
-                        if mark_entry.marks and mark_entry.marks != 0 and mark_entry.marks != -1:
-                            subjects_with_marks.add(mark_entry.subject)
-                    
-                    # Use only subjects that have marks
-                    if subjects_with_marks:
-                        dynamic_subjects = sorted(list(subjects_with_marks))
-                        print(f"📊 AHWAL 5th UNIT TEST: Filtered subjects with marks - {dynamic_subjects}")
-                    else:
-                        # If no marks yet, show all possible subjects for entry
-                        dynamic_subjects = sorted(list(actual_subjects))
-                        print(f"📊 AHWAL 5th UNIT TEST: All subjects (no marks yet) - {dynamic_subjects}")
-                else:
-                    dynamic_subjects = sorted(list(actual_subjects))
-                    print(f"📊 AHWAL subjects source: DATABASE - {dynamic_subjects}")
+            print(f"🔍 SUBJECT TABLE: Total registered subjects: {registered_subjects}")
+            
+            # If we found subjects in Subject table, use them
+            if registered_subjects:
+                dynamic_subjects = sorted(list(registered_subjects))
+                print(f"📊 AHWAL subjects source: SUBJECT_TABLE - {dynamic_subjects}")
             else:
-                # IMPROVED FALLBACK: Based on actual standard
-                std_num = int(student_standard.replace('th', '').replace('st', '').replace('nd', '').replace('rd', ''))
-                if std_num <= 5:
-                    dynamic_subjects = ['मराठी', 'परिसर अभ्यास १', 'परिसर अभ्यास २', 'इंग्रजी', 'गणित', 'हिंदी']
-                elif student_standard == '9th' and student_division == 'F':
-                    # Special case for 9th F - use हिंदी instead of संस्कृत
-                    dynamic_subjects = ['मराठी', 'हिंदी', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल']
-                    print(f"📊 AHWAL subjects source: 9th F SPECIAL - {dynamic_subjects}")
+                # FALLBACK: Check marks table for subjects with actual data
+                marks_entries = GhatakMarks.query.filter_by(
+                    standard=student_standard,
+                    division=student_division,
+                    test_no='चाचणी 1'
+                ).all()
+                
+                print(f"🔍 AHWAL FALLBACK: Found {len(marks_entries)} marks entries in database")
+                
+                # EXACT SAME AGGREGATION as calculate_class_statistics_from_session()
+                actual_subjects = set()
+                for mark_entry in marks_entries:
+                    actual_subjects.add(mark_entry.subject)
+                    
+                print(f"🔍 AHWAL FALLBACK: Raw subjects from marks DB: {actual_subjects}")
+                
+                # Convert to sorted list for template
+                if actual_subjects:
+                    # Extract standard number for filtering logic
+                    std_num = int(student_standard.replace('th', '').replace('st', '').replace('nd', '').replace('rd', ''))
+                    
+                    # For 5th class unit tests, filter only subjects with actual marks
+                    if std_num <= 5 and tab_type == 'unit':
+                        # Filter subjects that have non-zero marks for this specific test
+                        subjects_with_marks = set()
+                        for mark_entry in marks_entries:
+                            if mark_entry.marks and mark_entry.marks != 0 and mark_entry.marks != -1:
+                                subjects_with_marks.add(mark_entry.subject)
+                        
+                        # Use only subjects that have marks
+                        if subjects_with_marks:
+                            dynamic_subjects = sorted(list(subjects_with_marks))
+                            print(f"📊 AHWAL 5th UNIT TEST: Filtered subjects with marks - {dynamic_subjects}")
+                        else:
+                            # If no marks yet, show all possible subjects for entry
+                            dynamic_subjects = sorted(list(actual_subjects))
+                            print(f"📊 AHWAL 5th UNIT TEST: All subjects (no marks yet) - {dynamic_subjects}")
+                    else:
+                        dynamic_subjects = sorted(list(actual_subjects))
+                        print(f"📊 AHWAL subjects source: MARKS_DATABASE - {dynamic_subjects}")
                 else:
-                    dynamic_subjects = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल', 'हिंदी']
-                print(f"📊 AHWAL subjects source: FALLBACK (std={std_num}) - {dynamic_subjects}")
+                    # FINAL FALLBACK: Use default subjects based on standard
+                    std_num = int(student_standard.replace('th', '').replace('st', '').replace('nd', '').replace('rd', ''))
+                    if std_num <= 5:
+                        dynamic_subjects = ['मराठी', 'परिसर अभ्यास १', 'परिसर अभ्यास २', 'इंग्रजी', 'गणित', 'हिंदी']
+                    elif student_standard == '9th' and student_division == 'F':
+                        # Special case for 9th F - use हिंदी instead of संस्कृत
+                        dynamic_subjects = ['मराठी', 'हिंदी', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल']
+                        print(f"📊 AHWAL subjects source: 9th F SPECIAL - {dynamic_subjects}")
+                    else:
+                        dynamic_subjects = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल', 'हिंदी']
+                    print(f"📊 AHWAL subjects source: FALLBACK (std={std_num}) - {dynamic_subjects}")
                 
         except Exception as e:
             print(f"❌ AHWAL UNIFIED: Database error: {e}")
@@ -3758,7 +3782,17 @@ def school_reports_ahwal():
                 dynamic_subjects = ['मराठी', 'इंग्रजी', 'गणित', 'हिंदी']
                 print(f"📊 AHWAL subjects source: MINIMAL_FALLBACK - {dynamic_subjects}")
     
-    # 🎯 CREATE SUBJECT TO FIELD MAPPING for template (always needed)
+    # 🎯 CREATE DYNAMIC SUBJECT TO FIELD MAPPING
+    def create_field_name(subject_name):
+        """Generate a safe field name for any subject"""
+        # Create field name by removing spaces and special characters
+        import re
+        field_name = re.sub(r'[^\w]', '_', subject_name.lower())
+        field_name = re.sub(r'_+', '_', field_name)  # Multiple underscores to single
+        field_name = field_name.strip('_')  # Remove leading/trailing underscores
+        return field_name if field_name else 'unknown_subject'
+    
+    # Start with default mappings for common subjects
     subject_field_mapping = {
         'मराठी': 'marathi',
         'इंग्रजी': 'english',
@@ -3771,6 +3805,15 @@ def school_reports_ahwal():
         'परिसर अभ्यास १': 'environmental_studies_1',
         'परिसर अभ्यास २': 'environmental_studies_2'
     }
+    
+    # Add mappings for any new/additional subjects found in dynamic_subjects
+    for subject in dynamic_subjects:
+        if subject not in subject_field_mapping:
+            field_name = create_field_name(subject)
+            subject_field_mapping[subject] = field_name
+            print(f"🆕 DYNAMIC MAPPING: '{subject}' → '{field_name}'")
+    
+    print(f"📋 FINAL SUBJECT MAPPING: {subject_field_mapping}")
     
     return render_template('school_reports_ahwal.html', 
                          students=all_students,
