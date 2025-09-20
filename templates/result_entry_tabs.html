@@ -221,6 +221,12 @@
                                     <button class="btn btn-light btn-sm" onclick="addNewSubject('first')" title="नवा विषय जोडा">
                                         <i class="fas fa-plus"></i>
                                     </button>
+                                    <button class="btn btn-warning btn-sm" onclick="editSubject('first')" title="विषय edit करा">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button class="btn btn-danger btn-sm" onclick="deleteSubject('first')" title="विषय delete करा">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
                                 </div>
                             </div>
                             <div class="col-md-2">
@@ -326,6 +332,12 @@
                                     </select>
                                     <button class="btn btn-light btn-sm" onclick="addNewSubject('second')" title="नवा विषय जोडा">
                                         <i class="fas fa-plus"></i>
+                                    </button>
+                                    <button class="btn btn-warning btn-sm" onclick="editSubject('second')" title="विषय edit करा">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button class="btn btn-danger btn-sm" onclick="deleteSubject('second')" title="विषय delete करा">
+                                        <i class="fas fa-trash"></i>
                                     </button>
                                 </div>
                             </div>
@@ -442,6 +454,12 @@
                                     </select>
                                     <button class="btn btn-outline-success btn-sm" onclick="addNewSubject('ghatak')" title="नवा विषय जोडा">
                                         <i class="fas fa-plus"></i>
+                                    </button>
+                                    <button class="btn btn-warning btn-sm" onclick="editSubject('ghatak')" title="विषय edit करा">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button class="btn btn-danger btn-sm" onclick="deleteSubject('ghatak')" title="विषय delete करा">
+                                        <i class="fas fa-trash"></i>
                                     </button>
                                 </div>
                             </div>
@@ -1001,6 +1019,232 @@
                 }
             } else if (subjectName !== null) {
                 alert('कृपया valid विषय नाव टाका!');
+            }
+        }
+
+        // Edit Subject Function
+        async function editSubject(examType) {
+            // Get current selected subject
+            let dropdownId = '';
+            switch(examType) {
+                case 'first':
+                    dropdownId = 'firstTermSubject';
+                    break;
+                case 'second':
+                    dropdownId = 'secondTermSubject';
+                    break;
+                case 'ghatak':
+                    dropdownId = 'ghatakSubject';
+                    break;
+                default:
+                    alert('Invalid exam type');
+                    return;
+            }
+            
+            const dropdown = document.getElementById(dropdownId);
+            const selectedSubject = dropdown.value;
+            
+            if (!selectedSubject) {
+                alert('कृपया पहिले विषय निवडा!');
+                return;
+            }
+            
+            // Check if it's a default subject (cannot be edited)
+            const defaultSubjects = ['मराठी', 'हिंदी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल'];
+            if (defaultSubjects.includes(selectedSubject)) {
+                alert(`❌ Default subject "${selectedSubject}" edit नहीं कर सकते!`);
+                return;
+            }
+            
+            const newName = prompt(`"${selectedSubject}" चे नवे नाव टाका:`, selectedSubject);
+            
+            if (newName && newName.trim() !== '' && newName.trim() !== selectedSubject) {
+                const trimmedNewName = newName.trim();
+                
+                try {
+                    // Get current class information for API call
+                    let standard = '', division = '';
+                    
+                    if (examType === 'first') {
+                        const classValue = document.getElementById('firstTermClass').value;
+                        if (classValue && classValue.includes(' ')) {
+                            const parts = classValue.split(' ');
+                            standard = parts[0];
+                            division = parts.length > 1 && parts[1] === 'HSC_VOCATIONAL' ? 'HSC_VOCATIONAL' : (parts[1] || 'A');
+                        } else {
+                            standard = classValue || '6th';
+                            division = 'A';
+                        }
+                    } else if (examType === 'second') {
+                        const classValue = document.getElementById('secondTermClass').value;
+                        if (classValue && classValue.includes(' ')) {
+                            const parts = classValue.split(' ');
+                            standard = parts[0];
+                            division = parts.length > 1 && parts[1] === 'HSC_VOCATIONAL' ? 'HSC_VOCATIONAL' : (parts[1] || 'A');
+                        } else {
+                            standard = classValue || '6th';
+                            division = 'A';
+                        }
+                    } else if (examType === 'ghatak') {
+                        const classValue = document.getElementById('ghatakClass').value;
+                        if (classValue && classValue.includes(' ')) {
+                            const parts = classValue.split(' ');
+                            standard = parts[0];
+                            division = parts.length > 1 && parts[1] === 'HSC_VOCATIONAL' ? 'HSC_VOCATIONAL' : (parts[1] || 'A');
+                        } else {
+                            standard = classValue || '6th';
+                            division = 'A';
+                        }
+                    }
+                    
+                    // Edit subject via API
+                    const response = await fetch('/api/edit-subject', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            old_name: selectedSubject,
+                            new_name: trimmedNewName,
+                            exam_type: examType,
+                            standard: standard,
+                            division: division
+                        })
+                    });
+                    
+                    const result = await response.json();
+                    
+                    if (result.success) {
+                        // Update the selected option text
+                        const selectedOption = dropdown.querySelector(`option[value="${selectedSubject}"]`);
+                        if (selectedOption) {
+                            selectedOption.value = trimmedNewName;
+                            selectedOption.text = trimmedNewName;
+                            dropdown.value = trimmedNewName; // Keep it selected
+                        }
+                        
+                        alert(`✅ "${selectedSubject}" विषय "${trimmedNewName}" मध्ये बदलले!`);
+                    } else {
+                        alert(`❌ Error: ${result.error}`);
+                    }
+                } catch (error) {
+                    console.error('Error editing subject:', error);
+                    alert('❌ विषय edit करताना error आली. कृपया पुन्हा प्रयत्न करा.');
+                }
+            } else if (newName !== null && newName.trim() === selectedSubject) {
+                alert('कृपया नवे नाव टाका (जुन्यापेक्षा वेगळे)!');
+            }
+        }
+
+        // Delete Subject Function
+        async function deleteSubject(examType) {
+            // Get current selected subject
+            let dropdownId = '';
+            switch(examType) {
+                case 'first':
+                    dropdownId = 'firstTermSubject';
+                    break;
+                case 'second':
+                    dropdownId = 'secondTermSubject';
+                    break;
+                case 'ghatak':
+                    dropdownId = 'ghatakSubject';
+                    break;
+                default:
+                    alert('Invalid exam type');
+                    return;
+            }
+            
+            const dropdown = document.getElementById(dropdownId);
+            const selectedSubject = dropdown.value;
+            
+            if (!selectedSubject) {
+                alert('कृपया पहिले विषय निवडा!');
+                return;
+            }
+            
+            // Check if it's a default subject (cannot be deleted)
+            const defaultSubjects = ['मराठी', 'हिंदी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल'];
+            if (defaultSubjects.includes(selectedSubject)) {
+                alert(`❌ Default subject "${selectedSubject}" delete नहीं कर सकते!`);
+                return;
+            }
+            
+            const confirmDelete = confirm(`⚠️ "${selectedSubject}" विषय permanently delete करू?\n\nयाची खात्री आहे का?`);
+            
+            if (confirmDelete) {
+                try {
+                    // Get current class information for API call
+                    let standard = '', division = '';
+                    
+                    if (examType === 'first') {
+                        const classValue = document.getElementById('firstTermClass').value;
+                        if (classValue && classValue.includes(' ')) {
+                            const parts = classValue.split(' ');
+                            standard = parts[0];
+                            division = parts.length > 1 && parts[1] === 'HSC_VOCATIONAL' ? 'HSC_VOCATIONAL' : (parts[1] || 'A');
+                        } else {
+                            standard = classValue || '6th';
+                            division = 'A';
+                        }
+                    } else if (examType === 'second') {
+                        const classValue = document.getElementById('secondTermClass').value;
+                        if (classValue && classValue.includes(' ')) {
+                            const parts = classValue.split(' ');
+                            standard = parts[0];
+                            division = parts.length > 1 && parts[1] === 'HSC_VOCATIONAL' ? 'HSC_VOCATIONAL' : (parts[1] || 'A');
+                        } else {
+                            standard = classValue || '6th';
+                            division = 'A';
+                        }
+                    } else if (examType === 'ghatak') {
+                        const classValue = document.getElementById('ghatakClass').value;
+                        if (classValue && classValue.includes(' ')) {
+                            const parts = classValue.split(' ');
+                            standard = parts[0];
+                            division = parts.length > 1 && parts[1] === 'HSC_VOCATIONAL' ? 'HSC_VOCATIONAL' : (parts[1] || 'A');
+                        } else {
+                            standard = classValue || '6th';
+                            division = 'A';
+                        }
+                    }
+                    
+                    // Delete subject via API
+                    const response = await fetch('/api/delete-subject', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            subject_name: selectedSubject,
+                            exam_type: examType,
+                            standard: standard,
+                            division: division
+                        })
+                    });
+                    
+                    const result = await response.json();
+                    
+                    if (result.success) {
+                        // Remove the option from dropdown
+                        const optionToRemove = dropdown.querySelector(`option[value="${selectedSubject}"]`);
+                        if (optionToRemove) {
+                            optionToRemove.remove();
+                        }
+                        
+                        // Select first available option
+                        if (dropdown.options.length > 0) {
+                            dropdown.selectedIndex = 0;
+                        }
+                        
+                        alert(`✅ "${selectedSubject}" विषय successfully delete केले!`);
+                    } else {
+                        alert(`❌ Error: ${result.error}`);
+                    }
+                } catch (error) {
+                    console.error('Error deleting subject:', error);
+                    alert('❌ विषय delete करताना error आली. कृपया पुन्हा प्रयत्न करा.');
+                }
             }
         }
 
