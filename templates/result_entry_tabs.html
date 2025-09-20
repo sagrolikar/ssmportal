@@ -699,8 +699,8 @@
                 const response = await fetch(`/api/get-students?standard=${standard}&division=${division}`);
                 const students = await response.json();
                 
-                // Load existing saved marks for Unit Test  
-                const marksResponse = await fetch(`/api/get-unit-test-marks?standard=${standard}&division=${division}&test_no=${testNo}`);
+                // Load existing saved marks for Unit Test (ONLY for selected subject)
+                const marksResponse = await fetch(`/api/get-unit-test-marks?standard=${standard}&division=${division}&test_no=${testNo}&subject=${subject}`);
                 const savedMarks = await marksResponse.json();
                 const marksMap = {};
                 
