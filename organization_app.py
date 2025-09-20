@@ -3739,42 +3739,42 @@ def school_reports_ahwal():
             
             # Convert to sorted list for template
             if actual_subjects:
-                    # Extract standard number for filtering logic
-                    std_num = int(student_standard.replace('th', '').replace('st', '').replace('nd', '').replace('rd', ''))
+                # Extract standard number for filtering logic
+                std_num = int(student_standard.replace('th', '').replace('st', '').replace('nd', '').replace('rd', ''))
+                
+                # For 5th class unit tests, filter only subjects with actual marks
+                if std_num <= 5 and tab_type == 'unit':
+                    # Filter subjects that have non-zero marks for this specific test
+                    subjects_with_marks = set()
+                    for mark_entry in marks_entries:
+                        if mark_entry.marks and mark_entry.marks != 0 and mark_entry.marks != -1:
+                            subjects_with_marks.add(mark_entry.subject)
                     
-                    # For 5th class unit tests, filter only subjects with actual marks
-                    if std_num <= 5 and tab_type == 'unit':
-                        # Filter subjects that have non-zero marks for this specific test
-                        subjects_with_marks = set()
-                        for mark_entry in marks_entries:
-                            if mark_entry.marks and mark_entry.marks != 0 and mark_entry.marks != -1:
-                                subjects_with_marks.add(mark_entry.subject)
-                        
-                        # Use only subjects that have marks
-                        if subjects_with_marks:
-                            dynamic_subjects = sorted(list(subjects_with_marks))
-                            print(f"📊 AHWAL 5th UNIT TEST: Filtered subjects with marks - {dynamic_subjects}")
-                        else:
-                            # If no marks yet, show all possible subjects for entry
-                            dynamic_subjects = sorted(list(actual_subjects))
-                            print(f"📊 AHWAL 5th UNIT TEST: All subjects (no marks yet) - {dynamic_subjects}")
+                    # Use only subjects that have marks
+                    if subjects_with_marks:
+                        dynamic_subjects = sorted(list(subjects_with_marks))
+                        print(f"📊 AHWAL 5th UNIT TEST: Filtered subjects with marks - {dynamic_subjects}")
+                    else:
+                        # If no marks yet, show all possible subjects for entry
+                        dynamic_subjects = sorted(list(actual_subjects))
+                        print(f"📊 AHWAL 5th UNIT TEST: All subjects (no marks yet) - {dynamic_subjects}")
                 else:
                     dynamic_subjects = sorted(list(actual_subjects))
                     print(f"📊 AHWAL subjects source: MARKS_DATABASE - {dynamic_subjects}")
             else:
-                    # FINAL FALLBACK: Use default subjects based on standard
-                    std_num = int(student_standard.replace('th', '').replace('st', '').replace('nd', '').replace('rd', ''))
-                    if std_num <= 5:
-                        dynamic_subjects = ['मराठी', 'परिसर अभ्यास १', 'परिसर अभ्यास २', 'इंग्रजी', 'गणित', 'हिंदी']
-                    elif student_standard == '9th' and student_division == 'F':
-                        # Special case for 9th F - use हिंदी instead of संस्कृत
-                        dynamic_subjects = ['मराठी', 'हिंदी', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल']
-                        print(f"📊 AHWAL subjects source: 9th F SPECIAL - {dynamic_subjects}")
-                    else:
-                        dynamic_subjects = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल', 'हिंदी']
-                    print(f"📊 AHWAL subjects source: FALLBACK (std={std_num}) - {dynamic_subjects}")
+                # FINAL FALLBACK: Use default subjects based on standard
+                std_num = int(student_standard.replace('th', '').replace('st', '').replace('nd', '').replace('rd', ''))
+                if std_num <= 5:
+                    dynamic_subjects = ['मराठी', 'परिसर अभ्यास १', 'परिसर अभ्यास २', 'इंग्रजी', 'गणित', 'हिंदी']
+                elif student_standard == '9th' and student_division == 'F':
+                    # Special case for 9th F - use हिंदी instead of संस्कृत
+                    dynamic_subjects = ['मराठी', 'हिंदी', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल']
+                    print(f"📊 AHWAL subjects source: 9th F SPECIAL - {dynamic_subjects}")
+                else:
+                    dynamic_subjects = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल', 'हिंदी']
+                print(f"📊 AHWAL subjects source: FALLBACK (std={std_num}) - {dynamic_subjects}")
                 
-        except Exception as e:
+    except Exception as e:
             print(f"❌ AHWAL UNIFIED: Database error: {e}")
             # Safe fallback
             try:
