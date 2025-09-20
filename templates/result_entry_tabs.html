@@ -713,14 +713,31 @@
                     const savedData = marksMap[rollNo];
                     const isAlreadySaved = savedData && savedData.marks !== undefined && savedData.marks !== 'A';
                     
-                    // Determine input properties based on saved status
+                    // Check if saved marks exceed current batch marks limit
+                    const batchMarksInput = document.getElementById('batchMarks');
+                    const currentBatchLimit = batchMarksInput && batchMarksInput.value ? parseInt(batchMarksInput.value) : 200;
+                    
+                    let displayMarks = isAlreadySaved ? savedData.marks : (savedData && savedData.marks === 'A' ? 'A' : '');
+                    let displayGrade = isAlreadySaved ? savedData.grade : (savedData && savedData.marks === 'A' ? 'A' : '-');
+                    let displayStatus = isAlreadySaved ? savedData.status : (savedData && savedData.marks === 'A' ? 'A' : 'प्रलंबित');
+                    
+                    // If saved marks exceed current batch limit, clear them and mark as editable
+                    if (isAlreadySaved && savedData.marks !== 'A' && parseInt(savedData.marks) > currentBatchLimit) {
+                        displayMarks = '';
+                        displayGrade = '-';
+                        displayStatus = 'प्रलंबित';
+                        isAlreadySaved = false; // Make it editable
+                    }
+                    
+                    const inputValue = displayMarks;
+                    const grade = displayGrade;
+                    const status = displayStatus;
+                    
+                    // Determine input properties based on updated saved status  
                     const inputProps = isAlreadySaved 
                         ? `readonly class="form-control marks-input-200 text-muted" style="background-color: #f8f9fa; opacity: 0.7;"` 
                         : `class="form-control marks-input-200"`;
                     
-                    const inputValue = isAlreadySaved ? savedData.marks : (savedData && savedData.marks === 'A' ? 'A' : '');
-                    const grade = isAlreadySaved ? savedData.grade : (savedData && savedData.marks === 'A' ? 'A' : '-');
-                    const status = isAlreadySaved ? savedData.status : (savedData && savedData.marks === 'A' ? 'A' : 'प्रलंबित');
                     const gradeClass = isAlreadySaved ? 'bg-success' : (savedData && savedData.marks === 'A' ? 'bg-warning' : 'bg-secondary');
                     const statusClass = isAlreadySaved ? 'bg-success' : (savedData && savedData.marks === 'A' ? 'bg-warning' : 'bg-warning');
                     
