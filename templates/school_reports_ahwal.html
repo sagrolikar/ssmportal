@@ -1096,10 +1096,24 @@
             });
             
             // Insert the generated HTML into table body
+            console.log('🔧 CRITICAL: Inserting HTML into table body...');
+            console.log('🔧 Generated HTML length:', html.length);
+            console.log('🔧 HTML preview (first 200 chars):', html.substring(0, 200));
+            console.log('🔧 Table body element:', tableBody);
+            
             tableBody.innerHTML = html;
+            console.log('✅ HTML INSERTION COMPLETED!');
             
             console.log(`✅ Displayed ${data.marks_data.length} students with ${availableSubjects.length} subjects`);
             console.log('🎯 Subjects shown:', availableSubjects.join(', '));
+            
+            // FORCE DOM re-render
+            console.log('🔄 FORCING DOM re-render...');
+            table.style.display = 'none';
+            setTimeout(() => {
+                table.style.display = 'table';
+                console.log('✅ DOM re-render completed');
+            }, 100);
         }
         
         // Function to show empty table when no data found
