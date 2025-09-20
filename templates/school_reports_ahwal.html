@@ -925,30 +925,71 @@
             showEmptyUnitTestTable();
         }
         
-        // Simplified table update function
+        // Fixed table update function - RESTORE PROPER DISPLAY
         function updateUnitTestTable(data) {
+            // Use existing displayUnitTestData function
+            displayUnitTestData(data);
+        }
+        
+        // Restored original working function
+        function displayUnitTestData(data) {
+            const table = document.getElementById('unitTestTable');
             const tableBody = document.getElementById('unitTestTableBody');
-            
-            if (!tableBody || !data.marks_data || data.marks_data.length === 0) {
+            if (!table || !tableBody) {
+                console.error('❌ Table elements not found!');
                 return;
             }
             
-            // Get subjects from first student data
-            let subjects = [];
-            if (data.marks_data[0] && data.marks_data[0].subjects) {
-                subjects = Object.keys(data.marks_data[0].subjects);
+            // Check if we have marks data
+            if (!data.marks_data || data.marks_data.length === 0) {
+                console.warn('⚠️ No marks data found, showing empty state');
+                showEmptyUnitTestTable();
+                return;
             }
             
-            // Update header dynamically
-            const thead = document.querySelector('#unitTestTable thead tr');
+            // Get available subjects DYNAMICALLY from actual API data (including custom subjects)
+            let availableSubjects = [];
+            if (data.marks_data && data.marks_data.length > 0) {
+                // Extract subjects from the 'subjects' field in student data
+                const subjectsSet = new Set();
+                
+                data.marks_data.forEach(student => {
+                    if (student.subjects && typeof student.subjects === 'object') {
+                        // Add all subjects that have marks data
+                        Object.keys(student.subjects).forEach(subject => {
+                            if (student.subjects[subject] !== undefined && student.subjects[subject] !== null) {
+                                subjectsSet.add(subject);
+                            }
+                        });
+                    }
+                });
+                
+                availableSubjects = Array.from(subjectsSet);
+                
+                // Sort subjects with standard subjects first, then custom subjects
+                const standardSubjects = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल', 'हिंदी'];
+                const customSubjects = availableSubjects.filter(s => !standardSubjects.includes(s));
+                const orderedStandardSubjects = standardSubjects.filter(s => availableSubjects.includes(s));
+                
+                availableSubjects = [...orderedStandardSubjects, ...customSubjects];
+            }
+            
+            // Create DYNAMIC table header based on detected subjects
+            const thead = table.querySelector('thead tr');
             if (thead) {
                 thead.innerHTML = `
-                    <th style="width: 50px;"><div class="form-check"><input class="form-check-input" type="checkbox" id="selectAllUnit"><label class="form-check-label small" for="selectAllUnit">सर्व</label></div></th>
+                    <th style="width: 50px;">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="selectAllUnit" 
+                                   onchange="toggleAllStudents('unit', this.checked)">
+                            <label class="form-check-label small" for="selectAllUnit">सर्व</label>
+                        </div>
+                    </th>
                     <th>अनु. क्र.</th>
                     <th>विद्यार्थीचे नाव</th>
                     <th>वर्ग</th>
                     <th>मोबाइल नंबर</th>
-                    ${subjects.map(subject => `<th>${subject}</th>`).join('')}
+                    ${availableSubjects.map(subject => `<th>${subject}</th>`).join('')}
                     <th>एकूण गुण</th>
                     <th>टक्केवारी</th>
                     <th>परिणाम</th>
@@ -956,37 +997,89 @@
                 `;
             }
             
-            // Update table body
             let html = '';
+            
             data.marks_data.forEach((student, index) => {
                 const rollNo = student.roll_no || (index + 1);
                 const name = student.name || `Student ${rollNo}`;
                 
-                // Generate subject columns
-                const subjectCells = subjects.map(subject => {
-                    const marks = student.subjects[subject];
-                    const displayValue = (marks === -1 || marks === null || marks === undefined) ? 'A' : marks;
-                    return `<td class="text-center fw-bold">${displayValue}</td>`;
+                const totalMarks = student.total_marks || 0;
+                const percentage = student.percentage || 0;
+                const result = student.result || 'प्रलंबित';
+                
+                let statusClass;
+                if (result.includes('उत्तीर्ण')) {
+                    statusClass = 'bg-success';  // Green for all pass results
+                } else if (result.includes('अनुत्तीर्ण')) {
+                    statusClass = 'bg-danger';   // Red for fail
+                } else {
+                    statusClass = 'bg-warning';  // Yellow for pending/other
+                }
+                
+                // Build subject marks DYNAMICALLY from subjects data
+                const subjectMarksHtml = availableSubjects.map(subject => {
+                    let marks = 0;
+                    
+                    // Get marks directly from student.subjects object (supports ALL subjects including custom ones)
+                    if (student.subjects && student.subjects[subject] !== undefined) {
+                        marks = student.subjects[subject];
+                    }
+                    
+                    // Display actual marks - NEVER default to "A"
+                    let displayValue = marks;
+                    if (marks === -1) {
+                        displayValue = 'A';  // Only absent students get A
+                    } else if (marks >= 0) {
+                        displayValue = marks;  // Show actual marks
+                    } else {
+                        displayValue = '-';   // Not entered
+                    }
+                    
+                    return `<td class="text-center fw-bold" title="${subject}: ${marks}">${displayValue}</td>`;
                 }).join('');
                 
-                const statusClass = student.result?.includes('उत्तीर्ण') ? 'bg-success' : 'bg-danger';
-                
                 html += `
-                <tr>
-                    <td><div class="form-check"><input class="form-check-input" type="checkbox"></div></td>
+                <tr id="student-unit-row-${rollNo}">
+                    <td>
+                        <div class="form-check">
+                            <input class="form-check-input student-checkbox-unit" type="checkbox" 
+                                   value="${rollNo}" id="unitCheck${rollNo}"
+                                   onchange="updateSelectedCount('unit')">
+                        </div>
+                    </td>
                     <td>${rollNo}</td>
-                    <td><i class="fas fa-user me-1"></i>${name}</td>
+                    <td>
+                        <a href="/school-reports/print-student-report/${rollNo}?exam_type=unit_test" 
+                           target="_blank" class="text-decoration-none fw-bold text-primary"
+                           title="Click करा print करण्यासाठी">
+                            <i class="fas fa-user me-1"></i>${name}
+                        </a>
+                    </td>
                     <td>5th A</td>
                     <td class="text-center">${student.mobile_number || 'N/A'}</td>
-                    ${subjectCells}
-                    <td class="fw-bold text-primary">${student.total_marks || 0}</td>
-                    <td class="fw-bold text-success">${student.percentage || 0}%</td>
-                    <td><span class="badge ${statusClass}">${student.result || 'प्रलंबित'}</span></td>
-                    <td><div class="btn-group"><button class="btn btn-outline-primary btn-sm"><i class="fas fa-print"></i> Print</button></div></td>
+                    ${subjectMarksHtml}
+                    <td class="fw-bold text-primary">${totalMarks}</td>
+                    <td class="fw-bold text-success">${percentage}%</td>
+                    <td><span class="badge ${statusClass}">${result}</span></td>
+                    <td>
+                        <div class="btn-group" role="group">
+                            <a href="/school-reports/print-student-report/${rollNo}?exam_type=unit_test" 
+                               target="_blank" class="btn btn-outline-primary btn-sm"
+                               title="Print Report">
+                                <i class="fas fa-print"></i> Print
+                            </a>
+                            <button class="btn btn-outline-warning btn-sm" 
+                                    onclick="confirmDeleteStudent(${rollNo}, '${name}')"
+                                    title="विद्यार्थी डिलीट करा">
+                                <i class="fas fa-trash"></i> Delete
+                            </button>
+                        </div>
+                    </td>
                 </tr>`;
             });
             
             tableBody.innerHTML = html;
+            console.log(`✅ Displayed ${data.marks_data.length} students with ${availableSubjects.length} subjects`);
         }
         
         // Function to show empty table when no data found
