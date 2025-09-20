@@ -492,10 +492,21 @@
                                        oninput="validateBatchMarks(this)" onchange="validateBatchMarks(this)">
                             </div>
                             <div class="col-md-2">
+                                <label class="form-label">उत्तीर्णता निकष:</label>
+                                <input type="number" class="form-control passing-criteria-input" id="passingCriteria" placeholder="40" min="0" max="200" 
+                                       oninput="validatePassingCriteria(this)" onchange="validatePassingCriteria(this)">
+                            </div>
+                            <div class="col-md-2">
                                 <label class="form-label">&nbsp;</label>
                                 <button class="btn btn-light w-100" onclick="loadGhatakStudents()">
                                     <i class="fas fa-users"></i> विद्यार्थी लोड करा
                                 </button>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">निकाल:</label>
+                                <div id="ghatakSummary" class="p-2 bg-light rounded">
+                                    <small class="text-muted">पासिंग क्राइटेरिया व गुण भरा</small>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -816,6 +827,70 @@
                 alert('⚠️ घटक चाचणीमध्ये 200 पेक्षा जास्त गुण देता येत नाहीत!\n\nकृपया 0 ते 200 दरम्यान गुण एंटर करा.');
                 input.value = '';
                 input.focus();
+                return;
+            }
+            
+            // Cap passing criteria if it exceeds batch marks
+            const passingCriteria = document.getElementById('passingCriteria');
+            if (passingCriteria && passingCriteria.value && parseInt(passingCriteria.value) > marks) {
+                passingCriteria.value = marks;
+            }
+            // Recalculate status for all students
+            updateGhatakStudentStatus();
+        }
+        
+        function validatePassingCriteria(input) {
+            const criteria = parseInt(input.value);
+            const batchMarks = document.getElementById('batchMarks');
+            
+            if (batchMarks && batchMarks.value) {
+                const maxMarks = parseInt(batchMarks.value);
+                if (criteria > maxMarks) {
+                    input.value = maxMarks;
+                    alert(`उत्तीर्णता निकष बॅच मार्क्स ${maxMarks} पेक्षा जास्त असू शकत नाही!`);
+                    return;
+                }
+            }
+            // Recalculate status for all students
+            updateGhatakStudentStatus();
+        }
+        
+        function updateGhatakStudentStatus() {
+            const passingCriteria = document.getElementById('passingCriteria');
+            const criteriaValue = passingCriteria ? parseInt(passingCriteria.value) : null;
+            
+            if (!criteriaValue) return;
+            
+            const rows = document.querySelectorAll('#ghatakStudents tr');
+            let passCount = 0;
+            let failCount = 0;
+            
+            rows.forEach((row, index) => {
+                const marksInput = row.querySelector('.marks-input-200');
+                const statusCell = row.querySelector(`[id^="status-ghatak-"]`);
+                
+                if (marksInput && statusCell) {
+                    const marks = parseInt(marksInput.value) || 0;
+                    const isPass = marks >= criteriaValue;
+                    
+                    if (isPass) {
+                        statusCell.innerHTML = '<span class="badge bg-success">उत्तीर्ण</span>';
+                        row.classList.add('table-success');
+                        row.classList.remove('table-danger');
+                        passCount++;
+                    } else {
+                        statusCell.innerHTML = '<span class="badge bg-danger">अनुत्तीर्ण</span>';
+                        row.classList.add('table-danger');
+                        row.classList.remove('table-success');
+                        failCount++;
+                    }
+                }
+            });
+            
+            // Update summary if exists
+            const summaryElement = document.getElementById('ghatakSummary');
+            if (summaryElement) {
+                summaryElement.innerHTML = `<span class="text-success">उत्तीर्ण: ${passCount}</span> | <span class="text-danger">अनुत्तीर्ण: ${failCount}</span>`;
             }
         }
         
@@ -2008,6 +2083,9 @@
                 statusElement.textContent = 'अनुत्तीर्ण';
                 statusElement.className = 'badge bg-danger';
             }
+            
+            // Update status based on passing criteria if set
+            updateGhatakStudentStatus();
         }
         
         async function loadGhatakStudents_old() {
