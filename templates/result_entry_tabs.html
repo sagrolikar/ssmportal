@@ -930,6 +930,41 @@
                 }
                 
                 try {
+                    // Get current class information for API call
+                    let standard = '', division = '';
+                    
+                    if (examType === 'first') {
+                        const classValue = document.getElementById('firstTermClass').value;
+                        if (classValue && classValue.includes(' ')) {
+                            const parts = classValue.split(' ');
+                            standard = parts[0];
+                            division = parts.length > 1 && parts[1] === 'HSC_VOCATIONAL' ? 'HSC_VOCATIONAL' : (parts[1] || 'A');
+                        } else {
+                            standard = classValue || '6th';
+                            division = 'A';
+                        }
+                    } else if (examType === 'second') {
+                        const classValue = document.getElementById('secondTermClass').value;
+                        if (classValue && classValue.includes(' ')) {
+                            const parts = classValue.split(' ');
+                            standard = parts[0];
+                            division = parts.length > 1 && parts[1] === 'HSC_VOCATIONAL' ? 'HSC_VOCATIONAL' : (parts[1] || 'A');
+                        } else {
+                            standard = classValue || '6th';
+                            division = 'A';
+                        }
+                    } else if (examType === 'ghatak') {
+                        const classValue = document.getElementById('ghatakClass').value;
+                        if (classValue && classValue.includes(' ')) {
+                            const parts = classValue.split(' ');
+                            standard = parts[0];
+                            division = parts.length > 1 && parts[1] === 'HSC_VOCATIONAL' ? 'HSC_VOCATIONAL' : (parts[1] || 'A');
+                        } else {
+                            standard = classValue || '6th';
+                            division = 'A';
+                        }
+                    }
+                    
                     // Save to database via API
                     const response = await fetch('/api/save-subject', {
                         method: 'POST',
@@ -938,7 +973,9 @@
                         },
                         body: JSON.stringify({
                             subject_name: trimmedSubject,
-                            exam_type: examType
+                            exam_type: examType,
+                            standard: standard,
+                            division: division
                         })
                     });
                     
