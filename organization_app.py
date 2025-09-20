@@ -5,7 +5,7 @@ from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
-from datetime import datetime, timedelta
+from datetime import datetime
 import os
 import time
 import pandas as pd
@@ -15,7 +15,7 @@ import json
 import glob
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("SESSION_SECRET")
+app.secret_key = os.environ.get("SESSION_SECRET", "sanskruti_samvardhan_mandal_secret")
 
 # Force template reload for development
 # Performance optimizations
@@ -255,13 +255,8 @@ class OrganizationUser(UserMixin, db.Model):
     full_name = db.Column(db.String(100), nullable=False)
     email = db.Column(db.String(120))
     phone = db.Column(db.String(15))
-    _is_active = db.Column(db.Boolean, default=True)
+    is_active = db.Column(db.Boolean, default=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    
-    @property
-    def is_active(self):
-        """Override UserMixin's is_active to use database column"""
-        return self._is_active
     
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
@@ -490,7 +485,10 @@ class Subject(db.Model):
                            name='_subject_unique_constraint'),
     )
 
-# Database tables will be created by main.py
+# Create database tables
+with app.app_context():
+    db.create_all()
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
 # AUTOMATIC BACKUP SYSTEM FUNCTIONS
 def trigger_auto_backup():
@@ -1595,28 +1593,22 @@ def upload_alumni_excel():
                 alumni_records = []
                 for index, row in df.iterrows():
                     try:
-                        # Basic validation - convert to string first to avoid pandas type issues
-                        name_val = row.get('नाव', '')
-                        mobile_val = row.get('मोबाईल', '')
-                        if pd.isna(name_val) or pd.isna(mobile_val) or str(name_val).strip() == '' or str(mobile_val).strip() == '':
+                        # Basic validation
+                        if pd.isna(row['नाव']) or pd.isna(row['मोबाईल']):
                             continue
                             
-                        # Helper function to safely get string value
-                        def safe_str(val):
-                            return str(val).strip() if not pd.isna(val) else ''
-                            
                         alumni_record = {
-                            'name': safe_str(row['नाव']),
-                            'department': safe_str(row.get('विभाग', '')),
-                            'class': safe_str(row.get('वर्ग', '')),
-                            'passingYear': safe_str(row.get('पासिंग वर्ष', '')),
-                            'mobile': safe_str(row['मोबाईल']),
-                            'address': safe_str(row.get('पत्ता', '')),
-                            'currentJob': safe_str(row.get('नोकरी', '')),
-                            'district': safe_str(row.get('जिल्हा', '')),
-                            'designation': safe_str(row.get('पद', '')),
-                            'officeType': safe_str(row.get('कार्यालय', '')),
-                            'jobSector': safe_str(row.get('नोकरी क्षेत्र', ''))
+                            'name': str(row['नाव']).strip(),
+                            'department': str(row.get('विभाग', '')).strip(),
+                            'class': str(row.get('वर्ग', '')).strip(),
+                            'passingYear': str(row.get('पासिंग वर्ष', '')).strip(),
+                            'mobile': str(row['मोबाईल']).strip(),
+                            'address': str(row.get('पत्ता', '')).strip() if not pd.isna(row.get('पत्ता')) else '',
+                            'currentJob': str(row.get('नोकरी', '')).strip() if not pd.isna(row.get('नोकरी')) else '',
+                            'district': str(row.get('जिल्हा', '')).strip() if not pd.isna(row.get('जिल्हा')) else '',
+                            'designation': str(row.get('पद', '')).strip() if not pd.isna(row.get('पद')) else '',
+                            'officeType': str(row.get('कार्यालय', '')).strip() if not pd.isna(row.get('कार्यालय')) else '',
+                            'jobSector': str(row.get('नोकरी क्षेत्र', '')).strip() if not pd.isna(row.get('नोकरी क्षेत्र')) else ''
                         }
                         alumni_records.append(alumni_record)
                     except Exception as e:
@@ -2733,8 +2725,8 @@ def school_report_students():
         print(f"❌ DATABASE READ FAILED: {str(db_error)}")
     
     # FALLBACK 2: Check cache (if database failed)
-    current_time = time.time()  # Always define current_time
     if not uploaded_data:
+        current_time = time.time()
         if temp_file in _file_cache and (current_time - _cache_timestamp.get(temp_file, 0)) < 300:  # 5 min cache
             uploaded_data = _file_cache[temp_file]
             data_source = "cached_teacher_specific"
@@ -3664,78 +3656,44 @@ def school_reports_ahwal():
         print(f"First student marathi mark: {all_students[0].get('marathi', 'KEY_NOT_FOUND')}")
         print(f"First student english mark: {all_students[0].get('english', 'KEY_NOT_FOUND')}")
     
-    # 🎯 UNIFIED SUBJECT RESOLUTION: Check Subject table FIRST, then marks table 
-    # ALWAYS LOAD SUBJECTS FROM DATABASE - regardless of file-based student data
+    # 🎯 UNIFIED SUBJECT RESOLUTION: Use same logic as घोषवारा PDF (architect recommendation)
     dynamic_subjects = []
     subject_field_mapping = {}
     
-    # Load subjects for this class regardless of whether student file data exists
-    # ROBUST CLASS PARSING: Same as calculate_class_statistics_from_session()
-    teacher_class = session.get('teacher_class', '5th A')
-    import re
-    
-    # Parse class with regex for robustness
-    class_match = re.match(r'(\d+)(?:st|nd|rd|th)?\s*([A-Za-z])', teacher_class)
-    if class_match:
-        student_standard = f"{class_match.group(1)}th"  # Normalize to "5th", "6th" etc
-        student_division = class_match.group(2).upper()  # Normalize to "A", "B" etc
-    else:
-        # Fallback parsing
-        class_parts = teacher_class.split(' ')
-        student_standard = class_parts[0] if class_parts else '5th'
-        student_division = class_parts[1] if len(class_parts) > 1 else 'A'
-    
-    print(f"🔍 AHWAL UNIFIED: Parsed class '{teacher_class}' → standard='{student_standard}', division='{student_division}'")
-    
-    # 🆕 FIRST: Check Subject table for registered subjects
-    try:
-        # Look for subjects registered for this class and exam type
-        exam_types_to_check = ['घटक चाचणी', 'प्रथम सत्र', 'द्वितीय सत्र']
-        registered_subjects = set()
+    if all_students and len(all_students) > 0:
+        # ROBUST CLASS PARSING: Same as calculate_class_statistics_from_session()
+        teacher_class = session.get('teacher_class', '5th A')
+        import re
         
-        for exam_type in exam_types_to_check:
-            subjects_from_db = Subject.query.filter_by(
-                standard=student_standard,
-                division=student_division,
-                exam_type=exam_type,
-                is_active=True
-            ).all()
-            
-            for subject in subjects_from_db:
-                registered_subjects.add(subject.name)
-                print(f"🔍 SUBJECT TABLE: Found subject '{subject.name}' for {exam_type}")
-        
-        print(f"🔍 SUBJECT TABLE: Total registered subjects: {registered_subjects}")
-        
-        # If we found subjects in Subject table, use them
-        if registered_subjects:
-            dynamic_subjects = sorted(list(registered_subjects))
-            print(f"📊 AHWAL subjects source: SUBJECT_TABLE - {dynamic_subjects}")
+        # Parse class with regex for robustness
+        class_match = re.match(r'(\d+)(?:st|nd|rd|th)?\s*([A-Za-z])', teacher_class)
+        if class_match:
+            student_standard = f"{class_match.group(1)}th"  # Normalize to "5th", "6th" etc
+            student_division = class_match.group(2).upper()  # Normalize to "A", "B" etc
         else:
-            # FALLBACK: Check marks table for subjects with actual data - CHECK ALL TEST NUMBERS
-            # First get all available test numbers for this class
-            available_tests = db.session.query(GhatakMarks.test_no).filter_by(
-                standard=student_standard,
-                division=student_division
-            ).distinct().all()
-            
-            test_numbers = [test.test_no for test in available_tests]
-            print(f"🔍 AHWAL FALLBACK: Available tests: {test_numbers}")
-            
-            # Get marks from all available tests to find all subjects
+            # Fallback parsing
+            class_parts = teacher_class.split(' ')
+            student_standard = class_parts[0] if class_parts else '5th'
+            student_division = class_parts[1] if len(class_parts) > 1 else 'A'
+        
+        print(f"🔍 AHWAL UNIFIED: Parsed class '{teacher_class}' → standard='{student_standard}', division='{student_division}'")
+        
+        # SAME DATABASE QUERY AS घोषवारा: Use exact same aggregation logic
+        try:
             marks_entries = GhatakMarks.query.filter_by(
                 standard=student_standard,
-                division=student_division
+                division=student_division,
+                test_no='चाचणी 1'
             ).all()
             
-            print(f"🔍 AHWAL FALLBACK: Found {len(marks_entries)} marks entries in database")
+            print(f"🔍 AHWAL UNIFIED: Found {len(marks_entries)} marks entries in database")
             
             # EXACT SAME AGGREGATION as calculate_class_statistics_from_session()
             actual_subjects = set()
             for mark_entry in marks_entries:
                 actual_subjects.add(mark_entry.subject)
                 
-            print(f"🔍 AHWAL FALLBACK: Raw subjects from marks DB: {actual_subjects}")
+            print(f"🔍 AHWAL UNIFIED: Raw subjects from DB: {actual_subjects}")
             
             # Convert to sorted list for template
             if actual_subjects:
@@ -3760,9 +3718,9 @@ def school_reports_ahwal():
                         print(f"📊 AHWAL 5th UNIT TEST: All subjects (no marks yet) - {dynamic_subjects}")
                 else:
                     dynamic_subjects = sorted(list(actual_subjects))
-                    print(f"📊 AHWAL subjects source: MARKS_DATABASE - {dynamic_subjects}")
+                    print(f"📊 AHWAL subjects source: DATABASE - {dynamic_subjects}")
             else:
-                # FINAL FALLBACK: Use default subjects based on standard
+                # IMPROVED FALLBACK: Based on actual standard
                 std_num = int(student_standard.replace('th', '').replace('st', '').replace('nd', '').replace('rd', ''))
                 if std_num <= 5:
                     dynamic_subjects = ['मराठी', 'परिसर अभ्यास १', 'परिसर अभ्यास २', 'इंग्रजी', 'गणित', 'हिंदी']
@@ -3774,7 +3732,7 @@ def school_reports_ahwal():
                     dynamic_subjects = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल', 'हिंदी']
                 print(f"📊 AHWAL subjects source: FALLBACK (std={std_num}) - {dynamic_subjects}")
                 
-    except Exception as e:
+        except Exception as e:
             print(f"❌ AHWAL UNIFIED: Database error: {e}")
             # Safe fallback
             try:
@@ -3792,17 +3750,7 @@ def school_reports_ahwal():
                 dynamic_subjects = ['मराठी', 'इंग्रजी', 'गणित', 'हिंदी']
                 print(f"📊 AHWAL subjects source: MINIMAL_FALLBACK - {dynamic_subjects}")
     
-    # 🎯 CREATE DYNAMIC SUBJECT TO FIELD MAPPING
-    def create_field_name(subject_name):
-        """Generate a safe field name for any subject"""
-        # Create field name by removing spaces and special characters
-        import re
-        field_name = re.sub(r'[^\w]', '_', subject_name.lower())
-        field_name = re.sub(r'_+', '_', field_name)  # Multiple underscores to single
-        field_name = field_name.strip('_')  # Remove leading/trailing underscores
-        return field_name if field_name else 'unknown_subject'
-    
-    # Start with default mappings for common subjects
+    # 🎯 CREATE SUBJECT TO FIELD MAPPING for template (always needed)
     subject_field_mapping = {
         'मराठी': 'marathi',
         'इंग्रजी': 'english',
@@ -3815,15 +3763,6 @@ def school_reports_ahwal():
         'परिसर अभ्यास १': 'environmental_studies_1',
         'परिसर अभ्यास २': 'environmental_studies_2'
     }
-    
-    # Add mappings for any new/additional subjects found in dynamic_subjects
-    for subject in dynamic_subjects:
-        if subject not in subject_field_mapping:
-            field_name = create_field_name(subject)
-            subject_field_mapping[subject] = field_name
-            print(f"🆕 DYNAMIC MAPPING: '{subject}' → '{field_name}'")
-    
-    print(f"📋 FINAL SUBJECT MAPPING: {subject_field_mapping}")
     
     return render_template('school_reports_ahwal.html', 
                          students=all_students,
@@ -4011,6 +3950,7 @@ def get_unit_test_marks():
         standard = request.args.get('standard', '5th')
         division = request.args.get('division', 'A')
         test_no = request.args.get('test_no', 'चाचणी 1')
+        subject = request.args.get('subject')  # Optional subject filter
         
         # Use teacher's actual class if parameters not provided properly
         if division == 'A' and session.get('teacher_logged_in'):
@@ -4026,17 +3966,28 @@ def get_unit_test_marks():
             standard = standard[:-2] + 'th'
         
         # Query database for unit test marks
-        print(f"🔍 Loading unit test marks from DATABASE: {standard} {division} {test_no}")
-        
-        marks_entries = GhatakMarks.query.filter_by(
-            standard=standard,
-            division=division,
-            test_no=test_no
-        ).all()
+        if subject:
+            print(f"🔍 Loading unit test marks from DATABASE: {standard} {division} {test_no} - Subject: {subject}")
+            marks_entries = GhatakMarks.query.filter_by(
+                standard=standard,
+                division=division,
+                test_no=test_no,
+                subject=subject
+            ).all()
+        else:
+            print(f"🔍 Loading unit test marks from DATABASE: {standard} {division} {test_no} - ALL SUBJECTS")
+            marks_entries = GhatakMarks.query.filter_by(
+                standard=standard,
+                division=division,
+                test_no=test_no
+            ).all()
         
         if not marks_entries:
-            print(f"❌ No marks found in DATABASE for {standard} {division} {test_no}")
-            return jsonify({'error': 'No marks found in database'}), 404
+            error_msg = f"❌ No marks found in DATABASE for {standard} {division} {test_no}"
+            if subject:
+                error_msg += f" - Subject: {subject}"
+            print(error_msg)
+            return jsonify({'error': 'No marks found in database', 'subject_filter': subject}), 404
         
         # Aggregate marks from all subjects
         student_marks = {}  # roll_no -> student data with all subjects
@@ -6468,10 +6419,14 @@ def get_subjects():
             is_active=True
         ).all()
         
-        # Load subjects only from database (no hardcoded defaults)
-        subject_names = []
+        # Default subjects (always available)
+        default_subjects = ['मराठी', 'हिंदी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल']
+        
+        # Combine default + custom subjects from database
+        subject_names = default_subjects.copy()
         for subject in subjects:
-            subject_names.append(subject.name)
+            if subject.name not in subject_names:
+                subject_names.append(subject.name)
         
         print(f"DEBUG: Found {len(subject_names)} subjects: {subject_names}")
         
@@ -7516,7 +7471,6 @@ def download_filtered_sms_sheet():
                             pattern = f"student_marks/annual_exam_{selected_class}_{selected_division}_*.json"
                         mark_files = glob.glob(pattern)
                     else:
-                        pattern = "student_marks/*"  # Default pattern for unmatched cases
                         mark_files = []
                 
                 print(f"🔍 Looking for mark files: {pattern}")
@@ -8069,7 +8023,7 @@ def download_ahwal_sms_pdf():
                     subject_list = ['मराठी', 'हिंदी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल']
                     
                     for subject_name in subject_list:
-                        marks = marks_by_subject.get(subject_name, {}).get(roll_no, 0)
+                        marks = marks_data.get(subject_name, 0)
                         # Only consider subjects with marks > 0 (marks were actually entered)
                         if marks > 0:
                             subjects_with_marks.append((subject_name, marks))

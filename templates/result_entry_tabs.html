@@ -699,8 +699,8 @@
                 const response = await fetch(`/api/get-students?standard=${standard}&division=${division}`);
                 const students = await response.json();
                 
-                // Load existing saved marks for Unit Test  
-                const marksResponse = await fetch(`/api/get-unit-test-marks?standard=${standard}&division=${division}&test_no=${testNo}`);
+                // Load existing saved marks for Unit Test (ONLY for selected subject)
+                const marksResponse = await fetch(`/api/get-unit-test-marks?standard=${standard}&division=${division}&test_no=${testNo}&subject=${subject}`);
                 const savedMarks = await marksResponse.json();
                 const marksMap = {};
                 
@@ -1177,7 +1177,12 @@
                 return;
             }
             
-            // All subjects can be edited (no hardcoded defaults)
+            // Check if it's a default subject (cannot be edited)
+            const defaultSubjects = ['मराठी', 'हिंदी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल'];
+            if (defaultSubjects.includes(selectedSubject)) {
+                alert(`❌ Default subject "${selectedSubject}" edit नहीं कर सकते!`);
+                return;
+            }
             
             const newName = prompt(`"${selectedSubject}" चे नवे नाव टाका:`, selectedSubject);
             
