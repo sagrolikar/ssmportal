@@ -488,7 +488,7 @@
                             </div>
                             <div class="col-md-2">
                                 <label class="form-label">बॅच मार्क्स:</label>
-                                <input type="number" class="form-control batch-marks-input" id="batchMarks" placeholder="20" min="0" max="20" 
+                                <input type="number" class="form-control batch-marks-input" id="batchMarks" placeholder="200" min="0" max="200" 
                                        oninput="validateBatchMarks(this)" onchange="validateBatchMarks(this)">
                             </div>
                             <div class="col-md-2">
@@ -727,7 +727,7 @@
                             <td>${standard} ${division}</td>
                             <td>
                                 <input type="number" ${inputProps}
-                                       min="0" max="20" placeholder="0" value="${inputValue}"
+                                       min="0" max="200" placeholder="0" value="${inputValue}"
                                        onchange="validateGhatakMarks(this, ${index + 200})" 
                                        oninput="validateGhatakMarks(this, ${index + 200})"
                                        ${isAlreadySaved || (savedData && savedData.marks === 'A') ? 'title="या विद्यार्थ्याचे marks आधीच भरले आहेत"' : ''}>
@@ -1327,7 +1327,7 @@
             gradeElement.textContent = grade;
             gradeElement.className = `grade-badge ${gradeClass} text-white`;
             
-            const passPercentage = maxMarks === 20 ? 35 : 35; // 35% for both
+            const passPercentage = maxMarks === 200 ? 35 : 35; // 35% for all ranges
             if (percentage >= passPercentage) {
                 statusElement.textContent = 'उत्तीर्ण';
                 statusElement.className = 'badge bg-success';
@@ -1898,7 +1898,7 @@
             }
             
             const marks = parseInt(inputValue);
-            const maxMarks = 20;
+            const maxMarks = 200;
             
             if (marks > maxMarks) {
                 input.value = maxMarks;
@@ -2034,7 +2034,7 @@
                             <td>${standard} ${division}</td>
                             <td>
                                 <input type="number" ${inputProps}
-                                       min="0" max="20" placeholder="0" value="${inputValue}"
+                                       min="0" max="200" placeholder="0" value="${inputValue}"
                                        onchange="validateGhatakMarks(this, ${index + 200})" 
                                        oninput="validateGhatakMarks(this, ${index + 200})"
                                        ${isAlreadySaved ? 'title="या विद्यार्थ्याचे marks आधीच भरले आहेत"' : ''}>
