@@ -653,9 +653,12 @@
         }
         
         async function loadGhatakStudents() {
+            console.log('🔄 LoadGhatakStudents called');
             const testNo = document.getElementById('ghatakTestNo').value;
             const subject = document.getElementById('ghatakSubject').value;
             const classValue = document.getElementById('ghatakClass').value;
+            
+            console.log(`🔍 Loading: Test=${testNo}, Subject=${subject}, Class=${classValue}`);
             
             // Clear existing table first to avoid data mixing
             const tbody = document.getElementById('ghatakStudents');
