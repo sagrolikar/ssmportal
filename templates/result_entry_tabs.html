@@ -2198,8 +2198,20 @@
         async function saveGhatakMarks() {
             const testNo = document.getElementById('ghatakTestNo').value;
             const subject = document.getElementById('ghatakSubject').value;
-            const standard = document.getElementById('ghatakClass').value;
-            const division = document.getElementById('ghatakDivision') ? document.getElementById('ghatakDivision').value : 'A';
+            const classValue = document.getElementById('ghatakClass').value;
+            
+            // Properly parse standard and division from class value (e.g., "5th A" -> standard="5th", division="A")
+            let standard, division;
+            if (classValue && classValue.includes(' ')) {
+                const parts = classValue.split(' ');
+                standard = parts[0]; // "5th"
+                division = parts[1]; // "A"
+            } else {
+                standard = classValue || '5th';
+                division = 'A';
+            }
+            
+            console.log(`💾 Saving: Test=${testNo}, Subject=${subject}, Standard=${standard}, Division=${division}`);
             
             // Collect all marks from the form
             const marksData = [];
