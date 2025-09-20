@@ -330,7 +330,7 @@ class StudentData(db.Model):
     teacher_id = db.Column(db.String(50), nullable=False)  # sarika_5th, shital_5th, etc.
     class_name = db.Column(db.String(20), nullable=False)  # 5th A, 6th B, etc.
     standard = db.Column(db.String(10), nullable=False)  # 5th, 6th, etc.
-    division = db.Column(db.String(10), nullable=False)  # A, B, C, D
+    division = db.Column(db.String(20), nullable=False)  # A, B, C, D, HSC_VOCATIONAL
     department = db.Column(db.String(20), default='SCSHS')
     file_name = db.Column(db.String(200), nullable=False)  # students_sarika_5th.json
     student_json_data = db.Column(db.Text, nullable=False)  # JSON array of students
@@ -418,7 +418,7 @@ class GhatakMarks(db.Model):
     roll_no = db.Column(db.String(20), nullable=False)
     name = db.Column(db.String(100))
     standard = db.Column(db.String(20), nullable=False)
-    division = db.Column(db.String(10), nullable=False)
+    division = db.Column(db.String(20), nullable=False)
     test_no = db.Column(db.String(20), nullable=False)
     subject = db.Column(db.String(50), nullable=False)
     marks = db.Column(db.Integer)
@@ -438,7 +438,7 @@ class FirstTermMarks(db.Model):
     roll_no = db.Column(db.String(20), nullable=False)
     name = db.Column(db.String(100))
     standard = db.Column(db.String(20), nullable=False)
-    division = db.Column(db.String(10), nullable=False)
+    division = db.Column(db.String(20), nullable=False)
     subject = db.Column(db.String(50), nullable=False)
     marks = db.Column(db.Integer)
     grade = db.Column(db.String(10))
@@ -457,7 +457,7 @@ class SecondTermMarks(db.Model):
     roll_no = db.Column(db.String(20), nullable=False)
     name = db.Column(db.String(100))
     standard = db.Column(db.String(20), nullable=False)
-    division = db.Column(db.String(10), nullable=False)
+    division = db.Column(db.String(20), nullable=False)
     subject = db.Column(db.String(50), nullable=False)
     marks = db.Column(db.Integer)
     grade = db.Column(db.String(10))
@@ -475,7 +475,7 @@ class Subject(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(100), nullable=False)
     standard = db.Column(db.String(20), nullable=False)
-    division = db.Column(db.String(10), nullable=False) 
+    division = db.Column(db.String(20), nullable=False) 
     exam_type = db.Column(db.String(30), nullable=False)  # 'प्रथम सत्र', 'द्वितीय सत्र', 'घटक चाचणी'
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     is_active = db.Column(db.Boolean, default=True)
