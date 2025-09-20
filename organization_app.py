@@ -3680,11 +3680,18 @@ def school_reports_ahwal():
         
         # SAME DATABASE QUERY AS घोषवारा: Use exact same aggregation logic
         try:
-            marks_entries = GhatakMarks.query.filter_by(
-                standard=student_standard,
-                division=student_division,
-                test_no='चाचणी 1'
-            ).all()
+            # Use correct test number for Unit Test tabs
+            if tab_type == 'unit':
+                # For Unit Test tab, don't preload any data - let JavaScript handle it
+                marks_entries = []
+                print(f"🔍 AHWAL UNIT TEST: Skipping preload for tab_type=unit, let API handle it")
+            else:
+                # For other tabs, use default चाचणी 1
+                marks_entries = GhatakMarks.query.filter_by(
+                    standard=student_standard,
+                    division=student_division,
+                    test_no='चाचणी 1'
+                ).all()
             
             print(f"🔍 AHWAL UNIFIED: Found {len(marks_entries)} marks entries in database")
             
