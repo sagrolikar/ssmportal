@@ -55,7 +55,7 @@
             text-align: center;
         }
         
-        .marks-input-20 {
+        .marks-input-200 {
             width: 70px;
             text-align: center;
         }
@@ -711,8 +711,8 @@
                     
                     // Determine input properties based on saved status
                     const inputProps = isAlreadySaved 
-                        ? `readonly class="form-control marks-input-20 text-muted" style="background-color: #f8f9fa; opacity: 0.7;"` 
-                        : `class="form-control marks-input-20"`;
+                        ? `readonly class="form-control marks-input-200 text-muted" style="background-color: #f8f9fa; opacity: 0.7;"` 
+                        : `class="form-control marks-input-200"`;
                     
                     const inputValue = isAlreadySaved ? savedData.marks : (savedData && savedData.marks === 'A' ? 'A' : '');
                     const grade = isAlreadySaved ? savedData.grade : (savedData && savedData.marks === 'A' ? 'A' : '-');
@@ -766,17 +766,17 @@
             }
             
             // Validate batch marks for घटक चाचणी
-            if (parseInt(batchMarks) > 20) {
-                alert('⚠️ घटक चाचणीमध्ये 20 पेक्षा जास्त गुण देता येत नाहीत!\n\nकृपया 0 ते 20 दरम्यान गुण एंटर करा.');
+            if (parseInt(batchMarks) > 200) {
+                alert('⚠️ घटक चाचणीमध्ये 200 पेक्षा जास्त गुण देता येत नाहीत!\n\nकृपया 0 ते 200 दरम्यान गुण एंटर करा.');
                 document.getElementById('batchMarks').value = '';
                 document.getElementById('batchMarks').focus();
                 return;
             }
             
-            const marksInputs = document.querySelectorAll('#ghatakStudents .marks-input-20');
+            const marksInputs = document.querySelectorAll('#ghatakStudents .marks-input-200');
             marksInputs.forEach((input, index) => {
                 input.value = batchMarks;
-                calculateGrade(input, index + 200, 20);
+                calculateGrade(input, index + 200, 200);
             });
             
             alert(`सर्व विद्यार्थ्यांना ${batchMarks} गुण दिले!`);
@@ -887,9 +887,9 @@
             
             const marks = parseInt(inputValue);
             
-            // Check if marks exceed 20
-            if (marks > 20) {
-                alert('⚠️ घटक चाचणीमध्ये 20 पेक्षा जास्त गुण देता येत नाहीत!\n\nकृपया 0 ते 20 दरम्यान गुण एंटर करा.');
+            // Check if marks exceed 200
+            if (marks > 200) {
+                alert('⚠️ घटक चाचणीमध्ये 200 पेक्षा जास्त गुण देता येत नाहीत!\n\nकृपया 0 ते 200 दरम्यान गुण एंटर करा.');
                 input.value = '';
                 input.focus();
                 
@@ -1249,7 +1249,7 @@
         }
 
         function clearAllMarks() {
-            const marksInputs = document.querySelectorAll('#ghatakStudents .marks-input-20');
+            const marksInputs = document.querySelectorAll('#ghatakStudents .marks-input-200');
             marksInputs.forEach((input, index) => {
                 input.value = '';
                 document.getElementById(`grade-${index + 200}`).textContent = '-';
@@ -2018,8 +2018,8 @@
                     
                     // Determine input properties based on saved status
                     const inputProps = isAlreadySaved 
-                        ? `readonly class="form-control marks-input-20 text-muted" style="background-color: #f8f9fa; opacity: 0.7;"` 
-                        : `class="form-control marks-input-20"`;
+                        ? `readonly class="form-control marks-input-200 text-muted" style="background-color: #f8f9fa; opacity: 0.7;"` 
+                        : `class="form-control marks-input-200"`;
                     
                     const inputValue = isAlreadySaved ? savedData.marks : '';
                     const grade = isAlreadySaved ? savedData.grade : '-';
@@ -2072,7 +2072,7 @@
             
             // Collect all marks from the form
             const marksData = [];
-            const marksInputs = document.querySelectorAll('#ghatakStudents .marks-input-20');
+            const marksInputs = document.querySelectorAll('#ghatakStudents .marks-input-200');
             const studentRows = document.querySelectorAll('#ghatakStudents tr');
             
             studentRows.forEach((row, index) => {
