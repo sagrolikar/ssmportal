@@ -866,20 +866,26 @@
             let failCount = 0;
             
             rows.forEach((row, index) => {
-                const marksInput = row.querySelector('.marks-input-200');
-                const statusCell = row.querySelector(`[id^="status-ghatak-"]`);
+                const marksInput = row.querySelector('input[type="number"]');
+                const statusCell = row.querySelector('td:last-child span');
                 
-                if (marksInput && statusCell) {
+                if (marksInput && statusCell && marksInput.value !== '') {
                     const marks = parseInt(marksInput.value) || 0;
+                    
+                    // Skip absent students (marks = 0 or empty)
+                    if (marks === 0) return;
+                    
                     const isPass = marks >= criteriaValue;
                     
                     if (isPass) {
-                        statusCell.innerHTML = '<span class="badge bg-success">उत्तीर्ण</span>';
+                        statusCell.innerHTML = 'उत्तीर्ण';
+                        statusCell.className = 'badge bg-success';
                         row.classList.add('table-success');
                         row.classList.remove('table-danger');
                         passCount++;
                     } else {
-                        statusCell.innerHTML = '<span class="badge bg-danger">अनुत्तीर्ण</span>';
+                        statusCell.innerHTML = 'अनुत्तीर्ण';
+                        statusCell.className = 'badge bg-danger';
                         row.classList.add('table-danger');
                         row.classList.remove('table-success');
                         failCount++;
@@ -887,7 +893,7 @@
                 }
             });
             
-            // Update summary if exists
+            // Update summary
             const summaryElement = document.getElementById('ghatakSummary');
             if (summaryElement) {
                 summaryElement.innerHTML = `<span class="text-success">उत्तीर्ण: ${passCount}</span> | <span class="text-danger">अनुत्तीर्ण: ${failCount}</span>`;
