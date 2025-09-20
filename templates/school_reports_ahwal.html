@@ -752,6 +752,13 @@
             // Auto-load चाचणी 1 data when unit test content is shown
             console.log('🔄 Auto-loading चाचणी 1 data...');
             loadSpecificUnitTestData('1');
+            
+            // DEBUG: Also load चाचणी 2 data to see latest saves
+            console.log('🔄 DEBUG: Also loading चाचणी 2 data...');
+            setTimeout(() => {
+                document.getElementById('unitTestNo').value = 'चाचणी 2';
+                loadSpecificUnitTestData('2');
+            }, 1000);
         }
         
         // REMOVED: Old event listener that caused page reload and tab switching
@@ -902,7 +909,13 @@
                 return;
             }
             
-            console.log('🔍 Display function called with data:', data);
+            console.log('🔍 CRITICAL DEBUG: Display function called with data:', data);
+            console.log('🔍 Data type:', typeof data);
+            console.log('🔍 Data keys:', Object.keys(data || {}));
+            if (data.marks_data) {
+                console.log('🔍 Marks data length:', data.marks_data.length);
+                console.log('🔍 First student:', data.marks_data[0]);
+            }
             
             // Check if we have marks data
             if (!data.marks_data || data.marks_data.length === 0) {
