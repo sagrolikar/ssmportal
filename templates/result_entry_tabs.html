@@ -898,7 +898,7 @@
             document.getElementById('ghatakResultContent').style.display = 'block';
         }
 
-        function addNewSubject(examType) {
+        async function addNewSubject(examType) {
             const subjectName = prompt('नवा विषय नाव टाका:');
             
             if (subjectName && subjectName.trim() !== '') {
@@ -923,7 +923,7 @@
                 
                 const dropdown = document.getElementById(dropdownId);
                 
-                // Check if subject already exists
+                // Check if subject already exists in dropdown
                 const existingOptions = Array.from(dropdown.options);
                 const subjectExists = existingOptions.some(option => 
                     option.text.toLowerCase() === trimmedSubject.toLowerCase()
@@ -934,24 +934,39 @@
                     return;
                 }
                 
-                // Add new option
-                const newOption = document.createElement('option');
-                newOption.value = trimmedSubject;
-                newOption.text = trimmedSubject;
-                dropdown.appendChild(newOption);
-                
-                // Select the newly added subject
-                dropdown.value = trimmedSubject;
-                
-                // Save to localStorage for persistence
-                const storageKey = `customSubjects_${examType}`;
-                let customSubjects = JSON.parse(localStorage.getItem(storageKey) || '[]');
-                if (!customSubjects.includes(trimmedSubject)) {
-                    customSubjects.push(trimmedSubject);
-                    localStorage.setItem(storageKey, JSON.stringify(customSubjects));
+                try {
+                    // Save to database via API
+                    const response = await fetch('/api/save-subject', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            subject_name: trimmedSubject,
+                            exam_type: examType
+                        })
+                    });
+                    
+                    const result = await response.json();
+                    
+                    if (result.success) {
+                        // Add new option to dropdown
+                        const newOption = document.createElement('option');
+                        newOption.value = trimmedSubject;
+                        newOption.text = trimmedSubject;
+                        dropdown.appendChild(newOption);
+                        
+                        // Select the newly added subject
+                        dropdown.value = trimmedSubject;
+                        
+                        alert(`✅ "${trimmedSubject}" विषय database मध्ये permanently saved!`);
+                    } else {
+                        alert(`❌ Error: ${result.error}`);
+                    }
+                } catch (error) {
+                    console.error('Error saving subject:', error);
+                    alert('❌ विषय save करताना error आली. कृपया पुन्हा प्रयत्न करा.');
                 }
-                
-                alert(`✅ "${trimmedSubject}" विषय successfully जोडला गेला!`);
             } else if (subjectName !== null) {
                 alert('कृपया valid विषय नाव टाका!');
             }
@@ -2071,35 +2086,60 @@
             }
         }
 
-        // Load custom subjects from localStorage on page load
+        // Load subjects from database on page load
         document.addEventListener('DOMContentLoaded', function() {
             // Don't auto-load students - only when tabs are clicked
             // loadFirstTermStudents();
             
-            // Load custom subjects for all tabs
-            ['first', 'second', 'ghatak'].forEach(examType => {
-                const storageKey = `customSubjects_${examType}`;
-                const customSubjects = JSON.parse(localStorage.getItem(storageKey) || '[]');
-                
-                let dropdownId = '';
-                switch(examType) {
-                    case 'first':
-                        dropdownId = 'firstTermSubject';
-                        break;
-                    case 'second':
-                        dropdownId = 'secondTermSubject';
-                        break;
-                    case 'ghatak':
-                        dropdownId = 'ghatakSubject';
-                        break;
+            // Load subjects from database for all tabs
+            loadSubjectsFromDatabase();
+        });
+
+        async function loadSubjectsFromDatabase() {
+            const examTypes = ['first', 'second', 'ghatak'];
+            
+            for (const examType of examTypes) {
+                try {
+                    const response = await fetch(`/api/get-subjects?exam_type=${examType}`);
+                    const result = await response.json();
+                    
+                    if (result.success) {
+                        let dropdownId = '';
+                        switch(examType) {
+                            case 'first':
+                                dropdownId = 'firstTermSubject';
+                                break;
+                            case 'second':
+                                dropdownId = 'secondTermSubject';
+                                break;
+                            case 'ghatak':
+                                dropdownId = 'ghatakSubject';
+                                break;
+                        }
+                        
+                        const dropdown = document.getElementById(dropdownId);
+                        if (dropdown) {
+                            // Clear existing options
+                            dropdown.innerHTML = '';
+                            
+                            // Add all subjects from database (includes default + custom)
+                            result.subjects.forEach(subject => {
+                                const option = document.createElement('option');
+                                option.value = subject;
+                                option.text = subject;
+                                dropdown.appendChild(option);
+                            });
+                            
+                            console.log(`✅ Loaded ${result.subjects.length} subjects for ${examType}`);
+                        }
+                    } else {
+                        console.error(`Failed to load subjects for ${examType}:`, result.error);
+                    }
+                } catch (error) {
+                    console.error(`Error loading subjects for ${examType}:`, error);
                 }
-                
-                const dropdown = document.getElementById(dropdownId);
-                if (dropdown && customSubjects.length > 0) {
-                    customSubjects.forEach(subject => {
-                        // Check if subject doesn't already exist
-                        const existingOptions = Array.from(dropdown.options);
-                        const subjectExists = existingOptions.some(option => option.text === subject);
+            }
+        }
                         
                         if (!subjectExists) {
                             const newOption = document.createElement('option');
