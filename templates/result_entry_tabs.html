@@ -717,12 +717,15 @@
                     const batchMarksInput = document.getElementById('batchMarks');
                     const currentBatchLimit = batchMarksInput && batchMarksInput.value ? parseInt(batchMarksInput.value) : 200;
                     
+                    console.log(`🔍 DEBUG: Batch limit = ${currentBatchLimit}, Student ${rollNo} marks = ${savedData ? savedData.marks : 'none'}`);
+                    
                     let displayMarks = isAlreadySaved ? savedData.marks : (savedData && savedData.marks === 'A' ? 'A' : '');
                     let displayGrade = isAlreadySaved ? savedData.grade : (savedData && savedData.marks === 'A' ? 'A' : '-');
                     let displayStatus = isAlreadySaved ? savedData.status : (savedData && savedData.marks === 'A' ? 'A' : 'प्रलंबित');
                     
                     // If saved marks exceed current batch limit, clear them and mark as editable
                     if (isAlreadySaved && savedData.marks !== 'A' && parseInt(savedData.marks) > currentBatchLimit) {
+                        console.log(`🚫 CLEARING: Student ${rollNo} marks ${savedData.marks} > limit ${currentBatchLimit}`);
                         displayMarks = '';
                         displayGrade = '-';
                         displayStatus = 'प्रलंबित';
