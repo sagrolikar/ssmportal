@@ -1177,12 +1177,7 @@
                 return;
             }
             
-            // Check if it's a default subject (cannot be edited)
-            const defaultSubjects = ['मराठी', 'हिंदी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल'];
-            if (defaultSubjects.includes(selectedSubject)) {
-                alert(`❌ Default subject "${selectedSubject}" edit नहीं कर सकते!`);
-                return;
-            }
+            // All subjects can be edited (no hardcoded defaults)
             
             const newName = prompt(`"${selectedSubject}" चे नवे नाव टाका:`, selectedSubject);
             

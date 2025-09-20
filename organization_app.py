@@ -6407,14 +6407,10 @@ def get_subjects():
             is_active=True
         ).all()
         
-        # Default subjects (always available)
-        default_subjects = ['मराठी', 'हिंदी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल']
-        
-        # Combine default + custom subjects from database
-        subject_names = default_subjects.copy()
+        # Load subjects only from database (no hardcoded defaults)
+        subject_names = []
         for subject in subjects:
-            if subject.name not in subject_names:
-                subject_names.append(subject.name)
+            subject_names.append(subject.name)
         
         print(f"DEBUG: Found {len(subject_names)} subjects: {subject_names}")
         
