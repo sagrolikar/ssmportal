@@ -591,7 +591,7 @@
                             <i class="fas fa-file-alt fa-3x text-warning mb-3"></i>
                             <h4>घटक चाचणी आहवाल</h4>
                             <p class="text-muted">घटक चाचणी आहवाल पाहण्यासाठी खालील button वर click करा</p>
-                            <button class="btn btn-warning btn-lg" onclick="showUnitTestContent()">
+                            <button class="btn btn-warning btn-lg" onclick="console.log('🔥 BUTTON CLICKED!'); showUnitTestContent()">
                                 <i class="fas fa-eye me-2"></i>घटक चाचणी आहवाल लोड करा
                             </button>
                         </div>
@@ -746,8 +746,10 @@
         }
         
         function showUnitTestContent() {
+            console.log('🚀 showUnitTestContent() STARTED!');
             document.getElementById('unitTestDefault').style.display = 'none';
             document.getElementById('unitTestContent').style.display = 'block';
+            console.log('✅ DOM elements updated successfully');
             
             // Auto-load चाचणी 1 data when unit test content is shown
             console.log('🔄 Auto-loading चाचणी 1 data...');
