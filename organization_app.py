@@ -469,6 +469,22 @@ class SecondTermMarks(db.Model):
                            name='_second_term_unique_constraint'),
     )
 
+class Subject(db.Model):
+    """Subject storage for dynamic subject management"""
+    __tablename__ = 'subjects'
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+    standard = db.Column(db.String(20), nullable=False)
+    division = db.Column(db.String(10), nullable=False) 
+    exam_type = db.Column(db.String(30), nullable=False)  # 'प्रथम सत्र', 'द्वितीय सत्र', 'घटक चाचणी'
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    is_active = db.Column(db.Boolean, default=True)
+    
+    __table_args__ = (
+        db.UniqueConstraint('name', 'standard', 'division', 'exam_type', 
+                           name='_subject_unique_constraint'),
+    )
+
 # Create database tables
 with app.app_context():
     db.create_all()
@@ -6270,6 +6286,137 @@ def force_refresh_students():
         return jsonify({
             'success': False,
             'error': str(e)
+        }), 500
+
+@app.route('/api/save-subject', methods=['POST'])
+def save_subject():
+    """Save new subject to database - PERMANENT STORAGE"""
+    try:
+        data = request.get_json()
+        
+        subject_name = data.get('subject_name', '').strip()
+        exam_type = data.get('exam_type', '')  # 'first', 'second', 'ghatak'
+        standard = data.get('standard', '')
+        division = data.get('division', '')
+        
+        if not subject_name or not exam_type:
+            return jsonify({
+                'success': False,
+                'error': 'Subject name and exam type are required'
+            }), 400
+        
+        # Convert exam type to Marathi
+        exam_type_marathi = {
+            'first': 'प्रथम सत्र',
+            'second': 'द्वितीय सत्र', 
+            'ghatak': 'घटक चाचणी'
+        }.get(exam_type, exam_type)
+        
+        # Get class info from session if not provided
+        if not standard or not division:
+            teacher_class = session.get('teacher_class', '5th A')
+            class_parts = teacher_class.split(' ')
+            standard = standard or (class_parts[0] if class_parts else '5th')
+            division = division or (class_parts[1] if len(class_parts) > 1 else 'A')
+        
+        print(f"DEBUG: Saving subject '{subject_name}' for {exam_type_marathi}, {standard} {division}")
+        
+        # Check if subject already exists
+        existing_subject = Subject.query.filter_by(
+            name=subject_name,
+            standard=standard,
+            division=division,
+            exam_type=exam_type_marathi
+        ).first()
+        
+        if existing_subject:
+            return jsonify({
+                'success': False,
+                'error': f'Subject "{subject_name}" already exists for {exam_type_marathi}'
+            }), 400
+        
+        # Create new subject
+        new_subject = Subject(
+            name=subject_name,
+            standard=standard,
+            division=division,
+            exam_type=exam_type_marathi,
+            is_active=True
+        )
+        
+        db.session.add(new_subject)
+        db.session.commit()
+        
+        print(f"DEBUG: Successfully saved subject '{subject_name}' to database")
+        
+        return jsonify({
+            'success': True,
+            'message': f'✅ Subject "{subject_name}" saved to database!',
+            'subject_id': new_subject.id
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"ERROR: Failed to save subject: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': f'Failed to save subject: {str(e)}'
+        }), 500
+
+@app.route('/api/get-subjects', methods=['GET'])
+def get_subjects():
+    """Get subjects from database for specific exam type and class"""
+    try:
+        exam_type = request.args.get('exam_type', '')
+        standard = request.args.get('standard', '')
+        division = request.args.get('division', '')
+        
+        # Convert exam type to Marathi
+        exam_type_marathi = {
+            'first': 'प्रथम सत्र',
+            'second': 'द्वितीय सत्र',
+            'ghatak': 'घटक चाचणी'
+        }.get(exam_type, exam_type)
+        
+        # Get class info from session if not provided
+        if not standard or not division:
+            teacher_class = session.get('teacher_class', '5th A')
+            class_parts = teacher_class.split(' ')
+            standard = standard or (class_parts[0] if class_parts else '5th')
+            division = division or (class_parts[1] if len(class_parts) > 1 else 'A')
+        
+        print(f"DEBUG: Fetching subjects for {exam_type_marathi}, {standard} {division}")
+        
+        # Get subjects from database
+        subjects = Subject.query.filter_by(
+            standard=standard,
+            division=division,
+            exam_type=exam_type_marathi,
+            is_active=True
+        ).all()
+        
+        # Default subjects (always available)
+        default_subjects = ['मराठी', 'हिंदी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल']
+        
+        # Combine default + custom subjects from database
+        subject_names = default_subjects.copy()
+        for subject in subjects:
+            if subject.name not in subject_names:
+                subject_names.append(subject.name)
+        
+        print(f"DEBUG: Found {len(subject_names)} subjects: {subject_names}")
+        
+        return jsonify({
+            'success': True,
+            'subjects': subject_names,
+            'total_subjects': len(subject_names)
+        })
+        
+    except Exception as e:
+        print(f"ERROR: Failed to get subjects: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': f'Failed to get subjects: {str(e)}'
         }), 500
 
 @app.route('/api/clear-tab-specific-marks', methods=['POST'])
