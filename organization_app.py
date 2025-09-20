@@ -5,7 +5,7 @@ from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
-from datetime import datetime
+from datetime import datetime, timedelta
 import os
 import time
 import pandas as pd
@@ -15,7 +15,7 @@ import json
 import glob
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("SESSION_SECRET", "sanskruti_samvardhan_mandal_secret")
+app.secret_key = os.environ.get("SESSION_SECRET")
 
 # Force template reload for development
 # Performance optimizations
@@ -255,8 +255,13 @@ class OrganizationUser(UserMixin, db.Model):
     full_name = db.Column(db.String(100), nullable=False)
     email = db.Column(db.String(120))
     phone = db.Column(db.String(15))
-    is_active = db.Column(db.Boolean, default=True)
+    _is_active = db.Column(db.Boolean, default=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    @property
+    def is_active(self):
+        """Override UserMixin's is_active to use database column"""
+        return self._is_active
     
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
@@ -485,10 +490,7 @@ class Subject(db.Model):
                            name='_subject_unique_constraint'),
     )
 
-# Create database tables
-with app.app_context():
-    db.create_all()
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+# Database tables will be created by main.py
 
 # AUTOMATIC BACKUP SYSTEM FUNCTIONS
 def trigger_auto_backup():
@@ -1593,22 +1595,28 @@ def upload_alumni_excel():
                 alumni_records = []
                 for index, row in df.iterrows():
                     try:
-                        # Basic validation
-                        if pd.isna(row['नाव']) or pd.isna(row['मोबाईल']):
+                        # Basic validation - convert to string first to avoid pandas type issues
+                        name_val = row.get('नाव', '')
+                        mobile_val = row.get('मोबाईल', '')
+                        if pd.isna(name_val) or pd.isna(mobile_val) or str(name_val).strip() == '' or str(mobile_val).strip() == '':
                             continue
                             
+                        # Helper function to safely get string value
+                        def safe_str(val):
+                            return str(val).strip() if not pd.isna(val) else ''
+                            
                         alumni_record = {
-                            'name': str(row['नाव']).strip(),
-                            'department': str(row.get('विभाग', '')).strip(),
-                            'class': str(row.get('वर्ग', '')).strip(),
-                            'passingYear': str(row.get('पासिंग वर्ष', '')).strip(),
-                            'mobile': str(row['मोबाईल']).strip(),
-                            'address': str(row.get('पत्ता', '')).strip() if not pd.isna(row.get('पत्ता')) else '',
-                            'currentJob': str(row.get('नोकरी', '')).strip() if not pd.isna(row.get('नोकरी')) else '',
-                            'district': str(row.get('जिल्हा', '')).strip() if not pd.isna(row.get('जिल्हा')) else '',
-                            'designation': str(row.get('पद', '')).strip() if not pd.isna(row.get('पद')) else '',
-                            'officeType': str(row.get('कार्यालय', '')).strip() if not pd.isna(row.get('कार्यालय')) else '',
-                            'jobSector': str(row.get('नोकरी क्षेत्र', '')).strip() if not pd.isna(row.get('नोकरी क्षेत्र')) else ''
+                            'name': safe_str(row['नाव']),
+                            'department': safe_str(row.get('विभाग', '')),
+                            'class': safe_str(row.get('वर्ग', '')),
+                            'passingYear': safe_str(row.get('पासिंग वर्ष', '')),
+                            'mobile': safe_str(row['मोबाईल']),
+                            'address': safe_str(row.get('पत्ता', '')),
+                            'currentJob': safe_str(row.get('नोकरी', '')),
+                            'district': safe_str(row.get('जिल्हा', '')),
+                            'designation': safe_str(row.get('पद', '')),
+                            'officeType': safe_str(row.get('कार्यालय', '')),
+                            'jobSector': safe_str(row.get('नोकरी क्षेत्र', ''))
                         }
                         alumni_records.append(alumni_record)
                     except Exception as e:
@@ -2725,8 +2733,8 @@ def school_report_students():
         print(f"❌ DATABASE READ FAILED: {str(db_error)}")
     
     # FALLBACK 2: Check cache (if database failed)
+    current_time = time.time()  # Always define current_time
     if not uploaded_data:
-        current_time = time.time()
         if temp_file in _file_cache and (current_time - _cache_timestamp.get(temp_file, 0)) < 300:  # 5 min cache
             uploaded_data = _file_cache[temp_file]
             data_source = "cached_teacher_specific"
@@ -7455,6 +7463,7 @@ def download_filtered_sms_sheet():
                             pattern = f"student_marks/annual_exam_{selected_class}_{selected_division}_*.json"
                         mark_files = glob.glob(pattern)
                     else:
+                        pattern = "student_marks/*"  # Default pattern for unmatched cases
                         mark_files = []
                 
                 print(f"🔍 Looking for mark files: {pattern}")
@@ -8007,7 +8016,7 @@ def download_ahwal_sms_pdf():
                     subject_list = ['मराठी', 'हिंदी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल']
                     
                     for subject_name in subject_list:
-                        marks = marks_data.get(subject_name, 0)
+                        marks = marks_by_subject.get(subject_name, {}).get(roll_no, 0)
                         # Only consider subjects with marks > 0 (marks were actually entered)
                         if marks > 0:
                             subjects_with_marks.append((subject_name, marks))
