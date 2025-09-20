@@ -749,27 +749,9 @@
             document.getElementById('unitTestDefault').style.display = 'none';
             document.getElementById('unitTestContent').style.display = 'block';
             
-            // Auto-load latest चाचणी 2 data
-            setTimeout(() => {
-                document.getElementById('unitTestNo').value = 'चाचणी 2';
-                loadUnitTestDataDirect('चाचणी 2');
-            }, 500);
-        }
-        
-        // Simplified direct load function
-        async function loadUnitTestDataDirect(testNo) {
-            try {
-                const response = await fetch(`/api/get-unit-test-marks?standard=5th&division=A&test_no=${encodeURIComponent(testNo)}`);
-                if (response.ok) {
-                    const data = await response.json();
-                    updateUnitTestTable(data);
-                } else {
-                    showEmptyUnitTestTable();
-                }
-            } catch (error) {
-                console.error('Error loading unit test data:', error);
-                showEmptyUnitTestTable();
-            }
+            // Auto-load चाचणी 1 data when unit test content is shown
+            console.log('🔄 Auto-loading चाचणी 1 data...');
+            loadSpecificUnitTestData('1');
         }
         
         // REMOVED: Old event listener that caused page reload and tab switching
@@ -882,21 +864,7 @@
                 if (response.ok) {
                     const data = await response.json();
                     console.log(`✅ ${testNo} data loaded:`, data);
-                    console.log('🔍 FORCING DISPLAY FUNCTION CALL...');
-                    console.log('🔍 Data keys:', Object.keys(data || {}));
-                    if (data.marks_data) {
-                        console.log('🔍 Marks data length:', data.marks_data.length);
-                        console.log('🔍 First student marks:', data.marks_data[0]);
-                    }
-                    
-                    // FORCE CALL with error handling
-                    try {
-                        displayUnitTestData(data);
-                        console.log('✅ displayUnitTestData executed successfully');
-                    } catch (error) {
-                        console.error('❌ CRITICAL ERROR in displayUnitTestData:', error);
-                        console.error('❌ Error stack:', error.stack);
-                    }
+                    displayUnitTestData(data);
                 } else {
                     console.warn(`⚠️ No ${testNo} data found, showing empty table`);
                     showEmptyUnitTestTable();
@@ -925,13 +893,7 @@
             showEmptyUnitTestTable();
         }
         
-        // Fixed table update function - RESTORE PROPER DISPLAY
-        function updateUnitTestTable(data) {
-            // Use existing displayUnitTestData function
-            displayUnitTestData(data);
-        }
-        
-        // Restored original working function
+        // Function to display unit test data in table with DYNAMIC COLUMNS - FIXED VERSION
         function displayUnitTestData(data) {
             const table = document.getElementById('unitTestTable');
             const tableBody = document.getElementById('unitTestTableBody');
@@ -939,6 +901,8 @@
                 console.error('❌ Table elements not found!');
                 return;
             }
+            
+            console.log('🔍 Display function called with data:', data);
             
             // Check if we have marks data
             if (!data.marks_data || data.marks_data.length === 0) {
@@ -972,7 +936,15 @@
                 const orderedStandardSubjects = standardSubjects.filter(s => availableSubjects.includes(s));
                 
                 availableSubjects = [...orderedStandardSubjects, ...customSubjects];
+                
+                // Fallback: if no subjects found, show message
+                if (availableSubjects.length === 0) {
+                    console.warn('⚠️ No subjects found in student data');
+                    availableSubjects = ['मराठी', 'इंग्रजी', 'गणित']; // Default fallback
+                }
             }
+            
+            console.log('📋 Dynamic subjects detected:', availableSubjects);
             
             // Create DYNAMIC table header based on detected subjects
             const thead = table.querySelector('thead tr');
@@ -1006,7 +978,7 @@
                 const totalMarks = student.total_marks || 0;
                 const percentage = student.percentage || 0;
                 const result = student.result || 'प्रलंबित';
-                
+                // Color coding for result status - all pass results should be green
                 let statusClass;
                 if (result.includes('उत्तीर्ण')) {
                     statusClass = 'bg-success';  // Green for all pass results
@@ -1025,14 +997,14 @@
                         marks = student.subjects[subject];
                     }
                     
-                    // Display actual marks - NEVER default to "A"
-                    let displayValue = marks;
+                    // Display logic: -1 means absent (A), 0 means not entered or zero marks
+                    let displayValue = 'A';
                     if (marks === -1) {
-                        displayValue = 'A';  // Only absent students get A
-                    } else if (marks >= 0) {
-                        displayValue = marks;  // Show actual marks
+                        displayValue = 'A';  // Absent
+                    } else if (marks > 0) {
+                        displayValue = marks;  // Actual marks
                     } else {
-                        displayValue = '-';   // Not entered
+                        displayValue = 'A';   // Zero or not entered
                     }
                     
                     return `<td class="text-center fw-bold" title="${subject}: ${marks}">${displayValue}</td>`;
@@ -1055,7 +1027,7 @@
                             <i class="fas fa-user me-1"></i>${name}
                         </a>
                     </td>
-                    <td>5th A</td>
+                    <td>${student.standard || '{{ teacher_class or "N/A" }}'} ${student.division || ''}</td>
                     <td class="text-center">${student.mobile_number || 'N/A'}</td>
                     ${subjectMarksHtml}
                     <td class="fw-bold text-primary">${totalMarks}</td>
@@ -1078,8 +1050,11 @@
                 </tr>`;
             });
             
+            // Insert the generated HTML into table body
             tableBody.innerHTML = html;
+            
             console.log(`✅ Displayed ${data.marks_data.length} students with ${availableSubjects.length} subjects`);
+            console.log('🎯 Subjects shown:', availableSubjects.join(', '));
         }
         
         // Function to show empty table when no data found

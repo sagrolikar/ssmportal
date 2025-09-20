@@ -3660,11 +3660,10 @@ def school_reports_ahwal():
     dynamic_subjects = []
     subject_field_mapping = {}
     
-    # ALWAYS SET UP SUBJECTS - regardless of student data (for table headers)
-    # Get teacher info for subject setup
-    # ROBUST CLASS PARSING: Same as calculate_class_statistics_from_session()
-    teacher_class = session.get('teacher_class', '5th A')
-    import re
+    if all_students and len(all_students) > 0:
+        # ROBUST CLASS PARSING: Same as calculate_class_statistics_from_session()
+        teacher_class = session.get('teacher_class', '5th A')
+        import re
         
         # Parse class with regex for robustness
         class_match = re.match(r'(\d+)(?:st|nd|rd|th)?\s*([A-Za-z])', teacher_class)
@@ -3681,18 +3680,11 @@ def school_reports_ahwal():
         
         # SAME DATABASE QUERY AS घोषवारा: Use exact same aggregation logic
         try:
-            # Use correct test number for Unit Test tabs
-            if tab_type == 'unit':
-                # For Unit Test tab, don't preload any data - let JavaScript handle it
-                marks_entries = []
-                print(f"🔍 AHWAL UNIT TEST: Skipping preload for tab_type=unit, let API handle it")
-            else:
-                # For other tabs, use default चाचणी 1
-                marks_entries = GhatakMarks.query.filter_by(
-                    standard=student_standard,
-                    division=student_division,
-                    test_no='चाचणी 1'
-                ).all()
+            marks_entries = GhatakMarks.query.filter_by(
+                standard=student_standard,
+                division=student_division,
+                test_no='चाचणी 1'
+            ).all()
             
             print(f"🔍 AHWAL UNIFIED: Found {len(marks_entries)} marks entries in database")
             
