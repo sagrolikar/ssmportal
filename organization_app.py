@@ -3660,10 +3660,11 @@ def school_reports_ahwal():
     dynamic_subjects = []
     subject_field_mapping = {}
     
-    if all_students and len(all_students) > 0:
-        # ROBUST CLASS PARSING: Same as calculate_class_statistics_from_session()
-        teacher_class = session.get('teacher_class', '5th A')
-        import re
+    # ALWAYS SET UP SUBJECTS - regardless of student data (for table headers)
+    # Get teacher info for subject setup
+    # ROBUST CLASS PARSING: Same as calculate_class_statistics_from_session()
+    teacher_class = session.get('teacher_class', '5th A')
+    import re
         
         # Parse class with regex for robustness
         class_match = re.match(r'(\d+)(?:st|nd|rd|th)?\s*([A-Za-z])', teacher_class)
