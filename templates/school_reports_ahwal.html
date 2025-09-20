@@ -614,6 +614,18 @@
                                         <option value="चाचणी 4">चाचणी 4</option>
                                     </select>
                                 </div>
+                                <div class="col-md-3">
+                                    <label class="form-label fw-bold">टक्केवारी गणना साठी एकूण गुण:</label>
+                                    <input type="number" class="form-control" id="unitTestTotalMarks" 
+                                           value="120" min="50" max="300" step="10" 
+                                           onchange="recalculatePercentages()" 
+                                           title="टक्केवारी काढण्यासाठी एकूण गुण सेट करा (उदा. 100, 120, 150, 180)">
+                                </div>
+                                <div class="col-md-3 d-flex align-items-end">
+                                    <button class="btn btn-success" onclick="recalculatePercentages()" title="टक्केवारी पुन्हा calculate करा">
+                                        <i class="fas fa-calculator"></i> टक्केवारी पुन्हा गणना करा
+                                    </button>
+                                </div>
                             </div>
                         </div>
                         
@@ -3043,6 +3055,94 @@
             // Initial URL update
             setTimeout(updatePrintURLs, 100);
         });
+
+        // Function to recalculate percentages based on manual total marks input
+        function recalculatePercentages() {
+            const totalMarksInput = document.getElementById('unitTestTotalMarks');
+            if (!totalMarksInput) {
+                console.error('❌ Total marks input field not found');
+                return;
+            }
+
+            const newTotalMarks = parseInt(totalMarksInput.value) || 120;
+            const unitTestTable = document.getElementById('unitTestTable');
+            
+            if (!unitTestTable) {
+                console.error('❌ Unit test table not found');
+                return;
+            }
+
+            console.log(`🔄 Recalculating percentages with total marks: ${newTotalMarks}`);
+
+            const rows = unitTestTable.querySelectorAll('tbody tr');
+            let updatedCount = 0;
+
+            rows.forEach((row, index) => {
+                const cells = row.querySelectorAll('td');
+                if (cells.length < 5) return; // Not enough columns
+
+                // Find total marks cell (second to last, before percentage)
+                const totalCell = cells[cells.length - 4]; // एकूण column
+                const percentageCell = cells[cells.length - 3]; // टक्केवारी column  
+                const gradeCell = cells[cells.length - 2]; // श्रेणी column
+
+                if (!totalCell || !percentageCell || !gradeCell) return;
+
+                const studentTotalMarks = parseInt(totalCell.textContent) || 0;
+                
+                if (studentTotalMarks > 0) {
+                    // Calculate new percentage
+                    const newPercentage = Math.round((studentTotalMarks / newTotalMarks) * 100 * 100) / 100; // Round to 2 decimal places
+                    
+                    // Calculate new grade
+                    const newGrade = getGradeFromPercentage(newPercentage);
+                    
+                    // Update percentage cell
+                    percentageCell.innerHTML = `<span class="fw-bold text-success">${newPercentage}%</span>`;
+                    
+                    // Update grade cell with color
+                    let gradeColor = 'bg-secondary';
+                    if (newGrade === 'A+') gradeColor = 'bg-success';
+                    else if (newGrade === 'A') gradeColor = 'bg-primary';
+                    else if (newGrade === 'B+') gradeColor = 'bg-info';
+                    else if (newGrade === 'B') gradeColor = 'bg-warning';
+                    else if (newGrade === 'C+') gradeColor = 'bg-secondary';
+                    else if (newGrade === 'C') gradeColor = 'bg-dark';
+                    else gradeColor = 'bg-danger';
+                    
+                    gradeCell.innerHTML = `<span class="badge ${gradeColor} text-white">${newGrade}</span>`;
+                    
+                    updatedCount++;
+                }
+            });
+
+            console.log(`✅ Updated percentages for ${updatedCount} students with total marks: ${newTotalMarks}`);
+            
+            // Show success message
+            if (updatedCount > 0) {
+                // Create temporary success message
+                const successAlert = document.createElement('div');
+                successAlert.className = 'alert alert-success alert-dismissible fade show mt-2';
+                successAlert.innerHTML = `
+                    <i class="fas fa-check-circle me-2"></i>
+                    <strong>यशस्वी!</strong> ${updatedCount} विद्यार्थ्यांची टक्केवारी पुन्हा गणना केली (एकूण गुण: ${newTotalMarks})
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                `;
+                
+                // Insert after the controls section
+                const controlsSection = document.querySelector('#unit-test .report-controls');
+                if (controlsSection) {
+                    controlsSection.insertAdjacentElement('afterend', successAlert);
+                    
+                    // Auto-dismiss after 3 seconds
+                    setTimeout(() => {
+                        if (successAlert.parentNode) {
+                            successAlert.remove();
+                        }
+                    }, 3000);
+                }
+            }
+        }
     </script>
 </body>
 </html>
