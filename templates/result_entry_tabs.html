@@ -449,8 +449,8 @@
                                 {% if teacher_class %}
                                 <label class="form-label">आपला वर्ग:</label>
                                 <input class="form-control" value="{{ teacher_class }}" readonly style="background-color: #e9ecef; color: #000;">
-                                <input type="hidden" id="ghatakClass" value="{{ teacher_class.split(' ')[0] if teacher_class and ' ' in teacher_class else '5th' }}">
-                                <input type="hidden" id="ghatakDivision" value="{{ teacher_class.split(' ')[1] if teacher_class and ' ' in teacher_class else 'A' }}">
+                                <input type="hidden" id="ghatakClass" value="{{ teacher_class if teacher_class else '5th A' }}">
+                                <input type="hidden" id="ghatakDivision" value="A">
                                 {% else %}
                                 <label class="form-label">वर्ग:</label>
                                 <select class="form-select" id="ghatakClass">
