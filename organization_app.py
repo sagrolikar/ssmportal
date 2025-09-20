@@ -3711,11 +3711,20 @@ def school_reports_ahwal():
                 dynamic_subjects = sorted(list(registered_subjects))
                 print(f"📊 AHWAL subjects source: SUBJECT_TABLE - {dynamic_subjects}")
             else:
-                # FALLBACK: Check marks table for subjects with actual data
+                # FALLBACK: Check marks table for subjects with actual data - CHECK ALL TEST NUMBERS
+                # First get all available test numbers for this class
+                available_tests = db.session.query(GhatakMarks.test_no).filter_by(
+                    standard=student_standard,
+                    division=student_division
+                ).distinct().all()
+                
+                test_numbers = [test.test_no for test in available_tests]
+                print(f"🔍 AHWAL FALLBACK: Available tests: {test_numbers}")
+                
+                # Get marks from all available tests to find all subjects
                 marks_entries = GhatakMarks.query.filter_by(
                     standard=student_standard,
-                    division=student_division,
-                    test_no='चाचणी 1'
+                    division=student_division
                 ).all()
                 
                 print(f"🔍 AHWAL FALLBACK: Found {len(marks_entries)} marks entries in database")
