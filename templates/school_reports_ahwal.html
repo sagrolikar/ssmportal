@@ -871,7 +871,21 @@
                 if (response.ok) {
                     const data = await response.json();
                     console.log(`✅ ${testNo} data loaded:`, data);
-                    displayUnitTestData(data);
+                    console.log('🔍 FORCING DISPLAY FUNCTION CALL...');
+                    console.log('🔍 Data keys:', Object.keys(data || {}));
+                    if (data.marks_data) {
+                        console.log('🔍 Marks data length:', data.marks_data.length);
+                        console.log('🔍 First student marks:', data.marks_data[0]);
+                    }
+                    
+                    // FORCE CALL with error handling
+                    try {
+                        displayUnitTestData(data);
+                        console.log('✅ displayUnitTestData executed successfully');
+                    } catch (error) {
+                        console.error('❌ CRITICAL ERROR in displayUnitTestData:', error);
+                        console.error('❌ Error stack:', error.stack);
+                    }
                 } else {
                     console.warn(`⚠️ No ${testNo} data found, showing empty table`);
                     showEmptyUnitTestTable();
@@ -958,10 +972,14 @@
             }
             
             console.log('📋 Dynamic subjects detected:', availableSubjects);
+            console.log('🔧 CRITICAL: Starting dynamic header creation...');
             
             // Create DYNAMIC table header based on detected subjects
             const thead = table.querySelector('thead tr');
+            console.log('🔧 THEAD element found:', !!thead);
             if (thead) {
+                console.log('🔧 REPLACING static header with dynamic header...');
+                console.log('🔧 Old header innerHTML:', thead.innerHTML.substring(0, 100) + '...');
                 thead.innerHTML = `
                     <th style="width: 50px;">
                         <div class="form-check">
@@ -980,6 +998,10 @@
                     <th>परिणाम</th>
                     <th>Print/PDF/Delete</th>
                 `;
+                console.log('✅ HEADER REPLACED! New header contains subjects:', availableSubjects);
+                console.log('🔧 New header innerHTML (first 150 chars):', thead.innerHTML.substring(0, 150) + '...');
+            } else {
+                console.error('❌ THEAD not found! Table structure issue');
             }
             
             let html = '';
