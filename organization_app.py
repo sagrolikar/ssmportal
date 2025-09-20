@@ -6431,6 +6431,154 @@ def get_subjects():
             'error': f'Failed to get subjects: {str(e)}'
         }), 500
 
+@app.route('/api/edit-subject', methods=['POST'])
+def edit_subject():
+    """Edit subject name in database"""
+    try:
+        data = request.get_json()
+        
+        subject_id = data.get('subject_id')
+        old_name = data.get('old_name', '').strip()
+        new_name = data.get('new_name', '').strip()
+        exam_type = data.get('exam_type', '')
+        standard = data.get('standard', '')
+        division = data.get('division', '')
+        
+        if not old_name or not new_name or not exam_type:
+            return jsonify({
+                'success': False,
+                'error': 'Old name, new name and exam type are required'
+            }), 400
+        
+        # Convert exam type to Marathi
+        exam_type_marathi = {
+            'first': 'प्रथम सत्र',
+            'second': 'द्वितीय सत्र', 
+            'ghatak': 'घटक चाचणी'
+        }.get(exam_type, exam_type)
+        
+        print(f"DEBUG: Editing subject '{old_name}' to '{new_name}' for {exam_type_marathi}, {standard} {division}")
+        
+        # Find the subject in database
+        subject = Subject.query.filter_by(
+            name=old_name,
+            standard=standard,
+            division=division,
+            exam_type=exam_type_marathi,
+            is_active=True
+        ).first()
+        
+        if not subject:
+            return jsonify({
+                'success': False,
+                'error': f'Subject "{old_name}" not found in database'
+            }), 404
+        
+        # Check if new name already exists
+        existing_subject = Subject.query.filter_by(
+            name=new_name,
+            standard=standard,
+            division=division,
+            exam_type=exam_type_marathi,
+            is_active=True
+        ).first()
+        
+        if existing_subject and existing_subject.id != subject.id:
+            return jsonify({
+                'success': False,
+                'error': f'Subject "{new_name}" already exists'
+            }), 400
+        
+        # Update subject name
+        subject.name = new_name
+        db.session.commit()
+        
+        print(f"DEBUG: Successfully edited subject '{old_name}' to '{new_name}'")
+        
+        return jsonify({
+            'success': True,
+            'message': f'✅ Subject name changed from "{old_name}" to "{new_name}"!',
+            'old_name': old_name,
+            'new_name': new_name
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"ERROR: Failed to edit subject: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': f'Failed to edit subject: {str(e)}'
+        }), 500
+
+@app.route('/api/delete-subject', methods=['POST'])
+def delete_subject():
+    """Delete subject from database"""
+    try:
+        data = request.get_json()
+        
+        subject_name = data.get('subject_name', '').strip()
+        exam_type = data.get('exam_type', '')
+        standard = data.get('standard', '')
+        division = data.get('division', '')
+        
+        if not subject_name or not exam_type:
+            return jsonify({
+                'success': False,
+                'error': 'Subject name and exam type are required'
+            }), 400
+        
+        # Convert exam type to Marathi
+        exam_type_marathi = {
+            'first': 'प्रथम सत्र',
+            'second': 'द्वितीय सत्र', 
+            'ghatak': 'घटक चाचणी'
+        }.get(exam_type, exam_type)
+        
+        print(f"DEBUG: Deleting subject '{subject_name}' for {exam_type_marathi}, {standard} {division}")
+        
+        # Check if it's a default subject (cannot be deleted)
+        default_subjects = ['मराठी', 'हिंदी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल']
+        if subject_name in default_subjects:
+            return jsonify({
+                'success': False,
+                'error': f'Default subject "{subject_name}" cannot be deleted'
+            }), 400
+        
+        # Find the subject in database
+        subject = Subject.query.filter_by(
+            name=subject_name,
+            standard=standard,
+            division=division,
+            exam_type=exam_type_marathi,
+            is_active=True
+        ).first()
+        
+        if not subject:
+            return jsonify({
+                'success': False,
+                'error': f'Subject "{subject_name}" not found in database'
+            }), 404
+        
+        # Soft delete by setting is_active to False
+        subject.is_active = False
+        db.session.commit()
+        
+        print(f"DEBUG: Successfully deleted subject '{subject_name}'")
+        
+        return jsonify({
+            'success': True,
+            'message': f'✅ Subject "{subject_name}" deleted successfully!',
+            'deleted_subject': subject_name
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"ERROR: Failed to delete subject: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': f'Failed to delete subject: {str(e)}'
+        }), 500
+
 @app.route('/api/clear-tab-specific-marks', methods=['POST'])
 def clear_tab_specific_marks():
     """Clear marks from DATABASE for specific exam tab only"""
