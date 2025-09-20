@@ -756,7 +756,15 @@
             // DEBUG: Also load चाचणी 2 data to see latest saves
             console.log('🔄 DEBUG: Also loading चाचणी 2 data...');
             setTimeout(() => {
-                document.getElementById('unitTestNo').value = 'चाचणी 2';
+                console.log('🔍 TIMEOUT EXECUTING - Setting dropdown to चाचणी 2');
+                const dropdown = document.getElementById('unitTestNo');
+                if (dropdown) {
+                    dropdown.value = 'चाचणी 2';
+                    console.log('✅ Dropdown set to:', dropdown.value);
+                } else {
+                    console.error('❌ Dropdown unitTestNo not found!');
+                }
+                console.log('🔍 CALLING loadSpecificUnitTestData(2)...');
                 loadSpecificUnitTestData('2');
             }, 1000);
         }
