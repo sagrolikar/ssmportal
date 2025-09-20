@@ -107,8 +107,8 @@
             // checkiZestExclusiveMode(); // DISABLED - iZest should NOT auto-open
             console.log('🚫 iZest auto-open disabled at DOMContentLoaded');
             
-            // Force शिक्षण विभाग tab to be default active always
-            setTimeout(() => {
+            // Force शिक्षण विभाग tab to be default active always - ENHANCED FIX
+            function forceActivateEducationTab() {
                 const educationTab = document.getElementById('education-tab');
                 const educationPane = document.getElementById('education');
                 
@@ -116,18 +116,34 @@
                     // Deactivate all tabs first
                     document.querySelectorAll('.nav-link').forEach(tab => {
                         tab.classList.remove('active');
+                        tab.style.pointerEvents = 'auto'; // Ensure clickable
                     });
                     document.querySelectorAll('.tab-pane').forEach(pane => {
                         pane.classList.remove('active', 'show');
                     });
                     
-                    // Force activate education tab
+                    // Force activate education tab with enhanced CSS
                     educationTab.classList.add('active');
+                    educationTab.style.backgroundColor = '#138808';
+                    educationTab.style.color = 'white';
+                    educationTab.style.pointerEvents = 'auto';
                     educationPane.classList.add('active', 'show');
                     
-                    console.log('✅ Force activated शिक्षण विभाग as default');
+                    console.log('✅ Force activated शिक्षण विभाग as default - ENHANCED');
+                    
+                    // Initialize Bootstrap tab instance to ensure proper behavior
+                    if (typeof bootstrap !== 'undefined') {
+                        new bootstrap.Tab(educationTab);
+                    }
+                } else {
+                    console.error('❌ Education tab elements not found!');
                 }
-            }, 100);
+            }
+            
+            // Try multiple times to ensure activation
+            setTimeout(forceActivateEducationTab, 100);
+            setTimeout(forceActivateEducationTab, 500);
+            setTimeout(forceActivateEducationTab, 1000);
             
             // Set department context in session storage for coordination topics
             const departmentName = '{{ department.name if department else "" }}';
@@ -440,6 +456,35 @@
             background: linear-gradient(135deg, #138808, #1BAA0A) !important;
             color: white !important;
             box-shadow: 0 4px 15px rgba(19,136,8,0.3) !important;
+        }
+        
+        /* Tab Navigation Fix - Ensure tabs are always clickable and visible */
+        .nav-tabs .nav-link {
+            pointer-events: auto !important;
+            cursor: pointer !important;
+            opacity: 1 !important;
+            color: #333 !important;
+            background-color: rgba(255,255,255,0.9) !important;
+            border: 2px solid rgba(19,136,8,0.3) !important;
+            border-radius: 8px 8px 0 0 !important;
+            margin-right: 5px !important;
+            transition: all 0.3s ease !important;
+        }
+        
+        .nav-tabs .nav-link:hover {
+            background-color: #FF9933 !important;
+            color: white !important;
+            border-color: #FF9933 !important;
+            transform: translateY(-2px) !important;
+        }
+        
+        .nav-tabs .nav-link.active {
+            background-color: #138808 !important;
+            color: white !important;
+            border-color: #138808 !important;
+            font-weight: bold !important;
+            pointer-events: auto !important;
+            cursor: pointer !important;
         }
         
         /* Enhanced Box Styling for Lists and Cards */
