@@ -642,7 +642,17 @@
             // Extract standard and division from teacher's assigned class
             let standard, division;
             if (classValue && classValue.includes(' ')) {
-                [standard, division] = classValue.split(' ');
+                const parts = classValue.split(' ');
+                standard = parts[0]; // "11th"
+                
+                // Handle special case for HSC_VOCATIONAL
+                if (parts.length > 1 && parts[1] === 'HSC_VOCATIONAL') {
+                    division = 'HSC_VOCATIONAL';
+                } else if (parts.length > 1) {
+                    division = parts[1]; // Normal division like "A", "B"
+                } else {
+                    division = 'A';
+                }
             } else {
                 standard = classValue || '6th';
                 division = 'A';
@@ -1687,11 +1697,29 @@
             }
         }
         
-        async function loadGhatakStudents() {
+        async function loadGhatakStudents_old() {
             const subject = document.getElementById('ghatakSubject').value;
-            const standard = document.getElementById('ghatakClass').value;
-            const division = document.getElementById('ghatakDivision') ? document.getElementById('ghatakDivision').value : 'A';
+            const classValue = document.getElementById('ghatakClass').value;
             const testNo = document.getElementById('ghatakTestNo').value;
+            
+            // Extract standard and division from teacher's assigned class - Same logic as above
+            let standard, division;
+            if (classValue && classValue.includes(' ')) {
+                const parts = classValue.split(' ');
+                standard = parts[0]; // "11th"
+                
+                // Handle special case for HSC_VOCATIONAL
+                if (parts.length > 1 && parts[1] === 'HSC_VOCATIONAL') {
+                    division = 'HSC_VOCATIONAL';
+                } else if (parts.length > 1) {
+                    division = parts[1]; // Normal division like "A", "B"
+                } else {
+                    division = 'A';
+                }
+            } else {
+                standard = classValue || '6th';
+                division = 'A';
+            }
             
             try {
                 // Load students

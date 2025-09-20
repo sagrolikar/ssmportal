@@ -5597,8 +5597,12 @@ def get_students_api():
     # PRIORITY 1: Try to load from DATABASE first
     if teacher_logged_in and teacher_id != 'unknown':
         try:
-            # Build class name like "5th D" from standard and division
-            class_name_to_search = f"{standard} {division}"
+            # Build class name - Handle special case for HSC_VOCATIONAL
+            if division == 'HSC_VOCATIONAL':
+                class_name_to_search = f"{standard} HSC_VOCATIONAL"
+            else:
+                class_name_to_search = f"{standard} {division}"
+            
             db_record = StudentData.query.filter_by(
                 teacher_username=teacher_id,
                 class_name=class_name_to_search,
@@ -5674,8 +5678,16 @@ def get_students_api():
                         else:
                             std_class, std_div = '6th', 'A'
                         
+                        # Handle HSC_VOCATIONAL special case for file loading
+                        division_match = False
+                        if division == 'HSC_VOCATIONAL':
+                            # For HSC_VOCATIONAL, check if std_div contains "HSC" or "VOCATIONAL"
+                            division_match = ('HSC' in std_div or 'VOCATIONAL' in std_div or std_div == 'HSC_VOCATIONAL')
+                        else:
+                            division_match = (std_div == division)
+                        
                         # Only include students that match the requested standard and division
-                        if std_class == standard and std_div == division:
+                        if std_class == standard and division_match:
                             student_dict = {
                                 'id': len(matching_students) + 1,
                                 'name': student.get('marathi_name', student.get('english_name', f'विद्यार्थी {i}')),
