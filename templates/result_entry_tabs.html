@@ -891,22 +891,7 @@
             }
         }
         
-        // Add new subject function
-        // Functions to load content when buttons are clicked
-        function loadFirstTermResultEntry() {
-            document.getElementById('firstTermResultDefault').style.display = 'none';
-            document.getElementById('firstTermResultContent').style.display = 'block';
-        }
-        
-        function loadSecondTermResultEntry() {
-            document.getElementById('secondTermResultDefault').style.display = 'none';
-            document.getElementById('secondTermResultContent').style.display = 'block';
-        }
-        
-        function loadGhatakResultEntry() {
-            document.getElementById('ghatakResultDefault').style.display = 'none';
-            document.getElementById('ghatakResultContent').style.display = 'block';
-        }
+        // Add new subject function - Removed duplicate functions, using complete versions below
 
         async function addNewSubject(examType) {
             const subjectName = prompt('नवा विषय नाव टाका:');
@@ -2168,17 +2153,6 @@
                 }
             }
         }
-                        
-                        if (!subjectExists) {
-                            const newOption = document.createElement('option');
-                            newOption.value = subject;
-                            newOption.text = subject;
-                            dropdown.appendChild(newOption);
-                        }
-                    });
-                }
-            });
-        });
     </script>
 </body>
 </html>
