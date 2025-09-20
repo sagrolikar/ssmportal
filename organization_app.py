@@ -3950,7 +3950,6 @@ def get_unit_test_marks():
         standard = request.args.get('standard', '5th')
         division = request.args.get('division', 'A')
         test_no = request.args.get('test_no', 'चाचणी 1')
-        subject = request.args.get('subject')  # Optional subject filter
         
         # Use teacher's actual class if parameters not provided properly
         if division == 'A' and session.get('teacher_logged_in'):
@@ -3966,28 +3965,17 @@ def get_unit_test_marks():
             standard = standard[:-2] + 'th'
         
         # Query database for unit test marks
-        if subject:
-            print(f"🔍 Loading unit test marks from DATABASE: {standard} {division} {test_no} - Subject: {subject}")
-            marks_entries = GhatakMarks.query.filter_by(
-                standard=standard,
-                division=division,
-                test_no=test_no,
-                subject=subject
-            ).all()
-        else:
-            print(f"🔍 Loading unit test marks from DATABASE: {standard} {division} {test_no} - ALL SUBJECTS")
-            marks_entries = GhatakMarks.query.filter_by(
-                standard=standard,
-                division=division,
-                test_no=test_no
-            ).all()
+        print(f"🔍 Loading unit test marks from DATABASE: {standard} {division} {test_no}")
+        
+        marks_entries = GhatakMarks.query.filter_by(
+            standard=standard,
+            division=division,
+            test_no=test_no
+        ).all()
         
         if not marks_entries:
-            error_msg = f"❌ No marks found in DATABASE for {standard} {division} {test_no}"
-            if subject:
-                error_msg += f" - Subject: {subject}"
-            print(error_msg)
-            return jsonify({'error': 'No marks found in database', 'subject_filter': subject}), 404
+            print(f"❌ No marks found in DATABASE for {standard} {division} {test_no}")
+            return jsonify({'error': 'No marks found in database'}), 404
         
         # Aggregate marks from all subjects
         student_marks = {}  # roll_no -> student data with all subjects

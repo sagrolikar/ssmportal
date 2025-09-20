@@ -911,36 +911,36 @@
                 return;
             }
             
-            // Get available subjects DYNAMICALLY from actual API data (including custom subjects)
+            // Get available subjects from API response - FIXED: Get subjects from actual data
             let availableSubjects = [];
             if (data.marks_data && data.marks_data.length > 0) {
-                // Extract subjects from the 'subjects' field in student data
-                const subjectsSet = new Set();
+                const firstStudent = data.marks_data[0];
+                // Extract subjects that have non-zero marks
+                const subjectMapping = {
+                    'marathi': 'मराठी',
+                    'sanskrit': 'संस्कृत', 
+                    'english': 'इंग्रजी',
+                    'mathematics': 'गणित',
+                    'science': 'विज्ञान',
+                    'history': 'इतिहास',
+                    'geography': 'भूगोल',
+                    'hindi': 'हिंदी'
+                };
                 
-                data.marks_data.forEach(student => {
-                    if (student.subjects && typeof student.subjects === 'object') {
-                        // Add all subjects that have marks data
-                        Object.keys(student.subjects).forEach(subject => {
-                            if (student.subjects[subject] !== undefined && student.subjects[subject] !== null) {
-                                subjectsSet.add(subject);
-                            }
-                        });
+                for (let [key, subject] of Object.entries(subjectMapping)) {
+                    // Include subject if it exists in any student data (not just first student)
+                    const hasSubject = data.marks_data.some(student => 
+                        student[key] !== undefined && student[key] !== null && 
+                        (student[key] > 0 || student[key] === 'A' || student[key] === -1)
+                    );
+                    if (hasSubject) {
+                        availableSubjects.push(subject);
                     }
-                });
+                }
                 
-                availableSubjects = Array.from(subjectsSet);
-                
-                // Sort subjects with standard subjects first, then custom subjects
-                const standardSubjects = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल', 'हिंदी'];
-                const customSubjects = availableSubjects.filter(s => !standardSubjects.includes(s));
-                const orderedStandardSubjects = standardSubjects.filter(s => availableSubjects.includes(s));
-                
-                availableSubjects = [...orderedStandardSubjects, ...customSubjects];
-                
-                // Fallback: if no subjects found, show message
+                // Fallback: if no subjects found, use all possible subjects
                 if (availableSubjects.length === 0) {
-                    console.warn('⚠️ No subjects found in student data');
-                    availableSubjects = ['मराठी', 'इंग्रजी', 'गणित']; // Default fallback
+                    availableSubjects = Object.values(subjectMapping);
                 }
             }
             
@@ -988,26 +988,24 @@
                     statusClass = 'bg-warning';  // Yellow for pending/other
                 }
                 
-                // Build subject marks DYNAMICALLY from subjects data
+                // Build subject marks dynamically
                 const subjectMarksHtml = availableSubjects.map(subject => {
                     let marks = 0;
-                    
-                    // Get marks directly from student.subjects object (supports ALL subjects including custom ones)
-                    if (student.subjects && student.subjects[subject] !== undefined) {
-                        marks = student.subjects[subject];
+                    // Map subject names to API response fields
+                    switch(subject) {
+                        case 'मराठी': marks = student.marathi || 0; break;
+                        case 'संस्कृत': marks = student.sanskrit || 0; break;
+                        case 'इंग्रजी': marks = student.english || 0; break;
+                        case 'गणित': marks = student.mathematics || 0; break;
+                        case 'विज्ञान': marks = student.science || 0; break;
+                        case 'इतिहास': marks = student.history || 0; break;
+                        case 'भूगोल': marks = student.geography || 0; break;
+                        case 'हिंदी': marks = student.hindi || 0; break;
+                        case 'परिसर अभ्यास १': marks = student.environmental_studies_1 || 0; break;
+                        case 'परिसर अभ्यास २': marks = student.environmental_studies_2 || 0; break;
+                        default: marks = 0;
                     }
-                    
-                    // Display logic: -1 means absent (A), 0 means not entered or zero marks
-                    let displayValue = 'A';
-                    if (marks === -1) {
-                        displayValue = 'A';  // Absent
-                    } else if (marks > 0) {
-                        displayValue = marks;  // Actual marks
-                    } else {
-                        displayValue = 'A';   // Zero or not entered
-                    }
-                    
-                    return `<td class="text-center fw-bold" title="${subject}: ${marks}">${displayValue}</td>`;
+                    return `<td class="text-center fw-bold">${marks === 0 ? 'A' : marks}</td>`;
                 }).join('');
                 
                 html += `
