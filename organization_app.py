@@ -3342,7 +3342,12 @@ def school_reports_ahwal():
                             if actual_roll_no == "3":
                                 print(f"🔍 DB MARKS for Roll 3: {subject_name} = {marks_value}")
                             
-                            # Map subject names to saved_marks dict
+                            # FIXED: Accept ALL subjects including custom ones - no allowlist
+                            # Create safe key for storage while preserving display name
+                            subject_key = subject_name.replace('/', '_').replace(' ', '_').replace('.', '_')
+                            saved_marks[subject_key] = display_marks
+                            
+                            # Map common subjects to legacy keys for backward compatibility
                             if subject_name == 'मराठी':
                                 saved_marks['marathi'] = display_marks
                             elif subject_name == 'गणित':
@@ -3361,10 +3366,10 @@ def school_reports_ahwal():
                                 saved_marks['geography'] = display_marks
                             elif subject_name == 'परिसर अभ्यास १':
                                 saved_marks['environmental_studies_1'] = display_marks
-                                print(f"✅ AHWAL: Set environmental_studies_1 = {display_marks} for Roll {actual_roll_no}")
                             elif subject_name == 'परिसर अभ्यास २':
                                 saved_marks['environmental_studies_2'] = display_marks
-                                print(f"✅ AHWAL: Set environmental_studies_2 = {display_marks} for Roll {actual_roll_no}")
+                                
+                            print(f"✅ SUBJECT SAVED: {subject_name} ({subject_key}) = {display_marks} for Roll {actual_roll_no}")
                         
                         # No need to process JSON files for unit tests
                         relevant_files = []
@@ -3436,8 +3441,15 @@ def school_reports_ahwal():
                                     found_student = True
                                     print(f"DEBUG: Found marks for Roll {actual_roll_no}, Subject {subject_name}: {marks_value}")
                                     
-                                    # Map subject names to correct columns
+                                    # FIXED: Accept ALL subjects including custom ones - no allowlist
                                     print(f"DEBUG: Mapping subject '{subject_name}' with marks {marks_value} for Roll {actual_roll_no}")
+                                    
+                                    # Create safe key for storage while preserving display name
+                                    subject_key = subject_name.replace('/', '_').replace(' ', '_').replace('.', '_')
+                                    saved_marks[subject_key] = marks_value
+                                    print(f"✅ CUSTOM SUBJECT SAVED: {subject_name} ({subject_key}) = {marks_value}")
+                                    
+                                    # Map common subjects to legacy keys for backward compatibility
                                     if subject_name == 'मराठी':
                                         saved_marks['marathi'] = marks_value
                                         print(f"DEBUG: Set marathi = {marks_value}")
@@ -3471,8 +3483,6 @@ def school_reports_ahwal():
                                     elif subject_name == 'हिंदी':
                                         saved_marks['hindi'] = marks_value
                                         print(f"DEBUG: Set hindi = {marks_value}")
-                                    else:
-                                        print(f"DEBUG: Unknown subject name: '{subject_name}'")
                                     break
                             
                             if not found_student:
