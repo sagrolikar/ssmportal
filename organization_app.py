@@ -485,6 +485,14 @@ class Subject(db.Model):
                            name='_subject_unique_constraint'),
     )
 
+class DefaultSubjectConfig(db.Model):
+    """Configuration for default subject names that can be customized"""
+    __tablename__ = 'default_subject_config'
+    id = db.Column(db.Integer, primary_key=True)
+    subject_names = db.Column(db.Text, nullable=False)  # JSON string of subject names
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
 # Create database tables
 with app.app_context():
     db.create_all()
@@ -6560,6 +6568,103 @@ def delete_subject():
         return jsonify({
             'success': False,
             'error': f'Failed to delete subject: {str(e)}'
+        }), 500
+
+def get_default_subjects():
+    """Get default subjects from database or return hardcoded defaults"""
+    try:
+        config = DefaultSubjectConfig.query.first()
+        if config:
+            import json
+            return json.loads(config.subject_names)
+        else:
+            # Return hardcoded defaults if no custom config exists
+            return ['मराठी', 'हिंदी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल']
+    except Exception as e:
+        print(f"ERROR: Failed to get default subjects: {str(e)}")
+        # Return hardcoded defaults on error
+        return ['मराठी', 'हिंदी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल']
+
+@app.route('/api/get-default-subjects')
+def api_get_default_subjects():
+    """API endpoint to get default subject names"""
+    try:
+        subjects = get_default_subjects()
+        return jsonify({
+            'success': True,
+            'subjects': subjects,
+            'total_subjects': len(subjects)
+        })
+    except Exception as e:
+        print(f"ERROR: Failed to get default subjects via API: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': f'Failed to get default subjects: {str(e)}'
+        }), 500
+
+@app.route('/api/save-default-subjects', methods=['POST'])
+def api_save_default_subjects():
+    """API endpoint to save custom default subject names"""
+    try:
+        data = request.get_json()
+        subjects = data.get('subjects', [])
+        
+        if not subjects or len(subjects) == 0:
+            return jsonify({
+                'success': False,
+                'error': 'कमीत कमी एक विषय आवश्यक आहे!'
+            }), 400
+        
+        # Clean and validate subjects
+        clean_subjects = []
+        for subject in subjects:
+            subject = subject.strip()
+            if subject and len(subject) > 0:
+                clean_subjects.append(subject)
+        
+        if len(clean_subjects) == 0:
+            return jsonify({
+                'success': False,
+                'error': 'वैध विषयांचे नाव प्रविष्ट करा!'
+            }), 400
+        
+        print(f"DEBUG: Saving default subjects: {clean_subjects}")
+        
+        import json
+        subjects_json = json.dumps(clean_subjects, ensure_ascii=False)
+        
+        # Check if config already exists
+        config = DefaultSubjectConfig.query.first()
+        if config:
+            # Update existing config
+            config.subject_names = subjects_json
+            config.updated_at = datetime.utcnow()
+        else:
+            # Create new config
+            config = DefaultSubjectConfig(
+                subject_names=subjects_json,
+                created_at=datetime.utcnow(),
+                updated_at=datetime.utcnow()
+            )
+            db.session.add(config)
+        
+        db.session.commit()
+        
+        print(f"DEBUG: Successfully saved {len(clean_subjects)} default subjects")
+        
+        return jsonify({
+            'success': True,
+            'message': f'✅ {len(clean_subjects)} मूळ विषयांचे नाव यशस्वीरित्या जतन केले गेले!',
+            'subjects': clean_subjects,
+            'total_subjects': len(clean_subjects)
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"ERROR: Failed to save default subjects: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': f'Failed to save default subjects: {str(e)}'
         }), 500
 
 @app.route('/api/clear-tab-specific-marks', methods=['POST'])
