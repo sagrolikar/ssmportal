@@ -327,8 +327,8 @@
                                             </td>
                                             <td>{{ student.standard }} {{ student.division }}</td>
                                             {% for subject in dynamic_subjects %}
-                                            {% set field_name = subject_field_mapping.get(subject, 'unknown') %}
-                                            {% set marks_value = student[field_name] if field_name != 'unknown' and student[field_name] is defined else 0 %}
+                                            {% set field_name = subject_field_mapping.get(subject, subject) %}
+                                            {% set marks_value = student[field_name] if student[field_name] is defined else 0 %}
                                             <td title="{{ subject }}: {{ marks_value }}">
                                                 {{ "A" if marks_value == 0 or marks_value == -1 else marks_value }}
                                             </td>
@@ -535,8 +535,8 @@
                                             </td>
                                             <td>{{ student.standard }} {{ student.division }}</td>
                                             {% for subject in dynamic_subjects %}
-                                            {% set field_name = subject_field_mapping.get(subject, 'unknown') %}
-                                            {% set marks_value = student[field_name] if field_name != 'unknown' and student[field_name] is defined else 0 %}
+                                            {% set field_name = subject_field_mapping.get(subject, subject) %}
+                                            {% set marks_value = student[field_name] if student[field_name] is defined else 0 %}
                                             <td title="{{ subject }}: {{ marks_value }}">
                                                 {{ "A" if marks_value == 0 or marks_value == -1 else marks_value }}
                                             </td>
