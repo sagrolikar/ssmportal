@@ -1019,7 +1019,11 @@
                     <th>विद्यार्थीचे नाव</th>
                     <th>वर्ग</th>
                     <th>मोबाइल नंबर</th>
-                    ${availableSubjects.map(subject => `<th>${subject}</th>`).join('')}
+                    ${availableSubjects.map(subject => {
+                        const subjectKey = encodeURIComponent(subject);
+                        console.log(`🔧 HEADER: Creating column for "${subject}" with key: ${subjectKey}`);
+                        return `<th data-subject="${subject}" data-subject-key="${subjectKey}">${subject}</th>`;
+                    }).join('')}
                     <th>एकूण गुण</th>
                     <th>टक्केवारी</th>
                     <th>परिणाम</th>
@@ -1050,7 +1054,7 @@
                     statusClass = 'bg-warning';  // Yellow for pending/other
                 }
                 
-                // Build subject marks DYNAMICALLY from subjects data
+                // Build subject marks DYNAMICALLY with SAFE ENCODING for special characters
                 const subjectMarksHtml = availableSubjects.map(subject => {
                     let marks = 0;
                     
@@ -1059,17 +1063,26 @@
                         marks = student.subjects[subject];
                     }
                     
-                    // Display logic: -1 means absent (A), 0 means not entered or zero marks
+                    console.log(`🔍 SUBJECT MAPPING: ${subject} = ${marks} for Roll ${rollNo}`);
+                    
+                    // FIXED: Display logic with proper mark validation
                     let displayValue = 'A';
                     if (marks === -1) {
                         displayValue = 'A';  // Absent
-                    } else if (marks > 0) {
-                        displayValue = marks;  // Actual marks
+                    } else if (marks >= 0) {  // CHANGED: >= 0 instead of > 0 to include zero marks
+                        displayValue = marks;  // Actual marks (including 0)
                     } else {
-                        displayValue = 'A';   // Zero or not entered
+                        displayValue = 'A';   // Invalid marks
                     }
                     
-                    return `<td class="text-center fw-bold" title="${subject}: ${marks}">${displayValue}</td>`;
+                    // SAFE encoding for DOM IDs with special characters
+                    const subjectKey = encodeURIComponent(subject);
+                    
+                    return `<td class="text-center fw-bold" 
+                               id="mark_${rollNo}_${subjectKey}" 
+                               data-subject="${subject}"
+                               data-marks="${marks}"
+                               title="${subject}: ${marks}">${displayValue}</td>`;
                 }).join('');
                 
                 html += `
