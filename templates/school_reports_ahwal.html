@@ -968,18 +968,21 @@
             // Get available subjects DYNAMICALLY from actual API data (including custom subjects)
             let availableSubjects = [];
             if (data.marks_data && data.marks_data.length > 0) {
-                // Extract subjects from the 'subjects' field in student data
+                // Extract subjects from FLAT structure in student data
                 const subjectsSet = new Set();
                 
                 data.marks_data.forEach(student => {
-                    if (student.subjects && typeof student.subjects === 'object') {
-                        // Add all subjects that have marks data
-                        Object.keys(student.subjects).forEach(subject => {
-                            if (student.subjects[subject] !== undefined && student.subjects[subject] !== null) {
-                                subjectsSet.add(subject);
+                    // FIXED: Look in flat structure, not nested student.subjects
+                    Object.keys(student).forEach(key => {
+                        // Skip non-subject fields (including mobile_number)
+                        if (!['roll_no', 'name', 'standard', 'division', 'total_marks', 'percentage', 'grade', 'result', 'mobile_number'].includes(key)) {
+                            // This is a subject field, add to subjects list
+                            if (student[key] !== undefined && student[key] !== null) {
+                                subjectsSet.add(key);
+                                console.log(`🔍 FOUND SUBJECT in flat structure: ${key} = ${student[key]}`);
                             }
-                        });
-                    }
+                        }
+                    });
                 });
                 
                 availableSubjects = Array.from(subjectsSet);
@@ -1058,12 +1061,12 @@
                 const subjectMarksHtml = availableSubjects.map(subject => {
                     let marks = 0;
                     
-                    // Get marks directly from student.subjects object (supports ALL subjects including custom ones)
-                    if (student.subjects && student.subjects[subject] !== undefined) {
-                        marks = student.subjects[subject];
+                    // ✅ FIXED: Get marks directly from FLAT structure (supports ALL subjects including custom ones)
+                    if (student[subject] !== undefined) {
+                        marks = student[subject];
                     }
                     
-                    console.log(`🔍 SUBJECT MAPPING: ${subject} = ${marks} for Roll ${rollNo}`);
+                    console.log(`🔍 SUBJECT MAPPING (FLAT): ${subject} = ${marks} for Roll ${rollNo}`);
                     
                     // FIXED: Display logic with proper mark validation
                     let displayValue = 'A';
