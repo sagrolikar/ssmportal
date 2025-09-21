@@ -3735,47 +3735,29 @@ def school_reports_ahwal():
                         if mark_entry.marks and mark_entry.marks != 0 and mark_entry.marks != -1:
                             subjects_with_marks.add(mark_entry.subject)
                     
-                    # Use only subjects that have marks
+                    # Always use database subjects - no fallback to hardcoded
                     if subjects_with_marks:
                         dynamic_subjects = sorted(list(subjects_with_marks))
-                        print(f"📊 AHWAL 5th UNIT TEST: Filtered subjects with marks - {dynamic_subjects}")
-                    else:
-                        # If no marks yet, show all possible subjects for entry
+                        print(f"📊 AHWAL: Database subjects with marks - {dynamic_subjects}")
+                    elif actual_subjects:
                         dynamic_subjects = sorted(list(actual_subjects))
-                        print(f"📊 AHWAL 5th UNIT TEST: All subjects (no marks yet) - {dynamic_subjects}")
+                        print(f"📊 AHWAL: All database subjects - {dynamic_subjects}")
+                    else:
+                        dynamic_subjects = []  # Empty if no database subjects
+                        print(f"📊 AHWAL: No subjects found in database")
                 else:
-                    dynamic_subjects = sorted(list(actual_subjects))
+                    dynamic_subjects = sorted(list(actual_subjects)) if actual_subjects else []
                     print(f"📊 AHWAL subjects source: DATABASE - {dynamic_subjects}")
             else:
-                # IMPROVED FALLBACK: Based on actual standard
-                std_num = int(student_standard.replace('th', '').replace('st', '').replace('nd', '').replace('rd', ''))
-                if std_num <= 5:
-                    dynamic_subjects = ['मराठी', 'परिसर अभ्यास १', 'परिसर अभ्यास २', 'इंग्रजी', 'गणित', 'हिंदी']
-                elif student_standard == '9th' and student_division == 'F':
-                    # Special case for 9th F - use हिंदी instead of संस्कृत
-                    dynamic_subjects = ['मराठी', 'हिंदी', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल']
-                    print(f"📊 AHWAL subjects source: 9th F SPECIAL - {dynamic_subjects}")
-                else:
-                    dynamic_subjects = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल', 'हिंदी']
-                print(f"📊 AHWAL subjects source: FALLBACK (std={std_num}) - {dynamic_subjects}")
+                # No subjects found in database - use empty list instead of hardcoded fallback
+                dynamic_subjects = []
+                print(f"📊 AHWAL: No database subjects found - using empty list")
                 
         except Exception as e:
             print(f"❌ AHWAL UNIFIED: Database error: {e}")
-            # Safe fallback
-            try:
-                std_num = int(student_standard.replace('th', '').replace('st', '').replace('nd', '').replace('rd', ''))
-                if std_num <= 5:
-                    dynamic_subjects = ['मराठी', 'परिसर अभ्यास १', 'परिसर अभ्यास २', 'इंग्रजी', 'गणित', 'हिंदी']
-                elif student_standard == '9th' and student_division == 'F':
-                    # Emergency fallback for 9th F - use हिंदी instead of संस्कृत
-                    dynamic_subjects = ['मराठी', 'हिंदी', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल']
-                    print(f"📊 AHWAL subjects source: 9th F EMERGENCY - {dynamic_subjects}")
-                else:
-                    dynamic_subjects = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल', 'हिंदी']
-                print(f"📊 AHWAL subjects source: EMERGENCY_FALLBACK (std={std_num}) - {dynamic_subjects}")
-            except:
-                dynamic_subjects = ['मराठी', 'इंग्रजी', 'गणित', 'हिंदी']
-                print(f"📊 AHWAL subjects source: MINIMAL_FALLBACK - {dynamic_subjects}")
+            # Use empty list instead of hardcoded subjects
+            dynamic_subjects = []
+            print(f"📊 AHWAL: Database error - using empty subjects list")
     
     # 🎯 CREATE SUBJECT TO FIELD MAPPING for template (always needed)
     subject_field_mapping = {
