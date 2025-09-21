@@ -2026,11 +2026,16 @@
             }
             
             const marks = parseInt(inputValue);
-            const maxMarks = 200;
+            
+            // Get dynamic batch marks limit from input field
+            const batchMarksInput = document.getElementById('batchMarks');
+            const maxMarks = batchMarksInput ? parseInt(batchMarksInput.value) || 200 : 200;
+            
+            console.log(`🔍 VALIDATION: Marks ${marks}, Max allowed: ${maxMarks}`);
             
             if (marks > maxMarks) {
                 input.value = maxMarks;
-                alert(`कमाल ${maxMarks} गुण देऊ शकता!`);
+                alert(`कमाल ${maxMarks} गुण देऊ शकता! (बॅच मार्क्स मर्यादा)`);
                 return;
             }
             
