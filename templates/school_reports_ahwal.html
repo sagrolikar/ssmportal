@@ -976,10 +976,10 @@
                     Object.keys(student).forEach(key => {
                         // Skip non-subject fields (including mobile_number)
                         if (!['roll_no', 'name', 'standard', 'division', 'total_marks', 'percentage', 'grade', 'result', 'mobile_number'].includes(key)) {
-                            // This is a subject field, add to subjects list
-                            if (student[key] !== undefined && student[key] !== null) {
+                            // ✅ ONLY add subjects that have actual marks > 0 for at least one student
+                            if (student[key] !== undefined && student[key] !== null && student[key] > 0) {
                                 subjectsSet.add(key);
-                                console.log(`🔍 FOUND SUBJECT in flat structure: ${key} = ${student[key]}`);
+                                console.log(`🔍 FOUND SUBJECT with marks: ${key} = ${student[key]}`);
                             }
                         }
                     });
@@ -987,8 +987,28 @@
                 
                 availableSubjects = Array.from(subjectsSet);
                 
+                // ✅ SUBJECT NAME MAPPING: English keys → Marathi display names
+                const subjectNameMapping = {
+                    'marathi': 'मराठी',
+                    'english': 'इंग्रजी', 
+                    'mathematics': 'गणित',
+                    'science': 'विज्ञान',
+                    'sanskrit': 'संस्कृत',
+                    'history': 'इतिहास',
+                    'geography': 'भूगोल',
+                    'hindi': 'हिंदी',
+                    'environmental_studies': 'परिसर अभ्यास',
+                    'environmental_studies_1': 'परिसर अभ्यास १',
+                    'environmental_studies_2': 'परिसर अभ्यास २'
+                };
+                
+                // Function to get display name for subject
+                function getSubjectDisplayName(subjectKey) {
+                    return subjectNameMapping[subjectKey] || subjectKey; // Use mapping or original name
+                }
+                
                 // Sort subjects with standard subjects first, then custom subjects
-                const standardSubjects = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल', 'हिंदी'];
+                const standardSubjects = ['marathi', 'english', 'mathematics', 'science', 'sanskrit', 'history', 'geography', 'hindi'];
                 const customSubjects = availableSubjects.filter(s => !standardSubjects.includes(s));
                 const orderedStandardSubjects = standardSubjects.filter(s => availableSubjects.includes(s));
                 
@@ -1024,8 +1044,9 @@
                     <th>मोबाइल नंबर</th>
                     ${availableSubjects.map(subject => {
                         const subjectKey = encodeURIComponent(subject);
-                        console.log(`🔧 HEADER: Creating column for "${subject}" with key: ${subjectKey}`);
-                        return `<th data-subject="${subject}" data-subject-key="${subjectKey}">${subject}</th>`;
+                        const displayName = getSubjectDisplayName(subject);
+                        console.log(`🔧 HEADER: Creating column for "${subject}" → "${displayName}" with key: ${subjectKey}`);
+                        return `<th data-subject="${subject}" data-subject-key="${subjectKey}">${displayName}</th>`;
                     }).join('')}
                     <th>एकूण गुण</th>
                     <th>टक्केवारी</th>

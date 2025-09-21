@@ -3513,13 +3513,19 @@ def school_reports_ahwal():
                     'result': 'मार्क्स भरा'
                 }
                 
-                # ✅ CRITICAL FIX: Add ALL custom subjects to flat structure
+                # ✅ CRITICAL FIX: Add ONLY subjects with actual marks (not 0, -1)
                 for subject_key, marks_value in saved_marks.items():
                     # Skip legacy keys to avoid duplicates  
                     if subject_key not in ['marathi', 'english', 'mathematics', 'science', 'sanskrit', 'history', 'geography', 'hindi', 'environmental_studies', 'environmental_studies_1', 'environmental_studies_2']:
-                        # Add custom subject to flat structure for frontend compatibility
-                        student_dict[subject_key] = marks_value
-                        print(f"✅ CUSTOM SUBJECT ADDED TO STUDENT_DICT: {subject_key} = {marks_value}")
+                        # ✅ ONLY add if marks > 0 (skip empty/absent marks) - SAFE conversion
+                        try:
+                            if float(marks_value) > 0:
+                                student_dict[subject_key] = marks_value
+                                print(f"✅ CUSTOM SUBJECT ADDED (with marks): {subject_key} = {marks_value}")
+                            else:
+                                print(f"⏭️ SKIPPED EMPTY SUBJECT: {subject_key} = {marks_value}")
+                        except (ValueError, TypeError):
+                            print(f"⏭️ SKIPPED NON-NUMERIC SUBJECT: {subject_key} = {marks_value}")
                 
                 print(f"📋 STUDENT_DICT KEYS for Roll {actual_roll_no}: {list(student_dict.keys())}")
                 print(f"📊 TOTAL SAVED_MARKS KEYS: {list(saved_marks.keys())}")
