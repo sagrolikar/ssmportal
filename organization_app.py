@@ -6398,8 +6398,8 @@ def get_subjects():
             is_active=True
         ).all()
         
-        # Default subjects (always available)
-        default_subjects = ['मराठी', 'हिंदी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल']
+        # Default subjects (customizable by user)
+        default_subjects = get_default_subjects()
         
         # Combine default + custom subjects from database
         subject_names = default_subjects.copy()
@@ -6528,7 +6528,7 @@ def delete_subject():
         print(f"DEBUG: Deleting subject '{subject_name}' for {exam_type_marathi}, {standard} {division}")
         
         # Check if it's a default subject (cannot be deleted)
-        default_subjects = ['मराठी', 'हिंदी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल']
+        default_subjects = get_default_subjects()
         if subject_name in default_subjects:
             return jsonify({
                 'success': False,
