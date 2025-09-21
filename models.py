@@ -506,3 +506,19 @@ class UtkarshSale(db.Model):
     
     def __repr__(self):
         return f"<UtkarshSale {self.product_name} - ₹{self.total_amount}>"
+
+# Subject Management Model - For Custom Subjects
+class Subject(db.Model):
+    """Model for storing custom subjects for different exam types"""
+    __tablename__ = 'subjects'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)  # Subject name like "समाजिक शास्त्र"
+    standard = db.Column(db.String(10), nullable=False)  # e.g., "5th"
+    division = db.Column(db.String(10), nullable=False)  # e.g., "A"
+    exam_type = db.Column(db.String(20), nullable=False)  # "घटक चाचणी", "प्रथम सत्र", "द्वितीय सत्र"
+    is_active = db.Column(db.Boolean, default=True)
+    created_at = db.Column(db.DateTime, default=datetime.now)
+    
+    def __repr__(self):
+        return f"<Subject {self.name} - {self.standard} {self.division} ({self.exam_type})>"
