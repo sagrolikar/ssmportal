@@ -3644,25 +3644,7 @@ def school_reports_ahwal():
         # Sort by percentage for ranking calculation (highest percentage first)
         all_students.sort(key=lambda x: x['percentage'], reverse=True)
         
-        # Calculate class ranking for passed students only
-        rank_counter = 1
-        for i, student in enumerate(all_students):
-            if student['result'] == 'उत्तीर्ण':
-                if rank_counter == 1:
-                    student['rank'] = 'प्रथम श्रेणी'
-                    student['result'] = 'उत्तीर्ण - प्रथम श्रेणी'
-                elif rank_counter == 2:
-                    student['rank'] = 'द्वितीय श्रेणी'
-                    student['result'] = 'उत्तीर्ण - द्वितीय श्रेणी'
-                elif rank_counter == 3:
-                    student['rank'] = 'तृतीय श्रेणी'
-                    student['result'] = 'उत्तीर्ण - तृतीय श्रेणी'
-                else:
-                    student['rank'] = 'उत्तीर्ण'
-                    student['result'] = 'उत्तीर्ण'
-                rank_counter += 1
-            else:
-                student['rank'] = 'अनुत्तीर्ण'
+        # REMOVED: Demo rank calculation that was creating unwanted columns
         
         # Sort back by roll number for display
         all_students.sort(key=lambda x: int(x['roll_no']) if str(x['roll_no']).isdigit() else 999)
@@ -4122,9 +4104,7 @@ def get_unit_test_marks():
                 'hindi': 'A' if subject_marks.get('हिंदी', 0) == -1 else subject_marks.get('हिंदी', 0),
                 'total_marks': total,
                 'percentage': percentage,
-                'result': result,
-                'test_type': 'घटक चाचणी',
-                'test_no': test_no
+                'result': result
             }
             
             final_students.append(final_student)
@@ -4132,25 +4112,7 @@ def get_unit_test_marks():
         # Sort by percentage for ranking calculation (highest percentage first)
         final_students.sort(key=lambda x: x['percentage'], reverse=True)
         
-        # Calculate class ranking for passed students only
-        rank_counter = 1
-        for i, student in enumerate(final_students):
-            if student['result'] == 'उत्तीर्ण':
-                if rank_counter == 1:
-                    student['rank'] = 'प्रथम श्रेणी'
-                    student['result'] = 'उत्तीर्ण - प्रथम श्रेणी'
-                elif rank_counter == 2:
-                    student['rank'] = 'द्वितीय श्रेणी'
-                    student['result'] = 'उत्तीर्ण - द्वितीय श्रेणी'
-                elif rank_counter == 3:
-                    student['rank'] = 'तृतीय श्रेणी'
-                    student['result'] = 'उत्तीर्ण - तृतीय श्रेणी'
-                else:
-                    student['rank'] = 'उत्तीर्ण'
-                    student['result'] = 'उत्तीर्ण'
-                rank_counter += 1
-            else:
-                student['rank'] = 'अनुत्तीर्ण'
+        # REMOVED: Demo rank calculation that was creating unwanted columns
         
         # Sort back by roll number for display
         final_students.sort(key=lambda x: int(x['roll_no']) if x['roll_no'].isdigit() else 999)
