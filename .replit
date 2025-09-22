@@ -45,4 +45,8 @@ externalPort = 3001
 localPort = 41615
 externalPort = 3002
 
+[[ports]]
+localPort = 42259
+externalPort = 3003
+
 [agent]
