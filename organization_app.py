@@ -7610,8 +7610,8 @@ def download_filtered_sms_sheet():
             if db_url:
                 engine = create_engine(db_url)
                 
-                # Query all active student data records
-                query = text("SELECT student_json_data, standard, division FROM student_data WHERE is_active = true AND student_json_data IS NOT NULL AND student_json_data != ''")
+                # Query all active student data records with class/division filtering at database level
+                query = text("SELECT student_json_data, standard, division, class_name FROM student_data WHERE is_active = true AND student_json_data IS NOT NULL AND student_json_data != ''")
                 
                 with engine.connect() as conn:
                     result = conn.execute(query)
@@ -7620,7 +7620,14 @@ def download_filtered_sms_sheet():
                         try:
                             # Parse JSON data from database
                             student_data = json.loads(row.student_json_data)
+                            
                             if isinstance(student_data, list):
+                                # Add table-level class/division info to each student
+                                for student in student_data:
+                                    student['_table_standard'] = row.standard  # "5th", "6th", etc.
+                                    student['_table_division'] = row.division  # "A", "B", "C", etc.
+                                    student['_table_class_name'] = row.class_name  # "5th A", "6th B", etc.
+                                
                                 uploaded_students.extend(student_data)
                         except Exception as e:
                             print(f"Error parsing JSON: {e}")
@@ -7651,27 +7658,26 @@ def download_filtered_sms_sheet():
         if uploaded_students:
             print(f"🔍 Filter: Class='{selected_class}', Division='{selected_division}', Exam='{exam_type}', Test='{test_number}'")
             
-            # Filter students by class and division
+            # Filter students by class and division using table-level data
             for student in uploaded_students:
-                # Handle different standard formats: "6 A", "6A", "6th A", etc.
-                standard = student.get('standard', '')
+                # Use table-level class/division info (more reliable than parsing standard field)
+                table_standard = student.get('_table_standard', '')  # "5th", "6th", "7th", etc.
+                table_division = student.get('_table_division', '')  # "A", "B", "C", etc.
                 
-                # Extract class number and division from standard field
+                # Extract class number from table standard
                 import re
-                std_match = re.match(r'(\d+)(?:th|st|nd|rd)?\s*([A-Z]?)', standard.upper())
+                std_match = re.match(r'(\d+)(?:th|st|nd|rd)?', table_standard)
                 if std_match:
                     student_class = std_match.group(1)
-                    student_division = std_match.group(2) if std_match.group(2) else ''
                 else:
                     student_class = ''
-                    student_division = ''
                 
                 # Clean class_name to match - remove 'th' suffix
                 clean_class_name = selected_class.replace('th', '') if selected_class else ''
                 
                 # Check if student matches filters (class and division)
                 class_match = (not selected_class or student_class == clean_class_name)
-                division_match = (not selected_division or student_division == selected_division)
+                division_match = (not selected_division or table_division == selected_division)
                 
                 if class_match and division_match:
                     # Get mobile number from database data (real numbers from uploaded Excel)
