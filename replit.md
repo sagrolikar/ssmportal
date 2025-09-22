@@ -2,6 +2,14 @@
 This project is a comprehensive fee management system for educational institutions, specifically designed for संस्कृति संवर्धन मंडळ (Cultural Development Association). Its primary purpose is to provide a robust, multi-user system for student management, fee collection, receipt generation, and reporting. Key capabilities include support for multiple fee types and payment modes, localized features like dual receipt printing and Marathi language support. The business vision is to streamline administrative tasks for educational bodies and centralize various organizational management aspects, including academic, financial, and administrative operations, contributing to efficient organizational growth and social development initiatives.
 
 ## Recent Changes
+**September 22, 2025:**
+- **SMS Sheet Complete Overhaul**: Rebuilt SMS functionality with database integration for real mobile numbers and proper class-wise filtering.
+- **Real Mobile Number Integration**: Fixed mobile number extraction from uploaded Excel data stored in student_data table, eliminating artificial demo numbers.
+- **Advanced Class Filtering**: Implemented table-level division filtering using student_data.division instead of parsing individual student JSON fields.
+- **Excel Download Fix**: Resolved HTTP header encoding issues by implementing safe filename generation for Marathi characters in exam types.
+- **Database Data Source**: SMS sheets now pull from student_data table with 1700+ students across all classes, ensuring real student information.
+- **Division Detection Fix**: Fixed filtering for classes like 5th A, 5th C, 6th A where division wasn't being detected from individual student records.
+
 **September 10, 2025:**
 - **Universal Class Statistics Fix**: Modified `calculate_class_statistics_from_session()` function to use universal file search patterns instead of teacher-specific usernames. This ensures consistent student counts across all classes in वर्ग घोषवारा PDFs.
 - **Unit Test Heading Update**: Changed "घटक चाचणी" to "घटक चाचणी क्रमांक 1" in PDF headers.
