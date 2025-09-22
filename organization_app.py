@@ -7599,22 +7599,56 @@ def download_filtered_sms_sheet():
         filtered_sms_data = []
         uploaded_students = []
         
-        # Load from ALL student files 
-        import glob
-        temp_dir = 'temp_uploads'
-        all_student_files = glob.glob(os.path.join(temp_dir, 'students_*.json'))
-        
-        if all_student_files:
-            # Load from all available student files
-            for student_file in all_student_files:
-                try:
-                    with open(student_file, 'r', encoding='utf-8') as f:
-                        file_students = json.load(f)
-                        uploaded_students.extend(file_students)
-                except:
-                    continue
+        # Load student data from database (student_data table with actual mobile numbers)
+        try:
+            # Query database for uploaded student data with mobile numbers
+            from sqlalchemy import create_engine, text
+            import os
             
-            print(f"📊 Filtered SMS: Loaded {len(uploaded_students)} total students from {len(all_student_files)} files")
+            # Get database connection
+            db_url = os.environ.get('DATABASE_URL')
+            if db_url:
+                engine = create_engine(db_url)
+                
+                # Query all active student data records
+                query = text("SELECT student_json_data, standard, division FROM student_data WHERE is_active = true AND student_json_data IS NOT NULL AND student_json_data != ''")
+                
+                with engine.connect() as conn:
+                    result = conn.execute(query)
+                    
+                    for row in result:
+                        try:
+                            # Parse JSON data from database
+                            student_data = json.loads(row.student_json_data)
+                            if isinstance(student_data, list):
+                                uploaded_students.extend(student_data)
+                        except Exception as e:
+                            print(f"Error parsing JSON: {e}")
+                            continue
+                
+                print(f"📊 Filtered SMS: Loaded {len(uploaded_students)} total students from database")
+            else:
+                print("❌ Database URL not found")
+                
+        except Exception as e:
+            print(f"❌ Database error: {e}")
+            # Fallback to temp_uploads if database fails
+            import glob
+            temp_dir = 'temp_uploads'
+            all_student_files = glob.glob(os.path.join(temp_dir, 'students_*.json'))
+            
+            if all_student_files:
+                for student_file in all_student_files:
+                    try:
+                        with open(student_file, 'r', encoding='utf-8') as f:
+                            file_students = json.load(f)
+                            uploaded_students.extend(file_students)
+                    except:
+                        continue
+                
+                print(f"📊 Fallback: Loaded {len(uploaded_students)} students from temp files")
+            
+        if uploaded_students:
             print(f"🔍 Filter: Class='{selected_class}', Division='{selected_division}', Exam='{exam_type}', Test='{test_number}'")
             
             # Filter students by class and division
@@ -7640,19 +7674,10 @@ def download_filtered_sms_sheet():
                 division_match = (not selected_division or student_division == selected_division)
                 
                 if class_match and division_match:
-                    # Create SMS sheet row using student data
-                    mobile_number = student.get('mobile', student.get('father_mobile', ''))
+                    # Get mobile number from database data (real numbers from uploaded Excel)
+                    mobile_number = student.get('mobile', '')
                     if not mobile_number:
-                        mobile_number = student.get('mother_mobile', '')
-                    
-                    # If still no mobile number, generate a demo one for testing
-                    if not mobile_number or mobile_number.strip() == '':
-                        roll_no = student.get('roll_no', '1')
-                        # Generate a realistic demo mobile number based on roll number
-                        base_number = 9000000000 + int(roll_no) * 1234
-                        if base_number > 9999999999:  # Keep it within mobile number range
-                            base_number = 9000000000 + (int(roll_no) % 100) * 1234
-                        mobile_number = str(base_number)
+                        mobile_number = student.get('father_mobile', student.get('mother_mobile', ''))
                     
                     # Extract student name from multiple possible fields
                     student_name = (student.get('english_name') or 
