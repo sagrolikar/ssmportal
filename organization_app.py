@@ -5547,8 +5547,8 @@ def get_all_students_api():
                     'standard': student_std,
                     'division': 'अ',  # Default division
                     'admission_number': f"ADM{student.get('roll_no', '')}",
-                    'father_name': 'N/A',
-                    'mobile_number': 'N/A'
+                    'father_name': student.get('father_name_marathi', student.get('father_name_english', 'N/A')),
+                    'mobile_number': student.get('mobile', 'N/A')
                 })
             
             return jsonify(students)
