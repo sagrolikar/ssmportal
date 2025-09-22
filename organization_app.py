@@ -7684,7 +7684,89 @@ def download_filtered_sms_sheet():
             
             print(f"📊 Filtered Result: Found {len(filtered_sms_data)} students matching filters")
         
-        # Skip the complex marks file logic - just use uploaded student data
+        # If no students found from uploaded data, show message
+        if not filtered_sms_data:
+            print("⚠️ No students found matching filters, creating demo sheet")
+            filtered_sms_data = [{
+                'Exam Name': f'No students found for {selected_class} {selected_division}',
+                'Mobile No': '0000000000',
+                'Name': 'No Data Found',
+                'Roll No': '0',
+                'Mar': 0, 'Hin': 0, 'Eng': 0, 'Math': 0, 'Scie': 0, 'So.Sci': 0,
+                'Total': 0, '%': 0, 'Result': 'N/A'
+            }]
+
+        # Generate Excel file with found students
+        print(f"📊 Creating Excel file with {len(filtered_sms_data)} students")
+        
+        # Create Excel file
+        import tempfile
+        temp_fd, temp_path = tempfile.mkstemp(suffix='.xlsx')
+        
+        try:
+            df = pd.DataFrame(filtered_sms_data)
+            with pd.ExcelWriter(temp_path, engine='openpyxl') as writer:
+                df.to_excel(writer, sheet_name='SMS_Sheet_Filtered', index=False)
+                
+                # Get the worksheet to format
+                worksheet = writer.sheets['SMS_Sheet_Filtered']
+                
+                # Add header
+                worksheet.insert_rows(1)
+                worksheet.insert_rows(1)
+                worksheet['A1'] = f'SMS शीट - फिल्टर: {selected_class} {selected_division} {exam_type}'
+                worksheet['A2'] = f'Total Students: {len(filtered_sms_data)} | Date: {datetime.now().strftime("%d/%m/%Y %H:%M")}'
+                
+                # Format headers
+                from openpyxl.styles import Font
+                worksheet['A1'].font = Font(size=14, bold=True)
+                worksheet['A2'].font = Font(size=12, bold=True)
+                
+                # Auto-adjust column widths
+                for column in worksheet.columns:
+                    max_length = 0
+                    column_letter = column[0].column_letter
+                    for cell in column:
+                        try:
+                            if len(str(cell.value)) > max_length:
+                                max_length = len(str(cell.value))
+                        except:
+                            pass
+                    adjusted_width = min(max_length + 2, 50)
+                    worksheet.column_dimensions[column_letter].width = adjusted_width
+            
+            # Read the file and create response
+            with open(temp_path, 'rb') as f:
+                excel_data = f.read()
+            
+            # Clean up temporary file
+            os.close(temp_fd)
+            os.unlink(temp_path)
+            
+            # Generate filename
+            filter_name = f"{selected_class}_{selected_division}_{exam_type}_{test_number}".replace(' ', '_')
+            filename = f"SMS_Sheet_Filtered_{filter_name}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
+            
+            # Return file
+            from flask import make_response
+            response = make_response(excel_data)
+            response.headers['Content-Type'] = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            response.headers['Content-Disposition'] = f'attachment; filename={filename}'
+            
+            print(f"✅ Excel file generated successfully: {filename}")
+            return response
+            
+        except Exception as e:
+            # Clean up on error
+            try:
+                os.close(temp_fd)
+                os.unlink(temp_path)
+            except:
+                pass
+            print(f"❌ Excel generation error: {str(e)}")
+            raise e
+            
+        # Skip the old complex logic below
         if False:
             try:
                 # Load students from existing marks files - they contain student data
