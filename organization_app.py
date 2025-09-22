@@ -7233,10 +7233,18 @@ def download_sms_sheet(class_name, division=None):
                         percentage = round((total_marks / 100) * 100, 1)
                         result = "Pass" if percentage >= 35 else "Fail"
                         
+                        # Extract student name from multiple possible fields
+                        student_name = (student.get('english_name') or 
+                                      student.get('marathi_name') or 
+                                      student.get('name') or 
+                                      student.get('student_name') or 
+                                      student.get('नाव') or 
+                                      'Unknown')
+                        
                         sms_row = {
                             'Exam Name': f'{clean_class_name}th Class Second Unit Test',
                             'Mobile No': mobile_number,
-                            'Name': student.get('english_name', student.get('marathi_name', 'Unknown')),
+                            'Name': student_name,
                             'Roll No': student.get('roll_no', ''),
                             'Mar': mar_marks,
                             'Hin': hin_marks,
