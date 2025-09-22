@@ -238,12 +238,16 @@
             <div style="padding: 6px 10px; background: white;">
                 <div style="display: grid; grid-template-columns: 1fr auto; gap: 15px; margin-bottom: 6px; font-size: 10px;">
                     <div><strong>Name:</strong> {{ student.name }}</div>
-                    <div><strong>S/o, D/o:</strong> _________________</div>
+                    <div><strong>S/o, D/o:</strong> {{ student.father_name or 'N/A' }}</div>
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr auto auto; gap: 15px; margin-bottom: 6px; font-size: 10px;">
                     <div><strong>Class:</strong> {{ student.standard }}वा {{ student.division }}</div>
+                    <div><strong>Mobile:</strong> {{ student.mobile_number or 'N/A' }}</div>
                     <div><strong>Examination:</strong> {{ student.exam_type }}</div>
-                    <div><strong>20{{ student.academic_year.split('-')[0] }}:</strong></div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr auto; gap: 15px; margin-bottom: 6px; font-size: 10px;">
+                    <div><strong>Academic Year:</strong> 20{{ student.academic_year.split('-')[0] }}</div>
+                    <div><strong>Roll No:</strong> {{ student.roll_no }}</div>
                 </div>
             </div>
             
@@ -336,6 +340,10 @@
                     <span class="info-label">Name</span>
                     <span>{{ student.name }}</span>
                 </div>
+                <div class="info-row">
+                    <span class="info-label">Mobile</span>
+                    <span>{{ student.mobile_number or 'N/A' }}</span>
+                </div>
             </div>
             <div>
                 <div class="info-row">
@@ -345,6 +353,10 @@
                 <div class="info-row">
                     <span class="info-label">Roll No</span>
                     <span>{{ student.roll_no }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Father</span>
+                    <span>{{ student.father_name or 'N/A' }}</span>
                 </div>
             </div>
         </div>

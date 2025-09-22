@@ -7160,12 +7160,20 @@ def download_sms_sheet(class_name, division=None):
         import tempfile
         from datetime import datetime
         
-        # Load students from uploaded data
-        temp_file = os.path.join('temp_uploads', 'latest_upload.json')
-        sms_data = []
+        # Load students from uploaded data - Use actual teacher files
+        import glob
+        teacher_id = session.get('teacher_username', 'unknown')
+        temp_dir = 'temp_uploads'
         
-        if os.path.exists(temp_file):
-            with open(temp_file, 'r', encoding='utf-8') as f:
+        # Find teacher's student files
+        teacher_pattern = os.path.join(temp_dir, f'students_{teacher_id}_*.json')
+        teacher_files = glob.glob(teacher_pattern)
+        
+        sms_data = []
+        uploaded_students = []
+        
+        if teacher_files:
+            with open(teacher_files[0], 'r', encoding='utf-8') as f:
                 uploaded_students = json.load(f)
             
             # Filter students by class and division
@@ -7344,12 +7352,20 @@ def download_all_sms_sheets():
         import tempfile
         from datetime import datetime
         
-        # Load students from uploaded data
-        temp_file = os.path.join('temp_uploads', 'latest_upload.json')
-        all_sms_data = []
+        # Load students from uploaded data - Use actual teacher files  
+        import glob
+        teacher_id = session.get('teacher_username', 'unknown')
+        temp_dir = 'temp_uploads'
         
-        if os.path.exists(temp_file):
-            with open(temp_file, 'r', encoding='utf-8') as f:
+        # Find teacher's student files
+        teacher_pattern = os.path.join(temp_dir, f'students_{teacher_id}_*.json')
+        teacher_files = glob.glob(teacher_pattern)
+        
+        all_sms_data = []
+        uploaded_students = []
+        
+        if teacher_files:
+            with open(teacher_files[0], 'r', encoding='utf-8') as f:
                 uploaded_students = json.load(f)
             
             # Process all students
