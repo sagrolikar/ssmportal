@@ -7200,17 +7200,41 @@ def download_sms_sheet(class_name, division=None):
         sms_data = []
         uploaded_students = []
         
+        # Use ALL student files instead of just teacher-specific
+        if not teacher_files:
+            teacher_files = glob.glob(os.path.join(temp_dir, 'students_*.json'))
+        
         if teacher_files:
-            with open(teacher_files[0], 'r', encoding='utf-8') as f:
-                uploaded_students = json.load(f)
+            # Load from all available student files
+            for teacher_file in teacher_files:
+                try:
+                    with open(teacher_file, 'r', encoding='utf-8') as f:
+                        file_students = json.load(f)
+                        uploaded_students.extend(file_students)
+                except:
+                    continue
             
-            # Filter students by class and division
+            print(f"📊 SMS Download: Loaded {len(uploaded_students)} total students from {len(teacher_files)} files")
+            
+            # Filter students by class and division  
             for student in uploaded_students:
-                student_class = student.get('standard', '').replace('th', '').replace('st', '').replace('nd', '').replace('rd', '')
-                student_division = student.get('division', '')
+                # Handle different standard formats: "6 A", "6A", "6th A", etc.
+                standard = student.get('standard', '')
+                
+                # Extract class number and division from standard field
+                import re
+                std_match = re.match(r'(\d+)(?:th|st|nd|rd)?\s*([A-Z]?)', standard.upper())
+                if std_match:
+                    student_class = std_match.group(1)
+                    student_division = std_match.group(2) if std_match.group(2) else ''
+                else:
+                    student_class = ''
+                    student_division = ''
                 
                 # Clean class_name to match - remove 'th' suffix
                 clean_class_name = class_name.replace('th', '') if class_name else ''
+                
+                print(f"🔍 Student: {student.get('marathi_name', 'N/A')[:20]}, Class: '{student_class}', Requested: '{clean_class_name}', Division: '{student_division}'")
                 
                 # Check if student matches the requested class/division
                 if student_class == clean_class_name:
