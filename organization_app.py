@@ -7113,21 +7113,42 @@ def sms_sheet():
     """SMS sheet download page"""
     import json
     import os
+    import glob
     
     # Count students by class from uploaded data
     class_counts = {
         'class_10_count': 0,
         'class_9_count': 0,
         'class_8_count': 0,
-        'class_7_count': 0
+        'class_7_count': 0,
+        'class_6_count': 0,
+        'class_5_count': 0
     }
     
-    # Load uploaded students data
-    temp_file = os.path.join('temp_uploads', 'latest_upload.json')
-    if os.path.exists(temp_file):
-        with open(temp_file, 'r', encoding='utf-8') as f:
+    # Load students from actual teacher files
+    teacher_id = session.get('teacher_username', 'unknown')
+    temp_dir = 'temp_uploads'
+    
+    # Find teacher's student files  
+    teacher_pattern = os.path.join(temp_dir, f'students_{teacher_id}_*.json')
+    teacher_files = glob.glob(teacher_pattern)
+    
+    uploaded_students = []
+    if teacher_files:
+        # Use teacher's actual data
+        with open(teacher_files[0], 'r', encoding='utf-8') as f:
             uploaded_students = json.load(f)
-        
+        print(f"📊 SMS Sheet: Found {len(uploaded_students)} students from teacher file: {teacher_files[0]}")
+    else:
+        # Fallback to any available student files
+        all_student_files = glob.glob(os.path.join(temp_dir, 'students_*.json'))
+        if all_student_files:
+            with open(all_student_files[0], 'r', encoding='utf-8') as f:
+                uploaded_students = json.load(f)
+            print(f"📊 SMS Sheet: Using fallback file with {len(uploaded_students)} students")
+    
+    # Count students by class
+    if uploaded_students:
         for student in uploaded_students:
             class_name = student.get('standard', '').replace('th', '').replace('st', '').replace('nd', '').replace('rd', '')
             if class_name == '10':
@@ -7138,14 +7159,21 @@ def sms_sheet():
                 class_counts['class_8_count'] += 1
             elif class_name == '7':
                 class_counts['class_7_count'] += 1
+            elif class_name == '6':
+                class_counts['class_6_count'] += 1
+            elif class_name == '5':
+                class_counts['class_5_count'] += 1
     else:
-        # Demo counts
+        # Demo counts only if no real data
         class_counts = {
             'class_10_count': 25,
             'class_9_count': 22,
             'class_8_count': 30,
-            'class_7_count': 28
+            'class_7_count': 28,
+            'class_6_count': 20,
+            'class_5_count': 15
         }
+        print("📊 SMS Sheet: Using demo counts (no student data found)")
     
     return render_template('sms_sheet.html', **class_counts)
 
