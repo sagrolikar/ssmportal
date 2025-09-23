@@ -4094,26 +4094,51 @@ def get_unit_test_marks():
             except:
                 pass
             
+            # Build dynamic subject data from actual subjects found
             final_student = {
                 'roll_no': roll_no,
                 'name': student_data['name'],
                 'standard': student_data['standard'],
                 'division': student_data['division'],
                 'mobile_number': mobile_number,
-                # Convert -1 to 'A' for display (absent marks)
-                'marathi': 'A' if subject_marks.get('मराठी', 0) == -1 else subject_marks.get('मराठी', 0),
-                # For 9th F class, show हिंदी in sanskrit field; for others show संस्कृत
-                'sanskrit': ('A' if subject_marks.get('हिंदी', 0) == -1 else subject_marks.get('हिंदी', 0)) if teacher_class == '9th F' else ('A' if subject_marks.get('संस्कृत', 0) == -1 else subject_marks.get('संस्कृत', 0)),
-                'english': 'A' if subject_marks.get('इंग्रजी', 0) == -1 else subject_marks.get('इंग्रजी', 0),
-                'mathematics': 'A' if subject_marks.get('गणित', 0) == -1 else subject_marks.get('गणित', 0),
-                'science': 'A' if subject_marks.get('विज्ञान', 0) == -1 else subject_marks.get('विज्ञान', 0),
-                'history': 'A' if subject_marks.get('इतिहास', 0) == -1 else subject_marks.get('इतिहास', 0),
-                'geography': 'A' if subject_marks.get('भूगोल', 0) == -1 else subject_marks.get('भूगोल', 0),
-                'hindi': 'A' if subject_marks.get('हिंदी', 0) == -1 else subject_marks.get('हिंदी', 0),
                 'total_marks': total,
                 'percentage': percentage,
-                'result': result
+                'result': result,
+                'subjects': {}  # Dynamic subjects container
             }
+            
+            # Add all actual subjects found in database
+            for subject_name in subjects_found:
+                marks_value = subject_marks.get(subject_name, 0)
+                # Convert -1 to 'A' for display (absent marks)
+                display_marks = 'A' if marks_value == -1 else marks_value
+                final_student['subjects'][subject_name] = display_marks
+            
+            # Also add individual subject fields for backward compatibility
+            # But use dynamic subjects instead of hardcoded ones
+            subject_mapping = {
+                'marathi': 'मराठी',
+                'english': 'इंग्रजी', 
+                'mathematics': 'गणित',
+                'science': 'विज्ञान',
+                'history': 'इतिहास',
+                'geography': 'भूगोल',
+                'hindi': 'हिंदी',
+                'sanskrit': 'संस्कृत'
+            }
+            
+            # Add backward compatible fields only if subjects exist
+            for field_name, subject_name in subject_mapping.items():
+                if subject_name in subject_marks:
+                    marks_value = subject_marks.get(subject_name, 0)
+                    final_student[field_name] = 'A' if marks_value == -1 else marks_value
+                else:
+                    final_student[field_name] = 0
+            
+            # Special case for 9th F class हिंदी in sanskrit field
+            if teacher_class == '9th F' and 'हिंदी' in subject_marks:
+                marks_value = subject_marks.get('हिंदी', 0)
+                final_student['sanskrit'] = 'A' if marks_value == -1 else marks_value
             
             final_students.append(final_student)
         
