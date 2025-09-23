@@ -84,14 +84,9 @@
                         </div>
                         <div class="col-6">
                             <select class="form-select" id="subjectSelect">
-                                <option>मराठी</option>
-                                <option>संस्कृत</option>
-                                <option>हिंदी</option>
-                                <option>इंग्रजी</option>
-                                <option>गणित</option>
-                                <option>विज्ञान</option>
-                                <option>इतिहास</option>
-                                <option>भूगोल</option>
+                                <option value="">विषय निवडा...</option>
+                                <!-- Dynamic subjects loaded from database -->
+                                <option value="ADD_NEW">नवीन विषय जोडा...</option>
                             </select>
                         </div>
                     </div>
@@ -220,6 +215,56 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
+        // Load subjects dynamically on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadSubjects();
+            
+            // Reload subjects when exam type changes
+            document.getElementById('examSelect').addEventListener('change', loadSubjects);
+        });
+        
+        function loadSubjects() {
+            const examType = document.getElementById('examSelect').value;
+            const subjectSelect = document.getElementById('subjectSelect');
+            
+            // Map exam types to API values
+            const examTypeMap = {
+                'प्रथम सत्र परीक्षा': 'first',
+                'द्वितीय सत्र परीक्षा': 'second', 
+                'घटक चाचणी': 'ghatak'
+            };
+            
+            console.log('Loading subjects for:', examType);
+            
+            fetch(`/api/get-subjects?exam_type=${examTypeMap[examType] || 'ghatak'}`)
+                .then(response => response.json())
+                .then(data => {
+                    console.log('Subjects loaded:', data);
+                    
+                    // Clear existing options except first and last
+                    subjectSelect.innerHTML = `
+                        <option value="">विषय निवडा...</option>
+                        <option value="ADD_NEW">नवीन विषय जोडा...</option>
+                    `;
+                    
+                    // Add subjects from database
+                    if (data.success && data.subjects) {
+                        data.subjects.forEach(subject => {
+                            if (subject !== 'ADD_NEW' && subject !== '') {
+                                const option = document.createElement('option');
+                                option.value = subject;
+                                option.textContent = subject;
+                                // Insert before "नवीन विषय जोडा..." option
+                                subjectSelect.insertBefore(option, subjectSelect.lastElementChild);
+                            }
+                        });
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading subjects:', error);
+                });
+        }
+        
         function calculateGrade(input, rowIndex) {
             const marks = parseInt(input.value) || 0;
             const gradeElement = document.getElementById(`grade-${rowIndex}`);
