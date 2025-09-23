@@ -3486,29 +3486,6 @@ def load_student_saved_marks(roll_no, standard, test_name):
     except Exception as e:
         print(f"ERROR loading marks for roll {roll_no}: {e}")
         return None
-                            elif subject_name == 'इतिहास':
-                                saved_marks['history'] = display_marks
-                            elif subject_name == 'संस्कृत':
-                                saved_marks['sanskrit'] = display_marks
-                            elif subject_name == 'हिंदी':
-                                saved_marks['hindi'] = display_marks
-                            elif subject_name == 'भूगोल':
-                                saved_marks['geography'] = display_marks
-                            elif subject_name == 'परिसर अभ्यास १':
-                                saved_marks['environmental_studies_1'] = display_marks
-                            elif subject_name == 'परिसर अभ्यास २':
-                                saved_marks['environmental_studies_2'] = display_marks
-                                
-                            print(f"✅ SUBJECT SAVED: {subject_name} ({subject_key}) = {display_marks} for Roll {actual_roll_no}")
-                        
-                        # No need to process JSON files for unit tests
-                        relevant_files = []
-                        # Loading unit test marks from DATABASE
-                    elif tab_type == 'first':
-                        # Load प्रथम सत्र marks files - Multiple patterns for file format variations
-                        pattern1 = os.path.join(marks_dir, f'first_term_{standard}_{division}_*.json')      # 5_A format
-                        pattern2 = os.path.join(marks_dir, f'first_term_{standard}th_{division}_*.json')   # 5th_A format  
-                        pattern3 = os.path.join(marks_dir, f'first_term_{standard}th _{division}_*.json')  # 5th A format
                         pattern4 = os.path.join(marks_dir, f'first_term_*_{division}_*.json')              # Any standard
                         marks_files = glob.glob(pattern1) + glob.glob(pattern2) + glob.glob(pattern3) + glob.glob(pattern4)
                         relevant_files = [f for f in marks_files if 'first_term_' in os.path.basename(f)]
