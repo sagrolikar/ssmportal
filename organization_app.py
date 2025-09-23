@@ -3408,30 +3408,84 @@ def get_profile_name(field_name, default_name):
     return default_name
 
 def load_student_saved_marks(roll_no, standard, test_name):
-                            subject_name = mark_entry.subject
-                            marks_value = mark_entry.marks
-                            
-                            # Convert -1 to 'A' for display
-                            display_marks = 'A' if marks_value == -1 else marks_value
-                            
-                            # DEBUG: Log database marks for Roll 3
-                            if actual_roll_no == "3":
-                                print(f"🔍 DB MARKS for Roll 3: {subject_name} = {marks_value}")
-                            
-                            # FIXED: Accept ALL subjects including custom ones - no allowlist
-                            # Create safe key for storage while preserving display name
-                            subject_key = subject_name.replace('/', '_').replace(' ', '_').replace('.', '_')
-                            saved_marks[subject_key] = display_marks
-                            
-                            # Map common subjects to legacy keys for backward compatibility
-                            if subject_name == 'मराठी':
-                                saved_marks['marathi'] = display_marks
-                            elif subject_name == 'गणित':
-                                saved_marks['mathematics'] = display_marks
-                            elif subject_name == 'विज्ञान':
-                                saved_marks['science'] = display_marks
-                            elif subject_name == 'इंग्रजी':
-                                saved_marks['english'] = display_marks
+    """Load saved marks for a specific student from DATABASE"""
+    try:
+        # Load subjects dynamically from database - NO HARDCODED SUBJECTS!
+        # Get teacher's actual division from session
+        teacher_class = session.get('teacher_class', '5th A')
+        class_parts = teacher_class.split(' ')
+        standard_clean = class_parts[0] if class_parts else '5th'
+        division = class_parts[1] if len(class_parts) > 1 else 'A'
+        
+        # Get subjects that have actual saved marks in database
+        saved_subjects_query = db.session.query(GhatakMarks.subject).filter(
+            GhatakMarks.standard == standard_clean,
+            GhatakMarks.division == division
+        ).distinct()
+        
+        subjects = [s.subject for s in saved_subjects_query.all()]
+        print(f'DEBUG: Dynamic subjects for {standard_clean} {division}: {subjects}')
+        student_subjects = []
+        
+        # Load marks from DATABASE for each subject
+        for subject in subjects:
+            # Query database for marks
+            mark_entry = GhatakMarks.query.filter_by(
+                roll_no=str(roll_no),
+                standard=standard,
+                division=division,
+                test_no=test_name,
+                subject=subject
+            ).first()
+            
+            if mark_entry:
+                # Found marks in database
+                student_mark = mark_entry.marks
+                
+                if student_mark is not None:
+                    # Calculate grade based on marks (out of 20)
+                    if student_mark >= 18:
+                        grade = 'A+'
+                    elif student_mark >= 16:
+                        grade = 'A'
+                    elif student_mark >= 14:
+                        grade = 'B+'
+                    elif student_mark >= 12:
+                        grade = 'B'
+                    elif student_mark >= 10:
+                        grade = 'C+'
+                    elif student_mark >= 8:
+                        grade = 'C'
+                    else:
+                        grade = 'D'
+                    
+                    student_subjects.append({
+                        'name': subject,
+                        'marks': student_mark,
+                        'max_marks': 20,
+                        'grade': grade
+                    })
+                    print(f"✅ Loaded {subject}: {student_mark}/20 for roll {roll_no} from DATABASE")
+            else:
+                # No marks found for this student in this subject
+                student_subjects.append({
+                    'name': subject,
+                    'marks': 0,
+                    'max_marks': 20,
+                    'grade': 'N/A'
+                })
+                print(f"❌ No marks found for {subject} - roll {roll_no} in DATABASE")
+        
+        if student_subjects:
+            print(f"✅ Successfully loaded marks for {len(student_subjects)} subjects for roll {roll_no}")
+            return student_subjects
+        else:
+            print(f"❌ No saved marks found for roll {roll_no}")
+            return None
+            
+    except Exception as e:
+        print(f"ERROR loading marks for roll {roll_no}: {e}")
+        return None
                             elif subject_name == 'इतिहास':
                                 saved_marks['history'] = display_marks
                             elif subject_name == 'संस्कृत':
