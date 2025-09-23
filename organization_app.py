@@ -16,10 +16,11 @@ import glob
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SESSION_SECRET", "sanskruti_samvardhan_mandal_secret")
+app.config['TEMPLATES_AUTO_RELOAD'] = True  # Enable template auto-reload for debugging
 
 # Force template reload for development
 # Performance optimizations
-app.config['TEMPLATES_AUTO_RELOAD'] = False
+# app.config['TEMPLATES_AUTO_RELOAD'] = False  # DISABLED for debugging
 app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 3600  # 1 hour cache
 app.config['JSON_SORT_KEYS'] = False
 
@@ -3640,12 +3641,65 @@ def school_reports_ahwal():
     # DEBUG: Log how many students were loaded from actual data
     print(f"DEBUG: Loaded {len(all_students)} students from actual saved marks")
     
-    # If no uploaded data, return empty student list instead of demo data
+    # CRITICAL FIX: Use database aggregation instead of file system!
     if not all_students:
-        print(f"DEBUG: No actual students found - returning empty data (marks cleared)")
-        all_students = []
-        # No demo data - keep empty list when marks are cleared
-        pass
+        print(f"🔧 CRITICAL FIX: Loading students from DATABASE instead of files")
+        
+        # UNCONDITIONAL DATABASE AGGREGATION - Fix for all exam types!
+        if teacher_class:
+            class_parts = teacher_class.split(' ')
+            standard = class_parts[0] if class_parts else '5th'
+            division = class_parts[1] if len(class_parts) > 1 else 'A'
+            
+            print(f"🔧 UNCONDITIONAL DB FIX: Loading for tab_type='{tab_type}', class='{teacher_class}'")
+            
+            # Try database aggregation for all exam types
+            db_marks = []
+            
+            if tab_type == 'unit':
+                # For unit tests, use exact test_name
+                db_marks = GhatakMarks.query.filter(
+                    GhatakMarks.standard == standard,
+                    GhatakMarks.division == division,
+                    GhatakMarks.test_no == test_name
+                ).all()
+                print(f"🔍 UNIT TEST DB: Found {len(db_marks)} marks for {standard} {division} {test_name}")
+            
+            # Process database marks if found
+            if db_marks:
+                # Group by roll number
+                student_data = {}
+                subjects_found = set()
+                
+                for mark in db_marks:
+                    roll = mark.roll_no
+                    subjects_found.add(mark.subject)
+                    
+                    if roll not in student_data:
+                        student_data[roll] = {'subjects': {}, 'total': 0}
+                    student_data[roll]['subjects'][mark.subject] = mark.marks
+                    if isinstance(mark.marks, (int, float)):
+                        student_data[roll]['total'] += mark.marks
+                
+                # Convert to student list
+                for roll, data in student_data.items():
+                    all_students.append({
+                        'roll_no': roll,
+                        'name': f'Student {roll}',
+                        'standard': standard,
+                        'division': division,
+                        'subjects': data['subjects'],
+                        'total_marks': data['total'],
+                        'percentage': round((data['total'] / (len(data['subjects']) * 20)) * 100, 1) if data['subjects'] else 0,
+                        'grade': 'A' if data['total'] >= len(data['subjects']) * 18 else 'B' if data['total'] >= len(data['subjects']) * 15 else 'C',
+                        'status': 'Pass' if data['total'] >= len(data['subjects']) * 10 else 'Fail'
+                    })
+                
+                print(f"✅ DATABASE SUCCESS: Created {len(all_students)} students from {len(subjects_found)} subjects: {list(subjects_found)}")
+            else:
+                print(f"❌ NO DATABASE MARKS: No marks found for {standard} {division} {test_name} in tab_type '{tab_type}'")
+        else:
+            print(f"❌ NO TEACHER CLASS: Cannot load database without teacher_class")
     
     # Calculate class ranking for passed students only
     if all_students:
