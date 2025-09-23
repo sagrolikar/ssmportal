@@ -3214,18 +3214,22 @@ def clean_all_student_data():
 
 @app.route('/school-reports/ahwal')
 def school_reports_ahwal():
-    """आहवाल केंद्र - Report Generation Center with COMPLETE TAB ISOLATION"""
+    """आहवाल केंद्र - CROSS-EXAM-TYPE AGGREGATION (architect solution)"""
     if not session.get('teacher_logged_in'):
         return redirect('/teacher-login')
     
-    # Get parameters for tab-specific data loading
+    # NEW: Cross-exam-type parameters (architect solution)
+    exam_type_filter = request.args.get('exam_type', 'all')  # all|first|second|unit
     test_param = request.args.get('test', '1')
-    tab_type = request.args.get('tab_type', 'first')  # Default to 'first' for प्रथम सत्र
+    tab_type = request.args.get('tab_type', 'unit')  # Default to unit for custom subjects
+    
     # Use correct test name for unit tests
     if tab_type == 'unit':
-        test_name = f'घटक चाचणी {test_param}'  # For database queries
+        test_name = f'चाचणी {test_param}'  # Simplified for database
     else:
         test_name = f'चाचणी {test_param}'
+        
+    print(f"🎯 AHWAL CROSS-AGGREGATION: exam_type='{exam_type_filter}', tab_type='{tab_type}', test='{test_name}'")
     
     # DETECT SECOND TERM FROM URL FRAGMENT OR REFERRER
     referrer = request.headers.get('Referer', '')
@@ -3250,97 +3254,160 @@ def school_reports_ahwal():
     # Master admin check
     is_master_admin = (session.get('teacher_username') == '2554')
     
-    # Load existing student data with marks
+    # CROSS-EXAM-TYPE AGGREGATION (architect solution)
     import json
     import os
     import glob
+    import re
     
     all_students = []
     
-    # Load student data from files
+    # ROBUST CLASS PARSING for cross-aggregation
+    teacher_class = session.get('teacher_class', '5th A')
+    teacher_name = session.get('teacher_name', 'Teacher')
     teacher_id = session.get('teacher_username', 'unknown')
-    temp_dir = 'temp_uploads'
     
-    # Search for teacher files
-    teacher_pattern = os.path.join(temp_dir, f'students_{teacher_id}_*.json')
-    teacher_files = glob.glob(teacher_pattern)
+    # Parse class with regex for robustness
+    class_match = re.match(r'(\d+)(?:st|nd|rd|th)?\s*([A-Za-z_]+)', teacher_class)
+    if class_match:
+        student_standard = f"{class_match.group(1)}th"  # Normalize to "5th", "6th" etc
+        student_division = class_match.group(2).upper()  # Normalize to "A", "B" etc
+    else:
+        # Fallback parsing
+        class_parts = teacher_class.split(' ')
+        student_standard = class_parts[0] if class_parts else '5th'
+        student_division = class_parts[1] if len(class_parts) > 1 else 'A'
     
-    if teacher_files:
-        # Located teacher files
+    print(f"🔍 AHWAL CROSS-AGGREGATION: Parsed class '{teacher_class}' → standard='{student_standard}', division='{student_division}'")
+    
+    # CROSS-EXAM-TYPE MARKS AGGREGATION (architect solution)
+    all_subjects_found = set()
+    student_marks_data = {}  # {roll_no: {subject: {first: X, second: Y, unit: Z}}}
+    
+    try:
+        # 1. UNIT TEST MARKS (घटक चाचणी) - PRIMARY SOURCE
+        if exam_type_filter in ['all', 'unit']:
+            unit_marks = GhatakMarks.query.filter_by(
+                standard=student_standard,
+                division=student_division,
+                test_no=test_name
+            ).all()
+            
+            print(f"🔍 UNIT MARKS: Found {len(unit_marks)} entries for {test_name}")
+            
+            for mark in unit_marks:
+                roll = mark.roll_no
+                subject = mark.subject
+                all_subjects_found.add(subject)
+                
+                if roll not in student_marks_data:
+                    student_marks_data[roll] = {}
+                if subject not in student_marks_data[roll]:
+                    student_marks_data[roll][subject] = {}
+                student_marks_data[roll][subject]['unit'] = mark.marks
+        
+        # 2. FIRST TERM MARKS (प्रथम सत्र) - TODO: Add when available
+        if exam_type_filter in ['all', 'first']:
+            print(f"🔍 FIRST TERM: Marks aggregation TODO")
+        
+        # 3. SECOND TERM MARKS (द्वितीय सत्र) - TODO: Add when available  
+        if exam_type_filter in ['all', 'second']:
+            print(f"🔍 SECOND TERM: Marks aggregation TODO")
+        
+        print(f"✅ CROSS-AGGREGATION: Found {len(all_subjects_found)} subjects: {list(all_subjects_found)}")
+        print(f"✅ CROSS-AGGREGATION: {len(student_marks_data)} students with marks")
+        
+        # Convert aggregated data to all_students format for template
+        for roll, subject_marks in student_marks_data.items():
+            student_dict = {
+                'roll_no': roll,
+                'name': f'Student {roll}',
+                'standard': student_standard,
+                'division': student_division,
+                'subjects': {},  # For backward compatibility
+                'cross_exam_marks': subject_marks,  # NEW: Cross-exam aggregated marks
+                'total_marks': 0,
+                'percentage': 0,
+                'result': 'मार्क्स भरा'
+            }
+            
+            # Calculate totals from all exam types
+            total_marks = 0
+            total_subjects = 0
+            
+            for subject, exam_marks in subject_marks.items():
+                # Sum marks from all available exam types
+                subject_total = 0
+                if 'unit' in exam_marks and isinstance(exam_marks['unit'], (int, float)):
+                    subject_total += exam_marks['unit']
+                    total_subjects += 1
+                # Add first/second when available
+                
+                student_dict['subjects'][subject] = subject_total  # For compatibility
+                total_marks += subject_total
+            
+            student_dict['total_marks'] = total_marks
+            student_dict['percentage'] = round((total_marks / (total_subjects * 20)) * 100, 1) if total_subjects > 0 else 0
+            
+            all_students.append(student_dict)
+        
+    except Exception as e:
+        print(f"❌ CROSS-AGGREGATION ERROR: {e}")
+        
+    # DEBUG: Final student count after cross-aggregation
+    print(f"✅ FINAL RESULT: {len(all_students)} students loaded with {len(all_subjects_found)} subjects")
+    # REMOVED: Old file processing logic - using cross-aggregation instead
+    
+    # Prepare template data with cross-aggregated subjects
+    dynamic_subjects = list(all_subjects_found)
+    
+    # Template rendering variables
+    import time
+    cache_buster = int(time.time())
+    
+    # Subject field mapping for template
+    subject_field_mapping = {
+        'मराठी': 'marathi',
+        'इंग्रजी': 'english', 
+        'गणित': 'mathematics',
+        'हिंदी': 'hindi',
+        'संस्कृत': 'sanskrit',
+        'विज्ञान': 'science',
+        'इतिहास': 'history',
+        'भूगोल': 'geography',
+        'परिसर अभ्यास १': 'environmental_studies_1',
+        'परिसर अभ्यास २': 'environmental_studies_2'
+    }
+    
+    print(f"✅ FINAL TEMPLATE DATA: {len(all_students)} students, {len(dynamic_subjects)} subjects: {dynamic_subjects}")
+    
+    return render_template('school_reports_ahwal.html', 
+                         students=all_students,
+                         teacher_class=teacher_class,
+                         teacher_name=teacher_name,
+                         teacher_subject=session.get('teacher_subject'),
+                         is_master_admin=is_master_admin,
+                         cache_buster=cache_buster,
+                         dynamic_subjects=dynamic_subjects,
+                         subject_field_mapping=subject_field_mapping)
+
+def get_profile_name(field_name, default_name):
+    """Get name from saved class profile or return default"""
+    import json, os
+    profile_file = 'class_profile.json'
+    if 'class_profile' in session and session['class_profile'].get(field_name):
+        return session['class_profile'][field_name]
+    if os.path.exists(profile_file):
         try:
-            with open(teacher_files[0], 'r', encoding='utf-8') as f:
-                uploaded_data = json.load(f)
-            
-            # Processing uploaded students
-            
-            # Convert to display format with existing marks
-            for i, student in enumerate(uploaded_data, 1):
-                # Use actual roll number from data, not sequential
-                actual_roll_no = student.get('roll_no', str(i))
-                student_name = (student.get('marathi_name') or 
-                               student.get('english_name') or 
-                               student.get('name', f'Student {actual_roll_no}'))
-                
-                # Parse standard and division from TEACHER SESSION - NOT from student data
-                if teacher_class and ' ' in teacher_class:
-                    std_parts = teacher_class.split(' ')
-                    standard = std_parts[0]  # e.g. '5th' -> '5'
-                    division = std_parts[1]  # e.g. 'B'
-                    # Remove 'th' suffix if present
-                    if standard.endswith('th'):
-                        standard = standard[:-2]
-                else:
-                    standard = '5'
-                    division = 'A'
-                print(f"🔄 Using teacher's actual class for marks loading: {teacher_class} -> {standard}_{division}")
-                
-                # Load actual saved marks from student_marks directory - NOT participation files
-                saved_marks = {
-                    'marathi': 0, 'english': 0, 'mathematics': 0, 
-                    'science': 0, 'sanskrit': 0, 'history': 0, 'geography': 0, 'hindi': 0, 
-                    'environmental_studies': 0, 'environmental_studies_1': 0, 'environmental_studies_2': 0
-                }
-                
-                # Load marks based on tab type - STRICT TAB ISOLATION
-                marks_dir = 'student_marks'
-                if os.path.exists(marks_dir):
-                    # Define expected exam type for first/second term validation
-                    expected_type = None
-                    if tab_type == 'first':
-                        expected_type = 'प्रथम सत्र'
-                    elif tab_type == 'second':
-                        expected_type = 'द्वितीय सत्र'
-                    
-                    if tab_type == 'unit':
-                        # Load from DATABASE instead of JSON files for unit tests
-                        # This ensures we get the latest data with correct pass/fail status
-                        from sqlalchemy import and_
-                        
-                        # Query database for marks - WITH ENHANCED DEBUGGING
-                        # Handle both '5' and '5th' format for standard
-                        if standard.endswith('th'):
-                            query_standard = standard  # Already in '5th' format
-                        else:
-                            query_standard = f'{standard}th'  # Convert '5' to '5th'
-                        print(f"🔍 DB QUERY DETAILS:")
-                        print(f"   - Standard: {query_standard}")  
-                        print(f"   - Division: {division}")
-                        print(f"   - Test: {test_name}")
-                        print(f"   - Roll: {actual_roll_no}")
-                        
-                        db_marks = GhatakMarks.query.filter(
-                            and_(
-                                GhatakMarks.standard == query_standard,
-                                GhatakMarks.division == division,
-                                GhatakMarks.test_no == test_name,
-                                GhatakMarks.roll_no == str(actual_roll_no)
-                            )
-                        ).all()
-                        
-                        print(f"🔍 FOUND {len(db_marks)} marks for roll {actual_roll_no}")
-                        
-                        # Load marks from database
-                        for mark_entry in db_marks:
+            with open(profile_file, 'r', encoding='utf-8') as f:
+                profile_data = json.load(f)
+            session['class_profile'] = profile_data
+            return profile_data.get(field_name, default_name)
+        except Exception as e:
+            print(f"Error loading profile: {e}")
+    return default_name
+
+def load_student_saved_marks(roll_no, standard, test_name):
                             subject_name = mark_entry.subject
                             marks_value = mark_entry.marks
                             
@@ -4357,8 +4424,7 @@ def print_student_report(roll_no):
     
     if teacher_files:
         try:
-            with open(teacher_files[0], 'r', encoding='utf-8') as f:
-                uploaded_data = json.load(f)
+    # REMOVED: Old file processing logic - using cross-aggregation instead
             
             if roll_no <= len(uploaded_data):
                 student_data = uploaded_data[roll_no - 1]  # roll_no is 1-indexed
