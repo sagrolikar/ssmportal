@@ -6432,16 +6432,30 @@ def get_subjects():
             is_active=True
         ).all()
         
-        # Default subjects (customizable by user)
-        default_subjects = get_default_subjects()
+        # IMPORTANT: Only show subjects that have actual marks saved
+        # Do NOT automatically add default subjects
         
-        # Combine default + custom subjects from database
-        subject_names = default_subjects.copy()
+        # Get only custom subjects from database 
+        subject_names = []
         for subject in subjects:
-            if subject.name not in subject_names:
-                subject_names.append(subject.name)
+            subject_names.append(subject.name)
         
-        print(f"DEBUG: Found {len(subject_names)} subjects: {subject_names}")
+        # Also check for subjects that have actual marks in database
+        if exam_type_marathi == 'घटक चाचणी':
+            # For unit tests, get subjects that have actual marks
+            saved_marks_subjects = db.session.query(GhatakMarks.subject).filter(
+                GhatakMarks.standard == standard,
+                GhatakMarks.division == division
+            ).distinct().all()
+            
+            for subject_row in saved_marks_subjects:
+                if subject_row.subject not in subject_names:
+                    subject_names.append(subject_row.subject)
+        
+        # Remove default subjects if no marks exist for them
+        # Only keep subjects that are either custom or have saved marks
+        
+        print(f"DEBUG: Found {len(subject_names)} subjects with saved marks: {subject_names}")
         
         return jsonify({
             'success': True,
