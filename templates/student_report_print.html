@@ -367,20 +367,19 @@
                 <tr style="background-color: #fff2cc;">
                     <th rowspan="2">Roll No.</th>
                     <th rowspan="2">Name</th>
-                    <th rowspan="2">मराठी</th>
-                    {% if student.standard == '9' and student.division == 'F' %}
-                    <th rowspan="2">हिंदी</th>
+                    <!-- Dynamic subject headers from database -->
+                    {% if student.subjects %}
+                        {% for subject_name, marks in student.subjects.items() %}
+                        <th rowspan="2">{{ subject_name }}</th>
+                        {% endfor %}
                     {% else %}
-                    <th rowspan="2">संस्कृत</th>
+                        <!-- Fallback to default subjects if no custom subjects -->
+                        <th rowspan="2">मराठी</th>
+                        <th rowspan="2">इंग्रजी</th>
+                        <th rowspan="2">गणित</th>
+                        <th rowspan="2">विज्ञान</th>
+                        <th rowspan="2">इतिहास</th>
                     {% endif %}
-                    <th rowspan="2">इंग्रजी</th>
-                    <th rowspan="2">गणित</th>
-                    <th rowspan="2">विज्ञान</th>
-                    <th rowspan="2">इतिहास</th>
-                    <th rowspan="2">भूगोल</th>
-                    <th rowspan="2">नागरिक शास्त्र</th>
-                    <th rowspan="2">कामगिरी</th>
-                    <th rowspan="2">परिणाम</th>
                     <th rowspan="2">Total</th>
                     <th rowspan="2">Result</th>
                 </tr>
@@ -389,13 +388,23 @@
                 <tr>
                     <td>{{ student.roll_no }}</td>
                     <td class="subject-name">{{ student.name }}</td>
-                    {% for subject in student.subjects %}
-                    <td class="{% if subject.marks >= 90 %}grade-excellent{% elif subject.marks >= 80 %}grade-good{% elif subject.marks >= 60 %}grade-average{% else %}grade-poor{% endif %}">
-                        {{ subject.marks }}
-                    </td>
-                    {% endfor %}
+                    <!-- Dynamic subject marks from database -->
+                    {% if student.subjects %}
+                        {% for subject_name, marks in student.subjects.items() %}
+                        <td class="{% if marks == 'A' %}grade-absent{% elif marks >= 90 %}grade-excellent{% elif marks >= 80 %}grade-good{% elif marks >= 60 %}grade-average{% else %}grade-poor{% endif %}">
+                            {{ marks }}
+                        </td>
+                        {% endfor %}
+                    {% else %}
+                        <!-- Fallback to default subject fields if no custom subjects -->
+                        <td>{{ student.marathi or 0 }}</td>
+                        <td>{{ student.english or 0 }}</td>
+                        <td>{{ student.mathematics or 0 }}</td>
+                        <td>{{ student.science or 0 }}</td>
+                        <td>{{ student.history or 0 }}</td>
+                    {% endif %}
                     <td class="total-row">{{ student.total_marks }}</td>
-                    <td class="grade-good">उत्तीर्ण</td>
+                    <td class="{% if student.result == 'उत्तीर्ण' %}grade-good{% else %}grade-poor{% endif %}">{{ student.result or 'मार्क्स भरा' }}</td>
                 </tr>
             </tbody>
         </table>
