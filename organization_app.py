@@ -7873,6 +7873,9 @@ def download_filtered_sms_sheet():
                     # Check if student is absent in any subject (-1 marks)
                     is_absent = any(m == -1 for m in student_marks.values())
                     
+                    # Check if any subject has marks < 7 (minimum passing marks per subject)
+                    has_fail_subject = any(0 < m < 7 for m in student_marks.values())
+                    
                     # Count ONLY non-zero and non-absent subjects (excluding 0 or -1)
                     subject_count = len([m for m in student_marks.values() if m > 0])
                     max_marks = subject_count * 20 if subject_count > 0 else 120
@@ -7882,12 +7885,13 @@ def download_filtered_sms_sheet():
                     percentage = round((valid_total / max_marks * 100), 1) if max_marks > 0 else 0
                     
                     # Determine result in English
+                    # FAIL if: 1) No marks found, OR 2) Absent, OR 3) Any subject < 7, OR 4) Percentage < 35%
                     if not marks_found:
                         result = ""
                         percentage = 0
                         total_marks = 0
-                    elif is_absent:
-                        result = "Fail"  # Absent students are marked as Fail
+                    elif is_absent or has_fail_subject:
+                        result = "Fail"  # Fail if absent OR any subject < 7 marks
                     elif percentage >= 35:
                         result = "Pass"
                     else:
