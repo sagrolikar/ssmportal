@@ -3927,15 +3927,15 @@ def get_unit_test_marks():
         
         # Calculate totals and convert to final format
         final_students = []
-        subject_list = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल', 'हिंदी']
+        # ✅ FIXED: Don't use hardcoded subject list - use only subjects found in database
         
         for roll_no, student_data in student_marks.items():
             # Calculate total marks
             total = 0
             subject_marks = {}
             
-            for subject in subject_list:
-                marks = student_data['subjects'].get(subject, 0)
+            # ✅ FIXED: Only process subjects that actually exist in this student's data
+            for subject, marks in student_data['subjects'].items():
                 subject_marks[subject] = marks
                 # Only add positive marks to total (skip absent marks -1 and 0)
                 if marks > 0:
@@ -4014,8 +4014,8 @@ def get_unit_test_marks():
                 display_marks = 'A' if marks_value == -1 else marks_value
                 final_student['subjects'][subject_name] = display_marks
             
-            # Also add individual subject fields for backward compatibility
-            # But use dynamic subjects instead of hardcoded ones
+            # ✅ CRITICAL FIX: Only add subject fields that actually have marks in database
+            # DO NOT add default 0 values for missing subjects
             subject_mapping = {
                 'marathi': 'मराठी',
                 'english': 'इंग्रजी', 
@@ -4027,13 +4027,12 @@ def get_unit_test_marks():
                 'sanskrit': 'संस्कृत'
             }
             
-            # Add backward compatible fields only if subjects exist
+            # ✅ FIXED: Add backward compatible fields ONLY if subjects actually exist in marks
             for field_name, subject_name in subject_mapping.items():
                 if subject_name in subject_marks:
                     marks_value = subject_marks.get(subject_name, 0)
                     final_student[field_name] = 'A' if marks_value == -1 else marks_value
-                else:
-                    final_student[field_name] = 0
+                # ✅ REMOVED: else clause that was adding 0 for missing subjects
             
             # Special case for 9th F class हिंदी in sanskrit field
             if teacher_class == '9th F' and 'हिंदी' in subject_marks:
