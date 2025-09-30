@@ -84,26 +84,41 @@
             padding: 15px;
         }
         
-        /* ✅ SUBJECT COLUMN WRAPPING FIX */
+        /* ✅ TABLE FITTING FIX */
         .table-responsive {
             overflow-x: auto;
         }
         
-        .table th, .table td {
-            vertical-align: middle;
+        /* Reduce overall table font size */
+        .table {
+            font-size: 0.85rem;
         }
         
-        /* Force subject columns to wrap and stay compact */
+        .table th, .table td {
+            vertical-align: middle;
+            padding: 6px 4px;
+        }
+        
+        /* Student Name Column - NO WRAPPING */
+        .table th:nth-child(3),
+        .table td:nth-child(3) {
+            white-space: nowrap !important;
+            min-width: 120px !important;
+            font-weight: 500;
+        }
+        
+        /* Force subject columns to wrap and stay VERY compact */
         .table th[data-subject],
         .table td[data-subject] {
-            min-width: 65px !important;
-            max-width: 85px !important;
+            min-width: 55px !important;
+            max-width: 70px !important;
             white-space: normal !important;
             word-wrap: break-word !important;
             overflow-wrap: break-word !important;
-            font-size: 0.85rem !important;
-            padding: 6px 4px !important;
-            line-height: 1.3 !important;
+            font-size: 0.75rem !important;
+            padding: 4px 2px !important;
+            line-height: 1.2 !important;
+            text-align: center !important;
         }
         
         .marks-table {
@@ -1091,7 +1106,7 @@
                         const subjectKey = encodeURIComponent(subject);
                         const displayName = getSubjectDisplayName(subject);
                         console.log(`🔧 HEADER: Creating column for "${subject}" → "${displayName}" with key: ${subjectKey}`);
-                        return `<th data-subject="${subject}" data-subject-key="${subjectKey}" style="min-width: 60px; max-width: 80px; word-wrap: break-word; white-space: normal; font-size: 0.85rem; padding: 4px;">${displayName}</th>`;
+                        return `<th data-subject="${subject}" data-subject-key="${subjectKey}">${displayName}</th>`;
                     }).join('')}
                     <th>एकूण गुण</th>
                     <th>टक्केवारी</th>
@@ -1151,7 +1166,6 @@
                                id="mark_${rollNo}_${subjectKey}" 
                                data-subject="${subject}"
                                data-marks="${marks}"
-                               style="min-width: 60px; max-width: 80px; padding: 4px; font-size: 0.9rem;"
                                title="${subject}: ${marks}">${displayValue}</td>`;
                 }).join('');
                 
