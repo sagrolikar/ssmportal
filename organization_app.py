@@ -3291,12 +3291,37 @@ def school_reports_ahwal():
                     division = 'A'
                 print(f"🔄 Using teacher's actual class for marks loading: {teacher_class} -> {standard}_{division}")
                 
-                # Load actual saved marks from student_marks directory - NOT participation files
-                saved_marks = {
-                    'marathi': 0, 'english': 0, 'mathematics': 0, 
-                    'science': 0, 'sanskrit': 0, 'history': 0, 'geography': 0, 'hindi': 0, 
-                    'environmental_studies': 0, 'environmental_studies_1': 0, 'environmental_studies_2': 0
+                # 🎯 LOAD SUBJECTS FROM DATABASE (Subject Management) - NO HARDCODED DEFAULTS!
+                # Get subjects configured for this class and exam type from Subject table
+                saved_marks = {}
+                
+                # Map tab_type to exam_type for database query
+                exam_type_map = {
+                    'first': 'प्रथम सत्र',
+                    'second': 'द्वितीय सत्र', 
+                    'unit': 'घटक चाचणी'
                 }
+                exam_type = exam_type_map.get(tab_type, 'घटक चाचणी')
+                
+                # Query Subject table for configured subjects
+                try:
+                    configured_subjects = Subject.query.filter_by(
+                        standard=f"{standard}th",
+                        division=division,
+                        exam_type=exam_type,
+                        is_active=True
+                    ).all()
+                    
+                    # Initialize saved_marks ONLY with configured subjects
+                    for subject in configured_subjects:
+                        # Create safe key from subject name
+                        subject_key = subject.name.replace('/', '_').replace(' ', '_').replace('.', '_')
+                        saved_marks[subject_key] = 0
+                    
+                    print(f"📚 Loaded {len(configured_subjects)} subjects from Subject Management: {[s.name for s in configured_subjects]}")
+                except Exception as e:
+                    print(f"❌ Error loading subjects from database: {e}")
+                    # If Subject table is empty or error, saved_marks stays empty - NO defaults!
                 
                 # Load marks based on tab type - STRICT TAB ISOLATION
                 marks_dir = 'student_marks'
