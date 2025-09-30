@@ -1065,9 +1065,23 @@
                 
                 console.log('✅ DEDUPLICATED SUBJECTS:', availableSubjects);
                 
-                // Function to get display name for subject (already in Marathi)
+                // Function to get display name for subject (convert sanitized keys back to proper names)
                 function getSubjectDisplayName(subjectKey) {
-                    return subjectNormalizeMapping[subjectKey] || subjectKey;
+                    // First check if it's already in the mapping
+                    const mappedName = subjectNormalizeMapping[subjectKey];
+                    if (mappedName) return mappedName;
+                    
+                    // Convert sanitized keys back to proper display names
+                    // Examples: विज्ञान_परिसर_अ_१ → विज्ञान/परिसर अ.१
+                    //           सा__शास्त्र_परिसर_अ_२_v1_v3 → सा. शास्त्र/परिसर अ.२/v1/v3
+                    //           हिंदी_संस्कृत → हिंदी/संस्कृत
+                    return subjectKey
+                        .replace(/_/g, ' ')  // Convert underscores to spaces
+                        .replace(/परिसर अ /g, '/परिसर अ.')  // Fix format for परिसर
+                        .replace(/ v(\d)/g, '/v$1')  // Fix format for v1, v2, v3
+                        .replace(/सा  शास्त्र/g, 'सा. शास्त्र')  // Fix double space
+                        .replace(/हिंदी संस्कृत/g, 'हिंदी/संस्कृत')  // Fix हिंदी संस्कृत
+                        .replace(/विज्ञान परिसर/g, 'विज्ञान/परिसर');  // Fix विज्ञान परिसर
                 }
                 
                 // Fallback: if no subjects found, show empty state
@@ -2395,9 +2409,9 @@
                             .header { text-align: center; margin-bottom: 30px; }
                             .title { font-size: 24px; font-weight: bold; color: #2c3e50; }
                             .subtitle { font-size: 18px; color: #7f8c8d; margin-top: 10px; }
-                            table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 10px; }
-                            th, td { border: 1px solid #ddd; padding: 3px; text-align: center; line-height: 1.2; }
-                            th { background-color: #f8f9fa; font-weight: bold; font-size: 11px; }
+                            table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 10px; table-layout: fixed; }
+                            th, td { border: 1px solid #ddd; padding: 3px; text-align: center; line-height: 1.2; word-wrap: break-word; overflow-wrap: break-word; white-space: normal; max-width: 80px; }
+                            th { background-color: #f8f9fa; font-weight: bold; font-size: 10px; }
                             .student-name { text-align: left; }
                             .footer { margin-top: 30px; text-align: right; font-size: 12px; }
                             @media print {
