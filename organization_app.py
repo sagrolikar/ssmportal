@@ -7847,17 +7847,23 @@ def download_filtered_sms_sheet():
                     except Exception as e:
                         print(f"❌ Error fetching marks: {e}")
                     
-                    # Extract subject marks with fallbacks for variants (use 0 if not found)
-                    mar_marks = student_marks.get('मराठी', 0)
-                    hin_marks = student_marks.get('हिंदी', 0)
-                    eng_marks = student_marks.get('इंग्रजी', 0)
-                    math_marks = student_marks.get('गणित', student_marks.get('व्यावसायिक गणित', 0))
-                    sci_marks = student_marks.get('विज्ञान', student_marks.get('विज्ञान/परिसर अ.१', 0))
-                    sosci_marks = student_marks.get('सा. शास्त्र', student_marks.get('सा. शास्त्र/परिसर अ.२/v1/v3', 0))
+                    # Extract subject marks with fallbacks for variants
+                    # Convert -1 (absent) to "A" for display
+                    def format_marks(marks):
+                        if marks == -1:
+                            return 'A'
+                        return marks if marks > 0 else 0
+                    
+                    mar_marks = format_marks(student_marks.get('मराठी', 0))
+                    hin_marks = format_marks(student_marks.get('हिंदी', 0))
+                    eng_marks = format_marks(student_marks.get('इंग्रजी', 0))
+                    math_marks = format_marks(student_marks.get('गणित', student_marks.get('व्यावसायिक गणित', 0)))
+                    sci_marks = format_marks(student_marks.get('विज्ञान', student_marks.get('विज्ञान/परिसर अ.१', 0)))
+                    sosci_marks = format_marks(student_marks.get('सा. शास्त्र', student_marks.get('सा. शास्त्र/परिसर अ.२/v1/v3', 0)))
                     
                     # Add संस्कृत and इतिहास with fallback variants
-                    sanskrit_marks = student_marks.get('संस्कृत', student_marks.get('sankrut', student_marks.get('sanskrit', 0)))
-                    history_marks = student_marks.get('इतिहास', student_marks.get('history', student_marks.get('हिस्ट्री', 0)))
+                    sanskrit_marks = format_marks(student_marks.get('संस्कृत', student_marks.get('sankrut', student_marks.get('sanskrit', 0))))
+                    history_marks = format_marks(student_marks.get('इतिहास', student_marks.get('history', student_marks.get('हिस्ट्री', 0))))
                     
                     # Calculate Total, % and Result (matching PDF logic)
                     # Total = sum of all marks (already calculated from deduplicated marks)
@@ -7881,7 +7887,7 @@ def download_filtered_sms_sheet():
                         percentage = 0
                         total_marks = 0
                     elif is_absent:
-                        result = "Absent"
+                        result = "Fail"  # Absent students are marked as Fail
                     elif percentage >= 35:
                         result = "Pass"
                     else:
