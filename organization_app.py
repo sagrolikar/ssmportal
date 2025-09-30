@@ -7864,18 +7864,28 @@ def download_filtered_sms_sheet():
                     # Max marks = number of subjects × 20
                     # % = (total/max) × 100
                     
-                    # Count ONLY non-zero subjects (excluding absent = 0 or -1)
+                    # Check if student is absent in any subject (-1 marks)
+                    is_absent = any(m == -1 for m in student_marks.values())
+                    
+                    # Count ONLY non-zero and non-absent subjects (excluding 0 or -1)
                     subject_count = len([m for m in student_marks.values() if m > 0])
                     max_marks = subject_count * 20 if subject_count > 0 else 120
                     
-                    percentage = round((total_marks / max_marks * 100), 1) if max_marks > 0 else 0
-                    result = "उत्तीर्ण" if percentage >= 35 else "अनुत्तीर्ण"
+                    # Calculate percentage only from marks > 0
+                    valid_total = sum([m for m in student_marks.values() if m > 0])
+                    percentage = round((valid_total / max_marks * 100), 1) if max_marks > 0 else 0
                     
-                    # If no marks found, show empty result
+                    # Determine result in English
                     if not marks_found:
                         result = ""
                         percentage = 0
                         total_marks = 0
+                    elif is_absent:
+                        result = "Absent"
+                    elif percentage >= 35:
+                        result = "Pass"
+                    else:
+                        result = "Fail"
                     
                     filtered_sms_data.append({
                         'Exam Name': f'{clean_class_name}th Class {exam_type} Test {test_number}',
@@ -7890,7 +7900,7 @@ def download_filtered_sms_sheet():
                         'So.Sci': sosci_marks,
                         'Sanskrit': sanskrit_marks,
                         'History': history_marks,
-                        'Total': total_marks,
+                        'Total': valid_total if marks_found else 0,  # Use valid total (excluding -1)
                         '%': percentage,
                         'Result': result
                     })
