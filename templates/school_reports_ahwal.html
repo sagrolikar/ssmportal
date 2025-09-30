@@ -1070,7 +1070,7 @@
                         const subjectKey = encodeURIComponent(subject);
                         const displayName = getSubjectDisplayName(subject);
                         console.log(`🔧 HEADER: Creating column for "${subject}" → "${displayName}" with key: ${subjectKey}`);
-                        return `<th data-subject="${subject}" data-subject-key="${subjectKey}">${displayName}</th>`;
+                        return `<th data-subject="${subject}" data-subject-key="${subjectKey}" style="min-width: 60px; max-width: 80px; word-wrap: break-word; white-space: normal; font-size: 0.85rem; padding: 4px;">${displayName}</th>`;
                     }).join('')}
                     <th>एकूण गुण</th>
                     <th>टक्केवारी</th>
@@ -1130,6 +1130,7 @@
                                id="mark_${rollNo}_${subjectKey}" 
                                data-subject="${subject}"
                                data-marks="${marks}"
+                               style="min-width: 60px; max-width: 80px; padding: 4px; font-size: 0.9rem;"
                                title="${subject}: ${marks}">${displayValue}</td>`;
                 }).join('');
                 
