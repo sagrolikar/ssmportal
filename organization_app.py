@@ -4447,12 +4447,13 @@ def is_class_name(text):
             return True
     return False
 
-def calculate_class_statistics_from_session():
-    """Calculate class-wise statistics from actual database data for the correct class"""
+def calculate_class_statistics_from_session(test_no='चाचणी 1'):
+    """Calculate class-wise statistics from actual database data for the correct class and test"""
     from datetime import datetime
     
     # Get current class from session
     teacher_class = session.get('teacher_class', '5th A')
+    print(f"📊 calculate_class_statistics_from_session called with test_no: {test_no}")
     class_parts = teacher_class.split(' ')
     standard = class_parts[0] if class_parts else '5th'
     division = class_parts[1] if len(class_parts) > 1 else 'A'
@@ -4535,11 +4536,11 @@ def calculate_class_statistics_from_session():
         # Don't return None - we'll calculate everything from database
     
     # REAL statistics calculation from database marks (not demo data)
-    print(f"📊 Loading actual marks from database for {standard} {division}")
+    print(f"📊 Loading actual marks from database for {standard} {division} - Test: {test_no}")
     marks_entries = GhatakMarks.query.filter_by(
         standard=standard,
         division=division,
-        test_no='चाचणी 1'
+        test_no=test_no  # Use parameter instead of hardcoded
     ).all()
     
     # Get actual subjects from database instead of hardcoded list
@@ -4762,8 +4763,8 @@ def generate_comprehensive_class_report():
     test_no_formatted = f'चाचणी {test_no}'
     print(f"📊 Comprehensive PDF: Using test number: {test_no_formatted}")
     
-    # Calculate statistics using session data (no database dependency)
-    stats = calculate_class_statistics_from_session()
+    # Calculate statistics from database for selected test
+    stats = calculate_class_statistics_from_session(test_no=test_no_formatted)
     
     if not stats:
         flash('Class data not available', 'warning')
