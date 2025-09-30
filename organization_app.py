@@ -4187,8 +4187,9 @@ def print_student_report(roll_no):
     import glob
     from datetime import datetime
     
-    # Get exam type from URL parameter (first, second, or unit_test)
+    # Get exam type and test number from URL parameters
     exam_type = request.args.get('exam_type', 'unit_test')
+    test_no = request.args.get('test_no', 'चाचणी 1')  # Support चाचणी 1/2/3/4
     
     teacher_id = session.get('teacher_username', 'unknown')
     teacher_class = session.get('teacher_class', '5th')
@@ -4218,9 +4219,9 @@ def print_student_report(roll_no):
                     exam_title = 'द्वितीय सत्र परीक्षा'
                     max_marks_per_subject = 100
                 else:
-                    # Unit test format
-                    marks_data = load_student_saved_marks(roll_no, teacher_class, 'चाचणी 1')
-                    exam_title = 'घटक चाचणी'
+                    # Unit test format - use selected test number (चाचणी 1/2/3/4)
+                    marks_data = load_student_saved_marks(roll_no, teacher_class, test_no)
+                    exam_title = f'घटक चाचणी - {test_no}'
                     max_marks_per_subject = 20
                 
                 # Create subjects list based on exam type

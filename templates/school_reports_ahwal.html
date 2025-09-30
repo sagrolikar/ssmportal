@@ -832,7 +832,7 @@
                         // FORCE displayUnitTestData call
                         if (window.displayUnitTestData) {
                             console.log('🔄 CALLING displayUnitTestData directly...');
-                            window.displayUnitTestData(data);
+                            window.displayUnitTestData(data, 'चाचणी 2');
                         } else {
                             console.error('❌ displayUnitTestData function not found!');
                         }
@@ -981,7 +981,7 @@
                     
                     // FORCE CALL with error handling
                     try {
-                        displayUnitTestData(data);
+                        displayUnitTestData(data, testNo);
                         console.log('✅ displayUnitTestData executed successfully');
                     } catch (error) {
                         console.error('❌ CRITICAL ERROR in displayUnitTestData:', error);
@@ -1019,7 +1019,7 @@
         }
         
         // Function to display unit test data in table with DYNAMIC COLUMNS - FIXED VERSION
-        function displayUnitTestData(data) {
+        function displayUnitTestData(data, testNo = 'चाचणी 1') {
             const table = document.getElementById('unitTestTable');
             const tableBody = document.getElementById('unitTestTableBody');
             if (!table || !tableBody) {
@@ -1191,7 +1191,7 @@
                     </td>
                     <td>${rollNo}</td>
                     <td>
-                        <a href="/school-reports/print-student-report/${rollNo}?exam_type=unit_test" 
+                        <a href="/school-reports/print-student-report/${rollNo}?exam_type=unit_test&test_no=${encodeURIComponent(testNo)}" 
                            target="_blank" class="text-decoration-none fw-bold text-primary"
                            title="Click करा print करण्यासाठी">
                             <i class="fas fa-user me-1"></i>${name}
@@ -1205,7 +1205,7 @@
                     <td><span class="badge ${statusClass}">${result}</span></td>
                     <td>
                         <div class="btn-group" role="group">
-                            <a href="/school-reports/print-student-report/${rollNo}?exam_type=unit_test" 
+                            <a href="/school-reports/print-student-report/${rollNo}?exam_type=unit_test&test_no=${encodeURIComponent(testNo)}" 
                                target="_blank" class="btn btn-outline-primary btn-sm"
                                title="Print Report">
                                 <i class="fas fa-print"></i> Print
