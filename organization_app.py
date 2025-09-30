@@ -7844,8 +7844,23 @@ def download_filtered_sms_sheet():
                     sanskrit_marks = student_marks.get('संस्कृत', student_marks.get('sankrut', student_marks.get('sanskrit', 0)))
                     history_marks = student_marks.get('इतिहास', student_marks.get('history', student_marks.get('हिस्ट्री', 0)))
                     
-                    # NO CALCULATIONS - Show raw data as-is from database
-                    # Total, % and Result columns left empty (user wants raw marks only)
+                    # Calculate Total, % and Result (matching PDF logic)
+                    # Total = sum of all marks
+                    # Max marks = number of subjects × 20
+                    # % = (total/max) × 100
+                    
+                    # Count subjects with marks for this student
+                    subject_count = len([m for m in student_marks.values() if m > 0])
+                    max_marks = subject_count * 20 if subject_count > 0 else 120
+                    
+                    percentage = round((total_marks / max_marks * 100), 1) if max_marks > 0 else 0
+                    result = "उत्तीर्ण" if percentage >= 35 else "अनुत्तीर्ण"
+                    
+                    # If no marks found, show empty result
+                    if not marks_found:
+                        result = ""
+                        percentage = 0
+                        total_marks = 0
                     
                     filtered_sms_data.append({
                         'Exam Name': f'{clean_class_name}th Class {exam_type} Test {test_number}',
@@ -7860,9 +7875,9 @@ def download_filtered_sms_sheet():
                         'So.Sci': sosci_marks,
                         'Sanskrit': sanskrit_marks,
                         'History': history_marks,
-                        'Total': '',  # Empty - no calculation
-                        '%': '',      # Empty - no calculation
-                        'Result': ''  # Empty - no calculation
+                        'Total': total_marks,
+                        '%': percentage,
+                        'Result': result
                     })
             
             print(f"📊 Filtered Result: Found {len(filtered_sms_data)} students matching filters")
@@ -7876,7 +7891,7 @@ def download_filtered_sms_sheet():
                 'Name': 'No Data Found',
                 'Roll No': '0',
                 'Mar': 0, 'Hin': 0, 'Eng': 0, 'Math': 0, 'Scie': 0, 'So.Sci': 0, 'Sanskrit': 0, 'History': 0,
-                'Total': '', '%': '', 'Result': ''
+                'Total': 0, '%': 0, 'Result': 'N/A'
             }]
 
         # Generate Excel file with found students
