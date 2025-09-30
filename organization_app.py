@@ -7832,13 +7832,17 @@ def download_filtered_sms_sheet():
                     except Exception as e:
                         print(f"❌ Error fetching marks: {e}")
                     
-                    # Extract subject marks (use 0 if not found)
+                    # Extract subject marks with fallbacks for variants (use 0 if not found)
                     mar_marks = student_marks.get('मराठी', 0)
                     hin_marks = student_marks.get('हिंदी', 0)
                     eng_marks = student_marks.get('इंग्रजी', 0)
                     math_marks = student_marks.get('गणित', student_marks.get('व्यावसायिक गणित', 0))
                     sci_marks = student_marks.get('विज्ञान', student_marks.get('विज्ञान/परिसर अ.१', 0))
                     sosci_marks = student_marks.get('सा. शास्त्र', student_marks.get('सा. शास्त्र/परिसर अ.२/v1/v3', 0))
+                    
+                    # Add संस्कृत and इतिहास with fallback variants
+                    sanskrit_marks = student_marks.get('संस्कृत', student_marks.get('sankrut', student_marks.get('sanskrit', 0)))
+                    history_marks = student_marks.get('इतिहास', student_marks.get('history', student_marks.get('हिस्ट्री', 0)))
                     
                     # Calculate total and percentage correctly (each subject out of 20 marks)
                     max_marks = len(student_marks) * 20 if marks_found else 120
@@ -7860,6 +7864,8 @@ def download_filtered_sms_sheet():
                         'Math': math_marks,
                         'Scie': sci_marks,
                         'So.Sci': sosci_marks,
+                        'Sanskrit': sanskrit_marks,
+                        'History': history_marks,
                         'Total': total_marks,
                         '%': percentage,
                         'Result': result
@@ -7875,7 +7881,7 @@ def download_filtered_sms_sheet():
                 'Mobile No': '0000000000',
                 'Name': 'No Data Found',
                 'Roll No': '0',
-                'Mar': 0, 'Hin': 0, 'Eng': 0, 'Math': 0, 'Scie': 0, 'So.Sci': 0,
+                'Mar': 0, 'Hin': 0, 'Eng': 0, 'Math': 0, 'Scie': 0, 'So.Sci': 0, 'Sanskrit': 0, 'History': 0,
                 'Total': 0, '%': 0, 'Result': 'N/A'
             }]
 
