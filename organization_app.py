@@ -3528,37 +3528,16 @@ def school_reports_ahwal():
                     'name': student_name,
                     'standard': standard,
                     'division': division,
-                    # Use ACTUAL saved marks - not demo data
-                    'marathi': saved_marks['marathi'],
-                    'english': saved_marks['english'], 
-                    'mathematics': saved_marks['mathematics'],
-                    'science': saved_marks['science'],
-                    'sanskrit': saved_marks['sanskrit'],
-                    'history': saved_marks['history'],
-                    'geography': saved_marks['geography'],
-                    'hindi': saved_marks['hindi'],
-                    'environmental_studies': saved_marks.get('environmental_studies', 0),
-                    'environmental_studies_1': saved_marks.get('environmental_studies_1', 0),
-                    'environmental_studies_2': saved_marks.get('environmental_studies_2', 0),
                     'total_marks': 0,
                     'percentage': 0.0,
                     'grade': 'D',
                     'result': 'मार्क्स भरा'
                 }
                 
-                # ✅ CRITICAL FIX: Add ONLY subjects with actual marks (not 0, -1)
+                # ✅ Add ALL subjects from saved_marks to student_dict
                 for subject_key, marks_value in saved_marks.items():
-                    # Skip legacy keys to avoid duplicates  
-                    if subject_key not in ['marathi', 'english', 'mathematics', 'science', 'sanskrit', 'history', 'geography', 'hindi', 'environmental_studies', 'environmental_studies_1', 'environmental_studies_2']:
-                        # ✅ ONLY add if marks > 0 (skip empty/absent marks) - SAFE conversion
-                        try:
-                            if float(marks_value) > 0:
-                                student_dict[subject_key] = marks_value
-                                print(f"✅ CUSTOM SUBJECT ADDED (with marks): {subject_key} = {marks_value}")
-                            else:
-                                print(f"⏭️ SKIPPED EMPTY SUBJECT: {subject_key} = {marks_value}")
-                        except (ValueError, TypeError):
-                            print(f"⏭️ SKIPPED NON-NUMERIC SUBJECT: {subject_key} = {marks_value}")
+                    student_dict[subject_key] = marks_value
+                    print(f"✅ SUBJECT ADDED: {subject_key} = {marks_value}")
                 
                 print(f"📋 STUDENT_DICT KEYS for Roll {actual_roll_no}: {list(student_dict.keys())}")
                 print(f"📊 TOTAL SAVED_MARKS KEYS: {list(saved_marks.keys())}")
@@ -3580,14 +3559,16 @@ def school_reports_ahwal():
                 # Calculate total marks - EXCLUDE 'A' (absent) marks from percentage calculation
                 valid_marks = []
                 valid_subjects_count = 0
-                all_subjects = ['marathi', 'english', 'mathematics', 'science', 'sanskrit', 'history']
                 
-                for subject in all_subjects:
-                    marks = student_dict[subject]
-                    # Only include non-absent marks (not 'A' and not -1)
-                    if marks != 'A' and marks != -1 and marks > 0:
-                        valid_marks.append(marks)
-                        valid_subjects_count += 1
+                # Use ALL subjects from saved_marks (dynamic)
+                for subject_key, marks in saved_marks.items():
+                    # Only include non-absent marks (not 'A' and not -1) and numeric values
+                    try:
+                        if marks != 'A' and marks != -1 and isinstance(marks, (int, float)) and marks > 0:
+                            valid_marks.append(marks)
+                            valid_subjects_count += 1
+                    except (ValueError, TypeError):
+                        pass
                 
                 marks_sum = sum(valid_marks)
                 student_dict['total_marks'] = marks_sum
@@ -3616,28 +3597,23 @@ def school_reports_ahwal():
                 # Set basic pass/fail status for Ghatak Chachni - minimum 7 marks per subject required
                 # Only check subjects that have marks entered (skip 0 marks which means not entered)
                 subjects_with_marks = []
-                subject_names_map = {
-                    'marathi': 'मराठी',
-                    'hindi': 'हिंदी',
-                    'english': 'इंग्रजी',
-                    'mathematics': 'गणित',
-                    'science': 'विज्ञान',
-                    'sanskrit': 'संस्कृत',
-                    'history': 'इतिहास'
-                }
                 
-                # Collect only subjects with actual marks entered (not 0)
-                for subject_key, subject_name in subject_names_map.items():
-                    marks = student_dict.get(subject_key, 0)
+                # Collect ALL subjects from saved_marks with actual marks entered (not 0)
+                for subject_key, marks in saved_marks.items():
                     # Only consider subjects with marks > 0 (marks were actually entered)
-                    if marks > 0:
-                        subjects_with_marks.append((subject_name, marks))
+                    try:
+                        if isinstance(marks, (int, float)) and marks > 0:
+                            subjects_with_marks.append((subject_key, marks))
+                        elif marks == 'A':
+                            subjects_with_marks.append((subject_key, marks))
+                    except (ValueError, TypeError):
+                        pass
                 
                 # Pass/Fail logic: 7+ marks in all entered subjects = Pass
                 failed_subjects = []
-                for subject_name, marks in subjects_with_marks:
+                for subject_key, marks in subjects_with_marks:
                     if marks == 'A' or (isinstance(marks, (int, float)) and marks < 7):
-                        failed_subjects.append(subject_name)
+                        failed_subjects.append(subject_key)
                 
                 # DEBUG: Log pass/fail logic for Roll 3
                 if actual_roll_no == "3":
