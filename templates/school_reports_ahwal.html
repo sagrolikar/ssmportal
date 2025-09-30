@@ -1027,37 +1027,51 @@
                 
                 availableSubjects = Array.from(subjectsSet);
                 
-                // ✅ SUBJECT NAME MAPPING: English keys → Marathi display names
-                const subjectNameMapping = {
+                console.log('🚨 RAW SUBJECTS FROM BACKEND:', availableSubjects);
+                
+                // ✅ AGGRESSIVE DUPLICATE REMOVAL - Remove any English/Marathi duplicate pairs
+                const uniqueSubjectsMap = new Map();
+                const subjectNormalizeMapping = {
                     'marathi': 'मराठी',
-                    'english': 'इंग्रजी', 
+                    'मराठी': 'मराठी',
+                    'english': 'इंग्रजी',
+                    'इंग्रजी': 'इंग्रजी',
                     'mathematics': 'गणित',
+                    'गणित': 'गणित',
                     'science': 'विज्ञान',
+                    'विज्ञान': 'विज्ञान',
                     'sanskrit': 'संस्कृत',
+                    'संस्कृत': 'संस्कृत',
                     'history': 'इतिहास',
+                    'इतिहास': 'इतिहास',
                     'geography': 'भूगोल',
+                    'भूगोल': 'भूगोल',
                     'hindi': 'हिंदी',
-                    'environmental_studies': 'परिसर अभ्यास',
-                    'environmental_studies_1': 'परिसर अभ्यास १',
-                    'environmental_studies_2': 'परिसर अभ्यास २'
+                    'हिंदी': 'हिंदी'
                 };
                 
-                // Function to get display name for subject
+                // Normalize and deduplicate
+                availableSubjects.forEach(subject => {
+                    const normalized = subjectNormalizeMapping[subject] || subject;
+                    if (!uniqueSubjectsMap.has(normalized)) {
+                        uniqueSubjectsMap.set(normalized, subject); // Store original key
+                    }
+                });
+                
+                availableSubjects = Array.from(uniqueSubjectsMap.values());
+                
+                console.log('✅ DEDUPLICATED SUBJECTS:', availableSubjects);
+                
+                // Function to get display name for subject (already in Marathi)
                 function getSubjectDisplayName(subjectKey) {
-                    return subjectNameMapping[subjectKey] || subjectKey; // Use mapping or original name
+                    return subjectNormalizeMapping[subjectKey] || subjectKey;
                 }
                 
-                // Sort subjects with standard subjects first, then custom subjects
-                const standardSubjects = ['marathi', 'english', 'mathematics', 'science', 'sanskrit', 'history', 'geography', 'hindi'];
-                const customSubjects = availableSubjects.filter(s => !standardSubjects.includes(s));
-                const orderedStandardSubjects = standardSubjects.filter(s => availableSubjects.includes(s));
-                
-                availableSubjects = [...orderedStandardSubjects, ...customSubjects];
-                
-                // Fallback: if no subjects found, show message
+                // Fallback: if no subjects found, show empty state
                 if (availableSubjects.length === 0) {
                     console.warn('⚠️ No subjects found in student data');
-                    availableSubjects = ['मराठी', 'इंग्रजी', 'गणित']; // Default fallback
+                    showEmptyUnitTestTable();
+                    return;
                 }
             }
             
