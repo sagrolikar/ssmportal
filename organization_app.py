@@ -5280,6 +5280,57 @@ def delete_student_exam_participation(roll_no):
             'message': f'Delete करण्यात त्रुटी: {str(e)}'
         }), 500
 
+@app.route('/api/delete-subject-marks', methods=['POST'])
+def delete_subject_marks():
+    """Delete all marks for a specific subject from database"""
+    try:
+        # Check teacher session
+        if not session.get('teacher_logged_in'):
+            return jsonify({'success': False, 'message': 'Teacher login required'}), 401
+        
+        teacher_id = session.get('teacher_username', 'unknown')
+        teacher_class = session.get('teacher_class', '5th')
+        
+        # Get parameters
+        data = request.get_json()
+        subject_name = data.get('subject_name')
+        test_name = data.get('test_name', 'चाचणी 1')
+        
+        if not subject_name:
+            return jsonify({'success': False, 'message': 'Subject name required'}), 400
+        
+        # Parse class
+        class_parts = teacher_class.split(' ')
+        standard = class_parts[0]
+        division = class_parts[1] if len(class_parts) > 1 else 'A'
+        
+        print(f"🗑️ DELETE SUBJECT: {subject_name} for {standard} {division} {test_name}")
+        
+        # Delete from GhatakMarks table
+        from models import GhatakMarks
+        deleted_count = GhatakMarks.query.filter_by(
+            standard=standard,
+            division=division,
+            test_no=test_name,
+            subject=subject_name
+        ).delete()
+        
+        db.session.commit()
+        
+        print(f"✅ Deleted {deleted_count} marks entries for subject {subject_name}")
+        
+        return jsonify({
+            'success': True,
+            'message': f'{subject_name} चे सर्व marks डिलीट झाले!',
+            'deleted_count': deleted_count,
+            'subject': subject_name
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"❌ Error deleting subject marks: {e}")
+        return jsonify({'success': False, 'message': str(e)}), 500
+
 @app.route('/school-reports/result-entry')
 def result_entry():
     """Result Entry Page with Tabs - STRICT Class Filtering"""
