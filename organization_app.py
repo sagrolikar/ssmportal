@@ -474,9 +474,11 @@ class Subject(db.Model):
     __tablename__ = 'subjects'
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(100), nullable=False)
+    code = db.Column(db.String(20))  # Optional subject code
     standard = db.Column(db.String(20), nullable=False)
     division = db.Column(db.String(20), nullable=False) 
     exam_type = db.Column(db.String(30), nullable=False)  # 'प्रथम सत्र', 'द्वितीय सत्र', 'घटक चाचणी'
+    max_marks = db.Column(db.Integer, default=20)  # Maximum marks for subject
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     is_active = db.Column(db.Boolean, default=True)
     
@@ -6739,6 +6741,100 @@ def api_save_default_subjects():
         return jsonify({
             'success': False,
             'error': f'Failed to save default subjects: {str(e)}'
+        }), 500
+
+@app.route('/api/add-subject', methods=['POST'])
+def api_add_subject():
+    """API endpoint to add a new subject to Subject table"""
+    try:
+        # Check teacher session
+        if not session.get('teacher_logged_in'):
+            return jsonify({
+                'success': False,
+                'error': 'कृपया आधी शिक्षक Login करा'
+            }), 401
+        
+        data = request.get_json()
+        subject_name = data.get('name', '').strip()
+        subject_code = data.get('code', '').strip()
+        standard = data.get('standard', '').strip()
+        division = data.get('division', 'A').strip()
+        exam_type = data.get('exam_type', 'घटक चाचणी').strip()
+        max_marks = data.get('max_marks', 20)
+        
+        # Validate required fields
+        if not subject_name:
+            return jsonify({
+                'success': False,
+                'error': 'विषयाचे नाव आवश्यक आहे!'
+            }), 400
+        
+        if not standard or not division:
+            return jsonify({
+                'success': False,
+                'error': 'वर्ग आणि विभाग आवश्यक आहे!'
+            }), 400
+        
+        # Add 'th' suffix if not present
+        if not standard.endswith('th'):
+            standard = f"{standard}th"
+        
+        # Generate code if not provided
+        if not subject_code:
+            subject_code = subject_name[:3].upper()
+        
+        print(f"🎯 Adding subject: {subject_name} ({subject_code}) for {standard} {division} - {exam_type}")
+        
+        # Check if subject already exists for this class and exam type
+        existing = Subject.query.filter_by(
+            name=subject_name,
+            standard=standard,
+            division=division,
+            exam_type=exam_type
+        ).first()
+        
+        if existing:
+            return jsonify({
+                'success': False,
+                'error': f'हा विषय {standard} {division} - {exam_type} साठी आधीच अस्तित्वात आहे!'
+            }), 409
+        
+        # Create new Subject with all fields
+        new_subject = Subject(
+            name=subject_name,
+            code=subject_code,
+            standard=standard,
+            division=division,
+            exam_type=exam_type,
+            max_marks=max_marks,
+            is_active=True,
+            created_at=datetime.utcnow()
+        )
+        
+        db.session.add(new_subject)
+        db.session.commit()
+        
+        print(f"✅ Subject successfully added: ID={new_subject.id}, Name={subject_name}")
+        
+        return jsonify({
+            'success': True,
+            'message': f'✅ विषय "{subject_name}" यशस्वीरित्या जोडला गेला!',
+            'subject': {
+                'id': new_subject.id,
+                'name': new_subject.name,
+                'standard': new_subject.standard,
+                'division': new_subject.division,
+                'exam_type': new_subject.exam_type,
+                'created_at': new_subject.created_at.strftime('%d/%m/%Y')
+            }
+        })
+    
+    except Exception as e:
+        db.session.rollback()
+        print(f"❌ ERROR adding subject: {e}")
+        return jsonify({
+            'success': False,
+            'error': f'त्रुटी: {str(e)}'
         }), 500
 
 @app.route('/api/clear-tab-specific-marks', methods=['POST'])
