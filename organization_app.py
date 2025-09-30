@@ -3305,25 +3305,9 @@ def school_reports_ahwal():
                 }
                 exam_type = exam_type_map.get(tab_type, 'घटक चाचणी')
                 
-                # Query Subject table for configured subjects
-                try:
-                    configured_subjects = Subject.query.filter_by(
-                        standard=f"{standard}th",
-                        division=division,
-                        exam_type=exam_type,
-                        is_active=True
-                    ).all()
-                    
-                    # Initialize saved_marks ONLY with configured subjects
-                    for subject in configured_subjects:
-                        # Create safe key from subject name
-                        subject_key = subject.name.replace('/', '_').replace(' ', '_').replace('.', '_')
-                        saved_marks[subject_key] = 0
-                    
-                    print(f"📚 Loaded {len(configured_subjects)} subjects from Subject Management: {[s.name for s in configured_subjects]}")
-                except Exception as e:
-                    print(f"❌ Error loading subjects from database: {e}")
-                    # If Subject table is empty or error, saved_marks stays empty - NO defaults!
+                # DON'T pre-initialize saved_marks - only add subjects that have actual marks
+                # This prevents showing empty columns for subjects without marks
+                print(f"📚 Will only load subjects with actual marks from database (no pre-initialization)")
                 
                 # Load marks based on tab type - STRICT TAB ISOLATION
                 marks_dir = 'student_marks'
@@ -3380,28 +3364,6 @@ def school_reports_ahwal():
                             subject_key = subject_name.replace('/', '_').replace(' ', '_').replace('.', '_')
                             saved_marks[subject_key] = display_marks
                             
-                            # Map common subjects to legacy keys for backward compatibility
-                            if subject_name == 'मराठी':
-                                saved_marks['marathi'] = display_marks
-                            elif subject_name == 'गणित':
-                                saved_marks['mathematics'] = display_marks
-                            elif subject_name == 'विज्ञान':
-                                saved_marks['science'] = display_marks
-                            elif subject_name == 'इंग्रजी':
-                                saved_marks['english'] = display_marks
-                            elif subject_name == 'इतिहास':
-                                saved_marks['history'] = display_marks
-                            elif subject_name == 'संस्कृत':
-                                saved_marks['sanskrit'] = display_marks
-                            elif subject_name == 'हिंदी':
-                                saved_marks['hindi'] = display_marks
-                            elif subject_name == 'भूगोल':
-                                saved_marks['geography'] = display_marks
-                            elif subject_name == 'परिसर अभ्यास १':
-                                saved_marks['environmental_studies_1'] = display_marks
-                            elif subject_name == 'परिसर अभ्यास २':
-                                saved_marks['environmental_studies_2'] = display_marks
-                                
                             print(f"✅ SUBJECT SAVED: {subject_name} ({subject_key}) = {display_marks} for Roll {actual_roll_no}")
                         
                         # No need to process JSON files for unit tests
@@ -3481,41 +3443,6 @@ def school_reports_ahwal():
                                     subject_key = subject_name.replace('/', '_').replace(' ', '_').replace('.', '_')
                                     saved_marks[subject_key] = marks_value
                                     print(f"✅ CUSTOM SUBJECT SAVED: {subject_name} ({subject_key}) = {marks_value}")
-                                    
-                                    # Map common subjects to legacy keys for backward compatibility
-                                    if subject_name == 'मराठी':
-                                        saved_marks['marathi'] = marks_value
-                                        print(f"DEBUG: Set marathi = {marks_value}")
-                                    elif subject_name == 'गणित':
-                                        saved_marks['mathematics'] = marks_value
-                                        print(f"DEBUG: Set mathematics = {marks_value}")
-                                    elif subject_name == 'विज्ञान':
-                                        saved_marks['science'] = marks_value
-                                        print(f"DEBUG: Set science = {marks_value}")
-                                    elif subject_name == 'इंग्रजी':
-                                        saved_marks['english'] = marks_value
-                                        print(f"DEBUG: Set english = {marks_value}")
-                                    elif subject_name == 'इतिहास':
-                                        saved_marks['history'] = marks_value
-                                        print(f"DEBUG: Set history = {marks_value}")
-                                    elif subject_name == 'परिसर अभ्यास':
-                                        saved_marks['environmental_studies'] = marks_value
-                                        print(f"DEBUG: Set environmental_studies = {marks_value}")
-                                    elif subject_name == 'परिसर अभ्यास १':
-                                        saved_marks['environmental_studies_1'] = marks_value
-                                        print(f"DEBUG: Set environmental_studies_1 = {marks_value}")
-                                    elif subject_name == 'परिसर अभ्यास २':
-                                        saved_marks['environmental_studies_2'] = marks_value
-                                        print(f"DEBUG: Set environmental_studies_2 = {marks_value}")
-                                    elif subject_name == 'भूगोल':
-                                        saved_marks['geography'] = marks_value
-                                        print(f"DEBUG: Set geography = {marks_value}")
-                                    elif subject_name == 'संस्कृत':
-                                        saved_marks['sanskrit'] = marks_value
-                                        print(f"DEBUG: Set sanskrit = {marks_value}")
-                                    elif subject_name == 'हिंदी':
-                                        saved_marks['hindi'] = marks_value
-                                        print(f"DEBUG: Set hindi = {marks_value}")
                                     break
                             
                             if not found_student:
@@ -3541,10 +3468,6 @@ def school_reports_ahwal():
                 
                 print(f"📋 STUDENT_DICT KEYS for Roll {actual_roll_no}: {list(student_dict.keys())}")
                 print(f"📊 TOTAL SAVED_MARKS KEYS: {list(saved_marks.keys())}")
-                
-                # DEBUG: Log what हिंदी marks were loaded for this student
-                if saved_marks['hindi'] > 0:
-                    print(f"DEBUG: Student {actual_roll_no} ({student_name}) - हिंदी marks: {saved_marks['hindi']}")
                 
                 # DEBUG: Log saved_marks before creating student_dict
                 if actual_roll_no == "1":
