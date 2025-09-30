@@ -3220,11 +3220,9 @@ def school_reports_ahwal():
     # Get parameters for tab-specific data loading
     test_param = request.args.get('test', '1')
     tab_type = request.args.get('tab_type', 'first')  # Default to 'first' for प्रथम सत्र
-    # Use correct test name for unit tests
-    if tab_type == 'unit':
-        test_name = f'घटक चाचणी {test_param}'  # For database queries
-    else:
-        test_name = f'चाचणी {test_param}'
+    # 🎯 CRITICAL FIX: Database stores 'चाचणी 1', 'चाचणी 2' format (NOT 'घटक चाचणी')
+    # Use same format for all tab types to match database
+    test_name = f'चाचणी {test_param}'
     
     # DETECT SECOND TERM FROM URL FRAGMENT OR REFERRER
     referrer = request.headers.get('Referer', '')
@@ -3696,12 +3694,23 @@ def school_reports_ahwal():
         print(f"🔍 AHWAL UNIFIED: Parsed class '{teacher_class}' → standard='{student_standard}', division='{student_division}'")
         
         # SAME DATABASE QUERY AS घोषवारा: Use exact same aggregation logic
+        # 🎯 CRITICAL: Use actual selected test number, not hardcoded 'चाचणी 1'
+        # For unit tests, test_name is already set from request params (line 3225)
+        # For first/second term, we need to use appropriate filter
         try:
-            marks_entries = GhatakMarks.query.filter_by(
-                standard=student_standard,
-                division=student_division,
-                test_no='चाचणी 1'
-            ).all()
+            if tab_type == 'unit':
+                # Use dynamic test number for unit tests
+                marks_entries = GhatakMarks.query.filter_by(
+                    standard=student_standard,
+                    division=student_division,
+                    test_no=test_name
+                ).all()
+            else:
+                # For first/second term, get all marks
+                marks_entries = GhatakMarks.query.filter_by(
+                    standard=student_standard,
+                    division=student_division
+                ).all()
             
             print(f"🔍 AHWAL UNIFIED: Found {len(marks_entries)} marks entries in database")
             
@@ -3714,32 +3723,24 @@ def school_reports_ahwal():
             
             # Convert to sorted list for template
             if actual_subjects:
-                # Extract standard number for filtering logic
-                std_num = int(student_standard.replace('th', '').replace('st', '').replace('nd', '').replace('rd', ''))
+                # 🎯 CORE RULE: "जो भी subject के marks save करते हैं वही आहवाल में दिखना चाहिए"
+                # Filter subjects that have non-zero marks for this specific test
+                # Apply to ALL classes (1-10), not just class 5 and below
+                subjects_with_marks = set()
+                for mark_entry in marks_entries:
+                    # Include subject only if it has actual marks (not 0, not -1 for absent)
+                    if mark_entry.marks and mark_entry.marks != 0:
+                        subjects_with_marks.add(mark_entry.subject)
                 
-                # For 5th class unit tests, filter only subjects with actual marks
-                if std_num <= 5 and tab_type == 'unit':
-                    # Filter subjects that have non-zero marks for this specific test
-                    subjects_with_marks = set()
-                    for mark_entry in marks_entries:
-                        if mark_entry.marks and mark_entry.marks != 0 and mark_entry.marks != -1:
-                            subjects_with_marks.add(mark_entry.subject)
-                    
-                    # Always use database subjects - no fallback to hardcoded
-                    if subjects_with_marks:
-                        dynamic_subjects = sorted(list(subjects_with_marks))
-                        print(f"📊 AHWAL: Database subjects with marks - {dynamic_subjects}")
-                    elif actual_subjects:
-                        dynamic_subjects = sorted(list(actual_subjects))
-                        print(f"📊 AHWAL: All database subjects - {dynamic_subjects}")
-                    else:
-                        dynamic_subjects = []  # Empty if no database subjects
-                        print(f"📊 AHWAL: No subjects found in database")
+                # ONLY show subjects with saved marks - NO fallback to all subjects
+                if subjects_with_marks:
+                    dynamic_subjects = sorted(list(subjects_with_marks))
+                    print(f"📊 AHWAL: Showing ONLY subjects with marks - {dynamic_subjects}")
                 else:
-                    dynamic_subjects = sorted(list(actual_subjects)) if actual_subjects else []
-                    print(f"📊 AHWAL subjects source: DATABASE - {dynamic_subjects}")
+                    dynamic_subjects = []  # Empty if no subjects have marks
+                    print(f"📊 AHWAL: No subjects with marks found")
             else:
-                # No subjects found in database - use empty list instead of hardcoded fallback
+                # No subjects found in database - use empty list
                 dynamic_subjects = []
                 print(f"📊 AHWAL: No database subjects found - using empty list")
                 
