@@ -16,11 +16,10 @@ import glob
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SESSION_SECRET", "sanskruti_samvardhan_mandal_secret")
-app.config['TEMPLATES_AUTO_RELOAD'] = True  # Enable template auto-reload for debugging
 
 # Force template reload for development
 # Performance optimizations
-# app.config['TEMPLATES_AUTO_RELOAD'] = False  # DISABLED for debugging
+app.config['TEMPLATES_AUTO_RELOAD'] = False
 app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 3600  # 1 hour cache
 app.config['JSON_SORT_KEYS'] = False
 
@@ -3214,22 +3213,18 @@ def clean_all_student_data():
 
 @app.route('/school-reports/ahwal')
 def school_reports_ahwal():
-    """आहवाल केंद्र - CROSS-EXAM-TYPE AGGREGATION (architect solution)"""
+    """आहवाल केंद्र - Report Generation Center with COMPLETE TAB ISOLATION"""
     if not session.get('teacher_logged_in'):
         return redirect('/teacher-login')
     
-    # NEW: Cross-exam-type parameters (architect solution)
-    exam_type_filter = request.args.get('exam_type', 'all')  # all|first|second|unit
+    # Get parameters for tab-specific data loading
     test_param = request.args.get('test', '1')
-    tab_type = request.args.get('tab_type', 'unit')  # Default to unit for custom subjects
-    
+    tab_type = request.args.get('tab_type', 'first')  # Default to 'first' for प्रथम सत्र
     # Use correct test name for unit tests
     if tab_type == 'unit':
-        test_name = f'चाचणी {test_param}'  # Simplified for database
+        test_name = f'घटक चाचणी {test_param}'  # For database queries
     else:
         test_name = f'चाचणी {test_param}'
-        
-    print(f"🎯 AHWAL CROSS-AGGREGATION: exam_type='{exam_type_filter}', tab_type='{tab_type}', test='{test_name}'")
     
     # DETECT SECOND TERM FROM URL FRAGMENT OR REFERRER
     referrer = request.headers.get('Referer', '')
@@ -3254,121 +3249,510 @@ def school_reports_ahwal():
     # Master admin check
     is_master_admin = (session.get('teacher_username') == '2554')
     
-    # CROSS-EXAM-TYPE AGGREGATION (architect solution)
+    # Load existing student data with marks
     import json
     import os
     import glob
-    import re
     
     all_students = []
     
-    # ROBUST CLASS PARSING for cross-aggregation
-    teacher_class = session.get('teacher_class', '5th A')
-    teacher_name = session.get('teacher_name', 'Teacher')
+    # Load student data from files
     teacher_id = session.get('teacher_username', 'unknown')
+    temp_dir = 'temp_uploads'
     
-    # Parse class with regex for robustness
-    class_match = re.match(r'(\d+)(?:st|nd|rd|th)?\s*([A-Za-z_]+)', teacher_class)
-    if class_match:
-        student_standard = f"{class_match.group(1)}th"  # Normalize to "5th", "6th" etc
-        student_division = class_match.group(2).upper()  # Normalize to "A", "B" etc
-    else:
-        # Fallback parsing
-        class_parts = teacher_class.split(' ')
-        student_standard = class_parts[0] if class_parts else '5th'
-        student_division = class_parts[1] if len(class_parts) > 1 else 'A'
+    # Search for teacher files
+    teacher_pattern = os.path.join(temp_dir, f'students_{teacher_id}_*.json')
+    teacher_files = glob.glob(teacher_pattern)
     
-    print(f"🔍 AHWAL CROSS-AGGREGATION: Parsed class '{teacher_class}' → standard='{student_standard}', division='{student_division}'")
-    
-    # CROSS-EXAM-TYPE MARKS AGGREGATION (architect solution)
-    all_subjects_found = set()
-    student_marks_data = {}  # {roll_no: {subject: {first: X, second: Y, unit: Z}}}
-    
-    try:
-        # 1. UNIT TEST MARKS (घटक चाचणी) - PRIMARY SOURCE
-        if exam_type_filter in ['all', 'unit']:
-            unit_marks = GhatakMarks.query.filter_by(
-                standard=student_standard,
-                division=student_division,
-                test_no=test_name
-            ).all()
+    if teacher_files:
+        # Located teacher files
+        try:
+            with open(teacher_files[0], 'r', encoding='utf-8') as f:
+                uploaded_data = json.load(f)
             
-            print(f"🔍 UNIT MARKS: Found {len(unit_marks)} entries for {test_name}")
+            # Processing uploaded students
             
-            for mark in unit_marks:
-                roll = mark.roll_no
-                subject = mark.subject
-                all_subjects_found.add(subject)
+            # Convert to display format with existing marks
+            for i, student in enumerate(uploaded_data, 1):
+                # Use actual roll number from data, not sequential
+                actual_roll_no = student.get('roll_no', str(i))
+                student_name = (student.get('marathi_name') or 
+                               student.get('english_name') or 
+                               student.get('name', f'Student {actual_roll_no}'))
                 
-                if roll not in student_marks_data:
-                    student_marks_data[roll] = {}
-                if subject not in student_marks_data[roll]:
-                    student_marks_data[roll][subject] = {}
-                student_marks_data[roll][subject]['unit'] = mark.marks
-        
-        # 2. FIRST TERM MARKS (प्रथम सत्र) - TODO: Add when available
-        if exam_type_filter in ['all', 'first']:
-            print(f"🔍 FIRST TERM: Marks aggregation TODO")
-        
-        # 3. SECOND TERM MARKS (द्वितीय सत्र) - TODO: Add when available  
-        if exam_type_filter in ['all', 'second']:
-            print(f"🔍 SECOND TERM: Marks aggregation TODO")
-        
-        print(f"✅ CROSS-AGGREGATION: Found {len(all_subjects_found)} subjects: {list(all_subjects_found)}")
-        print(f"✅ CROSS-AGGREGATION: {len(student_marks_data)} students with marks")
-        
-        # Convert aggregated data to all_students format for template
-        for roll, subject_marks in student_marks_data.items():
-            student_dict = {
-                'roll_no': roll,
-                'name': f'Student {roll}',
-                'standard': student_standard,
-                'division': student_division,
-                'subjects': {},  # For backward compatibility
-                'cross_exam_marks': subject_marks,  # NEW: Cross-exam aggregated marks
-                'total_marks': 0,
-                'percentage': 0,
-                'result': 'मार्क्स भरा'
-            }
-            
-            # Calculate totals from all exam types
-            total_marks = 0
-            total_subjects = 0
-            
-            for subject, exam_marks in subject_marks.items():
-                # Sum marks from all available exam types
-                subject_total = 0
-                if 'unit' in exam_marks and isinstance(exam_marks['unit'], (int, float)):
-                    subject_total += exam_marks['unit']
-                    total_subjects += 1
-                # Add first/second when available
+                # Parse standard and division from TEACHER SESSION - NOT from student data
+                if teacher_class and ' ' in teacher_class:
+                    std_parts = teacher_class.split(' ')
+                    standard = std_parts[0]  # e.g. '5th' -> '5'
+                    division = std_parts[1]  # e.g. 'B'
+                    # Remove 'th' suffix if present
+                    if standard.endswith('th'):
+                        standard = standard[:-2]
+                else:
+                    standard = '5'
+                    division = 'A'
+                print(f"🔄 Using teacher's actual class for marks loading: {teacher_class} -> {standard}_{division}")
                 
-                student_dict['subjects'][subject] = subject_total  # For compatibility
-                total_marks += subject_total
-            
-            student_dict['total_marks'] = total_marks
-            student_dict['percentage'] = round((total_marks / (total_subjects * 20)) * 100, 1) if total_subjects > 0 else 0
-            
-            all_students.append(student_dict)
-        
-    except Exception as e:
-        print(f"❌ CROSS-AGGREGATION ERROR: {e}")
-        
-    # DEBUG: Final student count after cross-aggregation
-    print(f"✅ FINAL RESULT: {len(all_students)} students loaded with {len(all_subjects_found)} subjects")
-    # REMOVED: Old file processing logic - using cross-aggregation instead
+                # Load actual saved marks from student_marks directory - NOT participation files
+                saved_marks = {
+                    'marathi': 0, 'english': 0, 'mathematics': 0, 
+                    'science': 0, 'sanskrit': 0, 'history': 0, 'geography': 0, 'hindi': 0, 
+                    'environmental_studies': 0, 'environmental_studies_1': 0, 'environmental_studies_2': 0
+                }
+                
+                # Load marks based on tab type - STRICT TAB ISOLATION
+                marks_dir = 'student_marks'
+                if os.path.exists(marks_dir):
+                    # Define expected exam type for first/second term validation
+                    expected_type = None
+                    if tab_type == 'first':
+                        expected_type = 'प्रथम सत्र'
+                    elif tab_type == 'second':
+                        expected_type = 'द्वितीय सत्र'
+                    
+                    if tab_type == 'unit':
+                        # Load from DATABASE instead of JSON files for unit tests
+                        # This ensures we get the latest data with correct pass/fail status
+                        from sqlalchemy import and_
+                        
+                        # Query database for marks - WITH ENHANCED DEBUGGING
+                        # Handle both '5' and '5th' format for standard
+                        if standard.endswith('th'):
+                            query_standard = standard  # Already in '5th' format
+                        else:
+                            query_standard = f'{standard}th'  # Convert '5' to '5th'
+                        print(f"🔍 DB QUERY DETAILS:")
+                        print(f"   - Standard: {query_standard}")  
+                        print(f"   - Division: {division}")
+                        print(f"   - Test: {test_name}")
+                        print(f"   - Roll: {actual_roll_no}")
+                        
+                        db_marks = GhatakMarks.query.filter(
+                            and_(
+                                GhatakMarks.standard == query_standard,
+                                GhatakMarks.division == division,
+                                GhatakMarks.test_no == test_name,
+                                GhatakMarks.roll_no == str(actual_roll_no)
+                            )
+                        ).all()
+                        
+                        print(f"🔍 FOUND {len(db_marks)} marks for roll {actual_roll_no}")
+                        
+                        # Load marks from database
+                        for mark_entry in db_marks:
+                            subject_name = mark_entry.subject
+                            marks_value = mark_entry.marks
+                            
+                            # Convert -1 to 'A' for display
+                            display_marks = 'A' if marks_value == -1 else marks_value
+                            
+                            # DEBUG: Log database marks for Roll 3
+                            if actual_roll_no == "3":
+                                print(f"🔍 DB MARKS for Roll 3: {subject_name} = {marks_value}")
+                            
+                            # FIXED: Accept ALL subjects including custom ones - no allowlist
+                            # Create safe key for storage while preserving display name
+                            subject_key = subject_name.replace('/', '_').replace(' ', '_').replace('.', '_')
+                            saved_marks[subject_key] = display_marks
+                            
+                            # Map common subjects to legacy keys for backward compatibility
+                            if subject_name == 'मराठी':
+                                saved_marks['marathi'] = display_marks
+                            elif subject_name == 'गणित':
+                                saved_marks['mathematics'] = display_marks
+                            elif subject_name == 'विज्ञान':
+                                saved_marks['science'] = display_marks
+                            elif subject_name == 'इंग्रजी':
+                                saved_marks['english'] = display_marks
+                            elif subject_name == 'इतिहास':
+                                saved_marks['history'] = display_marks
+                            elif subject_name == 'संस्कृत':
+                                saved_marks['sanskrit'] = display_marks
+                            elif subject_name == 'हिंदी':
+                                saved_marks['hindi'] = display_marks
+                            elif subject_name == 'भूगोल':
+                                saved_marks['geography'] = display_marks
+                            elif subject_name == 'परिसर अभ्यास १':
+                                saved_marks['environmental_studies_1'] = display_marks
+                            elif subject_name == 'परिसर अभ्यास २':
+                                saved_marks['environmental_studies_2'] = display_marks
+                                
+                            print(f"✅ SUBJECT SAVED: {subject_name} ({subject_key}) = {display_marks} for Roll {actual_roll_no}")
+                        
+                        # No need to process JSON files for unit tests
+                        relevant_files = []
+                        # Loading unit test marks from DATABASE
+                    elif tab_type == 'first':
+                        # Load प्रथम सत्र marks files - Multiple patterns for file format variations
+                        pattern1 = os.path.join(marks_dir, f'first_term_{standard}_{division}_*.json')      # 5_A format
+                        pattern2 = os.path.join(marks_dir, f'first_term_{standard}th_{division}_*.json')   # 5th_A format  
+                        pattern3 = os.path.join(marks_dir, f'first_term_{standard}th _{division}_*.json')  # 5th A format
+                        pattern4 = os.path.join(marks_dir, f'first_term_*_{division}_*.json')              # Any standard
+                        marks_files = glob.glob(pattern1) + glob.glob(pattern2) + glob.glob(pattern3) + glob.glob(pattern4)
+                        relevant_files = [f for f in marks_files if 'first_term_' in os.path.basename(f)]
+                        # Loading first term marks
+                    elif tab_type == 'second':
+                        # Load द्वितीय सत्र marks files - Multiple patterns for file format variations
+                        pattern1 = os.path.join(marks_dir, f'second_term_{standard}_{division}_*.json')     # 5_A format
+                        pattern2 = os.path.join(marks_dir, f'second_term_{standard}th_{division}_*.json')  # 5th_A format
+                        pattern3 = os.path.join(marks_dir, f'second_term_{standard}th _{division}_*.json') # 5th A format  
+                        pattern4 = os.path.join(marks_dir, f'second_term_*_{division}_*.json')             # Any standard
+                        marks_files = glob.glob(pattern1) + glob.glob(pattern2) + glob.glob(pattern3) + glob.glob(pattern4)
+                        relevant_files = [f for f in marks_files if 'second_term_' in os.path.basename(f)]
+                        # Loading second term marks
+                        print(f"DEBUG: Patterns used: {pattern1}, {pattern2}, {pattern3}, {pattern4}")
+                    else:
+                        relevant_files = []
+                    
+                    # Group files by subject and get latest for each subject
+                    subject_files = {}
+                    for marks_file in relevant_files:
+                        try:
+                            with open(marks_file, 'r', encoding='utf-8') as f:
+                                marks_data = json.load(f)
+                            test_info = marks_data.get('test_info', {})
+                            subject_name = test_info.get('subject', '')
+                            
+                            print(f"DEBUG: File {marks_file} - Subject: {subject_name}")
+                            print(f"DEBUG: Exam Type from file: {test_info.get('exam_type', 'MISSING')}")
+                            print(f"DEBUG: Expected Type: {expected_type if tab_type in ['first', 'second'] else 'N/A'}")
+                            
+                            if tab_type == 'unit':
+                                # For घटक चाचणी, match exact test number
+                                file_test_no = test_info.get('test_no', '')
+                                if (subject_name and file_test_no == test_name and 'ghatak_' in marks_file):
+                                    if subject_name not in subject_files or marks_file > subject_files[subject_name]:
+                                        subject_files[subject_name] = marks_file
+                            elif tab_type in ['first', 'second']:
+                                # For प्रथम सत्र and द्वितीय सत्र, just match exam type
+                                exam_type = test_info.get('exam_type', '')
+                                if (subject_name and exam_type == expected_type):
+                                    if subject_name not in subject_files or marks_file > subject_files[subject_name]:
+                                        subject_files[subject_name] = marks_file
+                        except Exception as e:
+                            pass
+                    
+                    # DEBUG: Log which subject files were selected
+                    print(f"DEBUG: Selected subject files: {subject_files}")
+                    
+                    # Load marks from latest file for each subject
+                    for subject_name, marks_file in subject_files.items():
+                        try:
+                            with open(marks_file, 'r', encoding='utf-8') as f:
+                                marks_data = json.load(f)
+                            
+                            # Find marks for current student
+                            found_student = False
+                            for student_mark in marks_data.get('marks_data', []):
+                                if str(student_mark.get('roll_no')) == str(actual_roll_no):
+                                    marks_value = student_mark.get('marks', 0)
+                                    found_student = True
+                                    print(f"DEBUG: Found marks for Roll {actual_roll_no}, Subject {subject_name}: {marks_value}")
+                                    
+                                    # FIXED: Accept ALL subjects including custom ones - no allowlist
+                                    print(f"DEBUG: Mapping subject '{subject_name}' with marks {marks_value} for Roll {actual_roll_no}")
+                                    
+                                    # Create safe key for storage while preserving display name
+                                    subject_key = subject_name.replace('/', '_').replace(' ', '_').replace('.', '_')
+                                    saved_marks[subject_key] = marks_value
+                                    print(f"✅ CUSTOM SUBJECT SAVED: {subject_name} ({subject_key}) = {marks_value}")
+                                    
+                                    # Map common subjects to legacy keys for backward compatibility
+                                    if subject_name == 'मराठी':
+                                        saved_marks['marathi'] = marks_value
+                                        print(f"DEBUG: Set marathi = {marks_value}")
+                                    elif subject_name == 'गणित':
+                                        saved_marks['mathematics'] = marks_value
+                                        print(f"DEBUG: Set mathematics = {marks_value}")
+                                    elif subject_name == 'विज्ञान':
+                                        saved_marks['science'] = marks_value
+                                        print(f"DEBUG: Set science = {marks_value}")
+                                    elif subject_name == 'इंग्रजी':
+                                        saved_marks['english'] = marks_value
+                                        print(f"DEBUG: Set english = {marks_value}")
+                                    elif subject_name == 'इतिहास':
+                                        saved_marks['history'] = marks_value
+                                        print(f"DEBUG: Set history = {marks_value}")
+                                    elif subject_name == 'परिसर अभ्यास':
+                                        saved_marks['environmental_studies'] = marks_value
+                                        print(f"DEBUG: Set environmental_studies = {marks_value}")
+                                    elif subject_name == 'परिसर अभ्यास १':
+                                        saved_marks['environmental_studies_1'] = marks_value
+                                        print(f"DEBUG: Set environmental_studies_1 = {marks_value}")
+                                    elif subject_name == 'परिसर अभ्यास २':
+                                        saved_marks['environmental_studies_2'] = marks_value
+                                        print(f"DEBUG: Set environmental_studies_2 = {marks_value}")
+                                    elif subject_name == 'भूगोल':
+                                        saved_marks['geography'] = marks_value
+                                        print(f"DEBUG: Set geography = {marks_value}")
+                                    elif subject_name == 'संस्कृत':
+                                        saved_marks['sanskrit'] = marks_value
+                                        print(f"DEBUG: Set sanskrit = {marks_value}")
+                                    elif subject_name == 'हिंदी':
+                                        saved_marks['hindi'] = marks_value
+                                        print(f"DEBUG: Set hindi = {marks_value}")
+                                    break
+                            
+                            if not found_student:
+                                print(f"DEBUG: No marks found for Roll {actual_roll_no} in {subject_name} file")
+                        except Exception as e:
+                            pass
+                
+                student_dict = {
+                    'roll_no': actual_roll_no,
+                    'name': student_name,
+                    'standard': standard,
+                    'division': division,
+                    # Use ACTUAL saved marks - not demo data
+                    'marathi': saved_marks['marathi'],
+                    'english': saved_marks['english'], 
+                    'mathematics': saved_marks['mathematics'],
+                    'science': saved_marks['science'],
+                    'sanskrit': saved_marks['sanskrit'],
+                    'history': saved_marks['history'],
+                    'geography': saved_marks['geography'],
+                    'hindi': saved_marks['hindi'],
+                    'environmental_studies': saved_marks.get('environmental_studies', 0),
+                    'environmental_studies_1': saved_marks.get('environmental_studies_1', 0),
+                    'environmental_studies_2': saved_marks.get('environmental_studies_2', 0),
+                    'total_marks': 0,
+                    'percentage': 0.0,
+                    'grade': 'D',
+                    'result': 'मार्क्स भरा'
+                }
+                
+                # ✅ CRITICAL FIX: Add ONLY subjects with actual marks (not 0, -1)
+                for subject_key, marks_value in saved_marks.items():
+                    # Skip legacy keys to avoid duplicates  
+                    if subject_key not in ['marathi', 'english', 'mathematics', 'science', 'sanskrit', 'history', 'geography', 'hindi', 'environmental_studies', 'environmental_studies_1', 'environmental_studies_2']:
+                        # ✅ ONLY add if marks > 0 (skip empty/absent marks) - SAFE conversion
+                        try:
+                            if float(marks_value) > 0:
+                                student_dict[subject_key] = marks_value
+                                print(f"✅ CUSTOM SUBJECT ADDED (with marks): {subject_key} = {marks_value}")
+                            else:
+                                print(f"⏭️ SKIPPED EMPTY SUBJECT: {subject_key} = {marks_value}")
+                        except (ValueError, TypeError):
+                            print(f"⏭️ SKIPPED NON-NUMERIC SUBJECT: {subject_key} = {marks_value}")
+                
+                print(f"📋 STUDENT_DICT KEYS for Roll {actual_roll_no}: {list(student_dict.keys())}")
+                print(f"📊 TOTAL SAVED_MARKS KEYS: {list(saved_marks.keys())}")
+                
+                # DEBUG: Log what हिंदी marks were loaded for this student
+                if saved_marks['hindi'] > 0:
+                    print(f"DEBUG: Student {actual_roll_no} ({student_name}) - हिंदी marks: {saved_marks['hindi']}")
+                
+                # DEBUG: Log saved_marks before creating student_dict
+                if actual_roll_no == "1":
+                    print(f"DEBUG: saved_marks for Roll 1 BEFORE student_dict: {saved_marks}")
+                
+                # DEBUG: Log final student_dict for first student to verify data structure
+                if actual_roll_no == "1":
+                    print(f"DEBUG: Final student_dict for Roll 1: {student_dict}")
+                    print(f"DEBUG: student_dict marathi: {student_dict.get('marathi', 'MISSING')}")
+                    print(f"DEBUG: student_dict mathematics: {student_dict.get('mathematics', 'MISSING')}")
+                
+                # Calculate total marks - EXCLUDE 'A' (absent) marks from percentage calculation
+                valid_marks = []
+                valid_subjects_count = 0
+                all_subjects = ['marathi', 'english', 'mathematics', 'science', 'sanskrit', 'history']
+                
+                for subject in all_subjects:
+                    marks = student_dict[subject]
+                    # Only include non-absent marks (not 'A' and not -1)
+                    if marks != 'A' and marks != -1 and marks > 0:
+                        valid_marks.append(marks)
+                        valid_subjects_count += 1
+                
+                marks_sum = sum(valid_marks)
+                student_dict['total_marks'] = marks_sum
+                
+                # Calculate percentage only for subjects that have valid marks (exclude absent 'A')
+                if valid_subjects_count > 0:
+                    max_possible = valid_subjects_count * 20  # 20 marks per subject
+                    student_dict['percentage'] = round((marks_sum / max_possible) * 100, 2)
+                else:
+                    student_dict['percentage'] = 0.0
+                
+                # Assign grade based on percentage
+                if student_dict['percentage'] >= 90:
+                    student_dict['grade'] = 'A+'
+                elif student_dict['percentage'] >= 80:
+                    student_dict['grade'] = 'A'
+                elif student_dict['percentage'] >= 70:
+                    student_dict['grade'] = 'B+'
+                elif student_dict['percentage'] >= 60:
+                    student_dict['grade'] = 'B'
+                elif student_dict['percentage'] >= 50:
+                    student_dict['grade'] = 'C'
+                else:
+                    student_dict['grade'] = 'D'
+                
+                # Set basic pass/fail status for Ghatak Chachni - minimum 7 marks per subject required
+                # Only check subjects that have marks entered (skip 0 marks which means not entered)
+                subjects_with_marks = []
+                subject_names_map = {
+                    'marathi': 'मराठी',
+                    'hindi': 'हिंदी',
+                    'english': 'इंग्रजी',
+                    'mathematics': 'गणित',
+                    'science': 'विज्ञान',
+                    'sanskrit': 'संस्कृत',
+                    'history': 'इतिहास'
+                }
+                
+                # Collect only subjects with actual marks entered (not 0)
+                for subject_key, subject_name in subject_names_map.items():
+                    marks = student_dict.get(subject_key, 0)
+                    # Only consider subjects with marks > 0 (marks were actually entered)
+                    if marks > 0:
+                        subjects_with_marks.append((subject_name, marks))
+                
+                # Pass/Fail logic: 7+ marks in all entered subjects = Pass
+                failed_subjects = []
+                for subject_name, marks in subjects_with_marks:
+                    if marks == 'A' or (isinstance(marks, (int, float)) and marks < 7):
+                        failed_subjects.append(subject_name)
+                
+                # DEBUG: Log pass/fail logic for Roll 3
+                if actual_roll_no == "3":
+                    print(f"🎯 Roll 3 Pass/Fail Logic:")
+                    print(f"   - Subjects with marks: {subjects_with_marks}")
+                    print(f"   - Failed subjects: {failed_subjects}")
+                    print(f"   - Has failed? {len(failed_subjects) > 0}")
+                
+                # If no subjects have marks entered, show as "मार्क्स भरा"
+                if len(subjects_with_marks) == 0:
+                    student_dict['result'] = 'मार्क्स भरा'
+                else:
+                    has_failed_subject = len(failed_subjects) > 0
+                    student_dict['result'] = 'अनुत्तीर्ण' if has_failed_subject else 'उत्तीर्ण'
+                    
+                    # DEBUG: Final result for Roll 3
+                    if actual_roll_no == "3":
+                        print(f"   - FINAL RESULT: {student_dict['result']}")
+                
+                all_students.append(student_dict)
+                
+        except Exception as e:
+            print(f"Error loading student data: {e}")
     
-    # Prepare template data with cross-aggregated subjects
-    dynamic_subjects = list(all_subjects_found)
+    # DEBUG: Log how many students were loaded from actual data
+    print(f"DEBUG: Loaded {len(all_students)} students from actual saved marks")
     
-    # Template rendering variables
+    # If no uploaded data, return empty student list instead of demo data
+    if not all_students:
+        print(f"DEBUG: No actual students found - returning empty data (marks cleared)")
+        all_students = []
+        # No demo data - keep empty list when marks are cleared
+        pass
+    
+    # Calculate class ranking for passed students only
+    if all_students:
+        # Sort by percentage for ranking calculation (highest percentage first)
+        all_students.sort(key=lambda x: x['percentage'], reverse=True)
+        
+        # REMOVED: Demo rank calculation that was creating unwanted columns
+        
+        # Sort back by roll number for display
+        all_students.sort(key=lambda x: int(x['roll_no']) if str(x['roll_no']).isdigit() else 999)
+
+    # DEBUG: Log first few students data before sending to template
+    if all_students and len(all_students) > 0:
+        print(f"DEBUG: Template data - First student: {all_students[0]}")
+        print(f"DEBUG: Template data - Total students: {len(all_students)}")
+        
     import time
     cache_buster = int(time.time())
     
-    # Subject field mapping for template
+    # CRITICAL DEBUG: Print exact data being sent to template
+    print(f"=== SENDING TO TEMPLATE ===")
+    print(f"Total students: {len(all_students)}")
+    if all_students:
+        print(f"First student full data: {all_students[0]}")
+        print(f"First student marathi mark: {all_students[0].get('marathi', 'KEY_NOT_FOUND')}")
+        print(f"First student english mark: {all_students[0].get('english', 'KEY_NOT_FOUND')}")
+    
+    # 🎯 UNIFIED SUBJECT RESOLUTION: Use same logic as घोषवारा PDF (architect recommendation)
+    dynamic_subjects = []
+    subject_field_mapping = {}
+    
+    if all_students and len(all_students) > 0:
+        # ROBUST CLASS PARSING: Same as calculate_class_statistics_from_session()
+        teacher_class = session.get('teacher_class', '5th A')
+        import re
+        
+        # Parse class with regex for robustness
+        class_match = re.match(r'(\d+)(?:st|nd|rd|th)?\s*([A-Za-z])', teacher_class)
+        if class_match:
+            student_standard = f"{class_match.group(1)}th"  # Normalize to "5th", "6th" etc
+            student_division = class_match.group(2).upper()  # Normalize to "A", "B" etc
+        else:
+            # Fallback parsing
+            class_parts = teacher_class.split(' ')
+            student_standard = class_parts[0] if class_parts else '5th'
+            student_division = class_parts[1] if len(class_parts) > 1 else 'A'
+        
+        print(f"🔍 AHWAL UNIFIED: Parsed class '{teacher_class}' → standard='{student_standard}', division='{student_division}'")
+        
+        # SAME DATABASE QUERY AS घोषवारा: Use exact same aggregation logic
+        try:
+            marks_entries = GhatakMarks.query.filter_by(
+                standard=student_standard,
+                division=student_division,
+                test_no='चाचणी 1'
+            ).all()
+            
+            print(f"🔍 AHWAL UNIFIED: Found {len(marks_entries)} marks entries in database")
+            
+            # EXACT SAME AGGREGATION as calculate_class_statistics_from_session()
+            actual_subjects = set()
+            for mark_entry in marks_entries:
+                actual_subjects.add(mark_entry.subject)
+                
+            print(f"🔍 AHWAL UNIFIED: Raw subjects from DB: {actual_subjects}")
+            
+            # Convert to sorted list for template
+            if actual_subjects:
+                # Extract standard number for filtering logic
+                std_num = int(student_standard.replace('th', '').replace('st', '').replace('nd', '').replace('rd', ''))
+                
+                # For 5th class unit tests, filter only subjects with actual marks
+                if std_num <= 5 and tab_type == 'unit':
+                    # Filter subjects that have non-zero marks for this specific test
+                    subjects_with_marks = set()
+                    for mark_entry in marks_entries:
+                        if mark_entry.marks and mark_entry.marks != 0 and mark_entry.marks != -1:
+                            subjects_with_marks.add(mark_entry.subject)
+                    
+                    # Always use database subjects - no fallback to hardcoded
+                    if subjects_with_marks:
+                        dynamic_subjects = sorted(list(subjects_with_marks))
+                        print(f"📊 AHWAL: Database subjects with marks - {dynamic_subjects}")
+                    elif actual_subjects:
+                        dynamic_subjects = sorted(list(actual_subjects))
+                        print(f"📊 AHWAL: All database subjects - {dynamic_subjects}")
+                    else:
+                        dynamic_subjects = []  # Empty if no database subjects
+                        print(f"📊 AHWAL: No subjects found in database")
+                else:
+                    dynamic_subjects = sorted(list(actual_subjects)) if actual_subjects else []
+                    print(f"📊 AHWAL subjects source: DATABASE - {dynamic_subjects}")
+            else:
+                # No subjects found in database - use empty list instead of hardcoded fallback
+                dynamic_subjects = []
+                print(f"📊 AHWAL: No database subjects found - using empty list")
+                
+        except Exception as e:
+            print(f"❌ AHWAL UNIFIED: Database error: {e}")
+            # Use empty list instead of hardcoded subjects
+            dynamic_subjects = []
+            print(f"📊 AHWAL: Database error - using empty subjects list")
+    
+    # 🎯 CREATE SUBJECT TO FIELD MAPPING for template (always needed)
     subject_field_mapping = {
         'मराठी': 'marathi',
-        'इंग्रजी': 'english', 
+        'इंग्रजी': 'english',
         'गणित': 'mathematics',
         'हिंदी': 'hindi',
         'संस्कृत': 'sanskrit',
@@ -3379,113 +3763,16 @@ def school_reports_ahwal():
         'परिसर अभ्यास २': 'environmental_studies_2'
     }
     
-    print(f"✅ FINAL TEMPLATE DATA: {len(all_students)} students, {len(dynamic_subjects)} subjects: {dynamic_subjects}")
-    
     return render_template('school_reports_ahwal.html', 
                          students=all_students,
                          teacher_class=teacher_class,
                          teacher_name=teacher_name,
-                         teacher_subject=session.get('teacher_subject'),
+                         teacher_subject=teacher_subject,
                          is_master_admin=is_master_admin,
                          cache_buster=cache_buster,
                          dynamic_subjects=dynamic_subjects,
                          subject_field_mapping=subject_field_mapping)
 
-def get_profile_name(field_name, default_name):
-    """Get name from saved class profile or return default"""
-    import json, os
-    profile_file = 'class_profile.json'
-    if 'class_profile' in session and session['class_profile'].get(field_name):
-        return session['class_profile'][field_name]
-    if os.path.exists(profile_file):
-        try:
-            with open(profile_file, 'r', encoding='utf-8') as f:
-                profile_data = json.load(f)
-            session['class_profile'] = profile_data
-            return profile_data.get(field_name, default_name)
-        except Exception as e:
-            print(f"Error loading profile: {e}")
-    return default_name
-
-def load_student_saved_marks(roll_no, standard, test_name):
-    """Load saved marks for a specific student from DATABASE"""
-    try:
-        # Load subjects dynamically from database - NO HARDCODED SUBJECTS!
-        # Get teacher's actual division from session
-        teacher_class = session.get('teacher_class', '5th A')
-        class_parts = teacher_class.split(' ')
-        standard_clean = class_parts[0] if class_parts else '5th'
-        division = class_parts[1] if len(class_parts) > 1 else 'A'
-        
-        # Get subjects that have actual saved marks in database
-        saved_subjects_query = db.session.query(GhatakMarks.subject).filter(
-            GhatakMarks.standard == standard_clean,
-            GhatakMarks.division == division
-        ).distinct()
-        
-        subjects = [s.subject for s in saved_subjects_query.all()]
-        print(f'DEBUG: Dynamic subjects for {standard_clean} {division}: {subjects}')
-        student_subjects = []
-        
-        # Load marks from DATABASE for each subject
-        for subject in subjects:
-            # Query database for marks
-            mark_entry = GhatakMarks.query.filter_by(
-                roll_no=str(roll_no),
-                standard=standard,
-                division=division,
-                test_no=test_name,
-                subject=subject
-            ).first()
-            
-            if mark_entry:
-                # Found marks in database
-                student_mark = mark_entry.marks
-                
-                if student_mark is not None:
-                    # Calculate grade based on marks (out of 20)
-                    if student_mark >= 18:
-                        grade = 'A+'
-                    elif student_mark >= 16:
-                        grade = 'A'
-                    elif student_mark >= 14:
-                        grade = 'B+'
-                    elif student_mark >= 12:
-                        grade = 'B'
-                    elif student_mark >= 10:
-                        grade = 'C+'
-                    elif student_mark >= 8:
-                        grade = 'C'
-                    else:
-                        grade = 'D'
-                    
-                    student_subjects.append({
-                        'name': subject,
-                        'marks': student_mark,
-                        'max_marks': 20,
-                        'grade': grade
-                    })
-                    print(f"✅ Loaded {subject}: {student_mark}/20 for roll {roll_no} from DATABASE")
-            else:
-                # No marks found for this student in this subject
-                student_subjects.append({
-                    'name': subject,
-                    'marks': 0,
-                    'max_marks': 20,
-                    'grade': 'N/A'
-                })
-                print(f"❌ No marks found for {subject} - roll {roll_no} in DATABASE")
-        
-        if student_subjects:
-            print(f"✅ Successfully loaded marks for {len(student_subjects)} subjects for roll {roll_no}")
-            return student_subjects
-        else:
-            print(f"❌ No saved marks found for roll {roll_no}")
-            return None
-            
-    except Exception as e:
-        print(f"ERROR loading marks for roll {roll_no}: {e}")
-        return None
 def get_profile_name(field_name, default_name):
     """Get name from saved class profile or return default"""
     import json
@@ -4016,7 +4303,8 @@ def print_student_report(roll_no):
     
     if teacher_files:
         try:
-    # REMOVED: Old file processing logic - using cross-aggregation instead
+            with open(teacher_files[0], 'r', encoding='utf-8') as f:
+                uploaded_data = json.load(f)
             
             if roll_no <= len(uploaded_data):
                 student_data = uploaded_data[roll_no - 1]  # roll_no is 1-indexed
