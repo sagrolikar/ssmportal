@@ -697,7 +697,7 @@
                                         <a href="/school-reports/ahwal-sms-pdf" class="btn btn-success btn-sm ms-1" title="SMS शीट डाउनलोड (मोबाइल नंबर सहित)">
                                             <i class="fas fa-sms me-1"></i>Send SMS Sheet
                                         </a>
-                                        <a href="/school-reports/comprehensive-class-report-pdf?exam_type=unit_test" class="btn btn-info btn-sm ms-1" title="संपूर्ण वर्गीय आहवाल PDF डाउनलोड करा" target="_blank">
+                                        <a href="#" onclick="openComprehensiveUnitTestPDF(); return false;" class="btn btn-info btn-sm ms-1" title="संपूर्ण वर्गीय आहवाल PDF डाउनलोड करा">
                                             <i class="fas fa-chart-bar me-1"></i>संपूर्ण वर्गीय आहवाल PDF
                                         </a>
                                     </div>
@@ -2356,6 +2356,16 @@
             return firstTermClass || secondTermClass || unitTestClass || '{{ teacher_class or "6th C" }}' || 'N/A';
         }
 
+        // Open Comprehensive Unit Test PDF with selected test number
+        function openComprehensiveUnitTestPDF() {
+            const testNo = document.getElementById('unitTestNo').value;
+            // Extract number from "चाचणी X" format
+            const testNumber = testNo.split(' ')[1] || '1';
+            
+            // Open in new tab with test_no parameter
+            window.open(`/school-reports/comprehensive-class-report-pdf?exam_type=unit_test&test_no=${testNumber}`, '_blank');
+        }
+        
         // Generate PDF of entire Unit Test page
         async function generateUnitTestPagePDF() {
             const testNo = document.getElementById('unitTestNo').value;

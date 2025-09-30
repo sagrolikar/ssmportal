@@ -4754,9 +4754,13 @@ def generate_comprehensive_class_report():
     
     # Get parameters
     exam_type = request.args.get('exam_type', 'unit_test')
+    test_no = request.args.get('test_no', '1')  # Get selected test number from URL
     teacher_class = session.get('teacher_class', '5th A')
     teacher_name = session.get('teacher_name', 'शिक्षक')
     
+    # Format test_no for database query
+    test_no_formatted = f'चाचणी {test_no}'
+    print(f"📊 Comprehensive PDF: Using test number: {test_no_formatted}")
     
     # Calculate statistics using session data (no database dependency)
     stats = calculate_class_statistics_from_session()
@@ -4784,11 +4788,11 @@ def generate_comprehensive_class_report():
         division = class_parts[1] if len(class_parts) > 1 else 'A'
         
         try:
-            # Get all marks for this class from database
+            # Get all marks for this class from database with selected test number
             marks_entries = GhatakMarks.query.filter_by(
                 standard=standard,
                 division=division,
-                test_no='चाचणी 1'
+                test_no=test_no_formatted  # Use selected test number from URL
             ).all()
             
             # Build student sets per subject
@@ -4878,7 +4882,7 @@ def generate_comprehensive_class_report():
         'class_name': teacher_class,
         'teacher_name': teacher_name,
         'exam_type': exam_type,
-        'exam_title': 'प्रथम सत्र परीक्षा' if exam_type == 'first' else 'द्वितीय सत्र परीक्षा' if exam_type == 'second' else 'घटक चाचणी क्रमांक 1',
+        'exam_title': 'प्रथम सत्र परीक्षा' if exam_type == 'first' else 'द्वितीय सत्र परीक्षा' if exam_type == 'second' else f'घटक चाचणी क्रमांक {test_no}',
         'statistics': stats,
         'generated_date': datetime.now().strftime('%d-%m-%Y'),
         'academic_year': '2025-26'
