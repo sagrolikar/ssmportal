@@ -997,10 +997,13 @@
                     Object.keys(student).forEach(key => {
                         // Skip non-subject fields (including mobile_number)
                         if (!['roll_no', 'name', 'standard', 'division', 'total_marks', 'percentage', 'grade', 'result', 'mobile_number'].includes(key)) {
-                            // ✅ Add subjects that have any data (including 0, -1, "A") - not just > 0
-                            if (student[key] !== undefined && student[key] !== null && student[key] !== '') {
+                            // ✅ CRITICAL FIX: Only add subjects with ACTUAL marks (not just 0)
+                            // Include: marks > 0, marks === -1 (absent), marks === 'A' (absent)
+                            // Exclude: marks === 0 (empty subject with no data)
+                            const value = student[key];
+                            if (value !== undefined && value !== null && value !== '' && value !== 0) {
                                 subjectsSet.add(key);
-                                console.log(`🔍 FOUND SUBJECT with data: ${key} = ${student[key]}`);
+                                console.log(`🔍 FOUND SUBJECT with data: ${key} = ${value}`);
                             }
                         }
                     });
