@@ -7702,6 +7702,10 @@ def download_filtered_sms_sheet():
         exam_type = request.args.get('exam_type', '')
         test_number = request.args.get('test_number', '')
         
+        # Convert test_number format: "1" -> "चाचणी 1"
+        if test_number and test_number.isdigit():
+            test_number = f"चाचणी {test_number}"
+        
         # Load students from uploaded data (same as other SMS functions)
         filtered_sms_data = []
         uploaded_students = []
