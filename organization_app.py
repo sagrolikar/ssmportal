@@ -7293,7 +7293,7 @@ def download_sms_sheet(class_name, division=None):
                         exam_type_default = 'घटक चाचणी'
                         test_no_default = 'चाचणी 1'
                         
-                        # Query actual marks from database  
+                        # Query actual marks from database (no exam_type in GhatakMarks!)
                         try:
                             # Parse standard and division from student data
                             std_for_query = student_class + 'th' if student_class else ''
@@ -7302,7 +7302,6 @@ def download_sms_sheet(class_name, division=None):
                                 standard=std_for_query,
                                 division=student_division if student_division else '',
                                 roll_no=roll_no,
-                                exam_type=exam_type_default,
                                 test_no=test_no_default
                             ).all()
                             
@@ -7310,7 +7309,7 @@ def download_sms_sheet(class_name, division=None):
                                 marks_found = True
                                 # Aggregate marks by subject
                                 for record in marks_records:
-                                    subject = record.subject_name
+                                    subject = record.subject  # Column is 'subject', not 'subject_name'
                                     marks = record.marks if record.marks is not None else 0
                                     student_marks[subject] = marks
                                     total_marks += marks
@@ -7534,14 +7533,13 @@ def download_all_sms_sheets():
                             standard=std_for_query,
                             division=div_for_query,
                             roll_no=roll_no,
-                            exam_type='घटक चाचणी',
                             test_no='चाचणी 1'
                         ).all()
                         
                         if marks_records:
                             marks_found = True
                             for record in marks_records:
-                                subject = record.subject_name
+                                subject = record.subject  # Column is 'subject', not 'subject_name'
                                 marks = record.marks if record.marks is not None else 0
                                 student_marks[subject] = marks
                                 total_marks += marks
@@ -7827,13 +7825,12 @@ def download_filtered_sms_sheet():
                     # Construct full class name
                     full_class = f"{table_standard} {table_division}"
                     
-                    # Query actual marks from database
+                    # Query actual marks from database (GhatakMarks has no exam_type column!)
                     try:
                         marks_records = GhatakMarks.query.filter_by(
                             standard=table_standard,
                             division=table_division,
                             roll_no=roll_no,
-                            exam_type=exam_type_marathi,
                             test_no=test_number
                         ).all()
                         
@@ -7841,7 +7838,7 @@ def download_filtered_sms_sheet():
                             marks_found = True
                             # Aggregate marks by subject
                             for record in marks_records:
-                                subject = record.subject_name
+                                subject = record.subject  # Column name is 'subject', not 'subject_name'
                                 marks = record.marks if record.marks is not None else 0
                                 student_marks[subject] = marks
                                 total_marks += marks
