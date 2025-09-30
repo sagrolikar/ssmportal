@@ -7284,7 +7284,7 @@ def download_sms_sheet(class_name, division=None):
                             mobile_number = student.get('mother_mobile', '')
                         
                         # Fetch ACTUAL marks from database (ghatak_marks table)
-                        roll_no = student.get('roll_no', '')
+                        roll_no = str(student.get('roll_no', '')).lstrip('0') or '0'  # Remove leading zeros
                         student_marks = {}
                         total_marks = 0
                         marks_found = False
@@ -7513,7 +7513,7 @@ def download_all_sms_sheets():
                     mobile_number = student.get('mother_mobile', '')
                 
                 # Fetch ACTUAL marks from database
-                roll_no = student.get('roll_no', '')
+                roll_no = str(student.get('roll_no', '')).lstrip('0') or '0'  # Remove leading zeros
                 student_marks = {}
                 total_marks = 0
                 marks_found = False
@@ -7806,7 +7806,7 @@ def download_filtered_sms_sheet():
                                   'Unknown')
                     
                     # Fetch ACTUAL marks from database (ghatak_marks table)
-                    roll_no = student.get('roll_no', '')
+                    roll_no = str(student.get('roll_no', '')).lstrip('0') or '0'  # Remove leading zeros: "001" -> "1"
                     student_marks = {}
                     total_marks = 0
                     marks_found = False
