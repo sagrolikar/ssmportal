@@ -7926,11 +7926,18 @@ def download_filtered_sms_sheet():
             os.close(temp_fd)
             os.unlink(temp_path)
             
-            # Generate safe filename (remove Marathi characters)
+            # Generate safe filename (ASCII only, no Marathi characters)
             safe_class = selected_class.replace('th', '').replace('st', '').replace('nd', '').replace('rd', '')
             safe_division = selected_division if selected_division else 'All'
             safe_exam = 'Unit_Test' if 'घटक' in exam_type else 'Term_Exam' if 'सत्र' in exam_type else 'Exam'
-            safe_test = test_number if test_number else '1'
+            
+            # Extract test number from Marathi format: "चाचणी 1" -> "1"
+            safe_test = '1'  # default
+            if test_number:
+                import re
+                test_match = re.search(r'\d+', test_number)
+                if test_match:
+                    safe_test = test_match.group()
             
             filter_name = f"{safe_class}_{safe_division}_{safe_exam}_{safe_test}".replace(' ', '_').replace('-', '_')
             filename = f"SMS_Sheet_Filtered_{filter_name}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
