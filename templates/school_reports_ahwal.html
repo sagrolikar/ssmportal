@@ -807,43 +807,9 @@
             document.getElementById('unitTestDefault').style.display = 'none';
             document.getElementById('unitTestContent').style.display = 'block';
             
-            // Auto-load चाचणी 1 data when unit test content is shown
+            // Auto-load चाचणी 1 data when unit test content is shown (default)
             console.log('🔄 Auto-loading चाचणी 1 data...');
             loadSpecificUnitTestData('1');
-            
-            // DEBUG: Force immediate चाचणी 2 loading with comprehensive debugging
-            console.log('🔄 DEBUG: Also loading चाचणी 2 data...');
-            setTimeout(() => {
-                console.log('🔄 TIMER EXECUTED: Loading चाचणी 2...');
-                document.getElementById('unitTestNo').value = 'चाचणी 2';
-                
-                // FORCE DIRECT API CALL with debugging
-                console.log('🔄 DIRECT API CALL: Getting चाचणी 2 data...');
-                fetch('/api/get-unit-test-marks?standard=5th&division=A&test_no=चाचणी 2')
-                    .then(response => {
-                        console.log('🔄 API Response received:', response.status);
-                        return response.json();
-                    })
-                    .then(data => {
-                        console.log('🔄 DIRECT API DATA:', data);
-                        console.log('🔄 Data type:', typeof data);
-                        console.log('🔄 Data keys:', Object.keys(data || {}));
-                        
-                        // FORCE displayUnitTestData call
-                        if (window.displayUnitTestData) {
-                            console.log('🔄 CALLING displayUnitTestData directly...');
-                            window.displayUnitTestData(data, 'चाचणी 2');
-                        } else {
-                            console.error('❌ displayUnitTestData function not found!');
-                        }
-                    })
-                    .catch(error => {
-                        console.error('❌ DIRECT API ERROR:', error);
-                    });
-                
-                // Also call the existing function
-                loadSpecificUnitTestData('2');
-            }, 1000);
         }
         
         // REMOVED: Old event listener that caused page reload and tab switching
