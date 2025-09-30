@@ -971,11 +971,10 @@
             const selectedValue = selectElement.value;
             const testNumber = selectedValue.split(' ')[1]; // Extract number from "चाचणी X"
             
-            console.log(`👆 User selected: ${selectedValue} - Reloading page with correct test number`);
+            console.log(`👆 User selected: ${selectedValue} - Loading test ${testNumber} data`);
             
-            // 🎯 CRITICAL FIX: Reload page with correct test parameter to update dynamic_subjects
-            // This ensures subject headers are updated based on saved marks for selected test
-            window.location.href = `/school-reports/ahwal?tab_type=unit&test=${testNumber}`;
+            // Load the selected test data directly without page reload
+            loadSpecificUnitTestData(testNumber);
         }
         
         // Legacy function for backward compatibility - DO NOT AUTO LOAD
