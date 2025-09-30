@@ -3696,62 +3696,35 @@ def school_reports_ahwal():
         
         print(f"🔍 AHWAL UNIFIED: Parsed class '{teacher_class}' → standard='{student_standard}', division='{student_division}'")
         
-        # SAME DATABASE QUERY AS घोषवारा: Use exact same aggregation logic
-        # 🎯 CRITICAL: Use actual selected test number, not hardcoded 'चाचणी 1'
-        # For unit tests, test_name is already set from request params (line 3225)
-        # For first/second term, we need to use appropriate filter
+        # 🎯 LOAD SUBJECTS FROM SUBJECT MANAGEMENT TABLE
+        # Map tab_type to exam_type
+        exam_type_map = {
+            'first': 'प्रथम सत्र',
+            'second': 'द्वितीय सत्र',
+            'unit': 'घटक चाचणी'
+        }
+        current_exam_type = exam_type_map.get(tab_type, 'घटक चाचणी')
+        
         try:
-            if tab_type == 'unit':
-                # Use dynamic test number for unit tests
-                marks_entries = GhatakMarks.query.filter_by(
-                    standard=student_standard,
-                    division=student_division,
-                    test_no=test_name
-                ).all()
+            # Query Subject Management table for configured subjects
+            configured_subjects = Subject.query.filter_by(
+                standard=student_standard,
+                division=student_division,
+                exam_type=current_exam_type,
+                is_active=True
+            ).all()
+            
+            if configured_subjects:
+                dynamic_subjects = [s.name for s in configured_subjects]
+                print(f"📊 AHWAL: Loaded {len(dynamic_subjects)} subjects from Subject Management: {dynamic_subjects}")
             else:
-                # For first/second term, get all marks
-                marks_entries = GhatakMarks.query.filter_by(
-                    standard=student_standard,
-                    division=student_division
-                ).all()
-            
-            print(f"🔍 AHWAL UNIFIED: Found {len(marks_entries)} marks entries in database")
-            
-            # EXACT SAME AGGREGATION as calculate_class_statistics_from_session()
-            actual_subjects = set()
-            for mark_entry in marks_entries:
-                actual_subjects.add(mark_entry.subject)
-                
-            print(f"🔍 AHWAL UNIFIED: Raw subjects from DB: {actual_subjects}")
-            
-            # Convert to sorted list for template
-            if actual_subjects:
-                # 🎯 CORE RULE: "जो भी subject के marks save करते हैं वही आहवाल में दिखना चाहिए"
-                # Filter subjects that have non-zero marks for this specific test
-                # Apply to ALL classes (1-10), not just class 5 and below
-                subjects_with_marks = set()
-                for mark_entry in marks_entries:
-                    # Include subject only if it has actual marks (not 0, not -1 for absent)
-                    if mark_entry.marks and mark_entry.marks != 0:
-                        subjects_with_marks.add(mark_entry.subject)
-                
-                # ONLY show subjects with saved marks - NO fallback to all subjects
-                if subjects_with_marks:
-                    dynamic_subjects = sorted(list(subjects_with_marks))
-                    print(f"📊 AHWAL: Showing ONLY subjects with marks - {dynamic_subjects}")
-                else:
-                    dynamic_subjects = []  # Empty if no subjects have marks
-                    print(f"📊 AHWAL: No subjects with marks found")
-            else:
-                # No subjects found in database - use empty list
                 dynamic_subjects = []
-                print(f"📊 AHWAL: No database subjects found - using empty list")
+                print(f"📊 AHWAL: No subjects configured in Subject Management for {student_standard} {student_division} {current_exam_type}")
                 
         except Exception as e:
-            print(f"❌ AHWAL UNIFIED: Database error: {e}")
-            # Use empty list instead of hardcoded subjects
+            print(f"❌ AHWAL: Error loading from Subject Management: {e}")
             dynamic_subjects = []
-            print(f"📊 AHWAL: Database error - using empty subjects list")
+            print(f"📊 AHWAL: Using empty subjects list")
     
     # 🎯 CREATE SUBJECT TO FIELD MAPPING for template (always needed)
     subject_field_mapping = {
