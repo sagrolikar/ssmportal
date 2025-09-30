@@ -7283,40 +7283,34 @@ def download_sms_sheet(class_name, division=None):
                         if not mobile_number:
                             mobile_number = student.get('mother_mobile', '')
                         
-                        # Fetch ACTUAL marks from database (ghatak_marks table)
-                        roll_no = str(student.get('roll_no', '')).lstrip('0') or '0'  # Remove leading zeros
+                        # Fetch marks from DATABASE
+                        roll_no = str(student.get('roll_no', '')).lstrip('0') or '0'
                         student_marks = {}
                         total_marks = 0
                         marks_found = False
                         
-                        # Default to घटक चाचणी if not specified
-                        exam_type_default = 'घटक चाचणी'
-                        test_no_default = 'चाचणी 1'
+                        std_for_query = student_class + 'th' if student_class else ''
                         
-                        # Query actual marks from database (no exam_type in GhatakMarks!)
                         try:
-                            # Parse standard and division from student data
-                            std_for_query = student_class + 'th' if student_class else ''
-                            
                             marks_records = GhatakMarks.query.filter_by(
                                 standard=std_for_query,
                                 division=student_division if student_division else '',
                                 roll_no=roll_no,
-                                test_no=test_no_default
+                                test_no='चाचणी 1'
                             ).all()
                             
                             if marks_records:
                                 marks_found = True
-                                # Aggregate marks by subject
                                 for record in marks_records:
-                                    subject = record.subject  # Column is 'subject', not 'subject_name'
+                                    subject = record.subject
                                     marks = record.marks if record.marks is not None else 0
-                                    student_marks[subject] = marks
-                                    total_marks += marks
+                                    if marks > 0:
+                                        student_marks[subject] = marks
+                                        total_marks += marks
                                 
                                 print(f"✅ Marks for {student.get('marathi_name', 'N/A')[:20]} Roll {roll_no}: {student_marks}")
                         except Exception as e:
-                            print(f"❌ Error fetching marks: {e}")
+                            print(f"❌ Error: {e}")
                         
                         # Extract subject marks (use 0 if not found)
                         mar_marks = student_marks.get('मराठी', 0)
@@ -7512,8 +7506,8 @@ def download_all_sms_sheets():
                 if not mobile_number:
                     mobile_number = student.get('mother_mobile', '')
                 
-                # Fetch ACTUAL marks from database
-                roll_no = str(student.get('roll_no', '')).lstrip('0') or '0'  # Remove leading zeros
+                # Fetch marks from DATABASE
+                roll_no = str(student.get('roll_no', '')).lstrip('0') or '0'
                 student_marks = {}
                 total_marks = 0
                 marks_found = False
@@ -7521,7 +7515,7 @@ def download_all_sms_sheets():
                 # Extract class info
                 class_name = student.get('standard', '').replace('th', '').replace('st', '').replace('nd', '').replace('rd', '')
                 
-                # Query actual marks from database
+                # Query database for marks
                 try:
                     import re
                     std_match = re.match(r'(\d+)(?:th|st|nd|rd)?\s*([A-Z]?)', student.get('standard', '').upper())
@@ -7539,10 +7533,11 @@ def download_all_sms_sheets():
                         if marks_records:
                             marks_found = True
                             for record in marks_records:
-                                subject = record.subject  # Column is 'subject', not 'subject_name'
+                                subject = record.subject
                                 marks = record.marks if record.marks is not None else 0
-                                student_marks[subject] = marks
-                                total_marks += marks
+                                if marks > 0:
+                                    student_marks[subject] = marks
+                                    total_marks += marks
                 except Exception as e:
                     print(f"❌ Error: {e}")
                 
@@ -7805,27 +7800,13 @@ def download_filtered_sms_sheet():
                                   student.get('नाव') or 
                                   'Unknown')
                     
-                    # Fetch ACTUAL marks from database (ghatak_marks table)
-                    roll_no = str(student.get('roll_no', '')).lstrip('0') or '0'  # Remove leading zeros: "001" -> "1"
+                    # Fetch marks from DATABASE (same source as PDF reports!)
+                    roll_no = str(student.get('roll_no', '')).lstrip('0') or '0'
                     student_marks = {}
                     total_marks = 0
                     marks_found = False
                     
-                    # Map exam_type to Marathi
-                    exam_type_map = {
-                        'प्रथम सत्र': 'प्रथम सत्र',
-                        'द्वितीय सत्र': 'द्वितीय सत्र', 
-                        'घटक चाचणी': 'घटक चाचणी',
-                        'first': 'प्रथम सत्र',
-                        'second': 'द्वितीय सत्र',
-                        'ghatak': 'घटक चाचणी'
-                    }
-                    exam_type_marathi = exam_type_map.get(exam_type, exam_type)
-                    
-                    # Construct full class name
-                    full_class = f"{table_standard} {table_division}"
-                    
-                    # Query actual marks from database (GhatakMarks has no exam_type column!)
+                    # Query database for marks
                     try:
                         marks_records = GhatakMarks.query.filter_by(
                             standard=table_standard,
@@ -7836,12 +7817,12 @@ def download_filtered_sms_sheet():
                         
                         if marks_records:
                             marks_found = True
-                            # Aggregate marks by subject
                             for record in marks_records:
-                                subject = record.subject  # Column name is 'subject', not 'subject_name'
+                                subject = record.subject
                                 marks = record.marks if record.marks is not None else 0
-                                student_marks[subject] = marks
-                                total_marks += marks
+                                if marks > 0:  # Skip 0 and absent marks
+                                    student_marks[subject] = marks
+                                    total_marks += marks
                             
                             print(f"✅ Found marks for {student_name} Roll {roll_no}: {student_marks}")
                     except Exception as e:
