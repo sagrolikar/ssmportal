@@ -4007,12 +4007,20 @@ def get_unit_test_marks():
                 'subjects': {}  # Dynamic subjects container
             }
             
-            # Add all actual subjects found in database
+            # ✅ Add all actual subjects found in database (to BOTH nested AND flat structure)
             for subject_name in subjects_found:
                 marks_value = subject_marks.get(subject_name, 0)
                 # Convert -1 to 'A' for display (absent marks)
                 display_marks = 'A' if marks_value == -1 else marks_value
+                
+                # Add to nested subjects object
                 final_student['subjects'][subject_name] = display_marks
+                
+                # ✅ CRITICAL FIX: Also add to flat structure for frontend compatibility
+                # Use safe key for custom subjects with special characters
+                safe_key = subject_name.replace('/', '_').replace(' ', '_').replace('.', '_')
+                final_student[safe_key] = display_marks
+                print(f"✅ Added subject to student flat structure: {subject_name} ({safe_key}) = {display_marks}")
             
             # ✅ CRITICAL FIX: Only add subject fields that actually have marks in database
             # DO NOT add default 0 values for missing subjects
