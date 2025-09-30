@@ -608,7 +608,7 @@
                                 <div class="col-md-3">
                                     <label class="form-label fw-bold">चाचणी क्रमांक:</label>
                                     <select class="form-select" id="unitTestNo" onchange="loadSelectedUnitTest()">
-                                        <option value="चाचणी 1" selected>चाचणी 1</option>
+                                        <option value="चाचणी 1">चाचणी 1</option>
                                         <option value="चाचणी 2">चाचणी 2</option>
                                         <option value="चाचणी 3">चाचणी 3</option>
                                         <option value="चाचणी 4">चाचणी 4</option>
@@ -834,8 +834,24 @@
         // Initialize on page load - show first tab by default
         document.addEventListener('DOMContentLoaded', function() {
             console.log('🔒 COMPLETE TAB ISOLATION ACTIVE: Manual switching only');
-            // Show first term by default
-            switchToTab('first-term');
+            
+            // 🎯 Set selected test number from URL parameter
+            const urlParams = new URLSearchParams(window.location.search);
+            const testParam = urlParams.get('test');
+            const tabType = urlParams.get('tab_type');
+            
+            if (tabType === 'unit' && testParam) {
+                const unitTestSelect = document.getElementById('unitTestNo');
+                if (unitTestSelect) {
+                    unitTestSelect.value = `चाचणी ${testParam}`;
+                    console.log(`✅ Set dropdown to: चाचणी ${testParam}`);
+                }
+                // Show unit test tab
+                switchToTab('unit-test');
+            } else {
+                // Show first term by default
+                switchToTab('first-term');
+            }
         });
         
         // Functions to load content on demand
@@ -931,8 +947,11 @@
             const selectedValue = selectElement.value;
             const testNumber = selectedValue.split(' ')[1]; // Extract number from "चाचणी X"
             
-            console.log(`👆 User selected: ${selectedValue}`);
-            loadSpecificUnitTestData(testNumber);
+            console.log(`👆 User selected: ${selectedValue} - Reloading page with correct test number`);
+            
+            // 🎯 CRITICAL FIX: Reload page with correct test parameter to update dynamic_subjects
+            // This ensures subject headers are updated based on saved marks for selected test
+            window.location.href = `/school-reports/ahwal?tab_type=unit&test=${testNumber}`;
         }
         
         // Legacy function for backward compatibility - DO NOT AUTO LOAD
