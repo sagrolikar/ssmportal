@@ -7824,9 +7824,9 @@ def download_filtered_sms_sheet():
                             for record in marks_records:
                                 subject = record.subject
                                 marks = record.marks if record.marks is not None else 0
-                                if marks > 0:  # Skip 0 and absent marks
-                                    student_marks[subject] = marks
-                                    total_marks += marks
+                                # Store ALL marks as-is (including 0 for absent)
+                                student_marks[subject] = marks
+                                total_marks += marks
                             
                             print(f"✅ Found marks for {student_name} Roll {roll_no}: {student_marks}")
                     except Exception as e:
@@ -7844,14 +7844,8 @@ def download_filtered_sms_sheet():
                     sanskrit_marks = student_marks.get('संस्कृत', student_marks.get('sankrut', student_marks.get('sanskrit', 0)))
                     history_marks = student_marks.get('इतिहास', student_marks.get('history', student_marks.get('हिस्ट्री', 0)))
                     
-                    # Calculate total and percentage correctly (each subject out of 20 marks)
-                    max_marks = len(student_marks) * 20 if marks_found else 120
-                    percentage = round((total_marks / max_marks * 100), 1) if max_marks > 0 else 0
-                    result = "Pass" if percentage >= 35 else "Fail"
-                    
-                    # If no marks found, show "No Data"
-                    if not marks_found:
-                        result = "No Data"
+                    # NO CALCULATIONS - Show raw data as-is from database
+                    # Total, % and Result columns left empty (user wants raw marks only)
                     
                     filtered_sms_data.append({
                         'Exam Name': f'{clean_class_name}th Class {exam_type} Test {test_number}',
@@ -7866,9 +7860,9 @@ def download_filtered_sms_sheet():
                         'So.Sci': sosci_marks,
                         'Sanskrit': sanskrit_marks,
                         'History': history_marks,
-                        'Total': total_marks,
-                        '%': percentage,
-                        'Result': result
+                        'Total': '',  # Empty - no calculation
+                        '%': '',      # Empty - no calculation
+                        'Result': ''  # Empty - no calculation
                     })
             
             print(f"📊 Filtered Result: Found {len(filtered_sms_data)} students matching filters")
@@ -7882,7 +7876,7 @@ def download_filtered_sms_sheet():
                 'Name': 'No Data Found',
                 'Roll No': '0',
                 'Mar': 0, 'Hin': 0, 'Eng': 0, 'Math': 0, 'Scie': 0, 'So.Sci': 0, 'Sanskrit': 0, 'History': 0,
-                'Total': 0, '%': 0, 'Result': 'N/A'
+                'Total': '', '%': '', 'Result': ''
             }]
 
         # Generate Excel file with found students
