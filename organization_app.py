@@ -7283,18 +7283,58 @@ def download_sms_sheet(class_name, division=None):
                         if not mobile_number:
                             mobile_number = student.get('mother_mobile', '')
                         
-                        # Generate demo marks for SMS (you can replace this with actual exam data)
-                        import random
-                        mar_marks = random.randint(12, 18)
-                        hin_marks = random.randint(10, 16)
-                        eng_marks = random.randint(8, 15)
-                        math_marks = random.randint(1, 5)
-                        sci_marks = random.randint(8, 20)
-                        sosci_marks = random.randint(5, 15)
+                        # Fetch ACTUAL marks from database (ghatak_marks table)
+                        roll_no = student.get('roll_no', '')
+                        student_marks = {}
+                        total_marks = 0
+                        marks_found = False
                         
-                        total_marks = mar_marks + hin_marks + eng_marks + math_marks + sci_marks + sosci_marks
-                        percentage = round((total_marks / 100) * 100, 1)
+                        # Default to घटक चाचणी if not specified
+                        exam_type_default = 'घटक चाचणी'
+                        test_no_default = 'चाचणी 1'
+                        
+                        # Query actual marks from database  
+                        try:
+                            # Parse standard and division from student data
+                            std_for_query = student_class + 'th' if student_class else ''
+                            
+                            marks_records = GhatakMarks.query.filter_by(
+                                standard=std_for_query,
+                                division=student_division if student_division else '',
+                                roll_no=roll_no,
+                                exam_type=exam_type_default,
+                                test_no=test_no_default
+                            ).all()
+                            
+                            if marks_records:
+                                marks_found = True
+                                # Aggregate marks by subject
+                                for record in marks_records:
+                                    subject = record.subject_name
+                                    marks = record.marks if record.marks is not None else 0
+                                    student_marks[subject] = marks
+                                    total_marks += marks
+                                
+                                print(f"✅ Marks for {student.get('marathi_name', 'N/A')[:20]} Roll {roll_no}: {student_marks}")
+                        except Exception as e:
+                            print(f"❌ Error fetching marks: {e}")
+                        
+                        # Extract subject marks (use 0 if not found)
+                        mar_marks = student_marks.get('मराठी', 0)
+                        hin_marks = student_marks.get('हिंदी', 0)
+                        eng_marks = student_marks.get('इंग्रजी', 0)
+                        math_marks = student_marks.get('गणित', student_marks.get('व्यावसायिक गणित', 0))
+                        sci_marks = student_marks.get('विज्ञान', student_marks.get('विज्ञान/परिसर अ.१', 0))
+                        sosci_marks = student_marks.get('सा. शास्त्र', student_marks.get('सा. शास्त्र/परिसर अ.२/v1/v3', 0))
+                        
+                        # Calculate total and percentage correctly
+                        max_marks = len(student_marks) * 20 if marks_found else 120
+                        percentage = round((total_marks / max_marks * 100), 1) if max_marks > 0 else 0
                         result = "Pass" if percentage >= 35 else "Fail"
+                        
+                        # If no marks found, show "No Data"
+                        if not marks_found:
+                            result = "No Data"
                         
                         # Extract student name from multiple possible fields
                         student_name = (student.get('english_name') or 
@@ -7473,20 +7513,55 @@ def download_all_sms_sheets():
                 if not mobile_number:
                     mobile_number = student.get('mother_mobile', '')
                 
-                # Generate demo marks for SMS
-                import random
-                mar_marks = random.randint(12, 18)
-                hin_marks = random.randint(10, 16)
-                eng_marks = random.randint(8, 15)
-                math_marks = random.randint(1, 5)
-                sci_marks = random.randint(8, 20)
-                sosci_marks = random.randint(5, 15)
+                # Fetch ACTUAL marks from database
+                roll_no = student.get('roll_no', '')
+                student_marks = {}
+                total_marks = 0
+                marks_found = False
                 
-                total_marks = mar_marks + hin_marks + eng_marks + math_marks + sci_marks + sosci_marks
-                percentage = round((total_marks / 100) * 100, 1)
-                result = "Pass" if percentage >= 35 else "Fail"
-                
+                # Extract class info
                 class_name = student.get('standard', '').replace('th', '').replace('st', '').replace('nd', '').replace('rd', '')
+                
+                # Query actual marks from database
+                try:
+                    import re
+                    std_match = re.match(r'(\d+)(?:th|st|nd|rd)?\s*([A-Z]?)', student.get('standard', '').upper())
+                    if std_match:
+                        std_for_query = std_match.group(1) + 'th'
+                        div_for_query = std_match.group(2) if std_match.group(2) else ''
+                        
+                        marks_records = GhatakMarks.query.filter_by(
+                            standard=std_for_query,
+                            division=div_for_query,
+                            roll_no=roll_no,
+                            exam_type='घटक चाचणी',
+                            test_no='चाचणी 1'
+                        ).all()
+                        
+                        if marks_records:
+                            marks_found = True
+                            for record in marks_records:
+                                subject = record.subject_name
+                                marks = record.marks if record.marks is not None else 0
+                                student_marks[subject] = marks
+                                total_marks += marks
+                except Exception as e:
+                    print(f"❌ Error: {e}")
+                
+                # Extract subject marks
+                mar_marks = student_marks.get('मराठी', 0)
+                hin_marks = student_marks.get('हिंदी', 0)
+                eng_marks = student_marks.get('इंग्रजी', 0)
+                math_marks = student_marks.get('गणित', student_marks.get('व्यावसायिक गणित', 0))
+                sci_marks = student_marks.get('विज्ञान', student_marks.get('विज्ञान/परिसर अ.१', 0))
+                sosci_marks = student_marks.get('सा. शास्त्र', student_marks.get('सा. शास्त्र/परिसर अ.२/v1/v3', 0))
+                
+                # Calculate percentage correctly
+                max_marks = len(student_marks) * 20 if marks_found else 120
+                percentage = round((total_marks / max_marks * 100), 1) if max_marks > 0 else 0
+                result = "Pass" if percentage >= 35 else "Fail"
+                if not marks_found:
+                    result = "No Data"
                 
                 sms_row = {
                     'Exam Name': f'{class_name}th Class Second Unit Test',
@@ -7515,17 +7590,17 @@ def download_all_sms_sheets():
             ]
             
             for student in demo_data:
-                import random
-                mar_marks = random.randint(12, 18)
-                hin_marks = random.randint(10, 16)
-                eng_marks = random.randint(8, 15)
-                math_marks = random.randint(1, 5)
-                sci_marks = random.randint(8, 20)
-                sosci_marks = random.randint(5, 15)
+                # Show "No Data" for demo students (no actual marks saved)
+                mar_marks = 0
+                hin_marks = 0
+                eng_marks = 0
+                math_marks = 0
+                sci_marks = 0
+                sosci_marks = 0
                 
-                total_marks = mar_marks + hin_marks + eng_marks + math_marks + sci_marks + sosci_marks
-                percentage = round((total_marks / 100) * 100, 1)
-                result = "Pass" if percentage >= 35 else "Fail"
+                total_marks = 0
+                percentage = 0
+                result = "No Data"
                 
                 sms_row = {
                     'Exam Name': f'{student["class"]}th Class Second Unit Test',
@@ -7732,18 +7807,65 @@ def download_filtered_sms_sheet():
                                   student.get('नाव') or 
                                   'Unknown')
                     
-                    # Generate demo marks for SMS (you can replace this with actual exam data)
-                    import random
-                    mar_marks = random.randint(12, 18)
-                    hin_marks = random.randint(10, 16)
-                    eng_marks = random.randint(8, 15)
-                    math_marks = random.randint(1, 5)
-                    sci_marks = random.randint(8, 20)
-                    sosci_marks = random.randint(5, 15)
+                    # Fetch ACTUAL marks from database (ghatak_marks table)
+                    roll_no = student.get('roll_no', '')
+                    student_marks = {}
+                    total_marks = 0
+                    marks_found = False
                     
-                    total_marks = mar_marks + hin_marks + eng_marks + math_marks + sci_marks + sosci_marks
-                    percentage = round((total_marks / 100) * 100, 1)
+                    # Map exam_type to Marathi
+                    exam_type_map = {
+                        'प्रथम सत्र': 'प्रथम सत्र',
+                        'द्वितीय सत्र': 'द्वितीय सत्र', 
+                        'घटक चाचणी': 'घटक चाचणी',
+                        'first': 'प्रथम सत्र',
+                        'second': 'द्वितीय सत्र',
+                        'ghatak': 'घटक चाचणी'
+                    }
+                    exam_type_marathi = exam_type_map.get(exam_type, exam_type)
+                    
+                    # Construct full class name
+                    full_class = f"{table_standard} {table_division}"
+                    
+                    # Query actual marks from database
+                    try:
+                        marks_records = GhatakMarks.query.filter_by(
+                            standard=table_standard,
+                            division=table_division,
+                            roll_no=roll_no,
+                            exam_type=exam_type_marathi,
+                            test_no=test_number
+                        ).all()
+                        
+                        if marks_records:
+                            marks_found = True
+                            # Aggregate marks by subject
+                            for record in marks_records:
+                                subject = record.subject_name
+                                marks = record.marks if record.marks is not None else 0
+                                student_marks[subject] = marks
+                                total_marks += marks
+                            
+                            print(f"✅ Found marks for {student_name} Roll {roll_no}: {student_marks}")
+                    except Exception as e:
+                        print(f"❌ Error fetching marks: {e}")
+                    
+                    # Extract subject marks (use 0 if not found)
+                    mar_marks = student_marks.get('मराठी', 0)
+                    hin_marks = student_marks.get('हिंदी', 0)
+                    eng_marks = student_marks.get('इंग्रजी', 0)
+                    math_marks = student_marks.get('गणित', student_marks.get('व्यावसायिक गणित', 0))
+                    sci_marks = student_marks.get('विज्ञान', student_marks.get('विज्ञान/परिसर अ.१', 0))
+                    sosci_marks = student_marks.get('सा. शास्त्र', student_marks.get('सा. शास्त्र/परिसर अ.२/v1/v3', 0))
+                    
+                    # Calculate total and percentage correctly (each subject out of 20 marks)
+                    max_marks = len(student_marks) * 20 if marks_found else 120
+                    percentage = round((total_marks / max_marks * 100), 1) if max_marks > 0 else 0
                     result = "Pass" if percentage >= 35 else "Fail"
+                    
+                    # If no marks found, show "No Data"
+                    if not marks_found:
+                        result = "No Data"
                     
                     filtered_sms_data.append({
                         'Exam Name': f'{clean_class_name}th Class {exam_type} Test {test_number}',
