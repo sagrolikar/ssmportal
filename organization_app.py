@@ -7821,12 +7821,27 @@ def download_filtered_sms_sheet():
                         
                         if marks_records:
                             marks_found = True
+                            # Create a deduplicated marks dict (handle sankrut/संस्कृत duplicates)
+                            subject_aliases = {
+                                'sankrut': 'संस्कृत',
+                                'sanskrit': 'संस्कृत',
+                                'history': 'इतिहास',
+                                'हिस्ट्री': 'इतिहास'
+                            }
+                            
                             for record in marks_records:
                                 subject = record.subject
                                 marks = record.marks if record.marks is not None else 0
-                                # Store ALL marks as-is (including 0 for absent)
-                                student_marks[subject] = marks
-                                total_marks += marks
+                                
+                                # Normalize subject name to avoid duplicates
+                                normalized_subject = subject_aliases.get(subject, subject)
+                                
+                                # Only store if not already present (prefer Marathi name)
+                                if normalized_subject not in student_marks:
+                                    student_marks[normalized_subject] = marks
+                            
+                            # Calculate total from deduplicated marks
+                            total_marks = sum(student_marks.values())
                             
                             print(f"✅ Found marks for {student_name} Roll {roll_no}: {student_marks}")
                     except Exception as e:
@@ -7845,11 +7860,11 @@ def download_filtered_sms_sheet():
                     history_marks = student_marks.get('इतिहास', student_marks.get('history', student_marks.get('हिस्ट्री', 0)))
                     
                     # Calculate Total, % and Result (matching PDF logic)
-                    # Total = sum of all marks
+                    # Total = sum of all marks (already calculated from deduplicated marks)
                     # Max marks = number of subjects × 20
                     # % = (total/max) × 100
                     
-                    # Count subjects with marks for this student
+                    # Count ONLY non-zero subjects (excluding absent = 0 or -1)
                     subject_count = len([m for m in student_marks.values() if m > 0])
                     max_marks = subject_count * 20 if subject_count > 0 else 120
                     
