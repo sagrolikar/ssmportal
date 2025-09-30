@@ -335,7 +335,7 @@
                                             <th>विद्यार्थीचे नाव</th>
                                             <th>वर्ग</th>
                                             {% for subject in dynamic_subjects %}
-                                            <th>{{ subject }}</th>
+                                            <th data-subject="{{ subject }}">{{ subject }}</th>
                                             {% endfor %}
                                             <th>एकूण</th>
                                             <th>टक्केवारी</th>
@@ -366,7 +366,7 @@
                                             {% set safe_field = subject.replace('/', '_').replace(' ', '_').replace('.', '_') %}
                                             {% set legacy_field = subject_field_mapping.get(subject, safe_field) %}
                                             {% set marks_value = student[safe_field] if student[safe_field] is defined else (student[legacy_field] if student[legacy_field] is defined else 0) %}
-                                            <td title="{{ subject }}: {{ marks_value }}">
+                                            <td data-subject="{{ subject }}" title="{{ subject }}: {{ marks_value }}">
                                                 {{ "A" if marks_value == 0 or marks_value == -1 else marks_value }}
                                             </td>
                                             {% endfor %}
@@ -545,7 +545,7 @@
                                             <th>विद्यार्थीचे नाव</th>
                                             <th>वर्ग</th>
                                             {% for subject in dynamic_subjects %}
-                                            <th>{{ subject }}</th>
+                                            <th data-subject="{{ subject }}">{{ subject }}</th>
                                             {% endfor %}
                                             <th>एकूण</th>
                                             <th>टक्केवारी</th>
@@ -575,7 +575,7 @@
                                             {% set safe_field = subject.replace('/', '_').replace(' ', '_').replace('.', '_') %}
                                             {% set legacy_field = subject_field_mapping.get(subject, safe_field) %}
                                             {% set marks_value = student[safe_field] if student[safe_field] is defined else (student[legacy_field] if student[legacy_field] is defined else 0) %}
-                                            <td title="{{ subject }}: {{ marks_value }}">
+                                            <td data-subject="{{ subject }}" title="{{ subject }}: {{ marks_value }}">
                                                 {{ "A" if marks_value == 0 or marks_value == -1 else marks_value }}
                                             </td>
                                             {% endfor %}
