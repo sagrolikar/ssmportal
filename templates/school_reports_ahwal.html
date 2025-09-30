@@ -760,6 +760,35 @@
         console.log('✅ सा__शास्त्र_परिसर_अ_२_v1_v3 → सा. शास्त्र/परिसर अ.२/v1/v3');
         console.log('✅ Cache Version: v4-universal-20250930');
         
+        // 🎯 GLOBAL SUBJECT NAME MAPPING - Single source of truth for all subject display names
+        // Used by both main table headers and PDF generation to ensure consistency
+        window.SUBJECT_NORMALIZE_MAPPING = {
+            'marathi': 'मराठी', 'मराठी': 'मराठी',
+            'english': 'इंग्रजी', 'इंग्रजी': 'इंग्रजी',
+            'mathematics': 'गणित', 'गणित': 'गणित',
+            'science': 'विज्ञान', 'विज्ञान': 'विज्ञान',
+            'sanskrit': 'संस्कृत', 'संस्कृत': 'संस्कृत',
+            'history': 'इतिहास', 'इतिहास': 'इतिहास',
+            'geography': 'भूगोल', 'भूगोल': 'भूगोल',
+            'hindi': 'हिंदी', 'हिंदी': 'हिंदी'
+        };
+        
+        // 🎯 GLOBAL HELPER FUNCTION - Converts any subject key to proper display name
+        window.getSubjectDisplayName = function(subjectKey) {
+            // First check if it's in the mapping
+            const mappedName = window.SUBJECT_NORMALIZE_MAPPING[subjectKey];
+            if (mappedName) return mappedName;
+            
+            // Convert sanitized keys back to proper display names
+            return subjectKey
+                .replace(/_/g, ' ')
+                .replace(/परिसर अ /g, '/परिसर अ.')
+                .replace(/ v(\d)/g, '/v$1')
+                .replace(/सा  शास्त्र/g, 'सा. शास्त्र')
+                .replace(/हिंदी संस्कृत/g, 'हिंदी/संस्कृत')
+                .replace(/विज्ञान परिसर/g, 'विज्ञान/परिसर');
+        };
+        
         // Set teacher class for conditional logic
         window.teacherClass = '{{ teacher_class }}';
         
@@ -1040,30 +1069,12 @@
                 
                 console.log('🚨 RAW SUBJECTS FROM BACKEND:', availableSubjects);
                 
-                // ✅ AGGRESSIVE DUPLICATE REMOVAL - Remove any English/Marathi duplicate pairs
+                // ✅ AGGRESSIVE DUPLICATE REMOVAL - Use global mapping
                 const uniqueSubjectsMap = new Map();
-                const subjectNormalizeMapping = {
-                    'marathi': 'मराठी',
-                    'मराठी': 'मराठी',
-                    'english': 'इंग्रजी',
-                    'इंग्रजी': 'इंग्रजी',
-                    'mathematics': 'गणित',
-                    'गणित': 'गणित',
-                    'science': 'विज्ञान',
-                    'विज्ञान': 'विज्ञान',
-                    'sanskrit': 'संस्कृत',
-                    'संस्कृत': 'संस्कृत',
-                    'history': 'इतिहास',
-                    'इतिहास': 'इतिहास',
-                    'geography': 'भूगोल',
-                    'भूगोल': 'भूगोल',
-                    'hindi': 'हिंदी',
-                    'हिंदी': 'हिंदी'
-                };
                 
-                // Normalize and deduplicate
+                // Normalize and deduplicate using GLOBAL mapping
                 availableSubjects.forEach(subject => {
-                    const normalized = subjectNormalizeMapping[subject] || subject;
+                    const normalized = window.SUBJECT_NORMALIZE_MAPPING[subject] || subject;
                     if (!uniqueSubjectsMap.has(normalized)) {
                         uniqueSubjectsMap.set(normalized, subject); // Store original key
                     }
@@ -1071,26 +1082,7 @@
                 
                 availableSubjects = Array.from(uniqueSubjectsMap.values());
                 
-                console.log('✅ DEDUPLICATED SUBJECTS:', availableSubjects);
-                
-                // Function to get display name for subject (convert sanitized keys back to proper names)
-                function getSubjectDisplayName(subjectKey) {
-                    // First check if it's already in the mapping
-                    const mappedName = subjectNormalizeMapping[subjectKey];
-                    if (mappedName) return mappedName;
-                    
-                    // Convert sanitized keys back to proper display names
-                    // Examples: विज्ञान_परिसर_अ_१ → विज्ञान/परिसर अ.१
-                    //           सा__शास्त्र_परिसर_अ_२_v1_v3 → सा. शास्त्र/परिसर अ.२/v1/v3
-                    //           हिंदी_संस्कृत → हिंदी/संस्कृत
-                    return subjectKey
-                        .replace(/_/g, ' ')  // Convert underscores to spaces
-                        .replace(/परिसर अ /g, '/परिसर अ.')  // Fix format for परिसर
-                        .replace(/ v(\d)/g, '/v$1')  // Fix format for v1, v2, v3
-                        .replace(/सा  शास्त्र/g, 'सा. शास्त्र')  // Fix double space
-                        .replace(/हिंदी संस्कृत/g, 'हिंदी/संस्कृत')  // Fix हिंदी संस्कृत
-                        .replace(/विज्ञान परिसर/g, 'विज्ञान/परिसर');  // Fix विज्ञान परिसर
-                }
+                console.log('✅ DEDUPLICATED SUBJECTS:', availableSubjects)
                 
                 // Fallback: if no subjects found, show empty state
                 if (availableSubjects.length === 0) {
@@ -1123,7 +1115,7 @@
                     <th>मोबाइल नंबर</th>
                     ${availableSubjects.map(subject => {
                         const subjectKey = encodeURIComponent(subject);
-                        const displayName = getSubjectDisplayName(subject);
+                        const displayName = window.getSubjectDisplayName(subject);  // Use GLOBAL function
                         console.log(`🔧 HEADER: Creating column for "${subject}" → "${displayName}" with key: ${subjectKey}`);
                         return `<th data-subject="${subject}" data-subject-key="${subjectKey}">${displayName}</th>`;
                     }).join('')}
@@ -2664,9 +2656,11 @@
                                 tableHTML += '<th style="border: 1px solid #000; padding: 4px; text-align: center;">क्र</th>';
                                 tableHTML += '<th style="border: 1px solid #000; padding: 4px; text-align: center;">नाव</th>';
                                 
-                                // Add dynamic subject headers
+                                // Add dynamic subject headers with proper display names
+                                // 🎯 Use GLOBAL helper function for consistency
                                 dynamicSubjects.forEach(subject => {
-                                    tableHTML += `<th style="border: 1px solid #000; padding: 4px; text-align: center;">${subject}</th>`;
+                                    const displayName = window.getSubjectDisplayName(subject);  // Use GLOBAL function
+                                    tableHTML += `<th style="border: 1px solid #000; padding: 4px; text-align: center; word-wrap: break-word;">${displayName}</th>`;
                                 });
                                 
                                 tableHTML += '<th style="border: 1px solid #000; padding: 4px; text-align: center;">मिळालेले गुण</th>';
