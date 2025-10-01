@@ -4449,6 +4449,10 @@ def print_student_report(roll_no):
                 
                 # Create detailed student report
                 student_standard = student_data.get('standard', teacher_class)
+                supervisor = get_supervisor_name_by_class(student_standard)
+                
+                print(f"🎯 INDIVIDUAL PDF: Roll={roll_no}, Standard={student_standard}, Supervisor={supervisor}")
+                
                 student = {
                     'roll_no': roll_no,
                     'name': student_data.get('marathi_name', student_data.get('english_name', f'Student {roll_no}')),
@@ -4461,7 +4465,7 @@ def print_student_report(roll_no):
                     'exam_type': exam_title,
                     'exam_date': datetime.now().strftime('%d-%m-%Y'),
                     'teacher_name': get_profile_name('teacher_name', session.get('teacher_name', 'श्री. राज पाटील')),
-                    'supervisor_name': get_supervisor_name_by_class(student_standard),
+                    'supervisor_name': supervisor,
                     'principal_name': get_profile_name('principal_name', 'डॉ. सुनीता शर्मा'),
                     'profile_logo': get_profile_name('logo_path', ''),
                     'subjects': subjects,
