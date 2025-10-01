@@ -761,10 +761,8 @@
                     const grade = displayGrade;
                     const status = displayStatus;
                     
-                    // Determine input properties based on updated saved status  
-                    const inputProps = isAlreadySaved 
-                        ? `readonly class="form-control marks-input-200 text-muted" style="background-color: #f8f9fa; opacity: 0.7;"` 
-                        : `class="form-control marks-input-200"`;
+                    // Always allow editing - backend handles updates correctly
+                    const inputProps = `class="form-control marks-input-200"`;
                     
                     const gradeClass = isAlreadySaved ? 'bg-success' : (savedData && savedData.marks === 'A' ? 'bg-warning' : 'bg-secondary');
                     const statusClass = isAlreadySaved ? 'bg-success' : (savedData && savedData.marks === 'A' ? 'bg-warning' : 'bg-warning');
@@ -772,14 +770,13 @@
                     const row = `
                         <tr class="student-row ${isAlreadySaved || (savedData && savedData.marks === 'A') ? 'saved-student' : ''}">
                             <td>${rollNo}</td>
-                            <td class="fw-bold ${isAlreadySaved || (savedData && savedData.marks === 'A') ? 'text-muted' : ''}">${student.name}</td>
+                            <td class="fw-bold">${student.name}</td>
                             <td>${standard} ${division}</td>
                             <td>
                                 <input type="number" ${inputProps}
                                        min="0" max="200" placeholder="0" value="${inputValue}"
                                        onchange="validateGhatakMarks(this, ${index + 200})" 
-                                       oninput="validateGhatakMarks(this, ${index + 200})"
-                                       ${isAlreadySaved || (savedData && savedData.marks === 'A') ? 'title="या विद्यार्थ्याचे marks आधीच भरले आहेत"' : ''}>
+                                       oninput="validateGhatakMarks(this, ${index + 200})">
                                 ${isAlreadySaved || (savedData && savedData.marks === 'A') ? '<small class="text-success d-block">✓ Saved</small>' : ''}
                             </td>
                             <td>
@@ -1516,10 +1513,8 @@
                     const savedData = marksMap[rollNo];
                     const isAlreadySaved = savedData && savedData.marks !== undefined;
                     
-                    // Determine input properties based on saved status
-                    const inputProps = isAlreadySaved 
-                        ? `readonly class="form-control marks-input text-muted" style="background-color: #f8f9fa; opacity: 0.7;"` 
-                        : `class="form-control marks-input"`;
+                    // Always allow editing - backend handles updates correctly
+                    const inputProps = `class="form-control marks-input"`;
                     
                     const inputValue = isAlreadySaved ? savedData.marks : '';
                     const grade = isAlreadySaved ? savedData.grade : '-';
@@ -1530,14 +1525,13 @@
                     const row = `
                         <tr class="student-row ${isAlreadySaved ? 'saved-student' : ''}">
                             <td>${rollNo}</td>
-                            <td class="fw-bold ${isAlreadySaved ? 'text-muted' : ''}">${student.name}</td>
+                            <td class="fw-bold">${student.name}</td>
                             <td>${student.standard}</td>
                             <td>
                                 <input type="number" ${inputProps}
                                        min="0" max="100" value="${inputValue}"
                                        oninput="validateFirstTermMarks(this, ${uniqueId})"
-                                       id="marks-${uniqueId}"
-                                       ${isAlreadySaved ? 'title="या विद्यार्थ्याचे marks आधीच भरले आहेत"' : ''}>
+                                       id="marks-${uniqueId}">
                                 ${isAlreadySaved ? '<small class="text-success d-block">✓ Saved</small>' : ''}
                             </td>
                             <td><span class="grade-badge ${gradeClass} text-white" id="grade-${uniqueId}">${grade}</span></td>
@@ -1684,10 +1678,8 @@
                     const savedData = marksMap[rollNo];
                     const isAlreadySaved = savedData && savedData.marks !== undefined;
                     
-                    // Determine input properties based on saved status
-                    const inputProps = isAlreadySaved 
-                        ? `readonly class="form-control marks-input text-muted" style="background-color: #f8f9fa; opacity: 0.7;"` 
-                        : `class="form-control marks-input"`;
+                    // Always allow editing - backend handles updates correctly
+                    const inputProps = `class="form-control marks-input"`;
                     
                     const inputValue = isAlreadySaved ? savedData.marks : '';
                     const grade = isAlreadySaved ? savedData.grade : '-';
@@ -1698,14 +1690,13 @@
                     const row = `
                         <tr class="student-row ${isAlreadySaved ? 'saved-student' : ''}">
                             <td>${rollNo}</td>
-                            <td class="fw-bold ${isAlreadySaved ? 'text-muted' : ''}">${student.name}</td>
+                            <td class="fw-bold">${student.name}</td>
                             <td>${student.standard}</td>
                             <td>
                                 <input type="number" ${inputProps}
                                        min="0" max="100" value="${inputValue}"
                                        oninput="validateSecondTermMarks(this, ${uniqueId})"
-                                       id="marks-${uniqueId}"
-                                       ${isAlreadySaved ? 'title="या विद्यार्थ्याचे marks आधीच भरले आहेत"' : ''}>
+                                       id="marks-${uniqueId}">
                                 ${isAlreadySaved ? '<small class="text-success d-block">✓ Saved</small>' : ''}
                             </td>
                             <td><span class="grade-badge ${gradeClass} text-white" id="grade-${uniqueId}">${grade}</span></td>
@@ -2163,10 +2154,8 @@
                     const savedData = marksMap[rollNo];
                     const isAlreadySaved = savedData && savedData.marks !== undefined;
                     
-                    // Determine input properties based on saved status
-                    const inputProps = isAlreadySaved 
-                        ? `readonly class="form-control marks-input-200 text-muted" style="background-color: #f8f9fa; opacity: 0.7;"` 
-                        : `class="form-control marks-input-200"`;
+                    // Always allow editing - backend handles updates correctly
+                    const inputProps = `class="form-control marks-input-200"`;
                     
                     const inputValue = isAlreadySaved ? savedData.marks : '';
                     const grade = isAlreadySaved ? savedData.grade : '-';
@@ -2177,14 +2166,13 @@
                     const row = `
                         <tr class="student-row ${isAlreadySaved ? 'saved-student' : ''}">
                             <td>${rollNo}</td>
-                            <td class="fw-bold ${isAlreadySaved ? 'text-muted' : ''}">${student.name}</td>
+                            <td class="fw-bold">${student.name}</td>
                             <td>${standard} ${division}</td>
                             <td>
                                 <input type="number" ${inputProps}
                                        min="0" max="200" placeholder="0" value="${inputValue}"
                                        onchange="validateGhatakMarks(this, ${index + 200})" 
-                                       oninput="validateGhatakMarks(this, ${index + 200})"
-                                       ${isAlreadySaved ? 'title="या विद्यार्थ्याचे marks आधीच भरले आहेत"' : ''}>
+                                       oninput="validateGhatakMarks(this, ${index + 200})">
                                 ${isAlreadySaved ? '<small class="text-success d-block">✓ Saved</small>' : ''}
                             </td>
                             <td>
