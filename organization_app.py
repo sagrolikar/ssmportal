@@ -4682,9 +4682,9 @@ def is_class_name(text):
     import re
     # Pattern for class names: digit(s) followed by optional 'st/nd/rd/th' and a letter
     class_patterns = [
-        r'^\d+[A-Z]$',          # 9A, 10B
-        r'^\d+(st|nd|rd|th)\s*[A-Z]$',  # 5th A, 10th B
-        r'^(1st|2nd|3rd|4th|5th|6th|7th|8th|9th|10th)\s*[A-Z]$'  # Full forms
+        r'^\d+[A-Z]$',          # 9A, 10B, 11A, 12B
+        r'^\d+(st|nd|rd|th)\s*[A-Z]$',  # 5th A, 10th B, 11th A, 12th A
+        r'^(1st|2nd|3rd|4th|5th|6th|7th|8th|9th|10th|11th|12th)\s*[A-Z]$'  # Full forms
     ]
     
     for pattern in class_patterns:
@@ -14572,8 +14572,8 @@ def ensure_all_subjects():
         ]
         
         # All standards and divisions
-        all_standards = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th', '10th']
-        all_divisions = ['A', 'B', 'C']
+        all_standards = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th', '10th', '11th', '12th']
+        all_divisions = ['A', 'B', 'C', 'D', 'E', 'F']
         
         subjects_ensured = 0
         
