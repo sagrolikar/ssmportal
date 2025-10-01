@@ -7000,10 +7000,17 @@ def download_students_excel():
         
         if uploaded_students:
             for student in uploaded_students:
+                # Split standard field into Class and Division for re-upload compatibility
+                standard_full = str(student.get('standard', ''))
+                standard_parts = standard_full.split()
+                class_only = standard_parts[0] if standard_parts else ''
+                division_only = standard_parts[1] if len(standard_parts) > 1 else ''
+                
                 # Include ALL original columns with both English and Marathi headers
                 student_row = {
                     'Roll No / रोल नंबर': str(student.get('roll_no', '')),
-                    'Class / वर्ग': str(student.get('standard', '')),
+                    'Class / वर्ग': class_only,
+                    'Division / गट': division_only,
                     'GR No / जी.आर. नंबर': str(student.get('gr_no', '')),
                     'Student ID / विद्यार्थी आयडी': str(student.get('student_id', '')),
                     'Marathi Name / मराठी नाव': str(student.get('marathi_name', '')),
@@ -9271,7 +9278,7 @@ def process_student_excel_data(df):
                 col_map['roll_no'] = i
             elif 'class' in header_lower and '/' in header_lower or 'वर्ग' in header_lower:
                 col_map['class'] = i
-            elif 'div' in header_lower or 'division' in header_lower:
+            elif 'div' in header_lower or 'division' in header_lower or 'गट' in header_lower:
                 col_map['division'] = i
             elif 'gr no' in header_lower or 'जी.आर' in header_lower:
                 col_map['gr_no'] = i
