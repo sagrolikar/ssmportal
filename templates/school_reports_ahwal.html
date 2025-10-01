@@ -237,8 +237,8 @@
                             </div>
                         
                         <div class="report-controls">
-                            <div class="row">
-                                <div class="col-md-4">
+                            <div class="row justify-content-center mb-4">
+                                <div class="col-md-3">
                                     <label class="form-label fw-bold">वर्ग निवडा:</label>
                                     <select class="form-select" id="firstTermClass">
                                         {% if teacher_class %}
@@ -277,15 +277,20 @@
                                         {% endif %}
                                     </select>
                                 </div>
-
-                                <div class="col-md-4">
+                                <div class="col-md-3">
+                                    <label class="form-label fw-bold">टक्केवारी गणना साठी एकूण गुण:</label>
+                                    <input type="number" class="form-control" id="firstTermTotalMarks" 
+                                           value="120" min="50" max="300" step="10" 
+                                           title="टक्केवारी काढण्यासाठी एकूण गुण सेट करा (उदा. 100, 120, 150, 180)">
+                                </div>
+                                <div class="col-md-3">
                                     <label class="form-label fw-bold">वर्ष:</label>
                                     <select class="form-select" id="firstTermYear">
                                         <option value="2024-25">2024-25</option>
                                         <option value="2023-24">2023-24</option>
                                     </select>
                                 </div>
-                                <div class="col-md-4 d-flex align-items-end">
+                                <div class="col-md-3 d-flex align-items-end">
                                     <button class="btn btn-danger w-100" onclick="clearAllMarksFirstTerm()" title="फक्त प्रथम सत्र marks clear करा">
                                         <i class="fas fa-trash"></i> Marks Clear (प्रथम सत्र)
                                     </button>
@@ -448,8 +453,8 @@
                             </div>
                         
                         <div class="report-controls">
-                            <div class="row">
-                                <div class="col-md-4">
+                            <div class="row justify-content-center mb-4">
+                                <div class="col-md-3">
                                     <label class="form-label fw-bold">वर्ग निवडा:</label>
                                     <select class="form-select" id="secondTermClass">
                                         {% if teacher_class %}
@@ -488,14 +493,20 @@
                                         {% endif %}
                                     </select>
                                 </div>
-                                <div class="col-md-4">
+                                <div class="col-md-3">
+                                    <label class="form-label fw-bold">टक्केवारी गणना साठी एकूण गुण:</label>
+                                    <input type="number" class="form-control" id="secondTermTotalMarks" 
+                                           value="120" min="50" max="300" step="10" 
+                                           title="टक्केवारी काढण्यासाठी एकूण गुण सेट करा (उदा. 100, 120, 150, 180)">
+                                </div>
+                                <div class="col-md-3">
                                     <label class="form-label fw-bold">वर्ष:</label>
                                     <select class="form-select" id="secondTermYear">
                                         <option value="2024-25">2024-25</option>
                                         <option value="2023-24">2023-24</option>
                                     </select>
                                 </div>
-                                <div class="col-md-4 d-flex align-items-end">
+                                <div class="col-md-3 d-flex align-items-end">
                                     <button class="btn btn-warning w-100" onclick="clearAllMarksSecondTerm()" title="द्वितीय सत्र marks clear करा">
                                         <i class="fas fa-eraser"></i> Marks Clear
                                     </button>
