@@ -4119,9 +4119,11 @@ def get_unit_test_marks():
         test_no = request.args.get('test_no', 'चाचणी 1')
         subject = request.args.get('subject')  # Optional subject filter
         
+        # Always get teacher_class from session (needed later for 9th F check)
+        teacher_class = session.get('teacher_class', '5th A')
+        
         # Use teacher's actual class if parameters not provided properly
         if division == 'A' and session.get('teacher_logged_in'):
-            teacher_class = session.get('teacher_class', '5th A')
             class_parts = teacher_class.split(' ')
             if len(class_parts) > 1:
                 standard = class_parts[0]
