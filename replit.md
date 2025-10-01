@@ -3,6 +3,9 @@ This project is a comprehensive fee management system for educational institutio
 
 ## Recent Changes
 **October 01, 2025:**
+- **घटक चाचणी Subject Setup**: Added 6 standard subjects (मराठी, इंग्रजी, गणित, विज्ञान/परिसर अ.१, सा. शास्त्र/परिसर अ.२/v1/v3, हिंदी/संस्कृत) for घटक चाचणी 1-4 across all classes 5th-10th (divisions A, B, C). Total 108 subject configurations added to database.
+- **आहवाल Loading Fixes**: Fixed घटक चाचणी आहवाल not loading - removed hardcoded '5th A' and implemented dynamic class extraction from teacher session. Fixed संपूर्ण वर्गीय आहवाल PDF error by adding missing percentage fields to overall_totals dict (attendance_percentage, pass_percentage, fail_percentage).
+- **टक्केवारी गणना UI Enhancement**: Added "टक्केवारी गणना साठी एकूण गुण" input box to प्रथम सत्र and द्वितीय सत्र tabs (matching existing घटक चाचणी functionality) for customizable percentage calculation (default: 120 marks, range: 50-300).
 - **Smart Marks Re-linking System**: Implemented automatic marks preservation when student data is edited and re-uploaded. System uses multi-tier confidence scoring (Exact match, Roll-stable, Name-exact, Token-match, Fuzzy) to intelligently match edited student records to existing marks.
 - **Excel Download/Upload Format Fix**: Fixed format mismatch between downloaded and uploaded Excel files. Download now separates Class and Division into two columns for seamless re-upload compatibility.
 - **Transaction Safety**: Added complete database transaction handling with rollback on failures, ensuring data integrity during marks re-linking operations.
