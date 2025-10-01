@@ -3208,35 +3208,29 @@ def school_report_subjects():
     teacher_class = session.get('teacher_class')
     is_master_admin = (session.get('teacher_username') == '2554')
     
-    all_subjects = [
-        # 6th A subjects
-        {'id': 1, 'name': 'मराठी', 'code': 'MAR601', 'standard': '6th', 'division': 'A', 'max_marks': 100, 'teacher': 'dhanjay', 'students': 3, 'avg_marks': 84.2, 'created_at': datetime.now()},
-        {'id': 2, 'name': 'गणित', 'code': 'MATH601', 'standard': '6th', 'division': 'A', 'max_marks': 100, 'teacher': 'dhanjay', 'students': 3, 'avg_marks': 86.3, 'created_at': datetime.now()},
-        {'id': 3, 'name': 'विज्ञान', 'code': 'SCI601', 'standard': '6th', 'division': 'A', 'max_marks': 100, 'teacher': 'dhanjay', 'students': 3, 'avg_marks': 85.7, 'created_at': datetime.now()},
-        {'id': 4, 'name': 'इंग्रजी', 'code': 'ENG601', 'standard': '6th', 'division': 'A', 'max_marks': 100, 'teacher': 'dhanjay', 'students': 3, 'avg_marks': 78.3, 'created_at': datetime.now()},
+    # 🔥 LOAD REAL SUBJECTS FROM DATABASE (not hardcoded demo data)
+    try:
+        if is_master_admin:
+            # Admin sees all subjects
+            all_subjects = Subject.query.filter_by(is_active=True).all()
+        elif teacher_class and ' ' in teacher_class:
+            # Parse teacher's class (e.g., "7th A" → standard="7th", division="A")
+            class_name, division = teacher_class.split(' ', 1)
+            # Load subjects for this specific class
+            all_subjects = Subject.query.filter_by(
+                standard=class_name,
+                division=division,
+                is_active=True
+            ).all()
+        else:
+            all_subjects = []
         
-        # Other classes
-        {'id': 5, 'name': 'मराठी', 'code': 'MAR801', 'standard': '8th', 'division': 'A', 'max_marks': 100, 'teacher': 'श्रीमती पाटील', 'students': 2, 'avg_marks': 83.5, 'created_at': datetime.now()},
-        {'id': 6, 'name': 'गणित', 'code': 'MATH1001', 'standard': '10th', 'division': 'A', 'max_marks': 100, 'teacher': 'श्री देसाई', 'students': 1, 'avg_marks': 89.0, 'created_at': datetime.now()},
-    ]
+        print(f"📚 Subject Management: Loaded {len(all_subjects)} subjects from database for {teacher_class}")
+    except Exception as e:
+        print(f"❌ Error loading subjects from database: {e}")
+        all_subjects = []
     
-    # Filter subjects by teacher's class
-    if is_master_admin:
-        subjects = all_subjects
-    elif teacher_class and ' ' in teacher_class:
-        class_name, division = teacher_class.split(' ', 1)
-        subjects = [s for s in all_subjects if s['standard'] == class_name and s['division'] == division]
-    else:
-        subjects = []
-    
-    # Convert dictionaries to objects with attributes
-    class SubjectObj:
-        def __init__(self, data):
-            for key, value in data.items():
-                setattr(self, key, value)
-    
-    subject_objects = [SubjectObj(s) for s in subjects]
-    return render_template('report_subjects.html', subjects=subject_objects)
+    return render_template('report_subjects.html', subjects=all_subjects, teacher_class=teacher_class)
 
 @app.route('/school-reports/exams')
 def school_report_exams():
