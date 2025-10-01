@@ -2335,6 +2335,21 @@
             return firstTermClass || secondTermClass || unitTestClass || '{{ teacher_class or "6th C" }}' || 'N/A';
         }
 
+        // Universal function: Get supervisor name based on class (matches backend logic)
+        function getSupervisorNameForClass(classStr) {
+            // Extract first number from class string (handles "7th A", "7 A", "Std 7", etc.)
+            const match = classStr.match(/(\d+)/);
+            const classNum = match ? match[1] : '0';
+            
+            // Classes 5 and 7 → श्री. प्रल्हाद नरडेवाड
+            if (classNum === '5' || classNum === '7') {
+                return 'श्री. प्रल्हाद नरडेवाड';
+            }
+            
+            // All other classes → श्री. विकास देसाई
+            return 'श्री. विकास देसाई';
+        }
+
         // Open Comprehensive Unit Test PDF with selected test number
         function openComprehensiveUnitTestPDF() {
             const testNo = document.getElementById('unitTestNo').value;
@@ -2699,35 +2714,7 @@
                                     पर्यवेक्षक
                                 </div>
                                 <div style="font-size: 9px; color: #666; margin-top: 2px;">
-                                    ${(() => {
-                                        // Extract class from table to determine supervisor
-                                        const rows = tableClone.querySelectorAll('tbody tr');
-                                        let currentClass = '';
-                                        
-                                        if (rows.length > 0) {
-                                            const firstRowCells = rows[0].querySelectorAll('td');
-                                            if (firstRowCells.length > 1) {
-                                                const nameCell = firstRowCells[1].textContent;
-                                                const classMatch = nameCell.match(/(\d+(?:st|nd|rd|th))/i);
-                                                if (classMatch) {
-                                                    currentClass = classMatch[1];
-                                                }
-                                            }
-                                        }
-                                        
-                                        // If no class found from table, try getCurrentClass()
-                                        if (!currentClass) {
-                                            currentClass = getCurrentClass();
-                                        }
-                                        
-                                        // Determine supervisor based on class
-                                        const classNum = currentClass.toLowerCase();
-                                        if (classNum.includes('5') || classNum.includes('7')) {
-                                            return 'श्री. प्रल्हाद नरडेवाड';
-                                        } else {
-                                            return 'श्री. विकास देसाई';
-                                        }
-                                    })()}
+                                    ${getSupervisorNameForClass(getCurrentClass())}
                                 </div>
                             </div>
                             <div style="text-align: center; width: 30%;">
