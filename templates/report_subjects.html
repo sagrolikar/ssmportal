@@ -107,10 +107,10 @@
                         {% for subject in subjects %}
                         <tr>
                             <td>{{ subject.name }}</td>
-                            <td>{{ subject.code }}</td>
+                            <td>{{ subject.code or 'N/A' }}</td>
                             <td>{{ subject.standard }}</td>
                             <td>{{ subject.max_marks }}</td>
-                            <td>{{ subject.created_at.strftime('%d/%m/%Y') }}</td>
+                            <td>{{ subject.created_at.strftime('%d/%m/%Y') if subject.created_at else 'N/A' }}</td>
                             <td>
                                 <button class="btn btn-sm btn-warning" onclick="editSubject({{ subject.id }})">
                                     <i class="fas fa-edit"></i>
