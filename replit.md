@@ -2,6 +2,12 @@
 This project is a comprehensive fee management system for educational institutions, specifically designed for संस्कृति संवर्धन मंडळ (Cultural Development Association). Its primary purpose is to provide a robust, multi-user system for student management, fee collection, receipt generation, and reporting. Key capabilities include support for multiple fee types and payment modes, localized features like dual receipt printing and Marathi language support. The business vision is to streamline administrative tasks for educational bodies and centralize various organizational management aspects, including academic, financial, and administrative operations, contributing to efficient organizational growth and social development initiatives.
 
 ## Recent Changes
+**October 01, 2025:**
+- **Smart Marks Re-linking System**: Implemented automatic marks preservation when student data is edited and re-uploaded. System uses multi-tier confidence scoring (Exact match, Roll-stable, Name-exact, Token-match, Fuzzy) to intelligently match edited student records to existing marks.
+- **Excel Download/Upload Format Fix**: Fixed format mismatch between downloaded and uploaded Excel files. Download now separates Class and Division into two columns for seamless re-upload compatibility.
+- **Transaction Safety**: Added complete database transaction handling with rollback on failures, ensuring data integrity during marks re-linking operations.
+- **Conflict Resolution**: Implemented smart conflict detection to prevent unique constraint violations when updating marks with edited student information.
+
 **September 22, 2025:**
 - **SMS Sheet Complete Overhaul**: Rebuilt SMS functionality with database integration for real mobile numbers and proper class-wise filtering.
 - **Real Mobile Number Integration**: Fixed mobile number extraction from uploaded Excel data stored in student_data table, eliminating artificial demo numbers.
