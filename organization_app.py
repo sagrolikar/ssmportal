@@ -6754,7 +6754,7 @@ def get_subjects():
         for subject in subjects:
             subject_names.append(subject.name)
         
-        # Also check for subjects that have actual marks in database
+        # Also check for subjects that have actual marks in database (ALL exam types)
         if exam_type_marathi == 'घटक चाचणी':
             # For unit tests, get subjects that have actual marks
             saved_marks_subjects = db.session.query(GhatakMarks.subject).filter(
@@ -6766,10 +6766,31 @@ def get_subjects():
                 if subject_row.subject not in subject_names:
                     subject_names.append(subject_row.subject)
         
-        # Remove default subjects if no marks exist for them
-        # Only keep subjects that are either custom or have saved marks
+        elif exam_type_marathi == 'प्रथम सत्र':
+            # For first term, get subjects that have actual marks
+            saved_marks_subjects = db.session.query(FirstTermMarks.subject).filter(
+                FirstTermMarks.standard == standard,
+                FirstTermMarks.division == division
+            ).distinct().all()
+            
+            for subject_row in saved_marks_subjects:
+                if subject_row.subject not in subject_names:
+                    subject_names.append(subject_row.subject)
         
-        print(f"DEBUG: Found {len(subject_names)} subjects with saved marks: {subject_names}")
+        elif exam_type_marathi == 'द्वितीय सत्र':
+            # For second term, get subjects that have actual marks
+            saved_marks_subjects = db.session.query(SecondTermMarks.subject).filter(
+                SecondTermMarks.standard == standard,
+                SecondTermMarks.division == division
+            ).distinct().all()
+            
+            for subject_row in saved_marks_subjects:
+                if subject_row.subject not in subject_names:
+                    subject_names.append(subject_row.subject)
+        
+        # Only keep subjects that are either configured in Subject table OR have saved marks
+        
+        print(f"DEBUG: Found {len(subject_names)} subjects for {exam_type_marathi}: {subject_names}")
         
         return jsonify({
             'success': True,
