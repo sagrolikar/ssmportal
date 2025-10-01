@@ -3870,9 +3870,12 @@ def get_profile_name(field_name, default_name):
 
 def get_supervisor_name_by_class(standard):
     """Get supervisor name based on class - श्री. प्रल्हाद नरडेवाड for classes 5 & 7"""
-    # Extract numeric standard (remove 'th' if present)
+    import re
+    
+    # Extract numeric class from any format: "7th A", "7 A", "Std 7", "7", etc.
     if isinstance(standard, str):
-        std_num = standard.replace('th', '').strip()
+        match = re.search(r'(\d+)', standard)
+        std_num = match.group(1) if match else '0'
     else:
         std_num = str(standard)
     
@@ -3880,8 +3883,8 @@ def get_supervisor_name_by_class(standard):
     if std_num in ['5', '7']:
         return 'श्री. प्रल्हाद नरडेवाड'
     
-    # Other classes → use default from profile
-    return get_profile_name('supervisor_name', 'श्री. विकास देसाई')
+    # Other classes → श्री. विकास देसाई
+    return 'श्री. विकास देसाई'
 
 def load_student_saved_marks(roll_no, standard, test_name):
     """Load saved marks for a specific student from DATABASE"""
