@@ -2696,18 +2696,38 @@
                             </div>
                             <div style="text-align: center; width: 30%;">
                                 <div style="border-top: 1px solid #000; padding-top: 5px; font-weight: bold; font-size: 11px;">
-                                    {% if teacher_class and ('9th' in teacher_class or '10th' in teacher_class) %}
-                                    उपमुख्याध्यापक
-                                    {% else %}
                                     पर्यवेक्षक
-                                    {% endif %}
                                 </div>
                                 <div style="font-size: 9px; color: #666; margin-top: 2px;">
-                                    {% if teacher_class and ('9th' in teacher_class or '10th' in teacher_class) %}
-                                    श्री विभुते संभाजी
-                                    {% else %}
-                                    श्री. आकाश शिंदे
-                                    {% endif %}
+                                    ${(() => {
+                                        // Extract class from table to determine supervisor
+                                        const rows = tableClone.querySelectorAll('tbody tr');
+                                        let currentClass = '';
+                                        
+                                        if (rows.length > 0) {
+                                            const firstRowCells = rows[0].querySelectorAll('td');
+                                            if (firstRowCells.length > 1) {
+                                                const nameCell = firstRowCells[1].textContent;
+                                                const classMatch = nameCell.match(/(\d+(?:st|nd|rd|th))/i);
+                                                if (classMatch) {
+                                                    currentClass = classMatch[1];
+                                                }
+                                            }
+                                        }
+                                        
+                                        // If no class found from table, try getCurrentClass()
+                                        if (!currentClass) {
+                                            currentClass = getCurrentClass();
+                                        }
+                                        
+                                        // Determine supervisor based on class
+                                        const classNum = currentClass.toLowerCase();
+                                        if (classNum.includes('5') || classNum.includes('7')) {
+                                            return 'श्री. प्रल्हाद नरडेवाड';
+                                        } else {
+                                            return 'श्री. विकास देसाई';
+                                        }
+                                    })()}
                                 </div>
                             </div>
                             <div style="text-align: center; width: 30%;">
