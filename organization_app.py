@@ -3580,6 +3580,18 @@ def school_reports_ahwal():
                     
                     print(f"🚀 OPTIMIZED: Loaded द्वितीय सत्र marks for {len(marks_cache)} students in ONE query!")
             
+            # 🚀 Parse standard/division ONCE (not for each student)
+            if teacher_class and ' ' in teacher_class:
+                std_parts = teacher_class.split(' ')
+                display_standard = std_parts[0]  # e.g. '5th' 
+                display_division = std_parts[1]  # e.g. 'B'
+                # Remove 'th' suffix for comparison
+                standard_for_calc = display_standard[:-2] if display_standard.endswith('th') else display_standard
+            else:
+                display_standard = '5th'
+                display_division = 'A'
+                standard_for_calc = '5'
+            
             # Convert to display format with existing marks
             for i, student in enumerate(uploaded_data, 1):
                 # Use actual roll number from data, not sequential
@@ -3588,34 +3600,9 @@ def school_reports_ahwal():
                                student.get('english_name') or 
                                student.get('name', f'Student {actual_roll_no}'))
                 
-                # Parse standard and division from TEACHER SESSION - NOT from student data
-                if teacher_class and ' ' in teacher_class:
-                    std_parts = teacher_class.split(' ')
-                    standard = std_parts[0]  # e.g. '5th' -> '5'
-                    division = std_parts[1]  # e.g. 'B'
-                    # Remove 'th' suffix if present
-                    if standard.endswith('th'):
-                        standard = standard[:-2]
-                else:
-                    standard = '5'
-                    division = 'A'
-                print(f"🔄 Using teacher's actual class for marks loading: {teacher_class} -> {standard}_{division}")
-                
                 # 🎯 LOAD SUBJECTS FROM DATABASE (Subject Management) - NO HARDCODED DEFAULTS!
                 # Get subjects configured for this class and exam type from Subject table
                 saved_marks = {}
-                
-                # Map tab_type to exam_type for database query
-                exam_type_map = {
-                    'first': 'प्रथम सत्र',
-                    'second': 'द्वितीय सत्र', 
-                    'unit': 'घटक चाचणी'
-                }
-                exam_type = exam_type_map.get(tab_type, 'घटक चाचणी')
-                
-                # DON'T pre-initialize saved_marks - only add subjects that have actual marks
-                # This prevents showing empty columns for subjects without marks
-                print(f"📚 Will only load subjects with actual marks from database (no pre-initialization)")
                 
                 # Load marks based on tab type - STRICT TAB ISOLATION
                 marks_dir = 'student_marks'
@@ -3627,35 +3614,10 @@ def school_reports_ahwal():
                     elif tab_type == 'second':
                         expected_type = 'द्वितीय सत्र'
                     
-                    if tab_type == 'unit':
-                        # 🚀 Use cached marks instead of individual queries
-                        if str(actual_roll_no) in marks_cache:
-                            saved_marks = marks_cache[str(actual_roll_no)]
-                            print(f"✅ CACHE HIT: Loaded {len(saved_marks)} subjects for Roll {actual_roll_no} from cache")
-                        else:
-                            print(f"⚠️ CACHE MISS: No marks found for Roll {actual_roll_no}")
-                        
-                        # No need to process JSON files for unit tests
+                    if tab_type in ['unit', 'first', 'second']:
+                        # 🚀 Use cached marks (optimized)
+                        saved_marks = marks_cache.get(str(actual_roll_no), {})
                         relevant_files = []
-                        # Loading unit test marks from CACHE (optimized)
-                    elif tab_type == 'first':
-                        # 🚀 Use cached marks instead of JSON files
-                        if str(actual_roll_no) in marks_cache:
-                            saved_marks = marks_cache[str(actual_roll_no)]
-                            print(f"✅ CACHE HIT: Loaded {len(saved_marks)} प्रथम सत्र subjects for Roll {actual_roll_no} from cache")
-                        else:
-                            print(f"⚠️ CACHE MISS: No प्रथम सत्र marks found for Roll {actual_roll_no}")
-                        relevant_files = []
-                        # Loading first term marks from CACHE (optimized)
-                    elif tab_type == 'second':
-                        # 🚀 Use cached marks instead of JSON files
-                        if str(actual_roll_no) in marks_cache:
-                            saved_marks = marks_cache[str(actual_roll_no)]
-                            print(f"✅ CACHE HIT: Loaded {len(saved_marks)} द्वितीय सत्र subjects for Roll {actual_roll_no} from cache")
-                        else:
-                            print(f"⚠️ CACHE MISS: No द्वितीय सत्र marks found for Roll {actual_roll_no}")
-                        relevant_files = []
-                        # Loading second term marks from CACHE (optimized)
                     else:
                         relevant_files = []
                     
@@ -3721,8 +3683,8 @@ def school_reports_ahwal():
                 student_dict = {
                     'roll_no': actual_roll_no,
                     'name': student_name,
-                    'standard': standard,
-                    'division': division,
+                    'standard': standard_for_calc,
+                    'division': display_division,
                     'total_marks': 0,
                     'percentage': 0.0,
                     'grade': 'D',
@@ -3732,10 +3694,6 @@ def school_reports_ahwal():
                 # ✅ Add ALL subjects from saved_marks to student_dict
                 for subject_key, marks_value in saved_marks.items():
                     student_dict[subject_key] = marks_value
-                    print(f"✅ SUBJECT ADDED: {subject_key} = {marks_value}")
-                
-                print(f"📋 STUDENT_DICT KEYS for Roll {actual_roll_no}: {list(student_dict.keys())}")
-                print(f"📊 TOTAL SAVED_MARKS KEYS: {list(saved_marks.keys())}")
                 
                 # DEBUG: Log saved_marks before creating student_dict
                 if actual_roll_no == "1":
