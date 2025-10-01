@@ -5749,12 +5749,112 @@ def result_entry():
     else:
         filtered_students = []
     
-    subjects = ['मराठी', 'हिंदी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल']
+    # 🎯 DYNAMIC SUBJECTS: Load from Subject Management table (like ahwal page)
+    import re
+    
+    # Parse teacher class for subject lookup - ALWAYS initialize variables
+    first_term_subjects = []
+    second_term_subjects = []
+    ghatak_subjects = []
+    student_standard = None
+    student_division = None
+    
+    if teacher_class:
+        # Parse class with regex for robustness (handles "7th A", "7A", "7 A", etc.)
+        class_match = re.match(r'(\d+)(?:st|nd|rd|th)?\s*([A-Za-z])', teacher_class)
+        if class_match:
+            student_standard = f"{class_match.group(1)}th"  # Normalize to "5th", "6th" etc
+            student_division = class_match.group(2).upper()  # Normalize to "A", "B" etc
+        elif ' ' in teacher_class:
+            # Fallback parsing for spaced format
+            class_parts = teacher_class.split(' ')
+            student_standard = class_parts[0] if class_parts else '5th'
+            student_division = class_parts[1] if len(class_parts) > 1 else 'A'
+        else:
+            # No space format - use default
+            student_standard = teacher_class if teacher_class else '5th'
+            student_division = 'A'
+        
+        print(f"🔍 RESULT ENTRY: Parsed class '{teacher_class}' → standard='{student_standard}', division='{student_division}'")
+        
+        # Load subjects for each exam type from Subject Management table
+        try:
+            # प्रथम सत्र subjects
+            first_subjects = Subject.query.filter_by(
+                standard=student_standard,
+                division=student_division,
+                exam_type='प्रथम सत्र',
+                is_active=True
+            ).all()
+            first_term_subjects = [s.name for s in first_subjects] if first_subjects else []
+            
+            # द्वितीय सत्र subjects
+            second_subjects = Subject.query.filter_by(
+                standard=student_standard,
+                division=student_division,
+                exam_type='द्वितीय सत्र',
+                is_active=True
+            ).all()
+            second_term_subjects = [s.name for s in second_subjects] if second_subjects else []
+            
+            # घटक चाचणी subjects
+            ghatak_subjects_db = Subject.query.filter_by(
+                standard=student_standard,
+                division=student_division,
+                exam_type='घटक चाचणी',
+                is_active=True
+            ).all()
+            ghatak_subjects = [s.name for s in ghatak_subjects_db] if ghatak_subjects_db else []
+            
+            print(f"📚 Loaded subjects - First:{len(first_term_subjects)}, Second:{len(second_term_subjects)}, Ghatak:{len(ghatak_subjects)}")
+            
+        except Exception as e:
+            print(f"❌ Error loading subjects from Subject Management: {e}")
+    
+    # Fallback: If no subjects configured, get from saved marks (जो subjects के marks save हैं)
+    # IMPORTANT: Don't depend on filtered_students - load subjects independently
+    if not first_term_subjects and student_standard and student_division:
+        try:
+            # Get distinct subjects from FirstTermMarks for this class
+            first_marks = FirstTermMarks.query.filter_by(
+                standard=student_standard,
+                division=student_division
+            ).with_entities(FirstTermMarks.subject).distinct().all()
+            first_term_subjects = [m[0] for m in first_marks] if first_marks else []
+            print(f"📊 Loaded {len(first_term_subjects)} subjects from saved FirstTermMarks")
+        except Exception as e:
+            print(f"Warning: Could not load first term subjects from marks: {e}")
+    
+    if not second_term_subjects and student_standard and student_division:
+        try:
+            # Get distinct subjects from SecondTermMarks for this class
+            second_marks = SecondTermMarks.query.filter_by(
+                standard=student_standard,
+                division=student_division
+            ).with_entities(SecondTermMarks.subject).distinct().all()
+            second_term_subjects = [m[0] for m in second_marks] if second_marks else []
+            print(f"📊 Loaded {len(second_term_subjects)} subjects from saved SecondTermMarks")
+        except Exception as e:
+            print(f"Warning: Could not load second term subjects from marks: {e}")
+    
+    if not ghatak_subjects and student_standard and student_division:
+        try:
+            # Get distinct subjects from GhatakMarks for this class
+            ghatak_marks = GhatakMarks.query.filter_by(
+                standard=student_standard,
+                division=student_division
+            ).with_entities(GhatakMarks.subject).distinct().all()
+            ghatak_subjects = [m[0] for m in ghatak_marks] if ghatak_marks else []
+            print(f"📊 Loaded {len(ghatak_subjects)} subjects from saved GhatakMarks")
+        except Exception as e:
+            print(f"Warning: Could not load ghatak subjects from marks: {e}")
     
     # Pass teacher info and filtered data to template
     context = {
         'students': filtered_students,
-        'subjects': subjects,
+        'first_term_subjects': first_term_subjects,
+        'second_term_subjects': second_term_subjects,
+        'ghatak_subjects': ghatak_subjects,
         'teacher_class': teacher_class,
         'teacher_name': teacher_name,
         'class_filter_active': bool(teacher_class),

@@ -209,14 +209,13 @@
                                 <label class="form-label text-white fw-bold">विषय निवडा:</label>
                                 <div class="d-flex gap-1">
                                     <select class="form-select" id="firstTermSubject">
-                                        <option>मराठी</option>
-                                        <option>हिंदी</option>
-                                        <option>संस्कृत</option>
-                                        <option>इंग्रजी</option>
-                                        <option>गणित</option>
-                                        <option>विज्ञान</option>
-                                        <option>इतिहास</option>
-                                        <option>भूगोल</option>
+                                        {% if first_term_subjects %}
+                                            {% for subject in first_term_subjects %}
+                                            <option>{{ subject }}</option>
+                                            {% endfor %}
+                                        {% else %}
+                                            <option disabled>कोणतेही विषय नाही (marks save करा)</option>
+                                        {% endif %}
                                     </select>
                                     <button class="btn btn-light btn-sm" onclick="addNewSubject('first')" title="नवा विषय जोडा">
                                         <i class="fas fa-plus"></i>
@@ -321,14 +320,13 @@
                                 <label class="form-label text-white fw-bold">विषय निवडा:</label>
                                 <div class="d-flex gap-1">
                                     <select class="form-select" id="secondTermSubject">
-                                        <option>मराठी</option>
-                                        <option>हिंदी</option>
-                                        <option>संस्कृत</option>
-                                        <option>इंग्रजी</option>
-                                        <option>गणित</option>
-                                        <option>विज्ञान</option>
-                                        <option>इतिहास</option>
-                                        <option>भूगोल</option>
+                                        {% if second_term_subjects %}
+                                            {% for subject in second_term_subjects %}
+                                            <option>{{ subject }}</option>
+                                            {% endfor %}
+                                        {% else %}
+                                            <option disabled>कोणतेही विषय नाही (marks save करा)</option>
+                                        {% endif %}
                                     </select>
                                     <button class="btn btn-light btn-sm" onclick="addNewSubject('second')" title="नवा विषय जोडा">
                                         <i class="fas fa-plus"></i>
@@ -443,14 +441,13 @@
                                 <label class="form-label">विषय:</label>
                                 <div class="d-flex gap-1">
                                     <select class="form-select" id="ghatakSubject">
-                                        <option>मराठी</option>
-                                        <option>हिंदी</option>
-                                        <option>संस्कृत</option>
-                                        <option>इंग्रजी</option>
-                                        <option>गणित</option>
-                                        <option>विज्ञान</option>
-                                        <option>इतिहास</option>
-                                        <option>भूगोल</option>
+                                        {% if ghatak_subjects %}
+                                            {% for subject in ghatak_subjects %}
+                                            <option>{{ subject }}</option>
+                                            {% endfor %}
+                                        {% else %}
+                                            <option disabled>कोणतेही विषय नाही (marks save करा)</option>
+                                        {% endif %}
                                     </select>
                                     <button class="btn btn-outline-success btn-sm" onclick="addNewSubject('ghatak')" title="नवा विषय जोडा">
                                         <i class="fas fa-plus"></i>
