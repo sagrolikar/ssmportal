@@ -663,6 +663,216 @@ def detect_changes():
     # AUTO BACKUP DISABLED - Manual backup only
     pass
 
+# ============== SMART MATCHING UTILITIES FOR MARKS RE-LINKING ==============
+
+def normalize_name(name):
+    """Normalize name for matching - handles Marathi text"""
+    import unicodedata
+    import re
+    
+    if not name:
+        return ""
+    
+    name = str(name)
+    name = unicodedata.normalize('NFC', name)
+    name = name.strip()
+    name = re.sub(r'\s+', ' ', name)
+    name = re.sub(r'[^\w\s]', '', name)
+    name = name.lower()
+    
+    return name
+
+def calculate_name_similarity(name1, name2):
+    """Calculate similarity score between two names using SequenceMatcher"""
+    from difflib import SequenceMatcher
+    
+    norm1 = normalize_name(name1)
+    norm2 = normalize_name(name2)
+    
+    if not norm1 or not norm2:
+        return 0.0
+    
+    return SequenceMatcher(None, norm1, norm2).ratio()
+
+def extract_name_tokens(name):
+    """Extract name tokens for token-based matching"""
+    norm = normalize_name(name)
+    if not norm:
+        return set()
+    return set(norm.split())
+
+def match_student_to_marks(new_student, old_students_with_marks, standard):
+    """
+    Match new uploaded student to old student records with marks
+    Returns: (best_match_student, confidence_score, match_type)
+    """
+    new_roll = str(new_student.get('roll_no', '')).strip()
+    new_name = new_student.get('marathi_name', '')
+    new_name_norm = normalize_name(new_name)
+    new_tokens = extract_name_tokens(new_name)
+    
+    best_match = None
+    best_score = 0.0
+    match_type = 'none'
+    
+    for old_student in old_students_with_marks:
+        old_roll = str(old_student.get('roll_no', '')).strip()
+        old_name = old_student.get('name', '')
+        old_name_norm = normalize_name(old_name)
+        old_standard = old_student.get('standard', '')
+        
+        if old_standard != standard:
+            continue
+        
+        score = 0.0
+        current_match_type = 'none'
+        
+        if new_roll and old_roll and new_roll == old_roll and new_name_norm == old_name_norm:
+            score = 1.00
+            current_match_type = 'exact'
+        elif new_roll and old_roll and new_roll == old_roll:
+            name_sim = calculate_name_similarity(new_name, old_name)
+            if name_sim >= 0.93:
+                score = 0.97
+                current_match_type = 'roll_stable'
+        elif new_name_norm == old_name_norm:
+            score = 0.95
+            current_match_type = 'name_exact'
+        else:
+            old_tokens = extract_name_tokens(old_name)
+            if new_tokens and old_tokens:
+                overlap = len(new_tokens & old_tokens)
+                union = len(new_tokens | old_tokens)
+                if union > 0:
+                    token_sim = overlap / union
+                    if token_sim >= 0.75:
+                        score = 0.92
+                        current_match_type = 'token_match'
+            
+            if score < 0.92:
+                fuzzy_sim = calculate_name_similarity(new_name, old_name)
+                if fuzzy_sim >= 0.91:
+                    score = 0.91
+                    current_match_type = 'fuzzy'
+        
+        if score > best_score:
+            best_score = score
+            best_match = old_student
+            match_type = current_match_type
+    
+    return best_match, best_score, match_type
+
+def relink_marks_after_upload(uploaded_students, teacher_class):
+    """
+    Re-link marks to newly uploaded students after Excel upload
+    Returns summary report of relinking operation
+    """
+    try:
+        parts = teacher_class.split()
+        standard = parts[0] if parts else teacher_class
+        division = parts[1] if len(parts) > 1 else ''
+        
+        old_students_query = GhatakMarks.query.filter_by(
+            standard=standard
+        )
+        if division:
+            old_students_query = old_students_query.filter_by(division=division)
+        
+        old_marks = old_students_query.all()
+        
+        old_students_with_marks = []
+        for mark_record in old_marks:
+            student_key = f"{mark_record.roll_no}_{mark_record.name}"
+            if not any(s.get('key') == student_key for s in old_students_with_marks):
+                old_students_with_marks.append({
+                    'roll_no': mark_record.roll_no,
+                    'name': mark_record.name,
+                    'standard': mark_record.standard,
+                    'division': mark_record.division,
+                    'key': student_key
+                })
+        
+        if not old_students_with_marks:
+            return {
+                'success': True,
+                'auto_linked': 0,
+                'ambiguous': 0,
+                'unmatched': 0,
+                'total_old': 0,
+                'message': 'No previous marks found to re-link'
+            }
+        
+        auto_linked = 0
+        ambiguous = 0
+        unmatched = 0
+        updates = []
+        
+        for old_student in old_students_with_marks:
+            best_match, score, match_type = match_student_to_marks(
+                {'roll_no': old_student['roll_no'], 'marathi_name': old_student['name']},
+                uploaded_students,
+                standard
+            )
+            
+            if score >= 0.93:
+                new_roll = str(best_match.get('roll_no', '')).strip()
+                new_name = best_match.get('marathi_name', '')
+                
+                if new_roll != old_student['roll_no'] or new_name != old_student['name']:
+                    updates.append({
+                        'old_roll': old_student['roll_no'],
+                        'old_name': old_student['name'],
+                        'new_roll': new_roll,
+                        'new_name': new_name,
+                        'standard': standard,
+                        'division': division,
+                        'score': score,
+                        'match_type': match_type
+                    })
+                    auto_linked += 1
+            elif score >= 0.85:
+                ambiguous += 1
+            else:
+                unmatched += 1
+        
+        if updates:
+            for update in updates:
+                marks_to_update = GhatakMarks.query.filter_by(
+                    roll_no=update['old_roll'],
+                    name=update['old_name'],
+                    standard=update['standard']
+                )
+                if update['division']:
+                    marks_to_update = marks_to_update.filter_by(division=update['division'])
+                
+                for mark in marks_to_update.all():
+                    mark.roll_no = update['new_roll']
+                    mark.name = update['new_name']
+                    print(f"✅ Re-linked: {update['old_name']} (Roll {update['old_roll']}) → {update['new_name']} (Roll {update['new_roll']}) [Score: {update['score']:.2f}]")
+            
+            db.session.commit()
+            print(f"💾 Successfully re-linked {len(updates)} students' marks!")
+        
+        return {
+            'success': True,
+            'auto_linked': auto_linked,
+            'ambiguous': ambiguous,
+            'unmatched': unmatched,
+            'total_old': len(old_students_with_marks),
+            'updates': updates
+        }
+        
+    except Exception as e:
+        print(f"❌ Error in marks re-linking: {str(e)}")
+        db.session.rollback()
+        return {
+            'success': False,
+            'error': str(e),
+            'auto_linked': 0,
+            'ambiguous': 0,
+            'unmatched': 0
+        }
+
 # STUDENT MANAGEMENT API ROUTES
 @app.route('/school-reports/delete-student-main/<int:student_id>', methods=['DELETE'])
 def delete_student_from_main_data(student_id):
