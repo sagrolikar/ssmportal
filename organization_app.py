@@ -836,22 +836,62 @@ def relink_marks_after_upload(uploaded_students, teacher_class):
                 unmatched += 1
         
         if updates:
-            for update in updates:
-                marks_to_update = GhatakMarks.query.filter_by(
-                    roll_no=update['old_roll'],
-                    name=update['old_name'],
-                    standard=update['standard']
-                )
-                if update['division']:
-                    marks_to_update = marks_to_update.filter_by(division=update['division'])
-                
-                for mark in marks_to_update.all():
-                    mark.roll_no = update['new_roll']
-                    mark.name = update['new_name']
-                    print(f"✅ Re-linked: {update['old_name']} (Roll {update['old_roll']}) → {update['new_name']} (Roll {update['new_roll']}) [Score: {update['score']:.2f}]")
+            successful_updates = 0
+            failed_updates = 0
             
-            db.session.commit()
-            print(f"💾 Successfully re-linked {len(updates)} students' marks!")
+            try:
+                for update in updates:
+                    try:
+                        marks_to_update = GhatakMarks.query.filter_by(
+                            roll_no=update['old_roll'],
+                            name=update['old_name'],
+                            standard=update['standard']
+                        )
+                        if update['division']:
+                            marks_to_update = marks_to_update.filter_by(division=update['division'])
+                        
+                        updated_count = 0
+                        for mark in marks_to_update.all():
+                            conflict_query = GhatakMarks.query.filter_by(
+                                roll_no=update['new_roll'],
+                                standard=update['standard'],
+                                division=mark.division,
+                                test_no=mark.test_no,
+                                subject=mark.subject
+                            )
+                            existing_conflict = conflict_query.first()
+                            
+                            if existing_conflict and existing_conflict.id != mark.id:
+                                print(f"⚠️ CONFLICT SKIP: {update['new_name']} (Roll {update['new_roll']}) already has marks for {mark.subject} in {mark.test_no}")
+                                continue
+                            
+                            mark.roll_no = update['new_roll']
+                            mark.name = update['new_name']
+                            updated_count += 1
+                        
+                        if updated_count > 0:
+                            successful_updates += 1
+                            print(f"✅ Re-linked: {update['old_name']} (Roll {update['old_roll']}) → {update['new_name']} (Roll {update['new_roll']}) [{updated_count} records, Score: {update['score']:.2f}]")
+                        
+                    except Exception as update_error:
+                        failed_updates += 1
+                        print(f"❌ Failed to re-link {update['old_name']}: {str(update_error)}")
+                        continue
+                
+                db.session.commit()
+                print(f"💾 Re-linking commit successful: {successful_updates} students updated, {failed_updates} failed")
+                
+            except Exception as commit_error:
+                db.session.rollback()
+                print(f"❌ CRITICAL: Re-linking commit failed, all changes rolled back: {str(commit_error)}")
+                return {
+                    'success': False,
+                    'error': f'Commit failed: {str(commit_error)}',
+                    'auto_linked': 0,
+                    'ambiguous': ambiguous,
+                    'unmatched': unmatched,
+                    'total_old': len(old_students_with_marks)
+                }
         
         return {
             'success': True,
@@ -9420,6 +9460,27 @@ def upload_students():
                 session['teacher_data_file'] = temp_file
                 print(f"DEBUG: Teacher {teacher_id} uploaded {len(processed_students)} students for class {teacher_class}")
                 print(f"DEBUG: Data saved to: {temp_file}")
+                
+                # 🔗 SMART RE-LINKING: Automatically re-link marks to uploaded students
+                try:
+                    print(f"\n🔍 Starting smart re-linking for {original_teacher_class}...")
+                    relink_result = relink_marks_after_upload(processed_students, original_teacher_class)
+                    
+                    if relink_result['success']:
+                        if relink_result['auto_linked'] > 0:
+                            flash(f"✓ {relink_result['auto_linked']} विद्यार्थ्यांचे marks automatically re-linked केले!", 'success')
+                            print(f"✅ Smart Re-linking: {relink_result['auto_linked']} students auto-linked")
+                        if relink_result['unmatched'] > 0:
+                            flash(f"⚠️ {relink_result['unmatched']} students के marks re-link नहीं हो पाए (नाम बहुत different है)", 'warning')
+                        if relink_result['ambiguous'] > 0:
+                            flash(f"⚠️ {relink_result['ambiguous']} students ambiguous matches (manual review needed)", 'warning')
+                    else:
+                        print(f"❌ Re-linking failed: {relink_result.get('error', 'Unknown error')}")
+                        db.session.rollback()
+                        
+                except Exception as relink_error:
+                    print(f"⚠️ Re-linking error (non-critical): {str(relink_error)}")
+                    db.session.rollback()
                 
                 print(f"DEBUG: Rendering preview with {len(processed_students)} students")
                 print(f"DEBUG: First student data: {processed_students[0] if processed_students else 'None'}")
