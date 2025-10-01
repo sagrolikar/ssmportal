@@ -7226,25 +7226,45 @@ def download_students_excel():
         import tempfile
         from datetime import datetime
         
-        # Load teacher-specific uploaded student data FIRST (same logic as report_students page)
+        # Load teacher-specific uploaded student data from DATABASE (source of truth)
         teacher_id = session.get('teacher_username', 'unknown')
-        teacher_class = session.get('teacher_class', 'unknown').replace(' ', '_')  # 5th A -> 5th_A
-        teacher_file = os.path.join('temp_uploads', f'students_{teacher_id}_{teacher_class}.json')
+        original_teacher_class = session.get('teacher_class', 'unknown')  # 5th A format
         
-        print(f"DEBUG: Excel download looking for teacher data file: {teacher_file}")
+        print(f"DEBUG: Excel download for teacher: {teacher_id}, class: {original_teacher_class}")
         
         uploaded_students = []
-        if os.path.exists(teacher_file):
-            with open(teacher_file, 'r', encoding='utf-8') as f:
-                uploaded_students = json.load(f)
-            print(f"DEBUG: Excel download found teacher-specific data: {len(uploaded_students)} students")
-        else:
-            # Fallback to latest_upload.json if teacher file doesn't exist
-            temp_file = os.path.join('temp_uploads', 'latest_upload.json')
-            if os.path.exists(temp_file):
-                with open(temp_file, 'r', encoding='utf-8') as f:
+        
+        # PRIORITY 1: Read from StudentData database table (updated data)
+        try:
+            db_record = StudentData.query.filter_by(
+                teacher_username=teacher_id,
+                class_name=original_teacher_class,
+                department='SCSHS',
+                is_active=True
+            ).first()
+            
+            if db_record and db_record.student_json_data:
+                uploaded_students = json.loads(db_record.student_json_data)
+                print(f"✅ Excel download from DATABASE: {len(uploaded_students)} students (UPDATED DATA)")
+        except Exception as db_error:
+            print(f"⚠️ Database read error: {str(db_error)}")
+        
+        # FALLBACK: Read from JSON files if database is empty (backward compatibility)
+        if not uploaded_students:
+            teacher_class = original_teacher_class.replace(' ', '_')  # 5th A -> 5th_A
+            teacher_file = os.path.join('temp_uploads', f'students_{teacher_id}_{teacher_class}.json')
+            
+            if os.path.exists(teacher_file):
+                with open(teacher_file, 'r', encoding='utf-8') as f:
                     uploaded_students = json.load(f)
-                print(f"DEBUG: Excel download using fallback data: {len(uploaded_students)} students")
+                print(f"DEBUG: Excel download from JSON fallback: {len(uploaded_students)} students")
+            else:
+                # Final fallback to latest_upload.json
+                temp_file = os.path.join('temp_uploads', 'latest_upload.json')
+                if os.path.exists(temp_file):
+                    with open(temp_file, 'r', encoding='utf-8') as f:
+                        uploaded_students = json.load(f)
+                    print(f"DEBUG: Excel download using latest_upload fallback: {len(uploaded_students)} students")
         
         students_data = []
         

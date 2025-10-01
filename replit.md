@@ -7,6 +7,7 @@ This project is a comprehensive fee management system for educational institutio
 - **Excel Download/Upload Format Fix**: Fixed format mismatch between downloaded and uploaded Excel files. Download now separates Class and Division into two columns for seamless re-upload compatibility.
 - **Transaction Safety**: Added complete database transaction handling with rollback on failures, ensuring data integrity during marks re-linking operations.
 - **Conflict Resolution**: Implemented smart conflict detection to prevent unique constraint violations when updating marks with edited student information.
+- **Database-First Download**: Fixed Excel download to read from StudentData database table instead of JSON files, ensuring updated student information (edited names, mobile numbers) appears correctly in downloads.
 
 **September 22, 2025:**
 - **SMS Sheet Complete Overhaul**: Rebuilt SMS functionality with database integration for real mobile numbers and proper class-wise filtering.
