@@ -5087,6 +5087,9 @@ def generate_comprehensive_class_report():
     # Extract standard from teacher_class for supervisor lookup
     class_parts = teacher_class.split(' ')
     student_standard = class_parts[0] if class_parts else '5th'
+    supervisor = get_supervisor_name_by_class(student_standard)
+    
+    print(f"🎯 COMPREHENSIVE PDF: Class={teacher_class}, Standard={student_standard}, Supervisor={supervisor}")
     
     class_data = {
         'class_name': teacher_class,
@@ -5096,7 +5099,7 @@ def generate_comprehensive_class_report():
         'statistics': stats,
         'generated_date': datetime.now().strftime('%d-%m-%Y'),
         'academic_year': '2025-26',
-        'supervisor_name': get_supervisor_name_by_class(student_standard)
+        'supervisor_name': supervisor
     }
     
     # Generate PDF
