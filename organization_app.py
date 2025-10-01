@@ -3630,10 +3630,6 @@ def school_reports_ahwal():
                             test_info = marks_data.get('test_info', {})
                             subject_name = test_info.get('subject', '')
                             
-                            print(f"DEBUG: File {marks_file} - Subject: {subject_name}")
-                            print(f"DEBUG: Exam Type from file: {test_info.get('exam_type', 'MISSING')}")
-                            print(f"DEBUG: Expected Type: {expected_type if tab_type in ['first', 'second'] else 'N/A'}")
-                            
                             if tab_type == 'unit':
                                 # For घटक चाचणी, match exact test number
                                 file_test_no = test_info.get('test_no', '')
@@ -3649,9 +3645,6 @@ def school_reports_ahwal():
                         except Exception as e:
                             pass
                     
-                    # DEBUG: Log which subject files were selected
-                    print(f"DEBUG: Selected subject files: {subject_files}")
-                    
                     # Load marks from latest file for each subject
                     for subject_name, marks_file in subject_files.items():
                         try:
@@ -3664,19 +3657,12 @@ def school_reports_ahwal():
                                 if str(student_mark.get('roll_no')) == str(actual_roll_no):
                                     marks_value = student_mark.get('marks', 0)
                                     found_student = True
-                                    print(f"DEBUG: Found marks for Roll {actual_roll_no}, Subject {subject_name}: {marks_value}")
                                     
                                     # FIXED: Accept ALL subjects including custom ones - no allowlist
-                                    print(f"DEBUG: Mapping subject '{subject_name}' with marks {marks_value} for Roll {actual_roll_no}")
-                                    
                                     # Create safe key for storage while preserving display name
                                     subject_key = subject_name.replace('/', '_').replace(' ', '_').replace('.', '_')
                                     saved_marks[subject_key] = marks_value
-                                    print(f"✅ CUSTOM SUBJECT SAVED: {subject_name} ({subject_key}) = {marks_value}")
                                     break
-                            
-                            if not found_student:
-                                print(f"DEBUG: No marks found for Roll {actual_roll_no} in {subject_name} file")
                         except Exception as e:
                             pass
                 
@@ -3694,16 +3680,6 @@ def school_reports_ahwal():
                 # ✅ Add ALL subjects from saved_marks to student_dict
                 for subject_key, marks_value in saved_marks.items():
                     student_dict[subject_key] = marks_value
-                
-                # DEBUG: Log saved_marks before creating student_dict
-                if actual_roll_no == "1":
-                    print(f"DEBUG: saved_marks for Roll 1 BEFORE student_dict: {saved_marks}")
-                
-                # DEBUG: Log final student_dict for first student to verify data structure
-                if actual_roll_no == "1":
-                    print(f"DEBUG: Final student_dict for Roll 1: {student_dict}")
-                    print(f"DEBUG: student_dict marathi: {student_dict.get('marathi', 'MISSING')}")
-                    print(f"DEBUG: student_dict mathematics: {student_dict.get('mathematics', 'MISSING')}")
                 
                 # Calculate total marks - EXCLUDE 'A' (absent) marks from percentage calculation
                 valid_marks = []
@@ -3764,38 +3740,21 @@ def school_reports_ahwal():
                     if marks == 'A' or (isinstance(marks, (int, float)) and marks < 7):
                         failed_subjects.append(subject_key)
                 
-                # DEBUG: Log pass/fail logic for Roll 3
-                if actual_roll_no == "3":
-                    print(f"🎯 Roll 3 Pass/Fail Logic:")
-                    print(f"   - Subjects with marks: {subjects_with_marks}")
-                    print(f"   - Failed subjects: {failed_subjects}")
-                    print(f"   - Has failed? {len(failed_subjects) > 0}")
-                
                 # If no subjects have marks entered, show as "मार्क्स भरा"
                 if len(subjects_with_marks) == 0:
                     student_dict['result'] = 'मार्क्स भरा'
                 else:
                     has_failed_subject = len(failed_subjects) > 0
                     student_dict['result'] = 'अनुत्तीर्ण' if has_failed_subject else 'उत्तीर्ण'
-                    
-                    # DEBUG: Final result for Roll 3
-                    if actual_roll_no == "3":
-                        print(f"   - FINAL RESULT: {student_dict['result']}")
                 
                 all_students.append(student_dict)
                 
         except Exception as e:
             print(f"Error loading student data: {e}")
     
-    # DEBUG: Log how many students were loaded from actual data
-    print(f"DEBUG: Loaded {len(all_students)} students from actual saved marks")
-    
     # If no uploaded data, return empty student list instead of demo data
     if not all_students:
-        print(f"DEBUG: No actual students found - returning empty data (marks cleared)")
         all_students = []
-        # No demo data - keep empty list when marks are cleared
-        pass
     
     # Calculate class ranking for passed students only
     if all_students:
@@ -3807,21 +3766,8 @@ def school_reports_ahwal():
         # Sort back by roll number for display
         all_students.sort(key=lambda x: int(x['roll_no']) if str(x['roll_no']).isdigit() else 999)
 
-    # DEBUG: Log first few students data before sending to template
-    if all_students and len(all_students) > 0:
-        print(f"DEBUG: Template data - First student: {all_students[0]}")
-        print(f"DEBUG: Template data - Total students: {len(all_students)}")
-        
     import time
     cache_buster = int(time.time())
-    
-    # CRITICAL DEBUG: Print exact data being sent to template
-    print(f"=== SENDING TO TEMPLATE ===")
-    print(f"Total students: {len(all_students)}")
-    if all_students:
-        print(f"First student full data: {all_students[0]}")
-        print(f"First student marathi mark: {all_students[0].get('marathi', 'KEY_NOT_FOUND')}")
-        print(f"First student english mark: {all_students[0].get('english', 'KEY_NOT_FOUND')}")
     
     # 🎯 UNIFIED SUBJECT RESOLUTION: Use same logic as घोषवारा PDF (architect recommendation)
     dynamic_subjects = []
@@ -4144,7 +4090,6 @@ def get_unit_test_marks():
                 marks = mark_entry.marks if mark_entry.marks is not None else 0
                 
                 subjects_found.add(subject)
-                print(f"📝 Processing: Roll {roll_no}, Subject: {subject}, Marks: {marks}")
                 
                 # Initialize student record if not exists
                 if roll_no not in student_marks:
