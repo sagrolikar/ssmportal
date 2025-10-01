@@ -3922,6 +3922,21 @@ def get_profile_name(field_name, default_name):
     
     return default_name
 
+def get_supervisor_name_by_class(standard):
+    """Get supervisor name based on class - श्री. प्रल्हाद नरडेवाड for classes 5 & 7"""
+    # Extract numeric standard (remove 'th' if present)
+    if isinstance(standard, str):
+        std_num = standard.replace('th', '').strip()
+    else:
+        std_num = str(standard)
+    
+    # Classes 5 and 7 (all divisions) → श्री. प्रल्हाद नरडेवाड
+    if std_num in ['5', '7']:
+        return 'श्री. प्रल्हाद नरडेवाड'
+    
+    # Other classes → use default from profile
+    return get_profile_name('supervisor_name', 'श्री. विकास देसाई')
+
 def load_student_saved_marks(roll_no, standard, test_name):
     """Load saved marks for a specific student from DATABASE"""
     try:
@@ -4488,10 +4503,11 @@ def print_student_report(roll_no):
                     ]
                 
                 # Create detailed student report
+                student_standard = student_data.get('standard', teacher_class)
                 student = {
                     'roll_no': roll_no,
                     'name': student_data.get('marathi_name', student_data.get('english_name', f'Student {roll_no}')),
-                    'standard': student_data.get('standard', teacher_class),
+                    'standard': student_standard,
                     'division': student_data.get('division', 'A'),
                     'mobile_number': student_data.get('mobile', 'N/A'),
                     'father_name': student_data.get('father_name_marathi', student_data.get('father_name_english', 'N/A')),
@@ -4500,7 +4516,7 @@ def print_student_report(roll_no):
                     'exam_type': exam_title,
                     'exam_date': datetime.now().strftime('%d-%m-%Y'),
                     'teacher_name': get_profile_name('teacher_name', session.get('teacher_name', 'श्री. राज पाटील')),
-                    'supervisor_name': get_profile_name('supervisor_name', 'श्री. विकास देसाई'),
+                    'supervisor_name': get_supervisor_name_by_class(student_standard),
                     'principal_name': get_profile_name('principal_name', 'डॉ. सुनीता शर्मा'),
                     'profile_logo': get_profile_name('logo_path', ''),
                     'subjects': subjects,
@@ -4537,7 +4553,7 @@ def print_student_report(roll_no):
                 'exam_type': 'Unit Test 1',
                 'exam_date': '15-01-2025',
                 'teacher_name': get_profile_name('teacher_name', session.get('teacher_name', 'श्री. प्रमोद भंडारे')),
-                'supervisor_name': get_profile_name('supervisor_name', 'श्री. विकास देसाई'),
+                'supervisor_name': get_supervisor_name_by_class('9'),
                 'principal_name': get_profile_name('principal_name', 'डॉ. सुनीता शर्मा'),
                 'profile_logo': get_profile_name('logo_path', ''),
                 'subjects': [
@@ -4567,7 +4583,7 @@ def print_student_report(roll_no):
                 'exam_type': 'Unit Test 1',
                 'exam_date': '15-01-2025',
                 'teacher_name': get_profile_name('teacher_name', session.get('teacher_name', 'श्री. राज पाटील')),
-                'supervisor_name': get_profile_name('supervisor_name', 'श्री. विकास देसाई'),
+                'supervisor_name': get_supervisor_name_by_class('8'),
                 'principal_name': get_profile_name('principal_name', 'डॉ. सुनीता शर्मा'),
                 'profile_logo': get_profile_name('logo_path', ''),
                 'subjects': [
