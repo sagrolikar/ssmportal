@@ -374,11 +374,7 @@
                     {% endif %}
                 </div>
                 <div style="font-size: 9px; color: #666;">
-                    {% if data.class_name and ('9th' in data.class_name or '10th' in data.class_name) %}
-                    श्री विभुते संभाजी
-                    {% else %}
-                    श्री. आकाश शिंदे
-                    {% endif %}
+                    {{ data.supervisor_name if data.supervisor_name else 'श्री. आकाश शिंदे' }}
                 </div>
             </div>
             <div class="signature-box">
