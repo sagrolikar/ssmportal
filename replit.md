@@ -3,7 +3,9 @@ This project is a comprehensive fee management system for educational institutio
 
 ## Recent Changes
 **October 01, 2025:**
-- **घटक चाचणी Subject Setup**: Added 6 standard subjects (मराठी, इंग्रजी, गणित, विज्ञान/परिसर अ.१, सा. शास्त्र/परिसर अ.२/v1/v3, हिंदी/संस्कृत) for घटक चाचणी 1-4 across all classes 5th-10th (divisions A, B, C). Total 108 subject configurations added to database.
+- **⚡ आहवाल Performance Optimization**: Resolved critical N+1 query problem causing slow report loading. Implemented single-query cache system that loads all marks for entire class in ONE database query instead of individual queries per student. Optimization applied across all three report types (घटक चाचणी, प्रथम सत्र, द्वितीय सत्र). Performance improved from 432 queries (54 students × 8 subjects) to just 1 query per report load.
+- **Subject Management Template Fix**: Fixed template crash in Subject Management page caused by None values in created_at and code fields. Added conditional checks and updated 208 subjects with current timestamps.
+- **घटक चाचणी Subject Setup**: Added 6 standard subjects (मराठी, इंग्रजी, गणित, विज्ञान/परिसर अ.१, सा. शास्त्र/परिसर अ.२/v1/v3, हिंदी/संस्कृत) for घटक चाचणी 1-4 across all classes 5th-10th (divisions A-F). Total 216 subject configurations added to database.
 - **आहवाल Loading Fixes**: Fixed घटक चाचणी आहवाल not loading - removed hardcoded '5th A' and implemented dynamic class extraction from teacher session. Fixed संपूर्ण वर्गीय आहवाल PDF error by adding missing percentage fields to overall_totals dict (attendance_percentage, pass_percentage, fail_percentage).
 - **टक्केवारी गणना UI Enhancement**: Added "टक्केवारी गणना साठी एकूण गुण" input box to प्रथम सत्र and द्वितीय सत्र tabs (matching existing घटक चाचणी functionality) for customizable percentage calculation (default: 120 marks, range: 50-300).
 - **Smart Marks Re-linking System**: Implemented automatic marks preservation when student data is edited and re-uploaded. System uses multi-tier confidence scoring (Exact match, Roll-stable, Name-exact, Token-match, Fuzzy) to intelligently match edited student records to existing marks.

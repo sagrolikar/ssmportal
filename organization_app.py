@@ -3516,6 +3516,70 @@ def school_reports_ahwal():
             
             # Processing uploaded students
             
+            # 🚀 PERFORMANCE OPTIMIZATION: Load ALL marks for class in ONE query
+            marks_cache = {}
+            if teacher_class and ' ' in teacher_class:
+                std_parts = teacher_class.split(' ')
+                standard = std_parts[0]
+                division = std_parts[1]
+                
+                # Handle standard format (5 -> 5th)
+                if not standard.endswith('th'):
+                    standard = f'{standard}th'
+                
+                # Load all marks for this class based on tab type
+                from sqlalchemy import and_
+                if tab_type == 'unit':
+                    all_class_marks = GhatakMarks.query.filter(
+                        and_(
+                            GhatakMarks.standard == standard,
+                            GhatakMarks.division == division,
+                            GhatakMarks.test_no == test_name
+                        )
+                    ).all()
+                    
+                    # Create cache: {roll_no: {subject: marks}}
+                    for mark in all_class_marks:
+                        roll = str(mark.roll_no)
+                        if roll not in marks_cache:
+                            marks_cache[roll] = {}
+                        subject_key = mark.subject.replace('/', '_').replace(' ', '_').replace('.', '_')
+                        marks_cache[roll][subject_key] = 'A' if mark.marks == -1 else mark.marks
+                    
+                    print(f"🚀 OPTIMIZED: Loaded घटक चाचणी marks for {len(marks_cache)} students in ONE query!")
+                elif tab_type == 'first':
+                    all_class_marks = FirstTermMarks.query.filter(
+                        and_(
+                            FirstTermMarks.standard == standard,
+                            FirstTermMarks.division == division
+                        )
+                    ).all()
+                    
+                    for mark in all_class_marks:
+                        roll = str(mark.roll_no)
+                        if roll not in marks_cache:
+                            marks_cache[roll] = {}
+                        subject_key = mark.subject.replace('/', '_').replace(' ', '_').replace('.', '_')
+                        marks_cache[roll][subject_key] = 'A' if mark.marks == -1 else mark.marks
+                    
+                    print(f"🚀 OPTIMIZED: Loaded प्रथम सत्र marks for {len(marks_cache)} students in ONE query!")
+                elif tab_type == 'second':
+                    all_class_marks = SecondTermMarks.query.filter(
+                        and_(
+                            SecondTermMarks.standard == standard,
+                            SecondTermMarks.division == division
+                        )
+                    ).all()
+                    
+                    for mark in all_class_marks:
+                        roll = str(mark.roll_no)
+                        if roll not in marks_cache:
+                            marks_cache[roll] = {}
+                        subject_key = mark.subject.replace('/', '_').replace(' ', '_').replace('.', '_')
+                        marks_cache[roll][subject_key] = 'A' if mark.marks == -1 else mark.marks
+                    
+                    print(f"🚀 OPTIMIZED: Loaded द्वितीय सत्र marks for {len(marks_cache)} students in ONE query!")
+            
             # Convert to display format with existing marks
             for i, student in enumerate(uploaded_data, 1):
                 # Use actual roll number from data, not sequential
@@ -3564,74 +3628,34 @@ def school_reports_ahwal():
                         expected_type = 'द्वितीय सत्र'
                     
                     if tab_type == 'unit':
-                        # Load from DATABASE instead of JSON files for unit tests
-                        # This ensures we get the latest data with correct pass/fail status
-                        from sqlalchemy import and_
-                        
-                        # Query database for marks - WITH ENHANCED DEBUGGING
-                        # Handle both '5' and '5th' format for standard
-                        if standard.endswith('th'):
-                            query_standard = standard  # Already in '5th' format
+                        # 🚀 Use cached marks instead of individual queries
+                        if str(actual_roll_no) in marks_cache:
+                            saved_marks = marks_cache[str(actual_roll_no)]
+                            print(f"✅ CACHE HIT: Loaded {len(saved_marks)} subjects for Roll {actual_roll_no} from cache")
                         else:
-                            query_standard = f'{standard}th'  # Convert '5' to '5th'
-                        print(f"🔍 DB QUERY DETAILS:")
-                        print(f"   - Standard: {query_standard}")  
-                        print(f"   - Division: {division}")
-                        print(f"   - Test: {test_name}")
-                        print(f"   - Roll: {actual_roll_no}")
-                        
-                        db_marks = GhatakMarks.query.filter(
-                            and_(
-                                GhatakMarks.standard == query_standard,
-                                GhatakMarks.division == division,
-                                GhatakMarks.test_no == test_name,
-                                GhatakMarks.roll_no == str(actual_roll_no)
-                            )
-                        ).all()
-                        
-                        print(f"🔍 FOUND {len(db_marks)} marks for roll {actual_roll_no}")
-                        
-                        # Load marks from database
-                        for mark_entry in db_marks:
-                            subject_name = mark_entry.subject
-                            marks_value = mark_entry.marks
-                            
-                            # Convert -1 to 'A' for display
-                            display_marks = 'A' if marks_value == -1 else marks_value
-                            
-                            # DEBUG: Log database marks for Roll 3
-                            if actual_roll_no == "3":
-                                print(f"🔍 DB MARKS for Roll 3: {subject_name} = {marks_value}")
-                            
-                            # FIXED: Accept ALL subjects including custom ones - no allowlist
-                            # Create safe key for storage while preserving display name
-                            subject_key = subject_name.replace('/', '_').replace(' ', '_').replace('.', '_')
-                            saved_marks[subject_key] = display_marks
-                            
-                            print(f"✅ SUBJECT SAVED: {subject_name} ({subject_key}) = {display_marks} for Roll {actual_roll_no}")
+                            print(f"⚠️ CACHE MISS: No marks found for Roll {actual_roll_no}")
                         
                         # No need to process JSON files for unit tests
                         relevant_files = []
-                        # Loading unit test marks from DATABASE
+                        # Loading unit test marks from CACHE (optimized)
                     elif tab_type == 'first':
-                        # Load प्रथम सत्र marks files - Multiple patterns for file format variations
-                        pattern1 = os.path.join(marks_dir, f'first_term_{standard}_{division}_*.json')      # 5_A format
-                        pattern2 = os.path.join(marks_dir, f'first_term_{standard}th_{division}_*.json')   # 5th_A format  
-                        pattern3 = os.path.join(marks_dir, f'first_term_{standard}th _{division}_*.json')  # 5th A format
-                        pattern4 = os.path.join(marks_dir, f'first_term_*_{division}_*.json')              # Any standard
-                        marks_files = glob.glob(pattern1) + glob.glob(pattern2) + glob.glob(pattern3) + glob.glob(pattern4)
-                        relevant_files = [f for f in marks_files if 'first_term_' in os.path.basename(f)]
-                        # Loading first term marks
+                        # 🚀 Use cached marks instead of JSON files
+                        if str(actual_roll_no) in marks_cache:
+                            saved_marks = marks_cache[str(actual_roll_no)]
+                            print(f"✅ CACHE HIT: Loaded {len(saved_marks)} प्रथम सत्र subjects for Roll {actual_roll_no} from cache")
+                        else:
+                            print(f"⚠️ CACHE MISS: No प्रथम सत्र marks found for Roll {actual_roll_no}")
+                        relevant_files = []
+                        # Loading first term marks from CACHE (optimized)
                     elif tab_type == 'second':
-                        # Load द्वितीय सत्र marks files - Multiple patterns for file format variations
-                        pattern1 = os.path.join(marks_dir, f'second_term_{standard}_{division}_*.json')     # 5_A format
-                        pattern2 = os.path.join(marks_dir, f'second_term_{standard}th_{division}_*.json')  # 5th_A format
-                        pattern3 = os.path.join(marks_dir, f'second_term_{standard}th _{division}_*.json') # 5th A format  
-                        pattern4 = os.path.join(marks_dir, f'second_term_*_{division}_*.json')             # Any standard
-                        marks_files = glob.glob(pattern1) + glob.glob(pattern2) + glob.glob(pattern3) + glob.glob(pattern4)
-                        relevant_files = [f for f in marks_files if 'second_term_' in os.path.basename(f)]
-                        # Loading second term marks
-                        print(f"DEBUG: Patterns used: {pattern1}, {pattern2}, {pattern3}, {pattern4}")
+                        # 🚀 Use cached marks instead of JSON files
+                        if str(actual_roll_no) in marks_cache:
+                            saved_marks = marks_cache[str(actual_roll_no)]
+                            print(f"✅ CACHE HIT: Loaded {len(saved_marks)} द्वितीय सत्र subjects for Roll {actual_roll_no} from cache")
+                        else:
+                            print(f"⚠️ CACHE MISS: No द्वितीय सत्र marks found for Roll {actual_roll_no}")
+                        relevant_files = []
+                        # Loading second term marks from CACHE (optimized)
                     else:
                         relevant_files = []
                     
