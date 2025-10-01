@@ -6066,10 +6066,18 @@ def save_first_term_marks():
     try:
         data = request.get_json()
         
-        subject = data.get('subject')
-        standard = data.get('standard')
-        division = data.get('division')
+        # Normalize inputs to prevent data mismatch
+        subject = data.get('subject', '').strip()
+        standard = data.get('standard', '').strip()
+        division = data.get('division', '').strip().upper()
         marks_data = data.get('marks_data', [])
+        
+        # Validate required fields
+        if not subject or not standard or not division:
+            return jsonify({
+                'success': False,
+                'message': 'Subject, Standard, and Division are required!'
+            }), 400
         
         print(f"DEBUG: Saving First Term marks to DATABASE - {subject}, {standard} {division}")
         print(f"DEBUG: {len(marks_data)} students' marks to save")
@@ -6122,10 +6130,14 @@ def save_first_term_marks():
             else:
                 print(f"DEBUG: Skipping student {roll_no} - no valid marks entered")
         
-        # Commit to database
-        db.session.commit()
-        
-        print(f"DEBUG: Successfully saved {saved_count} marks to DATABASE")
+        # Commit to database with explicit verification
+        try:
+            db.session.commit()
+            print(f"✅ DATABASE COMMIT SUCCESSFUL: {saved_count} marks permanently saved")
+        except Exception as commit_error:
+            db.session.rollback()
+            print(f"❌ DATABASE COMMIT FAILED: {str(commit_error)}")
+            raise
         
         return jsonify({
             'success': True,
@@ -6135,7 +6147,10 @@ def save_first_term_marks():
         })
         
     except Exception as e:
-        print(f"Error saving first term marks: {str(e)}")
+        db.session.rollback()
+        print(f"❌ Error saving first term marks: {str(e)}")
+        import traceback
+        traceback.print_exc()
         return jsonify({
             'success': False,
             'message': f'Error saving marks: {str(e)}'
@@ -6147,10 +6162,18 @@ def save_second_term_marks():
     try:
         data = request.get_json()
         
-        subject = data.get('subject')
-        standard = data.get('standard')
-        division = data.get('division')
+        # Normalize inputs to prevent data mismatch
+        subject = data.get('subject', '').strip()
+        standard = data.get('standard', '').strip()
+        division = data.get('division', '').strip().upper()
         marks_data = data.get('marks_data', [])
+        
+        # Validate required fields
+        if not subject or not standard or not division:
+            return jsonify({
+                'success': False,
+                'message': 'Subject, Standard, and Division are required!'
+            }), 400
         
         print(f"DEBUG: Saving Second Term marks to DATABASE - {subject}, {standard} {division}")
         print(f"DEBUG: {len(marks_data)} students' marks to save")
@@ -6203,10 +6226,14 @@ def save_second_term_marks():
             else:
                 print(f"DEBUG: Skipping student {roll_no} - no valid marks entered")
         
-        # Commit to database
-        db.session.commit()
-        
-        print(f"DEBUG: Successfully saved {saved_count} marks to DATABASE")
+        # Commit to database with explicit verification
+        try:
+            db.session.commit()
+            print(f"✅ DATABASE COMMIT SUCCESSFUL: {saved_count} marks permanently saved")
+        except Exception as commit_error:
+            db.session.rollback()
+            print(f"❌ DATABASE COMMIT FAILED: {str(commit_error)}")
+            raise
         
         return jsonify({
             'success': True,
@@ -6216,7 +6243,10 @@ def save_second_term_marks():
         })
         
     except Exception as e:
-        print(f"Error saving second term marks: {str(e)}")
+        db.session.rollback()
+        print(f"❌ Error saving second term marks: {str(e)}")
+        import traceback
+        traceback.print_exc()
         return jsonify({
             'success': False,
             'message': f'Error saving marks: {str(e)}'
@@ -6228,18 +6258,26 @@ def save_ghatak_marks():
     try:
         data = request.get_json()
         
-        test_no = data.get('test_no')
-        subject = data.get('subject') 
-        standard = data.get('standard')
-        division = data.get('division')
+        # Normalize inputs to prevent data mismatch
+        test_no = data.get('test_no', '').strip()
+        subject = data.get('subject', '').strip()
+        standard = data.get('standard', '').strip()
+        division = data.get('division', '').strip().upper()
         marks_data = data.get('marks_data', [])
         
         # Get class info from session if not provided in request
         if not standard or not division:
             teacher_class = session.get('teacher_class', '5th A')
             class_parts = teacher_class.split(' ')
-            standard = standard or (class_parts[0] if class_parts else '5th')
-            division = division or (class_parts[1] if len(class_parts) > 1 else 'A')
+            standard = standard or (class_parts[0] if class_parts else '5th').strip()
+            division = division or (class_parts[1] if len(class_parts) > 1 else 'A').strip().upper()
+        
+        # Validate required fields (test_no is CRITICAL for ghatak marks)
+        if not test_no or not subject or not standard or not division:
+            return jsonify({
+                'success': False,
+                'message': 'Test No, Subject, Standard, and Division are all required!'
+            }), 400
         
         print(f"DEBUG: Saving Ghatak marks to DATABASE - {test_no}, {subject}, {standard} {division}")
         print(f"DEBUG: {len(marks_data)} students' marks to save")
@@ -6307,21 +6345,29 @@ def save_ghatak_marks():
             else:
                 print(f"DEBUG: Skipping student {roll_no} - no valid marks entered")
         
-        # Commit to database
-        db.session.commit()
-        
-        print(f"DEBUG: Successfully saved {saved_count} marks to DATABASE")
+        # Commit to database with explicit verification
+        try:
+            db.session.commit()
+            print(f"✅ DATABASE COMMIT SUCCESSFUL: {saved_count} marks permanently saved for test_no={test_no}")
+        except Exception as commit_error:
+            db.session.rollback()
+            print(f"❌ DATABASE COMMIT FAILED: {str(commit_error)}")
+            raise
         
         # Return success message
         return jsonify({
             'success': True,
             'message': f'✅ {saved_count} विद्यार्थ्यांचे गुण DATABASE मध्ये permanently save केले!',
             'students_saved': saved_count,
-            'database_storage': True  # Indicate we're using database now
+            'database_storage': True,
+            'test_no': test_no  # Confirm test number that was saved
         })
         
     except Exception as e:
-        print(f"ERROR: Failed to save Ghatak marks: {str(e)}")
+        db.session.rollback()
+        print(f"❌ ERROR: Failed to save Ghatak marks: {str(e)}")
+        import traceback
+        traceback.print_exc()
         return jsonify({'success': False, 'error': str(e)}), 500
 
 @app.route('/api/clear-selected-marks', methods=['POST'])
