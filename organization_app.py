@@ -7273,14 +7273,22 @@ def download_students_excel():
                 # Split standard field into Class and Division for re-upload compatibility
                 standard_full = str(student.get('standard', ''))
                 standard_parts = standard_full.split()
-                class_only = standard_parts[0] if standard_parts else ''
-                division_only = standard_parts[1] if len(standard_parts) > 1 else ''
+                
+                # Handle corrupted data (e.g., "7 A 27195" instead of "7th A")
+                if len(standard_parts) > 2:
+                    # Take only first 2 parts, ignore the rest (corrupted data)
+                    class_only = standard_parts[0] if standard_parts else ''
+                    division_only = standard_parts[1] if len(standard_parts) > 1 else 'A'
+                    print(f"⚠️ WARNING: Corrupted standard data '{standard_full}' cleaned to '{class_only} {division_only}'")
+                else:
+                    class_only = standard_parts[0] if standard_parts else ''
+                    division_only = standard_parts[1] if len(standard_parts) > 1 else 'A'  # Default to 'A' if missing
                 
                 # Include ALL original columns with both English and Marathi headers
                 student_row = {
                     'Roll No / रोल नंबर': str(student.get('roll_no', '')),
-                    'Class / वर्ग': class_only,
-                    'Division / गट': division_only,
+                    'Class / वर्ग': class_only if class_only else '',
+                    'Division / गट': division_only if division_only else 'A',  # Always include Division
                     'GR No / जी.आर. नंबर': str(student.get('gr_no', '')),
                     'Student ID / विद्यार्थी आयडी': str(student.get('student_id', '')),
                     'Marathi Name / मराठी नाव': str(student.get('marathi_name', '')),
@@ -9618,8 +9626,8 @@ def process_student_excel_data(df):
             student_data = {
                 'roll_no': roll_no,
                 'standard': str(row.iloc[col_map.get('class', 1)]) if pd.notna(row.iloc[col_map.get('class', 1)]) else '',
-                'division': str(row.iloc[col_map.get('division', 2)]) if pd.notna(row.iloc[col_map.get('division', 2)]) else '',
-                'gr_no': str(row.iloc[col_map.get('gr_no', 3)]) if pd.notna(row.iloc[col_map.get('gr_no', 3)]) else '',
+                'division': str(row.iloc[col_map['division']]) if 'division' in col_map and pd.notna(row.iloc[col_map['division']]) else '',  # NO FALLBACK!
+                'gr_no': str(row.iloc[col_map.get('gr_no', 2)]) if pd.notna(row.iloc[col_map.get('gr_no', 2)]) else '',  # Shifted fallback
                 'student_id': str(row.iloc[col_map.get('student_id', 4)]) if 'student_id' in col_map and pd.notna(row.iloc[col_map['student_id']]) else '',
                 'marathi_name': str(row.iloc[col_map.get('marathi_name', 5)]) if 'marathi_name' in col_map and pd.notna(row.iloc[col_map['marathi_name']]) else '',
                 'english_name': str(row.iloc[col_map.get('english_name', 6)]) if 'english_name' in col_map and pd.notna(row.iloc[col_map['english_name']]) else '',
@@ -9669,11 +9677,13 @@ def process_student_excel_data(df):
                 division = 'B'
             elif division == 'क':
                 division = 'C'
+            elif not division:  # If division is empty, default to 'A'
+                division = 'A'
             
             # Create final student record for our system
             processed_student = {
                 'roll_no': student_data['roll_no'],
-                'standard': f"{standard} {division}",  # Combined format like "5th A"
+                'standard': f"{standard} {division}".strip(),  # Combined format like "5th A", strip trailing spaces
                 'gr_no': student_data['gr_no'],
                 'student_id': student_data['student_id'],
                 'marathi_name': final_name,  # Primary name field

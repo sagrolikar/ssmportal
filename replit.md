@@ -8,6 +8,8 @@ This project is a comprehensive fee management system for educational institutio
 - **Transaction Safety**: Added complete database transaction handling with rollback on failures, ensuring data integrity during marks re-linking operations.
 - **Conflict Resolution**: Implemented smart conflict detection to prevent unique constraint violations when updating marks with edited student information.
 - **Database-First Download**: Fixed Excel download to read from StudentData database table instead of JSON files, ensuring updated student information (edited names, mobile numbers) appears correctly in downloads.
+- **Column Mapping Fix**: Fixed critical upload bug where missing Division column caused GR number to be incorrectly read as division, corrupting student data. Now uses strict column detection with no fallbacks for division field.
+- **Corrupted Data Recovery**: Added automatic cleanup for corrupted standard data in download (e.g., "7 A 27195" → "7 A"), ensuring clean Excel files even when database contains corrupted entries.
 
 **September 22, 2025:**
 - **SMS Sheet Complete Overhaul**: Rebuilt SMS functionality with database integration for real mobile numbers and proper class-wise filtering.
