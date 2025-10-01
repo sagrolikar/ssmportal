@@ -5020,6 +5020,9 @@ def generate_comprehensive_class_report():
         'total_appeared': 0,
         'total_pass': 0,
         'total_fail': 0,
+        'attendance_percentage': 0.0,
+        'pass_percentage': 0.0,
+        'fail_percentage': 0.0,
         'overall_percentage': 0.0
     }
     
@@ -5116,7 +5119,18 @@ def generate_comprehensive_class_report():
                 overall_totals['total_appeared'] = first_subject.get('appeared', total_students)
                 overall_totals['total_pass'] = first_subject.get('pass', 0)
                 overall_totals['total_fail'] = first_subject.get('fail', 0)
-                overall_totals['overall_percentage'] = (overall_totals['total_pass'] / overall_totals['total_appeared']) * 100 if overall_totals['total_appeared'] > 0 else 0
+                
+                # Calculate all percentages in fallback too
+                if overall_totals['total_appeared'] > 0:
+                    overall_totals['attendance_percentage'] = (overall_totals['total_appeared'] / total_students) * 100
+                    overall_totals['pass_percentage'] = (overall_totals['total_pass'] / overall_totals['total_appeared']) * 100
+                    overall_totals['fail_percentage'] = (overall_totals['total_fail'] / overall_totals['total_appeared']) * 100
+                    overall_totals['overall_percentage'] = overall_totals['pass_percentage']
+                else:
+                    overall_totals['attendance_percentage'] = 0.0
+                    overall_totals['pass_percentage'] = 0.0
+                    overall_totals['fail_percentage'] = 0.0
+                    overall_totals['overall_percentage'] = 0.0
     
     # Add overall totals to stats
     if stats:

@@ -935,11 +935,14 @@
         // Function to load specific unit test data based on user selection
         async function loadSpecificUnitTestData(testNumber) {
             try {
-                const standard = '5th';
-                const division = 'A';
+                // Get teacher's class and extract standard/division
+                const teacherClass = window.teacherClass || '5th A';
+                const match = teacherClass.match(/(\d+)(?:st|nd|rd|th)?\s*([A-Z])/);
+                const standard = match ? match[1] + 'th' : '5th';
+                const division = match ? match[2] : 'A';
                 const testNo = `चाचणी ${testNumber}`;
                 
-                console.log(`🔄 Loading ${testNo} data (ALL SUBJECTS)...`);
+                console.log(`🔄 Loading ${testNo} data for ${teacherClass} (${standard} ${division}) (ALL SUBJECTS)...`);
                 
                 // Update the table title
                 document.getElementById('selectedTestName').textContent = testNo;
