@@ -5762,20 +5762,32 @@ def result_entry():
     student_division = None
     
     if teacher_class:
-        # Parse class with regex for robustness (handles "7th A", "7A", "7 A", etc.)
-        class_match = re.match(r'(\d+)(?:st|nd|rd|th)?\s*([A-Za-z])', teacher_class)
-        if class_match:
-            student_standard = f"{class_match.group(1)}th"  # Normalize to "5th", "6th" etc
-            student_division = class_match.group(2).upper()  # Normalize to "A", "B" etc
-        elif ' ' in teacher_class:
-            # Fallback parsing for spaced format
-            class_parts = teacher_class.split(' ')
+        # Parse teacher class - Handle HSC_VOCATIONAL special case (like Subject Management)
+        # Examples: "7th A" → standard="7th", division="A"
+        #           "11th HSC_VOCATIONAL" or "11th HSC VOCATIONAL" → standard="11th", division="HSC_VOCATIONAL"
+        
+        if ' ' in teacher_class:
+            class_parts = teacher_class.split(' ', 1)
             student_standard = class_parts[0] if class_parts else '5th'
             student_division = class_parts[1] if len(class_parts) > 1 else 'A'
+            
+            # Normalize HSC VOCATIONAL to HSC_VOCATIONAL (replace space with underscore)
+            if 'HSC' in student_division.upper() and 'VOCATIONAL' in student_division.upper():
+                student_division = 'HSC_VOCATIONAL'
+            
+            # Ensure standard has 'th' suffix
+            if not student_standard.endswith('th'):
+                student_standard = f"{student_standard}th"
         else:
-            # No space format - use default
-            student_standard = teacher_class if teacher_class else '5th'
-            student_division = 'A'
+            # No space format - try regex for robustness (handles "7A", etc.)
+            class_match = re.match(r'(\d+)(?:st|nd|rd|th)?\s*([A-Za-z])', teacher_class)
+            if class_match:
+                student_standard = f"{class_match.group(1)}th"  # Normalize to "5th", "6th" etc
+                student_division = class_match.group(2).upper()  # Normalize to "A", "B" etc
+            else:
+                # Use default
+                student_standard = teacher_class if teacher_class else '5th'
+                student_division = 'A'
         
         print(f"🔍 RESULT ENTRY: Parsed class '{teacher_class}' → standard='{student_standard}', division='{student_division}'")
         
