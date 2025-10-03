@@ -3214,14 +3214,25 @@ def school_report_subjects():
             # Admin sees all subjects
             all_subjects = Subject.query.filter_by(is_active=True).all()
         elif teacher_class and ' ' in teacher_class:
-            # Parse teacher's class (e.g., "7th A" → standard="7th", division="A")
-            class_name, division = teacher_class.split(' ', 1)
+            # Parse teacher's class - Handle HSC_VOCATIONAL special case
+            # Examples: "7th A" → standard="7th", division="A"
+            #           "11th HSC_VOCATIONAL" → standard="11th", division="HSC_VOCATIONAL"
+            class_parts = teacher_class.split(' ', 1)
+            class_name = class_parts[0]
+            division = class_parts[1] if len(class_parts) > 1 else 'A'
+            
+            # Ensure standard has 'th' suffix
+            if not class_name.endswith('th'):
+                class_name = f"{class_name}th"
+            
             # Load subjects for this specific class
             all_subjects = Subject.query.filter_by(
                 standard=class_name,
                 division=division,
                 is_active=True
             ).all()
+            
+            print(f"📚 Subject Management: Filtering for standard='{class_name}', division='{division}'")
         else:
             all_subjects = []
         
