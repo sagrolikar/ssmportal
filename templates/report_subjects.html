@@ -112,12 +112,9 @@
                             <td>{{ subject.max_marks }}</td>
                             <td>{{ subject.created_at.strftime('%d/%m/%Y') if subject.created_at else 'N/A' }}</td>
                             <td>
-                                <button class="btn btn-sm btn-warning" onclick="editSubject({{ subject.id }})">
-                                    <i class="fas fa-edit"></i>
-                                </button>
                                 <button class="btn btn-sm btn-danger" 
                                         onclick="deleteSubject('{{ subject.name }}', '{{ subject.exam_type }}', '{{ subject.standard }}', '{{ subject.division }}')">
-                                    <i class="fas fa-trash"></i>
+                                    <i class="fas fa-trash"></i> Delete
                                 </button>
                             </td>
                         </tr>
@@ -338,11 +335,6 @@
                 console.error('Error saving subject:', error);
                 alert('❌ विषय जतन करताना त्रुटी आली!');
             }
-        }
-        
-        function editSubject(subjectId) {
-            alert('Edit functionality - Subject ID: ' + subjectId);
-            // Implementation for edit functionality
         }
         
         async function deleteSubject(subjectName, examType, standard, division) {
