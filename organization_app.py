@@ -3224,6 +3224,9 @@ def school_report_subjects():
             # Normalize HSC VOCATIONAL to HSC_VOCATIONAL (replace space with underscore)
             if 'HSC' in division.upper() and 'VOCATIONAL' in division.upper():
                 division = 'HSC_VOCATIONAL'
+            # Normalize Arts to COLLAGE
+            elif 'ARTS' in division.upper() or division.upper() == 'COLLAGE':
+                division = 'COLLAGE'
             
             # Ensure standard has 'th' suffix
             if not class_name.endswith('th'):
@@ -5774,6 +5777,9 @@ def result_entry():
             # Normalize HSC VOCATIONAL to HSC_VOCATIONAL (replace space with underscore)
             if 'HSC' in student_division.upper() and 'VOCATIONAL' in student_division.upper():
                 student_division = 'HSC_VOCATIONAL'
+            # Normalize Arts to COLLAGE
+            elif 'ARTS' in student_division.upper() or student_division.upper() == 'COLLAGE':
+                student_division = 'COLLAGE'
             
             # Ensure standard has 'th' suffix
             if not student_standard.endswith('th'):
@@ -6298,6 +6304,9 @@ def save_ghatak_marks():
                 # Normalize HSC VOCATIONAL to HSC_VOCATIONAL
                 if 'HSC' in temp_division and 'VOCATIONAL' in temp_division:
                     division = division or 'HSC_VOCATIONAL'
+                # Normalize Arts to COLLAGE
+                elif 'ARTS' in temp_division.upper() or temp_division.upper() == 'COLLAGE':
+                    division = division or 'COLLAGE'
                 else:
                     division = division or temp_division
             else:
@@ -6748,6 +6757,9 @@ def save_subject():
                 # Normalize HSC VOCATIONAL to HSC_VOCATIONAL
                 if 'HSC' in temp_division.upper() and 'VOCATIONAL' in temp_division.upper():
                     division = division or 'HSC_VOCATIONAL'
+                # Normalize Arts to COLLAGE
+                elif 'ARTS' in temp_division.upper() or temp_division.upper() == 'COLLAGE':
+                    division = division or 'COLLAGE'
                 else:
                     division = division or temp_division
             else:
@@ -6838,6 +6850,9 @@ def get_subjects():
                 # Normalize HSC VOCATIONAL to HSC_VOCATIONAL
                 if 'HSC' in temp_division.upper() and 'VOCATIONAL' in temp_division.upper():
                     division = division or 'HSC_VOCATIONAL'
+                # Normalize Arts to COLLAGE
+                elif 'ARTS' in temp_division.upper() or temp_division.upper() == 'COLLAGE':
+                    division = division or 'COLLAGE'
                 else:
                     division = division or temp_division
             else:
