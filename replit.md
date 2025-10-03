@@ -1,5 +1,11 @@
 ## Recent Changes
 **October 03, 2025:**
+- **🎨 Arts/COLLAGE Division Support**: Added "आर्ट (Arts)" option to Subject Management division dropdown. System now fully supports COLLAGE division (Arts stream) for 11th & 12th standards with proper normalization across all modules.
+- **👨‍🏫 Teacher Assignment Updates**: 
+  - **gopal** teacher: Updated from "11th A" to "11th COLLAGE" (9 subjects: मराठी, English, इतिहास, राज्यशास्त्र, अर्थशास्त्र, पर्यावरण, शा. शिक्षण, समाजशास्त्र)
+  - **ganesh** teacher: Updated from "12th A" to "12th COLLAGE" (8 subjects: same as 11th minus पर्यावरण)
+- **📚 Subject Replication**: Successfully copied all 11th COLLAGE Arts subjects to 12th COLLAGE division for consistent curriculum across both years.
+- **🔧 Session Fix**: Fixed issue where subject display was filtered by teacher's old class assignment. Teachers must logout/login after class assignment changes to refresh session data.
 - **🎯 Dynamic Total Marks in PDF**: Fixed "एकूण गुण" column in Top 4 students table to use user-defined total marks from "टक्केवारी गणना साठी एकूण गुण" input box instead of hardcoded 120. Now correctly displays 100 (or any user-specified value) in घटक चाचणी PDF reports.
 - **📄 PDF Column Position Fix**: Fixed PDF generation bug where adding श्रेणी (Grade) column caused table data misalignment. Updated all cell position references to accommodate new column structure with checkbox and buttons removal. Statistics table (PASS/FAIL counts) and ranking section now read correct columns.
 
@@ -35,7 +41,7 @@ CRITICAL: All student content, uploaded data, marks, and user information must r
 - **JavaScript**: Vanilla JS with modular organization
 - **Theme**: Indian tricolor-inspired design (#FF9933, #FFFFFF, #138808), complemented by specific departmental themes (e.g., Space theme for Vedayan Science Center).
 - **UI/UX Decisions**: Emphasis on an intuitive Marathi interface, clean layout, responsive design, consistent branding, professional visual styling with gradients and organized tabs. UI stability and preservation of tab states are prioritized. Business card authentication systems, compact admin login boxes, and live date-time display with Marathi format are integrated. Header includes logo, title, and notification button. Color-coded badges for grades and consistent supervisor names in PDF reports.
-- **Key Functionality**: Direct links to "आहवाल केंद्र" and "गुण नोंदणी" on the main dashboard. Bulk student deletion with checkboxes and tab-specific isolation. Comprehensive bulk and selective PDF download functionality with progress tracking. Streamlined UI by removing unnecessary month selection dropdowns. Accurate unit test marks display and clear functionality with data isolation. Support for full educational spectrum (1st-12th, A-F + Vocational Streams).
+- **Key Functionality**: Direct links to "आहवाल केंद्र" and "गुण नोंदणी" on the main dashboard. Bulk student deletion with checkboxes and tab-specific isolation. Comprehensive bulk and selective PDF download functionality with progress tracking. Streamlined UI by removing unnecessary month selection dropdowns. Accurate unit test marks display and clear functionality with data isolation. Support for full educational spectrum (1st-12th, A-F divisions + HSC_VOCATIONAL, BBA, COLLAGE/Arts streams).
 
 ## External Dependencies
 
