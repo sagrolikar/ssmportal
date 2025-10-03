@@ -115,7 +115,8 @@
                                 <button class="btn btn-sm btn-warning" onclick="editSubject({{ subject.id }})">
                                     <i class="fas fa-edit"></i>
                                 </button>
-                                <button class="btn btn-sm btn-danger" onclick="deleteSubject({{ subject.id }})">
+                                <button class="btn btn-sm btn-danger" 
+                                        onclick="deleteSubject('{{ subject.name }}', '{{ subject.exam_type }}', '{{ subject.standard }}', '{{ subject.division }}')">
                                     <i class="fas fa-trash"></i>
                                 </button>
                             </td>
@@ -344,10 +345,42 @@
             // Implementation for edit functionality
         }
         
-        function deleteSubject(subjectId) {
-            if (confirm('विषय delete करण्यास खात्री आहे?')) {
-                alert('विषय successfully delete केला!');
-                location.reload();
+        async function deleteSubject(subjectName, examType, standard, division) {
+            if (!confirm('विषय delete करण्यास खात्री आहे?')) {
+                return;
+            }
+            
+            try {
+                const examTypeMap = {
+                    'घटक चाचणी': 'ghatak',
+                    'प्रथम सत्र': 'first',
+                    'द्वितीय सत्र': 'second'
+                };
+                
+                const response = await fetch('/api/delete-subject', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        subject_name: subjectName,
+                        exam_type: examTypeMap[examType] || examType,
+                        standard: standard,
+                        division: division
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    alert('विषय यशस्वीरित्या delete झाला!');
+                    location.reload();
+                } else {
+                    alert('Error: ' + (result.error || 'Failed to delete subject'));
+                }
+            } catch (error) {
+                console.error('Delete error:', error);
+                alert('Error deleting subject: ' + error.message);
             }
         }
     </script>
