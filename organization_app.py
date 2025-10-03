@@ -3216,10 +3216,14 @@ def school_report_subjects():
         elif teacher_class and ' ' in teacher_class:
             # Parse teacher's class - Handle HSC_VOCATIONAL special case
             # Examples: "7th A" → standard="7th", division="A"
-            #           "11th HSC_VOCATIONAL" → standard="11th", division="HSC_VOCATIONAL"
+            #           "11th HSC_VOCATIONAL" or "11th HSC VOCATIONAL" → standard="11th", division="HSC_VOCATIONAL"
             class_parts = teacher_class.split(' ', 1)
             class_name = class_parts[0]
             division = class_parts[1] if len(class_parts) > 1 else 'A'
+            
+            # Normalize HSC VOCATIONAL to HSC_VOCATIONAL (replace space with underscore)
+            if 'HSC' in division.upper() and 'VOCATIONAL' in division.upper():
+                division = 'HSC_VOCATIONAL'
             
             # Ensure standard has 'th' suffix
             if not class_name.endswith('th'):
