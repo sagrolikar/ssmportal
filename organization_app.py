@@ -6288,9 +6288,21 @@ def save_ghatak_marks():
         # Get class info from session if not provided in request
         if not standard or not division:
             teacher_class = session.get('teacher_class', '5th A')
-            class_parts = teacher_class.split(' ')
-            standard = standard or (class_parts[0] if class_parts else '5th').strip()
-            division = division or (class_parts[1] if len(class_parts) > 1 else 'A').strip().upper()
+            
+            # Handle HSC_VOCATIONAL special case
+            if ' ' in teacher_class:
+                class_parts = teacher_class.split(' ', 1)  # Split only once
+                standard = standard or (class_parts[0] if class_parts else '5th').strip()
+                temp_division = (class_parts[1] if len(class_parts) > 1 else 'A').strip().upper()
+                
+                # Normalize HSC VOCATIONAL to HSC_VOCATIONAL
+                if 'HSC' in temp_division and 'VOCATIONAL' in temp_division:
+                    division = division or 'HSC_VOCATIONAL'
+                else:
+                    division = division or temp_division
+            else:
+                standard = standard or teacher_class.strip()
+                division = division or 'A'
         
         # Validate required fields (test_no is CRITICAL for ghatak marks)
         if not test_no or not subject or not standard or not division:
@@ -6726,9 +6738,21 @@ def save_subject():
         # Get class info from session if not provided
         if not standard or not division:
             teacher_class = session.get('teacher_class', '5th A')
-            class_parts = teacher_class.split(' ')
-            standard = standard or (class_parts[0] if class_parts else '5th')
-            division = division or (class_parts[1] if len(class_parts) > 1 else 'A')
+            
+            # Handle HSC_VOCATIONAL special case
+            if ' ' in teacher_class:
+                class_parts = teacher_class.split(' ', 1)  # Split only once
+                standard = standard or (class_parts[0] if class_parts else '5th')
+                temp_division = class_parts[1] if len(class_parts) > 1 else 'A'
+                
+                # Normalize HSC VOCATIONAL to HSC_VOCATIONAL
+                if 'HSC' in temp_division.upper() and 'VOCATIONAL' in temp_division.upper():
+                    division = division or 'HSC_VOCATIONAL'
+                else:
+                    division = division or temp_division
+            else:
+                standard = standard or teacher_class
+                division = division or 'A'
         
         print(f"🎯 Adding subject: {subject_name} for {standard} {division} - {exam_type_marathi}")
         
@@ -6804,9 +6828,21 @@ def get_subjects():
         # Get class info from session if not provided
         if not standard or not division:
             teacher_class = session.get('teacher_class', '5th A')
-            class_parts = teacher_class.split(' ')
-            standard = standard or (class_parts[0] if class_parts else '5th')
-            division = division or (class_parts[1] if len(class_parts) > 1 else 'A')
+            
+            # Handle HSC_VOCATIONAL special case
+            if ' ' in teacher_class:
+                class_parts = teacher_class.split(' ', 1)  # Split only once
+                standard = standard or (class_parts[0] if class_parts else '5th')
+                temp_division = class_parts[1] if len(class_parts) > 1 else 'A'
+                
+                # Normalize HSC VOCATIONAL to HSC_VOCATIONAL
+                if 'HSC' in temp_division.upper() and 'VOCATIONAL' in temp_division.upper():
+                    division = division or 'HSC_VOCATIONAL'
+                else:
+                    division = division or temp_division
+            else:
+                standard = standard or teacher_class
+                division = division or 'A'
         
         print(f"DEBUG: Fetching subjects for {exam_type_marathi}, {standard} {division}")
         
