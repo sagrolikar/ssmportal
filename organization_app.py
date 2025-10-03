@@ -4167,6 +4167,22 @@ def get_unit_test_marks():
                 # Pass only if no failed subjects (all subjects have 7+ marks)
                 result = 'अनुत्तीर्ण' if len(failed_subjects) > 0 else 'उत्तीर्ण'
             
+            # Calculate grade based on percentage
+            if percentage >= 75:
+                grade = 'A+'
+            elif percentage >= 60:
+                grade = 'A'
+            elif percentage >= 50:
+                grade = 'B+'
+            elif percentage >= 40:
+                grade = 'B'
+            elif percentage >= 35:
+                grade = 'C+'
+            elif percentage > 0:
+                grade = 'C'
+            else:
+                grade = 'D'
+            
             # Get mobile number from students file
             mobile_number = ''
             try:
@@ -4194,6 +4210,7 @@ def get_unit_test_marks():
                 'mobile_number': mobile_number,
                 'total_marks': total,
                 'percentage': percentage,
+                'grade': grade,
                 'result': result,
                 'subjects': {}  # Dynamic subjects container
             }
