@@ -2509,7 +2509,7 @@
                                             rows.forEach(row => {
                                                 const cells = row.querySelectorAll('td');
                                                 if (cells.length > 5) {
-                                                    const totalCell = cells[cells.length - 5]; // Total marks column (updated after adding Grade column)
+                                                    const totalCell = cells[cells.length - 4]; // Total marks: after removing checkbox & buttons
                                                     if (totalCell && parseInt(totalCell.textContent) > 0) appeared++;
                                                 }
                                             });
@@ -2521,7 +2521,7 @@
                                             rows.forEach(row => {
                                                 const cells = row.querySelectorAll('td');
                                                 if (cells.length > 5) {
-                                                    const resultCell = cells[cells.length - 2]; // Result column (updated after adding Grade column)
+                                                    const resultCell = cells[cells.length - 1]; // Result: last column after removing buttons
                                                     if (resultCell && resultCell.textContent.includes('उत्तीर्ण')) pass++;
                                                 }
                                             });
@@ -2533,7 +2533,7 @@
                                             rows.forEach(row => {
                                                 const cells = row.querySelectorAll('td');
                                                 if (cells.length > 5) {
-                                                    const resultCell = cells[cells.length - 2]; // Result column (updated after adding Grade column)
+                                                    const resultCell = cells[cells.length - 1]; // Result: last column after removing buttons
                                                     if (resultCell && resultCell.textContent.includes('अनुत्तीर्ण')) fail++;
                                                 }
                                             });
@@ -2545,8 +2545,8 @@
                                             rows.forEach(row => {
                                                 const cells = row.querySelectorAll('td');
                                                 if (cells.length > 5) {
-                                                    const totalCell = cells[cells.length - 5]; // Total marks column (updated)
-                                                    const resultCell = cells[cells.length - 2]; // Result column (updated)
+                                                    const totalCell = cells[cells.length - 4]; // Total marks: after removing checkbox & buttons
+                                                    const resultCell = cells[cells.length - 1]; // Result: last column after removing buttons
                                                     if (totalCell && parseInt(totalCell.textContent) > 0) {
                                                         total++;
                                                         if (resultCell && resultCell.textContent.includes('उत्तीर्ण')) pass++;
@@ -2563,9 +2563,9 @@
                                                 rows.forEach(row => {
                                                     const cells = row.querySelectorAll('td');
                                                     if (cells.length > 5) {
-                                                        const nameCell = cells[2]; // Name column (index 2: checkbox, roll, name)
-                                                        const totalCell = cells[cells.length - 5]; // Total marks column (updated)
-                                                        const resultCell = cells[cells.length - 2]; // Result column (updated)
+                                                        const nameCell = cells[1]; // Name column (index 1: roll, name after removing checkbox)
+                                                        const totalCell = cells[cells.length - 4]; // Total marks (after removing checkbox & buttons)
+                                                        const resultCell = cells[cells.length - 1]; // Result (last column after removing buttons)
                                                         if (nameCell && totalCell && resultCell) {
                                                             const total = parseInt(totalCell.textContent) || 0;
                                                             const name = nameCell.textContent.trim();
@@ -2595,15 +2595,15 @@
                                 const rows = Array.from(tableClone.querySelectorAll('tbody tr'));
                                 const students = [];
                                 
-                                // Extract student data from main table
+                                // Extract student data from main table (checkbox & buttons already removed)
                                 rows.forEach(row => {
                                     const cells = row.querySelectorAll('td');
                                     if (cells.length > 5) {
-                                        const rollCell = cells[1]; // Index 1 (checkbox=0, roll=1)
-                                        const nameCell = cells[2]; // Index 2 (checkbox=0, roll=1, name=2)
-                                        const totalCell = cells[cells.length - 5]; // Total marks (updated)
-                                        const percentageCell = cells[cells.length - 4]; // Percentage (updated)
-                                        const resultCell = cells[cells.length - 2]; // Result (updated)
+                                        const rollCell = cells[0]; // Index 0 (after removing checkbox)
+                                        const nameCell = cells[1]; // Index 1 (after removing checkbox)
+                                        const totalCell = cells[cells.length - 4]; // Total marks (after removing buttons)
+                                        const percentageCell = cells[cells.length - 3]; // Percentage (after removing buttons)
+                                        const resultCell = cells[cells.length - 1]; // Result (last column after removing buttons)
                                         
                                         if (rollCell && nameCell && totalCell && resultCell) {
                                             const roll = rollCell.textContent.trim();
@@ -2618,10 +2618,11 @@
                                                 const headerCells = tableClone.querySelectorAll('thead th');
                                                 const subjectMarks = {};
                                                 
-                                                // Map subject marks (skip checkbox, roll, name, standard, mobile, then subjects, then total, %, grade, result, buttons)
-                                                // Start from index 5 (after checkbox, roll, name, standard, mobile)
-                                                // End at cells.length - 5 (before total, %, grade, result, buttons)
-                                                for (let i = 5; i < cells.length - 5; i++) {
+                                                // Map subject marks (after removing checkbox & buttons)
+                                                // Structure: roll, name, standard, mobile, ...subjects..., total, %, grade, result
+                                                // Start from index 4 (after roll, name, standard, mobile)
+                                                // End at cells.length - 4 (before total, %, grade, result)
+                                                for (let i = 4; i < cells.length - 4; i++) {
                                                     if (headerCells[i]) {
                                                         const subject = headerCells[i].textContent.trim();
                                                         const marks = parseInt(cells[i].textContent) || 0;
