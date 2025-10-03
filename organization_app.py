@@ -4709,8 +4709,8 @@ def calculate_class_statistics_from_session(test_no='चाचणी 1'):
                         print(f"🔍 Checking file: {filename} for class {standard} {division}")
                         
                         # STRICT VALIDATION: Skip files that clearly don't match our class
-                        if (standard in ['5th', '6th', '7th', '8th', '9th', '10th', '11th', '12th'] and 
-                            any(other_std in filename for other_std in ['5th', '6th', '7th', '8th', '9th', '10th', '11th', '12th'] 
+                        if (standard in ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th', '10th', '11th', '12th'] and 
+                            any(other_std in filename for other_std in ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th', '10th', '11th', '12th'] 
                                 if other_std != standard)):
                             print(f"❌ SKIPPING: File {filename} contains different standard than {standard}")
                             continue
