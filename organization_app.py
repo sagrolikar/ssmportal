@@ -6871,7 +6871,8 @@ def get_subjects():
             ).distinct().all()
             
             for subject_row in saved_marks_subjects:
-                if subject_row.subject not in subject_names:
+                # Filter out OLD_ archived subjects
+                if subject_row.subject not in subject_names and not subject_row.subject.startswith('OLD_'):
                     subject_names.append(subject_row.subject)
         
         elif exam_type_marathi == 'प्रथम सत्र':
@@ -6882,7 +6883,8 @@ def get_subjects():
             ).distinct().all()
             
             for subject_row in saved_marks_subjects:
-                if subject_row.subject not in subject_names:
+                # Filter out OLD_ archived subjects
+                if subject_row.subject not in subject_names and not subject_row.subject.startswith('OLD_'):
                     subject_names.append(subject_row.subject)
         
         elif exam_type_marathi == 'द्वितीय सत्र':
@@ -6893,7 +6895,8 @@ def get_subjects():
             ).distinct().all()
             
             for subject_row in saved_marks_subjects:
-                if subject_row.subject not in subject_names:
+                # Filter out OLD_ archived subjects
+                if subject_row.subject not in subject_names and not subject_row.subject.startswith('OLD_'):
                     subject_names.append(subject_row.subject)
         
         # Only keep subjects that are either configured in Subject table OR have saved marks
