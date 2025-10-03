@@ -4040,6 +4040,7 @@ def get_unit_test_marks():
         division = request.args.get('division', 'A')
         test_no = request.args.get('test_no', 'चाचणी 1')
         subject = request.args.get('subject')  # Optional subject filter
+        total_marks_for_percentage = int(request.args.get('total_marks', 120))  # User-defined total for percentage calculation
         
         # Always get teacher_class from session (needed later for 9th F check)
         teacher_class = session.get('teacher_class', '5th A')
@@ -4132,9 +4133,9 @@ def get_unit_test_marks():
                 if marks > 0:
                     total += marks
             
-            # Calculate percentage: valid marks total ÷ ALL 6 subjects (including 'A' subjects)
-            # User's Excel formula: Numerator = valid marks only, Denominator = ALL 6 subjects × 20 = 120
-            max_possible = 6 * 20  # ALL 6 subjects (including those with 'A')
+            # Calculate percentage: valid marks total ÷ user-defined total marks
+            # Use the total marks from frontend input box (default: 120)
+            max_possible = total_marks_for_percentage
             percentage = round((total / max_possible) * 100, 2) if total > 0 else 0
             
             # Subject-based pass/fail logic for घटक चाचणी

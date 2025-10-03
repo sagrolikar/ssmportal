@@ -947,7 +947,10 @@
                 // Update the table title
                 document.getElementById('selectedTestName').textContent = testNo;
                 
-                const response = await fetch(`/api/get-unit-test-marks?standard=${standard}&division=${division}&test_no=${encodeURIComponent(testNo)}`);
+                // Get user-defined total marks from input box
+                const totalMarks = document.getElementById('unitTestTotalMarks')?.value || 120;
+                
+                const response = await fetch(`/api/get-unit-test-marks?standard=${standard}&division=${division}&test_no=${encodeURIComponent(testNo)}&total_marks=${totalMarks}`);
                 
                 if (response.ok) {
                     const data = await response.json();
@@ -3276,6 +3279,16 @@
             }
 
             const newTotalMarks = parseInt(totalMarksInput.value) || 120;
+            console.log(`🔄 Reloading data with new total marks: ${newTotalMarks}`);
+            
+            // Reload data from server with new total marks for accurate calculation
+            const selectElement = document.getElementById('unitTestNo');
+            if (selectElement) {
+                const selectedValue = selectElement.value;
+                loadSpecificUnitTestData(selectedValue);
+            }
+            return; // Exit after triggering reload
+            
             const unitTestTable = document.getElementById('unitTestTable');
             
             if (!unitTestTable) {
