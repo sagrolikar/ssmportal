@@ -3,7 +3,7 @@ This project is a comprehensive fee management system for educational institutio
 
 ## Recent Changes
 **October 03, 2025:**
-- **📚 Complete Class & Division Range Support (1st-12th, A-F)**: Extended Subject Management to support full educational spectrum from 1st to 12th class and divisions A to F. Previously limited to 5th-10th (A-C), now supports complete range 1st-12th (A-F) for primary school through Jr. College integration. Updated both frontend (report_subjects.html) and backend validation (organization_app.py).
+- **📚 Complete Class & Division Range Support (1st-12th, A-F + Vocational Streams)**: Extended Subject Management to support full educational spectrum from 1st to 12th class and divisions A to F, plus special vocational/college streams (HSC Vocational, BBA, Collage). Previously limited to 5th-10th (A-C), now supports complete range 1st-12th with regular divisions A-F and vocational streams for comprehensive primary school through college integration. Updated both frontend (report_subjects.html) and backend validation (organization_app.py).
 
 **October 01, 2025:**
 - **🎯 Class-Based Supervisor Name System**: Implemented comprehensive class-based supervisor name logic across ALL PDF generation routes. Classes 5th & 7th now display "श्री. प्रल्हाद नरडेवाड" as पर्यवेक्षक, while all other classes show "श्री. विकास देसाई". Backend uses regex-based class extraction supporting all formats (7th A, 7 A, Std 7, etc.). Frontend JavaScript mirrors backend logic for client-side PDF generation (Unit Test tab blue PDF button). Server-side PDFs (Comprehensive Class Reports) and client-side PDFs now consistently apply supervisor names based on class.
