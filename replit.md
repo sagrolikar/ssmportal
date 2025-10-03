@@ -1,3 +1,8 @@
+## Recent Changes
+**October 03, 2025:**
+- **🎯 Dynamic Total Marks in PDF**: Fixed "एकूण गुण" column in Top 4 students table to use user-defined total marks from "टक्केवारी गणना साठी एकूण गुण" input box instead of hardcoded 120. Now correctly displays 100 (or any user-specified value) in घटक चाचणी PDF reports.
+- **📄 PDF Column Position Fix**: Fixed PDF generation bug where adding श्रेणी (Grade) column caused table data misalignment. Updated all cell position references to accommodate new column structure with checkbox and buttons removal. Statistics table (PASS/FAIL counts) and ranking section now read correct columns.
+
 ## Overview
 This project is a comprehensive fee management system for educational institutions, specifically designed for संस्कृति संवर्धन मंडळ (Cultural Development Association). Its primary purpose is to provide a robust, multi-user system for student management, fee collection, receipt generation, and reporting. Key capabilities include support for multiple fee types and payment modes, localized features like dual receipt printing and Marathi language support. The business vision is to streamline administrative tasks for educational bodies and centralize various organizational management aspects, including academic, financial, and administrative operations, contributing to efficient organizational growth and social development initiatives.
 
