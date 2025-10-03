@@ -6685,9 +6685,9 @@ def save_subject():
             standard = standard or (class_parts[0] if class_parts else '5th')
             division = division or (class_parts[1] if len(class_parts) > 1 else 'A')
         
-        print(f"DEBUG: Saving subject '{subject_name}' for {exam_type_marathi}, {standard} {division}")
+        print(f"🎯 Adding subject: {subject_name} for {standard} {division} - {exam_type_marathi}")
         
-        # Check if subject already exists
+        # Check if subject already exists (including soft-deleted)
         existing_subject = Subject.query.filter_by(
             name=subject_name,
             standard=standard,
@@ -6696,12 +6696,24 @@ def save_subject():
         ).first()
         
         if existing_subject:
-            return jsonify({
-                'success': False,
-                'error': f'Subject "{subject_name}" already exists for {exam_type_marathi}'
-            }), 400
+            # If subject exists but is inactive (soft-deleted), reactivate it
+            if not existing_subject.is_active:
+                existing_subject.is_active = True
+                db.session.commit()
+                print(f"♻️ Reactivated deleted subject: {subject_name}")
+                return jsonify({
+                    'success': True,
+                    'message': f'✅ Subject "{subject_name}" reactivated successfully!',
+                    'subject_id': existing_subject.id
+                })
+            else:
+                # Subject is already active
+                return jsonify({
+                    'success': False,
+                    'error': f'Error एव विषय 11th HSC_VOCATIONAL - घटक चाचणी मध्ये आधीच अस्तित्वात आहे'
+                }), 400
         
-        # Create new subject
+        # Create new subject if doesn't exist
         new_subject = Subject(
             name=subject_name,
             standard=standard,
@@ -6713,7 +6725,7 @@ def save_subject():
         db.session.add(new_subject)
         db.session.commit()
         
-        print(f"DEBUG: Successfully saved subject '{subject_name}' to database")
+        print(f"✅ Subject successfully added: ID={new_subject.id}, Name={subject_name}")
         
         return jsonify({
             'success': True,
