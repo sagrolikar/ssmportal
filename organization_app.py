@@ -3892,7 +3892,7 @@ def get_profile_name(field_name, default_name, class_name=None):
     if not class_name:
         class_name = session.get('teacher_class', 'default')
     
-    print(f"🔍 LOAD PROFILE: field={field_name}, class={class_name}")
+    print(f"🔍 LOAD PROFILE: field={field_name}, class={class_name}, default={default_name}")
     
     # Try session first (for current class)
     if 'class_profile' in session and 'class_profile_class' in session:
@@ -3905,18 +3905,20 @@ def get_profile_name(field_name, default_name, class_name=None):
         try:
             with open(profile_file, 'r', encoding='utf-8') as f:
                 all_profiles = json.load(f)
+                print(f"🔍 All profiles keys: {list(all_profiles.keys())}")
                 
                 # 🔥 Get profile for THIS specific class
                 if class_name in all_profiles:
                     class_profile = all_profiles[class_name]
+                    print(f"🔍 Class profile keys: {list(class_profile.keys())}")
                     # Cache in session
                     session['class_profile'] = class_profile
                     session['class_profile_class'] = class_name
                     value = class_profile.get(field_name, default_name)
-                    print(f"✅ Found in file for {class_name}: {value}")
+                    print(f"✅ Found in file for {class_name}: field={field_name}, value={value}")
                     return value
                 else:
-                    print(f"⚠️ No profile found for class: {class_name}")
+                    print(f"⚠️ No profile found for class: {class_name}, available: {list(all_profiles.keys())}")
         except Exception as e:
             print(f"❌ Error loading profile: {e}")
     
