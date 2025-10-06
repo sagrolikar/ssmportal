@@ -3397,17 +3397,24 @@ def class_profile():
                                  profile=profile_data,
                                  error='Profile save करताना error आली.')
     
-    # Load existing profile
+    # 🔥 Load existing profile FOR THIS CLASS
     profile_data = {}
     if os.path.exists(profile_file):
         try:
             with open(profile_file, 'r', encoding='utf-8') as f:
-                profile_data = json.load(f)
-            session['class_profile'] = profile_data
+                all_profiles = json.load(f)
+                # Get profile for current class
+                if teacher_class in all_profiles:
+                    profile_data = all_profiles[teacher_class]
+                    session['class_profile'] = profile_data
+                    session['class_profile_class'] = teacher_class
+                    print(f"✅ Loaded profile for class: {teacher_class}")
+                else:
+                    print(f"⚠️ No saved profile for class: {teacher_class}")
         except Exception as e:
             print(f"Error loading profile: {e}")
     
-    return render_template('class_profile.html', profile=profile_data)
+    return render_template('class_profile.html', profile=profile_data, current_class=teacher_class)
 
 @app.route('/school-reports/clean-all-data', methods=['POST'])
 def clean_all_student_data():
@@ -4535,9 +4542,10 @@ def print_student_report(roll_no):
                 
                 # Create detailed student report
                 student_standard = student_data.get('standard', teacher_class)
-                supervisor = get_supervisor_name_by_class(student_standard)
+                # 🔥 Pass full teacher_class for supervisor lookup
+                supervisor = get_supervisor_name_by_class(student_standard, teacher_class)
                 
-                print(f"🎯 INDIVIDUAL PDF: Roll={roll_no}, Standard={student_standard}, Supervisor={supervisor}")
+                print(f"🎯 INDIVIDUAL PDF: Roll={roll_no}, Class={teacher_class}, Standard={student_standard}, Supervisor={supervisor}")
                 
                 student = {
                     'roll_no': roll_no,
@@ -4588,7 +4596,7 @@ def print_student_report(roll_no):
                 'exam_type': 'Unit Test 1',
                 'exam_date': '15-01-2025',
                 'teacher_name': get_profile_name('teacher_name', session.get('teacher_name', 'श्री. प्रमोद भंडारे')),
-                'supervisor_name': get_supervisor_name_by_class('9'),
+                'supervisor_name': get_supervisor_name_by_class('9', teacher_class),
                 'principal_name': get_profile_name('principal_name', 'डॉ. सुनीता शर्मा'),
                 'profile_logo': get_profile_name('logo_path', ''),
                 'subjects': [
@@ -4618,7 +4626,7 @@ def print_student_report(roll_no):
                 'exam_type': 'Unit Test 1',
                 'exam_date': '15-01-2025',
                 'teacher_name': get_profile_name('teacher_name', session.get('teacher_name', 'श्री. राज पाटील')),
-                'supervisor_name': get_supervisor_name_by_class('8'),
+                'supervisor_name': get_supervisor_name_by_class('8', teacher_class),
                 'principal_name': get_profile_name('principal_name', 'डॉ. सुनीता शर्मा'),
                 'profile_logo': get_profile_name('logo_path', ''),
                 'subjects': [
@@ -5177,7 +5185,8 @@ def generate_comprehensive_class_report():
     # Extract standard from teacher_class for supervisor lookup
     class_parts = teacher_class.split(' ')
     student_standard = class_parts[0] if class_parts else '5th'
-    supervisor = get_supervisor_name_by_class(student_standard)
+    # 🔥 Pass full teacher_class for supervisor lookup
+    supervisor = get_supervisor_name_by_class(student_standard, teacher_class)
     
     print(f"🎯 COMPREHENSIVE PDF: Class={teacher_class}, Standard={student_standard}, Supervisor={supervisor}")
     

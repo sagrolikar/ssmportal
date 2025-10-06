@@ -3,5 +3,17 @@
   "supervisor_name": "श्री प्रल्हाद नरडेवाड ",
   "principal_name": "श्री संभाजी गायकवाड",
   "school_name": "श्री छत्रपति शिवाजी हायस्कूल ज्यु कॉलेज शारदानगर सगरोळी ",
-  "logo_path": "/static/uploads/logos/school_logo_1755506775.jpg"
+  "logo_path": "/static/uploads/logos/school_logo_1755506775.jpg",
+  "5th A": {
+    "teacher_name": "श्री सुधाकर मुंगे ",
+    "supervisor_name": "श्री प्रल्हाद नरडेवाड ",
+    "principal_name": "श्री संभाजी गायकवाड",
+    "school_name": "श्री छत्रपति शिवाजी हायस्कूल ज्यु कॉलेज शारदानगर सगरोळी "
+  },
+  "8th E": {
+    "teacher_name": "श्री दीपक ठाकूर ",
+    "supervisor_name": "श्री आकाश शिंदे ",
+    "principal_name": "श्री संभाजी गायकवाड",
+    "school_name": "श्री छत्रपति शिवाजी हायस्कूल ज्यु कॉलेज शारदानगर सगरोळी "
+  }
 }
