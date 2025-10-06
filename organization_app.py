@@ -3892,7 +3892,10 @@ def get_supervisor_name_by_class(standard):
     
     # 🔥 FIRST: Try to get from saved class profile
     saved_supervisor = get_profile_name('supervisor_name', None)
+    print(f"🔍 SUPERVISOR DEBUG: Loaded from profile = '{saved_supervisor}'")
+    
     if saved_supervisor:
+        print(f"✅ Using saved supervisor: {saved_supervisor}")
         return saved_supervisor
     
     # FALLBACK: Use old logic if no profile saved
@@ -3905,10 +3908,12 @@ def get_supervisor_name_by_class(standard):
     
     # Classes 5 and 7 (all divisions) → श्री. प्रल्हाद नरडेवाड
     if std_num in ['5', '7']:
-        return 'श्री. प्रल्हाद नरडेवाड'
+        fallback = 'श्री. प्रल्हाद नरडेवाड'
+    else:
+        fallback = 'श्री. विकास देसाई'
     
-    # Other classes → श्री. विकास देसाई
-    return 'श्री. विकास देसाई'
+    print(f"⚠️ Using fallback supervisor: {fallback} (for class {standard})")
+    return fallback
 
 def load_student_saved_marks(roll_no, standard, test_name):
     """Load saved marks for a specific student from DATABASE"""
