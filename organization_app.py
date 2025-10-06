@@ -3871,11 +3871,16 @@ def school_reports_ahwal():
         'परिसर अभ्यास २': 'environmental_studies_2'
     }
     
+    # 🔥 Get class-specific supervisor name
+    supervisor_name = get_supervisor_name_by_class(teacher_class.split(' ')[0] if teacher_class else '5th', teacher_class)
+    print(f"🎯 AHWAL PAGE: Class={teacher_class}, Supervisor={supervisor_name}")
+    
     return render_template('school_reports_ahwal.html', 
                          students=all_students,
                          teacher_class=teacher_class,
                          teacher_name=teacher_name,
                          teacher_subject=teacher_subject,
+                         supervisor_name=supervisor_name,
                          is_master_admin=is_master_admin,
                          cache_buster=cache_buster,
                          dynamic_subjects=dynamic_subjects,

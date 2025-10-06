@@ -2356,17 +2356,9 @@
 
         // Universal function: Get supervisor name based on class (matches backend logic)
         function getSupervisorNameForClass(classStr) {
-            // Extract first number from class string (handles "7th A", "7 A", "Std 7", etc.)
-            const match = classStr.match(/(\d+)/);
-            const classNum = match ? match[1] : '0';
-            
-            // Classes 5 and 7 → श्री. प्रल्हाद नरडेवाड
-            if (classNum === '5' || classNum === '7') {
-                return 'श्री. प्रल्हाद नरडेवाड';
-            }
-            
-            // All other classes → श्री. विकास देसाई
-            return 'श्री. विकास देसाई';
+            // 🔥 Use class-specific supervisor from backend
+            const backendSupervisor = '{{ supervisor_name or "श्री. विकास देसाई" }}';
+            return backendSupervisor;
         }
 
         // Open Comprehensive Unit Test PDF with selected test number
