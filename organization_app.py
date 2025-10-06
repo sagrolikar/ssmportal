@@ -7288,7 +7288,7 @@ def api_add_subject():
         
         print(f"🎯 Adding subject: {subject_name} ({subject_code}) for {standard} {division} - {exam_type}")
         
-        # Check if subject already exists for this class and exam type
+        # Check if subject already exists for this class and exam type (including soft-deleted)
         existing = Subject.query.filter_by(
             name=subject_name,
             standard=standard,
@@ -7297,10 +7297,31 @@ def api_add_subject():
         ).first()
         
         if existing:
-            return jsonify({
-                'success': False,
-                'error': f'हा विषय {standard} {division} - {exam_type} साठी आधीच अस्तित्वात आहे!'
-            }), 409
+            # If subject exists but is inactive (soft-deleted), reactivate it
+            if not existing.is_active:
+                existing.is_active = True
+                existing.code = subject_code  # Update code if provided
+                existing.max_marks = max_marks  # Update max_marks if provided
+                db.session.commit()
+                print(f"♻️ Reactivated deleted subject: {subject_name} for {standard} {division}")
+                return jsonify({
+                    'success': True,
+                    'message': f'✅ विषय "{subject_name}" पुन्हा सक्रिय केला गेला!',
+                    'subject': {
+                        'id': existing.id,
+                        'name': existing.name,
+                        'standard': existing.standard,
+                        'division': existing.division,
+                        'exam_type': existing.exam_type,
+                        'created_at': existing.created_at.strftime('%d/%m/%Y')
+                    }
+                })
+            else:
+                # Subject is already active
+                return jsonify({
+                    'success': False,
+                    'error': f'हा विषय {standard} {division} - {exam_type} साठी आधीच अस्तित्वात आहे!'
+                }), 409
         
         # Create new Subject with all fields
         new_subject = Subject(
