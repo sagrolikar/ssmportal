@@ -5190,15 +5190,22 @@ def generate_comprehensive_class_report():
     
     print(f"🎯 COMPREHENSIVE PDF: Class={teacher_class}, Standard={student_standard}, Supervisor={supervisor}")
     
+    # 🔥 Get class-specific profile names
+    profile_teacher = get_profile_name('teacher_name', teacher_name, teacher_class)
+    profile_principal = get_profile_name('principal_name', 'श्री गायकवाड संभाजी', teacher_class)
+    
+    print(f"📋 COMPREHENSIVE PDF PROFILES: Teacher={profile_teacher}, Supervisor={supervisor}, Principal={profile_principal}")
+    
     class_data = {
         'class_name': teacher_class,
-        'teacher_name': teacher_name,
+        'teacher_name': profile_teacher,
         'exam_type': exam_type,
         'exam_title': 'प्रथम सत्र परीक्षा' if exam_type == 'first' else 'द्वितीय सत्र परीक्षा' if exam_type == 'second' else f'घटक चाचणी क्रमांक {test_no}',
         'statistics': stats,
         'generated_date': datetime.now().strftime('%d-%m-%Y'),
         'academic_year': '2025-26',
-        'supervisor_name': supervisor
+        'supervisor_name': supervisor,
+        'principal_name': profile_principal
     }
     
     # Generate PDF
