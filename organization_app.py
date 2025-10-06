@@ -3887,9 +3887,15 @@ def get_profile_name(field_name, default_name):
     return default_name
 
 def get_supervisor_name_by_class(standard):
-    """Get supervisor name based on class - श्री. प्रल्हाद नरडेवाड for classes 5 & 7"""
+    """Get supervisor name from saved class profile, fallback to defaults"""
     import re
     
+    # 🔥 FIRST: Try to get from saved class profile
+    saved_supervisor = get_profile_name('supervisor_name', None)
+    if saved_supervisor:
+        return saved_supervisor
+    
+    # FALLBACK: Use old logic if no profile saved
     # Extract numeric class from any format: "7th A", "7 A", "Std 7", "7", etc.
     if isinstance(standard, str):
         match = re.search(r'(\d+)', standard)
