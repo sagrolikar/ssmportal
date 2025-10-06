@@ -8528,29 +8528,13 @@ def download_filtered_sms_sheet():
                     except Exception as e:
                         print(f"❌ Error fetching marks: {e}")
                     
-                    # Extract subject marks with fallbacks for variants
                     # Convert -1 (absent) to "A" for display
                     def format_marks(marks):
                         if marks == -1:
                             return 'A'
                         return marks if marks > 0 else 0
                     
-                    mar_marks = format_marks(student_marks.get('मराठी', 0))
-                    hin_marks = format_marks(student_marks.get('हिंदी', 0))
-                    eng_marks = format_marks(student_marks.get('इंग्रजी', 0))
-                    math_marks = format_marks(student_marks.get('गणित', student_marks.get('व्यावसायिक गणित', 0)))
-                    sci_marks = format_marks(student_marks.get('विज्ञान', student_marks.get('विज्ञान/परिसर अ.१', 0)))
-                    sosci_marks = format_marks(student_marks.get('सा. शास्त्र', student_marks.get('सा. शास्त्र/परिसर अ.२/v1/v3', 0)))
-                    
-                    # Add संस्कृत and इतिहास with fallback variants
-                    sanskrit_marks = format_marks(student_marks.get('संस्कृत', student_marks.get('sankrut', student_marks.get('sanskrit', 0))))
-                    history_marks = format_marks(student_marks.get('इतिहास', student_marks.get('history', student_marks.get('हिस्ट्री', 0))))
-                    
                     # Calculate Total, % and Result (matching PDF logic)
-                    # Total = sum of all marks (already calculated from deduplicated marks)
-                    # Max marks = number of subjects × 20
-                    # % = (total/max) × 100
-                    
                     # Check if student is absent in any subject (-1 marks)
                     is_absent = any(m == -1 for m in student_marks.values())
                     
@@ -8566,35 +8550,35 @@ def download_filtered_sms_sheet():
                     percentage = round((valid_total / max_marks * 100), 1) if max_marks > 0 else 0
                     
                     # Determine result in English
-                    # FAIL if: 1) No marks found, OR 2) Absent, OR 3) Any subject < 7, OR 4) Percentage < 35%
                     if not marks_found:
                         result = ""
                         percentage = 0
                         total_marks = 0
                     elif is_absent or has_fail_subject:
-                        result = "Fail"  # Fail if absent OR any subject < 7 marks
+                        result = "Fail"
                     elif percentage >= 35:
                         result = "Pass"
                     else:
                         result = "Fail"
                     
-                    filtered_sms_data.append({
+                    # Create student row with DYNAMIC subjects (not hardcoded!)
+                    student_row = {
                         'Exam Name': f'{clean_class_name}th Class {exam_type} Test {test_number}',
                         'Mobile No': mobile_number,
                         'Name': student_name,
-                        'Roll No': student.get('roll_no', ''),
-                        'Mar': mar_marks,
-                        'Hin': hin_marks,
-                        'Eng': eng_marks,
-                        'Math': math_marks,
-                        'Scie': sci_marks,
-                        'So.Sci': sosci_marks,
-                        'Sanskrit': sanskrit_marks,
-                        'History': history_marks,
-                        'Total': valid_total if marks_found else 0,  # Use valid total (excluding -1)
-                        '%': percentage,
-                        'Result': result
-                    })
+                        'Roll No': student.get('roll_no', '')
+                    }
+                    
+                    # Add marks for ACTUAL subjects found in database (dynamic columns)
+                    for subject, marks in sorted(student_marks.items()):
+                        student_row[subject] = format_marks(marks)
+                    
+                    # Add totals at the end
+                    student_row['Total'] = valid_total if marks_found else 0
+                    student_row['%'] = percentage
+                    student_row['Result'] = result
+                    
+                    filtered_sms_data.append(student_row)
             
             print(f"📊 Filtered Result: Found {len(filtered_sms_data)} students matching filters")
         
@@ -8606,7 +8590,6 @@ def download_filtered_sms_sheet():
                 'Mobile No': '0000000000',
                 'Name': 'No Data Found',
                 'Roll No': '0',
-                'Mar': 0, 'Hin': 0, 'Eng': 0, 'Math': 0, 'Scie': 0, 'So.Sci': 0, 'Sanskrit': 0, 'History': 0,
                 'Total': 0, '%': 0, 'Result': 'N/A'
             }]
 
