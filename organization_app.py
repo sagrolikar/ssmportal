@@ -6861,7 +6861,7 @@ def save_subject():
                 # Subject is already active
                 return jsonify({
                     'success': False,
-                    'error': f'Error एव विषय 11th HSC_VOCATIONAL - घटक चाचणी मध्ये आधीच अस्तित्वात आहे'
+                    'error': f'हा विषय "{subject_name}" {standard} {division} - {exam_type_marathi} मध्ये आधीच अस्तित्वात आहे!'
                 }), 400
         
         # Create new subject if doesn't exist
