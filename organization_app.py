@@ -3328,6 +3328,10 @@ def class_profile():
     
     profile_file = 'class_profile.json'
     
+    # 🔥 Get teacher's current class from session
+    teacher_class = session.get('teacher_class', 'default')
+    print(f"📝 PROFILE: Teacher class = {teacher_class}")
+    
     if request.method == 'POST':
         # Save profile data
         profile_data = {
@@ -3359,27 +3363,34 @@ def class_profile():
                 profile_data['logo_path'] = f'/static/uploads/logos/{filename}'
                 print(f"✅ Logo saved: {logo_path}")
         
-        # Load existing data to preserve logo if no new upload
+        # 🔥 Load ALL class profiles (not just one)
+        all_profiles = {}
         try:
             if os.path.exists(profile_file):
                 with open(profile_file, 'r', encoding='utf-8') as f:
-                    existing_data = json.load(f)
+                    all_profiles = json.load(f)
                     # Keep existing logo if no new upload
-                    if 'logo_path' not in profile_data and 'logo_path' in existing_data:
-                        profile_data['logo_path'] = existing_data['logo_path']
+                    if teacher_class in all_profiles and 'logo_path' in all_profiles[teacher_class]:
+                        if 'logo_path' not in profile_data:
+                            profile_data['logo_path'] = all_profiles[teacher_class]['logo_path']
         except:
             pass
         
+        # 🔥 Save profile for THIS specific class
+        all_profiles[teacher_class] = profile_data
+        
         try:
             with open(profile_file, 'w', encoding='utf-8') as f:
-                json.dump(profile_data, f, ensure_ascii=False, indent=2)
+                json.dump(all_profiles, f, ensure_ascii=False, indent=2)
             
             # Also save in session for immediate use
             session['class_profile'] = profile_data
+            session['class_profile_class'] = teacher_class
             
+            print(f"✅ Profile saved for class: {teacher_class}")
             return render_template('class_profile.html', 
                                  profile=profile_data, 
-                                 success='Profile successfully saved! Logo print reports मध्ये येईल ✅')
+                                 success=f'Profile successfully saved for {teacher_class}! ✅')
         except Exception as e:
             print(f"Error saving profile: {e}")
             return render_template('class_profile.html', 
@@ -3863,39 +3874,64 @@ def school_reports_ahwal():
                          dynamic_subjects=dynamic_subjects,
                          subject_field_mapping=subject_field_mapping)
 
-def get_profile_name(field_name, default_name):
+def get_profile_name(field_name, default_name, class_name=None):
     """Get name from saved class profile or return default"""
     import json
     import os
     
     profile_file = 'class_profile.json'
     
-    # Try session first
-    if 'class_profile' in session and session['class_profile'].get(field_name):
-        return session['class_profile'][field_name]
+    # 🔥 Get class name from session if not provided
+    if not class_name:
+        class_name = session.get('teacher_class', 'default')
     
-    # Try file
+    print(f"🔍 LOAD PROFILE: field={field_name}, class={class_name}")
+    
+    # Try session first (for current class)
+    if 'class_profile' in session and 'class_profile_class' in session:
+        if session['class_profile_class'] == class_name and session['class_profile'].get(field_name):
+            print(f"✅ Found in session: {session['class_profile'].get(field_name)}")
+            return session['class_profile'][field_name]
+    
+    # Try file (class-specific)
     if os.path.exists(profile_file):
         try:
             with open(profile_file, 'r', encoding='utf-8') as f:
-                profile_data = json.load(f)
-                session['class_profile'] = profile_data  # Cache in session
-                return profile_data.get(field_name, default_name)
+                all_profiles = json.load(f)
+                
+                # 🔥 Get profile for THIS specific class
+                if class_name in all_profiles:
+                    class_profile = all_profiles[class_name]
+                    # Cache in session
+                    session['class_profile'] = class_profile
+                    session['class_profile_class'] = class_name
+                    value = class_profile.get(field_name, default_name)
+                    print(f"✅ Found in file for {class_name}: {value}")
+                    return value
+                else:
+                    print(f"⚠️ No profile found for class: {class_name}")
         except Exception as e:
-            print(f"Error loading profile: {e}")
+            print(f"❌ Error loading profile: {e}")
     
+    print(f"⚠️ Using default: {default_name}")
     return default_name
 
-def get_supervisor_name_by_class(standard):
+def get_supervisor_name_by_class(standard, class_name=None):
     """Get supervisor name from saved class profile, fallback to defaults"""
     import re
     
-    # 🔥 FIRST: Try to get from saved class profile
-    saved_supervisor = get_profile_name('supervisor_name', None)
-    print(f"🔍 SUPERVISOR DEBUG: Loaded from profile = '{saved_supervisor}'")
+    # 🔥 Determine the class to look up
+    # If class_name not provided, try to construct from standard
+    if not class_name:
+        class_name = session.get('teacher_class', None)
+        print(f"🔍 SUPERVISOR: No class_name, using session teacher_class: {class_name}")
+    
+    # 🔥 FIRST: Try to get from saved class profile (for this specific class)
+    saved_supervisor = get_profile_name('supervisor_name', None, class_name)
+    print(f"🔍 SUPERVISOR DEBUG: Class={class_name}, Loaded from profile = '{saved_supervisor}'")
     
     if saved_supervisor:
-        print(f"✅ Using saved supervisor: {saved_supervisor}")
+        print(f"✅ Using saved supervisor for {class_name}: {saved_supervisor}")
         return saved_supervisor
     
     # FALLBACK: Use old logic if no profile saved
@@ -3912,7 +3948,7 @@ def get_supervisor_name_by_class(standard):
     else:
         fallback = 'श्री. विकास देसाई'
     
-    print(f"⚠️ Using fallback supervisor: {fallback} (for class {standard})")
+    print(f"⚠️ Using fallback supervisor: {fallback} (for class {standard}/{class_name})")
     return fallback
 
 def load_student_saved_marks(roll_no, standard, test_name):
