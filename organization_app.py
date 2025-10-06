@@ -7993,14 +7993,6 @@ def download_sms_sheet(class_name, division=None):
                         except Exception as e:
                             print(f"❌ Error: {e}")
                         
-                        # Extract subject marks (use 0 if not found)
-                        mar_marks = student_marks.get('मराठी', 0)
-                        hin_marks = student_marks.get('हिंदी', 0)
-                        eng_marks = student_marks.get('इंग्रजी', 0)
-                        math_marks = student_marks.get('गणित', student_marks.get('व्यावसायिक गणित', 0))
-                        sci_marks = student_marks.get('विज्ञान', student_marks.get('विज्ञान/परिसर अ.१', 0))
-                        sosci_marks = student_marks.get('सा. शास्त्र', student_marks.get('सा. शास्त्र/परिसर अ.२/v1/v3', 0))
-                        
                         # Calculate total and percentage correctly
                         max_marks = len(student_marks) * 20 if marks_found else 120
                         percentage = round((total_marks / max_marks * 100), 1) if max_marks > 0 else 0
@@ -8018,21 +8010,23 @@ def download_sms_sheet(class_name, division=None):
                                       student.get('नाव') or 
                                       'Unknown')
                         
+                        # Create student row with DYNAMIC subjects
                         sms_row = {
                             'Exam Name': f'{clean_class_name}th Class Second Unit Test',
                             'Mobile No': mobile_number,
                             'Name': student_name,
-                            'Roll No': student.get('roll_no', ''),
-                            'Mar': mar_marks,
-                            'Hin': hin_marks,
-                            'Eng': eng_marks,
-                            'Math': math_marks,
-                            'Scie': sci_marks,
-                            'So.Sci': sosci_marks,
-                            'Total': total_marks,
-                            '%': percentage,
-                            'Result': result
+                            'Roll No': student.get('roll_no', '')
                         }
+                        
+                        # Add marks for ACTUAL subjects found in database (dynamic columns)
+                        for subject, marks in sorted(student_marks.items()):
+                            sms_row[subject] = marks
+                        
+                        # Add totals at the end
+                        sms_row['Total'] = total_marks
+                        sms_row['%'] = percentage
+                        sms_row['Result'] = result
+                        
                         sms_data.append(sms_row)
         else:
             # Demo SMS data if no uploaded data
@@ -8051,32 +8045,14 @@ def download_sms_sheet(class_name, division=None):
                 # Filter by class and division
                 if student['class'] == clean_class_name:
                     if division is None or student['div'] == division:
-                        import random
-                        mar_marks = random.randint(12, 18)
-                        hin_marks = random.randint(10, 16)
-                        eng_marks = random.randint(8, 15)
-                        math_marks = random.randint(1, 5)
-                        sci_marks = random.randint(8, 20)
-                        sosci_marks = random.randint(5, 15)
-                        
-                        total_marks = mar_marks + hin_marks + eng_marks + math_marks + sci_marks + sosci_marks
-                        percentage = round((total_marks / 100) * 100, 1)
-                        result = "Pass" if percentage >= 35 else "Fail"
-                        
                         sms_row = {
                             'Exam Name': f'{clean_class_name}th Class Second Unit Test',
                             'Mobile No': student['mobile'],
                             'Name': student['name'],
                             'Roll No': f'R{clean_class_name}{student["div"]}{i+1:02d}',
-                            'Mar': mar_marks,
-                            'Hin': hin_marks,
-                            'Eng': eng_marks,
-                            'Math': math_marks,
-                            'Scie': sci_marks,
-                            'So.Sci': sosci_marks,
-                            'Total': total_marks,
-                            '%': percentage,
-                            'Result': result
+                            'Total': 0,
+                            '%': 0,
+                            'Result': 'No Data'
                         }
                         sms_data.append(sms_row)
         
@@ -8222,14 +8198,6 @@ def download_all_sms_sheets():
                 except Exception as e:
                     print(f"❌ Error: {e}")
                 
-                # Extract subject marks
-                mar_marks = student_marks.get('मराठी', 0)
-                hin_marks = student_marks.get('हिंदी', 0)
-                eng_marks = student_marks.get('इंग्रजी', 0)
-                math_marks = student_marks.get('गणित', student_marks.get('व्यावसायिक गणित', 0))
-                sci_marks = student_marks.get('विज्ञान', student_marks.get('विज्ञान/परिसर अ.१', 0))
-                sosci_marks = student_marks.get('सा. शास्त्र', student_marks.get('सा. शास्त्र/परिसर अ.२/v1/v3', 0))
-                
                 # Calculate percentage correctly
                 max_marks = len(student_marks) * 20 if marks_found else 120
                 percentage = round((total_marks / max_marks * 100), 1) if max_marks > 0 else 0
@@ -8237,21 +8205,23 @@ def download_all_sms_sheets():
                 if not marks_found:
                     result = "No Data"
                 
+                # Create student row with DYNAMIC subjects
                 sms_row = {
                     'Exam Name': f'{class_name}th Class Second Unit Test',
                     'Mobile No': mobile_number,
                     'Name': student.get('english_name', student.get('marathi_name', 'Unknown')),
-                    'Roll No': student.get('roll_no', ''),
-                    'Mar': mar_marks,
-                    'Hin': hin_marks,
-                    'Eng': eng_marks,
-                    'Math': math_marks,
-                    'Scie': sci_marks,
-                    'So.Sci': sosci_marks,
-                    'Total': total_marks,
-                    '%': percentage,
-                    'Result': result
+                    'Roll No': student.get('roll_no', '')
                 }
+                
+                # Add marks for ACTUAL subjects found in database (dynamic columns)
+                for subject, marks in sorted(student_marks.items()):
+                    sms_row[subject] = marks
+                
+                # Add totals at the end
+                sms_row['Total'] = total_marks
+                sms_row['%'] = percentage
+                sms_row['Result'] = result
+                
                 all_sms_data.append(sms_row)
         else:
             # Demo data for all classes
@@ -8264,32 +8234,15 @@ def download_all_sms_sheets():
             ]
             
             for student in demo_data:
-                # Show "No Data" for demo students (no actual marks saved)
-                mar_marks = 0
-                hin_marks = 0
-                eng_marks = 0
-                math_marks = 0
-                sci_marks = 0
-                sosci_marks = 0
-                
-                total_marks = 0
-                percentage = 0
-                result = "No Data"
-                
+                import random
                 sms_row = {
                     'Exam Name': f'{student["class"]}th Class Second Unit Test',
                     'Mobile No': student['mobile'],
                     'Name': student['name'],
                     'Roll No': f'R{student["class"]}{student["div"]}{random.randint(1,30):02d}',
-                    'Mar': mar_marks,
-                    'Hin': hin_marks,
-                    'Eng': eng_marks,
-                    'Math': math_marks,
-                    'Scie': sci_marks,
-                    'So.Sci': sosci_marks,
-                    'Total': total_marks,
-                    '%': percentage,
-                    'Result': result
+                    'Total': 0,
+                    '%': 0,
+                    'Result': 'No Data'
                 }
                 all_sms_data.append(sms_row)
         
