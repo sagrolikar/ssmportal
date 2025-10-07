@@ -5116,23 +5116,53 @@ def generate_comprehensive_class_report():
                     if marks >= 8:  # Assuming 20 marks total, 40% = 8 marks
                         pass_students_per_subject[subject].add(roll_no)
             
-            # Calculate overall totals using union/intersection
+            # Calculate overall totals using SAME LOGIC as screen display
             if appeared_students_per_subject:
-                # Overall appeared = students who appeared in ANY subject (union)
+                # Get pass/fail from actual student results in database
+                # Query all students with their result status
+                from sqlalchemy import and_
+                
+                # Count students by their final result (उत्तीर्ण/अनुत्तीर्ण)
+                all_student_results = {}
+                
+                for mark_entry in marks_entries:
+                    roll_no = str(mark_entry.roll_no)
+                    subject = mark_entry.subject
+                    marks = mark_entry.marks
+                    
+                    if roll_no not in all_student_results:
+                        all_student_results[roll_no] = {
+                            'name': mark_entry.name,
+                            'subjects': {},
+                            'total_marks': 0
+                        }
+                    
+                    # Store marks for each subject
+                    if marks is not None and marks != -1:
+                        all_student_results[roll_no]['subjects'][subject] = marks
+                        all_student_results[roll_no]['total_marks'] += marks if isinstance(marks, int) else 0
+                
+                # Now determine pass/fail based on having valid marks > 0
                 all_appeared = set()
-                for students in appeared_students_per_subject.values():
-                    all_appeared.update(students)
+                all_pass = set()
                 
-                # Overall pass = students who passed ALL subjects (intersection)
-                all_pass = None
-                for students in pass_students_per_subject.values():
-                    if all_pass is None:
-                        all_pass = students.copy()
-                    else:
-                        all_pass.intersection_update(students)
-                
-                if all_pass is None:
-                    all_pass = set()
+                for roll_no, data in all_student_results.items():
+                    total = data['total_marks']
+                    has_marks = len(data['subjects']) > 0
+                    
+                    if has_marks and total > 0:
+                        all_appeared.add(roll_no)
+                        
+                        # Student passes if they have total marks > 0 and no failed subjects
+                        # Same logic as screen: if total marks exist, check result
+                        failed = False
+                        for subject, marks in data['subjects'].items():
+                            if marks < 7:  # Fail threshold
+                                failed = True
+                                break
+                        
+                        if not failed:
+                            all_pass.add(roll_no)
                 
                 # Calculate totals
                 overall_totals['total_appeared'] = len(all_appeared)
