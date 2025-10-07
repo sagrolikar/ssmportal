@@ -341,17 +341,16 @@
                                                     <label class="form-check-label small" for="selectAllFirst">सर्व</label>
                                                 </div>
                                             </th>
-                                            <th>अनु. क्र.</th>
+                                            <th style="width: 50px;">अनु. क्र.</th>
                                             <th>विद्यार्थीचे नाव</th>
-                                            <th>वर्ग</th>
                                             {% for subject in dynamic_subjects %}
-                                            <th data-subject="{{ subject }}">{{ subject }}</th>
+                                            <th data-subject="{{ subject }}" style="width: 70px;">{{ subject }}</th>
                                             {% endfor %}
-                                            <th>एकूण</th>
-                                            <th>टक्केवारी</th>
-                                            <th>श्रेणी</th>
-                                            <th>निकाल</th>
-                                            <th>Print/PDF/Delete</th>
+                                            <th style="width: 80px;">एकूण</th>
+                                            <th style="width: 80px;">टक्केवारी</th>
+                                            <th style="width: 50px;">श्रेणी</th>
+                                            <th style="width: 90px;">निकाल</th>
+                                            <th style="width: 180px;">Print/PDF/Delete</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -363,15 +362,14 @@
                                                            name="studentSelectFirst" value="{{ student.roll_no }}" onchange="updateSelectedCount('first')">
                                                 </div>
                                             </td>
-                                            <td>{{ student.roll_no }}</td>
-                                            <td>
+                                            <td class="text-center">{{ student.roll_no }}</td>
+                                            <td style="text-align: left;">
                                                 <a href="/school-reports/print-student-report/{{ student.roll_no }}" 
-                                                   target="_blank" class="text-decoration-none fw-bold text-primary"
+                                                   target="_blank" class="fw-bold text-primary" style="text-decoration: none !important; font-size: 16px;"
                                                    title="Click करा print करण्यासाठी">
                                                     <i class="fas fa-user me-1"></i>{{ student.name }}
                                                 </a>
                                             </td>
-                                            <td>{{ student.standard }} {{ student.division }}</td>
                                             {% for subject in dynamic_subjects %}
                                             {% set safe_field = subject.replace('/', '_').replace(' ', '_').replace('.', '_') %}
                                             {% set legacy_field = subject_field_mapping.get(subject, safe_field) %}
@@ -557,17 +555,16 @@
                                                     <label class="form-check-label small" for="selectAllSecond">सर्व</label>
                                                 </div>
                                             </th>
-                                            <th>अनु. क्र.</th>
+                                            <th style="width: 50px;">अनु. क्र.</th>
                                             <th>विद्यार्थीचे नाव</th>
-                                            <th>वर्ग</th>
                                             {% for subject in dynamic_subjects %}
-                                            <th data-subject="{{ subject }}">{{ subject }}</th>
+                                            <th data-subject="{{ subject }}" style="width: 70px;">{{ subject }}</th>
                                             {% endfor %}
-                                            <th>एकूण</th>
-                                            <th>टक्केवारी</th>
-                                            <th>श्रेणी</th>
-                                            <th>निकाल</th>
-                                            <th>Print/PDF/Delete</th>
+                                            <th style="width: 80px;">एकूण</th>
+                                            <th style="width: 80px;">टक्केवारी</th>
+                                            <th style="width: 50px;">श्रेणी</th>
+                                            <th style="width: 90px;">निकाल</th>
+                                            <th style="width: 180px;">Print/PDF/Delete</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -579,14 +576,13 @@
                                                            name="studentSelectSecond" value="{{ student.roll_no }}" onchange="updateSelectedCount('second')">
                                                 </div>
                                             </td>
-                                            <td>{{ student.roll_no }}</td>
-                                            <td>
+                                            <td class="text-center">{{ student.roll_no }}</td>
+                                            <td style="text-align: left;">
                                                 <a href="/school-reports/print-student-report/{{ student.roll_no }}" 
-                                                   target="_blank" class="text-decoration-none fw-bold text-primary">
+                                                   target="_blank" class="fw-bold text-primary" style="text-decoration: none !important; font-size: 16px;">
                                                     <i class="fas fa-user me-1"></i>{{ student.name }}
                                                 </a>
                                             </td>
-                                            <td>{{ student.standard }} {{ student.division }}</td>
                                             {% for subject in dynamic_subjects %}
                                             {% set safe_field = subject.replace('/', '_').replace(' ', '_').replace('.', '_') %}
                                             {% set legacy_field = subject_field_mapping.get(subject, safe_field) %}
