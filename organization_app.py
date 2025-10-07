@@ -5186,10 +5186,12 @@ def generate_comprehensive_class_report():
                 all_pass = set()
                 
                 for roll_no, data in all_student_results.items():
-                    has_marks = len(data['subjects']) > 0
+                    # Count only if student has NON-ABSENT marks (positive marks > 0)
+                    positive_marks = [m for m in data['subjects'].values() if isinstance(m, (int, float)) and m > 0]
+                    has_real_marks = len(positive_marks) > 0
                     
-                    # Student appeared if they have any marks data
-                    if has_marks:
+                    # Student appeared if they have any POSITIVE marks (not just 'A')
+                    if has_real_marks:
                         all_appeared.add(roll_no)
                         
                         # Pass only if NO failed subjects (exact same as line 4248)
