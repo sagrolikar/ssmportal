@@ -341,16 +341,16 @@
                                                     <label class="form-check-label small" for="selectAllFirst">सर्व</label>
                                                 </div>
                                             </th>
-                                            <th style="width: 50px;">अनु. क्र.</th>
-                                            <th>विद्यार्थीचे नाव</th>
+                                            <th style="width: 50px; font-size: 16px;">अनु. क्र.</th>
+                                            <th style="font-size: 16px;">विद्यार्थीचे नाव</th>
                                             {% for subject in dynamic_subjects %}
-                                            <th data-subject="{{ subject }}" style="width: 70px;">{{ subject }}</th>
+                                            <th data-subject="{{ subject }}" style="width: 70px; font-size: 16px;">{{ subject }}</th>
                                             {% endfor %}
-                                            <th style="width: 80px;">एकूण</th>
-                                            <th style="width: 80px;">टक्केवारी</th>
-                                            <th style="width: 50px;">श्रेणी</th>
-                                            <th style="width: 90px;">निकाल</th>
-                                            <th style="width: 180px;">Print/PDF/Delete</th>
+                                            <th style="width: 80px; font-size: 16px;">एकूण</th>
+                                            <th style="width: 80px; font-size: 16px;">टक्केवारी</th>
+                                            <th style="width: 50px; font-size: 16px;">श्रेणी</th>
+                                            <th style="width: 90px; font-size: 16px;">निकाल</th>
+                                            <th style="width: 180px; font-size: 16px;">Print/PDF/Delete</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -362,7 +362,7 @@
                                                            name="studentSelectFirst" value="{{ student.roll_no }}" onchange="updateSelectedCount('first')">
                                                 </div>
                                             </td>
-                                            <td class="text-center">{{ student.roll_no }}</td>
+                                            <td class="text-center" style="font-size: 16px;">{{ student.roll_no }}</td>
                                             <td style="text-align: left;">
                                                 <a href="/school-reports/print-student-report/{{ student.roll_no }}" 
                                                    target="_blank" class="fw-bold text-primary" style="text-decoration: none !important; font-size: 16px;"
@@ -374,12 +374,12 @@
                                             {% set safe_field = subject.replace('/', '_').replace(' ', '_').replace('.', '_') %}
                                             {% set legacy_field = subject_field_mapping.get(subject, safe_field) %}
                                             {% set marks_value = student[safe_field] if student[safe_field] is defined else (student[legacy_field] if student[legacy_field] is defined else 0) %}
-                                            <td data-subject="{{ subject }}" title="{{ subject }}: {{ marks_value }}">
+                                            <td data-subject="{{ subject }}" title="{{ subject }}: {{ marks_value }}" style="font-size: 16px;">
                                                 {{ "A" if marks_value == 0 or marks_value == -1 else marks_value }}
                                             </td>
                                             {% endfor %}
-                                            <td class="fw-bold text-primary">{{ student.total_marks }}</td>
-                                            <td class="fw-bold text-success">{{ student.percentage }}%</td>
+                                            <td class="fw-bold text-primary" style="font-size: 16px;">{{ student.total_marks }}</td>
+                                            <td class="fw-bold text-success" style="font-size: 16px;">{{ student.percentage }}%</td>
                                             <td>
                                                 <span class="badge 
                                                     {% if student.grade == 'A+' %}bg-success
@@ -555,16 +555,16 @@
                                                     <label class="form-check-label small" for="selectAllSecond">सर्व</label>
                                                 </div>
                                             </th>
-                                            <th style="width: 50px;">अनु. क्र.</th>
-                                            <th>विद्यार्थीचे नाव</th>
+                                            <th style="width: 50px; font-size: 16px;">अनु. क्र.</th>
+                                            <th style="font-size: 16px;">विद्यार्थीचे नाव</th>
                                             {% for subject in dynamic_subjects %}
-                                            <th data-subject="{{ subject }}" style="width: 70px;">{{ subject }}</th>
+                                            <th data-subject="{{ subject }}" style="width: 70px; font-size: 16px;">{{ subject }}</th>
                                             {% endfor %}
-                                            <th style="width: 80px;">एकूण</th>
-                                            <th style="width: 80px;">टक्केवारी</th>
-                                            <th style="width: 50px;">श्रेणी</th>
-                                            <th style="width: 90px;">निकाल</th>
-                                            <th style="width: 180px;">Print/PDF/Delete</th>
+                                            <th style="width: 80px; font-size: 16px;">एकूण</th>
+                                            <th style="width: 80px; font-size: 16px;">टक्केवारी</th>
+                                            <th style="width: 50px; font-size: 16px;">श्रेणी</th>
+                                            <th style="width: 90px; font-size: 16px;">निकाल</th>
+                                            <th style="width: 180px; font-size: 16px;">Print/PDF/Delete</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -576,7 +576,7 @@
                                                            name="studentSelectSecond" value="{{ student.roll_no }}" onchange="updateSelectedCount('second')">
                                                 </div>
                                             </td>
-                                            <td class="text-center">{{ student.roll_no }}</td>
+                                            <td class="text-center" style="font-size: 16px;">{{ student.roll_no }}</td>
                                             <td style="text-align: left;">
                                                 <a href="/school-reports/print-student-report/{{ student.roll_no }}" 
                                                    target="_blank" class="fw-bold text-primary" style="text-decoration: none !important; font-size: 16px;">
@@ -587,12 +587,12 @@
                                             {% set safe_field = subject.replace('/', '_').replace(' ', '_').replace('.', '_') %}
                                             {% set legacy_field = subject_field_mapping.get(subject, safe_field) %}
                                             {% set marks_value = student[safe_field] if student[safe_field] is defined else (student[legacy_field] if student[legacy_field] is defined else 0) %}
-                                            <td data-subject="{{ subject }}" title="{{ subject }}: {{ marks_value }}">
+                                            <td data-subject="{{ subject }}" title="{{ subject }}: {{ marks_value }}" style="font-size: 16px;">
                                                 {{ "A" if marks_value == 0 or marks_value == -1 else marks_value }}
                                             </td>
                                             {% endfor %}
-                                            <td class="fw-bold text-primary">{{ student.total_marks }}</td>
-                                            <td class="fw-bold text-success">{{ student.percentage }}%</td>
+                                            <td class="fw-bold text-primary" style="font-size: 16px;">{{ student.total_marks }}</td>
+                                            <td class="fw-bold text-success" style="font-size: 16px;">{{ student.percentage }}%</td>
                                             <td>
                                                 <span class="badge 
                                                     {% if student.grade == 'A+' %}bg-success
