@@ -4893,16 +4893,19 @@ def calculate_class_statistics_from_session(test_no='चाचणी 1'):
         for roll_no, student_info in student_marks_db.items():
             marks = student_info['marks'].get(subject, 0)
             
-            # Count appeared (has marks data, excluding absent students)
-            # -1 means absent, but 0 means appeared with 0 marks
-            if marks != -1:  # Only exclude absent students (-1), include 0 marks
-                appeared += 1
-                
-                # Pass/Fail logic: 7+ marks = pass, 'A'/absent = fail
-                if str(marks).upper() == 'A' or marks == -1 or marks < 7:
-                    fail_count += 1
-                else:
-                    pass_count += 1
+            # EXACT SAME LOGIC as PDF and screen table (line 5146)
+            # Skip marks == 0 (not entered)
+            if marks == 0:
+                continue
+            
+            # Count appeared (has marks data)
+            appeared += 1
+            
+            # Pass/Fail logic: 7+ marks = pass, 'A'/absent/-1 = fail
+            if str(marks).upper() == 'A' or marks == -1 or marks < 7:
+                fail_count += 1
+            else:
+                pass_count += 1
         
         percentage = round((pass_count / appeared * 100), 1) if appeared > 0 else 0
         
@@ -4917,10 +4920,12 @@ def calculate_class_statistics_from_session(test_no='चाचणी 1'):
     # Calculate overall class statistics
     total_passed_students = 0
     total_failed_students = 0
+    total_appeared_students = 0
     
     for roll_no, student_info in student_marks_db.items():
         marks = student_info['marks']
         failed_subjects = []
+        subjects_with_marks = []
         
         # Check each subject for pass/fail
         for subject in subject_names:
@@ -4929,20 +4934,28 @@ def calculate_class_statistics_from_session(test_no='चाचणी 1'):
             # Skip subjects with no data (0 marks means not entered)
             if subject_marks == 0:
                 continue
+            
+            # Count subjects with marks
+            subjects_with_marks.append(subject)
                 
             # Check for absent marks or fail marks
             if str(subject_marks).upper() == 'A' or subject_marks == -1 or subject_marks < 7:
                 failed_subjects.append(subject)
         
-        # Student passes only if no failed subjects (all subjects have 7+ marks)
-        if len(failed_subjects) == 0:
-            total_passed_students += 1
-        else:
-            total_failed_students += 1
+        # Student appeared if they have marks data
+        if len(subjects_with_marks) > 0:
+            total_appeared_students += 1
+            
+            # Student passes only if no failed subjects
+            if len(failed_subjects) == 0:
+                total_passed_students += 1
+            else:
+                total_failed_students += 1
     
     statistics['pass_count'] = total_passed_students
     statistics['fail_count'] = total_failed_students
-    statistics['percentage'] = round((total_passed_students / len(student_marks_db) * 100), 1) if len(student_marks_db) > 0 else 0
+    # FIXED: Calculate % based on appeared students, not all students in DB
+    statistics['percentage'] = round((total_passed_students / total_appeared_students * 100), 1) if total_appeared_students > 0 else 0
     
     # Top performers using the same database marks data (no duplicate query)
     
