@@ -8012,6 +8012,8 @@ def download_sms_sheet(class_name, division=None):
                         
                         # Create student row with DYNAMIC subjects
                         sms_row = {
+                            'Exam Name': f'{clean_class_name}th Class Second Unit Test',
+                            'Mobile No': mobile_number,
                             'Name': student_name,
                             'Roll No': student.get('roll_no', '')
                         }
@@ -8044,6 +8046,8 @@ def download_sms_sheet(class_name, division=None):
                 if student['class'] == clean_class_name:
                     if division is None or student['div'] == division:
                         sms_row = {
+                            'Exam Name': f'{clean_class_name}th Class Second Unit Test',
+                            'Mobile No': student['mobile'],
                             'Name': student['name'],
                             'Roll No': f'R{clean_class_name}{student["div"]}{i+1:02d}',
                             'Total': 0,
@@ -8203,6 +8207,8 @@ def download_all_sms_sheets():
                 
                 # Create student row with DYNAMIC subjects
                 sms_row = {
+                    'Exam Name': f'{class_name}th Class Second Unit Test',
+                    'Mobile No': mobile_number,
                     'Name': student.get('english_name', student.get('marathi_name', 'Unknown')),
                     'Roll No': student.get('roll_no', '')
                 }
@@ -8230,6 +8236,8 @@ def download_all_sms_sheets():
             for student in demo_data:
                 import random
                 sms_row = {
+                    'Exam Name': f'{student["class"]}th Class Second Unit Test',
+                    'Mobile No': student['mobile'],
                     'Name': student['name'],
                     'Roll No': f'R{student["class"]}{student["div"]}{random.randint(1,30):02d}',
                     'Total': 0,
@@ -8508,6 +8516,8 @@ def download_filtered_sms_sheet():
                     
                     # Create student row with DYNAMIC subjects (not hardcoded!)
                     student_row = {
+                        'Exam Name': f'{clean_class_name}th Class {exam_type} Test {test_number}',
+                        'Mobile No': mobile_number,
                         'Name': student_name,
                         'Roll No': student.get('roll_no', '')
                     }
