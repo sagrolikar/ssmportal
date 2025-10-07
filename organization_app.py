@@ -4874,7 +4874,7 @@ def calculate_class_statistics_from_session(test_no='चाचणी 1'):
     # Initialize statistics structure
     statistics = {
         'total_students': total_students,
-        'appeared': len(student_marks_db),  # Students with marks data
+        'appeared': 0,  # Will be calculated correctly later
         'pass_count': 0,
         'fail_count': 0,
         'percentage': 0.0,
