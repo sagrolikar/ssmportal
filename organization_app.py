@@ -4956,6 +4956,10 @@ def calculate_class_statistics_from_session(test_no='चाचणी 1'):
     # FIXED: Calculate % based on appeared students, not all students in DB
     statistics['percentage'] = round((total_passed_students / total_appeared_students * 100), 1) if total_appeared_students > 0 else 0
     
+    # DEBUG for 9th D
+    if standard == '9th' and division == 'D':
+        print(f"🔍 SCREEN CALCULATION 9th D: Total={total_students}, Appeared={total_appeared_students}, Pass={total_passed_students}, Fail={total_failed_students}, %={statistics['percentage']}")
+    
     # Top performers using the same database marks data (no duplicate query)
     
     if len(students_data) > 0:
