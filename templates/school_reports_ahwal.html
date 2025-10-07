@@ -1093,8 +1093,6 @@
                     </th>
                     <th>अनु. क्र.</th>
                     <th>विद्यार्थीचे नाव</th>
-                    <th>वर्ग</th>
-                    <th>मोबाइल नंबर</th>
                     ${availableSubjects.map(subject => {
                         const subjectKey = encodeURIComponent(subject);
                         const displayName = window.getSubjectDisplayName(subject);  // Use GLOBAL function
@@ -1194,8 +1192,6 @@
                             <i class="fas fa-user me-1"></i>${name}
                         </a>
                     </td>
-                    <td>${student.standard || '{{ teacher_class or "N/A" }}'} ${student.division || ''}</td>
-                    <td class="text-center">${student.mobile_number || 'N/A'}</td>
                     ${subjectMarksHtml}
                     <td class="fw-bold text-primary">${totalMarks}</td>
                     <td class="fw-bold text-success">${percentage}%</td>
