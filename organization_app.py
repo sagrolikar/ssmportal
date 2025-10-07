@@ -5134,34 +5134,40 @@ def generate_comprehensive_class_report():
                         all_student_results[roll_no] = {
                             'name': mark_entry.name,
                             'subjects': {},
-                            'total_marks': 0
+                            'total_marks': 0,
+                            'failed_subjects': []
                         }
                     
-                    # Store marks for each subject
-                    if marks is not None and marks != -1:
+                    # EXACT SAME LOGIC as screen (line 4225-4241)
+                    # Skip marks == 0 (not entered)
+                    if marks == 0:
+                        continue
+                    
+                    # Check for absent marks
+                    if str(marks).upper() == 'A' or marks == -1:
+                        all_student_results[roll_no]['subjects'][subject] = 'A'
+                        all_student_results[roll_no]['failed_subjects'].append(subject)
+                    # Only consider positive marks
+                    elif marks and marks > 0:
                         all_student_results[roll_no]['subjects'][subject] = marks
-                        all_student_results[roll_no]['total_marks'] += marks if isinstance(marks, int) else 0
+                        all_student_results[roll_no]['total_marks'] += marks
+                        # Check if failed (< 7)
+                        if marks < 7:
+                            all_student_results[roll_no]['failed_subjects'].append(subject)
                 
-                # Now determine pass/fail based on having valid marks > 0
+                # Now determine pass/fail - EXACT SAME as screen (line 4244-4248)
                 all_appeared = set()
                 all_pass = set()
                 
                 for roll_no, data in all_student_results.items():
-                    total = data['total_marks']
                     has_marks = len(data['subjects']) > 0
                     
-                    if has_marks and total > 0:
+                    # Student appeared if they have any marks data
+                    if has_marks:
                         all_appeared.add(roll_no)
                         
-                        # Student passes if they have total marks > 0 and no failed subjects
-                        # Same logic as screen: if total marks exist, check result
-                        failed = False
-                        for subject, marks in data['subjects'].items():
-                            if marks < 7:  # Fail threshold
-                                failed = True
-                                break
-                        
-                        if not failed:
+                        # Pass only if NO failed subjects (exact same as line 4248)
+                        if len(data['failed_subjects']) == 0:
                             all_pass.add(roll_no)
                 
                 # Calculate totals
