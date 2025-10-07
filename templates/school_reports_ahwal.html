@@ -1097,13 +1097,13 @@
                         const subjectKey = encodeURIComponent(subject);
                         const displayName = window.getSubjectDisplayName(subject);  // Use GLOBAL function
                         console.log(`🔧 HEADER: Creating column for "${subject}" → "${displayName}" with key: ${subjectKey}`);
-                        return `<th data-subject="${subject}" data-subject-key="${subjectKey}">${displayName}</th>`;
+                        return `<th data-subject="${subject}" data-subject-key="${subjectKey}" style="width: 70px;">${displayName}</th>`;
                     }).join('')}
-                    <th>एकूण गुण</th>
-                    <th>टक्केवारी</th>
-                    <th style="width: 60px;">श्रेणी</th>
-                    <th>परिणाम</th>
-                    <th>Print/PDF/Delete</th>
+                    <th style="width: 80px;">एकूण गुण</th>
+                    <th style="width: 80px;">टक्केवारी</th>
+                    <th style="width: 50px;">श्रेणी</th>
+                    <th style="width: 90px;">परिणाम</th>
+                    <th style="width: 180px;">Print/PDF/Delete</th>
                 `;
                 console.log('✅ HEADER REPLACED! New header contains subjects:', availableSubjects);
                 console.log('🔧 New header innerHTML (first 150 chars):', thead.innerHTML.substring(0, 150) + '...');
