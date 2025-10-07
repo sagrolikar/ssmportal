@@ -5223,6 +5223,11 @@ def generate_comprehensive_class_report():
                 print(f"🎯 NEW CALCULATION: Total={total_students}, Appeared={len(all_appeared)}, Pass={len(all_pass)}, Fail={overall_totals['total_fail']}")
                 print(f"📊 PERCENTAGES: Attendance={overall_totals['attendance_percentage']:.1f}%, Pass={overall_totals['pass_percentage']:.1f}%, Fail={overall_totals['fail_percentage']:.1f}%, Overall={overall_totals['overall_percentage']:.1f}%")
                 
+                # DEBUG for 9th D
+                if standard == '9th' and division == 'D':
+                    print(f"🔍 PDF CALCULATION 9th D: all_student_results has {len(all_student_results)} students, all_appeared has {len(all_appeared)} students")
+                    print(f"  Pass%: {len(all_pass)}/{len(all_appeared)} = {overall_totals['pass_percentage']:.2f}%")
+                
         except Exception as e:
             print(f"❌ Error calculating overall totals: {e}")
             # Fallback to simple calculation
