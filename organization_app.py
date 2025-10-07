@@ -5142,6 +5142,12 @@ def generate_comprehensive_class_report():
                     subject = mark_entry.subject
                     marks = mark_entry.marks
                     
+                    # EXACT SAME LOGIC as screen (line 4225-4241)
+                    # Skip marks == 0 (not entered) - DON'T create entry
+                    if marks == 0:
+                        continue
+                    
+                    # Only create entry when student has actual marks
                     if roll_no not in all_student_results:
                         all_student_results[roll_no] = {
                             'name': mark_entry.name,
@@ -5149,11 +5155,6 @@ def generate_comprehensive_class_report():
                             'total_marks': 0,
                             'failed_subjects': []
                         }
-                    
-                    # EXACT SAME LOGIC as screen (line 4225-4241)
-                    # Skip marks == 0 (not entered)
-                    if marks == 0:
-                        continue
                     
                     # Check for absent marks
                     if str(marks).upper() == 'A' or marks == -1:
