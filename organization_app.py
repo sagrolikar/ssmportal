@@ -4874,6 +4874,12 @@ def calculate_class_statistics_from_session(test_no='चाचणी 1'):
     total_students = len(student_marks_db) if student_marks_db else len(students_data) if students_data else 0
     print(f"📊 CORRECT Total students with marks: {total_students} (Students with data: {len(student_marks_db)}, File: {len(students_data) if students_data else 0})")
     
+    # DEBUG for 9th D
+    if standard == '9th' and division == 'D':
+        print(f"🔍 DEBUG 9th D student_marks_db has {len(student_marks_db)} students")
+        for roll, data in list(student_marks_db.items())[:3]:
+            print(f"  Roll {roll}: {data['marks']}")
+    
     # Initialize statistics structure
     statistics = {
         'total_students': total_students,
