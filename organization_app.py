@@ -4855,21 +4855,24 @@ def calculate_class_statistics_from_session(test_no='चाचणी 1'):
     student_marks_db = {}
     for mark_entry in marks_entries:
         roll_no = str(mark_entry.roll_no)
+        marks_value = mark_entry.marks if mark_entry.marks is not None else 0
+        
+        # CRITICAL: Skip marks==0 entries (not entered) - same as PDF logic
+        if marks_value == 0:
+            continue
+            
         if roll_no not in student_marks_db:
             student_marks_db[roll_no] = {
                 'name': mark_entry.name,
                 'marks': {}
             }
-        # Keep -1 for absent marks, don't convert to 0
-        student_marks_db[roll_no]['marks'][mark_entry.subject] = mark_entry.marks if mark_entry.marks is not None else 0
+        # Keep -1 for absent marks
+        student_marks_db[roll_no]['marks'][mark_entry.subject] = marks_value
     
-    # Get ACTUAL total students from database, not file data
-    unique_students_in_db = set()
-    for mark_entry in marks_entries:
-        unique_students_in_db.add(mark_entry.roll_no)
-    
-    total_students = len(unique_students_in_db) if unique_students_in_db else len(students_data) if students_data else 0
-    print(f"📊 CORRECT Total students from database: {total_students} (DB: {len(unique_students_in_db)}, File: {len(students_data) if students_data else 0})")
+    # Get ACTUAL total students from database (only those with marks > 0)
+    # Now student_marks_db already contains only students with actual marks data
+    total_students = len(student_marks_db) if student_marks_db else len(students_data) if students_data else 0
+    print(f"📊 CORRECT Total students with marks: {total_students} (Students with data: {len(student_marks_db)}, File: {len(students_data) if students_data else 0})")
     
     # Initialize statistics structure
     statistics = {
