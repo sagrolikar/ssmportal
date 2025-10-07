@@ -4884,8 +4884,6 @@ def calculate_class_statistics_from_session(test_no='चाचणी 1'):
     
     # Calculate real subject-wise statistics
     for subject in subject_names:
-        # EXAM-SPECIFIC TOTAL: Count only students who have marks entries for this exam
-        total = len(student_marks_db)  # Only students who appeared in the exam
         appeared = 0
         pass_count = 0
         fail_count = 0
@@ -4910,7 +4908,7 @@ def calculate_class_statistics_from_session(test_no='चाचणी 1'):
         percentage = round((pass_count / appeared * 100), 1) if appeared > 0 else 0
         
         statistics['subjects'][subject] = {
-            'total': total,
+            'total': total_students,
             'appeared': appeared,
             'pass': pass_count,
             'fail': fail_count,
@@ -4954,6 +4952,7 @@ def calculate_class_statistics_from_session(test_no='चाचणी 1'):
     
     statistics['pass_count'] = total_passed_students
     statistics['fail_count'] = total_failed_students
+    statistics['appeared'] = total_appeared_students
     # FIXED: Calculate % based on appeared students, not all students in DB
     statistics['percentage'] = round((total_passed_students / total_appeared_students * 100), 1) if total_appeared_students > 0 else 0
     
