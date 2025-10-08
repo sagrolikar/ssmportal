@@ -3008,12 +3008,24 @@ def school_report_students():
     # 🚀 PRIORITY 1: Check DATABASE first (PREVENTS DATA LOSS!)
     try:
         teacher_class_original = session.get('teacher_class', 'unknown')  # 5th B, 6th A, etc.
+        
+        # Try with teacher_username first
         db_record = StudentData.query.filter_by(
             teacher_username=teacher_id,
             class_name=teacher_class_original,
             department='SCSHS',
             is_active=True
         ).first()
+        
+        # If not found, try with just class_name (teacher_username might have suffix)
+        if not db_record or not db_record.student_json_data:
+            db_record = StudentData.query.filter_by(
+                class_name=teacher_class_original,
+                department='SCSHS',
+                is_active=True
+            ).first()
+            if db_record:
+                print(f"✅ DATABASE: Found students by class_name only (teacher_username mismatch)")
         
         if db_record and db_record.student_json_data:
             uploaded_data = json.loads(db_record.student_json_data)
@@ -5855,12 +5867,24 @@ def result_entry():
     # PRIORITY 1: Load from DATABASE first (permanent storage)
     try:
         teacher_class_original = session.get('teacher_class', 'unknown')  # 5th B, 6th A, etc.
+        
+        # Try with teacher_username first
         db_record = StudentData.query.filter_by(
             teacher_username=teacher_id,
             class_name=teacher_class_original,
             department='SCSHS',
             is_active=True
         ).first()
+        
+        # If not found, try with just class_name (teacher_username might have suffix)
+        if not db_record or not db_record.student_json_data:
+            db_record = StudentData.query.filter_by(
+                class_name=teacher_class_original,
+                department='SCSHS',
+                is_active=True
+            ).first()
+            if db_record:
+                print(f"✅ DATABASE: Found students by class_name only (teacher_username mismatch)")
         
         if db_record and db_record.student_json_data:
             uploaded_data = json.loads(db_record.student_json_data)
@@ -6221,12 +6245,23 @@ def get_students_api():
             else:
                 class_name_to_search = f"{standard} {division}"
             
+            # Try with teacher_username first
             db_record = StudentData.query.filter_by(
                 teacher_username=teacher_id,
                 class_name=class_name_to_search,
                 department='SCSHS',
                 is_active=True
             ).first()
+            
+            # If not found, try with just class_name (teacher_username might have suffix)
+            if not db_record or not db_record.student_json_data:
+                db_record = StudentData.query.filter_by(
+                    class_name=class_name_to_search,
+                    department='SCSHS',
+                    is_active=True
+                ).first()
+                if db_record:
+                    print(f"✅ DATABASE: Found students by class_name only (teacher_username mismatch)")
             
             if db_record and db_record.student_json_data:
                 uploaded_data = json.loads(db_record.student_json_data)
