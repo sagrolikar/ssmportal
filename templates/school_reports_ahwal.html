@@ -235,6 +235,24 @@
                             <div class="report-header">
                                 <h4><i class="fas fa-graduation-cap text-success"></i> प्रथम सत्र परीक्षा आहवाल</h4>
                             </div>
+                            
+                            <!-- Sub-tabs for First Term -->
+                            <ul class="nav nav-pills mb-3 justify-content-center" id="firstTermSubTabs" role="tablist">
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link active" id="first-pariksha-tab" data-bs-toggle="pill" data-bs-target="#first-pariksha" type="button" role="tab">
+                                        <i class="fas fa-list text-success"></i> परीक्षा आहवाल
+                                    </button>
+                                </li>
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link" id="first-sankalit-tab" data-bs-toggle="pill" data-bs-target="#first-sankalit" type="button" role="tab">
+                                        <i class="fas fa-file-pdf text-info"></i> संकलित अहवाल प्रथम सत्र
+                                    </button>
+                                </li>
+                            </ul>
+
+                            <div class="tab-content" id="firstTermSubTabContent">
+                                <!-- परीक्षा आहवाल Sub-tab (Existing Content) -->
+                                <div class="tab-pane fade show active" id="first-pariksha" role="tabpanel">
                         
                         <div class="report-controls">
                             <div class="row justify-content-center mb-4">
@@ -428,8 +446,23 @@
                             </div>
                         </div>
                         </div>
-                    </div>
-                </div>
+                        
+                        <!-- संकलित अहवाल प्रथम सत्र Sub-tab (NEW) -->
+                        <div class="tab-pane fade" id="first-sankalit" role="tabpanel">
+                            <div class="p-4 text-center">
+                                <h5><i class="fas fa-clipboard-list text-info"></i> संकलित अहवाल प्रथम सत्र</h5>
+                                <p class="text-muted">अकारिक व संकलित मूल्यमापन आहवाल येथे दिसेल</p>
+                                <div id="sankalitReportFirst" class="mt-4">
+                                    <div class="alert alert-info">
+                                        <i class="fas fa-info-circle"></i> संकलित अहवाल लवकरच उपलब्ध होईल
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        </div> <!-- End of firstTermSubTabContent -->
+                    </div> <!-- End of firstTermContent -->
+                </div> <!-- End of first-term -->
 
                 <!-- द्वितीय सत्र परीक्षा आहवाल -->
                 <div id="second-term" style="display: none;">
@@ -449,6 +482,24 @@
                             <div class="report-header">
                                 <h4><i class="fas fa-award text-primary"></i> द्वितीय सत्र परीक्षा आहवाल</h4>
                             </div>
+                            
+                            <!-- Sub-tabs for Second Term -->
+                            <ul class="nav nav-pills mb-3 justify-content-center" id="secondTermSubTabs" role="tablist">
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link active" id="second-pariksha-tab" data-bs-toggle="pill" data-bs-target="#second-pariksha" type="button" role="tab">
+                                        <i class="fas fa-list text-primary"></i> परीक्षा आहवाल
+                                    </button>
+                                </li>
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link" id="second-sankalit-tab" data-bs-toggle="pill" data-bs-target="#second-sankalit" type="button" role="tab">
+                                        <i class="fas fa-file-pdf text-info"></i> संकलित अहवाल द्वितीय सत्र
+                                    </button>
+                                </li>
+                            </ul>
+
+                            <div class="tab-content" id="secondTermSubTabContent">
+                                <!-- परीक्षा आहवाल Sub-tab (Existing Content) -->
+                                <div class="tab-pane fade show active" id="second-pariksha" role="tabpanel">
                         
                         <div class="report-controls">
                             <div class="row justify-content-center mb-4">
@@ -630,8 +681,23 @@
                             </div>
                         </div>
                         </div>
-                    </div>
-                </div>
+                        
+                        <!-- संकलित अहवाल द्वितीय सत्र Sub-tab (NEW) -->
+                        <div class="tab-pane fade" id="second-sankalit" role="tabpanel">
+                            <div class="p-4 text-center">
+                                <h5><i class="fas fa-clipboard-list text-info"></i> संकलित अहवाल द्वितीय सत्र</h5>
+                                <p class="text-muted">अकारिक व संकलित मूल्यमापन आहवाल येथे दिसेल</p>
+                                <div id="sankalitReportSecond" class="mt-4">
+                                    <div class="alert alert-info">
+                                        <i class="fas fa-info-circle"></i> संकलित अहवाल लवकरच उपलब्ध होईल
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        </div> <!-- End of secondTermSubTabContent -->
+                    </div> <!-- End of secondTermContent -->
+                </div> <!-- End of second-term -->
 
                 <!-- घटक चाचणी आहवाल -->
                 <div id="unit-test" style="display: none;">
