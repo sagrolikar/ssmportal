@@ -14858,35 +14858,39 @@ def get_akarik_students():
                 'error': 'Class parameter required'
             }), 400
         
-        # Parse class into standard and division
-        parts = student_class.split()
-        if len(parts) >= 2:
-            standard = parts[0]
-            division = parts[1]
-        else:
-            standard = student_class
-            division = 'A'
+        # Get teacher info from session
+        if 'teacher_id' not in session:
+            return jsonify({
+                'success': False,
+                'error': 'Teacher not logged in'
+            }), 401
         
-        # Get students from database
-        students = Student.query.filter_by(
-            standard=standard,
-            division=division
-        ).order_by(Student.roll_no).all()
+        teacher_id = session.get('teacher_id')
         
-        if not students:
+        # Get students from database using StudentData model
+        db_record = StudentData.query.filter_by(
+            teacher_username=teacher_id,
+            class_name=student_class,
+            department='SCSHS',
+            is_active=True
+        ).first()
+        
+        if not db_record or not db_record.student_json_data:
             return jsonify({
                 'success': False,
                 'error': f'No students found for class {student_class}'
             }), 404
         
+        # Parse JSON data
+        students_data = json.loads(db_record.student_json_data)
+        
         # Prepare student list
         student_list = []
-        for student in students:
+        for idx, student in enumerate(students_data, 1):
             student_list.append({
-                'roll_no': student.roll_no,
-                'name': student.name,
-                'standard': student.standard,
-                'division': student.division
+                'roll_no': student.get('roll_no', idx),
+                'name': student.get('name', f'Student {idx}'),
+                'class': student_class
             })
         
         return jsonify({
@@ -14900,6 +14904,8 @@ def get_akarik_students():
         
     except Exception as e:
         print(f"Error in get_akarik_students: {str(e)}")
+        import traceback
+        traceback.print_exc()
         return jsonify({
             'success': False,
             'error': str(e)
