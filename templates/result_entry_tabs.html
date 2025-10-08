@@ -2862,23 +2862,23 @@
                 row.innerHTML = `
                     <td>${index + 1}</td>
                     <td>${student.name}</td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="10"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5" readonly></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="10"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="10"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="20"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="20"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="60" readonly></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="60" readonly></td>
-                    <td><input type="text" class="form-control form-control-sm" style="width:40px" value="D" readonly></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" readonly></td>
+                    <td><input type="number" name="nirikshan" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
+                    <td><input type="number" name="tondi_kam" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
+                    <td><input type="number" name="pratyaksha" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
+                    <td><input type="number" name="upkram" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
+                    <td><input type="number" name="prakalp" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
+                    <td><input type="number" name="chachani" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="10"></td>
+                    <td><input type="number" name="swadhyay" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
+                    <td><input type="number" name="itar" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
+                    <td><input type="number" name="ekun1" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5" readonly></td>
+                    <td><input type="number" name="s_tondi" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="10"></td>
+                    <td><input type="number" name="s_pratyakshik" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="10"></td>
+                    <td><input type="number" name="s_pariksha" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="20"></td>
+                    <td><input type="number" name="s_lekhi" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="20"></td>
+                    <td><input type="number" name="s_ekun2" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="60" readonly></td>
+                    <td><input type="number" name="s_ekun_total" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="60" readonly></td>
+                    <td><input type="text" name="s_shreni" class="form-control form-control-sm" style="width:40px" value="D" readonly></td>
+                    <td><input type="number" name="s_kramaank" class="form-control form-control-sm" style="width:50px" value="0" min="0" readonly></td>
                 `;
                 tbody.appendChild(row);
             });
@@ -2895,7 +2895,7 @@
             
             // Collect marks from table
             const marksData = [];
-            const rows = document.querySelectorAll('#akarikTableBody tr');
+            const rows = document.querySelectorAll('#akarikStudentList tr');
             
             rows.forEach(row => {
                 const studentName = row.cells[1].textContent;
@@ -2992,23 +2992,23 @@
                 row.innerHTML = `
                     <td>${index + 1}</td>
                     <td>${student.name}</td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="10"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5" readonly></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="10"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="10"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="20"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="20"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="60" readonly></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="60" readonly></td>
-                    <td><input type="text" class="form-control form-control-sm" style="width:40px" value="D" readonly></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" readonly></td>
+                    <td><input type="number" name="nirikshan" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
+                    <td><input type="number" name="tondi_kam" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
+                    <td><input type="number" name="pratyaksha" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
+                    <td><input type="number" name="upkram" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
+                    <td><input type="number" name="prakalp" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
+                    <td><input type="number" name="chachani" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="10"></td>
+                    <td><input type="number" name="swadhyay" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
+                    <td><input type="number" name="itar" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
+                    <td><input type="number" name="ekun1" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5" readonly></td>
+                    <td><input type="number" name="s_tondi" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="10"></td>
+                    <td><input type="number" name="s_pratyakshik" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="10"></td>
+                    <td><input type="number" name="s_pariksha" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="20"></td>
+                    <td><input type="number" name="s_lekhi" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="20"></td>
+                    <td><input type="number" name="s_ekun2" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="60" readonly></td>
+                    <td><input type="number" name="s_ekun_total" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="60" readonly></td>
+                    <td><input type="text" name="s_shreni" class="form-control form-control-sm" style="width:40px" value="D" readonly></td>
+                    <td><input type="number" name="s_kramaank" class="form-control form-control-sm" style="width:50px" value="0" min="0" readonly></td>
                 `;
                 tbody.appendChild(row);
             });
@@ -3025,7 +3025,7 @@
             
             // Collect marks from table
             const marksData = [];
-            const rows = document.querySelectorAll('#akarikTableBodySecond tr');
+            const rows = document.querySelectorAll('#akarikStudentListSecond tr');
             
             rows.forEach(row => {
                 const studentName = row.cells[1].textContent;
