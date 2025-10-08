@@ -14891,11 +14891,9 @@ def get_akarik_students():
         # Prepare student list
         student_list = []
         for idx, student in enumerate(students_data, 1):
-            # Try different possible field names for student name
-            name = (student.get('name') or 
-                   student.get('student_name') or 
-                   student.get('विद्यार्थी नाव') or 
-                   student.get('Student Name') or 
+            # Use marathi_name (primary) or english_name as fallback
+            name = (student.get('marathi_name') or 
+                   student.get('english_name') or 
                    f'Student {idx}')
             
             student_list.append({
