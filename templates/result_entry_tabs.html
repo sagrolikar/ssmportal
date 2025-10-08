@@ -325,101 +325,89 @@
                                 <i class="fas fa-clipboard-list text-info"></i> अकारिक व संकालिक मूल्यमापन
                             </h5>
                             
-                            <!-- Subject Selection -->
-                            <div class="row mb-4">
-                                <div class="col-md-4">
-                                    <label class="form-label fw-bold">विषय निवडा:</label>
-                                    <select class="form-select" id="akarikSubject" onchange="loadAkarikStudents()">
-                                        <option value="">विषय निवडा...</option>
-                                        {% if first_term_subjects %}
-                                            {% for subject in first_term_subjects %}
-                                            <option value="{{ subject }}">{{ subject }}</option>
-                                            {% endfor %}
-                                        {% elif ghatak_subjects %}
-                                            {% for subject in ghatak_subjects %}
-                                            <option value="{{ subject }}">{{ subject }}</option>
-                                            {% endfor %}
+                            <!-- Controls -->
+                            <div class="ghatak-controls mb-3">
+                                <div class="row align-items-end">
+                                    <div class="col-md-3">
+                                        <label class="form-label text-white fw-bold">विषय निवडा:</label>
+                                        <select class="form-select" id="akarikSubject">
+                                            <option value="">विषय निवडा...</option>
+                                            {% if first_term_subjects %}
+                                                {% for subject in first_term_subjects %}
+                                                <option value="{{ subject }}">{{ subject }}</option>
+                                                {% endfor %}
+                                            {% elif ghatak_subjects %}
+                                                {% for subject in ghatak_subjects %}
+                                                <option value="{{ subject }}">{{ subject }}</option>
+                                                {% endfor %}
+                                            {% endif %}
+                                        </select>
+                                    </div>
+                                    <div class="col-md-2">
+                                        {% if teacher_class %}
+                                        <label class="form-label text-white fw-bold">आपला वर्ग:</label>
+                                        <input class="form-control" value="{{ teacher_class }}" readonly>
+                                        <input type="hidden" id="akarikClass" value="{{ teacher_class }}">
                                         {% endif %}
-                                    </select>
-                                </div>
-                            </div>
-
-                            <!-- Two Yellow Tables Side by Side -->
-                            <div class="row mb-4">
-                                <!-- Table 1: निरीक्षण, तोंडी काम, etc. -->
-                                <div class="col-md-6">
-                                    <div class="table-responsive">
-                                        <table class="table table-bordered" style="background-color: #fff3cd;">
-                                            <thead>
-                                                <tr>
-                                                    <th colspan="2" class="text-center" style="background-color: #ffc107; font-weight: bold;">अकारिक मूल्यमापन</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                <tr><td>निरीक्षण</td><td></td></tr>
-                                                <tr><td>तोंडी काम</td><td></td></tr>
-                                                <tr><td>प्रात्य. प्रयोग</td><td></td></tr>
-                                                <tr><td>उपक्रम कृती प्रकल्प</td><td></td></tr>
-                                                <tr><td>चाचणी</td><td></td></tr>
-                                                <tr><td>स्वाध्याय</td><td></td></tr>
-                                                <tr><td>इतर</td><td></td></tr>
-                                                <tr><td>एकूण</td><td></td></tr>
-                                                <tr><td>तोंडी</td><td></td></tr>
-                                            </tbody>
-                                        </table>
                                     </div>
-                                </div>
-
-                                <!-- Table 2: तोंडी, प्रात्यक्षिक, etc. -->
-                                <div class="col-md-6">
-                                    <div class="table-responsive">
-                                        <table class="table table-bordered" style="background-color: #fff3cd;">
-                                            <thead>
-                                                <tr>
-                                                    <th colspan="2" class="text-center" style="background-color: #ffc107; font-weight: bold;">संकालिक मूल्यमापन</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                <tr><td>तोंडी</td><td></td></tr>
-                                                <tr><td>प्रात्यक्षिक</td><td></td></tr>
-                                                <tr><td>परिक्षा</td><td></td></tr>
-                                                <tr><td>लेखी</td><td></td></tr>
-                                                <tr><td>एकुण</td><td></td></tr>
-                                                <tr><td>एकुण</td><td></td></tr>
-                                                <tr><td>श्रेणी</td><td></td></tr>
-                                                <tr><td>कर्मांक</td><td></td></tr>
-                                            </tbody>
-                                        </table>
+                                    <div class="col-md-3">
+                                        <button class="btn btn-success w-100" onclick="loadAkarikStudents()">
+                                            <i class="fas fa-users"></i> विद्यार्थी लोड करा
+                                        </button>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- Student List (will load after subject selection) -->
-                            <div id="akarikStudentSection" style="display: none;">
-                                <h6 class="mb-3">विद्यार्थी यादी</h6>
-                                <div class="table-responsive">
-                                    <table class="table table-hover table-sm">
-                                        <thead class="table-light">
-                                            <tr>
-                                                <th>अ.क्र.</th>
-                                                <th>नाव</th>
-                                                <th>वर्ग</th>
-                                                <th>अकारिक गुण</th>
-                                                <th>संकालिक गुण</th>
-                                                <th>एकूण</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody id="akarikStudentList">
-                                            <!-- Students will be loaded here -->
-                                        </tbody>
-                                    </table>
-                                </div>
-                                
-                                <div class="text-center mt-3">
-                                    <button class="btn btn-success" onclick="saveAkarikMarks()">
-                                        <i class="fas fa-save"></i> अकारिक व संकालिक गुण जतन करा
-                                    </button>
-                                </div>
+                            <!-- Combined Student Table with Marks -->
+                            <div class="table-responsive">
+                                <table class="table table-hover table-bordered table-sm">
+                                    <thead style="background-color: #28a745; color: white;">
+                                        <tr>
+                                            <th rowspan="2" class="align-middle">अ.क्र.</th>
+                                            <th rowspan="2" class="align-middle">विद्यार्थी नाव</th>
+                                            <th rowspan="2" class="align-middle">वर्ग</th>
+                                            <th colspan="9" class="text-center" style="background-color: #ffc107; color: black;">अकारिक मूल्यमापन (40)</th>
+                                            <th colspan="8" class="text-center" style="background-color: #fd7e14; color: white;">संकालिक मूल्यमापन (60)</th>
+                                            <th rowspan="2" class="align-middle">एकूण<br>(100)</th>
+                                            <th rowspan="2" class="align-middle">श्रेणी</th>
+                                        </tr>
+                                        <tr>
+                                            <!-- अकारिक columns -->
+                                            <th style="background-color: #fff3cd; font-size: 11px;">निरीक्षण</th>
+                                            <th style="background-color: #fff3cd; font-size: 11px;">तोंडी</th>
+                                            <th style="background-color: #fff3cd; font-size: 11px;">प्रयोग</th>
+                                            <th style="background-color: #fff3cd; font-size: 11px;">उपक्रम</th>
+                                            <th style="background-color: #fff3cd; font-size: 11px;">चाचणी</th>
+                                            <th style="background-color: #fff3cd; font-size: 11px;">स्वाध्याय</th>
+                                            <th style="background-color: #fff3cd; font-size: 11px;">इतर</th>
+                                            <th style="background-color: #fff3cd; font-size: 11px;">एकूण</th>
+                                            <th style="background-color: #fff3cd; font-size: 11px;">तोंडी-2</th>
+                                            
+                                            <!-- संकालिक columns -->
+                                            <th style="background-color: #ffe5cc; font-size: 11px;">तोंडी</th>
+                                            <th style="background-color: #ffe5cc; font-size: 11px;">प्रात्यक्षिक</th>
+                                            <th style="background-color: #ffe5cc; font-size: 11px;">परिक्षा</th>
+                                            <th style="background-color: #ffe5cc; font-size: 11px;">लेखी</th>
+                                            <th style="background-color: #ffe5cc; font-size: 11px;">एकुण-1</th>
+                                            <th style="background-color: #ffe5cc; font-size: 11px;">एकुण-2</th>
+                                            <th style="background-color: #ffe5cc; font-size: 11px;">श्रेणी</th>
+                                            <th style="background-color: #ffe5cc; font-size: 11px;">कर्मांक</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="akarikStudentList">
+                                        <tr>
+                                            <td colspan="22" class="text-center text-muted py-4">
+                                                <i class="fas fa-info-circle"></i> विषय निवडा आणि "विद्यार्थी लोड करा" button वर click करा
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            
+                            <div class="text-center mt-3">
+                                <button class="btn btn-success btn-lg" onclick="saveAkarikMarks()">
+                                    <i class="fas fa-save"></i> अकारिक व संकालिक गुण जतन करा
+                                </button>
                             </div>
                         </div>
                         <!-- End of अकारिक व संकालिक Sub-tab -->
@@ -572,73 +560,89 @@
                                 <i class="fas fa-clipboard-list text-info"></i> अकारिक व संकालिक मूल्यमापन - द्वितीय सत्र
                             </h5>
                             
-                            <!-- Subject Selection -->
-                            <div class="row mb-4">
-                                <div class="col-md-4">
-                                    <label class="form-label fw-bold">विषय निवडा:</label>
-                                    <select class="form-select" id="akarikSubjectSecond" onchange="loadAkarikStudentsSecond()">
-                                        <option value="">विषय निवडा...</option>
-                                        {% if second_term_subjects %}
-                                            {% for subject in second_term_subjects %}
-                                            <option value="{{ subject }}">{{ subject }}</option>
-                                            {% endfor %}
-                                        {% elif ghatak_subjects %}
-                                            {% for subject in ghatak_subjects %}
-                                            <option value="{{ subject }}">{{ subject }}</option>
-                                            {% endfor %}
+                            <!-- Controls -->
+                            <div class="ghatak-controls mb-3">
+                                <div class="row align-items-end">
+                                    <div class="col-md-3">
+                                        <label class="form-label text-white fw-bold">विषय निवडा:</label>
+                                        <select class="form-select" id="akarikSubjectSecond">
+                                            <option value="">विषय निवडा...</option>
+                                            {% if second_term_subjects %}
+                                                {% for subject in second_term_subjects %}
+                                                <option value="{{ subject }}">{{ subject }}</option>
+                                                {% endfor %}
+                                            {% elif ghatak_subjects %}
+                                                {% for subject in ghatak_subjects %}
+                                                <option value="{{ subject }}">{{ subject }}</option>
+                                                {% endfor %}
+                                            {% endif %}
+                                        </select>
+                                    </div>
+                                    <div class="col-md-2">
+                                        {% if teacher_class %}
+                                        <label class="form-label text-white fw-bold">आपला वर्ग:</label>
+                                        <input class="form-control" value="{{ teacher_class }}" readonly>
+                                        <input type="hidden" id="akarikClassSecond" value="{{ teacher_class }}">
                                         {% endif %}
-                                    </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <button class="btn btn-info w-100" onclick="loadAkarikStudentsSecond()">
+                                            <i class="fas fa-users"></i> विद्यार्थी लोड करा
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
 
-                            <!-- Two Yellow Tables Side by Side -->
-                            <div class="row mb-4">
-                                <!-- Table 1: निरीक्षण, तोंडी काम, etc. -->
-                                <div class="col-md-6">
-                                    <div class="table-responsive">
-                                        <table class="table table-bordered" style="background-color: #fff3cd;">
-                                            <thead>
-                                                <tr>
-                                                    <th colspan="2" class="text-center" style="background-color: #ffc107; font-weight: bold;">अकारिक मूल्यमापन</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                <tr><td>निरीक्षण</td><td></td></tr>
-                                                <tr><td>तोंडी काम</td><td></td></tr>
-                                                <tr><td>प्रात्य. प्रयोग</td><td></td></tr>
-                                                <tr><td>उपक्रम कृती प्रकल्प</td><td></td></tr>
-                                                <tr><td>चाचणी</td><td></td></tr>
-                                                <tr><td>स्वाध्याय</td><td></td></tr>
-                                                <tr><td>इतर</td><td></td></tr>
-                                                <tr><td>एकूण</td><td></td></tr>
-                                                <tr><td>तोंडी</td><td></td></tr>
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                </div>
-
-                                <!-- Table 2: तोंडी, प्रात्यक्षिक, etc. -->
-                                <div class="col-md-6">
-                                    <div class="table-responsive">
-                                        <table class="table table-bordered" style="background-color: #fff3cd;">
-                                            <thead>
-                                                <tr>
-                                                    <th colspan="2" class="text-center" style="background-color: #ffc107; font-weight: bold;">संकालिक मूल्यमापन</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                <tr><td>तोंडी</td><td></td></tr>
-                                                <tr><td>प्रात्यक्षिक</td><td></td></tr>
-                                                <tr><td>परिक्षा</td><td></td></tr>
-                                                <tr><td>लेखी</td><td></td></tr>
-                                                <tr><td>एकुण</td><td></td></tr>
-                                                <tr><td>एकुण</td><td></td></tr>
-                                                <tr><td>श्रेणी</td><td></td></tr>
-                                                <tr><td>कर्मांक</td><td></td></tr>
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                </div>
+                            <!-- Combined Student Table with Marks -->
+                            <div class="table-responsive">
+                                <table class="table table-hover table-bordered table-sm">
+                                    <thead style="background-color: #17a2b8; color: white;">
+                                        <tr>
+                                            <th rowspan="2" class="align-middle">अ.क्र.</th>
+                                            <th rowspan="2" class="align-middle">विद्यार्थी नाव</th>
+                                            <th rowspan="2" class="align-middle">वर्ग</th>
+                                            <th colspan="9" class="text-center" style="background-color: #ffc107; color: black;">अकारिक मूल्यमापन (40)</th>
+                                            <th colspan="8" class="text-center" style="background-color: #fd7e14; color: white;">संकालिक मूल्यमापन (60)</th>
+                                            <th rowspan="2" class="align-middle">एकूण<br>(100)</th>
+                                            <th rowspan="2" class="align-middle">श्रेणी</th>
+                                        </tr>
+                                        <tr>
+                                            <!-- अकारिक columns -->
+                                            <th style="background-color: #fff3cd; font-size: 11px;">निरीक्षण</th>
+                                            <th style="background-color: #fff3cd; font-size: 11px;">तोंडी</th>
+                                            <th style="background-color: #fff3cd; font-size: 11px;">प्रयोग</th>
+                                            <th style="background-color: #fff3cd; font-size: 11px;">उपक्रम</th>
+                                            <th style="background-color: #fff3cd; font-size: 11px;">चाचणी</th>
+                                            <th style="background-color: #fff3cd; font-size: 11px;">स्वाध्याय</th>
+                                            <th style="background-color: #fff3cd; font-size: 11px;">इतर</th>
+                                            <th style="background-color: #fff3cd; font-size: 11px;">एकूण</th>
+                                            <th style="background-color: #fff3cd; font-size: 11px;">तोंडी-2</th>
+                                            
+                                            <!-- संकालिक columns -->
+                                            <th style="background-color: #ffe5cc; font-size: 11px;">तोंडी</th>
+                                            <th style="background-color: #ffe5cc; font-size: 11px;">प्रात्यक्षिक</th>
+                                            <th style="background-color: #ffe5cc; font-size: 11px;">परिक्षा</th>
+                                            <th style="background-color: #ffe5cc; font-size: 11px;">लेखी</th>
+                                            <th style="background-color: #ffe5cc; font-size: 11px;">एकुण-1</th>
+                                            <th style="background-color: #ffe5cc; font-size: 11px;">एकुण-2</th>
+                                            <th style="background-color: #ffe5cc; font-size: 11px;">श्रेणी</th>
+                                            <th style="background-color: #ffe5cc; font-size: 11px;">कर्मांक</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="akarikStudentListSecond">
+                                        <tr>
+                                            <td colspan="22" class="text-center text-muted py-4">
+                                                <i class="fas fa-info-circle"></i> विषय निवडा आणि "विद्यार्थी लोड करा" button वर click करा
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            
+                            <div class="text-center mt-3">
+                                <button class="btn btn-info btn-lg" onclick="saveAkarikMarksSecond()">
+                                    <i class="fas fa-save"></i> अकारिक व संकालिक गुण जतन करा
+                                </button>
                             </div>
                         </div>
                         <!-- End of अकारिक व संकालिक Sub-tab -->
