@@ -235,24 +235,6 @@
                             <div class="report-header">
                                 <h4><i class="fas fa-graduation-cap text-success"></i> प्रथम सत्र परीक्षा आहवाल</h4>
                             </div>
-                            
-                            <!-- Sub-tabs for First Term -->
-                            <ul class="nav nav-pills mb-3 justify-content-center" id="firstTermSubTabs" role="tablist">
-                                <li class="nav-item" role="presentation">
-                                    <button class="nav-link active" id="first-pariksha-tab" data-bs-toggle="pill" data-bs-target="#first-pariksha" type="button" role="tab">
-                                        <i class="fas fa-list text-success"></i> परीक्षा आहवाल
-                                    </button>
-                                </li>
-                                <li class="nav-item" role="presentation">
-                                    <button class="nav-link" id="first-sankalit-tab" data-bs-toggle="pill" data-bs-target="#first-sankalit" type="button" role="tab">
-                                        <i class="fas fa-file-pdf text-info"></i> संकलित अहवाल प्रथम सत्र
-                                    </button>
-                                </li>
-                            </ul>
-
-                            <div class="tab-content" id="firstTermSubTabContent">
-                                <!-- परीक्षा आहवाल Sub-tab (Existing Content) -->
-                                <div class="tab-pane fade show active" id="first-pariksha" role="tabpanel">
                         
                         <div class="report-controls">
                             <div class="row justify-content-center mb-4">
@@ -446,45 +428,8 @@
                             </div>
                         </div>
                         </div>
-                        
-                        <!-- संकलित अहवाल प्रथम सत्र Sub-tab (NEW) -->
-                        <div class="tab-pane fade" id="first-sankalit" role="tabpanel">
-                            <div class="p-4">
-                                <h5 class="text-center mb-4"><i class="fas fa-clipboard-list text-info"></i> संकलित अहवाल प्रथम सत्र</h5>
-                                
-                                <!-- Subject Selection -->
-                                <div class="row mb-4">
-                                    <div class="col-md-4 offset-md-2">
-                                        <label class="form-label fw-bold">विषय निवडा:</label>
-                                        <select class="form-select" id="sankalitSubjectFirst">
-                                            <option value="">विषय निवडा</option>
-                                            {% if ghatak_subjects %}
-                                                {% for subject in ghatak_subjects %}
-                                                <option value="{{ subject }}">{{ subject }}</option>
-                                                {% endfor %}
-                                            {% endif %}
-                                        </select>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <label class="form-label fw-bold">&nbsp;</label>
-                                        <button class="btn btn-info w-100" onclick="loadSankalitReportFirst()">
-                                            <i class="fas fa-eye me-2"></i>संकलित आहवाल पहा
-                                        </button>
-                                    </div>
-                                </div>
-                                
-                                <!-- Report Display Area -->
-                                <div id="sankalitReportFirst" class="mt-4">
-                                    <div class="alert alert-info text-center">
-                                        <i class="fas fa-info-circle"></i> विषय निवडा आणि "संकलित आहवाल पहा" button click करा
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        </div> <!-- End of firstTermSubTabContent -->
-                    </div> <!-- End of firstTermContent -->
-                </div> <!-- End of first-term -->
+                    </div>
+                </div>
 
                 <!-- द्वितीय सत्र परीक्षा आहवाल -->
                 <div id="second-term" style="display: none;">
@@ -504,24 +449,6 @@
                             <div class="report-header">
                                 <h4><i class="fas fa-award text-primary"></i> द्वितीय सत्र परीक्षा आहवाल</h4>
                             </div>
-                            
-                            <!-- Sub-tabs for Second Term -->
-                            <ul class="nav nav-pills mb-3 justify-content-center" id="secondTermSubTabs" role="tablist">
-                                <li class="nav-item" role="presentation">
-                                    <button class="nav-link active" id="second-pariksha-tab" data-bs-toggle="pill" data-bs-target="#second-pariksha" type="button" role="tab">
-                                        <i class="fas fa-list text-primary"></i> परीक्षा आहवाल
-                                    </button>
-                                </li>
-                                <li class="nav-item" role="presentation">
-                                    <button class="nav-link" id="second-sankalit-tab" data-bs-toggle="pill" data-bs-target="#second-sankalit" type="button" role="tab">
-                                        <i class="fas fa-file-pdf text-info"></i> संकलित अहवाल द्वितीय सत्र
-                                    </button>
-                                </li>
-                            </ul>
-
-                            <div class="tab-content" id="secondTermSubTabContent">
-                                <!-- परीक्षा आहवाल Sub-tab (Existing Content) -->
-                                <div class="tab-pane fade show active" id="second-pariksha" role="tabpanel">
                         
                         <div class="report-controls">
                             <div class="row justify-content-center mb-4">
@@ -703,45 +630,8 @@
                             </div>
                         </div>
                         </div>
-                        
-                        <!-- संकलित अहवाल द्वितीय सत्र Sub-tab (NEW) -->
-                        <div class="tab-pane fade" id="second-sankalit" role="tabpanel">
-                            <div class="p-4">
-                                <h5 class="text-center mb-4"><i class="fas fa-clipboard-list text-info"></i> संकलित अहवाल द्वितीय सत्र</h5>
-                                
-                                <!-- Subject Selection -->
-                                <div class="row mb-4">
-                                    <div class="col-md-4 offset-md-2">
-                                        <label class="form-label fw-bold">विषय निवडा:</label>
-                                        <select class="form-select" id="sankalitSubjectSecond">
-                                            <option value="">विषय निवडा</option>
-                                            {% if ghatak_subjects %}
-                                                {% for subject in ghatak_subjects %}
-                                                <option value="{{ subject }}">{{ subject }}</option>
-                                                {% endfor %}
-                                            {% endif %}
-                                        </select>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <label class="form-label fw-bold">&nbsp;</label>
-                                        <button class="btn btn-info w-100" onclick="loadSankalitReportSecond()">
-                                            <i class="fas fa-eye me-2"></i>संकलित आहवाल पहा
-                                        </button>
-                                    </div>
-                                </div>
-                                
-                                <!-- Report Display Area -->
-                                <div id="sankalitReportSecond" class="mt-4">
-                                    <div class="alert alert-info text-center">
-                                        <i class="fas fa-info-circle"></i> विषय निवडा आणि "संकलित आहवाल पहा" button click करा
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        </div> <!-- End of secondTermSubTabContent -->
-                    </div> <!-- End of secondTermContent -->
-                </div> <!-- End of second-term -->
+                    </div>
+                </div>
 
                 <!-- घटक चाचणी आहवाल -->
                 <div id="unit-test" style="display: none;">
@@ -3466,148 +3356,6 @@
                     }, 3000);
                 }
             }
-        }
-        
-        // संकलित अहवाल Functions
-        function loadSankalitReportFirst() {
-            const subject = document.getElementById('sankalitSubjectFirst').value;
-            const teacherClass = '{{ teacher_class }}' || '5th A';
-            
-            if (!subject) {
-                alert('कृपया विषय निवडा!');
-                return;
-            }
-            
-            const reportDiv = document.getElementById('sankalitReportFirst');
-            reportDiv.innerHTML = '<div class="text-center"><div class="spinner-border text-info"></div><p>Loading...</p></div>';
-            
-            fetch(`/api/get-saved-akarik-marks?class=${teacherClass}&subject=${subject}&term=first`)
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        displaySankalitMarks(data.marks_data, subject, 'sankalitReportFirst');
-                    } else {
-                        reportDiv.innerHTML = `
-                            <div class="alert alert-warning text-center">
-                                <i class="fas fa-exclamation-triangle"></i> ${data.error || 'या विषयासाठी अकारिक गुण save केलेले नाहीत'}
-                            </div>
-                        `;
-                    }
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                    reportDiv.innerHTML = '<div class="alert alert-danger text-center">Error loading marks</div>';
-                });
-        }
-        
-        function loadSankalitReportSecond() {
-            const subject = document.getElementById('sankalitSubjectSecond').value;
-            const teacherClass = '{{ teacher_class }}' || '5th A';
-            
-            if (!subject) {
-                alert('कृपया विषय निवडा!');
-                return;
-            }
-            
-            const reportDiv = document.getElementById('sankalitReportSecond');
-            reportDiv.innerHTML = '<div class="text-center"><div class="spinner-border text-info"></div><p>Loading...</p></div>';
-            
-            fetch(`/api/get-saved-akarik-marks?class=${teacherClass}&subject=${subject}&term=second`)
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        displaySankalitMarks(data.marks_data, subject, 'sankalitReportSecond');
-                    } else {
-                        reportDiv.innerHTML = `
-                            <div class="alert alert-warning text-center">
-                                <i class="fas fa-exclamation-triangle"></i> ${data.error || 'या विषयासाठी अकारिक गुण save केलेले नाहीत'}
-                            </div>
-                        `;
-                    }
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                    reportDiv.innerHTML = '<div class="alert alert-danger text-center">Error loading marks</div>';
-                });
-        }
-        
-        function displaySankalitMarks(marksData, subject, targetDivId) {
-            const reportDiv = document.getElementById(targetDivId);
-            
-            let html = `
-                <h6 class="text-center mb-3">विषय: <strong>${subject}</strong></h6>
-                <div class="table-responsive">
-                    <table class="table table-bordered table-sm">
-                        <thead class="table-success">
-                            <tr>
-                                <th rowspan="2" style="vertical-align: middle;">अ.क्र.</th>
-                                <th rowspan="2" style="vertical-align: middle;">विद्यार्थी नाव</th>
-                                <th colspan="9" class="text-center" style="background-color: #ffc107;">अकारिक</th>
-                                <th colspan="8" class="text-center" style="background-color: #fd7e14;">संकलित</th>
-                            </tr>
-                            <tr>
-                                <!-- अकारिक columns -->
-                                <th style="background-color: #fff3cc; font-size: 11px;">निरीक्षण</th>
-                                <th style="background-color: #fff3cc; font-size: 11px;">तोंडी काम</th>
-                                <th style="background-color: #fff3cc; font-size: 11px;">प्रात्य. प्रयोग</th>
-                                <th style="background-color: #fff3cc; font-size: 11px;">उपक्रम कृती</th>
-                                <th style="background-color: #fff3cc; font-size: 11px;">प्रकल्प</th>
-                                <th style="background-color: #fff3cc; font-size: 11px;">चाचणी</th>
-                                <th style="background-color: #fff3cc; font-size: 11px;">स्वाध्याय</th>
-                                <th style="background-color: #fff3cc; font-size: 11px;">इतर</th>
-                                <th style="background-color: #fff3cc; font-size: 11px;">एकूण</th>
-                                <!-- संकलित columns -->
-                                <th style="background-color: #ffe5cc; font-size: 11px;">तोंडी</th>
-                                <th style="background-color: #ffe5cc; font-size: 11px;">प्रात्यक्षिक</th>
-                                <th style="background-color: #ffe5cc; font-size: 11px;">परीक्षा</th>
-                                <th style="background-color: #ffe5cc; font-size: 11px;">लेखी</th>
-                                <th style="background-color: #ffe5cc; font-size: 11px;">एकुण</th>
-                                <th style="background-color: #ffe5cc; font-size: 11px;">एकुण</th>
-                                <th style="background-color: #ffe5cc; font-size: 11px;">श्रेणी</th>
-                                <th style="background-color: #ffe5cc; font-size: 11px;">क्रमांक</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-            `;
-            
-            marksData.forEach((student, index) => {
-                html += `
-                    <tr>
-                        <td>${index + 1}</td>
-                        <td>${student.name}</td>
-                        <td>${student.akarik.nirikshan}</td>
-                        <td>${student.akarik.tondi}</td>
-                        <td>${student.akarik.pratyaksha}</td>
-                        <td>${student.akarik.upkram}</td>
-                        <td>${student.akarik.prakalp}</td>
-                        <td>${student.akarik.chachani}</td>
-                        <td>${student.akarik.swadhyay}</td>
-                        <td>${student.akarik.itar}</td>
-                        <td class="fw-bold">${student.akarik.ekun1}</td>
-                        <td>${student.sankalit.tondi}</td>
-                        <td>${student.sankalit.pratyakshik}</td>
-                        <td>${student.sankalit.pariksha}</td>
-                        <td>${student.sankalit.lekhi}</td>
-                        <td class="fw-bold">${student.sankalit.ekun2}</td>
-                        <td class="fw-bold text-primary">${student.sankalit.ekun_total}</td>
-                        <td><span class="badge bg-info">${student.sankalit.shreni}</span></td>
-                        <td>${student.sankalit.kramaank}</td>
-                    </tr>
-                `;
-            });
-            
-            html += `
-                        </tbody>
-                    </table>
-                </div>
-                <div class="text-center mt-3">
-                    <button class="btn btn-success" onclick="window.print()">
-                        <i class="fas fa-print"></i> Print करा
-                    </button>
-                </div>
-            `;
-            
-            reportDiv.innerHTML = html;
         }
     </script>
 </body>
