@@ -5181,20 +5181,20 @@ def generate_comprehensive_class_report():
                         if marks < 7:
                             all_student_results[roll_no]['failed_subjects'].append(subject)
                 
-                # Now determine pass/fail - EXACT SAME as screen (line 4244-4248)
+                # Now determine pass/fail - EXACT SAME as screen (line 4952-4960)
                 all_appeared = set()
                 all_pass = set()
                 
                 for roll_no, data in all_student_results.items():
-                    # Count only if student has NON-ABSENT marks (positive marks > 0)
-                    positive_marks = [m for m in data['subjects'].values() if isinstance(m, (int, float)) and m > 0]
-                    has_real_marks = len(positive_marks) > 0
+                    # Student appeared if they have ANY marks data (including 'A')
+                    # This matches screen logic: subjects_with_marks checks len > 0
+                    has_marks = len(data['subjects']) > 0
                     
-                    # Student appeared if they have any POSITIVE marks (not just 'A')
-                    if has_real_marks:
+                    # Student appeared if they have any marks data (exact same as screen)
+                    if has_marks:
                         all_appeared.add(roll_no)
                         
-                        # Pass only if NO failed subjects (exact same as line 4248)
+                        # Pass only if NO failed subjects (exact same as line 4957)
                         if len(data['failed_subjects']) == 0:
                             all_pass.add(roll_no)
                 
