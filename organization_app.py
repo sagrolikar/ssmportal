@@ -14844,6 +14844,67 @@ def ensure_all_subjects():
             'message': f'Error ensuring subjects: {str(e)}'
         }), 500
 
+@app.route('/api/get-akarik-students', methods=['GET'])
+def get_akarik_students():
+    """API endpoint to get students for अकारिक व संकालिक assessment"""
+    try:
+        student_class = request.args.get('class', '')
+        subject = request.args.get('subject', '')
+        term = request.args.get('term', 'first')  # first or second
+        
+        if not student_class:
+            return jsonify({
+                'success': False,
+                'error': 'Class parameter required'
+            }), 400
+        
+        # Parse class into standard and division
+        parts = student_class.split()
+        if len(parts) >= 2:
+            standard = parts[0]
+            division = parts[1]
+        else:
+            standard = student_class
+            division = 'A'
+        
+        # Get students from database
+        students = Student.query.filter_by(
+            standard=standard,
+            division=division
+        ).order_by(Student.roll_no).all()
+        
+        if not students:
+            return jsonify({
+                'success': False,
+                'error': f'No students found for class {student_class}'
+            }), 404
+        
+        # Prepare student list
+        student_list = []
+        for student in students:
+            student_list.append({
+                'roll_no': student.roll_no,
+                'name': student.name,
+                'standard': student.standard,
+                'division': student.division
+            })
+        
+        return jsonify({
+            'success': True,
+            'students': student_list,
+            'count': len(student_list),
+            'class': student_class,
+            'subject': subject,
+            'term': term
+        })
+        
+    except Exception as e:
+        print(f"Error in get_akarik_students: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
+
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()
