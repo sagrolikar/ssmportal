@@ -2885,72 +2885,7 @@
         }
         
         function saveAkarikMarks() {
-            const subject = document.getElementById('akarikSubject').value;
-            const studentClass = document.getElementById('akarikClass').value;
-            
-            if (!subject || !studentClass) {
-                alert('कृपया विषय आणि वर्ग निवडा!');
-                return;
-            }
-            
-            // Collect marks from table
-            const marksData = [];
-            const rows = document.querySelectorAll('#akarikTableBody tr');
-            
-            rows.forEach(row => {
-                const studentName = row.cells[1].textContent;
-                const studentData = {
-                    name: studentName,
-                    akarik: {
-                        nirikshan: row.querySelector('input[name="nirikshan"]').value || 0,
-                        tondi: row.querySelector('input[name="tondi_kam"]').value || 0,
-                        pratyaksha: row.querySelector('input[name="pratyaksha"]').value || 0,
-                        upkram: row.querySelector('input[name="upkram"]').value || 0,
-                        prakalp: row.querySelector('input[name="prakalp"]').value || 0,
-                        chachani: row.querySelector('input[name="chachani"]').value || 0,
-                        swadhyay: row.querySelector('input[name="swadhyay"]').value || 0,
-                        itar: row.querySelector('input[name="itar"]').value || 0,
-                        ekun1: row.querySelector('input[name="ekun1"]').value || 0
-                    },
-                    sankalit: {
-                        tondi: row.querySelector('input[name="s_tondi"]').value || 0,
-                        pratyakshik: row.querySelector('input[name="s_pratyakshik"]').value || 0,
-                        pariksha: row.querySelector('input[name="s_pariksha"]').value || 0,
-                        lekhi: row.querySelector('input[name="s_lekhi"]').value || 0,
-                        ekun2: row.querySelector('input[name="s_ekun2"]').value || 0,
-                        ekun_total: row.querySelector('input[name="s_ekun_total"]').value || 0,
-                        shreni: row.querySelector('input[name="s_shreni"]').value || '',
-                        kramaank: row.querySelector('input[name="s_kramaank"]').value || 0
-                    }
-                };
-                marksData.push(studentData);
-            });
-            
-            // Send to backend
-            fetch('/api/save-akarik-marks', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    class_name: studentClass,
-                    subject: subject,
-                    term: 'first',
-                    marks_data: marksData
-                })
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    alert('✅ अकारिक व संकलित गुण यशस्वीरित्या save झाले!');
-                } else {
-                    alert('❌ Error: ' + data.error);
-                }
-            })
-            .catch(error => {
-                console.error('Error:', error);
-                alert('❌ गुण save करताना त्रुटी आली!');
-            });
+            alert('अकारिक व संकलित गुण save करण्याचे feature लवकरच येणार आहे!');
         }
         
         // अकारिक व संकलित Functions - द्वितीय सत्र
@@ -3015,72 +2950,7 @@
         }
         
         function saveAkarikMarksSecond() {
-            const subject = document.getElementById('akarikSubjectSecond').value;
-            const studentClass = document.getElementById('akarikClassSecond').value;
-            
-            if (!subject || !studentClass) {
-                alert('कृपया विषय आणि वर्ग निवडा!');
-                return;
-            }
-            
-            // Collect marks from table
-            const marksData = [];
-            const rows = document.querySelectorAll('#akarikTableBodySecond tr');
-            
-            rows.forEach(row => {
-                const studentName = row.cells[1].textContent;
-                const studentData = {
-                    name: studentName,
-                    akarik: {
-                        nirikshan: row.querySelector('input[name="nirikshan"]').value || 0,
-                        tondi: row.querySelector('input[name="tondi_kam"]').value || 0,
-                        pratyaksha: row.querySelector('input[name="pratyaksha"]').value || 0,
-                        upkram: row.querySelector('input[name="upkram"]').value || 0,
-                        prakalp: row.querySelector('input[name="prakalp"]').value || 0,
-                        chachani: row.querySelector('input[name="chachani"]').value || 0,
-                        swadhyay: row.querySelector('input[name="swadhyay"]').value || 0,
-                        itar: row.querySelector('input[name="itar"]').value || 0,
-                        ekun1: row.querySelector('input[name="ekun1"]').value || 0
-                    },
-                    sankalit: {
-                        tondi: row.querySelector('input[name="s_tondi"]').value || 0,
-                        pratyakshik: row.querySelector('input[name="s_pratyakshik"]').value || 0,
-                        pariksha: row.querySelector('input[name="s_pariksha"]').value || 0,
-                        lekhi: row.querySelector('input[name="s_lekhi"]').value || 0,
-                        ekun2: row.querySelector('input[name="s_ekun2"]').value || 0,
-                        ekun_total: row.querySelector('input[name="s_ekun_total"]').value || 0,
-                        shreni: row.querySelector('input[name="s_shreni"]').value || '',
-                        kramaank: row.querySelector('input[name="s_kramaank"]').value || 0
-                    }
-                };
-                marksData.push(studentData);
-            });
-            
-            // Send to backend
-            fetch('/api/save-akarik-marks', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    class_name: studentClass,
-                    subject: subject,
-                    term: 'second',
-                    marks_data: marksData
-                })
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    alert('✅ द्वितीय सत्र अकारिक व संकलित गुण यशस्वीरित्या save झाले!');
-                } else {
-                    alert('❌ Error: ' + data.error);
-                }
-            })
-            .catch(error => {
-                console.error('Error:', error);
-                alert('❌ गुण save करताना त्रुटी आली!');
-            });
+            alert('द्वितीय सत्र अकारिक व संकलित गुण save करण्याचे feature लवकरच येणार आहे!');
         }
     </script>
 </body>
