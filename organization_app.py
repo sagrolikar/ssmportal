@@ -8706,7 +8706,8 @@ def download_filtered_sms_sheet():
                                   'Unknown')
                     
                     # Fetch marks from DATABASE (same source as PDF reports!)
-                    roll_no = str(student.get('roll_no', '')).lstrip('0') or '0'
+                    # Keep leading zeros to match database format (001, 002, etc.)
+                    roll_no = str(student.get('roll_no', '')).zfill(3) if student.get('roll_no') else '000'
                     student_marks = {}
                     total_marks = 0
                     marks_found = False
