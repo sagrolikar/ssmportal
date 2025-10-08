@@ -6415,6 +6415,12 @@ def save_first_term_marks():
         division = data.get('division', '').strip().upper()
         marks_data = data.get('marks_data', [])
         
+        # ALWAYS normalize division for HSC VOCATIONAL
+        if division == 'HSC':
+            teacher_class = session.get('teacher_class', '5th A')
+            if 'VOCATIONAL' in teacher_class:
+                division = 'HSC_VOCATIONAL'
+        
         # Validate required fields
         if not subject or not standard or not division:
             return jsonify({
@@ -6510,6 +6516,12 @@ def save_second_term_marks():
         standard = data.get('standard', '').strip()
         division = data.get('division', '').strip().upper()
         marks_data = data.get('marks_data', [])
+        
+        # ALWAYS normalize division for HSC VOCATIONAL
+        if division == 'HSC':
+            teacher_class = session.get('teacher_class', '5th A')
+            if 'VOCATIONAL' in teacher_class:
+                division = 'HSC_VOCATIONAL'
         
         # Validate required fields
         if not subject or not standard or not division:
@@ -6607,6 +6619,14 @@ def save_ghatak_marks():
         standard = data.get('standard', '').strip()
         division = data.get('division', '').strip().upper()
         marks_data = data.get('marks_data', [])
+        
+        # ALWAYS normalize division, even if provided from frontend
+        # Frontend may send "HSC" but we need "HSC_VOCATIONAL" in database
+        if division == 'HSC':
+            # Check teacher's actual class to determine if it's HSC VOCATIONAL
+            teacher_class = session.get('teacher_class', '5th A')
+            if 'VOCATIONAL' in teacher_class:
+                division = 'HSC_VOCATIONAL'
         
         # Get class info from session if not provided in request
         if not standard or not division:
