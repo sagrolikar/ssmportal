@@ -335,6 +335,10 @@
                                             {% for subject in first_term_subjects %}
                                             <option value="{{ subject }}">{{ subject }}</option>
                                             {% endfor %}
+                                        {% elif ghatak_subjects %}
+                                            {% for subject in ghatak_subjects %}
+                                            <option value="{{ subject }}">{{ subject }}</option>
+                                            {% endfor %}
                                         {% endif %}
                                     </select>
                                 </div>
@@ -576,6 +580,10 @@
                                         <option value="">विषय निवडा...</option>
                                         {% if second_term_subjects %}
                                             {% for subject in second_term_subjects %}
+                                            <option value="{{ subject }}">{{ subject }}</option>
+                                            {% endfor %}
+                                        {% elif ghatak_subjects %}
+                                            {% for subject in ghatak_subjects %}
                                             <option value="{{ subject }}">{{ subject }}</option>
                                             {% endfor %}
                                         {% endif %}
