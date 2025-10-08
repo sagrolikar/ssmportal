@@ -920,9 +920,16 @@
                 const parts = classValue.split(' ');
                 standard = parts[0]; // "11th"
                 
-                // Handle special case for HSC_VOCATIONAL
-                if (parts.length > 1 && parts[1] === 'HSC_VOCATIONAL') {
+                // Handle special case for HSC VOCATIONAL (space) or HSC_VOCATIONAL (underscore)
+                if (parts.length > 2 && parts[1] === 'HSC' && parts[2] === 'VOCATIONAL') {
+                    // "11th HSC VOCATIONAL" (space separated)
                     division = 'HSC_VOCATIONAL';
+                } else if (parts.length > 1 && parts[1] === 'HSC_VOCATIONAL') {
+                    // "11th HSC_VOCATIONAL" (underscore)
+                    division = 'HSC_VOCATIONAL';
+                } else if (parts.length > 2 && parts[1] === 'HSC') {
+                    // Any other HSC variant
+                    division = parts.slice(1).join('_'); // "HSC VOCATIONAL" -> "HSC_VOCATIONAL"
                 } else if (parts.length > 1) {
                     division = parts[1]; // Normal division like "A", "B"
                 } else {
