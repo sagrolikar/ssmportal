@@ -567,6 +567,164 @@
                     </div>
                 </div>
             </div>
+
+            <!-- अकारिक व संकालिक Tab -->
+            <div class="tab-pane fade" id="akarik-sankalik" role="tabpanel">
+                <div class="content-card p-4">
+                    <h5 class="mb-4">
+                        <i class="fas fa-clipboard-list text-info"></i> अकारिक व संकालिक मूल्यमापन
+                    </h5>
+                    
+                    <!-- Subject Selection -->
+                    <div class="row mb-4">
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold">विषय निवडा:</label>
+                            <select class="form-select" id="akarikSubject" onchange="loadAkarikStudents()">
+                                <option value="">विषय निवडा...</option>
+                                {% if ghatak_subjects %}
+                                    {% for subject in ghatak_subjects %}
+                                    <option value="{{ subject }}">{{ subject }}</option>
+                                    {% endfor %}
+                                {% endif %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            {% if teacher_class %}
+                            <label class="form-label fw-bold">आपला वर्ग:</label>
+                            <input class="form-control" value="{{ teacher_class }}" readonly style="background-color: #e9ecef;">
+                            <input type="hidden" id="akarikClass" value="{{ teacher_class }}">
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Two Yellow Tables Side by Side -->
+                    <div class="row" id="akarikTablesContainer" style="display: none;">
+                        <!-- Table 1: निरीक्षण, तोंडी काम, etc. -->
+                        <div class="col-md-6">
+                            <div class="table-responsive">
+                                <table class="table table-bordered" style="background-color: #fff3cd;">
+                                    <thead>
+                                        <tr>
+                                            <th colspan="2" class="text-center" style="background-color: #ffc107;">अकारिक मूल्यमापन</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>निरीक्षण</td>
+                                            <td><input type="number" class="form-control form-control-sm" id="nirikshan" min="0" max="10"></td>
+                                        </tr>
+                                        <tr>
+                                            <td>तोंडी काम</td>
+                                            <td><input type="number" class="form-control form-control-sm" id="tondi_kam" min="0" max="10"></td>
+                                        </tr>
+                                        <tr>
+                                            <td>प्रात्य. प्रयोग</td>
+                                            <td><input type="number" class="form-control form-control-sm" id="pratyakshik_prayog" min="0" max="10"></td>
+                                        </tr>
+                                        <tr>
+                                            <td>उपक्रम कृती प्रकल्प</td>
+                                            <td><input type="number" class="form-control form-control-sm" id="upkram_kruti" min="0" max="10"></td>
+                                        </tr>
+                                        <tr>
+                                            <td>चाचणी</td>
+                                            <td><input type="number" class="form-control form-control-sm" id="chachani" min="0" max="10"></td>
+                                        </tr>
+                                        <tr>
+                                            <td>स्वाध्याय</td>
+                                            <td><input type="number" class="form-control form-control-sm" id="swadhyay" min="0" max="10"></td>
+                                        </tr>
+                                        <tr>
+                                            <td>इतर</td>
+                                            <td><input type="number" class="form-control form-control-sm" id="itar" min="0" max="10"></td>
+                                        </tr>
+                                        <tr>
+                                            <td>एकूण</td>
+                                            <td><input type="number" class="form-control form-control-sm" id="ekun1" min="0" max="10"></td>
+                                        </tr>
+                                        <tr>
+                                            <td>तोंडी</td>
+                                            <td><input type="number" class="form-control form-control-sm" id="tondi" min="0" max="10"></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Table 2: तोंडी, प्रात्यक्षिक, etc. -->
+                        <div class="col-md-6">
+                            <div class="table-responsive">
+                                <table class="table table-bordered" style="background-color: #fff3cd;">
+                                    <thead>
+                                        <tr>
+                                            <th colspan="2" class="text-center" style="background-color: #ffc107;">संकालिक मूल्यमापन</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>तोंडी</td>
+                                            <td><input type="number" class="form-control form-control-sm" id="sankalik_tondi" min="0" max="10"></td>
+                                        </tr>
+                                        <tr>
+                                            <td>प्रात्यक्षिक</td>
+                                            <td><input type="number" class="form-control form-control-sm" id="pratyakshik" min="0" max="10"></td>
+                                        </tr>
+                                        <tr>
+                                            <td>परिक्षा</td>
+                                            <td><input type="number" class="form-control form-control-sm" id="pariksha" min="0" max="10"></td>
+                                        </tr>
+                                        <tr>
+                                            <td>लेखी</td>
+                                            <td><input type="number" class="form-control form-control-sm" id="lekhi" min="0" max="10"></td>
+                                        </tr>
+                                        <tr>
+                                            <td>एकुण</td>
+                                            <td><input type="number" class="form-control form-control-sm" id="ekun2" min="0" max="10"></td>
+                                        </tr>
+                                        <tr>
+                                            <td>एकुण</td>
+                                            <td><input type="number" class="form-control form-control-sm" id="ekun3" min="0" max="10"></td>
+                                        </tr>
+                                        <tr>
+                                            <td>श्रेणी</td>
+                                            <td><input type="text" class="form-control form-control-sm" id="shreni" maxlength="2"></td>
+                                        </tr>
+                                        <tr>
+                                            <td>कर्मांक</td>
+                                            <td><input type="number" class="form-control form-control-sm" id="karmank" min="0"></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Student List Table -->
+                    <div class="table-responsive mt-4" id="akarikStudentTable" style="display: none;">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>अ.क्र.</th>
+                                    <th>नाव</th>
+                                    <th>वर्ग</th>
+                                    <th>अकारिक गुण</th>
+                                    <th>संकालिक गुण</th>
+                                    <th>एकूण</th>
+                                    <th>श्रेणी</th>
+                                </tr>
+                            </thead>
+                            <tbody id="akarikStudents">
+                                <!-- Students will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="text-center mt-4">
+                        <button class="btn btn-success btn-lg" onclick="saveAkarikMarks()" id="saveAkarikBtn" style="display: none;">
+                            <i class="fas fa-save"></i> अकारिक व संकालिक गुण जतन करा
+                        </button>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
