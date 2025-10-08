@@ -6375,9 +6375,28 @@ def get_students_api():
         ]
     
     # Filter by standard and division
-    filtered_students = [s for s in all_students 
-                        if s['standard'] == standard and s['division'] == division]
+    # Handle special case for HSC_VOCATIONAL matching
+    filtered_students = []
+    for s in all_students:
+        # Standard must match exactly
+        if s['standard'] != standard:
+            continue
+        
+        # Division matching - handle HSC_VOCATIONAL special case
+        division_matches = False
+        if division == 'HSC_VOCATIONAL':
+            # Accept both "HSC VOCATIONAL", "HSC_VOCATIONAL", etc.
+            s_div = s['division'].upper().replace(' ', '_')
+            if 'HSC' in s_div and 'VOCATIONAL' in s_div:
+                division_matches = True
+        else:
+            # Normal exact match
+            division_matches = (s['division'] == division)
+        
+        if division_matches:
+            filtered_students.append(s)
     
+    print(f"✅ API Response: Returning {len(filtered_students)} students for {standard} {division}")
     return jsonify(filtered_students)
 
 @app.route('/api/save-first-term-marks', methods=['POST']) 
