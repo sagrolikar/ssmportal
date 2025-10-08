@@ -14883,12 +14883,24 @@ def get_akarik_students():
         # Parse JSON data
         students_data = json.loads(db_record.student_json_data)
         
+        # Debug: Check first student data
+        if students_data:
+            print(f"🔍 First student data keys: {list(students_data[0].keys())}")
+            print(f"🔍 First student sample: {students_data[0]}")
+        
         # Prepare student list
         student_list = []
         for idx, student in enumerate(students_data, 1):
+            # Try different possible field names for student name
+            name = (student.get('name') or 
+                   student.get('student_name') or 
+                   student.get('विद्यार्थी नाव') or 
+                   student.get('Student Name') or 
+                   f'Student {idx}')
+            
             student_list.append({
                 'roll_no': student.get('roll_no', idx),
-                'name': student.get('name', f'Student {idx}'),
+                'name': name,
                 'class': student_class
             })
         
