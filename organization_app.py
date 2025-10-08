@@ -14941,6 +14941,66 @@ def get_akarik_students():
             'error': str(e)
         }), 500
 
+@app.route('/api/get-saved-akarik-marks', methods=['GET'])
+def get_saved_akarik_marks():
+    """API endpoint to get saved अकारिक व संकलित marks"""
+    try:
+        if 'teacher_id' not in session:
+            return jsonify({
+                'success': False,
+                'error': 'Teacher not logged in'
+            }), 401
+        
+        class_name = request.args.get('class', '')
+        subject = request.args.get('subject', '')
+        term = request.args.get('term', 'first')
+        teacher_id = session.get('teacher_id')
+        
+        if not class_name or not subject:
+            return jsonify({
+                'success': False,
+                'error': 'Missing class or subject'
+            }), 400
+        
+        # Get saved marks from database
+        saved_record = AkarikMarks.query.filter_by(
+            teacher_username=teacher_id,
+            class_name=class_name,
+            subject=subject,
+            term=term,
+            department='SCSHS',
+            is_active=True
+        ).first()
+        
+        if not saved_record:
+            return jsonify({
+                'success': False,
+                'error': 'No saved marks found'
+            }), 404
+        
+        # Parse JSON data
+        marks_data = json.loads(saved_record.marks_json_data)
+        
+        print(f"📊 AKARIK MARKS LOADED: {class_name} - {subject} - {term} - {len(marks_data)} students")
+        
+        return jsonify({
+            'success': True,
+            'marks_data': marks_data,
+            'class': class_name,
+            'subject': subject,
+            'term': term,
+            'count': len(marks_data)
+        })
+        
+    except Exception as e:
+        print(f"Error in get_saved_akarik_marks: {str(e)}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
+
 @app.route('/api/save-akarik-marks', methods=['POST'])
 def save_akarik_marks():
     """API endpoint to save अकारिक व संकलित marks"""
