@@ -14986,6 +14986,7 @@ def get_akarik_students():
             }), 401
         
         # Get students from database by class_name (don't filter by teacher to avoid session issues)
+        # Try exact match first
         db_record = StudentData.query.filter_by(
             class_name=student_class,
             department='SCSHS',
@@ -14993,6 +14994,27 @@ def get_akarik_students():
         ).first()
         
         print(f"🔍 API DEBUG: Looking for class '{student_class}'")
+        
+        # If not found, try alternative formats (space vs underscore)
+        if not db_record or not db_record.student_json_data:
+            # Try with underscore instead of space
+            alt_class = student_class.replace(' ', '_')
+            db_record = StudentData.query.filter_by(
+                class_name=alt_class,
+                department='SCSHS',
+                is_active=True
+            ).first()
+            print(f"🔍 API DEBUG: Trying alternative format '{alt_class}'")
+        
+        # If still not found, try with space instead of underscore
+        if not db_record or not db_record.student_json_data:
+            alt_class = student_class.replace('_', ' ')
+            db_record = StudentData.query.filter_by(
+                class_name=alt_class,
+                department='SCSHS',
+                is_active=True
+            ).first()
+            print(f"🔍 API DEBUG: Trying alternative format '{alt_class}'")
         
         if not db_record or not db_record.student_json_data:
             return jsonify({
