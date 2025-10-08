@@ -2439,12 +2439,18 @@
             const subject = document.getElementById('ghatakSubject').value;
             const classValue = document.getElementById('ghatakClass').value;
             
-            // Properly parse standard and division from class value (e.g., "5th A" -> standard="5th", division="A")
+            // Properly parse standard and division from class value (handle HSC VOCATIONAL)
             let standard, division;
             if (classValue && classValue.includes(' ')) {
                 const parts = classValue.split(' ');
-                standard = parts[0]; // "5th"
-                division = parts[1]; // "A"
+                standard = parts[0]; // "11th"
+                
+                // Handle HSC VOCATIONAL (3-part class name)
+                if (parts.length === 3 && parts[1] === 'HSC' && parts[2] === 'VOCATIONAL') {
+                    division = 'HSC_VOCATIONAL';
+                } else {
+                    division = parts[1]; // "A" or other division
+                }
             } else {
                 standard = classValue || '5th';
                 division = 'A';
