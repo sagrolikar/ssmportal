@@ -14867,6 +14867,18 @@ def get_akarik_students():
         
         teacher_id = session.get('teacher_id')
         
+        # Debug: Check what's in the database
+        all_records = StudentData.query.filter_by(
+            teacher_username=teacher_id,
+            department='SCSHS',
+            is_active=True
+        ).all()
+        
+        print(f"🔍 API DEBUG: Looking for class '{student_class}' for teacher '{teacher_id}'")
+        print(f"🔍 Found {len(all_records)} total records for this teacher:")
+        for rec in all_records:
+            print(f"   - class_name: '{rec.class_name}'")
+        
         # Get students from database using StudentData model
         db_record = StudentData.query.filter_by(
             teacher_username=teacher_id,
