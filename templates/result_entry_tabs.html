@@ -186,36 +186,36 @@
             <!-- प्रथम सत्र परीक्षा Tab -->
             <div class="tab-pane fade show active" id="first-term" role="tabpanel">
                 <div class="content-card p-4">
-                    <!-- Sub-tabs for प्रथम सत्र -->
-                    <ul class="nav nav-pills mb-3" id="firstTermSubTabs" role="tablist">
-                        <li class="nav-item" role="presentation">
-                            <button class="nav-link active" id="first-term-marks-tab" data-bs-toggle="pill" data-bs-target="#first-term-marks" type="button" role="tab">
-                                प्रथम सत्र परीक्षा
-                            </button>
-                        </li>
-                        <li class="nav-item" role="presentation">
-                            <button class="nav-link" id="first-term-akarik-tab" data-bs-toggle="pill" data-bs-target="#first-term-akarik" type="button" role="tab">
-                                अकारिक व संकालिक
-                            </button>
-                        </li>
-                    </ul>
-
-                    <!-- Sub-tab Content -->
-                    <div class="tab-content" id="firstTermSubTabContent">
-                        <!-- प्रथम सत्र परीक्षा Sub-tab -->
-                        <div class="tab-pane fade show active" id="first-term-marks" role="tabpanel">
-                            <!-- Default blank state -->
-                            <div id="firstTermResultDefault" class="text-center py-5">
-                                <i class="fas fa-pencil-alt fa-3x text-success mb-3"></i>
-                                <h4>प्रथम सत्र परीक्षा - गुण नोंदणी</h4>
-                                <p class="text-muted">विद्यार्थ्यांचे गुण नोंदवण्यासाठी खालील button वर click करा</p>
-                                <button class="btn btn-success btn-lg" onclick="loadFirstTermResultEntry()">
-                                    <i class="fas fa-edit me-2"></i>प्रथम सत्र गुण नोंदणी सुरू करा
+                    <!-- Default blank state -->
+                    <div id="firstTermResultDefault" class="text-center py-5">
+                        <i class="fas fa-pencil-alt fa-3x text-success mb-3"></i>
+                        <h4>प्रथम सत्र परीक्षा - गुण नोंदणी</h4>
+                        <p class="text-muted">विद्यार्थ्यांचे गुण नोंदवण्यासाठी खालील button वर click करा</p>
+                        <button class="btn btn-success btn-lg" onclick="loadFirstTermResultEntry()">
+                            <i class="fas fa-edit me-2"></i>प्रथम सत्र गुण नोंदणी सुरू करा
+                        </button>
+                    </div>
+                    
+                    <!-- Actual content - hidden initially -->
+                    <div id="firstTermResultContent" style="display: none;">
+                        <!-- Sub-tabs for प्रथम सत्र (inside button content) -->
+                        <ul class="nav nav-pills mb-3" id="firstTermSubTabs" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active" id="first-term-marks-tab" data-bs-toggle="pill" data-bs-target="#first-term-marks" type="button" role="tab">
+                                    प्रथम सत्र परीक्षा
                                 </button>
-                            </div>
-                            
-                            <!-- Actual content - hidden initially -->
-                            <div id="firstTermResultContent" style="display: none;">
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="first-term-akarik-tab" data-bs-toggle="pill" data-bs-target="#first-term-akarik" type="button" role="tab">
+                                    अकारिक व संकालिक
+                                </button>
+                            </li>
+                        </ul>
+
+                        <!-- Sub-tab Content -->
+                        <div class="tab-content" id="firstTermSubTabContent">
+                            <!-- प्रथम सत्र परीक्षा Sub-tab -->
+                            <div class="tab-pane fade show active" id="first-term-marks" role="tabpanel">
                                 <h5 class="mb-3">
                                     <i class="fas fa-list text-success"></i> प्रथम सत्र परीक्षा - विद्यार्थी यादी (100 गुण)
                                 </h5>
@@ -429,36 +429,36 @@
             <!-- द्वितीय सत्र परीक्षा Tab -->
             <div class="tab-pane fade" id="second-term" role="tabpanel">
                 <div class="content-card p-4">
-                    <!-- Sub-tabs for द्वितीय सत्र -->
-                    <ul class="nav nav-pills mb-3" id="secondTermSubTabs" role="tablist">
-                        <li class="nav-item" role="presentation">
-                            <button class="nav-link active" id="second-term-marks-tab" data-bs-toggle="pill" data-bs-target="#second-term-marks" type="button" role="tab">
-                                द्वितीय सत्र परीक्षा
-                            </button>
-                        </li>
-                        <li class="nav-item" role="presentation">
-                            <button class="nav-link" id="second-term-akarik-tab" data-bs-toggle="pill" data-bs-target="#second-term-akarik" type="button" role="tab">
-                                अकारिक व संकालिक
-                            </button>
-                        </li>
-                    </ul>
-
-                    <!-- Sub-tab Content -->
-                    <div class="tab-content" id="secondTermSubTabContent">
-                        <!-- द्वितीय सत्र परीक्षा Sub-tab -->
-                        <div class="tab-pane fade show active" id="second-term-marks" role="tabpanel">
-                            <!-- Default blank state -->
-                            <div id="secondTermResultDefault" class="text-center py-5">
-                                <i class="fas fa-pencil-alt fa-3x text-info mb-3"></i>
-                                <h4>द्वितीय सत्र परीक्षा - गुण नोंदणी</h4>
-                                <p class="text-muted">विद्यार्थ्यांचे द्वितीय सत्र गुण नोंदवण्यासाठी खालील button वर click करा</p>
-                                <button class="btn btn-info btn-lg" onclick="loadSecondTermResultEntry()">
-                                    <i class="fas fa-edit me-2"></i>द्वितीय सत्र गुण नोंदणी सुरू करा
+                    <!-- Default blank state -->
+                    <div id="secondTermResultDefault" class="text-center py-5">
+                        <i class="fas fa-pencil-alt fa-3x text-info mb-3"></i>
+                        <h4>द्वितीय सत्र परीक्षा - गुण नोंदणी</h4>
+                        <p class="text-muted">विद्यार्थ्यांचे द्वितीय सत्र गुण नोंदवण्यासाठी खालील button वर click करा</p>
+                        <button class="btn btn-info btn-lg" onclick="loadSecondTermResultEntry()">
+                            <i class="fas fa-edit me-2"></i>द्वितीय सत्र गुण नोंदणी सुरू करा
+                        </button>
+                    </div>
+                    
+                    <!-- Actual content - hidden initially -->
+                    <div id="secondTermResultContent" style="display: none;">
+                        <!-- Sub-tabs for द्वितीय सत्र (inside button content) -->
+                        <ul class="nav nav-pills mb-3" id="secondTermSubTabs" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active" id="second-term-marks-tab" data-bs-toggle="pill" data-bs-target="#second-term-marks" type="button" role="tab">
+                                    द्वितीय सत्र परीक्षा
                                 </button>
-                            </div>
-                            
-                            <!-- Actual content - hidden initially -->
-                            <div id="secondTermResultContent" style="display: none;">
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="second-term-akarik-tab" data-bs-toggle="pill" data-bs-target="#second-term-akarik" type="button" role="tab">
+                                    अकारिक व संकालिक
+                                </button>
+                            </li>
+                        </ul>
+
+                        <!-- Sub-tab Content -->
+                        <div class="tab-content" id="secondTermSubTabContent">
+                            <!-- द्वितीय सत्र परीक्षा Sub-tab -->
+                            <div class="tab-pane fade show active" id="second-term-marks" role="tabpanel">
                                 <h5 class="mb-3">
                                     <i class="fas fa-list text-info"></i> द्वितीय सत्र परीक्षा - विद्यार्थी यादी (100 गुण)
                                 </h5>
