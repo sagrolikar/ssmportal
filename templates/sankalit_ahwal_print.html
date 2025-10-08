@@ -49,7 +49,7 @@
         }
         
         .marks-table th {
-            background: linear-gradient(135deg, #6c757d 0%, #495057 100%);
+            background: #6c757d;
             color: white;
             font-weight: 600;
             font-size: 10px;
@@ -113,7 +113,8 @@
             <i class="fas fa-clipboard-list text-success"></i> अकारिक व संकलित मूल्यमापन
         </h1>
         <div class="class-info">{{ term_name }} - वर्ग: {{ class_name }}</div>
-        <div class="text-muted">संस्कृती संवर्धन मंडळ</div>
+        <div class="text-muted" style="font-size: 1.1rem; margin-top: 5px;">{{ school_name }}</div>
+        <div class="text-muted" style="font-size: 0.95rem;">शिक्षक: {{ teacher_name }}</div>
     </div>
 
     {% if students %}

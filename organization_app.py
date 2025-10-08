@@ -5173,12 +5173,18 @@ def sankalit_ahwal_print():
     
     term_name = 'प्रथम सत्र' if term == 'first' else 'द्वितीय सत्र'
     
+    # Get teacher and school info from profile
+    teacher_name = session.get('teacher_name', 'शिक्षक')
+    school_name = get_profile_name('school_name', 'संस्कृती संवर्धन मंडळ', class_name)
+    
     return render_template('sankalit_ahwal_print.html',
                          students=students_list,
                          subjects=subjects,
                          class_name=class_name,
                          term=term,
-                         term_name=term_name)
+                         term_name=term_name,
+                         teacher_name=teacher_name,
+                         school_name=school_name)
 
 @app.route('/school-reports/comprehensive-class-report-pdf')
 def generate_comprehensive_class_report():
