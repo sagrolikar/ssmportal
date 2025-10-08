@@ -2828,6 +2828,8 @@
             const subject = document.getElementById('akarikSubject').value;
             const studentClass = document.getElementById('akarikClass').value;
             
+            console.log('🔍 loadAkarikStudents DEBUG:', { subject, studentClass });
+            
             if (!subject) {
                 alert('कृपया विषय निवडा!');
                 return;
@@ -2838,9 +2840,16 @@
             tbody.innerHTML = '<tr><td colspan="19" class="text-center py-3"><i class="fas fa-spinner fa-spin"></i> लोड करत आहे...</td></tr>';
             
             // Fetch students
-            fetch(`/api/get-akarik-students?class=${studentClass}&subject=${subject}&term=first`)
-                .then(response => response.json())
+            const apiUrl = `/api/get-akarik-students?class=${encodeURIComponent(studentClass)}&subject=${encodeURIComponent(subject)}&term=first`;
+            console.log('🔍 API URL:', apiUrl);
+            
+            fetch(apiUrl)
+                .then(response => {
+                    console.log('🔍 Response status:', response.status);
+                    return response.json();
+                })
                 .then(data => {
+                    console.log('🔍 Response data:', data);
                     if (data.success) {
                         displayAkarikStudents(data.students, subject);
                     } else {
@@ -2848,8 +2857,8 @@
                     }
                 })
                 .catch(error => {
-                    console.error('Error:', error);
-                    tbody.innerHTML = '<tr><td colspan="19" class="text-center text-danger py-3">Error loading students</td></tr>';
+                    console.error('❌ Error:', error);
+                    tbody.innerHTML = `<tr><td colspan="19" class="text-center text-danger py-3">Error: ${error.message}</td></tr>`;
                 });
         }
         
