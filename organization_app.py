@@ -15034,6 +15034,105 @@ def get_akarik_students():
             'error': str(e)
         }), 500
 
+@app.route('/api/save-akarik-marks', methods=['POST'])
+def save_akarik_marks():
+    """Save अकारिक व संकलित marks to database"""
+    if not session.get('teacher_logged_in'):
+        return jsonify({'success': False, 'error': 'Not logged in'}), 401
+    
+    try:
+        data = request.get_json()
+        marks_list = data.get('marks', [])
+        
+        if not marks_list:
+            return jsonify({'success': False, 'error': 'No marks data'}), 400
+        
+        saved_count = 0
+        for mark_data in marks_list:
+            # Parse class to get standard and division
+            class_name = mark_data['class']
+            match = re.match(r'(\d+)(?:st|nd|rd|th)?\s*([A-Z])', class_name)
+            if not match:
+                continue
+            
+            standard = match.group(1) + 'th'
+            division = match.group(2)
+            
+            # Check if record exists
+            existing = AkarikSankalitMarks.query.filter_by(
+                roll_no=mark_data['roll_no'],
+                standard=standard,
+                division=division,
+                subject=mark_data['subject'],
+                term=mark_data['term']
+            ).first()
+            
+            if existing:
+                # Update existing
+                existing.name = mark_data['name']
+                existing.nirikshan = mark_data.get('nirikshan', 0)
+                existing.tondi_kam = mark_data.get('tondi_kam', 0)
+                existing.pratyaksh_prayog = mark_data.get('pratyaksh_prayog', 0)
+                existing.upkram_kruti = mark_data.get('upkram_kruti', 0)
+                existing.prakalp = mark_data.get('prakalp', 0)
+                existing.chachani = mark_data.get('chachani', 0)
+                existing.swadhyay = mark_data.get('swadhyay', 0)
+                existing.itar = mark_data.get('itar', 0)
+                existing.akarik_total = mark_data.get('akarik_total', 0)
+                existing.tondi = mark_data.get('tondi', 0)
+                existing.pratyakshik = mark_data.get('pratyakshik', 0)
+                existing.pariksha = mark_data.get('pariksha', 0)
+                existing.lekhi = mark_data.get('lekhi', 0)
+                existing.sankalit_total1 = mark_data.get('sankalit_total1', 0)
+                existing.sankalit_total2 = mark_data.get('sankalit_total2', 0)
+                existing.saved_at = datetime.utcnow()
+            else:
+                # Create new record
+                new_mark = AkarikSankalitMarks(
+                    roll_no=mark_data['roll_no'],
+                    name=mark_data['name'],
+                    standard=standard,
+                    division=division,
+                    subject=mark_data['subject'],
+                    term=mark_data['term'],
+                    nirikshan=mark_data.get('nirikshan', 0),
+                    tondi_kam=mark_data.get('tondi_kam', 0),
+                    pratyaksh_prayog=mark_data.get('pratyaksh_prayog', 0),
+                    upkram_kruti=mark_data.get('upkram_kruti', 0),
+                    prakalp=mark_data.get('prakalp', 0),
+                    chachani=mark_data.get('chachani', 0),
+                    swadhyay=mark_data.get('swadhyay', 0),
+                    itar=mark_data.get('itar', 0),
+                    akarik_total=mark_data.get('akarik_total', 0),
+                    tondi=mark_data.get('tondi', 0),
+                    pratyakshik=mark_data.get('pratyakshik', 0),
+                    pariksha=mark_data.get('pariksha', 0),
+                    lekhi=mark_data.get('lekhi', 0),
+                    sankalit_total1=mark_data.get('sankalit_total1', 0),
+                    sankalit_total2=mark_data.get('sankalit_total2', 0)
+                )
+                db.session.add(new_mark)
+            
+            saved_count += 1
+        
+        db.session.commit()
+        print(f"✅ Saved {saved_count} अकारिक संकलित marks")
+        
+        return jsonify({
+            'success': True,
+            'saved_count': saved_count
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"❌ Error saving अकारिक marks: {str(e)}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
+
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()

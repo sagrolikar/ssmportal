@@ -2860,32 +2860,118 @@
             students.forEach((student, index) => {
                 const row = document.createElement('tr');
                 row.innerHTML = `
-                    <td>${index + 1}</td>
+                    <td>${student.roll_no}</td>
                     <td>${student.name}</td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="10"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5" readonly></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="10"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="10"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="20"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="20"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="60" readonly></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="60" readonly></td>
-                    <td><input type="text" class="form-control form-control-sm" style="width:40px" value="D" readonly></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" readonly></td>
+                    <td><input type="number" class="form-control form-control-sm akarik-input" style="width:50px" value="0" min="0" max="5" data-row="${index}"></td>
+                    <td><input type="number" class="form-control form-control-sm akarik-input" style="width:50px" value="0" min="0" max="5" data-row="${index}"></td>
+                    <td><input type="number" class="form-control form-control-sm akarik-input" style="width:50px" value="0" min="0" max="5" data-row="${index}"></td>
+                    <td><input type="number" class="form-control form-control-sm akarik-input" style="width:50px" value="0" min="0" max="5" data-row="${index}"></td>
+                    <td><input type="number" class="form-control form-control-sm akarik-input" style="width:50px" value="0" min="0" max="5" data-row="${index}"></td>
+                    <td><input type="number" class="form-control form-control-sm akarik-input" style="width:50px" value="0" min="0" max="10" data-row="${index}"></td>
+                    <td><input type="number" class="form-control form-control-sm akarik-input" style="width:50px" value="0" min="0" max="5" data-row="${index}"></td>
+                    <td><input type="number" class="form-control form-control-sm akarik-input" style="width:50px" value="0" min="0" max="5" data-row="${index}"></td>
+                    <td><strong class="akarik-total" style="font-size:14px">0</strong></td>
+                    <td><input type="number" class="form-control form-control-sm sankalit-input" style="width:50px" value="0" min="0" max="10" data-row="${index}"></td>
+                    <td><input type="number" class="form-control form-control-sm sankalit-input" style="width:50px" value="0" min="0" max="10" data-row="${index}"></td>
+                    <td><input type="number" class="form-control form-control-sm sankalit-input" style="width:50px" value="0" min="0" max="20" data-row="${index}"></td>
+                    <td><input type="number" class="form-control form-control-sm sankalit-input" style="width:50px" value="0" min="0" max="20" data-row="${index}"></td>
+                    <td><strong class="sankalit-total1" style="font-size:14px">0</strong></td>
+                    <td><strong class="sankalit-total2" style="font-size:14px">0</strong></td>
+                    <td><span class="grade-badge badge bg-secondary">D</span></td>
+                    <td><strong class="rank-display">0</strong></td>
                 `;
                 tbody.appendChild(row);
             });
+            
+            // Add auto-calculation for totals
+            document.querySelectorAll('.akarik-input').forEach(input => {
+                input.addEventListener('input', function() {
+                    const row = this.closest('tr');
+                    let total = 0;
+                    row.querySelectorAll('.akarik-input').forEach(inp => {
+                        total += parseInt(inp.value) || 0;
+                    });
+                    row.querySelector('.akarik-total').textContent = total;
+                });
+            });
+            
+            document.querySelectorAll('.sankalit-input').forEach(input => {
+                input.addEventListener('input', function() {
+                    const row = this.closest('tr');
+                    const inputs = row.querySelectorAll('.sankalit-input');
+                    const total1 = (parseInt(inputs[0].value) || 0) + (parseInt(inputs[1].value) || 0);
+                    const total2 = (parseInt(inputs[2].value) || 0) + (parseInt(inputs[3].value) || 0);
+                    row.querySelector('.sankalit-total1').textContent = total1;
+                    row.querySelector('.sankalit-total2').textContent = total2;
+                });
+            });
         }
         
-        function saveAkarikMarks() {
-            alert('अकारिक व संकलित गुण save करण्याचे feature लवकरच येणार आहे!');
+        async function saveAkarikMarks() {
+            const subject = document.getElementById('akarikSubject').value;
+            const studentClass = document.getElementById('akarikClass').value;
+            
+            if (!subject) {
+                alert('कृपया विषय निवडा!');
+                return;
+            }
+            
+            // Collect all student marks
+            const marksData = [];
+            const rows = document.querySelectorAll('#akarikStudentList tr');
+            
+            rows.forEach(row => {
+                const rollNo = row.cells[0].textContent;
+                const name = row.cells[1].textContent;
+                
+                // अकारिक marks (9 columns) - cells 2-9 are inputs
+                const nirikshan = parseInt(row.cells[2].querySelector('input').value) || 0;
+                const tondi_kam = parseInt(row.cells[3].querySelector('input').value) || 0;
+                const pratyaksh_prayog = parseInt(row.cells[4].querySelector('input').value) || 0;
+                const upkram_kruti = parseInt(row.cells[5].querySelector('input').value) || 0;
+                const prakalp = parseInt(row.cells[6].querySelector('input').value) || 0;
+                const chachani = parseInt(row.cells[7].querySelector('input').value) || 0;
+                const swadhyay = parseInt(row.cells[8].querySelector('input').value) || 0;
+                const itar = parseInt(row.cells[9].querySelector('input').value) || 0;
+                const akarik_total = parseInt(row.cells[10].textContent) || 0;  // Cell 10 is total (strong tag)
+                
+                // संकलित marks (8 columns) - cells 11-14 are inputs
+                const tondi = parseInt(row.cells[11].querySelector('input').value) || 0;
+                const pratyakshik = parseInt(row.cells[12].querySelector('input').value) || 0;
+                const pariksha = parseInt(row.cells[13].querySelector('input').value) || 0;
+                const lekhi = parseInt(row.cells[14].querySelector('input').value) || 0;
+                const sankalit_total1 = parseInt(row.cells[15].textContent) || 0;  // Cell 15 is total1 (strong tag)
+                const sankalit_total2 = parseInt(row.cells[16].textContent) || 0;  // Cell 16 is total2 (strong tag)
+                
+                marksData.push({
+                    roll_no: rollNo,
+                    name: name,
+                    subject: subject,
+                    class: studentClass,
+                    term: 'first',
+                    nirikshan, tondi_kam, pratyaksh_prayog, upkram_kruti, prakalp, chachani, swadhyay, itar, akarik_total,
+                    tondi, pratyakshik, pariksha, lekhi, sankalit_total1, sankalit_total2
+                });
+            });
+            
+            // Send to backend
+            try {
+                const response = await fetch('/api/save-akarik-marks', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ marks: marksData })
+                });
+                
+                const result = await response.json();
+                if (result.success) {
+                    alert(`✅ ${result.saved_count} विद्यार्थ्यांचे गुण save झाले!`);
+                } else {
+                    alert('❌ Error: ' + result.error);
+                }
+            } catch (error) {
+                console.error('Save error:', error);
+                alert('❌ गुण save करताना error आली!');
+            }
         }
         
         // अकारिक व संकलित Functions - द्वितीय सत्र
@@ -2925,32 +3011,118 @@
             students.forEach((student, index) => {
                 const row = document.createElement('tr');
                 row.innerHTML = `
-                    <td>${index + 1}</td>
+                    <td>${student.roll_no}</td>
                     <td>${student.name}</td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="10"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="5" readonly></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="10"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="10"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="20"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="20"></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="60" readonly></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" max="60" readonly></td>
-                    <td><input type="text" class="form-control form-control-sm" style="width:40px" value="D" readonly></td>
-                    <td><input type="number" class="form-control form-control-sm" style="width:50px" value="0" min="0" readonly></td>
+                    <td><input type="number" class="form-control form-control-sm akarik-input-second" style="width:50px" value="0" min="0" max="5" data-row="${index}"></td>
+                    <td><input type="number" class="form-control form-control-sm akarik-input-second" style="width:50px" value="0" min="0" max="5" data-row="${index}"></td>
+                    <td><input type="number" class="form-control form-control-sm akarik-input-second" style="width:50px" value="0" min="0" max="5" data-row="${index}"></td>
+                    <td><input type="number" class="form-control form-control-sm akarik-input-second" style="width:50px" value="0" min="0" max="5" data-row="${index}"></td>
+                    <td><input type="number" class="form-control form-control-sm akarik-input-second" style="width:50px" value="0" min="0" max="5" data-row="${index}"></td>
+                    <td><input type="number" class="form-control form-control-sm akarik-input-second" style="width:50px" value="0" min="0" max="10" data-row="${index}"></td>
+                    <td><input type="number" class="form-control form-control-sm akarik-input-second" style="width:50px" value="0" min="0" max="5" data-row="${index}"></td>
+                    <td><input type="number" class="form-control form-control-sm akarik-input-second" style="width:50px" value="0" min="0" max="5" data-row="${index}"></td>
+                    <td><strong class="akarik-total-second" style="font-size:14px">0</strong></td>
+                    <td><input type="number" class="form-control form-control-sm sankalit-input-second" style="width:50px" value="0" min="0" max="10" data-row="${index}"></td>
+                    <td><input type="number" class="form-control form-control-sm sankalit-input-second" style="width:50px" value="0" min="0" max="10" data-row="${index}"></td>
+                    <td><input type="number" class="form-control form-control-sm sankalit-input-second" style="width:50px" value="0" min="0" max="20" data-row="${index}"></td>
+                    <td><input type="number" class="form-control form-control-sm sankalit-input-second" style="width:50px" value="0" min="0" max="20" data-row="${index}"></td>
+                    <td><strong class="sankalit-total1-second" style="font-size:14px">0</strong></td>
+                    <td><strong class="sankalit-total2-second" style="font-size:14px">0</strong></td>
+                    <td><span class="grade-badge badge bg-secondary">D</span></td>
+                    <td><strong class="rank-display">0</strong></td>
                 `;
                 tbody.appendChild(row);
             });
+            
+            // Auto-calculation for द्वितीय सत्र
+            document.querySelectorAll('.akarik-input-second').forEach(input => {
+                input.addEventListener('input', function() {
+                    const row = this.closest('tr');
+                    let total = 0;
+                    row.querySelectorAll('.akarik-input-second').forEach(inp => {
+                        total += parseInt(inp.value) || 0;
+                    });
+                    row.querySelector('.akarik-total-second').textContent = total;
+                });
+            });
+            
+            document.querySelectorAll('.sankalit-input-second').forEach(input => {
+                input.addEventListener('input', function() {
+                    const row = this.closest('tr');
+                    const inputs = row.querySelectorAll('.sankalit-input-second');
+                    const total1 = (parseInt(inputs[0].value) || 0) + (parseInt(inputs[1].value) || 0);
+                    const total2 = (parseInt(inputs[2].value) || 0) + (parseInt(inputs[3].value) || 0);
+                    row.querySelector('.sankalit-total1-second').textContent = total1;
+                    row.querySelector('.sankalit-total2-second').textContent = total2;
+                });
+            });
         }
         
-        function saveAkarikMarksSecond() {
-            alert('द्वितीय सत्र अकारिक व संकलित गुण save करण्याचे feature लवकरच येणार आहे!');
+        async function saveAkarikMarksSecond() {
+            const subject = document.getElementById('akarikSubjectSecond').value;
+            const studentClass = document.getElementById('akarikClassSecond').value;
+            
+            if (!subject) {
+                alert('कृपया विषय निवडा!');
+                return;
+            }
+            
+            // Collect all student marks
+            const marksData = [];
+            const rows = document.querySelectorAll('#akarikStudentListSecond tr');
+            
+            rows.forEach(row => {
+                const rollNo = row.cells[0].textContent;
+                const name = row.cells[1].textContent;
+                
+                // अकारिक marks
+                const nirikshan = parseInt(row.cells[2].querySelector('input').value) || 0;
+                const tondi_kam = parseInt(row.cells[3].querySelector('input').value) || 0;
+                const pratyaksh_prayog = parseInt(row.cells[4].querySelector('input').value) || 0;
+                const upkram_kruti = parseInt(row.cells[5].querySelector('input').value) || 0;
+                const prakalp = parseInt(row.cells[6].querySelector('input').value) || 0;
+                const chachani = parseInt(row.cells[7].querySelector('input').value) || 0;
+                const swadhyay = parseInt(row.cells[8].querySelector('input').value) || 0;
+                const itar = parseInt(row.cells[9].querySelector('input').value) || 0;
+                const akarik_total = nirikshan + tondi_kam + pratyaksh_prayog + upkram_kruti + prakalp + chachani + swadhyay + itar;
+                
+                // संकलित marks
+                const tondi = parseInt(row.cells[11].querySelector('input').value) || 0;
+                const pratyakshik = parseInt(row.cells[12].querySelector('input').value) || 0;
+                const pariksha = parseInt(row.cells[13].querySelector('input').value) || 0;
+                const lekhi = parseInt(row.cells[14].querySelector('input').value) || 0;
+                const sankalit_total1 = tondi + pratyakshik;
+                const sankalit_total2 = pariksha + lekhi;
+                
+                marksData.push({
+                    roll_no: rollNo,
+                    name: name,
+                    subject: subject,
+                    class: studentClass,
+                    term: 'second',
+                    nirikshan, tondi_kam, pratyaksh_prayog, upkram_kruti, prakalp, chachani, swadhyay, itar, akarik_total,
+                    tondi, pratyakshik, pariksha, lekhi, sankalit_total1, sankalit_total2
+                });
+            });
+            
+            // Send to backend
+            try {
+                const response = await fetch('/api/save-akarik-marks', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ marks: marksData })
+                });
+                
+                const result = await response.json();
+                if (result.success) {
+                    alert(`✅ ${result.saved_count} विद्यार्थ्यांचे गुण save झाले!`);
+                } else {
+                    alert('❌ Error: ' + result.error);
+                }
+            } catch (error) {
+                console.error('Save error:', error);
+                alert('❌ गुण save करताना error आली!');
+            }
         }
     </script>
 </body>
