@@ -4181,7 +4181,11 @@ def get_unit_test_marks():
             class_parts = teacher_class.split(' ')
             if len(class_parts) > 1:
                 standard = class_parts[0]
-                division = class_parts[1]
+                # Handle HSC VOCATIONAL (3-part class name)
+                if len(class_parts) == 3 and class_parts[1] == 'HSC' and class_parts[2] == 'VOCATIONAL':
+                    division = 'HSC_VOCATIONAL'
+                else:
+                    division = class_parts[1]
                 print(f"🔄 Using teacher's actual class: {standard} {division}")
         
         # Clean up standard format
