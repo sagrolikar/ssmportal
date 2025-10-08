@@ -996,7 +996,47 @@
         });
         
         // Functions to load content on demand
-        // REMOVED: Duplicate async functions - using simple show/hide functions defined above
+        async function loadFirstTermData() {
+            try {
+                console.log('🔄 Loading प्रथम सत्र data...');
+                const response = await fetch('/school-reports/ahwal?tab_type=first');
+                if (response.ok) {
+                    const data = await response.text();
+                    // Parse the response and update table
+                    document.getElementById('firstTermDefault').style.display = 'none';
+                    document.getElementById('firstTermContent').style.display = 'block';
+                    console.log('✅ प्रथम सत्र data loaded without page reload');
+                } else {
+                    console.warn('⚠️ No प्रथम सत्र data found');
+                }
+            } catch (error) {
+                console.error('❌ Error loading प्रथम सत्र:', error);
+                // Fallback to page reload
+                window.location.href = '/school-reports/ahwal?tab_type=first';
+            }
+        }
+        
+        async function loadSecondTermData() {
+            try {
+                console.log('🔄 Loading द्वितीय सत्र data...');
+                const response = await fetch('/school-reports/ahwal?tab_type=second');
+                if (response.ok) {
+                    const data = await response.text();
+                    // Parse the response and update table
+                    document.getElementById('secondTermDefault').style.display = 'none';
+                    document.getElementById('secondTermContent').style.display = 'block';
+                    console.log('✅ द्वितीय सत्र data loaded without page reload');
+                } else {
+                    console.warn('⚠️ No द्वितीय सत्र data found');
+                }
+            } catch (error) {
+                console.error('❌ Error loading द्वितीय सत्र:', error);
+                // Fallback to page reload
+                window.location.href = '/school-reports/ahwal?tab_type=second';
+            }
+        }
+        
+        // REMOVED: Duplicate function definition
         
         // Function to load specific unit test data based on user selection
         async function loadSpecificUnitTestData(testNumber) {
