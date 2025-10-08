@@ -469,6 +469,45 @@ class SecondTermMarks(db.Model):
                            name='_second_term_unique_constraint'),
     )
 
+class AkarikSankalitMarks(db.Model):
+    """अकारिक व संकलित मूल्यमापन marks storage - Formative & Summative Assessment"""
+    __tablename__ = 'akarik_sankalit_marks'
+    id = db.Column(db.Integer, primary_key=True)
+    roll_no = db.Column(db.String(20), nullable=False)
+    name = db.Column(db.String(100))
+    standard = db.Column(db.String(20), nullable=False)
+    division = db.Column(db.String(20), nullable=False)
+    subject = db.Column(db.String(50), nullable=False)
+    term = db.Column(db.String(20), nullable=False)  # 'first' or 'second'
+    
+    # अकारिक (Formative) columns
+    nirikshan = db.Column(db.Integer, default=0)
+    tondi_kam = db.Column(db.Integer, default=0)
+    pratyaksh_prayog = db.Column(db.Integer, default=0)
+    upkram_kruti = db.Column(db.Integer, default=0)
+    prakalp = db.Column(db.Integer, default=0)
+    chachani = db.Column(db.Integer, default=0)
+    swadhyay = db.Column(db.Integer, default=0)
+    itar = db.Column(db.Integer, default=0)
+    akarik_total = db.Column(db.Integer, default=0)
+    
+    # संकलित (Summative) columns
+    tondi = db.Column(db.Integer, default=0)
+    pratyakshik = db.Column(db.Integer, default=0)
+    pariksha = db.Column(db.Integer, default=0)
+    lekhi = db.Column(db.Integer, default=0)
+    sankalit_total1 = db.Column(db.Integer, default=0)
+    sankalit_total2 = db.Column(db.Integer, default=0)
+    grade = db.Column(db.String(10))
+    rank = db.Column(db.Integer)
+    
+    saved_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    __table_args__ = (
+        db.UniqueConstraint('roll_no', 'standard', 'division', 'subject', 'term',
+                           name='_akarik_sankalit_unique_constraint'),
+    )
+
 class Subject(db.Model):
     """Subject storage for dynamic subject management"""
     __tablename__ = 'subjects'
@@ -5065,6 +5104,80 @@ def calculate_class_statistics_from_session(test_no='चाचणी 1'):
         statistics['top_performers'] = top_performers
     
     return statistics
+
+@app.route('/school-reports/sankalit-ahwal-print')
+def sankalit_ahwal_print():
+    """Display संकलित अहवाल (Formative & Summative Assessment) for printing"""
+    if not session.get('teacher_logged_in'):
+        return redirect('/teacher-login')
+    
+    class_name = request.args.get('class', session.get('teacher_class'))
+    term = request.args.get('term', 'first')  # 'first' or 'second'
+    
+    # Parse class_name to get standard and division
+    match = re.match(r'(\d+)(?:st|nd|rd|th)?\s*([A-Z])', class_name)
+    if match:
+        standard = match.group(1) + 'th'
+        division = match.group(2)
+    else:
+        flash('Invalid class format', 'error')
+        return redirect('/school-reports/ahwal')
+    
+    # Fetch saved संकलित marks from database
+    marks_data = AkarikSankalitMarks.query.filter_by(
+        standard=standard,
+        division=division,
+        term=term
+    ).all()
+    
+    # Organize data by student
+    students_data = {}
+    for mark in marks_data:
+        key = (mark.roll_no, mark.name)
+        if key not in students_data:
+            students_data[key] = {
+                'roll_no': mark.roll_no,
+                'name': mark.name,
+                'subjects': {}
+            }
+        students_data[key]['subjects'][mark.subject] = {
+            'nirikshan': mark.nirikshan,
+            'tondi_kam': mark.tondi_kam,
+            'pratyaksh_prayog': mark.pratyaksh_prayog,
+            'upkram_kruti': mark.upkram_kruti,
+            'prakalp': mark.prakalp,
+            'chachani': mark.chachani,
+            'swadhyay': mark.swadhyay,
+            'itar': mark.itar,
+            'akarik_total': mark.akarik_total,
+            'tondi': mark.tondi,
+            'pratyakshik': mark.pratyakshik,
+            'pariksha': mark.pariksha,
+            'lekhi': mark.lekhi,
+            'sankalit_total1': mark.sankalit_total1,
+            'sankalit_total2': mark.sankalit_total2,
+            'grade': mark.grade,
+            'rank': mark.rank
+        }
+    
+    # Convert to list and sort by roll number
+    students_list = list(students_data.values())
+    students_list.sort(key=lambda x: int(x['roll_no']) if x['roll_no'].isdigit() else 999)
+    
+    # Get unique subjects
+    all_subjects = set()
+    for student in students_list:
+        all_subjects.update(student['subjects'].keys())
+    subjects = sorted(list(all_subjects))
+    
+    term_name = 'प्रथम सत्र' if term == 'first' else 'द्वितीय सत्र'
+    
+    return render_template('sankalit_ahwal_print.html',
+                         students=students_list,
+                         subjects=subjects,
+                         class_name=class_name,
+                         term=term,
+                         term_name=term_name)
 
 @app.route('/school-reports/comprehensive-class-report-pdf')
 def generate_comprehensive_class_report():

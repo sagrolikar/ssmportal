@@ -936,6 +936,14 @@
             }
         }
         
+        // Function to open संकलित अहवाल in new page
+        function openSankalitAhwal(term) {
+            const teacherClass = window.teacherClass || '{{ teacher_class }}';
+            const url = `/school-reports/sankalit-ahwal-print?class=${encodeURIComponent(teacherClass)}&term=${term}`;
+            window.open(url, '_blank');
+            console.log(`✅ Opening संकलित अहवाल for ${term} term in new window`);
+        }
+        
         // REMOVED: Duplicate function definition
         
         // Function to load specific unit test data based on user selection
