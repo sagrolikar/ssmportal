@@ -242,12 +242,31 @@
             // Clear current divisions
             divisionFilter.innerHTML = '<option value="">सर्व तुकडी</option>';
             
-            // Always show divisions A-F regardless of class selection
-            const divisions = ['A', 'B', 'C', 'D', 'E', 'F'];
+            // Show different divisions based on class selection
+            let divisions = [];
+            
+            if (classFilter === '11th' || classFilter === '12th') {
+                // For 11th and 12th, show only HSC_VOCATIONAL and COLLAGE
+                divisions = [
+                    { value: 'HSC_VOCATIONAL', text: 'HSC VOCATIONAL' },
+                    { value: 'COLLAGE', text: 'COLLAGE (Arts)' }
+                ];
+            } else {
+                // For 1st to 10th, show A-F divisions
+                divisions = [
+                    { value: 'A', text: 'A तुकडी' },
+                    { value: 'B', text: 'B तुकडी' },
+                    { value: 'C', text: 'C तुकडी' },
+                    { value: 'D', text: 'D तुकडी' },
+                    { value: 'E', text: 'E तुकडी' },
+                    { value: 'F', text: 'F तुकडी' }
+                ];
+            }
+            
             divisions.forEach(div => {
                 const option = document.createElement('option');
-                option.value = div;
-                option.textContent = div + ' तुकडी';
+                option.value = div.value;
+                option.textContent = div.text;
                 divisionFilter.appendChild(option);
             });
         }
@@ -334,20 +353,8 @@
         
         // Initialize page
         document.addEventListener('DOMContentLoaded', function() {
-            // Set default values if needed
+            // Set default divisions on page load (A-F for classes 1-10)
             updateDivisions();
-            
-            // Ensure divisions are loaded on page load
-            const divisionFilter = document.getElementById('divisionFilter');
-            if (divisionFilter.options.length <= 1) {
-                const divisions = ['A', 'B', 'C', 'D', 'E', 'F'];
-                divisions.forEach(div => {
-                    const option = document.createElement('option');
-                    option.value = div;
-                    option.textContent = div + ' तुकडी';
-                    divisionFilter.appendChild(option);
-                });
-            }
         });
     </script>
 </body>
