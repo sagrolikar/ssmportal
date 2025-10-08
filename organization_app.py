@@ -3892,6 +3892,34 @@ def school_reports_ahwal():
         'परिसर अभ्यास २': 'environmental_studies_2'
     }
     
+    # 🔥 Load घटक चाचणी subjects for संकलित अहवाल dropdown
+    ghatak_subjects = []
+    if all_students and len(all_students) > 0:
+        try:
+            # Load from Subject Management for घटक चाचणी
+            ghatak_subjects_db = Subject.query.filter_by(
+                standard=student_standard,
+                division=student_division,
+                exam_type='घटक चाचणी',
+                is_active=True
+            ).all()
+            ghatak_subjects = [s.name for s in ghatak_subjects_db] if ghatak_subjects_db else []
+            print(f"📚 AHWAL: Loaded {len(ghatak_subjects)} घटक चाचणी subjects: {ghatak_subjects}")
+        except Exception as e:
+            print(f"❌ AHWAL: Error loading ghatak subjects: {e}")
+    
+    # 🔥 If no subjects from Subject Management, try loading from saved GhatakMarks
+    if not ghatak_subjects and all_students and len(all_students) > 0:
+        try:
+            ghatak_marks = GhatakMarks.query.filter_by(
+                standard=student_standard,
+                division=student_division
+            ).with_entities(GhatakMarks.subject).distinct().all()
+            ghatak_subjects = [m[0] for m in ghatak_marks] if ghatak_marks else []
+            print(f"📊 AHWAL: Loaded {len(ghatak_subjects)} subjects from saved GhatakMarks")
+        except Exception as e:
+            print(f"Warning: Could not load ghatak subjects from marks: {e}")
+    
     # 🔥 Get class-specific supervisor name
     supervisor_name = get_supervisor_name_by_class(teacher_class.split(' ')[0] if teacher_class else '5th', teacher_class)
     print(f"🎯 AHWAL PAGE: Class={teacher_class}, Supervisor={supervisor_name}")
@@ -3905,6 +3933,7 @@ def school_reports_ahwal():
                          is_master_admin=is_master_admin,
                          cache_buster=cache_buster,
                          dynamic_subjects=dynamic_subjects,
+                         ghatak_subjects=ghatak_subjects,
                          subject_field_mapping=subject_field_mapping)
 
 def get_profile_name(field_name, default_name, class_name=None):
