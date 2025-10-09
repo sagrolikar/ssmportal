@@ -2373,10 +2373,15 @@
                 // Create a map of saved marks by roll number
                 if (savedMarks && savedMarks.students) {
                     savedMarks.students.forEach(student => {
+                        // 🔥 FIXED: Get marks from subject-specific field (nested or flat structure)
+                        const subjectMarks = student.subjects && student.subjects[subject] 
+                            ? student.subjects[subject] 
+                            : (student[subject] || 0);
+                        
                         marksMap[student.roll_no] = {
-                            marks: student.marks,
+                            marks: subjectMarks,
                             grade: student.grade,
-                            status: student.status
+                            status: student.result  // Changed from status to result
                         };
                     });
                 }
