@@ -8232,7 +8232,8 @@ def download_sms_sheet(class_name, division=None):
                             mobile_number = student.get('mother_mobile', '')
                         
                         # Fetch marks from DATABASE
-                        roll_no = str(student.get('roll_no', '')).lstrip('0') or '0'
+                        # Use roll_no as-is (no lstrip) to match database format exactly
+                        roll_no = str(student.get('roll_no', '')) if student.get('roll_no') else '0'
                         student_marks = {}
                         total_marks = 0
                         marks_found = False
@@ -8431,7 +8432,8 @@ def download_all_sms_sheets():
                     mobile_number = student.get('mother_mobile', '')
                 
                 # Fetch marks from DATABASE
-                roll_no = str(student.get('roll_no', '')).lstrip('0') or '0'
+                # Use roll_no as-is (no lstrip) to match database format exactly
+                roll_no = str(student.get('roll_no', '')) if student.get('roll_no') else '0'
                 student_marks = {}
                 total_marks = 0
                 marks_found = False
