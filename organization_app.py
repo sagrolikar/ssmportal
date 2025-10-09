@@ -8716,7 +8716,6 @@ def download_filtered_sms_sheet():
                     
                     # Query database for marks
                     try:
-                        print(f"🔍 Searching marks: standard={table_standard}, division={table_division}, roll_no={roll_no}, test_no={test_number}")
                         marks_records = GhatakMarks.query.filter_by(
                             standard=table_standard,
                             division=table_division,
@@ -8724,7 +8723,6 @@ def download_filtered_sms_sheet():
                             test_no=test_number
                         ).all()
                         
-                        print(f"📊 Found {len(marks_records)} marks records for {student_name}")
                         if marks_records:
                             marks_found = True
                             # Create a deduplicated marks dict (handle sankrut/संस्कृत duplicates)
