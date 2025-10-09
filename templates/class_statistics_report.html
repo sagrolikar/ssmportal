@@ -330,35 +330,6 @@
             </div>
         </div>
 
-        <!-- Percentage Analysis Only -->
-        <div style="margin: 20px 0; padding: 15px; background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%);">
-            <h3 style="text-align: center; margin: 0 0 15px 0; color: #e65100; font-size: 16px; font-weight: 700;">🏆 संपूर्ण वर्गीय निकाल 🏆</h3>
-            
-            <!-- Percentage Analysis Row -->
-            <div style="display: flex; justify-content: space-around; text-align: center;">
-                <div style="background: #e3f2fd; padding: 10px; min-width: 110px;">
-                    <div style="font-size: 10px; color: #1565c0; margin-bottom: 5px; font-weight: 600;">1) उपस्थिती टक्केवारी</div>
-                    <div style="font-size: 14px; font-weight: bold; color: #0d47a1;">{{ "%.1f"|format(data.statistics.overall_totals.attendance_percentage) }}%</div>
-                    <div style="font-size: 8px; color: #666;">({{ data.statistics.overall_totals.total_appeared }}/{{ data.statistics.total_students }})</div>
-                </div>
-                <div style="background: #e8f5e8; padding: 10px; min-width: 110px;">
-                    <div style="font-size: 10px; color: #2e7d32; margin-bottom: 5px; font-weight: 600;">2) पास टक्केवारी</div>
-                    <div style="font-size: 14px; font-weight: bold; color: #1b5e20;">{{ "%.1f"|format(data.statistics.overall_totals.pass_percentage) }}%</div>
-                    <div style="font-size: 8px; color: #666;">({{ data.statistics.overall_totals.total_pass }}/{{ data.statistics.overall_totals.total_appeared }})</div>
-                </div>
-                <div style="background: #ffebee; padding: 10px; min-width: 110px;">
-                    <div style="font-size: 10px; color: #c62828; margin-bottom: 5px; font-weight: 600;">3) फेल टक्केवारी</div>
-                    <div style="font-size: 14px; font-weight: bold; color: #b71c1c;">{{ "%.1f"|format(data.statistics.overall_totals.fail_percentage) }}%</div>
-                    <div style="font-size: 8px; color: #666;">({{ data.statistics.overall_totals.total_fail }}/{{ data.statistics.overall_totals.total_appeared }})</div>
-                </div>
-                <div style="background: linear-gradient(135deg, #FF9933 0%, #FF6B35 100%); padding: 10px; color: white; min-width: 110px;">
-                    <div style="font-size: 10px; margin-bottom: 5px; font-weight: 600;">4) वर्गीय टक्केवारी</div>
-                    <div style="font-size: 14px; font-weight: bold;">{{ "%.1f"|format(data.statistics.overall_totals.overall_percentage) }}%</div>
-                    <div style="font-size: 8px; color: #ffcc80;">(वर्गाची एकूण कामगिरी)</div>
-                </div>
-            </div>
-        </div>
-
         <!-- Signature Section -->
         <div class="signature-section">
             <div class="signature-box">
