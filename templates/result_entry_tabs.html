@@ -2371,12 +2371,16 @@
                 const marksMap = {};
                 
                 // Create a map of saved marks by roll number
+                console.log('🔍 API Response:', savedMarks);
                 if (savedMarks && savedMarks.students) {
+                    console.log(`📊 Processing ${savedMarks.students.length} students for subject: ${subject}`);
                     savedMarks.students.forEach(student => {
                         // 🔥 FIXED: Get marks from subject-specific field (nested or flat structure)
                         const subjectMarks = student.subjects && student.subjects[subject] 
                             ? student.subjects[subject] 
                             : (student[subject] || 0);
+                        
+                        console.log(`Roll ${student.roll_no}: ${subject} = ${subjectMarks}`, student);
                         
                         marksMap[student.roll_no] = {
                             marks: subjectMarks,
@@ -2384,6 +2388,7 @@
                             status: student.result  // Changed from status to result
                         };
                     });
+                    console.log('📋 Final marksMap:', marksMap);
                 }
                 
                 const tbody = document.getElementById('ghatakStudents');
