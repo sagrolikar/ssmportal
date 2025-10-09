@@ -3455,16 +3455,21 @@ def class_profile():
         try:
             with open(profile_file, 'r', encoding='utf-8') as f:
                 all_profiles = json.load(f)
+                print(f"🔍 PROFILE LOAD: Looking for '{teacher_class}' in saved profiles")
+                print(f"🔍 Available profile keys: {list(all_profiles.keys())}")
+                
                 # Get profile for current class
                 if teacher_class in all_profiles:
                     profile_data = all_profiles[teacher_class]
                     session['class_profile'] = profile_data
                     session['class_profile_class'] = teacher_class
                     print(f"✅ Loaded profile for class: {teacher_class}")
+                    print(f"✅ Profile data: {profile_data}")
                 else:
                     print(f"⚠️ No saved profile for class: {teacher_class}")
+                    print(f"⚠️ Available classes: {list(all_profiles.keys())}")
         except Exception as e:
-            print(f"Error loading profile: {e}")
+            print(f"❌ Error loading profile: {e}")
     
     return render_template('class_profile.html', profile=profile_data, current_class=teacher_class)
 
