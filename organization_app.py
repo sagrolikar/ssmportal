@@ -3827,11 +3827,16 @@ def school_reports_ahwal():
                     except (ValueError, TypeError):
                         pass
                 
-                # Pass/Fail logic: 7+ marks in all entered subjects = Pass
+                # 🔥 Pass/Fail logic: Use user-defined passing criteria (not hardcoded 7)
+                # Get passing criteria from request parameter, default to 7 if not provided
+                passing_criteria = int(request.args.get('passing_criteria', 7))
+                print(f"🎯 PASS/FAIL CHECK: Using passing criteria = {passing_criteria}")
+                
                 failed_subjects = []
                 for subject_key, marks in subjects_with_marks:
-                    if marks == 'A' or (isinstance(marks, (int, float)) and marks < 7):
+                    if marks == 'A' or (isinstance(marks, (int, float)) and marks < passing_criteria):
                         failed_subjects.append(subject_key)
+                        print(f"❌ FAILED: {subject_key} = {marks} (< {passing_criteria})")
                 
                 # If no subjects have marks entered, show as "मार्क्स भरा"
                 if len(subjects_with_marks) == 0:
@@ -3839,6 +3844,7 @@ def school_reports_ahwal():
                 else:
                     has_failed_subject = len(failed_subjects) > 0
                     student_dict['result'] = 'अनुत्तीर्ण' if has_failed_subject else 'उत्तीर्ण'
+                    print(f"✅ RESULT: {student_dict['name']} = {student_dict['result']} (Failed subjects: {len(failed_subjects)})")
                 
                 all_students.append(student_dict)
                 
