@@ -4420,7 +4420,7 @@ def get_unit_test_marks():
                 'total_students': len(final_students),
                 'subjects_found': list(subjects_found)
             },
-            'marks_data': final_students
+            'students': final_students  # 🔥 FIXED: Changed from 'marks_data' to 'students' for frontend compatibility
         }
         
         print(f"✅ Aggregated marks data with {len(final_students)} students from {len(subjects_found)} subjects: {list(subjects_found)}")
