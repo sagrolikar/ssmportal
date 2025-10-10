@@ -4166,9 +4166,17 @@ def load_first_term_marks(roll_no, class_standard):
     try:
         # Get teacher's actual division from session
         teacher_class = session.get('teacher_class', '5th A')
-        class_parts = teacher_class.split(' ')
+        class_parts = teacher_class.split(' ', 1)  # Split only once to handle multi-word divisions
         standard = class_parts[0] if class_parts else '5th'
         division = class_parts[1] if len(class_parts) > 1 else 'A'
+        
+        # CRITICAL: Normalize division for special cases
+        if 'HSC' in division.upper() and 'VOCATIONAL' in division.upper():
+            division = 'HSC_VOCATIONAL'
+        elif 'ART' in division.upper() and ('COLLEGE' in division.upper() or 'VOCATIONAL' in division.upper()):
+            division = 'COLLAGE'
+        elif 'ARTS' in division.upper() or division.upper() == 'COLLAGE':
+            division = 'COLLAGE'
         
         print(f"🔍 FIRST TERM LOAD: Loading from DATABASE for {standard} {division}")
         
@@ -4201,9 +4209,17 @@ def load_second_term_marks(roll_no, class_standard):
     try:
         # Get teacher's actual division from session
         teacher_class = session.get('teacher_class', '5th A')
-        class_parts = teacher_class.split(' ')
+        class_parts = teacher_class.split(' ', 1)  # Split only once to handle multi-word divisions
         standard = class_parts[0] if class_parts else '5th'
         division = class_parts[1] if len(class_parts) > 1 else 'A'
+        
+        # CRITICAL: Normalize division for special cases
+        if 'HSC' in division.upper() and 'VOCATIONAL' in division.upper():
+            division = 'HSC_VOCATIONAL'
+        elif 'ART' in division.upper() and ('COLLEGE' in division.upper() or 'VOCATIONAL' in division.upper()):
+            division = 'COLLAGE'
+        elif 'ARTS' in division.upper() or division.upper() == 'COLLAGE':
+            division = 'COLLAGE'
         
         print(f"🔍 SECOND TERM LOAD: Loading from DATABASE for {standard} {division}")
         
