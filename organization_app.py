@@ -4266,14 +4266,20 @@ def get_unit_test_marks():
         
         # Use teacher's actual class if parameters not provided properly
         if division == 'A' and session.get('teacher_logged_in'):
-            class_parts = teacher_class.split(' ')
+            class_parts = teacher_class.split(' ', 1)  # Split only once to handle multi-word divisions
             if len(class_parts) > 1:
                 standard = class_parts[0]
-                # Handle HSC VOCATIONAL (3-part class name)
-                if len(class_parts) == 3 and class_parts[1] == 'HSC' and class_parts[2] == 'VOCATIONAL':
+                temp_division = class_parts[1]
+                
+                # CRITICAL: Normalize division for special cases
+                if 'HSC' in temp_division.upper() and 'VOCATIONAL' in temp_division.upper():
                     division = 'HSC_VOCATIONAL'
+                elif 'ART' in temp_division.upper() and ('COLLEGE' in temp_division.upper() or 'VOCATIONAL' in temp_division.upper()):
+                    division = 'COLLAGE'
+                elif 'ARTS' in temp_division.upper() or temp_division.upper() == 'COLLAGE':
+                    division = 'COLLAGE'
                 else:
-                    division = class_parts[1]
+                    division = temp_division
                 print(f"🔄 Using teacher's actual class: {standard} {division}")
         
         # Clean up standard format
