@@ -416,12 +416,12 @@ class GhatakMarks(db.Model):
     """घटक चाचणी marks storage"""
     __tablename__ = 'ghatak_marks'
     id = db.Column(db.Integer, primary_key=True)
-    roll_no = db.Column(db.String(20), nullable=False, index=True)
+    roll_no = db.Column(db.String(20), nullable=False)
     name = db.Column(db.String(100))
-    standard = db.Column(db.String(20), nullable=False, index=True)
-    division = db.Column(db.String(20), nullable=False, index=True)
-    test_no = db.Column(db.String(20), nullable=False, index=True)
-    subject = db.Column(db.String(50), nullable=False, index=True)
+    standard = db.Column(db.String(20), nullable=False)
+    division = db.Column(db.String(20), nullable=False)
+    test_no = db.Column(db.String(20), nullable=False)
+    subject = db.Column(db.String(50), nullable=False)
     marks = db.Column(db.Integer)
     grade = db.Column(db.String(10))
     status = db.Column(db.String(20))
@@ -430,20 +430,17 @@ class GhatakMarks(db.Model):
     __table_args__ = (
         db.UniqueConstraint('roll_no', 'standard', 'division', 'test_no', 'subject', 
                            name='_ghatak_unique_constraint'),
-        db.Index('idx_ghatak_roll_std', 'roll_no', 'standard'),
-        db.Index('idx_ghatak_std_div', 'standard', 'division'),
-        db.Index('idx_ghatak_std_div_test', 'standard', 'division', 'test_no'),
     )
 
 class FirstTermMarks(db.Model):
     """प्रथम सत्र marks storage"""
     __tablename__ = 'first_term_marks'
     id = db.Column(db.Integer, primary_key=True)
-    roll_no = db.Column(db.String(20), nullable=False, index=True)
+    roll_no = db.Column(db.String(20), nullable=False)
     name = db.Column(db.String(100))
-    standard = db.Column(db.String(20), nullable=False, index=True)
-    division = db.Column(db.String(20), nullable=False, index=True)
-    subject = db.Column(db.String(50), nullable=False, index=True)
+    standard = db.Column(db.String(20), nullable=False)
+    division = db.Column(db.String(20), nullable=False)
+    subject = db.Column(db.String(50), nullable=False)
     marks = db.Column(db.Integer)
     grade = db.Column(db.String(10))
     status = db.Column(db.String(20))
@@ -452,20 +449,17 @@ class FirstTermMarks(db.Model):
     __table_args__ = (
         db.UniqueConstraint('roll_no', 'standard', 'division', 'subject', 
                            name='_first_term_unique_constraint'),
-        db.Index('idx_first_roll_std', 'roll_no', 'standard'),
-        db.Index('idx_first_std_div', 'standard', 'division'),
-        db.Index('idx_first_std_div_subj', 'standard', 'division', 'subject'),  # Critical for report queries
     )
 
 class SecondTermMarks(db.Model):
     """द्वितीय सत्र marks storage"""
     __tablename__ = 'second_term_marks'
     id = db.Column(db.Integer, primary_key=True)
-    roll_no = db.Column(db.String(20), nullable=False, index=True)
+    roll_no = db.Column(db.String(20), nullable=False)
     name = db.Column(db.String(100))
-    standard = db.Column(db.String(20), nullable=False, index=True)
-    division = db.Column(db.String(20), nullable=False, index=True)
-    subject = db.Column(db.String(50), nullable=False, index=True)
+    standard = db.Column(db.String(20), nullable=False)
+    division = db.Column(db.String(20), nullable=False)
+    subject = db.Column(db.String(50), nullable=False)
     marks = db.Column(db.Integer)
     grade = db.Column(db.String(10))
     status = db.Column(db.String(20))
@@ -474,9 +468,6 @@ class SecondTermMarks(db.Model):
     __table_args__ = (
         db.UniqueConstraint('roll_no', 'standard', 'division', 'subject', 
                            name='_second_term_unique_constraint'),
-        db.Index('idx_second_roll_std', 'roll_no', 'standard'),
-        db.Index('idx_second_std_div', 'standard', 'division'),
-        db.Index('idx_second_std_div_subj', 'standard', 'division', 'subject'),  # Critical for report queries
     )
 
 class AkarikSankalitMarks(db.Model):
@@ -544,59 +535,9 @@ class DefaultSubjectConfig(db.Model):
     updated_at = db.Column(db.DateTime, default=datetime.utcnow)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
-# Create database tables and ensure indexes exist
+# Create database tables
 with app.app_context():
     db.create_all()
-    
-    # CRITICAL: Explicitly create indexes for existing tables
-    # db.create_all() doesn't add new indexes to existing tables
-    try:
-        from sqlalchemy import inspect, Index
-        inspector = inspect(db.engine)
-        
-        # Check and create GhatakMarks indexes
-        ghatak_indexes = [idx['name'] for idx in inspector.get_indexes('ghatak_marks')]
-        if 'idx_ghatak_roll_std' not in ghatak_indexes:
-            db.session.execute(db.text('CREATE INDEX IF NOT EXISTS idx_ghatak_roll_std ON ghatak_marks(roll_no, standard)'))
-            print("✅ Created index: idx_ghatak_roll_std")
-        if 'idx_ghatak_std_div' not in ghatak_indexes:
-            db.session.execute(db.text('CREATE INDEX IF NOT EXISTS idx_ghatak_std_div ON ghatak_marks(standard, division)'))
-            print("✅ Created index: idx_ghatak_std_div")
-        if 'idx_ghatak_std_div_test' not in ghatak_indexes:
-            db.session.execute(db.text('CREATE INDEX IF NOT EXISTS idx_ghatak_std_div_test ON ghatak_marks(standard, division, test_no)'))
-            print("✅ Created index: idx_ghatak_std_div_test")
-        
-        # Check and create FirstTermMarks indexes
-        first_indexes = [idx['name'] for idx in inspector.get_indexes('first_term_marks')]
-        if 'idx_first_roll_std' not in first_indexes:
-            db.session.execute(db.text('CREATE INDEX IF NOT EXISTS idx_first_roll_std ON first_term_marks(roll_no, standard)'))
-            print("✅ Created index: idx_first_roll_std")
-        if 'idx_first_std_div' not in first_indexes:
-            db.session.execute(db.text('CREATE INDEX IF NOT EXISTS idx_first_std_div ON first_term_marks(standard, division)'))
-            print("✅ Created index: idx_first_std_div")
-        if 'idx_first_std_div_subj' not in first_indexes:
-            db.session.execute(db.text('CREATE INDEX IF NOT EXISTS idx_first_std_div_subj ON first_term_marks(standard, division, subject)'))
-            print("✅ Created index: idx_first_std_div_subj (CRITICAL FOR REPORTS)")
-        
-        # Check and create SecondTermMarks indexes
-        second_indexes = [idx['name'] for idx in inspector.get_indexes('second_term_marks')]
-        if 'idx_second_roll_std' not in second_indexes:
-            db.session.execute(db.text('CREATE INDEX IF NOT EXISTS idx_second_roll_std ON second_term_marks(roll_no, standard)'))
-            print("✅ Created index: idx_second_roll_std")
-        if 'idx_second_std_div' not in second_indexes:
-            db.session.execute(db.text('CREATE INDEX IF NOT EXISTS idx_second_std_div ON second_term_marks(standard, division)'))
-            print("✅ Created index: idx_second_std_div")
-        if 'idx_second_std_div_subj' not in second_indexes:
-            db.session.execute(db.text('CREATE INDEX IF NOT EXISTS idx_second_std_div_subj ON second_term_marks(standard, division, subject)'))
-            print("✅ Created index: idx_second_std_div_subj (CRITICAL FOR REPORTS)")
-        
-        db.session.commit()
-        print("🚀 All performance indexes verified and created!")
-        
-    except Exception as idx_error:
-        print(f"⚠️ Index creation check failed (might be first run): {idx_error}")
-        db.session.rollback()
-    
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
 # AUTOMATIC BACKUP SYSTEM FUNCTIONS
@@ -863,8 +804,7 @@ def match_student_to_marks(new_student, old_students_with_marks, standard):
 
 def relink_marks_after_upload(uploaded_students, teacher_class):
     """
-    COMPREHENSIVE Re-link ALL marks types to newly uploaded students after Excel upload
-    Handles: GhatakMarks, FirstTermMarks, SecondTermMarks
+    Re-link marks to newly uploaded students after Excel upload
     Returns summary report of relinking operation
     """
     try:
@@ -872,85 +812,77 @@ def relink_marks_after_upload(uploaded_students, teacher_class):
         standard = parts[0] if parts else teacher_class
         division = parts[1] if len(parts) > 1 else ''
         
-        print(f"🔄 COMPREHENSIVE RELINK: Starting for {standard} {division}")
+        old_students_query = GhatakMarks.query.filter_by(
+            standard=standard
+        )
+        if division:
+            old_students_query = old_students_query.filter_by(division=division)
         
-        total_relinked = 0
-        all_updates = []
-        marks_types_processed = []
+        old_marks = old_students_query.all()
         
-        # Process all three marks types
-        marks_models = [
-            ('GhatakMarks', GhatakMarks, 'घटक चाचणी'),
-            ('FirstTermMarks', FirstTermMarks, 'प्रथम सत्र'),
-            ('SecondTermMarks', SecondTermMarks, 'द्वितीय सत्र')
-        ]
+        old_students_with_marks = []
+        for mark_record in old_marks:
+            student_key = f"{mark_record.roll_no}_{mark_record.name}"
+            if not any(s.get('key') == student_key for s in old_students_with_marks):
+                old_students_with_marks.append({
+                    'roll_no': mark_record.roll_no,
+                    'name': mark_record.name,
+                    'standard': mark_record.standard,
+                    'division': mark_record.division,
+                    'key': student_key
+                })
         
-        for model_name, MarksModel, display_name in marks_models:
-            print(f"\n📊 Processing {display_name} marks...")
+        if not old_students_with_marks:
+            return {
+                'success': True,
+                'auto_linked': 0,
+                'ambiguous': 0,
+                'unmatched': 0,
+                'total_old': 0,
+                'message': 'No previous marks found to re-link'
+            }
+        
+        auto_linked = 0
+        ambiguous = 0
+        unmatched = 0
+        updates = []
+        
+        for old_student in old_students_with_marks:
+            best_match, score, match_type = match_student_to_marks(
+                {'roll_no': old_student['roll_no'], 'marathi_name': old_student['name']},
+                uploaded_students,
+                standard
+            )
             
-            # Get old marks records
-            old_marks_query = MarksModel.query.filter_by(standard=standard)
-            if division:
-                old_marks_query = old_marks_query.filter_by(division=division)
-            
-            old_marks = old_marks_query.all()
-            
-            if not old_marks:
-                print(f"ℹ️ No {display_name} marks found to relink")
-                continue
-            
-            # Extract unique students with marks
-            old_students_with_marks = []
-            seen_students = set()
-            
-            for mark_record in old_marks:
-                student_key = f"{mark_record.roll_no}_{mark_record.name}"
-                if student_key not in seen_students:
-                    old_students_with_marks.append({
-                        'roll_no': mark_record.roll_no,
-                        'name': mark_record.name,
-                        'standard': mark_record.standard,
-                        'division': mark_record.division,
-                        'key': student_key
+            if score >= 0.93:
+                new_roll = str(best_match.get('roll_no', '')).strip()
+                new_name = best_match.get('marathi_name', '')
+                
+                if new_roll != old_student['roll_no'] or new_name != old_student['name']:
+                    updates.append({
+                        'old_roll': old_student['roll_no'],
+                        'old_name': old_student['name'],
+                        'new_roll': new_roll,
+                        'new_name': new_name,
+                        'standard': standard,
+                        'division': division,
+                        'score': score,
+                        'match_type': match_type
                     })
-                    seen_students.add(student_key)
+                    auto_linked += 1
+            elif score >= 0.85:
+                ambiguous += 1
+            else:
+                unmatched += 1
+        
+        if updates:
+            successful_updates = 0
+            failed_updates = 0
             
-            print(f"📋 Found {len(old_students_with_marks)} unique students with {display_name} marks")
-            
-            # Match and update
-            model_updates = []
-            for old_student in old_students_with_marks:
-                best_match, score, match_type = match_student_to_marks(
-                    {'roll_no': old_student['roll_no'], 'marathi_name': old_student['name']},
-                    uploaded_students,
-                    standard
-                )
-                
-                if score >= 0.93:
-                    new_roll = str(best_match.get('roll_no', '')).strip()
-                    new_name = best_match.get('marathi_name', '')
-                    
-                    if new_roll != old_student['roll_no'] or new_name != old_student['name']:
-                        model_updates.append({
-                            'old_roll': old_student['roll_no'],
-                            'old_name': old_student['name'],
-                            'new_roll': new_roll,
-                            'new_name': new_name,
-                            'standard': standard,
-                            'division': division,
-                            'score': score,
-                            'match_type': match_type,
-                            'marks_type': display_name
-                        })
-            
-            # Apply updates for this marks type
-            if model_updates:
-                print(f"🔧 Applying {len(model_updates)} updates for {display_name}...")
-                successful = 0
-                
-                for update in model_updates:
+            try:
+                for update in updates:
                     try:
-                        marks_to_update = MarksModel.query.filter_by(
+                        marks_to_update = GhatakMarks.query.filter_by(
                             roll_no=update['old_roll'],
                             name=update['old_name'],
                             standard=update['standard']
@@ -960,58 +892,65 @@ def relink_marks_after_upload(uploaded_students, teacher_class):
                         
                         updated_count = 0
                         for mark in marks_to_update.all():
+                            conflict_query = GhatakMarks.query.filter_by(
+                                roll_no=update['new_roll'],
+                                standard=update['standard'],
+                                division=mark.division,
+                                test_no=mark.test_no,
+                                subject=mark.subject
+                            )
+                            existing_conflict = conflict_query.first()
+                            
+                            if existing_conflict and existing_conflict.id != mark.id:
+                                print(f"⚠️ CONFLICT SKIP: {update['new_name']} (Roll {update['new_roll']}) already has marks for {mark.subject} in {mark.test_no}")
+                                continue
+                            
                             mark.roll_no = update['new_roll']
                             mark.name = update['new_name']
                             updated_count += 1
                         
                         if updated_count > 0:
-                            successful += 1
-                            total_relinked += updated_count
-                            print(f"✅ {display_name}: {update['old_name']} (Roll {update['old_roll']}) → {update['new_name']} (Roll {update['new_roll']}) [{updated_count} records]")
+                            successful_updates += 1
+                            print(f"✅ Re-linked: {update['old_name']} (Roll {update['old_roll']}) → {update['new_name']} (Roll {update['new_roll']}) [{updated_count} records, Score: {update['score']:.2f}]")
                         
                     except Exception as update_error:
-                        print(f"❌ Failed to relink {update['old_name']}: {str(update_error)}")
+                        failed_updates += 1
+                        print(f"❌ Failed to re-link {update['old_name']}: {str(update_error)}")
                         continue
                 
-                all_updates.extend(model_updates)
-                marks_types_processed.append(display_name)
-                print(f"✅ {display_name}: {successful}/{len(model_updates)} students relinked successfully")
-        
-        # Commit all changes
-        if all_updates:
-            try:
                 db.session.commit()
-                print(f"\n💾 COMPREHENSIVE RELINK SUCCESS:")
-                print(f"   📊 Total marks relinked: {total_relinked}")
-                print(f"   📝 Marks types updated: {', '.join(marks_types_processed)}")
-                print(f"   👥 Students affected: {len(set(u['old_roll'] for u in all_updates))}")
+                print(f"💾 Re-linking commit successful: {successful_updates} students updated, {failed_updates} failed")
+                
             except Exception as commit_error:
                 db.session.rollback()
-                print(f"❌ CRITICAL: Relink commit failed: {str(commit_error)}")
+                print(f"❌ CRITICAL: Re-linking commit failed, all changes rolled back: {str(commit_error)}")
                 return {
                     'success': False,
                     'error': f'Commit failed: {str(commit_error)}',
-                    'total_relinked': 0
+                    'auto_linked': 0,
+                    'ambiguous': ambiguous,
+                    'unmatched': unmatched,
+                    'total_old': len(old_students_with_marks)
                 }
         
         return {
             'success': True,
-            'total_relinked': total_relinked,
-            'marks_types_updated': marks_types_processed,
-            'students_affected': len(set(u['old_roll'] for u in all_updates)) if all_updates else 0,
-            'updates': all_updates,
-            'message': f'✅ Successfully relinked {total_relinked} marks records across {len(marks_types_processed)} exam types'
+            'auto_linked': auto_linked,
+            'ambiguous': ambiguous,
+            'unmatched': unmatched,
+            'total_old': len(old_students_with_marks),
+            'updates': updates
         }
         
     except Exception as e:
-        print(f"❌ Error in comprehensive marks re-linking: {str(e)}")
-        import traceback
-        traceback.print_exc()
+        print(f"❌ Error in marks re-linking: {str(e)}")
         db.session.rollback()
         return {
             'success': False,
             'error': str(e),
-            'total_relinked': 0
+            'auto_linked': 0,
+            'ambiguous': 0,
+            'unmatched': 0
         }
 
 # STUDENT MANAGEMENT API ROUTES
@@ -2859,19 +2798,10 @@ def school_reports_dashboard():
                 import glob
                 
                 # Parse class and division from teacher_class (e.g., "5th A" -> standard="5th", division="A")
-                class_parts = teacher_class.split(' ', 1)  # Split only once to handle multi-word divisions
+                class_parts = teacher_class.split(' ')
                 if len(class_parts) >= 2:
                     standard = class_parts[0]  # "5th"
-                    temp_division = class_parts[1]
-                    # Normalize division for special cases
-                    if 'HSC' in temp_division.upper() and 'VOCATIONAL' in temp_division.upper():
-                        division = 'HSC_VOCATIONAL'
-                    elif 'ART' in temp_division.upper() and ('COLLEGE' in temp_division.upper() or 'VOCATIONAL' in temp_division.upper()):
-                        division = 'COLLAGE'
-                    elif 'ARTS' in temp_division.upper() or temp_division.upper() == 'COLLAGE':
-                        division = 'COLLAGE'
-                    else:
-                        division = temp_division
+                    division = class_parts[1]  # "A"
                     
                     # UNIVERSAL FIX: Look for student files in temp_uploads directory (ANY teacher)
                     temp_dir = 'temp_uploads'
@@ -3682,18 +3612,9 @@ def school_reports_ahwal():
             # 🚀 PERFORMANCE OPTIMIZATION: Load ALL marks for class in ONE query
             marks_cache = {}
             if teacher_class and ' ' in teacher_class:
-                std_parts = teacher_class.split(' ', 1)  # Split only once to handle multi-word divisions
+                std_parts = teacher_class.split(' ')
                 standard = std_parts[0]
-                temp_division = std_parts[1]
-                # Normalize division for special cases
-                if 'HSC' in temp_division.upper() and 'VOCATIONAL' in temp_division.upper():
-                    division = 'HSC_VOCATIONAL'
-                elif 'ART' in temp_division.upper() and ('COLLEGE' in temp_division.upper() or 'VOCATIONAL' in temp_division.upper()):
-                    division = 'COLLAGE'
-                elif 'ARTS' in temp_division.upper() or temp_division.upper() == 'COLLAGE':
-                    division = 'COLLAGE'
-                else:
-                    division = temp_division
+                division = std_parts[1]
                 
                 # Handle standard format (5 -> 5th)
                 if not standard.endswith('th'):
@@ -3754,18 +3675,9 @@ def school_reports_ahwal():
             
             # 🚀 Parse standard/division ONCE (not for each student)
             if teacher_class and ' ' in teacher_class:
-                std_parts = teacher_class.split(' ', 1)  # Split only once to handle multi-word divisions
-                display_standard = std_parts[0]  # e.g. '5th'
-                temp_div = std_parts[1]
-                # Normalize division for display
-                if 'HSC' in temp_div.upper() and 'VOCATIONAL' in temp_div.upper():
-                    display_division = 'HSC_VOCATIONAL'
-                elif 'ART' in temp_div.upper() and ('COLLEGE' in temp_div.upper() or 'VOCATIONAL' in temp_div.upper()):
-                    display_division = 'COLLAGE'
-                elif 'ARTS' in temp_div.upper() or temp_div.upper() == 'COLLAGE':
-                    display_division = 'COLLAGE'
-                else:
-                    display_division = temp_div
+                std_parts = teacher_class.split(' ')
+                display_standard = std_parts[0]  # e.g. '5th' 
+                display_division = std_parts[1]  # e.g. 'B'
                 # Remove 'th' suffix for comparison
                 standard_for_calc = display_standard[:-2] if display_standard.endswith('th') else display_standard
             else:
@@ -3915,16 +3827,11 @@ def school_reports_ahwal():
                     except (ValueError, TypeError):
                         pass
                 
-                # 🔥 Pass/Fail logic: Use user-defined passing criteria (not hardcoded 7)
-                # Get passing criteria from request parameter, default to 7 if not provided
-                passing_criteria = int(request.args.get('passing_criteria', 7))
-                print(f"🎯 PASS/FAIL CHECK: Using passing criteria = {passing_criteria}")
-                
+                # Pass/Fail logic: 7+ marks in all entered subjects = Pass
                 failed_subjects = []
                 for subject_key, marks in subjects_with_marks:
-                    if marks == 'A' or (isinstance(marks, (int, float)) and marks < passing_criteria):
+                    if marks == 'A' or (isinstance(marks, (int, float)) and marks < 7):
                         failed_subjects.append(subject_key)
-                        print(f"❌ FAILED: {subject_key} = {marks} (< {passing_criteria})")
                 
                 # If no subjects have marks entered, show as "मार्क्स भरा"
                 if len(subjects_with_marks) == 0:
@@ -3932,7 +3839,6 @@ def school_reports_ahwal():
                 else:
                     has_failed_subject = len(failed_subjects) > 0
                     student_dict['result'] = 'अनुत्तीर्ण' if has_failed_subject else 'उत्तीर्ण'
-                    print(f"✅ RESULT: {student_dict['name']} = {student_dict['result']} (Failed subjects: {len(failed_subjects)})")
                 
                 all_students.append(student_dict)
                 
@@ -4193,17 +4099,9 @@ def load_first_term_marks(roll_no, class_standard):
     try:
         # Get teacher's actual division from session
         teacher_class = session.get('teacher_class', '5th A')
-        class_parts = teacher_class.split(' ', 1)  # Split only once to handle multi-word divisions
+        class_parts = teacher_class.split(' ')
         standard = class_parts[0] if class_parts else '5th'
         division = class_parts[1] if len(class_parts) > 1 else 'A'
-        
-        # CRITICAL: Normalize division for special cases
-        if 'HSC' in division.upper() and 'VOCATIONAL' in division.upper():
-            division = 'HSC_VOCATIONAL'
-        elif 'ART' in division.upper() and ('COLLEGE' in division.upper() or 'VOCATIONAL' in division.upper()):
-            division = 'COLLAGE'
-        elif 'ARTS' in division.upper() or division.upper() == 'COLLAGE':
-            division = 'COLLAGE'
         
         print(f"🔍 FIRST TERM LOAD: Loading from DATABASE for {standard} {division}")
         
@@ -4236,17 +4134,9 @@ def load_second_term_marks(roll_no, class_standard):
     try:
         # Get teacher's actual division from session
         teacher_class = session.get('teacher_class', '5th A')
-        class_parts = teacher_class.split(' ', 1)  # Split only once to handle multi-word divisions
+        class_parts = teacher_class.split(' ')
         standard = class_parts[0] if class_parts else '5th'
         division = class_parts[1] if len(class_parts) > 1 else 'A'
-        
-        # CRITICAL: Normalize division for special cases
-        if 'HSC' in division.upper() and 'VOCATIONAL' in division.upper():
-            division = 'HSC_VOCATIONAL'
-        elif 'ART' in division.upper() and ('COLLEGE' in division.upper() or 'VOCATIONAL' in division.upper()):
-            division = 'COLLAGE'
-        elif 'ARTS' in division.upper() or division.upper() == 'COLLAGE':
-            division = 'COLLAGE'
         
         print(f"🔍 SECOND TERM LOAD: Loading from DATABASE for {standard} {division}")
         
@@ -4293,20 +4183,14 @@ def get_unit_test_marks():
         
         # Use teacher's actual class if parameters not provided properly
         if division == 'A' and session.get('teacher_logged_in'):
-            class_parts = teacher_class.split(' ', 1)  # Split only once to handle multi-word divisions
+            class_parts = teacher_class.split(' ')
             if len(class_parts) > 1:
                 standard = class_parts[0]
-                temp_division = class_parts[1]
-                
-                # CRITICAL: Normalize division for special cases
-                if 'HSC' in temp_division.upper() and 'VOCATIONAL' in temp_division.upper():
+                # Handle HSC VOCATIONAL (3-part class name)
+                if len(class_parts) == 3 and class_parts[1] == 'HSC' and class_parts[2] == 'VOCATIONAL':
                     division = 'HSC_VOCATIONAL'
-                elif 'ART' in temp_division.upper() and ('COLLEGE' in temp_division.upper() or 'VOCATIONAL' in temp_division.upper()):
-                    division = 'COLLAGE'
-                elif 'ARTS' in temp_division.upper() or temp_division.upper() == 'COLLAGE':
-                    division = 'COLLAGE'
                 else:
-                    division = temp_division
+                    division = class_parts[1]
                 print(f"🔄 Using teacher's actual class: {standard} {division}")
         
         # Clean up standard format
@@ -4530,7 +4414,7 @@ def get_unit_test_marks():
                 'total_students': len(final_students),
                 'subjects_found': list(subjects_found)
             },
-            'students': final_students  # 🔥 FIXED: Changed from 'marks_data' to 'students' for frontend compatibility
+            'marks_data': final_students
         }
         
         print(f"✅ Aggregated marks data with {len(final_students)} students from {len(subjects_found)} subjects: {list(subjects_found)}")
@@ -4542,30 +4426,12 @@ def get_unit_test_marks():
 
 @app.route('/api/get-first-term-marks')
 def get_first_term_marks():
-    """API endpoint to get saved first term marks from DATABASE - WITH DIVISION NORMALIZATION"""
+    """API endpoint to get saved first term marks from DATABASE"""
     try:
         # Get parameters
         standard = request.args.get('standard', '6th')
-        division = request.args.get('division', 'A').upper()
+        division = request.args.get('division', 'A')
         subject = request.args.get('subject', 'मराठी')
-        
-        # DIVISION NORMALIZATION - Critical for HSC VOCATIONAL and other special divisions
-        teacher_class = session.get('teacher_class', '5th A')
-        
-        # Use teacher's actual class if division is default 'A'
-        if division == 'A' and session.get('teacher_logged_in'):
-            class_parts = teacher_class.split(' ')
-            if len(class_parts) > 1:
-                standard = class_parts[0]
-                # Handle HSC VOCATIONAL (3-part class name)
-                if len(class_parts) == 3 and class_parts[1] == 'HSC' and class_parts[2] == 'VOCATIONAL':
-                    division = 'HSC_VOCATIONAL'
-                # Handle COLLAGE/ARTS
-                elif len(class_parts) > 1 and ('COLLAGE' in class_parts[1].upper() or 'ARTS' in class_parts[1].upper()):
-                    division = 'COLLAGE'
-                else:
-                    division = class_parts[1].upper()
-                print(f"🔄 Using teacher's actual class for first term: {standard} {division}")
         
         print(f"🔍 Loading first term marks from DATABASE: {standard} {division} {subject}")
         
@@ -4577,25 +4443,6 @@ def get_first_term_marks():
         
         if not marks_entries:
             print(f"❌ No first term marks found for {standard} {division} {subject}")
-            # Try alternative division formats if no marks found
-            alt_divisions = []
-            if division == 'HSC_VOCATIONAL':
-                alt_divisions = ['HSC', 'HSC VOCATIONAL']
-            elif division == 'COLLAGE':
-                alt_divisions = ['ARTS', 'Arts']
-            
-            for alt_div in alt_divisions:
-                alt_marks = FirstTermMarks.query.filter_by(
-                    standard=standard,
-                    division=alt_div,
-                    subject=subject
-                ).all()
-                if alt_marks:
-                    print(f"✅ Found marks with alternative division: {alt_div}")
-                    marks_entries = alt_marks
-                    break
-        
-        if not marks_entries:
             return jsonify({'students': []}), 200
         
         students = []
@@ -4618,30 +4465,12 @@ def get_first_term_marks():
 
 @app.route('/api/get-second-term-marks')
 def get_second_term_marks():
-    """API endpoint to get saved second term marks from DATABASE - WITH DIVISION NORMALIZATION"""
+    """API endpoint to get saved second term marks from DATABASE"""
     try:
         # Get parameters
         standard = request.args.get('standard', '6th')
-        division = request.args.get('division', 'A').upper()
+        division = request.args.get('division', 'A')
         subject = request.args.get('subject', 'मराठी')
-        
-        # DIVISION NORMALIZATION - Critical for HSC VOCATIONAL and other special divisions
-        teacher_class = session.get('teacher_class', '5th A')
-        
-        # Use teacher's actual class if division is default 'A'
-        if division == 'A' and session.get('teacher_logged_in'):
-            class_parts = teacher_class.split(' ')
-            if len(class_parts) > 1:
-                standard = class_parts[0]
-                # Handle HSC VOCATIONAL (3-part class name)
-                if len(class_parts) == 3 and class_parts[1] == 'HSC' and class_parts[2] == 'VOCATIONAL':
-                    division = 'HSC_VOCATIONAL'
-                # Handle COLLAGE/ARTS
-                elif len(class_parts) > 1 and ('COLLAGE' in class_parts[1].upper() or 'ARTS' in class_parts[1].upper()):
-                    division = 'COLLAGE'
-                else:
-                    division = class_parts[1].upper()
-                print(f"🔄 Using teacher's actual class for second term: {standard} {division}")
         
         print(f"🔍 Loading second term marks from DATABASE: {standard} {division} {subject}")
         
@@ -4653,25 +4482,6 @@ def get_second_term_marks():
         
         if not marks_entries:
             print(f"❌ No second term marks found for {standard} {division} {subject}")
-            # Try alternative division formats if no marks found
-            alt_divisions = []
-            if division == 'HSC_VOCATIONAL':
-                alt_divisions = ['HSC', 'HSC VOCATIONAL']
-            elif division == 'COLLAGE':
-                alt_divisions = ['ARTS', 'Arts']
-            
-            for alt_div in alt_divisions:
-                alt_marks = SecondTermMarks.query.filter_by(
-                    standard=standard,
-                    division=alt_div,
-                    subject=subject
-                ).all()
-                if alt_marks:
-                    print(f"✅ Found marks with alternative division: {alt_div}")
-                    marks_entries = alt_marks
-                    break
-        
-        if not marks_entries:
             return jsonify({'students': []}), 200
         
         students = []
@@ -5000,21 +4810,9 @@ def calculate_class_statistics_from_session(test_no='चाचणी 1'):
     # Get current class from session
     teacher_class = session.get('teacher_class', '5th A')
     print(f"📊 calculate_class_statistics_from_session called with test_no: {test_no}")
-    class_parts = teacher_class.split(' ', 1)  # Split only once to handle multi-word divisions
+    class_parts = teacher_class.split(' ')
     standard = class_parts[0] if class_parts else '5th'
-    temp_division = class_parts[1] if len(class_parts) > 1 else 'A'
-    
-    # CRITICAL: Normalize division for special cases
-    if 'HSC' in temp_division.upper() and 'VOCATIONAL' in temp_division.upper():
-        division = 'HSC_VOCATIONAL'
-    elif 'ART' in temp_division.upper() and ('COLLEGE' in temp_division.upper() or 'VOCATIONAL' in temp_division.upper()):
-        division = 'COLLAGE'
-    elif 'ARTS' in temp_division.upper() or temp_division.upper() == 'COLLAGE':
-        division = 'COLLAGE'
-    else:
-        division = temp_division
-    
-    print(f"📊 Report Statistics: Using {standard} {division} (normalized from '{teacher_class}')")
+    division = class_parts[1] if len(class_parts) > 1 else 'A'
     
     # Load students from template context (same data used in the current page)
     import json
@@ -5973,18 +5771,9 @@ def delete_subject_marks():
             return jsonify({'success': False, 'message': 'Subject name required'}), 400
         
         # Parse class
-        class_parts = teacher_class.split(' ', 1)  # Split only once to handle multi-word divisions
+        class_parts = teacher_class.split(' ')
         standard = class_parts[0]
-        temp_division = class_parts[1] if len(class_parts) > 1 else 'A'
-        # Normalize division
-        if 'HSC' in temp_division.upper() and 'VOCATIONAL' in temp_division.upper():
-            division = 'HSC_VOCATIONAL'
-        elif 'ART' in temp_division.upper() and ('COLLEGE' in temp_division.upper() or 'VOCATIONAL' in temp_division.upper()):
-            division = 'COLLAGE'
-        elif 'ARTS' in temp_division.upper() or temp_division.upper() == 'COLLAGE':
-            division = 'COLLAGE'
-        else:
-            division = temp_division
+        division = class_parts[1] if len(class_parts) > 1 else 'A'
         
         print(f"🗑️ DELETE SUBJECT: {subject_name} for {standard} {division} {test_name}")
         
@@ -6995,18 +6784,9 @@ def clear_selected_marks():
         
         # Get class info from session
         teacher_class = session.get('teacher_class', '5th A')
-        class_parts = teacher_class.split(' ', 1)  # Split only once to handle multi-word divisions
+        class_parts = teacher_class.split(' ')
         standard = class_parts[0] if class_parts else '5th'
-        temp_division = class_parts[1] if len(class_parts) > 1 else 'A'
-        # Normalize division
-        if 'HSC' in temp_division.upper() and 'VOCATIONAL' in temp_division.upper():
-            division = 'HSC_VOCATIONAL'
-        elif 'ART' in temp_division.upper() and ('COLLEGE' in temp_division.upper() or 'VOCATIONAL' in temp_division.upper()):
-            division = 'COLLAGE'
-        elif 'ARTS' in temp_division.upper() or temp_division.upper() == 'COLLAGE':
-            division = 'COLLAGE'
-        else:
-            division = temp_division
+        division = class_parts[1] if len(class_parts) > 1 else 'A'
         
         # Define patterns based on tab type - STRICT ISOLATION
         if tab_type == 'ghatak':
@@ -9615,18 +9395,9 @@ def download_ahwal_sms_pdf():
         
         # Get teacher class from session
         teacher_class = session.get('teacher_class', '5th A')
-        class_parts = teacher_class.split(' ', 1)  # Split only once to handle multi-word divisions
+        class_parts = teacher_class.split(' ')
         standard = class_parts[0] if class_parts else '5th'
-        temp_division = class_parts[1] if len(class_parts) > 1 else 'A'
-        # Normalize division
-        if 'HSC' in temp_division.upper() and 'VOCATIONAL' in temp_division.upper():
-            division = 'HSC_VOCATIONAL'
-        elif 'ART' in temp_division.upper() and ('COLLEGE' in temp_division.upper() or 'VOCATIONAL' in temp_division.upper()):
-            division = 'COLLAGE'
-        elif 'ARTS' in temp_division.upper() or temp_division.upper() == 'COLLAGE':
-            division = 'COLLAGE'
-        else:
-            division = temp_division
+        division = class_parts[1] if len(class_parts) > 1 else 'A'
         
         # Load students data with mobile numbers
         temp_file = os.path.join('temp_uploads', f'students_shital_{standard}.json')

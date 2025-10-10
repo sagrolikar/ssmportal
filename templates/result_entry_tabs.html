@@ -3,11 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <meta http-equiv="Pragma" content="no-cache">
-    <meta http-equiv="Expires" content="0">
-    <meta name="cache-version" content="v5-marks-display-20251009">
-    <title>परिणाम नोंदणी v5.0 - संस्कृती संवर्धन मंडळ</title>
+    <title>परिणाम नोंदणी - संस्कृती संवर्धन मंडळ</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2375,24 +2371,14 @@
                 const marksMap = {};
                 
                 // Create a map of saved marks by roll number
-                console.log('🔍 API Response:', savedMarks);
                 if (savedMarks && savedMarks.students) {
-                    console.log(`📊 Processing ${savedMarks.students.length} students for subject: ${subject}`);
                     savedMarks.students.forEach(student => {
-                        // 🔥 FIXED: Get marks from subject-specific field (nested or flat structure)
-                        const subjectMarks = student.subjects && student.subjects[subject] 
-                            ? student.subjects[subject] 
-                            : (student[subject] || 0);
-                        
-                        console.log(`Roll ${student.roll_no}: ${subject} = ${subjectMarks}`, student);
-                        
                         marksMap[student.roll_no] = {
-                            marks: subjectMarks,
+                            marks: student.marks,
                             grade: student.grade,
-                            status: student.result  // Changed from status to result
+                            status: student.status
                         };
                     });
-                    console.log('📋 Final marksMap:', marksMap);
                 }
                 
                 const tbody = document.getElementById('ghatakStudents');
