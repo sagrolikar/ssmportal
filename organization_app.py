@@ -2859,10 +2859,19 @@ def school_reports_dashboard():
                 import glob
                 
                 # Parse class and division from teacher_class (e.g., "5th A" -> standard="5th", division="A")
-                class_parts = teacher_class.split(' ')
+                class_parts = teacher_class.split(' ', 1)  # Split only once to handle multi-word divisions
                 if len(class_parts) >= 2:
                     standard = class_parts[0]  # "5th"
-                    division = class_parts[1]  # "A"
+                    temp_division = class_parts[1]
+                    # Normalize division for special cases
+                    if 'HSC' in temp_division.upper() and 'VOCATIONAL' in temp_division.upper():
+                        division = 'HSC_VOCATIONAL'
+                    elif 'ART' in temp_division.upper() and ('COLLEGE' in temp_division.upper() or 'VOCATIONAL' in temp_division.upper()):
+                        division = 'COLLAGE'
+                    elif 'ARTS' in temp_division.upper() or temp_division.upper() == 'COLLAGE':
+                        division = 'COLLAGE'
+                    else:
+                        division = temp_division
                     
                     # UNIVERSAL FIX: Look for student files in temp_uploads directory (ANY teacher)
                     temp_dir = 'temp_uploads'
@@ -3673,9 +3682,18 @@ def school_reports_ahwal():
             # 🚀 PERFORMANCE OPTIMIZATION: Load ALL marks for class in ONE query
             marks_cache = {}
             if teacher_class and ' ' in teacher_class:
-                std_parts = teacher_class.split(' ')
+                std_parts = teacher_class.split(' ', 1)  # Split only once to handle multi-word divisions
                 standard = std_parts[0]
-                division = std_parts[1]
+                temp_division = std_parts[1]
+                # Normalize division for special cases
+                if 'HSC' in temp_division.upper() and 'VOCATIONAL' in temp_division.upper():
+                    division = 'HSC_VOCATIONAL'
+                elif 'ART' in temp_division.upper() and ('COLLEGE' in temp_division.upper() or 'VOCATIONAL' in temp_division.upper()):
+                    division = 'COLLAGE'
+                elif 'ARTS' in temp_division.upper() or temp_division.upper() == 'COLLAGE':
+                    division = 'COLLAGE'
+                else:
+                    division = temp_division
                 
                 # Handle standard format (5 -> 5th)
                 if not standard.endswith('th'):
@@ -3736,9 +3754,18 @@ def school_reports_ahwal():
             
             # 🚀 Parse standard/division ONCE (not for each student)
             if teacher_class and ' ' in teacher_class:
-                std_parts = teacher_class.split(' ')
-                display_standard = std_parts[0]  # e.g. '5th' 
-                display_division = std_parts[1]  # e.g. 'B'
+                std_parts = teacher_class.split(' ', 1)  # Split only once to handle multi-word divisions
+                display_standard = std_parts[0]  # e.g. '5th'
+                temp_div = std_parts[1]
+                # Normalize division for display
+                if 'HSC' in temp_div.upper() and 'VOCATIONAL' in temp_div.upper():
+                    display_division = 'HSC_VOCATIONAL'
+                elif 'ART' in temp_div.upper() and ('COLLEGE' in temp_div.upper() or 'VOCATIONAL' in temp_div.upper()):
+                    display_division = 'COLLAGE'
+                elif 'ARTS' in temp_div.upper() or temp_div.upper() == 'COLLAGE':
+                    display_division = 'COLLAGE'
+                else:
+                    display_division = temp_div
                 # Remove 'th' suffix for comparison
                 standard_for_calc = display_standard[:-2] if display_standard.endswith('th') else display_standard
             else:
@@ -4973,9 +5000,21 @@ def calculate_class_statistics_from_session(test_no='चाचणी 1'):
     # Get current class from session
     teacher_class = session.get('teacher_class', '5th A')
     print(f"📊 calculate_class_statistics_from_session called with test_no: {test_no}")
-    class_parts = teacher_class.split(' ')
+    class_parts = teacher_class.split(' ', 1)  # Split only once to handle multi-word divisions
     standard = class_parts[0] if class_parts else '5th'
-    division = class_parts[1] if len(class_parts) > 1 else 'A'
+    temp_division = class_parts[1] if len(class_parts) > 1 else 'A'
+    
+    # CRITICAL: Normalize division for special cases
+    if 'HSC' in temp_division.upper() and 'VOCATIONAL' in temp_division.upper():
+        division = 'HSC_VOCATIONAL'
+    elif 'ART' in temp_division.upper() and ('COLLEGE' in temp_division.upper() or 'VOCATIONAL' in temp_division.upper()):
+        division = 'COLLAGE'
+    elif 'ARTS' in temp_division.upper() or temp_division.upper() == 'COLLAGE':
+        division = 'COLLAGE'
+    else:
+        division = temp_division
+    
+    print(f"📊 Report Statistics: Using {standard} {division} (normalized from '{teacher_class}')")
     
     # Load students from template context (same data used in the current page)
     import json
@@ -5934,9 +5973,18 @@ def delete_subject_marks():
             return jsonify({'success': False, 'message': 'Subject name required'}), 400
         
         # Parse class
-        class_parts = teacher_class.split(' ')
+        class_parts = teacher_class.split(' ', 1)  # Split only once to handle multi-word divisions
         standard = class_parts[0]
-        division = class_parts[1] if len(class_parts) > 1 else 'A'
+        temp_division = class_parts[1] if len(class_parts) > 1 else 'A'
+        # Normalize division
+        if 'HSC' in temp_division.upper() and 'VOCATIONAL' in temp_division.upper():
+            division = 'HSC_VOCATIONAL'
+        elif 'ART' in temp_division.upper() and ('COLLEGE' in temp_division.upper() or 'VOCATIONAL' in temp_division.upper()):
+            division = 'COLLAGE'
+        elif 'ARTS' in temp_division.upper() or temp_division.upper() == 'COLLAGE':
+            division = 'COLLAGE'
+        else:
+            division = temp_division
         
         print(f"🗑️ DELETE SUBJECT: {subject_name} for {standard} {division} {test_name}")
         
@@ -6947,9 +6995,18 @@ def clear_selected_marks():
         
         # Get class info from session
         teacher_class = session.get('teacher_class', '5th A')
-        class_parts = teacher_class.split(' ')
+        class_parts = teacher_class.split(' ', 1)  # Split only once to handle multi-word divisions
         standard = class_parts[0] if class_parts else '5th'
-        division = class_parts[1] if len(class_parts) > 1 else 'A'
+        temp_division = class_parts[1] if len(class_parts) > 1 else 'A'
+        # Normalize division
+        if 'HSC' in temp_division.upper() and 'VOCATIONAL' in temp_division.upper():
+            division = 'HSC_VOCATIONAL'
+        elif 'ART' in temp_division.upper() and ('COLLEGE' in temp_division.upper() or 'VOCATIONAL' in temp_division.upper()):
+            division = 'COLLAGE'
+        elif 'ARTS' in temp_division.upper() or temp_division.upper() == 'COLLAGE':
+            division = 'COLLAGE'
+        else:
+            division = temp_division
         
         # Define patterns based on tab type - STRICT ISOLATION
         if tab_type == 'ghatak':
@@ -9558,9 +9615,18 @@ def download_ahwal_sms_pdf():
         
         # Get teacher class from session
         teacher_class = session.get('teacher_class', '5th A')
-        class_parts = teacher_class.split(' ')
+        class_parts = teacher_class.split(' ', 1)  # Split only once to handle multi-word divisions
         standard = class_parts[0] if class_parts else '5th'
-        division = class_parts[1] if len(class_parts) > 1 else 'A'
+        temp_division = class_parts[1] if len(class_parts) > 1 else 'A'
+        # Normalize division
+        if 'HSC' in temp_division.upper() and 'VOCATIONAL' in temp_division.upper():
+            division = 'HSC_VOCATIONAL'
+        elif 'ART' in temp_division.upper() and ('COLLEGE' in temp_division.upper() or 'VOCATIONAL' in temp_division.upper()):
+            division = 'COLLAGE'
+        elif 'ARTS' in temp_division.upper() or temp_division.upper() == 'COLLAGE':
+            division = 'COLLAGE'
+        else:
+            division = temp_division
         
         # Load students data with mobile numbers
         temp_file = os.path.join('temp_uploads', f'students_shital_{standard}.json')
