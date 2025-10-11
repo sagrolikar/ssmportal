@@ -4221,6 +4221,38 @@ def get_unit_test_marks():
             print(error_msg)
             return jsonify({'error': 'No marks found in database', 'subject_filter': subject}), 404
         
+        # 🔥 LOAD STUDENT NAMES from uploaded JSON data (to get Marathi names)
+        student_names_map = {}  # roll_no -> marathi_name
+        try:
+            # Get teacher info to find student data
+            teacher_id = session.get('teacher_username', 'unknown')
+            teacher_class_original = session.get('teacher_class', 'unknown')
+            
+            # Build class name for database query
+            if division == 'HSC_VOCATIONAL':
+                class_name_to_search = f"{standard} HSC VOCATIONAL"
+            elif division == 'COLLAGE':
+                class_name_to_search = f"{standard} COLLAGE"
+            else:
+                class_name_to_search = f"{standard} {division}"
+            
+            # Try to load from database
+            db_record = StudentData.query.filter_by(
+                class_name=class_name_to_search,
+                department='SCSHS',
+                is_active=True
+            ).first()
+            
+            if db_record and db_record.student_json_data:
+                uploaded_students = json.loads(db_record.student_json_data)
+                for student in uploaded_students:
+                    s_roll = str(student.get('roll_no', ''))
+                    s_name = student.get('marathi_name') or student.get('english_name', f'Student {s_roll}')
+                    student_names_map[s_roll] = s_name
+                print(f"✅ Loaded {len(student_names_map)} Marathi names from database for {class_name_to_search}")
+        except Exception as e:
+            print(f"⚠️ Could not load student names map: {e}")
+        
         # Aggregate marks from all subjects
         student_marks = {}  # roll_no -> student data with all subjects
         subjects_found = set()
@@ -4228,7 +4260,8 @@ def get_unit_test_marks():
         for mark_entry in marks_entries:
             try:
                 roll_no = str(mark_entry.roll_no)
-                name = mark_entry.name
+                # 🔥 FIX: Use Marathi name from uploaded data, NOT from marks table
+                name = student_names_map.get(roll_no, mark_entry.name)
                 subject = mark_entry.subject
                 # Don't convert -1 (absent) to 0
                 marks = mark_entry.marks if mark_entry.marks is not None else 0
@@ -4239,7 +4272,7 @@ def get_unit_test_marks():
                 if roll_no not in student_marks:
                     student_marks[roll_no] = {
                         'roll_no': roll_no,
-                        'name': name,
+                        'name': name,  # 🔥 Now using Marathi name from JSON
                         'standard': standard,
                         'division': division,
                         'test_type': 'घटक चाचणी',
