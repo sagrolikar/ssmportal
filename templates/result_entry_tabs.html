@@ -2673,7 +2673,17 @@
                 'भूगोल': 'geography',
                 'हिंदी': 'hindi'
             };
-            return mapping[marathi_subject] || 'marathi';
+            
+            // ✅ First check standard subjects
+            if (mapping[marathi_subject]) {
+                return mapping[marathi_subject];
+            }
+            
+            // ✅ For custom subjects, create safe key (matches backend logic)
+            // Backend does: subject_name.replace('/', '_').replace(' ', '_').replace('.', '_')
+            const safe_key = marathi_subject.replace(/\//g, '_').replace(/\s+/g, '_').replace(/\./g, '_');
+            console.log(`🔑 Custom subject key: "${marathi_subject}" → "${safe_key}"`);
+            return safe_key;
         }
         
         // Helper function to calculate grade for given marks
