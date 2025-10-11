@@ -6250,7 +6250,9 @@ def get_students_api():
         try:
             # Build class name - Handle special case for HSC_VOCATIONAL
             if division == 'HSC_VOCATIONAL':
-                class_name_to_search = f"{standard} HSC_VOCATIONAL"
+                class_name_to_search = f"{standard} HSC VOCATIONAL"  # Space, not underscore!
+            elif division == 'COLLAGE':
+                class_name_to_search = f"{standard} COLLAGE"
             else:
                 class_name_to_search = f"{standard} {division}"
             
