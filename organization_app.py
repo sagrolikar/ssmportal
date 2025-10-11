@@ -6389,11 +6389,6 @@ def get_students_api():
     
     # Filter by standard and division
     # Handle special case for HSC_VOCATIONAL matching
-    print(f"🔍 API FILTER DEBUG: Requested standard={standard}, division={division}")
-    print(f"🔍 API FILTER DEBUG: Total students loaded: {len(all_students)}")
-    if all_students and len(all_students) > 0:
-        print(f"🔍 API FILTER DEBUG: First student: {all_students[0]}")
-    
     filtered_students = []
     for s in all_students:
         # Standard matching
@@ -6406,7 +6401,6 @@ def get_students_api():
             std_parts = s_std.split()
             s_std_numeric = std_parts[0] if std_parts else s_std
             standard_matches = (s_std_numeric == standard)
-            print(f"🔍 HSC/COLLAGE: s_std='{s_std}', s_std_numeric='{s_std_numeric}', standard='{standard}', match={standard_matches}")
         else:
             # Normal exact match for regular classes (e.g., "5th" == "5th")
             standard_matches = (s_std == standard)
