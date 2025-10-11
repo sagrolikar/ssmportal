@@ -225,26 +225,15 @@
                         <div class="row align-items-end mb-2">
                             <div class="col-md-3">
                                 <label class="form-label text-white fw-bold">विषय निवडा:</label>
-                                <div class="d-flex gap-1">
-                                    <select class="form-select" id="firstTermSubject">
-                                        {% if first_term_subjects %}
-                                            {% for subject in first_term_subjects %}
-                                            <option>{{ subject }}</option>
-                                            {% endfor %}
-                                        {% else %}
-                                            <option disabled>कोणतेही विषय नाही (marks save करा)</option>
-                                        {% endif %}
-                                    </select>
-                                    <button class="btn btn-light btn-sm" onclick="addNewSubject('first')" title="नवा विषय जोडा">
-                                        <i class="fas fa-plus"></i>
-                                    </button>
-                                    <button class="btn btn-warning btn-sm" onclick="editSubject('first')" title="विषय edit करा">
-                                        <i class="fas fa-edit"></i>
-                                    </button>
-                                    <button class="btn btn-danger btn-sm" onclick="deleteSubject('first')" title="विषय delete करा">
-                                        <i class="fas fa-trash"></i>
-                                    </button>
-                                </div>
+                                <select class="form-select" id="firstTermSubject">
+                                    {% if first_term_subjects %}
+                                        {% for subject in first_term_subjects %}
+                                        <option>{{ subject }}</option>
+                                        {% endfor %}
+                                    {% else %}
+                                        <option disabled>कोणतेही विषय नाही (Subject Management वरून जोडा)</option>
+                                    {% endif %}
+                                </select>
                             </div>
                             <div class="col-md-2">
                                 {% if teacher_class %}
@@ -457,26 +446,15 @@
                         <div class="row align-items-end mb-2">
                             <div class="col-md-3">
                                 <label class="form-label text-white fw-bold">विषय निवडा:</label>
-                                <div class="d-flex gap-1">
-                                    <select class="form-select" id="secondTermSubject">
-                                        {% if second_term_subjects %}
-                                            {% for subject in second_term_subjects %}
-                                            <option>{{ subject }}</option>
-                                            {% endfor %}
-                                        {% else %}
-                                            <option disabled>कोणतेही विषय नाही (marks save करा)</option>
-                                        {% endif %}
-                                    </select>
-                                    <button class="btn btn-light btn-sm" onclick="addNewSubject('second')" title="नवा विषय जोडा">
-                                        <i class="fas fa-plus"></i>
-                                    </button>
-                                    <button class="btn btn-warning btn-sm" onclick="editSubject('second')" title="विषय edit करा">
-                                        <i class="fas fa-edit"></i>
-                                    </button>
-                                    <button class="btn btn-danger btn-sm" onclick="deleteSubject('second')" title="विषय delete करा">
-                                        <i class="fas fa-trash"></i>
-                                    </button>
-                                </div>
+                                <select class="form-select" id="secondTermSubject">
+                                    {% if second_term_subjects %}
+                                        {% for subject in second_term_subjects %}
+                                        <option>{{ subject }}</option>
+                                        {% endfor %}
+                                    {% else %}
+                                        <option disabled>कोणतेही विषय नाही (Subject Management वरून जोडा)</option>
+                                    {% endif %}
+                                </select>
                             </div>
                             <div class="col-md-2">
                                 {% if teacher_class %}
@@ -681,26 +659,15 @@
                             </div>
                             <div class="col-md-2">
                                 <label class="form-label">विषय:</label>
-                                <div class="d-flex gap-1">
-                                    <select class="form-select" id="ghatakSubject">
-                                        {% if ghatak_subjects %}
-                                            {% for subject in ghatak_subjects %}
-                                            <option>{{ subject }}</option>
-                                            {% endfor %}
-                                        {% else %}
-                                            <option disabled>कोणतेही विषय नाही (marks save करा)</option>
-                                        {% endif %}
-                                    </select>
-                                    <button class="btn btn-outline-success btn-sm" onclick="addNewSubject('ghatak')" title="नवा विषय जोडा">
-                                        <i class="fas fa-plus"></i>
-                                    </button>
-                                    <button class="btn btn-warning btn-sm" onclick="editSubject('ghatak')" title="विषय edit करा">
-                                        <i class="fas fa-edit"></i>
-                                    </button>
-                                    <button class="btn btn-danger btn-sm" onclick="deleteSubject('ghatak')" title="विषय delete करा">
-                                        <i class="fas fa-trash"></i>
-                                    </button>
-                                </div>
+                                <select class="form-select" id="ghatakSubject">
+                                    {% if ghatak_subjects %}
+                                        {% for subject in ghatak_subjects %}
+                                        <option>{{ subject }}</option>
+                                        {% endfor %}
+                                    {% else %}
+                                        <option disabled>कोणतेही विषय नाही (Subject Management वरून जोडा)</option>
+                                    {% endif %}
+                                </select>
                             </div>
                             <div class="col-md-2">
                                 {% if teacher_class %}
