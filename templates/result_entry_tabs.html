@@ -921,7 +921,13 @@
                 if (savedMarks && savedMarks.marks_data) {
                     savedMarks.marks_data.forEach(student => {
                         // Get marks for the selected subject
-                        const subjectMarks = student[getSubjectKey(subject)];
+                        const subjectKey = getSubjectKey(subject);
+                        const subjectMarks = student[subjectKey];
+                        
+                        console.log(`🔑 Subject: "${subject}" → Key: "${subjectKey}"`);
+                        console.log(`📊 Student ${student.roll_no} data keys:`, Object.keys(student));
+                        console.log(`📝 Marks for key "${subjectKey}":`, subjectMarks);
+                        
                         if (subjectMarks !== undefined && subjectMarks !== 0) {
                             marksMap[student.roll_no] = {
                                 marks: subjectMarks === 'A' ? 'A' : subjectMarks,
