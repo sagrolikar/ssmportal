@@ -6262,15 +6262,20 @@ def get_students_api():
                 is_active=True
             ).first()
             
-            # If not found, try with just class_name (teacher_username might have suffix)
+            # For HSC_VOCATIONAL and COLLAGE, ONLY use teacher's own data (no fallback to other teachers)
+            # For regular classes, allow fallback to class_name only if teacher's data not found
             if not db_record or not db_record.student_json_data:
-                db_record = StudentData.query.filter_by(
-                    class_name=class_name_to_search,
-                    department='SCSHS',
-                    is_active=True
-                ).first()
-                if db_record:
-                    print(f"✅ DATABASE: Found students by class_name only (teacher_username mismatch)")
+                # CRITICAL: Only allow class_name fallback for regular classes, NOT for HSC_VOCATIONAL/COLLAGE
+                if division not in ['HSC_VOCATIONAL', 'COLLAGE']:
+                    db_record = StudentData.query.filter_by(
+                        class_name=class_name_to_search,
+                        department='SCSHS',
+                        is_active=True
+                    ).first()
+                    if db_record:
+                        print(f"✅ DATABASE: Found students by class_name only (teacher_username mismatch)")
+                else:
+                    print(f"⚠️ HSC_VOCATIONAL/COLLAGE: No fallback - teacher must have their own data")
             
             if db_record and db_record.student_json_data:
                 uploaded_data = json.loads(db_record.student_json_data)
