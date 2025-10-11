@@ -6325,6 +6325,7 @@ def get_students_api():
                         uploaded_standard = student.get('standard', '6th A')
                         if ' ' in uploaded_standard:
                             std_class, std_div = uploaded_standard.split(' ', 1)
+                            std_div = std_div.strip()  # Remove any extra spaces
                             # Convert "5" -> "5th", "8" -> "8th", etc.
                             if std_class.isdigit():
                                 if std_class == '5':
@@ -6340,11 +6341,14 @@ def get_students_api():
                         else:
                             std_class, std_div = '6th', 'A'
                         
-                        # Handle HSC_VOCATIONAL special case for file loading
+                        # Handle HSC_VOCATIONAL and COLLAGE special cases for file loading
                         division_match = False
                         if division == 'HSC_VOCATIONAL':
-                            # For HSC_VOCATIONAL, check if std_div contains "HSC" or "VOCATIONAL"
-                            division_match = ('HSC' in std_div or 'VOCATIONAL' in std_div or std_div == 'HSC_VOCATIONAL')
+                            # For HSC_VOCATIONAL, match if std_div is "A" (since database shows "12th A" for HSC VOCATIONAL)
+                            division_match = (std_div == 'A')
+                        elif division == 'COLLAGE':
+                            # For COLLAGE, match if std_div is "A" (since database shows "11th A" or "12th A" for COLLAGE)
+                            division_match = (std_div == 'A')
                         else:
                             division_match = (std_div == division)
                         
