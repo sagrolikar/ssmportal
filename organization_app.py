@@ -6387,37 +6387,32 @@ def get_students_api():
     # Handle special case for HSC_VOCATIONAL matching
     filtered_students = []
     for s in all_students:
-        # Standard matching - handle HSC_VOCATIONAL special case
-        standard_matches = False
+        # Standard matching
+        s_std = s['standard'].strip()
+        
+        # For HSC_VOCATIONAL and COLLAGE, student's standard is like "11th A" or "12th A"
+        # We just need to match the numeric part (11th, 12th)
         if division == 'HSC_VOCATIONAL' or division == 'COLLAGE':
-            # For HSC_VOCATIONAL/COLLAGE, student's standard field contains full class name
-            # e.g., "12th HSC_VOCATIONAL" or "11th COLLAGE"
-            # Check if student's standard contains the requested standard
-            s_std = s['standard'].strip()
-            if s_std.startswith(standard) and (division in s_std or division.replace('_', ' ') in s_std):
-                standard_matches = True
+            # Extract numeric part from student's standard (e.g., "11th A" → "11th")
+            std_parts = s_std.split()
+            s_std_numeric = std_parts[0] if std_parts else s_std
+            standard_matches = (s_std_numeric == standard)
         else:
-            # Normal exact match for regular classes
-            standard_matches = (s['standard'] == standard)
+            # Normal exact match for regular classes (e.g., "5th" == "5th")
+            standard_matches = (s_std == standard)
         
         if not standard_matches:
             continue
         
-        # Division matching - handle HSC_VOCATIONAL special case
+        # Division matching - for HSC_VOCATIONAL/COLLAGE, always match when standard matches
+        # (because these classes have only one division each)
         division_matches = False
-        if division == 'HSC_VOCATIONAL':
-            # Accept both "HSC VOCATIONAL", "HSC_VOCATIONAL", etc.
-            s_div = s.get('division', s['standard']).upper().replace(' ', '_')
-            if 'HSC' in s_div and 'VOCATIONAL' in s_div:
-                division_matches = True
-        elif division == 'COLLAGE':
-            # For COLLAGE (Arts), check division or standard field
-            s_div = s.get('division', s['standard']).upper()
-            if 'COLLAGE' in s_div:
-                division_matches = True
+        if division == 'HSC_VOCATIONAL' or division == 'COLLAGE':
+            # For special classes, if standard matches, division also matches
+            division_matches = True
         else:
-            # Normal exact match
-            division_matches = (s['division'] == division)
+            # Normal exact match for regular divisions
+            division_matches = (s.get('division', '') == division)
         
         if division_matches:
             filtered_students.append(s)
