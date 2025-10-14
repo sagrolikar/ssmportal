@@ -5503,9 +5503,17 @@ def delete_student_marks(roll_no):
         import glob
         
         # Parse class to get standard and division
-        class_parts = teacher_class.split(' ')
-        standard = class_parts[0] if class_parts else '5th'
-        division = class_parts[1] if len(class_parts) > 1 else 'A'
+        # Handle special multi-word divisions: HSC VOCATIONAL, COLLAGE
+        if 'HSC VOCATIONAL' in teacher_class:
+            standard = teacher_class.split(' ')[0]  # "12th"
+            division = 'HSC_VOCATIONAL'  # Database format with underscore
+        elif 'COLLAGE' in teacher_class:
+            standard = teacher_class.split(' ')[0]  # "11th" or "12th"
+            division = 'COLLAGE'
+        else:
+            class_parts = teacher_class.split(' ')
+            standard = class_parts[0] if class_parts else '5th'
+            division = class_parts[1] if len(class_parts) > 1 else 'A'
         
         marks_dir = 'student_marks'
         deleted_files = []
@@ -5809,9 +5817,18 @@ def delete_student_exam_participation(roll_no):
         try:
             # Get teacher's class info
             teacher_class_full = session.get('teacher_class', '5th A')
-            class_parts = teacher_class_full.split(' ')
-            teacher_standard = class_parts[0] if class_parts else '5th'
-            teacher_division = class_parts[1] if len(class_parts) > 1 else 'A'
+            
+            # Handle special multi-word divisions: HSC VOCATIONAL, COLLAGE
+            if 'HSC VOCATIONAL' in teacher_class_full:
+                teacher_standard = teacher_class_full.split(' ')[0]
+                teacher_division = 'HSC_VOCATIONAL'
+            elif 'COLLAGE' in teacher_class_full:
+                teacher_standard = teacher_class_full.split(' ')[0]
+                teacher_division = 'COLLAGE'
+            else:
+                class_parts = teacher_class_full.split(' ')
+                teacher_standard = class_parts[0] if class_parts else '5th'
+                teacher_division = class_parts[1] if len(class_parts) > 1 else 'A'
             
             # Ensure standard has 'th' suffix
             if not teacher_standard.endswith('th'):

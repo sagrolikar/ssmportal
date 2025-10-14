@@ -1934,6 +1934,27 @@
             }
         }
 
+        // Helper function to parse class correctly (handles HSC VOCATIONAL & COLLAGE)
+        function parseClassInfo(classString) {
+            if (classString.includes('HSC VOCATIONAL')) {
+                return {
+                    standard: classString.split(' ')[0],  // "12th"
+                    division: 'HSC_VOCATIONAL'  // Database format
+                };
+            } else if (classString.includes('COLLAGE')) {
+                return {
+                    standard: classString.split(' ')[0],  // "11th" or "12th"
+                    division: 'COLLAGE'
+                };
+            } else {
+                const parts = classString.split(' ');
+                return {
+                    standard: parts[0] || '5',
+                    division: parts[1] || 'A'
+                };
+            }
+        }
+
         // Clear All Marks Function for First Term - TAB SPECIFIC ISOLATION  
         async function clearAllMarks() {
             const confirmation = confirm(`⚠️ खात्री करा: प्रथम सत्र परीक्षा के सर्व विद्यार्थ्यांचे marks clear करायचे?\n\nफक्त प्रथम सत्र चे marks clear होतील!\nघटक चाचणी आणि द्वितीय सत्र चे marks intact राहतील!\n\nही क्रिया अपरिवर्तनीय आहे!`);
@@ -1949,10 +1970,10 @@
                 
                 const targetClass = document.getElementById('firstTermClass').value || getCurrentClass();
                 
-                // Parse class into standard and division
-                const classParts = targetClass.split(' ');
-                const standard = classParts[0] || '5';
-                const division = classParts[1] || 'A';
+                // Parse class into standard and division (handles HSC VOCATIONAL & COLLAGE)
+                const classInfo = parseClassInfo(targetClass);
+                const standard = classInfo.standard;
+                const division = classInfo.division;
                 
                 // Call TAB-SPECIFIC clear API for first term
                 const response = await fetch('/api/clear-tab-specific-marks', {
@@ -2003,10 +2024,10 @@
                 
                 const targetClass = document.getElementById('firstTermClass').value || getCurrentClass();
                 
-                // Parse class into standard and division
-                const classParts = targetClass.split(' ');
-                const standard = classParts[0] || '5';
-                const division = classParts[1] || 'A';
+                // Parse class into standard and division (handles HSC VOCATIONAL & COLLAGE)
+                const classInfo = parseClassInfo(targetClass);
+                const standard = classInfo.standard;
+                const division = classInfo.division;
                 
                 // Call TAB-SPECIFIC clear API for first term
                 const response = await fetch('/api/clear-tab-specific-marks', {
@@ -2057,10 +2078,10 @@
                 
                 const targetClass = document.getElementById('secondTermClass').value || getCurrentClass();
                 
-                // Parse class into standard and division
-                const classParts = targetClass.split(' ');
-                const standard = classParts[0] || '5';
-                const division = classParts[1] || 'A';
+                // Parse class into standard and division (handles HSC VOCATIONAL & COLLAGE)
+                const classInfo = parseClassInfo(targetClass);
+                const standard = classInfo.standard;
+                const division = classInfo.division;
                 
                 // Call TAB-SPECIFIC clear API for second term
                 const response = await fetch('/api/clear-tab-specific-marks', {
@@ -2119,10 +2140,10 @@
                     targetClass = window.teacherClass;
                 }
                 
-                // Parse class into standard and division
-                const classParts = targetClass.split(' ');
-                const standard = classParts[0] || '5';
-                const division = classParts[1] || 'A';
+                // Parse class into standard and division (handles HSC VOCATIONAL & COLLAGE)
+                const classInfo = parseClassInfo(targetClass);
+                const standard = classInfo.standard;
+                const division = classInfo.division;
                 
                 // Call TAB-SPECIFIC clear API
                 const response = await fetch('/api/clear-tab-specific-marks', {
@@ -2176,10 +2197,10 @@
                 
                 const targetClass = document.getElementById('secondTermClass').value || getCurrentClass();
                 
-                // Parse class into standard and division
-                const classParts = targetClass.split(' ');
-                const standard = classParts[0] || '5';
-                const division = classParts[1] || 'A';
+                // Parse class into standard and division (handles HSC VOCATIONAL & COLLAGE)
+                const classInfo = parseClassInfo(targetClass);
+                const standard = classInfo.standard;
+                const division = classInfo.division;
                 
                 // Call TAB-SPECIFIC clear API for second term
                 const response = await fetch('/api/clear-tab-specific-marks', {
