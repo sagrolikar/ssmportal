@@ -1173,23 +1173,22 @@
                 
                 // Build subject marks DYNAMICALLY with SAFE ENCODING for special characters
                 const subjectMarksHtml = availableSubjects.map(subject => {
-                    let marks = 0;
-                    
-                    // ✅ FIXED: Get marks directly from FLAT structure (supports ALL subjects including custom ones)
-                    if (student[subject] !== undefined) {
-                        marks = student[subject];
-                    }
+                    let marks = student[subject];  // Get marks directly (could be undefined)
                     
                     console.log(`🔍 SUBJECT MAPPING (FLAT): ${subject} = ${marks} for Roll ${rollNo}`);
                     
-                    // FIXED: Display logic with proper mark validation
-                    let displayValue = 'A';
-                    if (marks === -1) {
-                        displayValue = 'A';  // Absent
-                    } else if (marks >= 0) {  // CHANGED: >= 0 instead of > 0 to include zero marks
-                        displayValue = marks;  // Actual marks (including 0)
+                    // ✅ FIXED: Display logic - handle both 'A' string and -1 number from backend
+                    let displayValue;
+                    if (marks === -1 || marks === 'A' || marks === 'a') {
+                        displayValue = 'A';  // Explicitly absent (backend sends 'A' string)
+                    } else if (marks === null || marks === undefined) {
+                        displayValue = '-';  // Not available/not applicable for this student
+                    } else if (typeof marks === 'number' && marks >= 0) {
+                        displayValue = marks;  // Actual marks (including 0 if entered)
+                    } else if (typeof marks === 'string' && !isNaN(marks)) {
+                        displayValue = parseInt(marks);  // String numbers from backend
                     } else {
-                        displayValue = 'A';   // Invalid marks
+                        displayValue = '-';  // Invalid/other cases
                     }
                     
                     // SAFE encoding for DOM IDs with special characters
@@ -2723,14 +2722,18 @@
                                     // Subject marks in dynamic order (includes custom subjects) with safe defaults
                                     dynamicSubjects.forEach(subject => {
                                         const marks = student.subjectMarks?.[subject];
-                                        // ✅ FIX: Only show 'A' for explicitly absent marks (-1), not for 0 or missing
+                                        // ✅ FIX: Handle both 'A' string and -1 number from backend
                                         let display;
-                                        if (marks === -1) {
-                                            display = 'A';  // Absent
-                                        } else if (marks == null || marks === undefined || isNaN(marks)) {
+                                        if (marks === -1 || marks === 'A' || marks === 'a') {
+                                            display = 'A';  // Explicitly absent
+                                        } else if (marks == null || marks === undefined) {
                                             display = '-';  // Not available/not applicable
+                                        } else if (typeof marks === 'number' && marks >= 0) {
+                                            display = marks;  // Actual marks (number)
+                                        } else if (typeof marks === 'string' && !isNaN(marks)) {
+                                            display = parseInt(marks);  // String numbers
                                         } else {
-                                            display = marks;  // Actual marks (including 0)
+                                            display = '-';  // Invalid/other
                                         }
                                         tableHTML += `<td style="border: 1px solid #000; padding: 4px; text-align: center;">${display}</td>`;
                                     });
