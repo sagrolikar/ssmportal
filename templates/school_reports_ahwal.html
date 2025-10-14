@@ -2637,10 +2637,10 @@
                                                 const subjectMarks = {};
                                                 
                                                 // Map subject marks (after removing checkbox & buttons)
-                                                // Structure: roll, name, standard, mobile, ...subjects..., total, %, grade, result
-                                                // Start from index 4 (after roll, name, standard, mobile)
+                                                // Structure: roll, name, ...subjects..., total, %, grade, result
+                                                // Start from index 2 (after roll, name)
                                                 // End at cells.length - 4 (before total, %, grade, result)
-                                                for (let i = 4; i < cells.length - 4; i++) {
+                                                for (let i = 2; i < cells.length - 4; i++) {
                                                     if (headerCells[i]) {
                                                         const subject = headerCells[i].textContent.trim();
                                                         const marks = parseInt(cells[i].textContent) || 0;
