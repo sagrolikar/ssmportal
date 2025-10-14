@@ -6005,14 +6005,14 @@ def result_entry():
                     for s in file_data:
                         student_standard = s.get('standard', '')
                         
-                        # Multiple matching strategies for 10th C data:
+                        # ✅ FIXED: Exact class matching only (no fuzzy contains logic)
+                        # Multiple matching strategies for different formats:
                         # 1. Direct match: "10 C" == "10 C" 
                         # 2. Class number + division: "10" + "C" matches "10 C"
-                        # 3. Flexible matching with/without "th"
+                        # 3. With/without "th" suffix: "10th C" or "10 C"
                         if (student_standard == teacher_class or  # Direct match
                             student_standard == f"{teacher_class_num} {teacher_div}" or  # "10 C"
-                            student_standard == f"{teacher_class_num}th {teacher_div}" or  # "10th C"  
-                            (teacher_class_num in student_standard and teacher_div in student_standard)):  # Contains both
+                            student_standard == f"{teacher_class_num}th {teacher_div}"):  # "10th C"
                             filtered_data.append(s)
                     if filtered_data:
                         uploaded_data = filtered_data

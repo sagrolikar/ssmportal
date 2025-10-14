@@ -2723,7 +2723,15 @@
                                     // Subject marks in dynamic order (includes custom subjects) with safe defaults
                                     dynamicSubjects.forEach(subject => {
                                         const marks = student.subjectMarks?.[subject];
-                                        const display = (marks == null || isNaN(marks) || marks <= 0) ? 'A' : marks;
+                                        // ✅ FIX: Only show 'A' for explicitly absent marks (-1), not for 0 or missing
+                                        let display;
+                                        if (marks === -1) {
+                                            display = 'A';  // Absent
+                                        } else if (marks == null || marks === undefined || isNaN(marks)) {
+                                            display = '-';  // Not available/not applicable
+                                        } else {
+                                            display = marks;  // Actual marks (including 0)
+                                        }
                                         tableHTML += `<td style="border: 1px solid #000; padding: 4px; text-align: center;">${display}</td>`;
                                     });
                                     
