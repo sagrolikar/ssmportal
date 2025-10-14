@@ -5785,9 +5785,26 @@ def delete_student_exam_participation(roll_no):
         try:
             # Get teacher's actual division from session
             teacher_class_full = session.get('teacher_class', '5th A')
+            
+            # UNIVERSAL CLASS PARSER - Handles all formats
             class_parts = teacher_class_full.split(' ')
             teacher_standard = class_parts[0] if class_parts else '5th'
-            teacher_division = class_parts[1] if len(class_parts) > 1 else 'A'
+            
+            # Handle multi-word divisions
+            if len(class_parts) >= 3:
+                teacher_division = '_'.join(class_parts[1:])
+            elif len(class_parts) == 2:
+                teacher_division = class_parts[1]
+            else:
+                teacher_division = 'A'
+            
+            # Normalize known formats to database format
+            if 'HSC' in teacher_division.upper() and 'VOCATIONAL' in teacher_division.upper():
+                teacher_division = 'HSC_VOCATIONAL'
+            elif teacher_division.upper() in ['COLLAGE', 'ARTS', 'ART']:
+                teacher_division = 'COLLAGE'
+            elif teacher_division.upper() == 'BBA':
+                teacher_division = 'BBA'
             
             marks_pattern = f"student_marks/ghatak_{teacher_standard}_{teacher_division}_*_चाचणी 1_*.json"
             marks_files = glob.glob(marks_pattern)
