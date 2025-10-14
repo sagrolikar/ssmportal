@@ -5760,16 +5760,67 @@ def delete_student_exam_participation(roll_no):
         except Exception as e:
             print(f"Error finding marks files: {e}")
         
-        if student_deleted or marks_deleted > 0:
+        # 🔥 DELETE FROM DATABASE (GhatakMarks, FirstTermMarks, SecondTermMarks)
+        db_deleted = 0
+        try:
+            from models import GhatakMarks, FirstTermMarks, SecondTermMarks
+            
+            # Get teacher's class info
+            teacher_class_full = session.get('teacher_class', '5th A')
+            class_parts = teacher_class_full.split(' ')
+            teacher_standard = class_parts[0] if class_parts else '5th'
+            teacher_division = class_parts[1] if len(class_parts) > 1 else 'A'
+            
+            # Ensure standard has 'th' suffix
+            if not teacher_standard.endswith('th'):
+                teacher_standard = f'{teacher_standard}th'
+            
+            # Delete from GhatakMarks
+            ghatak_deleted = GhatakMarks.query.filter_by(
+                roll_no=str(roll_no),
+                standard=teacher_standard,
+                division=teacher_division
+            ).delete()
+            
+            # Delete from FirstTermMarks
+            first_deleted = FirstTermMarks.query.filter_by(
+                roll_no=str(roll_no),
+                standard=teacher_standard,
+                division=teacher_division
+            ).delete()
+            
+            # Delete from SecondTermMarks
+            second_deleted = SecondTermMarks.query.filter_by(
+                roll_no=str(roll_no),
+                standard=teacher_standard,
+                division=teacher_division
+            ).delete()
+            
+            db.session.commit()
+            db_deleted = ghatak_deleted + first_deleted + second_deleted
+            
+            print(f"✅ DATABASE DELETE: Roll {roll_no} from {teacher_standard} {teacher_division}")
+            print(f"   - GhatakMarks: {ghatak_deleted}")
+            print(f"   - FirstTermMarks: {first_deleted}")
+            print(f"   - SecondTermMarks: {second_deleted}")
+            
+        except Exception as e:
+            print(f"❌ Database delete error: {e}")
+            db.session.rollback()
+        
+        if student_deleted or marks_deleted > 0 or db_deleted > 0:
             message = f"विद्यार्थी roll {roll_no} डिलीट झाला"
             if marks_deleted > 0:
-                message += f" आणि {marks_deleted} subjects चे marks डिलीट झाले"
+                message += f" (JSON: {marks_deleted} files)"
+            if db_deleted > 0:
+                message += f" (Database: {db_deleted} marks)"
             
             return jsonify({
                 'success': True, 
                 'message': message,
                 'student_deleted': student_deleted,
-                'marks_deleted': marks_deleted
+                'marks_deleted': marks_deleted,
+                'db_deleted': db_deleted
             })
         else:
             return jsonify({
