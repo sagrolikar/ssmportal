@@ -5503,17 +5503,26 @@ def delete_student_marks(roll_no):
         import glob
         
         # Parse class to get standard and division
-        # Handle special multi-word divisions: HSC VOCATIONAL, COLLAGE
-        if 'HSC VOCATIONAL' in teacher_class:
-            standard = teacher_class.split(' ')[0]  # "12th"
-            division = 'HSC_VOCATIONAL'  # Database format with underscore
-        elif 'COLLAGE' in teacher_class:
-            standard = teacher_class.split(' ')[0]  # "11th" or "12th"
-            division = 'COLLAGE'
+        # UNIVERSAL CLASS PARSER - Handles all formats
+        class_parts = teacher_class.split(' ')
+        standard = class_parts[0] if class_parts else '5th'
+        
+        # Handle multi-word divisions
+        if len(class_parts) >= 3:
+            # "12th HSC VOCATIONAL" → division = "HSC_VOCATIONAL"
+            division = '_'.join(class_parts[1:])  # Join all parts after standard
+        elif len(class_parts) == 2:
+            division = class_parts[1]
         else:
-            class_parts = teacher_class.split(' ')
-            standard = class_parts[0] if class_parts else '5th'
-            division = class_parts[1] if len(class_parts) > 1 else 'A'
+            division = 'A'
+        
+        # Normalize known formats to database format
+        if 'HSC' in division.upper() and 'VOCATIONAL' in division.upper():
+            division = 'HSC_VOCATIONAL'
+        elif division.upper() in ['COLLAGE', 'ARTS', 'ART']:
+            division = 'COLLAGE'
+        elif division.upper() == 'BBA':
+            division = 'BBA'
         
         marks_dir = 'student_marks'
         deleted_files = []
@@ -5818,17 +5827,26 @@ def delete_student_exam_participation(roll_no):
             # Get teacher's class info
             teacher_class_full = session.get('teacher_class', '5th A')
             
-            # Handle special multi-word divisions: HSC VOCATIONAL, COLLAGE
-            if 'HSC VOCATIONAL' in teacher_class_full:
-                teacher_standard = teacher_class_full.split(' ')[0]
-                teacher_division = 'HSC_VOCATIONAL'
-            elif 'COLLAGE' in teacher_class_full:
-                teacher_standard = teacher_class_full.split(' ')[0]
-                teacher_division = 'COLLAGE'
+            # UNIVERSAL CLASS PARSER - Handles all formats
+            class_parts = teacher_class_full.split(' ')
+            teacher_standard = class_parts[0] if class_parts else '5th'
+            
+            # Handle multi-word divisions
+            if len(class_parts) >= 3:
+                # "12th HSC VOCATIONAL" → division = "HSC_VOCATIONAL"
+                teacher_division = '_'.join(class_parts[1:])  # Join all parts after standard
+            elif len(class_parts) == 2:
+                teacher_division = class_parts[1]
             else:
-                class_parts = teacher_class_full.split(' ')
-                teacher_standard = class_parts[0] if class_parts else '5th'
-                teacher_division = class_parts[1] if len(class_parts) > 1 else 'A'
+                teacher_division = 'A'
+            
+            # Normalize known formats to database format
+            if 'HSC' in teacher_division.upper() and 'VOCATIONAL' in teacher_division.upper():
+                teacher_division = 'HSC_VOCATIONAL'
+            elif teacher_division.upper() in ['COLLAGE', 'ARTS', 'ART']:
+                teacher_division = 'COLLAGE'
+            elif teacher_division.upper() == 'BBA':
+                teacher_division = 'BBA'
             
             # Ensure standard has 'th' suffix
             if not teacher_standard.endswith('th'):

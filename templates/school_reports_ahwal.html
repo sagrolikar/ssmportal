@@ -1934,25 +1934,32 @@
             }
         }
 
-        // Helper function to parse class correctly (handles HSC VOCATIONAL & COLLAGE)
+        // UNIVERSAL CLASS PARSER - Handles all formats (HSC VOCATIONAL, COLLAGE, BBA, etc.)
         function parseClassInfo(classString) {
-            if (classString.includes('HSC VOCATIONAL')) {
-                return {
-                    standard: classString.split(' ')[0],  // "12th"
-                    division: 'HSC_VOCATIONAL'  // Database format
-                };
-            } else if (classString.includes('COLLAGE')) {
-                return {
-                    standard: classString.split(' ')[0],  // "11th" or "12th"
-                    division: 'COLLAGE'
-                };
+            const parts = classString.split(' ');
+            const standard = parts[0] || '5';
+            let division;
+            
+            // Handle multi-word divisions
+            if (parts.length >= 3) {
+                // "12th HSC VOCATIONAL" → "HSC_VOCATIONAL"
+                division = parts.slice(1).join('_');
+            } else if (parts.length === 2) {
+                division = parts[1];
             } else {
-                const parts = classString.split(' ');
-                return {
-                    standard: parts[0] || '5',
-                    division: parts[1] || 'A'
-                };
+                division = 'A';
             }
+            
+            // Normalize known formats to database format
+            if (division.toUpperCase().includes('HSC') && division.toUpperCase().includes('VOCATIONAL')) {
+                division = 'HSC_VOCATIONAL';
+            } else if (['COLLAGE', 'ARTS', 'ART'].includes(division.toUpperCase())) {
+                division = 'COLLAGE';
+            } else if (division.toUpperCase() === 'BBA') {
+                division = 'BBA';
+            }
+            
+            return { standard, division };
         }
 
         // Clear All Marks Function for First Term - TAB SPECIFIC ISOLATION  
