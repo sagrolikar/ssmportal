@@ -2871,11 +2871,16 @@
                 // Delete each student one by one
                 for (const rollNo of selectedRollNos) {
                     try {
-                        const response = await fetch(`/school-reports/delete-student/${rollNo}`, {
+                        // Get active tab ID for database delete
+                        const activeTab = document.querySelector('.nav-pills .nav-link.active');
+                        const activeTabId = activeTab ? activeTab.getAttribute('data-bs-target') : '#unitTest';
+                        
+                        const response = await fetch(`/school-reports/delete-student-marks/${rollNo}`, {
                             method: 'DELETE',
                             headers: {
                                 'Content-Type': 'application/json',
-                                'Exam-Type': examTypes[tabType] || 'unit_test_1'
+                                'Exam-Type': examTypes[tabType] || 'unit_test_1',
+                                'Tab-Type': activeTabId  // Send tab ID for database delete
                             }
                         });
                         
