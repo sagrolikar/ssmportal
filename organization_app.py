@@ -5629,10 +5629,56 @@ def delete_student_marks(roll_no):
                         except Exception as e:
                             print(f"Error processing {file_path}: {e}")
         
+        # 🔥 DELETE FROM DATABASE - Based on tab type
+        db_deleted = 0
+        try:
+            from models import GhatakMarks, FirstTermMarks, SecondTermMarks
+            
+            # Ensure standard has 'th' suffix
+            if not standard.endswith('th'):
+                standard = f'{standard}th'
+            
+            print(f"🗑️ DATABASE DELETE: Roll {roll_no}, Standard {standard}, Division {division}, Tab {tab_id}")
+            
+            if tab_id == '#unitTest':
+                # Delete from GhatakMarks only
+                db_deleted = GhatakMarks.query.filter_by(
+                    roll_no=str(roll_no),
+                    standard=standard,
+                    division=division
+                ).delete()
+                print(f"   - GhatakMarks: {db_deleted} rows deleted")
+                
+            elif tab_id == '#firstExam':
+                # Delete from FirstTermMarks only
+                db_deleted = FirstTermMarks.query.filter_by(
+                    roll_no=str(roll_no),
+                    standard=standard,
+                    division=division
+                ).delete()
+                print(f"   - FirstTermMarks: {db_deleted} rows deleted")
+                
+            elif tab_id == '#secondExam':
+                # Delete from SecondTermMarks only
+                db_deleted = SecondTermMarks.query.filter_by(
+                    roll_no=str(roll_no),
+                    standard=standard,
+                    division=division
+                ).delete()
+                print(f"   - SecondTermMarks: {db_deleted} rows deleted")
+            
+            db.session.commit()
+            print(f"✅ DATABASE DELETE SUCCESS: {db_deleted} marks deleted for Roll {roll_no}")
+            
+        except Exception as e:
+            print(f"❌ Database delete error: {e}")
+            db.session.rollback()
+        
         return jsonify({
             'success': True,
-            'message': f'Student Roll {roll_no} marks deleted from {tab_id} only',
+            'message': f'Student Roll {roll_no} marks deleted from {tab_id} (JSON: {len(deleted_files)}, DB: {db_deleted})',
             'deleted_from': deleted_files,
+            'db_deleted': db_deleted,
             'tab_isolated': True
         })
         
