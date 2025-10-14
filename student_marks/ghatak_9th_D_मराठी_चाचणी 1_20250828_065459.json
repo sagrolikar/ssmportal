@@ -9,42 +9,6 @@
   },
   "marks_data": [
     {
-      "roll_no": "1",
-      "name": "आंबे शिवशंकर पिरगोंडा",
-      "marks": 0,
-      "grade": "F",
-      "status": "अनुत्तीर्ण",
-      "test_type": "घटक चाचणी",
-      "test_no": "चाचणी 1",
-      "subject": "मराठी",
-      "standard": "9th",
-      "division": "D"
-    },
-    {
-      "roll_no": "2",
-      "name": "अंकेश्वर साईनाथ आबाभोई",
-      "marks": 0,
-      "grade": "F",
-      "status": "अनुत्तीर्ण",
-      "test_type": "घटक चाचणी",
-      "test_no": "चाचणी 1",
-      "subject": "मराठी",
-      "standard": "9th",
-      "division": "D"
-    },
-    {
-      "roll_no": "3",
-      "name": "अंकेश्वर श्रीकांत धर्माजी",
-      "marks": 0,
-      "grade": "F",
-      "status": "अनुत्तीर्ण",
-      "test_type": "घटक चाचणी",
-      "test_no": "चाचणी 1",
-      "subject": "मराठी",
-      "standard": "9th",
-      "division": "D"
-    },
-    {
       "roll_no": "4",
       "name": "अजनीकर प्रतीक्षा सुनील",
       "marks": 0,

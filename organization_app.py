@@ -5632,8 +5632,6 @@ def delete_student_marks(roll_no):
         # 🔥 DELETE FROM DATABASE - Based on tab type
         db_deleted = 0
         try:
-            from models import GhatakMarks, FirstTermMarks, SecondTermMarks
-            
             # Ensure standard has 'th' suffix
             if not standard.endswith('th'):
                 standard = f'{standard}th'
@@ -5809,8 +5807,6 @@ def delete_student_exam_participation(roll_no):
         # 🔥 DELETE FROM DATABASE (GhatakMarks, FirstTermMarks, SecondTermMarks)
         db_deleted = 0
         try:
-            from models import GhatakMarks, FirstTermMarks, SecondTermMarks
-            
             # Get teacher's class info
             teacher_class_full = session.get('teacher_class', '5th A')
             class_parts = teacher_class_full.split(' ')

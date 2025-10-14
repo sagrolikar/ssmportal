@@ -9,42 +9,6 @@
   },
   "marks_data": [
     {
-      "roll_no": "1",
-      "name": "Siddharth Ratnadeep Bagate",
-      "marks": 0,
-      "grade": "F",
-      "status": "अनुत्तीर्ण",
-      "test_type": "घटक चाचणी",
-      "test_no": "चाचणी 1",
-      "subject": "मराठी",
-      "standard": "6th",
-      "division": "C"
-    },
-    {
-      "roll_no": "2",
-      "name": "Prem Datta Dhumal",
-      "marks": 0,
-      "grade": "F",
-      "status": "अनुत्तीर्ण",
-      "test_type": "घटक चाचणी",
-      "test_no": "चाचणी 1",
-      "subject": "मराठी",
-      "standard": "6th",
-      "division": "C"
-    },
-    {
-      "roll_no": "3",
-      "name": "Prem Datta Dhumal",
-      "marks": 0,
-      "grade": "F",
-      "status": "अनुत्तीर्ण",
-      "test_type": "घटक चाचणी",
-      "test_no": "चाचणी 1",
-      "subject": "मराठी",
-      "standard": "6th",
-      "division": "C"
-    },
-    {
       "roll_no": "4",
       "name": "Gouresh Ramji Halburge",
       "marks": 0,
