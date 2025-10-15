@@ -8626,24 +8626,47 @@ def download_sms_sheet(class_name, division=None):
                         
                         std_for_query = student_class + 'th' if student_class else ''
                         
+                        # 🔥 Get proper subject order from Subject Management
+                        subject_order = []
                         try:
-                            marks_records = GhatakMarks.query.filter_by(
+                            configured_subjects = Subject.query.filter_by(
                                 standard=std_for_query,
-                                division=student_division if student_division else '',
-                                roll_no=roll_no,
-                                test_no='चाचणी 1'
-                            ).all()
+                                division=student_division if student_division else 'A',
+                                exam_type='घटक चाचणी'
+                            ).order_by(Subject.id).all()
+                            subject_order = [s.name for s in configured_subjects]
+                            print(f"📚 Subject order from Subject Management: {subject_order}")
+                        except:
+                            pass
+                        
+                        try:
+                            # 🔥 Try all tests (चाचणी 1, 2, 3, 4) - use most recent with data
+                            marks_records = []
+                            test_found = None
+                            for test_num in [4, 3, 2, 1]:  # Check latest first
+                                test_name = f'चाचणी {test_num}'
+                                temp_records = GhatakMarks.query.filter_by(
+                                    standard=std_for_query,
+                                    division=student_division if student_division else '',
+                                    roll_no=roll_no,
+                                    test_no=test_name
+                                ).all()
+                                if temp_records:
+                                    marks_records = temp_records
+                                    test_found = test_name
+                                    break
                             
                             if marks_records:
                                 marks_found = True
                                 for record in marks_records:
                                     subject = record.subject
                                     marks = record.marks if record.marks is not None else 0
+                                    # 🔥 Include all marks (even 0 for absent/fail students)
+                                    student_marks[subject] = marks if marks >= 0 else 0
                                     if marks > 0:
-                                        student_marks[subject] = marks
                                         total_marks += marks
                                 
-                                print(f"✅ Marks for {student.get('marathi_name', 'N/A')[:20]} Roll {roll_no}: {student_marks}")
+                                print(f"✅ Marks for {student.get('marathi_name', 'N/A')[:20]} Roll {roll_no} ({test_found}): {student_marks}")
                         except Exception as e:
                             print(f"❌ Error: {e}")
                         
@@ -8666,15 +8689,24 @@ def download_sms_sheet(class_name, division=None):
                         
                         # Create student row with DYNAMIC subjects
                         sms_row = {
-                            'Exam Name': f'{clean_class_name}th Class Second Unit Test',
+                            'Exam Name': f'{clean_class_name}th Class घटक चाचणी रहा पाहणी 2',
                             'Mobile No': mobile_number,
                             'Name': student_name,
                             'Roll No': student.get('roll_no', '')
                         }
                         
-                        # Add marks for ACTUAL subjects found in database (dynamic columns)
-                        for subject, marks in sorted(student_marks.items()):
-                            sms_row[subject] = marks
+                        # 🔥 Add marks IN PROPER ORDER (from Subject Management, not alphabetically!)
+                        if subject_order:
+                            # Use configured subject order
+                            for subject in subject_order:
+                                if subject in student_marks:
+                                    sms_row[subject] = student_marks[subject]
+                                else:
+                                    sms_row[subject] = 0  # Show 0 for missing subjects
+                        else:
+                            # Fallback: Use database order (not sorted!)
+                            for subject, marks in student_marks.items():
+                                sms_row[subject] = marks
                         
                         # Add totals at the end
                         sms_row['Total'] = total_marks
