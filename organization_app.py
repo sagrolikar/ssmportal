@@ -9144,6 +9144,28 @@ def download_filtered_sms_sheet():
                     total_marks = 0
                     marks_found = False
                     
+                    # 🔥 Get proper subject order from Subject Management
+                    subject_order = []
+                    try:
+                        configured_subjects = Subject.query.filter_by(
+                            standard=table_standard,
+                            division=table_division,
+                            exam_type='घटक चाचणी'
+                        ).order_by(Subject.id).all()
+                        subject_order = [s.name for s in configured_subjects]
+                        print(f"📚 Subject order from Subject Management: {subject_order}")
+                    except:
+                        pass
+                    
+                    # 🔥 FALLBACK: If no subject order from Subject Management, use standard order
+                    if not subject_order:
+                        # Default subject order for 9th/10th standard
+                        if table_standard in ['9th', '10th']:
+                            subject_order = ['इंग्रजी', 'गणित', 'मराठी', 'विज्ञान/परिसर अ.१', 'सा. शास्त्र/परिसर अ.२/v1/v3', 'हिंदी/संस्कृत']
+                        else:
+                            subject_order = ['मराठी', 'इंग्रजी', 'गणित', 'विज्ञान/परिसर अ.१', 'सा. शास्त्र/परिसर अ.२/v1/v3', 'हिंदी']
+                        print(f"📚 Using fallback subject order for {table_standard}: {subject_order}")
+                    
                     # Query database for marks
                     try:
                         marks_records = GhatakMarks.query.filter_by(
@@ -9222,9 +9244,18 @@ def download_filtered_sms_sheet():
                         'Roll No': student.get('roll_no', '')
                     }
                     
-                    # Add marks for ACTUAL subjects found in database (dynamic columns)
-                    for subject, marks in sorted(student_marks.items()):
-                        student_row[subject] = format_marks(marks)
+                    # 🔥 Add marks IN PROPER ORDER (from Subject Management, not alphabetically!)
+                    if subject_order:
+                        # Use configured subject order
+                        for subject in subject_order:
+                            if subject in student_marks:
+                                student_row[subject] = format_marks(student_marks[subject])
+                            else:
+                                student_row[subject] = 0  # Show 0 for missing subjects
+                    else:
+                        # Fallback: Use database order (not sorted!)
+                        for subject, marks in student_marks.items():
+                            student_row[subject] = format_marks(marks)
                     
                     # Add totals at the end
                     student_row['Total'] = valid_total if marks_found else 0
