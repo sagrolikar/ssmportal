@@ -8705,7 +8705,9 @@ def download_sms_sheet(class_name, division=None):
                         }
                         
                         # 🔥 Add marks IN PROPER ORDER (from Subject Management, not alphabetically!)
+                        print(f"🔍 DEBUG: subject_order = {subject_order}, length = {len(subject_order)}")
                         if subject_order:
+                            print(f"✅ Using subject order: {subject_order}")
                             # Use configured subject order
                             for subject in subject_order:
                                 if subject in student_marks:
@@ -8713,6 +8715,7 @@ def download_sms_sheet(class_name, division=None):
                                 else:
                                     sms_row[subject] = 0  # Show 0 for missing subjects
                         else:
+                            print(f"⚠️ NO subject order! Using database order (WILL BE WRONG!)")
                             # Fallback: Use database order (not sorted!)
                             for subject, marks in student_marks.items():
                                 sms_row[subject] = marks
