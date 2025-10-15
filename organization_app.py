@@ -3897,33 +3897,60 @@ def school_reports_ahwal():
                     ).all()
                     print(f"✅ Loaded {len(marks_records)} द्वितीय सत्र records from database")
                 
+                # 🔥 LOAD STUDENT NAMES from StudentData table (same as गुण भरा page)
+                studentdata_names = {}
+                try:
+                    teacher_id = session.get('teacher_username', 'unknown')
+                    teacher_class = session.get('teacher_class', '')
+                    
+                    # Build class name for database query
+                    class_name_to_search = f"{standard} {division}"
+                    
+                    # Query StudentData table
+                    db_record = StudentData.query.filter_by(
+                        teacher_username=teacher_id,
+                        class_name=class_name_to_search,
+                        department='SCSHS',
+                        is_active=True
+                    ).first()
+                    
+                    # Fallback: try class_name only
+                    if not db_record or not db_record.student_json_data:
+                        db_record = StudentData.query.filter_by(
+                            class_name=class_name_to_search,
+                            department='SCSHS',
+                            is_active=True
+                        ).first()
+                    
+                    # Extract names from JSON
+                    if db_record and db_record.student_json_data:
+                        uploaded_data = json.loads(db_record.student_json_data)
+                        for student in uploaded_data:
+                            roll_key = str(student.get('roll_no', ''))
+                            name_value = student.get('marathi_name', student.get('english_name', ''))
+                            if roll_key and name_value:
+                                studentdata_names[roll_key] = name_value
+                        print(f"✅ Loaded {len(studentdata_names)} Marathi names from StudentData for {class_name_to_search}")
+                except Exception as e:
+                    print(f"⚠️ Error loading StudentData names: {e}")
+                
                 # Group by roll number
                 student_marks = {}
                 for mark in marks_records:
                     roll = str(mark.roll_no)
                     if roll not in student_marks:
-                        # 🔥 Get name from uploaded data OR database OR Student table OR fallback
+                        # 🔥 Get name from uploaded data OR StudentData table OR database OR fallback
                         db_name = mark.name if hasattr(mark, 'name') and mark.name else None
                         
-                        # Try multiple sources for student name
+                        # Try multiple sources for student name (PRIORITY ORDER)
                         if student_names.get(roll):
                             student_name = student_names.get(roll)
+                        elif studentdata_names.get(roll):
+                            student_name = studentdata_names.get(roll)
                         elif db_name and db_name.strip():
                             student_name = db_name
                         else:
-                            # 🆕 FALLBACK: Query Student table for name
-                            try:
-                                student_record = Student.query.filter_by(
-                                    standard=standard,
-                                    division=division,
-                                    roll_number=roll
-                                ).first()
-                                if student_record and student_record.name:
-                                    student_name = student_record.name
-                                else:
-                                    student_name = f'रोल क्र. {roll}'
-                            except:
-                                student_name = f'रोल क्र. {roll}'
+                            student_name = f'रोल क्र. {roll}'
                         
                         student_marks[roll] = {
                             'roll_no': roll,
