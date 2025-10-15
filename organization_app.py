@@ -3902,15 +3902,28 @@ def school_reports_ahwal():
                 for mark in marks_records:
                     roll = str(mark.roll_no)
                     if roll not in student_marks:
-                        # 🔥 Get name from uploaded data OR database OR fallback
+                        # 🔥 Get name from uploaded data OR database OR Student table OR fallback
                         db_name = mark.name if hasattr(mark, 'name') and mark.name else None
-                        # If no name available, show Roll No prominently
+                        
+                        # Try multiple sources for student name
                         if student_names.get(roll):
                             student_name = student_names.get(roll)
                         elif db_name and db_name.strip():
                             student_name = db_name
                         else:
-                            student_name = f'रोल क्र. {roll}'
+                            # 🆕 FALLBACK: Query Student table for name
+                            try:
+                                student_record = Student.query.filter_by(
+                                    standard=standard,
+                                    division=division,
+                                    roll_number=roll
+                                ).first()
+                                if student_record and student_record.name:
+                                    student_name = student_record.name
+                                else:
+                                    student_name = f'रोल क्र. {roll}'
+                            except:
+                                student_name = f'रोल क्र. {roll}'
                         
                         student_marks[roll] = {
                             'roll_no': roll,
