@@ -3861,7 +3861,24 @@ def school_reports_ahwal():
                 if not standard.endswith('th'):
                     standard = f'{standard}th'
                 
-                # Load marks from appropriate table
+                # 🔥 STEP 1: Load student names from uploaded file (if exists)
+                student_names = {}
+                if teacher_files:
+                    try:
+                        with open(teacher_files[0], 'r', encoding='utf-8') as f:
+                            uploaded_data = json.load(f)
+                        for student in uploaded_data:
+                            roll = str(student.get('roll_no', ''))
+                            name = (student.get('marathi_name') or 
+                                   student.get('english_name') or 
+                                   student.get('name', ''))
+                            if roll and name:
+                                student_names[roll] = name
+                        print(f"✅ Loaded {len(student_names)} student names from uploaded file")
+                    except:
+                        pass
+                
+                # 🔥 STEP 2: Load marks from appropriate table
                 from sqlalchemy import and_
                 if tab_type == 'first':
                     marks_records = FirstTermMarks.query.filter(
@@ -3885,9 +3902,13 @@ def school_reports_ahwal():
                 for mark in marks_records:
                     roll = str(mark.roll_no)
                     if roll not in student_marks:
+                        # 🔥 Get name from uploaded data OR database OR fallback
+                        db_name = mark.name if hasattr(mark, 'name') and mark.name else None
+                        student_name = student_names.get(roll) or db_name or f'Student {roll}'
+                        
                         student_marks[roll] = {
                             'roll_no': roll,
-                            'name': mark.student_name if hasattr(mark, 'student_name') else f'Student {roll}',
+                            'name': student_name,
                             'subjects': {}
                         }
                     subject_key = mark.subject.replace('/', '_').replace(' ', '_').replace('.', '_')
