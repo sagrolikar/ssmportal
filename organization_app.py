@@ -3558,10 +3558,12 @@ def school_reports_ahwal():
     
     # Get parameters for tab-specific data loading
     test_param = request.args.get('test', '1')
-    tab_type = request.args.get('tab_type', 'first')  # Default to 'first' for प्रथम सत्र
+    tab_type = request.args.get('tab_type', 'unit')  # Default to 'unit' for घटक चाचणी (to avoid confusion)
     # 🎯 CRITICAL FIX: Database stores 'चाचणी 1', 'चाचणी 2' format (NOT 'घटक चाचणी')
     # Use same format for all tab types to match database
     test_name = f'चाचणी {test_param}'
+    
+    print(f"🔍 AHWAL PAGE LOAD: tab_type={tab_type}, test={test_param}")
     
     # DETECT SECOND TERM FROM URL FRAGMENT OR REFERRER
     referrer = request.headers.get('Referer', '')
