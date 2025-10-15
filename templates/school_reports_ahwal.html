@@ -221,7 +221,7 @@
                 <div id="first-term" style="display: block;">
                     <div class="p-4">
                         <!-- Default blank state -->
-                        <div id="firstTermDefault" class="text-center py-5">
+                        <div id="firstTermDefault" class="text-center py-5" style="display: {% if tab_type == 'first' %}none{% else %}block{% endif %};">
                             <i class="fas fa-clipboard-list fa-3x text-success mb-3"></i>
                             <h4>प्रथम सत्र परीक्षा आहवाल</h4>
                             <p class="text-muted">आहवाल पाहण्यासाठी खालील button वर click करा</p>
@@ -236,7 +236,7 @@
                         </div>
                         
                         <!-- Actual content - hidden initially -->
-                        <div id="firstTermContent" style="display: none;">
+                        <div id="firstTermContent" style="display: {% if tab_type == 'first' %}block{% else %}none{% endif %};">
                             <div class="report-header">
                                 <h4><i class="fas fa-graduation-cap text-success"></i> प्रथम सत्र परीक्षा आहवाल</h4>
                             </div>
@@ -440,7 +440,7 @@
                 <div id="second-term" style="display: none;">
                     <div class="p-4">
                         <!-- Default blank state -->
-                        <div id="secondTermDefault" class="text-center py-5">
+                        <div id="secondTermDefault" class="text-center py-5" style="display: {% if tab_type == 'second' %}none{% else %}block{% endif %};">
                             <i class="fas fa-clipboard-check fa-3x text-primary mb-3"></i>
                             <h4>द्वितीय सत्र परीक्षा आहवाल</h4>
                             <p class="text-muted">आहवाल पाहण्यासाठी खालील button वर click करा</p>
@@ -455,7 +455,7 @@
                         </div>
                         
                         <!-- Actual content - hidden initially -->
-                        <div id="secondTermContent" style="display: none;">
+                        <div id="secondTermContent" style="display: {% if tab_type == 'second' %}block{% else %}none{% endif %};">
                             <div class="report-header">
                                 <h4><i class="fas fa-award text-primary"></i> द्वितीय सत्र परीक्षा आहवाल</h4>
                             </div>

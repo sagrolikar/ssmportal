@@ -3943,7 +3943,9 @@ def school_reports_ahwal():
                          is_master_admin=is_master_admin,
                          cache_buster=cache_buster,
                          dynamic_subjects=dynamic_subjects,
-                         subject_field_mapping=subject_field_mapping)
+                         subject_field_mapping=subject_field_mapping,
+                         tab_type=tab_type,
+                         test_param=test_param)
 
 def get_profile_name(field_name, default_name, class_name=None):
     """Get name from saved class profile or return default"""
