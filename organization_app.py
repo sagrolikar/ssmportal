@@ -8639,6 +8639,15 @@ def download_sms_sheet(class_name, division=None):
                         except:
                             pass
                         
+                        # 🔥 FALLBACK: If no subject order from Subject Management, use standard order
+                        if not subject_order:
+                            # Default subject order for 9th/10th standard
+                            if std_for_query in ['9th', '10th']:
+                                subject_order = ['इंग्रजी', 'गणित', 'मराठी', 'विज्ञान/परिसर अ.१', 'सा. शास्त्र/परिसर अ.२/v1/v3', 'हिंदी/संस्कृत']
+                            else:
+                                subject_order = ['मराठी', 'इंग्रजी', 'गणित', 'विज्ञान/परिसर अ.१', 'सा. शास्त्र/परिसर अ.२/v1/v3', 'हिंदी']
+                            print(f"📚 Using fallback subject order for {std_for_query}: {subject_order}")
+                        
                         try:
                             # 🔥 Try all tests (चाचणी 1, 2, 3, 4) - use most recent with data
                             marks_records = []
