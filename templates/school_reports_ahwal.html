@@ -809,15 +809,31 @@
         // Set teacher class for conditional logic
         window.teacherClass = '{{ teacher_class }}';
         
+        // Auto-show content if tab_type parameter is present
+        document.addEventListener('DOMContentLoaded', function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const tabType = urlParams.get('tab_type');
+            
+            if (tabType === 'first') {
+                document.getElementById('firstTermDefault').style.display = 'none';
+                document.getElementById('firstTermContent').style.display = 'block';
+                console.log('✅ Auto-showing First Term content based on URL parameter');
+            } else if (tabType === 'second') {
+                document.getElementById('secondTermDefault').style.display = 'none';
+                document.getElementById('secondTermContent').style.display = 'block';
+                console.log('✅ Auto-showing Second Term content based on URL parameter');
+            }
+        });
+        
         // Functions to load content when buttons are clicked
         function loadFirstTermData() {
-            document.getElementById('firstTermDefault').style.display = 'none';
-            document.getElementById('firstTermContent').style.display = 'block';
+            // Reload page with tab_type=first to load First Term marks from database
+            window.location.href = '/school-reports/ahwal?tab_type=first';
         }
         
         function loadSecondTermData() {
-            document.getElementById('secondTermDefault').style.display = 'none';
-            document.getElementById('secondTermContent').style.display = 'block';
+            // Reload page with tab_type=second to load Second Term marks from database
+            window.location.href = '/school-reports/ahwal?tab_type=second';
         }
         
         function showUnitTestContent() {
@@ -895,46 +911,7 @@
             }
         });
         
-        // Functions to load content on demand
-        async function loadFirstTermData() {
-            try {
-                console.log('🔄 Loading प्रथम सत्र data...');
-                const response = await fetch('/school-reports/ahwal?tab_type=first');
-                if (response.ok) {
-                    const data = await response.text();
-                    // Parse the response and update table
-                    document.getElementById('firstTermDefault').style.display = 'none';
-                    document.getElementById('firstTermContent').style.display = 'block';
-                    console.log('✅ प्रथम सत्र data loaded without page reload');
-                } else {
-                    console.warn('⚠️ No प्रथम सत्र data found');
-                }
-            } catch (error) {
-                console.error('❌ Error loading प्रथम सत्र:', error);
-                // Fallback to page reload
-                window.location.href = '/school-reports/ahwal?tab_type=first';
-            }
-        }
-        
-        async function loadSecondTermData() {
-            try {
-                console.log('🔄 Loading द्वितीय सत्र data...');
-                const response = await fetch('/school-reports/ahwal?tab_type=second');
-                if (response.ok) {
-                    const data = await response.text();
-                    // Parse the response and update table
-                    document.getElementById('secondTermDefault').style.display = 'none';
-                    document.getElementById('secondTermContent').style.display = 'block';
-                    console.log('✅ द्वितीय सत्र data loaded without page reload');
-                } else {
-                    console.warn('⚠️ No द्वितीय सत्र data found');
-                }
-            } catch (error) {
-                console.error('❌ Error loading द्वितीय सत्र:', error);
-                // Fallback to page reload
-                window.location.href = '/school-reports/ahwal?tab_type=second';
-            }
-        }
+        // Removed duplicate async functions - using simpler page reload versions above
         
         // Function to open संकलित अहवाल in new page
         function openSankalitAhwal(term) {
