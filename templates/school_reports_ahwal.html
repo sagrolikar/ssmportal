@@ -865,18 +865,28 @@
             if (tabName === 'first-term') {
                 document.getElementById('first-term').style.display = 'block';
                 document.getElementById('first-term-tab').classList.add('active');
-                // Reset to blank state
-                document.getElementById('firstTermDefault').style.display = 'block';
-                document.getElementById('firstTermContent').style.display = 'none';
-                console.log('✅ प्रथम सत्र tab activated - clean state');
+                // 🔥 SMART RESET: Only reset if URL doesn't have tab_type=first
+                const urlParams = new URLSearchParams(window.location.search);
+                if (urlParams.get('tab_type') !== 'first') {
+                    document.getElementById('firstTermDefault').style.display = 'block';
+                    document.getElementById('firstTermContent').style.display = 'none';
+                    console.log('✅ प्रथम सत्र tab activated - clean state');
+                } else {
+                    console.log('✅ प्रथम सत्र tab activated - data already loaded from URL');
+                }
                 
             } else if (tabName === 'second-term') {
                 document.getElementById('second-term').style.display = 'block';
                 document.getElementById('second-term-tab').classList.add('active');
-                // Reset to blank state
-                document.getElementById('secondTermDefault').style.display = 'block';
-                document.getElementById('secondTermContent').style.display = 'none';
-                console.log('✅ द्वितीय सत्र tab activated - clean state');
+                // 🔥 SMART RESET: Only reset if URL doesn't have tab_type=second
+                const urlParams = new URLSearchParams(window.location.search);
+                if (urlParams.get('tab_type') !== 'second') {
+                    document.getElementById('secondTermDefault').style.display = 'block';
+                    document.getElementById('secondTermContent').style.display = 'none';
+                    console.log('✅ द्वितीय सत्र tab activated - clean state');
+                } else {
+                    console.log('✅ द्वितीय सत्र tab activated - data already loaded from URL');
+                }
                 
             } else if (tabName === 'unit-test') {
                 document.getElementById('unit-test').style.display = 'block';
@@ -897,7 +907,22 @@
             const testParam = urlParams.get('test');
             const tabType = urlParams.get('tab_type');
             
-            if (tabType === 'unit' && testParam) {
+            if (tabType === 'first') {
+                // प्रथम सत्र loaded from backend - don't call switchToTab to avoid reset
+                console.log('✅ प्रथम सत्र data loaded from backend - skipping tab switch');
+                // Just ensure tab is visible
+                document.getElementById('first-term').style.display = 'block';
+                document.getElementById('first-term-tab').classList.add('active');
+            } else if (tabType === 'second') {
+                // द्वितीय सत्र loaded from backend - don't call switchToTab to avoid reset
+                console.log('✅ द्वितीय सत्र data loaded from backend - skipping tab switch');
+                // Just ensure tab is visible
+                document.getElementById('second-term').style.display = 'block';
+                document.getElementById('second-term-tab').classList.add('active');
+                // Hide first term
+                document.getElementById('first-term').style.display = 'none';
+                document.getElementById('first-term-tab').classList.remove('active');
+            } else if (tabType === 'unit' && testParam) {
                 const unitTestSelect = document.getElementById('unitTestNo');
                 if (unitTestSelect) {
                     unitTestSelect.value = `चाचणी ${testParam}`;
