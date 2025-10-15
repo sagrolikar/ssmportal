@@ -3847,9 +3847,71 @@ def school_reports_ahwal():
         except Exception as e:
             print(f"Error loading student data: {e}")
     
-    # If no uploaded data, return empty student list instead of demo data
-    if not all_students:
-        all_students = []
+    # 🔥 FALLBACK: If no uploaded data, load directly from database
+    if not all_students and tab_type in ['first', 'second']:
+        print(f"📋 No uploaded data - loading students directly from {tab_type} term database")
+        try:
+            # Parse class
+            if teacher_class and ' ' in teacher_class:
+                std_parts = teacher_class.split(' ')
+                standard = std_parts[0]
+                division = std_parts[1]
+                
+                # Handle standard format (5 -> 5th)
+                if not standard.endswith('th'):
+                    standard = f'{standard}th'
+                
+                # Load marks from appropriate table
+                from sqlalchemy import and_
+                if tab_type == 'first':
+                    marks_records = FirstTermMarks.query.filter(
+                        and_(
+                            FirstTermMarks.standard == standard,
+                            FirstTermMarks.division == division
+                        )
+                    ).all()
+                    print(f"✅ Loaded {len(marks_records)} प्रथम सत्र records from database")
+                else:
+                    marks_records = SecondTermMarks.query.filter(
+                        and_(
+                            SecondTermMarks.standard == standard,
+                            SecondTermMarks.division == division
+                        )
+                    ).all()
+                    print(f"✅ Loaded {len(marks_records)} द्वितीय सत्र records from database")
+                
+                # Group by roll number
+                student_marks = {}
+                for mark in marks_records:
+                    roll = str(mark.roll_no)
+                    if roll not in student_marks:
+                        student_marks[roll] = {
+                            'roll_no': roll,
+                            'name': mark.student_name if hasattr(mark, 'student_name') else f'Student {roll}',
+                            'subjects': {}
+                        }
+                    subject_key = mark.subject.replace('/', '_').replace(' ', '_').replace('.', '_')
+                    student_marks[roll]['subjects'][subject_key] = 'A' if mark.marks == -1 else mark.marks
+                
+                # Convert to display format
+                for roll, data in student_marks.items():
+                    student_dict = {
+                        'roll_no': roll,
+                        'name': data['name'],
+                        'percentage': 0,  # Will be calculated client-side
+                        'result': 'मार्क्स भरा'
+                    }
+                    # Add all subject marks
+                    for subject_key, marks in data['subjects'].items():
+                        student_dict[subject_key] = marks
+                    
+                    all_students.append(student_dict)
+                
+                print(f"✅ Created {len(all_students)} student records for display")
+                
+        except Exception as e:
+            print(f"❌ Error loading from database: {e}")
+            all_students = []
     
     # Calculate class ranking for passed students only
     if all_students:
