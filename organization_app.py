@@ -3960,13 +3960,53 @@ def school_reports_ahwal():
                     subject_key = mark.subject.replace('/', '_').replace(' ', '_').replace('.', '_')
                     student_marks[roll]['subjects'][subject_key] = 'A' if mark.marks == -1 else mark.marks
                 
-                # Convert to display format
+                # Convert to display format WITH CALCULATIONS
                 for roll, data in student_marks.items():
+                    # Calculate total marks and percentage
+                    total = 0
+                    for subject_key, marks in data['subjects'].items():
+                        # Only add positive marks (skip 'A' or 0)
+                        if marks != 'A' and marks != 0:
+                            total += int(marks)
+                    
+                    # Calculate percentage (assuming 100 marks total per subject * number of subjects)
+                    num_subjects = len(data['subjects'])
+                    max_possible = 100 * num_subjects if num_subjects > 0 else 100
+                    percentage = round((total / max_possible) * 100, 2) if total > 0 else 0
+                    
+                    # Determine grade based on percentage
+                    if percentage >= 90:
+                        grade = 'A+'
+                    elif percentage >= 80:
+                        grade = 'A'
+                    elif percentage >= 70:
+                        grade = 'B+'
+                    elif percentage >= 60:
+                        grade = 'B'
+                    elif percentage >= 50:
+                        grade = 'C+'
+                    elif percentage >= 40:
+                        grade = 'C'
+                    elif percentage >= 35:
+                        grade = 'D'
+                    else:
+                        grade = 'E'
+                    
+                    # Determine result (35% passing)
+                    if total == 0:
+                        result = 'मार्क्स भरा'
+                    elif percentage >= 35:
+                        result = 'उत्तीर्ण'
+                    else:
+                        result = 'अनुत्तीर्ण'
+                    
                     student_dict = {
                         'roll_no': roll,
                         'name': data['name'],
-                        'percentage': 0,  # Will be calculated client-side
-                        'result': 'मार्क्स भरा'
+                        'total_marks': total,
+                        'percentage': percentage,
+                        'grade': grade,
+                        'result': result
                     }
                     # Add all subject marks
                     for subject_key, marks in data['subjects'].items():
