@@ -2866,6 +2866,17 @@
                 });
         }
         
+        // Helper function to calculate grade based on percentage
+        function calculateAkarikGrade(percentage) {
+            if (percentage >= 91) return { grade: 'अ 1', class: 'bg-success' };
+            if (percentage >= 81) return { grade: 'अ 2', class: 'bg-success' };
+            if (percentage >= 71) return { grade: 'ब 1', class: 'bg-primary' };
+            if (percentage >= 61) return { grade: 'ब 2', class: 'bg-info' };
+            if (percentage >= 51) return { grade: 'क 1', class: 'bg-warning' };
+            if (percentage >= 41) return { grade: 'क 2', class: 'bg-warning' };
+            return { grade: 'नापास', class: 'bg-danger' };
+        }
+        
         function displayAkarikStudents(students, subject) {
             const tbody = document.getElementById('akarikStudentList');
             tbody.innerHTML = '';
@@ -2910,6 +2921,13 @@
                     const sankalitTotal = parseInt(row.querySelector('.sankalit-total1').textContent) || 0;
                     const grandTotal = total + sankalitTotal;
                     row.querySelector('.sankalit-total2').textContent = grandTotal;
+                    
+                    // Update grade in Column 16 based on percentage (assuming 100 max marks)
+                    const percentage = grandTotal; // If total marks is 100, otherwise calculate percentage
+                    const gradeInfo = calculateAkarikGrade(percentage);
+                    const gradeSpan = row.querySelector('.grade-badge');
+                    gradeSpan.textContent = gradeInfo.grade;
+                    gradeSpan.className = `grade-badge badge ${gradeInfo.class}`;
                 });
             });
             
@@ -2925,6 +2943,13 @@
                     const akarikTotal = parseInt(row.querySelector('.akarik-total').textContent) || 0;
                     const total2 = akarikTotal + total1;
                     row.querySelector('.sankalit-total2').textContent = total2;
+                    
+                    // Update grade in Column 16 based on percentage
+                    const percentage = total2;
+                    const gradeInfo = calculateAkarikGrade(percentage);
+                    const gradeSpan = row.querySelector('.grade-badge');
+                    gradeSpan.textContent = gradeInfo.grade;
+                    gradeSpan.className = `grade-badge badge ${gradeInfo.class}`;
                 });
             });
         }
@@ -3070,6 +3095,13 @@
                     const sankalitTotal = parseInt(row.querySelector('.sankalit-total1-second').textContent) || 0;
                     const grandTotal = total + sankalitTotal;
                     row.querySelector('.sankalit-total2-second').textContent = grandTotal;
+                    
+                    // Update grade in Column 16 based on percentage
+                    const percentage = grandTotal;
+                    const gradeInfo = calculateAkarikGrade(percentage);
+                    const gradeSpan = row.querySelector('.grade-badge');
+                    gradeSpan.textContent = gradeInfo.grade;
+                    gradeSpan.className = `grade-badge badge ${gradeInfo.class}`;
                 });
             });
             
@@ -3085,6 +3117,13 @@
                     const akarikTotal = parseInt(row.querySelector('.akarik-total-second').textContent) || 0;
                     const total2 = akarikTotal + total1;
                     row.querySelector('.sankalit-total2-second').textContent = total2;
+                    
+                    // Update grade in Column 16 based on percentage
+                    const percentage = total2;
+                    const gradeInfo = calculateAkarikGrade(percentage);
+                    const gradeSpan = row.querySelector('.grade-badge');
+                    gradeSpan.textContent = gradeInfo.grade;
+                    gradeSpan.className = `grade-badge badge ${gradeInfo.class}`;
                 });
             });
         }
