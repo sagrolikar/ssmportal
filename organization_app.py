@@ -4994,6 +4994,196 @@ def print_student_report(roll_no):
     # Regular HTML view
     return render_template('student_report_print.html', student=student, class_stats=class_statistics)
 
+@app.route('/school-reports/progress-report/<int:roll_no>')
+def progress_report_card(roll_no):
+    """Generate Progress Report Card - School Register Format for Term Exams"""
+    import json
+    import os
+    import glob
+    from datetime import datetime
+    
+    # Get exam type from URL parameters
+    exam_type = request.args.get('exam_type', 'first')
+    
+    teacher_id = session.get('teacher_username', 'unknown')
+    teacher_class = session.get('teacher_class', '5th A')
+    temp_dir = 'temp_uploads'
+    
+    student = None
+    
+    # Load student data from files
+    teacher_pattern = os.path.join(temp_dir, f'students_{teacher_id}_*.json')
+    teacher_files = glob.glob(teacher_pattern)
+    
+    if teacher_files:
+        try:
+            with open(teacher_files[0], 'r', encoding='utf-8') as f:
+                uploaded_data = json.load(f)
+            
+            if roll_no <= len(uploaded_data):
+                student_data = uploaded_data[roll_no - 1]
+                
+                # Load marks based on exam type
+                if exam_type == 'first':
+                    marks_data = load_first_term_marks(roll_no, teacher_class.replace('th ', ''))
+                    exam_title = 'प्रथम सत्र परीक्षा'
+                    max_marks_per_subject = 100
+                elif exam_type == 'second':
+                    marks_data = load_second_term_marks(roll_no, teacher_class.replace('th ', ''))
+                    exam_title = 'द्वितीय सत्र परीक्षा'
+                    max_marks_per_subject = 100
+                else:
+                    exam_title = 'परीक्षा'
+                    max_marks_per_subject = 100
+                    marks_data = None
+                
+                # Get subjects from Subject Management for proper ordering
+                class_parts = teacher_class.split(' ')
+                standard = class_parts[0] if class_parts else '5th'
+                division = class_parts[1] if len(class_parts) > 1 else 'A'
+                
+                # Query subjects from Subject Management
+                from sqlalchemy import and_
+                subject_list = Subject.query.filter(
+                    and_(
+                        Subject.standard == standard.replace('th', ''),
+                        Subject.division == division,
+                        Subject.exam_type == exam_title,
+                        Subject.is_active == True
+                    )
+                ).order_by(Subject.subject_order).all()
+                
+                subjects = []
+                if marks_data and subject_list:
+                    for subject_obj in subject_list:
+                        subject_name = subject_obj.subject_name
+                        mark = marks_data.get(subject_name, 0)
+                        subjects.append({
+                            'name': subject_name,
+                            'marks': mark if mark != -1 else 'A',
+                            'max_marks': max_marks_per_subject,
+                            'grade': get_grade(mark, max_marks_per_subject) if mark != -1 else 'A'
+                        })
+                else:
+                    # Fallback to default subjects if no Subject Management data
+                    default_subjects = ['मराठी', 'हिंदी', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल', 'संस्कृत']
+                    for subject_name in default_subjects:
+                        mark = marks_data.get(subject_name, 0) if marks_data else 0
+                        subjects.append({
+                            'name': subject_name,
+                            'marks': mark if mark != -1 else 'A',
+                            'max_marks': max_marks_per_subject,
+                            'grade': get_grade(mark, max_marks_per_subject) if mark != -1 else 'A'
+                        })
+                
+                # Calculate totals
+                total_marks = sum(s['marks'] for s in subjects if s['marks'] != 'A')
+                max_total = sum(s['max_marks'] for s in subjects)
+                percentage = round((total_marks / max_total) * 100, 2) if max_total > 0 else 0
+                
+                # Determine division result
+                if percentage >= 60:
+                    division_result = 'First'
+                elif percentage >= 45:
+                    division_result = 'Second'
+                elif percentage >= 33:
+                    division_result = 'Third'
+                else:
+                    division_result = 'Fail'
+                
+                # Create student object for template
+                student = {
+                    'roll_no': roll_no,
+                    'name': student_data.get('marathi_name', student_data.get('english_name', f'Student {roll_no}')),
+                    'standard': f"{standard} {division}",
+                    'division': division,
+                    'father_name': student_data.get('father_name_marathi', student_data.get('father_name_english', 'N/A')),
+                    'mother_name': student_data.get('mother_name_marathi', student_data.get('mother_name_english', 'N/A')),
+                    'academic_year': '2024-25',
+                    'exam_type': exam_title,
+                    'subjects': subjects,
+                    'total_marks': total_marks,
+                    'max_total': max_total,
+                    'percentage': percentage,
+                    'division_result': division_result,
+                    'school_name': get_profile_name('school_name', 'संस्कृति संवर्धन मंडळ', teacher_class),
+                    'school_address': get_profile_name('school_address', '', teacher_class),
+                    'profile_logo': get_profile_name('logo_path', '', teacher_class),
+                    'child_id': student_data.get('child_id', 'N/A'),
+                    'aadhar_no': student_data.get('aadhar_no', 'N/A'),
+                    'address': student_data.get('address', 'N/A'),
+                    'dob': student_data.get('dob', 'N/A'),
+                    'dob_word': student_data.get('dob_word', 'N/A'),
+                    'rank': student_data.get('rank', 'N/A')
+                }
+                
+        except Exception as e:
+            print(f"Error loading student for progress report: {e}")
+    
+    if not student:
+        # Default demo student
+        student = {
+            'roll_no': roll_no,
+            'name': 'नमुना विद्यार्थी',
+            'standard': '10th A',
+            'division': 'A',
+            'father_name': 'नमुना पिता',
+            'mother_name': 'नमुना माता',
+            'academic_year': '2024-25',
+            'exam_type': 'प्रथम सत्र परीक्षा',
+            'subjects': [
+                {'name': 'मराठी', 'marks': 85, 'max_marks': 100, 'grade': 'A'},
+                {'name': 'हिंदी', 'marks': 78, 'max_marks': 100, 'grade': 'B+'},
+                {'name': 'इंग्रजी', 'marks': 82, 'max_marks': 100, 'grade': 'A'},
+                {'name': 'गणित', 'marks': 88, 'max_marks': 100, 'grade': 'A'},
+                {'name': 'विज्ञान', 'marks': 75, 'max_marks': 100, 'grade': 'B+'},
+                {'name': 'इतिहास', 'marks': 80, 'max_marks': 100, 'grade': 'A'},
+                {'name': 'भूगोल', 'marks': 83, 'max_marks': 100, 'grade': 'A'},
+                {'name': 'संस्कृत', 'marks': 79, 'max_marks': 100, 'grade': 'B+'}
+            ],
+            'total_marks': 650,
+            'max_total': 800,
+            'percentage': 81.25,
+            'division_result': 'First',
+            'school_name': 'संस्कृति संवर्धन मंडळ',
+            'school_address': '',
+            'profile_logo': '',
+            'child_id': 'N/A',
+            'aadhar_no': 'N/A',
+            'address': 'N/A',
+            'dob': 'N/A',
+            'dob_word': 'N/A',
+            'rank': 'N/A'
+        }
+    
+    # Check if PDF download is requested
+    download_pdf = request.args.get('download') == 'pdf'
+    
+    if download_pdf:
+        try:
+            from flask import make_response
+            import weasyprint
+            
+            # Render HTML first
+            html_content = render_template('progress_report_card.html', student=student, is_pdf=True)
+            
+            # Create PDF
+            pdf = weasyprint.HTML(string=html_content, base_url=request.base_url).write_pdf()
+            
+            # Create response
+            response = make_response(pdf)
+            response.headers['Content-Type'] = 'application/pdf'
+            response.headers['Content-Disposition'] = f'attachment; filename="Progress_Report_{student["name"]}_{student["roll_no"]}.pdf"'
+            
+            return response
+            
+        except Exception as e:
+            print(f"Progress Report PDF generation error: {e}")
+            return render_template('progress_report_card.html', student=student)
+    
+    # Regular HTML view
+    return render_template('progress_report_card.html', student=student)
+
 def is_class_name(text):
     """Check if text looks like a class name (e.g., '9A', '5th A', '10th B')"""
     import re
