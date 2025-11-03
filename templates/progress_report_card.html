@@ -172,23 +172,18 @@
         .grade-D { background: #dc3545; color: white; }
         
         .exam-headers {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 0;
             margin-bottom: 10px;
         }
         
         .exam-header-box {
             text-align: center;
-            padding: 6px;
-            border: 1px solid #1e5ba8;
+            padding: 8px;
+            border: 2px solid #1e5ba8;
             background: #f0f4f8;
-            font-weight: 600;
-            font-size: 10px;
+            font-weight: 700;
+            font-size: 11px;
+            color: #1e5ba8;
         }
-        
-        .exam-header-box:nth-child(1) { border-right: none; }
-        .exam-header-box:nth-child(2) { border-right: none; border-left: none; }
         
         .result-section {
             padding: 10px 15px;
@@ -204,11 +199,9 @@
         }
         
         .result-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 8px;
+            display: block;
             margin-bottom: 10px;
-            font-size: 9px;
+            font-size: 10px;
         }
         
         .result-box {
@@ -307,8 +300,8 @@
             {% if student.profile_logo %}
             <img src="{{ student.profile_logo }}" alt="School Logo" class="school-logo">
             {% endif %}
-            <div class="school-name">{{ student.school_name or 'CHANDRA SHEKHAR PRESTIGE TUTORIAL SCHOOL' }}</div>
-            <div class="school-subtitle">{{ student.school_address or 'BLOCK ROAD, BHATNI, DEORIA (U.P.)' }}</div>
+            <div class="school-name">{{ student.school_name or 'Shri Chhatrapati Shivaji Highschool & Jr. College' }}</div>
+            <div class="school-subtitle">{{ student.school_address or 'Shardanager Sagroli Tq.Biloli Dist.Nanded. 431731' }}</div>
         </div>
         
         <div class="report-title-section">
@@ -362,133 +355,65 @@
         
         <div class="marks-section">
             <div class="exam-headers">
-                <div class="exam-header-box">First Terminal Exam.</div>
-                <div class="exam-header-box">Half Yearly Exam.</div>
-                <div class="exam-header-box">Annual Exam.</div>
+                <div class="exam-header-box">
+                    {% if student.exam_type == 'प्रथम सत्र परीक्षा' %}
+                    First Terminal Exam.
+                    {% elif student.exam_type == 'द्वितीय सत्र परीक्षा' %}
+                    Second Terminal Exam.
+                    {% else %}
+                    Terminal Exam.
+                    {% endif %}
+                </div>
             </div>
             
             <table class="marks-table">
                 <thead>
                     <tr>
-                        <th rowspan="2" style="width: 25%;">Subject</th>
-                        <th colspan="3">First Terminal Exam.</th>
-                        <th colspan="3">Half Yearly Exam.</th>
-                        <th colspan="3">Annual Exam.</th>
-                    </tr>
-                    <tr>
-                        <th style="width: 8%;">Max</th>
-                        <th style="width: 8%;">Obt.</th>
-                        <th style="width: 8%;">Grade</th>
-                        <th style="width: 8%;">Max</th>
-                        <th style="width: 8%;">Obt.</th>
-                        <th style="width: 8%;">Grade</th>
-                        <th style="width: 8%;">Max</th>
-                        <th style="width: 8%;">Obt.</th>
-                        <th style="width: 8%;">Grade</th>
+                        <th style="width: 40%;">Subject</th>
+                        <th style="width: 20%;">Maximum Marks</th>
+                        <th style="width: 20%;">Obtained Marks</th>
+                        <th style="width: 20%;">Grade</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for subject in student.subjects %}
                     <tr>
                         <td class="subject-name">{{ subject.name }}</td>
-                        
-                        {% if student.exam_type == 'प्रथम सत्र परीक्षा' %}
-                            <td>{{ subject.max_marks }}</td>
-                            <td><strong>{{ subject.marks if subject.marks != 'A' else 'A' }}</strong></td>
-                            <td>
-                                {% if subject.grade and subject.grade != 'N/A' %}
-                                <span class="grade-badge grade-{{ subject.grade.replace('+', '-plus') }}">{{ subject.grade }}</span>
-                                {% else %}
-                                -
-                                {% endif %}
-                            </td>
-                            <td>-</td>
-                            <td>-</td>
-                            <td>-</td>
-                            <td>-</td>
-                            <td>-</td>
-                            <td>-</td>
-                        {% elif student.exam_type == 'द्वितीय सत्र परीक्षा' %}
-                            <td>-</td>
-                            <td>-</td>
-                            <td>-</td>
-                            <td>{{ subject.max_marks }}</td>
-                            <td><strong>{{ subject.marks if subject.marks != 'A' else 'A' }}</strong></td>
-                            <td>
-                                {% if subject.grade and subject.grade != 'N/A' %}
-                                <span class="grade-badge grade-{{ subject.grade.replace('+', '-plus') }}">{{ subject.grade }}</span>
-                                {% else %}
-                                -
-                                {% endif %}
-                            </td>
-                            <td>-</td>
-                            <td>-</td>
-                            <td>-</td>
-                        {% else %}
-                            <td>-</td>
-                            <td>-</td>
-                            <td>-</td>
-                            <td>-</td>
-                            <td>-</td>
-                            <td>-</td>
-                            <td>{{ subject.max_marks }}</td>
-                            <td><strong>{{ subject.marks if subject.marks != 'A' else 'A' }}</strong></td>
-                            <td>
-                                {% if subject.grade and subject.grade != 'N/A' %}
-                                <span class="grade-badge grade-{{ subject.grade.replace('+', '-plus') }}">{{ subject.grade }}</span>
-                                {% else %}
-                                -
-                                {% endif %}
-                            </td>
-                        {% endif %}
+                        <td>{{ subject.max_marks }}</td>
+                        <td><strong>{{ subject.marks if subject.marks != 'A' else 'A' }}</strong></td>
+                        <td>
+                            {% if subject.grade and subject.grade != 'N/A' %}
+                            <span class="grade-badge grade-{{ subject.grade.replace('+', '-plus') }}">{{ subject.grade }}</span>
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
                     </tr>
                     {% endfor %}
                     
                     <tr class="total-row">
                         <td class="subject-name">Total</td>
-                        {% if student.exam_type == 'प्रथम सत्र परीक्षा' %}
-                            <td>{{ student.max_total }}</td>
-                            <td><strong>{{ student.total_marks }}</strong></td>
-                            <td>-</td>
-                            <td>-</td>
-                            <td>-</td>
-                            <td>-</td>
-                            <td>-</td>
-                            <td>-</td>
-                            <td>-</td>
-                        {% elif student.exam_type == 'द्वितीय सत्र परीक्षा' %}
-                            <td>-</td>
-                            <td>-</td>
-                            <td>-</td>
-                            <td>{{ student.max_total }}</td>
-                            <td><strong>{{ student.total_marks }}</strong></td>
-                            <td>-</td>
-                            <td>-</td>
-                            <td>-</td>
-                            <td>-</td>
-                        {% else %}
-                            <td>-</td>
-                            <td>-</td>
-                            <td>-</td>
-                            <td>-</td>
-                            <td>-</td>
-                            <td>-</td>
-                            <td>{{ student.max_total }}</td>
-                            <td><strong>{{ student.total_marks }}</strong></td>
-                            <td>-</td>
-                        {% endif %}
+                        <td>{{ student.max_total }}</td>
+                        <td><strong>{{ student.total_marks }}</strong></td>
+                        <td>-</td>
                     </tr>
                 </tbody>
             </table>
         </div>
         
         <div class="result-section">
-            <div class="result-title">Result</div>
+            <div class="result-title">Result: 
+                {% if student.exam_type == 'प्रथम सत्र परीक्षा' %}
+                First Terminal Exam.
+                {% elif student.exam_type == 'द्वितीय सत्र परीक्षा' %}
+                Second Terminal Exam.
+                {% else %}
+                Terminal Exam.
+                {% endif %}
+            </div>
             
             <div class="result-grid">
                 <div class="result-box">
-                    <div class="result-box-title">First Terminal Exam.</div>
-                    {% if student.exam_type == 'प्रथम सत्र परीक्षा' %}
                     <div class="result-item">
                         <span>Pass/Fail:</span>
                         <strong>{{ 'PASS' if student.percentage >= 40 else 'FAIL' }}</strong>
@@ -505,47 +430,6 @@
                         <span>Rank:</span>
                         <strong>{{ student.rank or 'N/A' }}</strong>
                     </div>
-                    {% else %}
-                    <div class="result-item"><span>Pass/Fail:</span><strong>-</strong></div>
-                    <div class="result-item"><span>Percentage:</span><strong>-</strong></div>
-                    <div class="result-item"><span>Division:</span><strong>-</strong></div>
-                    <div class="result-item"><span>Rank:</span><strong>-</strong></div>
-                    {% endif %}
-                </div>
-                
-                <div class="result-box">
-                    <div class="result-box-title">Half Yearly Exam.</div>
-                    {% if student.exam_type == 'द्वितीय सत्र परीक्षा' %}
-                    <div class="result-item">
-                        <span>Pass/Fail:</span>
-                        <strong>{{ 'PASS' if student.percentage >= 40 else 'FAIL' }}</strong>
-                    </div>
-                    <div class="result-item">
-                        <span>Percentage:</span>
-                        <strong>{{ student.percentage }}%</strong>
-                    </div>
-                    <div class="result-item">
-                        <span>Division:</span>
-                        <strong>{{ student.division_result or 'N/A' }}</strong>
-                    </div>
-                    <div class="result-item">
-                        <span>Rank:</span>
-                        <strong>{{ student.rank or 'N/A' }}</strong>
-                    </div>
-                    {% else %}
-                    <div class="result-item"><span>Pass/Fail:</span><strong>-</strong></div>
-                    <div class="result-item"><span>Percentage:</span><strong>-</strong></div>
-                    <div class="result-item"><span>Division:</span><strong>-</strong></div>
-                    <div class="result-item"><span>Rank:</span><strong>-</strong></div>
-                    {% endif %}
-                </div>
-                
-                <div class="result-box">
-                    <div class="result-box-title">Annual Exam.</div>
-                    <div class="result-item"><span>Pass/Fail:</span><strong>-</strong></div>
-                    <div class="result-item"><span>Percentage:</span><strong>-</strong></div>
-                    <div class="result-item"><span>Division:</span><strong>-</strong></div>
-                    <div class="result-item"><span>Rank:</span><strong>-</strong></div>
                 </div>
             </div>
             
