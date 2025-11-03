@@ -5010,117 +5010,148 @@ def progress_report_card(roll_no):
     temp_dir = 'temp_uploads'
     
     student = None
+    student_data = None
     
-    # Load student data from files
-    teacher_pattern = os.path.join(temp_dir, f'students_{teacher_id}_*.json')
-    teacher_files = glob.glob(teacher_pattern)
+    # Parse class to get standard and division
+    class_parts = teacher_class.split(' ')
+    standard = class_parts[0] if class_parts else '5th'
+    division = class_parts[1] if len(class_parts) > 1 else 'A'
     
-    if teacher_files:
-        try:
-            with open(teacher_files[0], 'r', encoding='utf-8') as f:
-                uploaded_data = json.load(f)
+    # Try to load student data from StudentData table (database) first
+    try:
+        from sqlalchemy import and_
+        # StudentData stores JSON array of students - find class record
+        student_class_record = StudentData.query.filter(
+            and_(
+                StudentData.standard == standard.replace('th', '').replace('st', '').replace('nd', '').replace('rd', ''),
+                StudentData.division == division,
+                StudentData.is_active == True
+            )
+        ).first()
+        
+        if student_class_record:
+            # Parse JSON to get students array
+            students_list = json.loads(student_class_record.student_json_data)
+            print(f"✅ Found {len(students_list)} students in database for {standard} {division}")
             
-            if roll_no <= len(uploaded_data):
-                student_data = uploaded_data[roll_no - 1]
+            # Find student by roll number (1-indexed)
+            if roll_no <= len(students_list):
+                student_data = students_list[roll_no - 1]
+                print(f"✅ Found student: {student_data.get('marathi_name', 'Unknown')}")
+            else:
+                print(f"❌ Roll {roll_no} out of range (max: {len(students_list)})")
+        else:
+            print(f"❌ No StudentData record for {standard} {division}")
+    except Exception as e:
+        print(f"❌ Error loading from StudentData table: {e}")
+    
+    # If not found in database, try uploaded files
+    if not student_data:
+        teacher_pattern = os.path.join(temp_dir, f'students_{teacher_id}_*.json')
+        teacher_files = glob.glob(teacher_pattern)
+        
+        if teacher_files:
+            try:
+                with open(teacher_files[0], 'r', encoding='utf-8') as f:
+                    uploaded_data = json.load(f)
                 
-                # Load marks based on exam type
-                if exam_type == 'first':
-                    marks_data = load_first_term_marks(roll_no, teacher_class.replace('th ', ''))
-                    exam_title = 'प्रथम सत्र परीक्षा'
-                    max_marks_per_subject = 100
-                elif exam_type == 'second':
-                    marks_data = load_second_term_marks(roll_no, teacher_class.replace('th ', ''))
-                    exam_title = 'द्वितीय सत्र परीक्षा'
-                    max_marks_per_subject = 100
-                else:
-                    exam_title = 'परीक्षा'
-                    max_marks_per_subject = 100
-                    marks_data = None
-                
-                # Get subjects from Subject Management for proper ordering
-                class_parts = teacher_class.split(' ')
-                standard = class_parts[0] if class_parts else '5th'
-                division = class_parts[1] if len(class_parts) > 1 else 'A'
-                
-                # Query subjects from Subject Management
-                from sqlalchemy import and_
-                subject_list = Subject.query.filter(
-                    and_(
-                        Subject.standard == standard.replace('th', ''),
-                        Subject.division == division,
-                        Subject.exam_type == exam_title,
-                        Subject.is_active == True
-                    )
-                ).order_by(Subject.subject_order).all()
-                
-                subjects = []
-                if marks_data and subject_list:
-                    for subject_obj in subject_list:
-                        subject_name = subject_obj.subject_name
-                        mark = marks_data.get(subject_name, 0)
-                        subjects.append({
-                            'name': subject_name,
-                            'marks': mark if mark != -1 else 'A',
-                            'max_marks': max_marks_per_subject,
-                            'grade': get_grade(mark, max_marks_per_subject) if mark != -1 else 'A'
-                        })
-                else:
-                    # Fallback to default subjects if no Subject Management data
-                    default_subjects = ['मराठी', 'हिंदी', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल', 'संस्कृत']
-                    for subject_name in default_subjects:
-                        mark = marks_data.get(subject_name, 0) if marks_data else 0
-                        subjects.append({
-                            'name': subject_name,
-                            'marks': mark if mark != -1 else 'A',
-                            'max_marks': max_marks_per_subject,
-                            'grade': get_grade(mark, max_marks_per_subject) if mark != -1 else 'A'
-                        })
-                
-                # Calculate totals
-                total_marks = sum(s['marks'] for s in subjects if s['marks'] != 'A')
-                max_total = sum(s['max_marks'] for s in subjects)
-                percentage = round((total_marks / max_total) * 100, 2) if max_total > 0 else 0
-                
-                # Determine division result
-                if percentage >= 60:
-                    division_result = 'First'
-                elif percentage >= 45:
-                    division_result = 'Second'
-                elif percentage >= 33:
-                    division_result = 'Third'
-                else:
-                    division_result = 'Fail'
-                
-                # Create student object for template
-                student = {
-                    'roll_no': roll_no,
-                    'name': student_data.get('marathi_name', student_data.get('english_name', f'Student {roll_no}')),
-                    'standard': f"{standard} {division}",
-                    'division': division,
-                    'father_name': student_data.get('father_name_marathi', student_data.get('father_name_english', 'N/A')),
-                    'mother_name': student_data.get('mother_name_marathi', student_data.get('mother_name_english', 'N/A')),
-                    'academic_year': '2024-25',
-                    'exam_type': exam_title,
-                    'subjects': subjects,
-                    'total_marks': total_marks,
-                    'max_total': max_total,
-                    'percentage': percentage,
-                    'division_result': division_result,
-                    'school_name': get_profile_name('school_name', 'संस्कृति संवर्धन मंडळ', teacher_class),
-                    'school_address': get_profile_name('school_address', '', teacher_class),
-                    'profile_logo': get_profile_name('logo_path', '', teacher_class),
-                    'teacher_name': get_profile_name('teacher_name', session.get('teacher_name', 'शिक्षक'), teacher_class),
-                    'principal_name': get_profile_name('principal_name', 'प्राचार्य', teacher_class),
-                    'child_id': student_data.get('child_id', 'N/A'),
-                    'aadhar_no': student_data.get('aadhar_no', 'N/A'),
-                    'address': student_data.get('address', 'N/A'),
-                    'dob': student_data.get('dob', 'N/A'),
-                    'dob_word': student_data.get('dob_word', 'N/A'),
-                    'rank': student_data.get('rank', 'N/A')
-                }
-                
-        except Exception as e:
-            print(f"❌ Error loading student for progress report: {e}")
+                if roll_no <= len(uploaded_data):
+                    student_data = uploaded_data[roll_no - 1]
+                    print(f"✅ Found student in uploaded file")
+            except Exception as e:
+                print(f"❌ Error loading from uploaded file: {e}")
+    
+    # Process student data if found
+    if student_data:
+        # Load marks based on exam type
+        if exam_type == 'first':
+            marks_data = load_first_term_marks(roll_no, teacher_class.replace('th ', ''))
+            exam_title = 'प्रथम सत्र परीक्षा'
+            max_marks_per_subject = 100
+        elif exam_type == 'second':
+            marks_data = load_second_term_marks(roll_no, teacher_class.replace('th ', ''))
+            exam_title = 'द्वितीय सत्र परीक्षा'
+            max_marks_per_subject = 100
+        else:
+            exam_title = 'परीक्षा'
+            max_marks_per_subject = 100
+            marks_data = None
+        
+        # Query subjects from Subject Management
+        subject_list = Subject.query.filter(
+            and_(
+                Subject.standard == standard.replace('th', ''),
+                Subject.division == division,
+                Subject.exam_type == exam_title,
+                Subject.is_active == True
+            )
+        ).order_by(Subject.subject_order).all()
+        
+        subjects = []
+        if marks_data and subject_list:
+            for subject_obj in subject_list:
+                subject_name = subject_obj.subject_name
+                mark = marks_data.get(subject_name, 0)
+                subjects.append({
+                    'name': subject_name,
+                    'marks': mark if mark != -1 else 'A',
+                    'max_marks': max_marks_per_subject,
+                    'grade': get_grade(mark, max_marks_per_subject) if mark != -1 else 'A'
+                })
+        else:
+            # Fallback to default subjects if no Subject Management data
+            default_subjects = ['मराठी', 'हिंदी', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल', 'संस्कृत']
+            for subject_name in default_subjects:
+                mark = marks_data.get(subject_name, 0) if marks_data else 0
+                subjects.append({
+                    'name': subject_name,
+                    'marks': mark if mark != -1 else 'A',
+                    'max_marks': max_marks_per_subject,
+                    'grade': get_grade(mark, max_marks_per_subject) if mark != -1 else 'A'
+                })
+        
+        # Calculate totals
+        total_marks = sum(s['marks'] for s in subjects if s['marks'] != 'A')
+        max_total = sum(s['max_marks'] for s in subjects)
+        percentage = round((total_marks / max_total) * 100, 2) if max_total > 0 else 0
+        
+        # Determine division result
+        if percentage >= 60:
+            division_result = 'First'
+        elif percentage >= 45:
+            division_result = 'Second'
+        elif percentage >= 33:
+            division_result = 'Third'
+        else:
+            division_result = 'Fail'
+        
+        # Create student object for template
+        student = {
+            'roll_no': roll_no,
+            'name': student_data.get('marathi_name', student_data.get('english_name', f'Student {roll_no}')),
+            'standard': f"{standard} {division}",
+            'division': division,
+            'father_name': student_data.get('father_name_marathi', student_data.get('father_name_english', 'N/A')),
+            'mother_name': student_data.get('mother_name_marathi', student_data.get('mother_name_english', 'N/A')),
+            'academic_year': '2024-25',
+            'exam_type': exam_title,
+            'subjects': subjects,
+            'total_marks': total_marks,
+            'max_total': max_total,
+            'percentage': percentage,
+            'division_result': division_result,
+            'school_name': get_profile_name('school_name', 'संस्कृति संवर्धन मंडळ', teacher_class),
+            'school_address': get_profile_name('school_address', '', teacher_class),
+            'profile_logo': get_profile_name('logo_path', '', teacher_class),
+            'teacher_name': get_profile_name('teacher_name', session.get('teacher_name', 'शिक्षक'), teacher_class),
+            'principal_name': get_profile_name('principal_name', 'प्राचार्य', teacher_class),
+            'child_id': student_data.get('child_id', 'N/A'),
+            'aadhar_no': student_data.get('aadhar_no', 'N/A'),
+            'address': student_data.get('address', 'N/A'),
+            'dob': student_data.get('dob', 'N/A'),
+            'dob_word': student_data.get('dob_word', 'N/A'),
+            'rank': student_data.get('rank', 'N/A')
+        }
     
     if not student:
         print(f"⚠️ WARNING: No student data found for roll {roll_no} - using demo data")
