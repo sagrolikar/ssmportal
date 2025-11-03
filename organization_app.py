@@ -5066,11 +5066,11 @@ def progress_report_card(roll_no):
     if student_data:
         # Load marks based on exam type
         if exam_type == 'first':
-            marks_data = load_first_term_marks(roll_no, teacher_class.replace('th ', ''))
+            marks_data = load_first_term_marks(roll_no, teacher_class)
             exam_title = 'प्रथम सत्र परीक्षा'
             max_marks_per_subject = 100
         elif exam_type == 'second':
-            marks_data = load_second_term_marks(roll_no, teacher_class.replace('th ', ''))
+            marks_data = load_second_term_marks(roll_no, teacher_class)
             exam_title = 'द्वितीय सत्र परीक्षा'
             max_marks_per_subject = 100
         else:
@@ -5090,8 +5090,9 @@ def progress_report_card(roll_no):
         
         subjects = []
         if marks_data and subject_list:
+            # Use Subject Management data if available
             for subject_obj in subject_list:
-                subject_name = subject_obj.subject_name
+                subject_name = subject_obj.name  # FIX: Use 'name' not 'subject_name'
                 mark = marks_data.get(subject_name, 0)
                 subjects.append({
                     'name': subject_name,
@@ -5099,16 +5100,26 @@ def progress_report_card(roll_no):
                     'max_marks': max_marks_per_subject,
                     'grade': get_grade(mark, max_marks_per_subject) if mark != -1 else 'A'
                 })
-        else:
-            # Fallback to default subjects if no Subject Management data
-            default_subjects = ['मराठी', 'हिंदी', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल', 'संस्कृत']
-            for subject_name in default_subjects:
-                mark = marks_data.get(subject_name, 0) if marks_data else 0
+        elif marks_data:
+            # Fallback: Use actual subjects from database marks instead of hardcoded list
+            print(f"⚠️ No Subject Management data - using subjects from database marks")
+            for subject_name, mark in marks_data.items():
                 subjects.append({
                     'name': subject_name,
                     'marks': mark if mark != -1 else 'A',
                     'max_marks': max_marks_per_subject,
                     'grade': get_grade(mark, max_marks_per_subject) if mark != -1 else 'A'
+                })
+        else:
+            # Last resort fallback - no marks data at all
+            print(f"⚠️ No marks data found - using default subjects")
+            default_subjects = ['मराठी', 'हिंदी', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल', 'संस्कृत']
+            for subject_name in default_subjects:
+                subjects.append({
+                    'name': subject_name,
+                    'marks': 0,
+                    'max_marks': max_marks_per_subject,
+                    'grade': get_grade(0, max_marks_per_subject)
                 })
         
         # Calculate totals
