@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Progress Report Card - {{ student.name }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        @page {
+            size: A4;
+            margin: 10mm;
+        }
+        
+        body {
+            font-family: 'Noto Sans Devanagari', Arial, sans-serif;
+            background: white;
+            color: #000;
+            line-height: 1.3;
+            font-size: 11px;
+        }
+        
+        .report-card {
+            width: 190mm;
+            margin: 0 auto;
+            border: 4px solid #1e5ba8;
+            background: white;
+            position: relative;
+        }
+        
+        .header-section {
+            background: linear-gradient(to bottom, #1e5ba8, #2d6db5);
+            color: white;
+            padding: 10px 15px;
+            text-align: center;
+            border-bottom: 3px solid #c41e3a;
+        }
+        
+        .school-logo {
+            width: 50px;
+            height: 50px;
+            margin: 0 auto 5px;
+        }
+        
+        .school-name {
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            margin-bottom: 2px;
+        }
+        
+        .school-subtitle {
+            font-size: 10px;
+            font-weight: 500;
+            margin-bottom: 8px;
+        }
+        
+        .report-title-section {
+            background: #f8f9fa;
+            padding: 6px 15px;
+            border-bottom: 2px solid #ddd;
+        }
+        
+        .report-title {
+            font-size: 13px;
+            font-weight: 700;
+            text-align: center;
+            color: #c41e3a;
+        }
+        
+        .student-info-section {
+            padding: 12px 15px;
+            background: white;
+            border-bottom: 2px solid #ddd;
+        }
+        
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px 20px;
+            font-size: 10px;
+        }
+        
+        .info-row {
+            display: flex;
+            align-items: center;
+        }
+        
+        .info-label {
+            font-weight: 600;
+            color: #333;
+            min-width: 120px;
+        }
+        
+        .info-value {
+            color: #000;
+            border-bottom: 1px dotted #999;
+            flex: 1;
+            padding: 2px 5px;
+        }
+        
+        .marks-section {
+            padding: 15px;
+        }
+        
+        .marks-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 10px;
+            font-size: 10px;
+        }
+        
+        .marks-table thead {
+            background: #1e5ba8;
+            color: white;
+        }
+        
+        .marks-table th {
+            padding: 8px 6px;
+            text-align: center;
+            font-weight: 600;
+            border: 1px solid #fff;
+            font-size: 10px;
+        }
+        
+        .marks-table tbody tr {
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .marks-table tbody tr:nth-child(even) {
+            background: #f8f9fa;
+        }
+        
+        .marks-table td {
+            padding: 6px 8px;
+            border: 1px solid #ddd;
+            text-align: center;
+        }
+        
+        .subject-name {
+            text-align: left;
+            font-weight: 500;
+            padding-left: 15px !important;
+        }
+        
+        .total-row {
+            background: #e7f1ff !important;
+            font-weight: 700;
+            font-size: 11px;
+        }
+        
+        .grade-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-weight: 600;
+            font-size: 9px;
+        }
+        
+        .grade-A-plus { background: #28a745; color: white; }
+        .grade-A { background: #5cb85c; color: white; }
+        .grade-B-plus { background: #17a2b8; color: white; }
+        .grade-B { background: #5bc0de; color: white; }
+        .grade-C-plus { background: #ffc107; color: #000; }
+        .grade-C { background: #f0ad4e; color: #000; }
+        .grade-D { background: #dc3545; color: white; }
+        
+        .exam-headers {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0;
+            margin-bottom: 10px;
+        }
+        
+        .exam-header-box {
+            text-align: center;
+            padding: 6px;
+            border: 1px solid #1e5ba8;
+            background: #f0f4f8;
+            font-weight: 600;
+            font-size: 10px;
+        }
+        
+        .exam-header-box:nth-child(1) { border-right: none; }
+        .exam-header-box:nth-child(2) { border-right: none; border-left: none; }
+        
+        .result-section {
+            padding: 10px 15px;
+            background: #f8f9fa;
+            border-top: 2px solid #ddd;
+        }
+        
+        .result-title {
+            font-weight: 700;
+            font-size: 12px;
+            margin-bottom: 8px;
+            color: #1e5ba8;
+        }
+        
+        .result-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 10px;
+            font-size: 9px;
+        }
+        
+        .result-box {
+            border: 1px solid #ddd;
+            padding: 8px;
+            background: white;
+            border-radius: 4px;
+        }
+        
+        .result-box-title {
+            font-weight: 600;
+            margin-bottom: 4px;
+            color: #555;
+        }
+        
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            margin: 3px 0;
+            padding: 2px 0;
+            border-bottom: 1px dotted #ddd;
+        }
+        
+        .result-item:last-child {
+            border-bottom: none;
+        }
+        
+        .grade-scale {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 10px;
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            border-radius: 4px;
+            margin-bottom: 12px;
+            font-size: 9px;
+        }
+        
+        .grade-scale-item {
+            font-weight: 600;
+        }
+        
+        .signature-section {
+            padding: 12px 15px;
+            border-top: 2px solid #ddd;
+        }
+        
+        .signature-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            font-size: 9px;
+        }
+        
+        .signature-box {
+            text-align: center;
+        }
+        
+        .signature-line {
+            border-top: 1px solid #000;
+            margin-top: 30px;
+            padding-top: 4px;
+            font-weight: 600;
+        }
+        
+        .download-menu {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: white;
+            padding: 8px;
+            border-radius: 4px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        @media print {
+            .download-menu {
+                display: none;
+            }
+            
+            body {
+                margin: 0;
+                padding: 0;
+            }
+            
+            .report-card {
+                width: 100%;
+                border: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="report-card">
+        <div class="header-section">
+            {% if student.profile_logo %}
+            <img src="{{ student.profile_logo }}" alt="School Logo" class="school-logo">
+            {% endif %}
+            <div class="school-name">{{ student.school_name or 'CHANDRA SHEKHAR PRESTIGE TUTORIAL SCHOOL' }}</div>
+            <div class="school-subtitle">{{ student.school_address or 'BLOCK ROAD, BHATNI, DEORIA (U.P.)' }}</div>
+        </div>
+        
+        <div class="report-title-section">
+            <div class="report-title">PROGRESS REPORT: {{ student.academic_year or '2022-23' }}</div>
+        </div>
+        
+        <div class="student-info-section">
+            <div class="info-grid">
+                <div class="info-row">
+                    <span class="info-label">Class:</span>
+                    <span class="info-value">{{ student.standard }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Roll No.:</span>
+                    <span class="info-value">{{ student.roll_no }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Student's Name:</span>
+                    <span class="info-value">{{ student.name }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Child ID:</span>
+                    <span class="info-value">{{ student.child_id or 'N/A' }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Father's Name:</span>
+                    <span class="info-value">{{ student.father_name }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Aadhar No.:</span>
+                    <span class="info-value">{{ student.aadhar_no or 'N/A' }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Mother's Name:</span>
+                    <span class="info-value">{{ student.mother_name }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Address:</span>
+                    <span class="info-value">{{ student.address or 'N/A' }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Date of Birth:</span>
+                    <span class="info-value">{{ student.dob or 'N/A' }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Date of Birth in Word:</span>
+                    <span class="info-value">{{ student.dob_word or 'N/A' }}</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="marks-section">
+            <div class="exam-headers">
+                <div class="exam-header-box">First Terminal Exam.</div>
+                <div class="exam-header-box">Half Yearly Exam.</div>
+                <div class="exam-header-box">Annual Exam.</div>
+            </div>
+            
+            <table class="marks-table">
+                <thead>
+                    <tr>
+                        <th rowspan="2" style="width: 25%;">Subject</th>
+                        <th colspan="3">First Terminal Exam.</th>
+                        <th colspan="3">Half Yearly Exam.</th>
+                        <th colspan="3">Annual Exam.</th>
+                    </tr>
+                    <tr>
+                        <th style="width: 8%;">Max</th>
+                        <th style="width: 8%;">Obt.</th>
+                        <th style="width: 8%;">Grade</th>
+                        <th style="width: 8%;">Max</th>
+                        <th style="width: 8%;">Obt.</th>
+                        <th style="width: 8%;">Grade</th>
+                        <th style="width: 8%;">Max</th>
+                        <th style="width: 8%;">Obt.</th>
+                        <th style="width: 8%;">Grade</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for subject in student.subjects %}
+                    <tr>
+                        <td class="subject-name">{{ subject.name }}</td>
+                        
+                        {% if student.exam_type == 'प्रथम सत्र परीक्षा' %}
+                            <td>{{ subject.max_marks }}</td>
+                            <td><strong>{{ subject.marks if subject.marks != 'A' else 'A' }}</strong></td>
+                            <td>
+                                {% if subject.grade and subject.grade != 'N/A' %}
+                                <span class="grade-badge grade-{{ subject.grade.replace('+', '-plus') }}">{{ subject.grade }}</span>
+                                {% else %}
+                                -
+                                {% endif %}
+                            </td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                        {% elif student.exam_type == 'द्वितीय सत्र परीक्षा' %}
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>{{ subject.max_marks }}</td>
+                            <td><strong>{{ subject.marks if subject.marks != 'A' else 'A' }}</strong></td>
+                            <td>
+                                {% if subject.grade and subject.grade != 'N/A' %}
+                                <span class="grade-badge grade-{{ subject.grade.replace('+', '-plus') }}">{{ subject.grade }}</span>
+                                {% else %}
+                                -
+                                {% endif %}
+                            </td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                        {% else %}
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>{{ subject.max_marks }}</td>
+                            <td><strong>{{ subject.marks if subject.marks != 'A' else 'A' }}</strong></td>
+                            <td>
+                                {% if subject.grade and subject.grade != 'N/A' %}
+                                <span class="grade-badge grade-{{ subject.grade.replace('+', '-plus') }}">{{ subject.grade }}</span>
+                                {% else %}
+                                -
+                                {% endif %}
+                            </td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                    
+                    <tr class="total-row">
+                        <td class="subject-name">Total</td>
+                        {% if student.exam_type == 'प्रथम सत्र परीक्षा' %}
+                            <td>{{ student.max_total }}</td>
+                            <td><strong>{{ student.total_marks }}</strong></td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                        {% elif student.exam_type == 'द्वितीय सत्र परीक्षा' %}
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>{{ student.max_total }}</td>
+                            <td><strong>{{ student.total_marks }}</strong></td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                        {% else %}
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>{{ student.max_total }}</td>
+                            <td><strong>{{ student.total_marks }}</strong></td>
+                            <td>-</td>
+                        {% endif %}
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="result-section">
+            <div class="result-title">Result</div>
+            
+            <div class="result-grid">
+                <div class="result-box">
+                    <div class="result-box-title">First Terminal Exam.</div>
+                    {% if student.exam_type == 'प्रथम सत्र परीक्षा' %}
+                    <div class="result-item">
+                        <span>Pass/Fail:</span>
+                        <strong>{{ 'PASS' if student.percentage >= 40 else 'FAIL' }}</strong>
+                    </div>
+                    <div class="result-item">
+                        <span>Percentage:</span>
+                        <strong>{{ student.percentage }}%</strong>
+                    </div>
+                    <div class="result-item">
+                        <span>Division:</span>
+                        <strong>{{ student.division_result or 'N/A' }}</strong>
+                    </div>
+                    <div class="result-item">
+                        <span>Rank:</span>
+                        <strong>{{ student.rank or 'N/A' }}</strong>
+                    </div>
+                    {% else %}
+                    <div class="result-item"><span>Pass/Fail:</span><strong>-</strong></div>
+                    <div class="result-item"><span>Percentage:</span><strong>-</strong></div>
+                    <div class="result-item"><span>Division:</span><strong>-</strong></div>
+                    <div class="result-item"><span>Rank:</span><strong>-</strong></div>
+                    {% endif %}
+                </div>
+                
+                <div class="result-box">
+                    <div class="result-box-title">Half Yearly Exam.</div>
+                    {% if student.exam_type == 'द्वितीय सत्र परीक्षा' %}
+                    <div class="result-item">
+                        <span>Pass/Fail:</span>
+                        <strong>{{ 'PASS' if student.percentage >= 40 else 'FAIL' }}</strong>
+                    </div>
+                    <div class="result-item">
+                        <span>Percentage:</span>
+                        <strong>{{ student.percentage }}%</strong>
+                    </div>
+                    <div class="result-item">
+                        <span>Division:</span>
+                        <strong>{{ student.division_result or 'N/A' }}</strong>
+                    </div>
+                    <div class="result-item">
+                        <span>Rank:</span>
+                        <strong>{{ student.rank or 'N/A' }}</strong>
+                    </div>
+                    {% else %}
+                    <div class="result-item"><span>Pass/Fail:</span><strong>-</strong></div>
+                    <div class="result-item"><span>Percentage:</span><strong>-</strong></div>
+                    <div class="result-item"><span>Division:</span><strong>-</strong></div>
+                    <div class="result-item"><span>Rank:</span><strong>-</strong></div>
+                    {% endif %}
+                </div>
+                
+                <div class="result-box">
+                    <div class="result-box-title">Annual Exam.</div>
+                    <div class="result-item"><span>Pass/Fail:</span><strong>-</strong></div>
+                    <div class="result-item"><span>Percentage:</span><strong>-</strong></div>
+                    <div class="result-item"><span>Division:</span><strong>-</strong></div>
+                    <div class="result-item"><span>Rank:</span><strong>-</strong></div>
+                </div>
+            </div>
+            
+            <div class="grade-scale">
+                <span class="grade-scale-item">A- 75% to 100%</span>
+                <span class="grade-scale-item">B- 60% to 74%</span>
+                <span class="grade-scale-item">C- 45% to 59%</span>
+                <span class="grade-scale-item">D- 33% to 44%</span>
+                <span class="grade-scale-item">E- Below 33%</span>
+            </div>
+        </div>
+        
+        <div class="signature-section">
+            <div class="signature-grid">
+                <div class="signature-box">
+                    <div class="signature-line">Parents or Guardian Sign.</div>
+                </div>
+                <div class="signature-box">
+                    <div class="signature-line">Class Teacher Sign.</div>
+                </div>
+                <div class="signature-box">
+                    <div class="signature-line">Principal Sign & Stamp</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
