@@ -1,4 +1,8 @@
 ## Recent Changes
+**November 03, 2025:**
+- **📊 SMS Sheet Subject Ordering Fix (9E Class)**: Fixed Social Media tab's filtered SMS sheet route (`/sms-sheet/filtered`) where subjects were displaying in alphabetical order instead of proper Subject Management configuration order. Now uses Subject Management subject order with fallback order (इंग्रजी, गणित, मराठी, विज्ञान, सा.शास्त्र, हिंदी/संस्कृत) for all classes including 9E.
+- **🔧 Subject Management Integration**: Both main SMS route and filtered route now consistently load subject order from Subject Management table with proper fallback mechanism.
+
 **October 03, 2025:**
 - **🎨 Arts/COLLAGE Division Support**: Added "आर्ट (Arts)" option to Subject Management division dropdown. System now fully supports COLLAGE division (Arts stream) for 11th & 12th standards with proper normalization across all modules.
 - **👨‍🏫 Teacher Assignment Updates**: 
@@ -33,6 +37,7 @@ CRITICAL: All student content, uploaded data, marks, and user information must r
 - **Core Features**: Dual receipt printing (A4 optimized), Excel import/export (with Marathi support), SMS notifications, comprehensive reporting, school branding customization, QR code generation for alumni self-registration, class-based access control for teachers, multi-departmental support, and dynamic department activation/deactivation. Includes intelligent marks preservation, percentage calculation with user-defined total marks, and smart reactivation of soft-deleted subjects.
 - **Design Patterns**: Separation of Concerns, with organizational website, fee system, and student report system integrated.
 - **Automatic Backup System**: Complete automatic backup solution with change detection, background processing (every 2 hours), comprehensive coverage (database, files, configurations), and ZIP archival.
+- **SMS Sheet Generation**: Dual-route architecture with consistent subject ordering - main route (`/sms-sheet/<class>/<division>`) and filtered route (`/sms-sheet/filtered` for Social Media tab) both use Subject Management configuration with intelligent fallback ordering.
 
 ### Frontend
 - **UI Framework**: Bootstrap 5.3.0 with custom CSS
