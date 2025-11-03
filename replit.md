@@ -1,5 +1,6 @@
 ## Recent Changes
 **November 03, 2025:**
+- **📋 Progress Report Card Template**: Created new school register format progress report card for First & Second Term exams. Individual student PDF buttons in आहवाल केंद्र now generate professional progress reports with student info section, subject-wise marks table (Max/Obtained/Grade columns for First Terminal, Half Yearly, and Annual exams), result section with Pass/Fail status, percentage, division, and rank, and signature section for parents, teacher, and principal. Route: `/school-reports/progress-report/<roll_no>?exam_type=first/second&download=pdf`
 - **📊 SMS Sheet Subject Ordering Fix (9E Class)**: Fixed Social Media tab's filtered SMS sheet route (`/sms-sheet/filtered`) where subjects were displaying in alphabetical order instead of proper Subject Management configuration order. Now uses Subject Management subject order with fallback order (इंग्रजी, गणित, मराठी, विज्ञान, सा.शास्त्र, हिंदी/संस्कृत) for all classes including 9E.
 - **🔧 Subject Management Integration**: Both main SMS route and filtered route now consistently load subject order from Subject Management table with proper fallback mechanism.
 
