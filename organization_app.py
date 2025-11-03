@@ -5021,9 +5021,10 @@ def progress_report_card(roll_no):
     try:
         from sqlalchemy import and_
         # StudentData stores JSON array of students - find class record
+        # Note: Database stores full standard like "10th", not just "10"
         student_class_record = StudentData.query.filter(
             and_(
-                StudentData.standard == standard.replace('th', '').replace('st', '').replace('nd', '').replace('rd', ''),
+                StudentData.standard == standard,  # Match directly: "10th" not "10"
                 StudentData.division == division,
                 StudentData.is_active == True
             )
@@ -5085,7 +5086,7 @@ def progress_report_card(roll_no):
                 Subject.exam_type == exam_title,
                 Subject.is_active == True
             )
-        ).order_by(Subject.subject_order).all()
+        ).order_by(Subject.id).all()  # Order by ID (creation order)
         
         subjects = []
         if marks_data and subject_list:
