@@ -431,6 +431,14 @@
                         <strong>{{ student.rank or 'N/A' }}</strong>
                     </div>
                 </div>
+                
+                {% if student.rank == 1 or student.rank == '1' %}
+                <div style="text-align: center; margin-top: 15px; padding: 10px; background: linear-gradient(135deg, #FFD700, #FFA500); border-radius: 8px; box-shadow: 0 2px 8px rgba(255,215,0,0.3);">
+                    <h3 style="color: #8B0000; margin: 0; font-size: 20px; font-weight: bold; text-shadow: 1px 1px 2px rgba(0,0,0,0.1);">
+                        🏆 Congratulation 1st Rank in class 🏆
+                    </h3>
+                </div>
+                {% endif %}
             </div>
             
             <div class="grade-scale">
@@ -438,7 +446,6 @@
                 <span class="grade-scale-item">B- 60% to 74%</span>
                 <span class="grade-scale-item">C- 45% to 59%</span>
                 <span class="grade-scale-item">D- 33% to 44%</span>
-                <span class="grade-scale-item">E- Below 33%</span>
             </div>
         </div>
         

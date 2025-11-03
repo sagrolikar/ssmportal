@@ -4709,25 +4709,22 @@ def get_second_term_marks():
         return jsonify({'error': str(e)}), 500
 
 def get_grade(marks, max_marks):
-    """Calculate grade based on percentage"""
+    """Calculate grade based on percentage - Only A, B, C, D grades"""
     try:
         if max_marks <= 0:
             return 'N/A'
         
         percentage = (marks / max_marks) * 100
         
-        if percentage >= 90:
-            return 'A+'
-        elif percentage >= 80:
+        # Grade scale: A, B, C, D only (no E grade)
+        if percentage >= 75:
             return 'A'
-        elif percentage >= 70:
-            return 'B+'
         elif percentage >= 60:
             return 'B'
-        elif percentage >= 50:
-            return 'C+'
-        elif percentage >= 40:
+        elif percentage >= 45:
             return 'C'
+        elif percentage >= 33:
+            return 'D'
         else:
             return 'D'
             
@@ -5152,7 +5149,7 @@ def progress_report_card(roll_no):
             'max_total': max_total,
             'percentage': percentage,
             'division_result': division_result,
-            'school_name': get_profile_name('school_name', 'संस्कृति संवर्धन मंडळ', teacher_class),
+            'school_name': 'Shri Chhatrapati Shivaji Highschool & Jr. College Shardanager Sagroli Tq.Biloli Dist.Nanded. 431731',
             'school_address': get_profile_name('school_address', '', teacher_class),
             'profile_logo': get_profile_name('logo_path', '', teacher_class),
             'teacher_name': get_profile_name('teacher_name', session.get('teacher_name', 'शिक्षक'), teacher_class),
@@ -5182,17 +5179,17 @@ def progress_report_card(roll_no):
             'exam_type': exam_title,
             'subjects': [
                 {'name': 'मराठी', 'marks': 85, 'max_marks': 100, 'grade': 'A'},
-                {'name': 'हिंदी', 'marks': 78, 'max_marks': 100, 'grade': 'B+'},
+                {'name': 'हिंदी', 'marks': 78, 'max_marks': 100, 'grade': 'A'},
                 {'name': 'इंग्रजी', 'marks': 82, 'max_marks': 100, 'grade': 'A'},
                 {'name': 'गणित', 'marks': 88, 'max_marks': 100, 'grade': 'A'},
-                {'name': 'विज्ञान', 'marks': 75, 'max_marks': 100, 'grade': 'B+'},
+                {'name': 'विज्ञान', 'marks': 75, 'max_marks': 100, 'grade': 'A'},
                 {'name': 'इतिहास', 'marks': 80, 'max_marks': 100, 'grade': 'A'},
             ],
             'total_marks': 488,
             'max_total': 600,
             'percentage': 81.33,
             'division_result': 'First',
-            'school_name': get_profile_name('school_name', 'संस्कृति संवर्धन मंडळ', teacher_class),
+            'school_name': 'Shri Chhatrapati Shivaji Highschool & Jr. College Shardanager Sagroli Tq.Biloli Dist.Nanded. 431731',
             'school_address': get_profile_name('school_address', '', teacher_class),
             'profile_logo': get_profile_name('logo_path', '', teacher_class),
             'teacher_name': get_profile_name('teacher_name', session.get('teacher_name', 'शिक्षक'), teacher_class),
