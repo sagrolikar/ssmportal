@@ -5109,6 +5109,8 @@ def progress_report_card(roll_no):
                     'school_name': get_profile_name('school_name', 'संस्कृति संवर्धन मंडळ', teacher_class),
                     'school_address': get_profile_name('school_address', '', teacher_class),
                     'profile_logo': get_profile_name('logo_path', '', teacher_class),
+                    'teacher_name': get_profile_name('teacher_name', session.get('teacher_name', 'शिक्षक'), teacher_class),
+                    'principal_name': get_profile_name('principal_name', 'प्राचार्य', teacher_class),
                     'child_id': student_data.get('child_id', 'N/A'),
                     'aadhar_no': student_data.get('aadhar_no', 'N/A'),
                     'address': student_data.get('address', 'N/A'),
@@ -5118,19 +5120,23 @@ def progress_report_card(roll_no):
                 }
                 
         except Exception as e:
-            print(f"Error loading student for progress report: {e}")
+            print(f"❌ Error loading student for progress report: {e}")
     
     if not student:
-        # Default demo student
+        print(f"⚠️ WARNING: No student data found for roll {roll_no} - using demo data")
+        # Get exam title based on exam type
+        exam_title = 'प्रथम सत्र परीक्षा' if exam_type == 'first' else 'द्वितीय सत्र परीक्षा'
+        
+        # Default demo student with Class Profile names
         student = {
             'roll_no': roll_no,
             'name': 'नमुना विद्यार्थी',
-            'standard': '10th A',
+            'standard': teacher_class,
             'division': 'A',
             'father_name': 'नमुना पिता',
             'mother_name': 'नमुना माता',
             'academic_year': '2024-25',
-            'exam_type': 'प्रथम सत्र परीक्षा',
+            'exam_type': exam_title,
             'subjects': [
                 {'name': 'मराठी', 'marks': 85, 'max_marks': 100, 'grade': 'A'},
                 {'name': 'हिंदी', 'marks': 78, 'max_marks': 100, 'grade': 'B+'},
@@ -5138,16 +5144,16 @@ def progress_report_card(roll_no):
                 {'name': 'गणित', 'marks': 88, 'max_marks': 100, 'grade': 'A'},
                 {'name': 'विज्ञान', 'marks': 75, 'max_marks': 100, 'grade': 'B+'},
                 {'name': 'इतिहास', 'marks': 80, 'max_marks': 100, 'grade': 'A'},
-                {'name': 'भूगोल', 'marks': 83, 'max_marks': 100, 'grade': 'A'},
-                {'name': 'संस्कृत', 'marks': 79, 'max_marks': 100, 'grade': 'B+'}
             ],
-            'total_marks': 650,
-            'max_total': 800,
-            'percentage': 81.25,
+            'total_marks': 488,
+            'max_total': 600,
+            'percentage': 81.33,
             'division_result': 'First',
-            'school_name': 'संस्कृति संवर्धन मंडळ',
-            'school_address': '',
-            'profile_logo': '',
+            'school_name': get_profile_name('school_name', 'संस्कृति संवर्धन मंडळ', teacher_class),
+            'school_address': get_profile_name('school_address', '', teacher_class),
+            'profile_logo': get_profile_name('logo_path', '', teacher_class),
+            'teacher_name': get_profile_name('teacher_name', session.get('teacher_name', 'शिक्षक'), teacher_class),
+            'principal_name': get_profile_name('principal_name', 'प्राचार्य', teacher_class),
             'child_id': 'N/A',
             'aadhar_no': 'N/A',
             'address': 'N/A',
