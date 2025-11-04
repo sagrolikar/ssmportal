@@ -47,16 +47,13 @@
             position: relative;
         }
         
-        .blank-section::before {
-            content: 'For School Use / शाळेच्या वापरासाठी';
+        .footer-info {
             position: absolute;
-            top: 10mm;
-            left: 50%;
-            transform: translateX(-50%);
-            color: #999;
-            font-size: 11px;
-            font-weight: 600;
-            text-align: center;
+            bottom: 5mm;
+            left: 5mm;
+            font-size: 6px;
+            color: #666;
+            line-height: 1.4;
         }
         
         .header-section {
@@ -496,6 +493,11 @@
         
         <div class="blank-section">
             <!-- Blank space for school to write additional information -->
+        </div>
+        
+        <div class="footer-info">
+            Generated on: {{ current_time }}<br>
+            @software Developed by CVR lab ssm Shitalkumar Joshi
         </div>
     </div>
 </body>

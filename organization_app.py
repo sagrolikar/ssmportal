@@ -5202,6 +5202,13 @@ def progress_report_card(roll_no):
             'rank': 'N/A'
         }
     
+    # Get current timestamp for footer
+    from datetime import datetime
+    now = datetime.now()
+    # Format: 4/11/2025, 9:44:11 am
+    formatted_time = now.strftime('%d/%m/%Y, %I:%M:%S %p').lstrip('0').replace(' 0', ' ').lower()
+    current_time = formatted_time
+    
     # Check if PDF download is requested
     download_pdf = request.args.get('download') == 'pdf'
     
@@ -5211,7 +5218,7 @@ def progress_report_card(roll_no):
             import weasyprint
             
             # Render HTML first
-            html_content = render_template('progress_report_card.html', student=student, is_pdf=True)
+            html_content = render_template('progress_report_card.html', student=student, current_time=current_time, is_pdf=True)
             
             # Create PDF
             pdf = weasyprint.HTML(string=html_content, base_url=request.base_url).write_pdf()
@@ -5225,10 +5232,10 @@ def progress_report_card(roll_no):
             
         except Exception as e:
             print(f"Progress Report PDF generation error: {e}")
-            return render_template('progress_report_card.html', student=student)
+            return render_template('progress_report_card.html', student=student, current_time=current_time)
     
     # Regular HTML view
-    return render_template('progress_report_card.html', student=student)
+    return render_template('progress_report_card.html', student=student, current_time=current_time)
 
 def is_class_name(text):
     """Check if text looks like a class name (e.g., '9A', '5th A', '10th B')"""
