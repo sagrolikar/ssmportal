@@ -5156,13 +5156,14 @@ def progress_report_card(roll_no):
             print(f"✅ Using Subject Management subjects ({len(subject_list)} subjects)")
             for subject_obj in subject_list:
                 subject_name = subject_obj.name
+                subject_max_marks = subject_obj.max_marks  # Use actual max marks from Subject Management
                 # Get marks from database if available, otherwise 0
                 mark = marks_data.get(subject_name, 0) if marks_data else 0
                 subjects.append({
                     'name': subject_name,
                     'marks': mark if mark != -1 else 'A',
-                    'max_marks': max_marks_per_subject,
-                    'grade': get_grade(mark, max_marks_per_subject) if mark != -1 else 'A'
+                    'max_marks': subject_max_marks,  # Use Subject Management max marks
+                    'grade': get_grade(mark, subject_max_marks) if mark != -1 else 'A'  # Calculate grade with actual max marks
                 })
         else:
             # No Subject Management data - empty subjects list
