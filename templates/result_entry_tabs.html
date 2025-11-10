@@ -210,6 +210,11 @@
                                     अकारिक व संकलित
                                 </button>
                             </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="first-term-print-tab" data-bs-toggle="pill" data-bs-target="#first-term-print" type="button" role="tab">
+                                    निकाल प्रिंट करा
+                                </button>
+                            </li>
                         </ul>
 
                         <!-- Sub-tab Content -->
@@ -400,6 +405,50 @@
                             </div>
                         </div>
                         <!-- End of अकारिक व संकलित Sub-tab -->
+                        
+                        <!-- निकाल प्रिंट करा Sub-tab -->
+                        <div class="tab-pane fade" id="first-term-print" role="tabpanel">
+                            <h5 class="mb-3">
+                                <i class="fas fa-print text-primary"></i> प्रथम सत्र परीक्षा - निकाल प्रिंट करा
+                            </h5>
+                            
+                            <div class="ghatak-controls">
+                                <div class="row align-items-end mb-3">
+                                    <div class="col-md-4">
+                                        <label class="form-label text-white fw-bold">विषय निवडा:</label>
+                                        <select class="form-select" id="printSubjectFirst">
+                                            {% if first_term_subjects %}
+                                                {% for subject in first_term_subjects %}
+                                                <option>{{ subject }}</option>
+                                                {% endfor %}
+                                            {% else %}
+                                                <option disabled>कोणतेही विषय नाही</option>
+                                            {% endif %}
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        {% if teacher_class %}
+                                        <label class="form-label text-white fw-bold">आपला वर्ग:</label>
+                                        <input class="form-control" value="{{ teacher_class }}" readonly>
+                                        <input type="hidden" id="printClassFirst" value="{{ teacher_class }}">
+                                        {% endif %}
+                                    </div>
+                                    <div class="col-md-5">
+                                        <button class="btn btn-primary w-100" onclick="loadPrintPreviewFirst()">
+                                            <i class="fas fa-eye"></i> Preview लोड करा
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div id="printPreviewAreaFirst" class="mt-4">
+                                <div class="text-center text-muted py-5">
+                                    <i class="fas fa-print fa-3x mb-3"></i>
+                                    <p>विषय निवडा आणि "Preview लोड करा" button वर click करा</p>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- End of निकाल प्रिंट करा Sub-tab -->
                     </div>
                     <!-- End of Sub-tab Content -->
                 </div>
@@ -432,6 +481,11 @@
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link" id="second-term-akarik-tab" data-bs-toggle="pill" data-bs-target="#second-term-akarik" type="button" role="tab">
                                     अकारिक व संकलित
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="second-term-print-tab" data-bs-toggle="pill" data-bs-target="#second-term-print" type="button" role="tab">
+                                    निकाल प्रिंट करा
                                 </button>
                             </li>
                         </ul>
@@ -624,6 +678,50 @@
                             </div>
                         </div>
                         <!-- End of अकारिक व संकलित Sub-tab -->
+                        
+                        <!-- निकाल प्रिंट करा Sub-tab -->
+                        <div class="tab-pane fade" id="second-term-print" role="tabpanel">
+                            <h5 class="mb-3">
+                                <i class="fas fa-print text-primary"></i> द्वितीय सत्र परीक्षा - निकाल प्रिंट करा
+                            </h5>
+                            
+                            <div class="ghatak-controls">
+                                <div class="row align-items-end mb-3">
+                                    <div class="col-md-4">
+                                        <label class="form-label text-white fw-bold">विषय निवडा:</label>
+                                        <select class="form-select" id="printSubjectSecond">
+                                            {% if second_term_subjects %}
+                                                {% for subject in second_term_subjects %}
+                                                <option>{{ subject }}</option>
+                                                {% endfor %}
+                                            {% else %}
+                                                <option disabled>कोणतेही विषय नाही</option>
+                                            {% endif %}
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        {% if teacher_class %}
+                                        <label class="form-label text-white fw-bold">आपला वर्ग:</label>
+                                        <input class="form-control" value="{{ teacher_class }}" readonly>
+                                        <input type="hidden" id="printClassSecond" value="{{ teacher_class }}">
+                                        {% endif %}
+                                    </div>
+                                    <div class="col-md-5">
+                                        <button class="btn btn-info w-100" onclick="loadPrintPreviewSecond()">
+                                            <i class="fas fa-eye"></i> Preview लोड करा
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div id="printPreviewAreaSecond" class="mt-4">
+                                <div class="text-center text-muted py-5">
+                                    <i class="fas fa-print fa-3x mb-3"></i>
+                                    <p>विषय निवडा आणि "Preview लोड करा" button वर click करा</p>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- End of निकाल प्रिंट करा Sub-tab -->
                     </div>
                     <!-- End of Sub-tab Content -->
                 </div>
@@ -3189,6 +3287,55 @@
                 console.error('Save error:', error);
                 alert('❌ गुण save करताना error आली!');
             }
+        }
+        
+        // निकाल प्रिंट करा functions
+        function loadPrintPreviewFirst() {
+            const subject = document.getElementById('printSubjectFirst').value;
+            const studentClass = document.getElementById('printClassFirst').value;
+            
+            if (!subject) {
+                alert('कृपया विषय निवडा!');
+                return;
+            }
+            
+            const previewArea = document.getElementById('printPreviewAreaFirst');
+            previewArea.innerHTML = '<div class="text-center py-4"><i class="fas fa-spinner fa-spin fa-2x"></i><p class="mt-2">Loading...</p></div>';
+            
+            // Placeholder - येथे print preview content येईल
+            setTimeout(() => {
+                previewArea.innerHTML = `
+                    <div class="alert alert-info">
+                        <h5><i class="fas fa-info-circle"></i> निकाल प्रिंट Preview</h5>
+                        <p>वर्ग: ${studentClass} | विषय: ${subject}</p>
+                        <p class="mb-0">येथे आकारिक व संकलित गुणांचा निकाल दिसेल</p>
+                    </div>
+                `;
+            }, 500);
+        }
+        
+        function loadPrintPreviewSecond() {
+            const subject = document.getElementById('printSubjectSecond').value;
+            const studentClass = document.getElementById('printClassSecond').value;
+            
+            if (!subject) {
+                alert('कृपया विषय निवडा!');
+                return;
+            }
+            
+            const previewArea = document.getElementById('printPreviewAreaSecond');
+            previewArea.innerHTML = '<div class="text-center py-4"><i class="fas fa-spinner fa-spin fa-2x"></i><p class="mt-2">Loading...</p></div>';
+            
+            // Placeholder - येथे print preview content येईल
+            setTimeout(() => {
+                previewArea.innerHTML = `
+                    <div class="alert alert-info">
+                        <h5><i class="fas fa-info-circle"></i> निकाल प्रिंट Preview</h5>
+                        <p>वर्ग: ${studentClass} | विषय: ${subject}</p>
+                        <p class="mb-0">येथे आकारिक व संकलित गुणांचा निकाल दिसेल</p>
+                    </div>
+                `;
+            }, 500);
         }
     </script>
 </body>
