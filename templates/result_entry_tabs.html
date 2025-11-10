@@ -359,7 +359,7 @@
                                             <th rowspan="2" class="align-middle">अ.क्र.</th>
                                             <th rowspan="2" class="align-middle">विद्यार्थी नाव</th>
                                             <th colspan="9" class="text-center" style="background-color: #ffc107; color: black;">अकारिक</th>
-                                            <th colspan="8" class="text-center" style="background-color: #fd7e14; color: white;">संकलित</th>
+                                            <th colspan="7" class="text-center" style="background-color: #fd7e14; color: white;">संकलित</th>
                                         </tr>
                                         <tr>
                                             <!-- अकारिक columns -->
@@ -376,17 +376,16 @@
                                             <!-- संकलित columns -->
                                             <th style="background-color: #ffe5cc; font-size: 10px;">तोंडी 10</th>
                                             <th style="background-color: #ffe5cc; font-size: 10px;">प्रात्यक्षिक 11</th>
-                                            <th style="background-color: #ffe5cc; font-size: 10px;">परीक्षा 12</th>
-                                            <th style="background-color: #ffe5cc; font-size: 10px;">लेखी 13</th>
+                                            <th style="background-color: #ffe5cc; font-size: 10px;">लेखी 12</th>
+                                            <th style="background-color: #ffe5cc; font-size: 10px;">एकुण 13</th>
                                             <th style="background-color: #ffe5cc; font-size: 10px;">एकुण 14</th>
-                                            <th style="background-color: #ffe5cc; font-size: 10px;">एकुण 15</th>
-                                            <th style="background-color: #ffe5cc; font-size: 10px;">श्रेणी 16</th>
-                                            <th style="background-color: #ffe5cc; font-size: 10px;">क्रमांक 17</th>
+                                            <th style="background-color: #ffe5cc; font-size: 10px;">श्रेणी 15</th>
+                                            <th style="background-color: #ffe5cc; font-size: 10px;">क्रमांक 16</th>
                                         </tr>
                                     </thead>
                                     <tbody id="akarikStudentList">
                                         <tr>
-                                            <td colspan="19" class="text-center text-muted py-4">
+                                            <td colspan="18" class="text-center text-muted py-4">
                                                 <i class="fas fa-info-circle"></i> विषय निवडा आणि "विद्यार्थी लोड करा" button वर click करा
                                             </td>
                                         </tr>
@@ -584,7 +583,7 @@
                                             <th rowspan="2" class="align-middle">अ.क्र.</th>
                                             <th rowspan="2" class="align-middle">विद्यार्थी नाव</th>
                                             <th colspan="9" class="text-center" style="background-color: #ffc107; color: black;">अकारिक</th>
-                                            <th colspan="8" class="text-center" style="background-color: #fd7e14; color: white;">संकलित</th>
+                                            <th colspan="7" class="text-center" style="background-color: #fd7e14; color: white;">संकलित</th>
                                         </tr>
                                         <tr>
                                             <!-- अकारिक columns -->
@@ -601,17 +600,16 @@
                                             <!-- संकलित columns -->
                                             <th style="background-color: #ffe5cc; font-size: 10px;">तोंडी 10</th>
                                             <th style="background-color: #ffe5cc; font-size: 10px;">प्रात्यक्षिक 11</th>
-                                            <th style="background-color: #ffe5cc; font-size: 10px;">परीक्षा 12</th>
-                                            <th style="background-color: #ffe5cc; font-size: 10px;">लेखी 13</th>
+                                            <th style="background-color: #ffe5cc; font-size: 10px;">लेखी 12</th>
+                                            <th style="background-color: #ffe5cc; font-size: 10px;">एकुण 13</th>
                                             <th style="background-color: #ffe5cc; font-size: 10px;">एकुण 14</th>
-                                            <th style="background-color: #ffe5cc; font-size: 10px;">एकुण 15</th>
-                                            <th style="background-color: #ffe5cc; font-size: 10px;">श्रेणी 16</th>
-                                            <th style="background-color: #ffe5cc; font-size: 10px;">क्रमांक 17</th>
+                                            <th style="background-color: #ffe5cc; font-size: 10px;">श्रेणी 15</th>
+                                            <th style="background-color: #ffe5cc; font-size: 10px;">क्रमांक 16</th>
                                         </tr>
                                     </thead>
                                     <tbody id="akarikStudentListSecond">
                                         <tr>
-                                            <td colspan="19" class="text-center text-muted py-4">
+                                            <td colspan="18" class="text-center text-muted py-4">
                                                 <i class="fas fa-info-circle"></i> विषय निवडा आणि "विद्यार्थी लोड करा" button वर click करा
                                             </td>
                                         </tr>
@@ -2841,7 +2839,7 @@
             
             // Show loading message
             const tbody = document.getElementById('akarikStudentList');
-            tbody.innerHTML = '<tr><td colspan="19" class="text-center py-3"><i class="fas fa-spinner fa-spin"></i> लोड करत आहे...</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="18" class="text-center py-3"><i class="fas fa-spinner fa-spin"></i> लोड करत आहे...</td></tr>';
             
             // Fetch students
             const apiUrl = `/api/get-akarik-students?class=${encodeURIComponent(studentClass)}&subject=${encodeURIComponent(subject)}&term=first`;
@@ -2857,12 +2855,12 @@
                     if (data.success) {
                         displayAkarikStudents(data.students, subject);
                     } else {
-                        tbody.innerHTML = `<tr><td colspan="19" class="text-center text-danger py-3">Error: ${data.error}</td></tr>`;
+                        tbody.innerHTML = `<tr><td colspan="18" class="text-center text-danger py-3">Error: ${data.error}</td></tr>`;
                     }
                 })
                 .catch(error => {
                     console.error('❌ Error:', error);
-                    tbody.innerHTML = `<tr><td colspan="19" class="text-center text-danger py-3">Error: ${error.message}</td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="18" class="text-center text-danger py-3">Error: ${error.message}</td></tr>`;
                 });
         }
         
@@ -2897,7 +2895,6 @@
                     <td><strong class="akarik-total" style="font-size:14px">0</strong></td>
                     <td><input type="number" class="form-control form-control-sm sankalit-input" style="width:50px" value="0" min="0" max="10" data-row="${index}"></td>
                     <td><input type="number" class="form-control form-control-sm sankalit-input" style="width:50px" value="0" min="0" max="10" data-row="${index}"></td>
-                    <td><input type="number" class="form-control form-control-sm sankalit-input" style="width:50px" value="0" min="0" max="20" data-row="${index}"></td>
                     <td><input type="number" class="form-control form-control-sm sankalit-input" style="width:50px" value="0" min="0" max="20" data-row="${index}"></td>
                     <td><strong class="sankalit-total1" style="font-size:14px">0</strong></td>
                     <td><strong class="sankalit-total2" style="font-size:14px">0</strong></td>
@@ -2935,8 +2932,8 @@
                 input.addEventListener('input', function() {
                     const row = this.closest('tr');
                     const inputs = row.querySelectorAll('.sankalit-input');
-                    // Column 14: Sum of all 4 sankalit inputs
-                    const total1 = (parseInt(inputs[0].value) || 0) + (parseInt(inputs[1].value) || 0) + (parseInt(inputs[2].value) || 0) + (parseInt(inputs[3].value) || 0);
+                    // Column 13: Sum of all 3 sankalit inputs
+                    const total1 = (parseInt(inputs[0].value) || 0) + (parseInt(inputs[1].value) || 0) + (parseInt(inputs[2].value) || 0);
                     row.querySelector('.sankalit-total1').textContent = total1;
                     
                     // Column 15: Column 9 (akarik total) + Column 14 (sankalit total)
@@ -3033,7 +3030,7 @@
             
             // Show loading message
             const tbody = document.getElementById('akarikStudentListSecond');
-            tbody.innerHTML = '<tr><td colspan="19" class="text-center py-3"><i class="fas fa-spinner fa-spin"></i> लोड करत आहे...</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="18" class="text-center py-3"><i class="fas fa-spinner fa-spin"></i> लोड करत आहे...</td></tr>';
             
             // Fetch students
             fetch(`/api/get-akarik-students?class=${studentClass}&subject=${subject}&term=second`)
@@ -3042,12 +3039,12 @@
                     if (data.success) {
                         displayAkarikStudentsSecond(data.students, subject);
                     } else {
-                        tbody.innerHTML = `<tr><td colspan="19" class="text-center text-danger py-3">Error: ${data.error}</td></tr>`;
+                        tbody.innerHTML = `<tr><td colspan="18" class="text-center text-danger py-3">Error: ${data.error}</td></tr>`;
                     }
                 })
                 .catch(error => {
                     console.error('Error:', error);
-                    tbody.innerHTML = '<tr><td colspan="19" class="text-center text-danger py-3">Error loading students</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="18" class="text-center text-danger py-3">Error loading students</td></tr>';
                 });
         }
         
@@ -3071,7 +3068,6 @@
                     <td><strong class="akarik-total-second" style="font-size:14px">0</strong></td>
                     <td><input type="number" class="form-control form-control-sm sankalit-input-second" style="width:50px" value="0" min="0" max="10" data-row="${index}"></td>
                     <td><input type="number" class="form-control form-control-sm sankalit-input-second" style="width:50px" value="0" min="0" max="10" data-row="${index}"></td>
-                    <td><input type="number" class="form-control form-control-sm sankalit-input-second" style="width:50px" value="0" min="0" max="20" data-row="${index}"></td>
                     <td><input type="number" class="form-control form-control-sm sankalit-input-second" style="width:50px" value="0" min="0" max="20" data-row="${index}"></td>
                     <td><strong class="sankalit-total1-second" style="font-size:14px">0</strong></td>
                     <td><strong class="sankalit-total2-second" style="font-size:14px">0</strong></td>
@@ -3109,8 +3105,8 @@
                 input.addEventListener('input', function() {
                     const row = this.closest('tr');
                     const inputs = row.querySelectorAll('.sankalit-input-second');
-                    // Column 14: Sum of all 4 sankalit inputs
-                    const total1 = (parseInt(inputs[0].value) || 0) + (parseInt(inputs[1].value) || 0) + (parseInt(inputs[2].value) || 0) + (parseInt(inputs[3].value) || 0);
+                    // Column 13: Sum of all 3 sankalit inputs
+                    const total1 = (parseInt(inputs[0].value) || 0) + (parseInt(inputs[1].value) || 0) + (parseInt(inputs[2].value) || 0);
                     row.querySelector('.sankalit-total1-second').textContent = total1;
                     
                     // Column 15: Column 9 (akarik total) + Column 14 (sankalit total)
