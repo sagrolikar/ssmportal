@@ -4268,7 +4268,7 @@ def load_student_saved_marks(roll_no, standard, test_name):
         return None
 
 def load_first_term_marks(roll_no, class_standard):
-    """Load ONLY first term marks for a student from DATABASE"""
+    """Load ONLY first term marks (लेखी) for a student from AkarikSankalitMarks table"""
     try:
         # Get teacher's actual division from session
         teacher_class = session.get('teacher_class', '5th A')
@@ -4276,34 +4276,36 @@ def load_first_term_marks(roll_no, class_standard):
         standard = class_parts[0] if class_parts else '5th'
         division = class_parts[1] if len(class_parts) > 1 else 'A'
         
-        print(f"🔍 FIRST TERM LOAD: Loading from DATABASE for {standard} {division}")
+        print(f"🔍 Loading first term लेखी marks from AkarikSankalitMarks for {standard} {division}")
         
-        # Query database for first term marks
-        marks_entries = FirstTermMarks.query.filter_by(
+        # Query AkarikSankalitMarks table for first term marks
+        marks_entries = AkarikSankalitMarks.query.filter_by(
             roll_no=str(roll_no),
             standard=standard,
-            division=division
+            division=division,
+            term='first'
         ).all()
         
         if not marks_entries:
-            print("❌ No first term marks found in DATABASE")
+            print("❌ No first term अकारिक marks found")
             return None
             
         marks = {}
         for mark_entry in marks_entries:
             subject = mark_entry.subject
-            marks[subject] = mark_entry.marks
-            print(f"📊 Found marks for Roll {roll_no} in {subject}: {marks[subject]} from DATABASE")
+            # Use लेखी marks (written exam marks) for progress report
+            marks[subject] = mark_entry.lekhi if mark_entry.lekhi is not None else 0
+            print(f"📊 Roll {roll_no} - {subject}: लेखी={marks[subject]}")
         
-        print(f"📋 FINAL FIRST TERM MARKS from DATABASE for Roll {roll_no}: {marks}")        
+        print(f"📋 FINAL FIRST TERM लेखी MARKS for Roll {roll_no}: {marks}")        
         return marks if marks else None
         
     except Exception as e:
-        print(f"❌ Error loading first term marks from DATABASE: {e}")
+        print(f"❌ Error loading first term marks: {e}")
         return None
 
 def load_second_term_marks(roll_no, class_standard):
-    """Load ONLY second term marks for a student from DATABASE"""
+    """Load ONLY second term marks (लेखी) for a student from AkarikSankalitMarks table"""
     try:
         # Get teacher's actual division from session
         teacher_class = session.get('teacher_class', '5th A')
@@ -4311,30 +4313,32 @@ def load_second_term_marks(roll_no, class_standard):
         standard = class_parts[0] if class_parts else '5th'
         division = class_parts[1] if len(class_parts) > 1 else 'A'
         
-        print(f"🔍 SECOND TERM LOAD: Loading from DATABASE for {standard} {division}")
+        print(f"🔍 Loading second term लेखी marks from AkarikSankalitMarks for {standard} {division}")
         
-        # Query database for second term marks
-        marks_entries = SecondTermMarks.query.filter_by(
+        # Query AkarikSankalitMarks table for second term marks
+        marks_entries = AkarikSankalitMarks.query.filter_by(
             roll_no=str(roll_no),
             standard=standard,
-            division=division
+            division=division,
+            term='second'
         ).all()
         
         if not marks_entries:
-            print("❌ No second term marks found in DATABASE")
+            print("❌ No second term अकारिक marks found")
             return None
             
         marks = {}
         for mark_entry in marks_entries:
             subject = mark_entry.subject
-            marks[subject] = mark_entry.marks
-            print(f"📊 Found marks for Roll {roll_no} in {subject}: {marks[subject]} from DATABASE")
+            # Use लेखी marks (written exam marks) for progress report
+            marks[subject] = mark_entry.lekhi if mark_entry.lekhi is not None else 0
+            print(f"📊 Roll {roll_no} - {subject}: लेखी={marks[subject]}")
         
-        print(f"📋 FINAL SECOND TERM MARKS from DATABASE for Roll {roll_no}: {marks}")        
+        print(f"📋 FINAL SECOND TERM लेखी MARKS for Roll {roll_no}: {marks}")        
         return marks if marks else None
         
     except Exception as e:
-        print(f"❌ Error loading second term marks from DATABASE: {e}")
+        print(f"❌ Error loading second term marks: {e}")
         return None
 
 @app.route('/api/get-unit-test-marks')
