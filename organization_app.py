@@ -5232,7 +5232,8 @@ def progress_report_card(roll_no):
             safe_filename = f'Progress_Report_Roll_{student["roll_no"]}.pdf'
             # Also add UTF-8 encoded filename for browsers that support it
             encoded_name = quote(f'Progress_Report_{student["name"]}_{student["roll_no"]}.pdf')
-            response.headers['Content-Disposition'] = f'attachment; filename="{safe_filename}"; filename*=UTF-8\'\'{encoded_name}'
+            # Use 'inline' to show preview instead of 'attachment' to force download
+            response.headers['Content-Disposition'] = f'inline; filename="{safe_filename}"; filename*=UTF-8\'\'{encoded_name}'
             
             return response
             
