@@ -5121,13 +5121,16 @@ def progress_report_card(roll_no):
         if exam_type == 'first':
             marks_data = load_first_term_marks(roll_no, teacher_class)
             exam_title = 'प्रथम सत्र परीक्षा'
+            exam_type_for_query = 'प्रथम सत्र'  # Database मध्ये हाच आहे
             max_marks_per_subject = 100
         elif exam_type == 'second':
             marks_data = load_second_term_marks(roll_no, teacher_class)
             exam_title = 'द्वितीय सत्र परीक्षा'
+            exam_type_for_query = 'द्वितीय सत्र'  # Database मध्ये हाच आहे
             max_marks_per_subject = 100
         else:
             exam_title = 'परीक्षा'
+            exam_type_for_query = 'परीक्षा'
             max_marks_per_subject = 100
             marks_data = None
         
@@ -5136,7 +5139,7 @@ def progress_report_card(roll_no):
             and_(
                 Subject.standard == standard.replace('th', ''),
                 Subject.division == division,
-                Subject.exam_type == exam_title,
+                Subject.exam_type == exam_type_for_query,  # Use correct exam type
                 Subject.is_active == True
             )
         ).order_by(Subject.id).all()  # Order by ID (creation order)
