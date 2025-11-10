@@ -6698,6 +6698,8 @@ def result_entry():
     first_term_subjects = []
     second_term_subjects = []
     ghatak_subjects = []
+    akarik_first_subjects = []  # अकारिक व संकलित - प्रथम सत्र
+    akarik_second_subjects = []  # अकारिक व संकलित - द्वितीय सत्र
     student_standard = None
     student_division = None
     
@@ -6763,7 +6765,25 @@ def result_entry():
             ).all()
             ghatak_subjects = [s.name for s in ghatak_subjects_db] if ghatak_subjects_db else []
             
-            print(f"📚 Loaded subjects - First:{len(first_term_subjects)}, Second:{len(second_term_subjects)}, Ghatak:{len(ghatak_subjects)}")
+            # अकारिक व संकलित - प्रथम सत्र subjects (for 5th-8th grades)
+            akarik_first_db = Subject.query.filter_by(
+                standard=student_standard,
+                division=student_division,
+                exam_type='अकारिक व संकलित - प्रथम सत्र',
+                is_active=True
+            ).all()
+            akarik_first_subjects = [s.name for s in akarik_first_db] if akarik_first_db else []
+            
+            # अकारिक व संकलित - द्वितीय सत्र subjects (for 5th-8th grades)
+            akarik_second_db = Subject.query.filter_by(
+                standard=student_standard,
+                division=student_division,
+                exam_type='अकारिक व संकलित - द्वितीय सत्र',
+                is_active=True
+            ).all()
+            akarik_second_subjects = [s.name for s in akarik_second_db] if akarik_second_db else []
+            
+            print(f"📚 Loaded subjects - First:{len(first_term_subjects)}, Second:{len(second_term_subjects)}, Ghatak:{len(ghatak_subjects)}, Akarik-First:{len(akarik_first_subjects)}, Akarik-Second:{len(akarik_second_subjects)}")
             
         except Exception as e:
             print(f"❌ Error loading subjects from Subject Management: {e}")
@@ -6812,6 +6832,8 @@ def result_entry():
         'first_term_subjects': first_term_subjects,
         'second_term_subjects': second_term_subjects,
         'ghatak_subjects': ghatak_subjects,
+        'akarik_first_subjects': akarik_first_subjects,  # अकारिक व संकलित - प्रथम सत्र
+        'akarik_second_subjects': akarik_second_subjects,  # अकारिक व संकलित - द्वितीय सत्र
         'teacher_class': teacher_class,
         'teacher_name': teacher_name,
         'class_filter_active': bool(teacher_class),
@@ -7758,7 +7780,9 @@ def save_subject():
         exam_type_marathi = {
             'first': 'प्रथम सत्र',
             'second': 'द्वितीय सत्र', 
-            'ghatak': 'घटक चाचणी'
+            'ghatak': 'घटक चाचणी',
+            'akarik_first': 'अकारिक व संकलित - प्रथम सत्र',
+            'akarik_second': 'अकारिक व संकलित - द्वितीय सत्र'
         }.get(exam_type, exam_type)
         
         # Get class info from session if not provided
@@ -7971,7 +7995,9 @@ def edit_subject():
         exam_type_marathi = {
             'first': 'प्रथम सत्र',
             'second': 'द्वितीय सत्र', 
-            'ghatak': 'घटक चाचणी'
+            'ghatak': 'घटक चाचणी',
+            'akarik_first': 'अकारिक व संकलित - प्रथम सत्र',
+            'akarik_second': 'अकारिक व संकलित - द्वितीय सत्र'
         }.get(exam_type, exam_type)
         
         print(f"DEBUG: Editing subject '{old_name}' to '{new_name}' for {exam_type_marathi}, {standard} {division}")
@@ -8048,7 +8074,9 @@ def delete_subject():
         exam_type_marathi = {
             'first': 'प्रथम सत्र',
             'second': 'द्वितीय सत्र', 
-            'ghatak': 'घटक चाचणी'
+            'ghatak': 'घटक चाचणी',
+            'akarik_first': 'अकारिक व संकलित - प्रथम सत्र',
+            'akarik_second': 'अकारिक व संकलित - द्वितीय सत्र'
         }.get(exam_type, exam_type)
         
         print(f"DEBUG: Deleting subject '{subject_name}' for {exam_type_marathi}, {standard} {division}")
