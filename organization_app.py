@@ -15878,19 +15878,72 @@ def get_akarik_students():
             print(f"🔍 First student data keys: {list(students_data[0].keys())}")
             print(f"🔍 First student sample: {students_data[0]}")
         
-        # Prepare student list
-        student_list = []
-        for idx, student in enumerate(students_data, 1):
-            # Use marathi_name (primary) or english_name as fallback
-            name = (student.get('marathi_name') or 
-                   student.get('english_name') or 
-                   f'Student {idx}')
+        # Parse class to get standard and division for marks lookup
+        class_parts = student_class.split(' ')
+        standard = class_parts[0] if class_parts else '5th'
+        division = class_parts[1] if len(class_parts) > 1 else 'A'
+        
+        # Load saved marks for this subject and term
+        saved_marks = {}
+        if subject:
+            marks_entries = AkarikSankalitMarks.query.filter_by(
+                standard=standard,
+                division=division,
+                subject=subject,
+                term=term
+            ).all()
             
-            student_list.append({
-                'roll_no': student.get('roll_no', idx),
-                'name': name,
-                'class': student_class
-            })
+            for mark_entry in marks_entries:
+                saved_marks[str(mark_entry.roll_no)] = {
+                    'nirikshan': mark_entry.nirikshan or 0,
+                    'tondi_kam': mark_entry.tondi_kam or 0,
+                    'pratyaksh_prayog': mark_entry.pratyaksh_prayog or 0,
+                    'upkram_kruti': mark_entry.upkram_kruti or 0,
+                    'prakalp': mark_entry.prakalp or 0,
+                    'chachani': mark_entry.chachani or 0,
+                    'swadhyay': mark_entry.swadhyay or 0,
+                    'itar': mark_entry.itar or 0,
+                    'akarik_total': mark_entry.akarik_total or 0,
+                    'tondi': mark_entry.tondi or 0,
+                    'pratyakshik': mark_entry.pratyakshik or 0,
+                    'lekhi': mark_entry.lekhi or 0,
+                    'sankalit_total1': mark_entry.sankalit_total1 or 0,
+                    'sankalit_total2': mark_entry.sankalit_total2 or 0
+                }
+            
+            print(f"✅ Loaded saved marks for {len(saved_marks)} students in {subject}")
+        
+        # Prepare student list - only include students with saved marks if marks exist
+        student_list = []
+        
+        # If marks exist for this subject, only show students with saved marks
+        if saved_marks:
+            for roll_no in saved_marks.keys():
+                # Find student data by roll number
+                student = next((s for s in students_data if str(s.get('roll_no')) == roll_no), None)
+                if student:
+                    name = (student.get('marathi_name') or 
+                           student.get('english_name') or 
+                           f'Student {roll_no}')
+                    
+                    student_list.append({
+                        'roll_no': roll_no,
+                        'name': name,
+                        'class': student_class,
+                        'saved_marks': saved_marks[roll_no]
+                    })
+        else:
+            # No saved marks - show all students for initial entry
+            for idx, student in enumerate(students_data, 1):
+                name = (student.get('marathi_name') or 
+                       student.get('english_name') or 
+                       f'Student {idx}')
+                
+                student_list.append({
+                    'roll_no': student.get('roll_no', idx),
+                    'name': name,
+                    'class': student_class
+                })
         
         return jsonify({
             'success': True,
@@ -15898,7 +15951,8 @@ def get_akarik_students():
             'count': len(student_list),
             'class': student_class,
             'subject': subject,
-            'term': term
+            'term': term,
+            'has_saved_marks': len(saved_marks) > 0
         })
         
     except Exception as e:
