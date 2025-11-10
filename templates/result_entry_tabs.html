@@ -2958,7 +2958,7 @@
                 const row = document.createElement('tr');
                 
                 // Check if student has saved marks
-                const hasSavedMarks = student.saved_marks ? true : false;
+                const hasSavedMarks = student.is_saved || false;
                 const marks = student.saved_marks || {};
                 
                 // Set background color to light green if marks are saved

@@ -15913,36 +15913,29 @@ def get_akarik_students():
             
             print(f"✅ Loaded saved marks for {len(saved_marks)} students in {subject}")
         
-        # Prepare student list - only include students with saved marks if marks exist
+        # Prepare student list - SHOW ALL STUDENTS, mark which ones have saved marks
         student_list = []
-        
-        # If marks exist for this subject, only show students with saved marks
-        if saved_marks:
-            for roll_no in saved_marks.keys():
-                # Find student data by roll number
-                student = next((s for s in students_data if str(s.get('roll_no')) == roll_no), None)
-                if student:
-                    name = (student.get('marathi_name') or 
-                           student.get('english_name') or 
-                           f'Student {roll_no}')
-                    
-                    student_list.append({
-                        'roll_no': roll_no,
-                        'name': name,
-                        'class': student_class,
-                        'saved_marks': saved_marks[roll_no]
-                    })
-        else:
-            # No saved marks - show all students for initial entry
-            for idx, student in enumerate(students_data, 1):
-                name = (student.get('marathi_name') or 
-                       student.get('english_name') or 
-                       f'Student {idx}')
-                
+        for idx, student in enumerate(students_data, 1):
+            roll_no = str(student.get('roll_no', idx))
+            name = (student.get('marathi_name') or 
+                   student.get('english_name') or 
+                   f'Student {idx}')
+            
+            # Check if this student has saved marks
+            if roll_no in saved_marks:
                 student_list.append({
-                    'roll_no': student.get('roll_no', idx),
+                    'roll_no': roll_no,
                     'name': name,
-                    'class': student_class
+                    'class': student_class,
+                    'saved_marks': saved_marks[roll_no],
+                    'is_saved': True
+                })
+            else:
+                student_list.append({
+                    'roll_no': roll_no,
+                    'name': name,
+                    'class': student_class,
+                    'is_saved': False
                 })
         
         return jsonify({
