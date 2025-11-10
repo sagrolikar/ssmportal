@@ -5143,7 +5143,7 @@ def progress_report_card(roll_no):
         # Query subjects from Subject Management
         subject_list = Subject.query.filter(
             and_(
-                Subject.standard == standard.replace('th', ''),
+                Subject.standard == standard,  # Use exact standard (e.g., '6th')
                 Subject.division == division,
                 Subject.exam_type == exam_type_for_query,  # Use correct exam type
                 Subject.is_active == True
