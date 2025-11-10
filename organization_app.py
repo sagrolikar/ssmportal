@@ -5117,16 +5117,22 @@ def progress_report_card(roll_no):
     
     # Process student data if found
     if student_data:
+        # Determine if class uses अकारिक system (5th-8th) or traditional system (9th-12th)
+        standard_num = int(standard.replace('th', '').replace('st', '').replace('nd', '').replace('rd', ''))
+        uses_akarik = (5 <= standard_num <= 8)
+        
         # Load marks based on exam type
         if exam_type == 'first':
             marks_data = load_first_term_marks(roll_no, teacher_class)
             exam_title = 'प्रथम सत्र परीक्षा'
-            exam_type_for_query = 'प्रथम सत्र'  # Database मध्ये हाच आहे
+            # 5th-8th use अकारिक exam type, 9th-12th use traditional
+            exam_type_for_query = 'अकारिक व संकलित - प्रथम सत्र' if uses_akarik else 'प्रथम सत्र'
             max_marks_per_subject = 100
         elif exam_type == 'second':
             marks_data = load_second_term_marks(roll_no, teacher_class)
             exam_title = 'द्वितीय सत्र परीक्षा'
-            exam_type_for_query = 'द्वितीय सत्र'  # Database मध्ये हाच आहे
+            # 5th-8th use अकारिक exam type, 9th-12th use traditional
+            exam_type_for_query = 'अकारिक व संकलित - द्वितीय सत्र' if uses_akarik else 'द्वितीय सत्र'
             max_marks_per_subject = 100
         else:
             exam_title = 'परीक्षा'
