@@ -5142,21 +5142,13 @@ def progress_report_card(roll_no):
         ).order_by(Subject.id).all()  # Order by ID (creation order)
         
         subjects = []
-        if marks_data and subject_list:
-            # Use Subject Management data if available
+        if subject_list:
+            # Use Subject Management data ONLY
+            print(f"✅ Using Subject Management subjects ({len(subject_list)} subjects)")
             for subject_obj in subject_list:
-                subject_name = subject_obj.name  # FIX: Use 'name' not 'subject_name'
-                mark = marks_data.get(subject_name, 0)
-                subjects.append({
-                    'name': subject_name,
-                    'marks': mark if mark != -1 else 'A',
-                    'max_marks': max_marks_per_subject,
-                    'grade': get_grade(mark, max_marks_per_subject) if mark != -1 else 'A'
-                })
-        elif marks_data:
-            # Fallback: Use actual subjects from database marks instead of hardcoded list
-            print(f"⚠️ No Subject Management data - using subjects from database marks")
-            for subject_name, mark in marks_data.items():
+                subject_name = subject_obj.name
+                # Get marks from database if available, otherwise 0
+                mark = marks_data.get(subject_name, 0) if marks_data else 0
                 subjects.append({
                     'name': subject_name,
                     'marks': mark if mark != -1 else 'A',
@@ -5164,16 +5156,9 @@ def progress_report_card(roll_no):
                     'grade': get_grade(mark, max_marks_per_subject) if mark != -1 else 'A'
                 })
         else:
-            # Last resort fallback - no marks data at all
-            print(f"⚠️ No marks data found - using default subjects")
-            default_subjects = ['मराठी', 'हिंदी', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल', 'संस्कृत']
-            for subject_name in default_subjects:
-                subjects.append({
-                    'name': subject_name,
-                    'marks': 0,
-                    'max_marks': max_marks_per_subject,
-                    'grade': get_grade(0, max_marks_per_subject)
-                })
+            # No Subject Management data - empty subjects list
+            print(f"⚠️ No Subject Management data found for {standard} {division} {exam_title}")
+            subjects = []
         
         # Calculate totals
         total_marks = sum(s['marks'] for s in subjects if s['marks'] != 'A')
