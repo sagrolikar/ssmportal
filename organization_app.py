@@ -15894,22 +15894,27 @@ def get_akarik_students():
             ).all()
             
             for mark_entry in marks_entries:
-                saved_marks[str(mark_entry.roll_no)] = {
-                    'nirikshan': mark_entry.nirikshan or 0,
-                    'tondi_kam': mark_entry.tondi_kam or 0,
-                    'pratyaksh_prayog': mark_entry.pratyaksh_prayog or 0,
-                    'upkram_kruti': mark_entry.upkram_kruti or 0,
-                    'prakalp': mark_entry.prakalp or 0,
-                    'chachani': mark_entry.chachani or 0,
-                    'swadhyay': mark_entry.swadhyay or 0,
-                    'itar': mark_entry.itar or 0,
-                    'akarik_total': mark_entry.akarik_total or 0,
-                    'tondi': mark_entry.tondi or 0,
-                    'pratyakshik': mark_entry.pratyakshik or 0,
-                    'lekhi': mark_entry.lekhi or 0,
-                    'sankalit_total1': mark_entry.sankalit_total1 or 0,
-                    'sankalit_total2': mark_entry.sankalit_total2 or 0
-                }
+                # फक्त actual marks असलेले students saved म्हणून दाखवा
+                # Check if this entry has any meaningful data (not all zeros)
+                if (mark_entry.sankalit_total2 and mark_entry.sankalit_total2 > 0) or \
+                   (mark_entry.akarik_total and mark_entry.akarik_total > 0) or \
+                   (mark_entry.lekhi and mark_entry.lekhi > 0):
+                    saved_marks[str(mark_entry.roll_no)] = {
+                        'nirikshan': mark_entry.nirikshan or 0,
+                        'tondi_kam': mark_entry.tondi_kam or 0,
+                        'pratyaksh_prayog': mark_entry.pratyaksh_prayog or 0,
+                        'upkram_kruti': mark_entry.upkram_kruti or 0,
+                        'prakalp': mark_entry.prakalp or 0,
+                        'chachani': mark_entry.chachani or 0,
+                        'swadhyay': mark_entry.swadhyay or 0,
+                        'itar': mark_entry.itar or 0,
+                        'akarik_total': mark_entry.akarik_total or 0,
+                        'tondi': mark_entry.tondi or 0,
+                        'pratyakshik': mark_entry.pratyakshik or 0,
+                        'lekhi': mark_entry.lekhi or 0,
+                        'sankalit_total1': mark_entry.sankalit_total1 or 0,
+                        'sankalit_total2': mark_entry.sankalit_total2 or 0
+                    }
             
             print(f"✅ Loaded saved marks for {len(saved_marks)} students in {subject}")
         

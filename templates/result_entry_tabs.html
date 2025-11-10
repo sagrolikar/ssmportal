@@ -3078,15 +3078,19 @@
                 const sankalit_total1 = parseInt(row.cells[14].textContent) || 0;  // Cell 14 is total1 (strong tag)
                 const sankalit_total2 = parseInt(row.cells[15].textContent) || 0;  // Cell 15 is total2 (strong tag)
                 
-                marksData.push({
-                    roll_no: rollNo,
-                    name: name,
-                    subject: subject,
-                    class: studentClass,
-                    term: 'first',
-                    nirikshan, tondi_kam, pratyaksh_prayog, upkram_kruti, prakalp, chachani, swadhyay, itar, akarik_total,
-                    tondi, pratyakshik, pariksha, lekhi, sankalit_total1, sankalit_total2
-                });
+                // फक्त ज्या students ना actual marks आहेत तेच save करा (सर्व 0 नाही)
+                // Check if at least one field has marks
+                if (sankalit_total2 > 0 || akarik_total > 0 || tondi > 0 || pratyakshik > 0 || lekhi > 0) {
+                    marksData.push({
+                        roll_no: rollNo,
+                        name: name,
+                        subject: subject,
+                        class: studentClass,
+                        term: 'first',
+                        nirikshan, tondi_kam, pratyaksh_prayog, upkram_kruti, prakalp, chachani, swadhyay, itar, akarik_total,
+                        tondi, pratyakshik, pariksha, lekhi, sankalit_total1, sankalit_total2
+                    });
+                }
             });
             
             // Send to backend
@@ -3145,27 +3149,43 @@
             
             students.forEach((student, index) => {
                 const row = document.createElement('tr');
+                
+                // Check if student has saved marks
+                const hasSavedMarks = student.is_saved || false;
+                const marks = student.saved_marks || {};
+                
+                // Set background color to light green if marks are saved
+                const rowStyle = hasSavedMarks ? 'background-color: #d4edda;' : '';
+                
                 row.innerHTML = `
-                    <td>${student.roll_no}</td>
-                    <td>${student.name}</td>
-                    <td><input type="number" class="form-control form-control-sm akarik-input-second" style="width:50px" value="0" min="0" data-row="${index}"></td>
-                    <td><input type="number" class="form-control form-control-sm akarik-input-second" style="width:50px" value="0" min="0" data-row="${index}"></td>
-                    <td><input type="number" class="form-control form-control-sm akarik-input-second" style="width:50px" value="0" min="0" data-row="${index}"></td>
-                    <td><input type="number" class="form-control form-control-sm akarik-input-second" style="width:50px" value="0" min="0" data-row="${index}"></td>
-                    <td><input type="number" class="form-control form-control-sm akarik-input-second" style="width:50px" value="0" min="0" data-row="${index}"></td>
-                    <td><input type="number" class="form-control form-control-sm akarik-input-second" style="width:50px" value="0" min="0" data-row="${index}"></td>
-                    <td><input type="number" class="form-control form-control-sm akarik-input-second" style="width:50px" value="0" min="0" data-row="${index}"></td>
-                    <td><input type="number" class="form-control form-control-sm akarik-input-second" style="width:50px" value="0" min="0" data-row="${index}"></td>
-                    <td><strong class="akarik-total-second" style="font-size:14px">0</strong></td>
-                    <td><input type="number" class="form-control form-control-sm sankalit-input-second" style="width:50px" value="0" min="0" data-row="${index}"></td>
-                    <td><input type="number" class="form-control form-control-sm sankalit-input-second" style="width:50px" value="0" min="0" data-row="${index}"></td>
-                    <td><input type="number" class="form-control form-control-sm sankalit-input-second" style="width:50px" value="0" min="0" data-row="${index}"></td>
-                    <td><strong class="sankalit-total1-second" style="font-size:14px">0</strong></td>
-                    <td><strong class="sankalit-total2-second" style="font-size:14px">0</strong></td>
-                    <td><span class="grade-badge badge bg-secondary">D</span></td>
-                    <td><strong class="rank-display">0</strong></td>
+                    <td style="${rowStyle}">${student.roll_no}</td>
+                    <td style="${rowStyle}">${student.name}</td>
+                    <td style="${rowStyle}"><input type="number" class="form-control form-control-sm akarik-input-second" style="width:50px" value="${marks.nirikshan || 0}" min="0" data-row="${index}"></td>
+                    <td style="${rowStyle}"><input type="number" class="form-control form-control-sm akarik-input-second" style="width:50px" value="${marks.tondi_kam || 0}" min="0" data-row="${index}"></td>
+                    <td style="${rowStyle}"><input type="number" class="form-control form-control-sm akarik-input-second" style="width:50px" value="${marks.pratyaksh_prayog || 0}" min="0" data-row="${index}"></td>
+                    <td style="${rowStyle}"><input type="number" class="form-control form-control-sm akarik-input-second" style="width:50px" value="${marks.upkram_kruti || 0}" min="0" data-row="${index}"></td>
+                    <td style="${rowStyle}"><input type="number" class="form-control form-control-sm akarik-input-second" style="width:50px" value="${marks.prakalp || 0}" min="0" data-row="${index}"></td>
+                    <td style="${rowStyle}"><input type="number" class="form-control form-control-sm akarik-input-second" style="width:50px" value="${marks.chachani || 0}" min="0" data-row="${index}"></td>
+                    <td style="${rowStyle}"><input type="number" class="form-control form-control-sm akarik-input-second" style="width:50px" value="${marks.swadhyay || 0}" min="0" data-row="${index}"></td>
+                    <td style="${rowStyle}"><input type="number" class="form-control form-control-sm akarik-input-second" style="width:50px" value="${marks.itar || 0}" min="0" data-row="${index}"></td>
+                    <td style="${rowStyle}"><strong class="akarik-total-second" style="font-size:14px">${marks.akarik_total || 0}</strong></td>
+                    <td style="${rowStyle}"><input type="number" class="form-control form-control-sm sankalit-input-second" style="width:50px" value="${marks.tondi || 0}" min="0" data-row="${index}"></td>
+                    <td style="${rowStyle}"><input type="number" class="form-control form-control-sm sankalit-input-second" style="width:50px" value="${marks.pratyakshik || 0}" min="0" data-row="${index}"></td>
+                    <td style="${rowStyle}"><input type="number" class="form-control form-control-sm sankalit-input-second" style="width:50px" value="${marks.lekhi || 0}" min="0" data-row="${index}"></td>
+                    <td style="${rowStyle}"><strong class="sankalit-total1-second" style="font-size:14px">${marks.sankalit_total1 || 0}</strong></td>
+                    <td style="${rowStyle}"><strong class="sankalit-total2-second" style="font-size:14px">${marks.sankalit_total2 || 0}</strong></td>
+                    <td style="${rowStyle}"><span class="grade-badge badge bg-secondary">D</span></td>
+                    <td style="${rowStyle}"><strong class="rank-display">0</strong></td>
                 `;
                 tbody.appendChild(row);
+                
+                // Calculate grade if marks exist
+                if (hasSavedMarks && marks.sankalit_total2) {
+                    const gradeInfo = calculateAkarikGrade(marks.sankalit_total2);
+                    const gradeSpan = row.querySelector('.grade-badge');
+                    gradeSpan.textContent = gradeInfo.grade;
+                    gradeSpan.className = `grade-badge badge ${gradeInfo.class}`;
+                }
             });
             
             // Auto-calculation for द्वितीय सत्र
@@ -3251,15 +3271,18 @@
                 const sankalit_total1 = tondi + pratyakshik + lekhi;
                 const sankalit_total2 = akarik_total + sankalit_total1;
                 
-                marksData.push({
-                    roll_no: rollNo,
-                    name: name,
-                    subject: subject,
-                    class: studentClass,
-                    term: 'second',
-                    nirikshan, tondi_kam, pratyaksh_prayog, upkram_kruti, prakalp, chachani, swadhyay, itar, akarik_total,
-                    tondi, pratyakshik, pariksha, lekhi, sankalit_total1, sankalit_total2
-                });
+                // फक्त ज्या students ना actual marks आहेत तेच save करा (सर्व 0 नाही)
+                if (sankalit_total2 > 0 || akarik_total > 0 || tondi > 0 || pratyakshik > 0 || lekhi > 0) {
+                    marksData.push({
+                        roll_no: rollNo,
+                        name: name,
+                        subject: subject,
+                        class: studentClass,
+                        term: 'second',
+                        nirikshan, tondi_kam, pratyaksh_prayog, upkram_kruti, prakalp, chachani, swadhyay, itar, akarik_total,
+                        tondi, pratyakshik, pariksha, lekhi, sankalit_total1, sankalit_total2
+                    });
+                }
             });
             
             // Send to backend
