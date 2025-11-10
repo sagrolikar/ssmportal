@@ -206,6 +206,8 @@
                                 <option value="घटक चाचणी">घटक चाचणी</option>
                                 <option value="प्रथम सत्र">प्रथम सत्र</option>
                                 <option value="द्वितीय सत्र">द्वितीय सत्र</option>
+                                <option value="अकारिक व संकलित - प्रथम सत्र">अकारिक व संकलित - प्रथम सत्र</option>
+                                <option value="अकारिक व संकलित - द्वितीय सत्र">अकारिक व संकलित - द्वितीय सत्र</option>
                             </select>
                         </div>
                         <div class="mb-3">
@@ -346,7 +348,9 @@
                 const examTypeMap = {
                     'घटक चाचणी': 'ghatak',
                     'प्रथम सत्र': 'first',
-                    'द्वितीय सत्र': 'second'
+                    'द्वितीय सत्र': 'second',
+                    'अकारिक व संकलित - प्रथम सत्र': 'akarik_first',
+                    'अकारिक व संकलित - द्वितीय सत्र': 'akarik_second'
                 };
                 
                 const response = await fetch('/api/delete-subject', {
