@@ -3045,13 +3045,13 @@
                 const itar = parseInt(row.cells[9].querySelector('input').value) || 0;
                 const akarik_total = parseInt(row.cells[10].textContent) || 0;  // Cell 10 is total (strong tag)
                 
-                // संकलित marks (8 columns) - cells 11-14 are inputs
+                // संकलित marks (3 input columns: tondi, pratyakshik, lekhi)
                 const tondi = parseInt(row.cells[11].querySelector('input').value) || 0;
                 const pratyakshik = parseInt(row.cells[12].querySelector('input').value) || 0;
-                const pariksha = parseInt(row.cells[13].querySelector('input').value) || 0;
-                const lekhi = parseInt(row.cells[14].querySelector('input').value) || 0;
-                const sankalit_total1 = parseInt(row.cells[15].textContent) || 0;  // Cell 15 is total1 (strong tag)
-                const sankalit_total2 = parseInt(row.cells[16].textContent) || 0;  // Cell 16 is total2 (strong tag)
+                const lekhi = parseInt(row.cells[13].querySelector('input').value) || 0;
+                const pariksha = 0;  // Not used in current table structure
+                const sankalit_total1 = parseInt(row.cells[14].textContent) || 0;  // Cell 14 is total1 (strong tag)
+                const sankalit_total2 = parseInt(row.cells[15].textContent) || 0;  // Cell 15 is total2 (strong tag)
                 
                 marksData.push({
                     roll_no: rollNo,
@@ -3218,13 +3218,13 @@
                 const itar = parseInt(row.cells[9].querySelector('input').value) || 0;
                 const akarik_total = nirikshan + tondi_kam + pratyaksh_prayog + upkram_kruti + prakalp + chachani + swadhyay + itar;
                 
-                // संकलित marks
+                // संकलित marks (3 input columns: tondi, pratyakshik, lekhi)
                 const tondi = parseInt(row.cells[11].querySelector('input').value) || 0;
                 const pratyakshik = parseInt(row.cells[12].querySelector('input').value) || 0;
-                const pariksha = parseInt(row.cells[13].querySelector('input').value) || 0;
-                const lekhi = parseInt(row.cells[14].querySelector('input').value) || 0;
-                const sankalit_total1 = tondi + pratyakshik;
-                const sankalit_total2 = pariksha + lekhi;
+                const lekhi = parseInt(row.cells[13].querySelector('input').value) || 0;
+                const pariksha = 0;  // Not used in current table structure
+                const sankalit_total1 = tondi + pratyakshik + lekhi;
+                const sankalit_total2 = akarik_total + sankalit_total1;
                 
                 marksData.push({
                     roll_no: rollNo,
