@@ -5216,6 +5216,7 @@ def progress_report_card(roll_no):
         try:
             from flask import make_response
             import weasyprint
+            from urllib.parse import quote
             
             # Render HTML first
             html_content = render_template('progress_report_card.html', student=student, current_time=current_time, is_pdf=True)
@@ -5223,10 +5224,15 @@ def progress_report_card(roll_no):
             # Create PDF
             pdf = weasyprint.HTML(string=html_content, base_url=request.base_url).write_pdf()
             
-            # Create response
+            # Create response with properly encoded filename
             response = make_response(pdf)
             response.headers['Content-Type'] = 'application/pdf'
-            response.headers['Content-Disposition'] = f'attachment; filename="Progress_Report_{student["name"]}_{student["roll_no"]}.pdf"'
+            
+            # Use ASCII-safe filename for roll_no
+            safe_filename = f'Progress_Report_Roll_{student["roll_no"]}.pdf'
+            # Also add UTF-8 encoded filename for browsers that support it
+            encoded_name = quote(f'Progress_Report_{student["name"]}_{student["roll_no"]}.pdf')
+            response.headers['Content-Disposition'] = f'attachment; filename="{safe_filename}"; filename*=UTF-8\'\'{encoded_name}'
             
             return response
             
