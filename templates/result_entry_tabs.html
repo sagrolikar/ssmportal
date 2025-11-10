@@ -414,26 +414,14 @@
                             
                             <div class="ghatak-controls">
                                 <div class="row align-items-end mb-3">
-                                    <div class="col-md-4">
-                                        <label class="form-label text-white fw-bold">विषय निवडा:</label>
-                                        <select class="form-select" id="printSubjectFirst">
-                                            {% if first_term_subjects %}
-                                                {% for subject in first_term_subjects %}
-                                                <option>{{ subject }}</option>
-                                                {% endfor %}
-                                            {% else %}
-                                                <option disabled>कोणतेही विषय नाही</option>
-                                            {% endif %}
-                                        </select>
-                                    </div>
-                                    <div class="col-md-3">
+                                    <div class="col-md-6">
                                         {% if teacher_class %}
                                         <label class="form-label text-white fw-bold">आपला वर्ग:</label>
                                         <input class="form-control" value="{{ teacher_class }}" readonly>
                                         <input type="hidden" id="printClassFirst" value="{{ teacher_class }}">
                                         {% endif %}
                                     </div>
-                                    <div class="col-md-5">
+                                    <div class="col-md-6">
                                         <button class="btn btn-primary w-100" onclick="loadPrintPreviewFirst()">
                                             <i class="fas fa-eye"></i> Preview लोड करा
                                         </button>
@@ -444,7 +432,7 @@
                             <div id="printPreviewAreaFirst" class="mt-4">
                                 <div class="text-center text-muted py-5">
                                     <i class="fas fa-print fa-3x mb-3"></i>
-                                    <p>विषय निवडा आणि "Preview लोड करा" button वर click करा</p>
+                                    <p>"Preview लोड करा" button वर click करा</p>
                                 </div>
                             </div>
                         </div>
@@ -687,26 +675,14 @@
                             
                             <div class="ghatak-controls">
                                 <div class="row align-items-end mb-3">
-                                    <div class="col-md-4">
-                                        <label class="form-label text-white fw-bold">विषय निवडा:</label>
-                                        <select class="form-select" id="printSubjectSecond">
-                                            {% if second_term_subjects %}
-                                                {% for subject in second_term_subjects %}
-                                                <option>{{ subject }}</option>
-                                                {% endfor %}
-                                            {% else %}
-                                                <option disabled>कोणतेही विषय नाही</option>
-                                            {% endif %}
-                                        </select>
-                                    </div>
-                                    <div class="col-md-3">
+                                    <div class="col-md-6">
                                         {% if teacher_class %}
                                         <label class="form-label text-white fw-bold">आपला वर्ग:</label>
                                         <input class="form-control" value="{{ teacher_class }}" readonly>
                                         <input type="hidden" id="printClassSecond" value="{{ teacher_class }}">
                                         {% endif %}
                                     </div>
-                                    <div class="col-md-5">
+                                    <div class="col-md-6">
                                         <button class="btn btn-info w-100" onclick="loadPrintPreviewSecond()">
                                             <i class="fas fa-eye"></i> Preview लोड करा
                                         </button>
@@ -717,7 +693,7 @@
                             <div id="printPreviewAreaSecond" class="mt-4">
                                 <div class="text-center text-muted py-5">
                                     <i class="fas fa-print fa-3x mb-3"></i>
-                                    <p>विषय निवडा आणि "Preview लोड करा" button वर click करा</p>
+                                    <p>"Preview लोड करा" button वर click करा</p>
                                 </div>
                             </div>
                         </div>
@@ -3291,33 +3267,27 @@
         
         // निकाल प्रिंट करा functions
         async function loadPrintPreviewFirst() {
-            const subject = document.getElementById('printSubjectFirst').value;
             const studentClass = document.getElementById('printClassFirst').value;
-            
-            if (!subject) {
-                alert('कृपया विषय निवडा!');
-                return;
-            }
             
             const previewArea = document.getElementById('printPreviewAreaFirst');
             previewArea.innerHTML = '<div class="text-center py-4"><i class="fas fa-spinner fa-spin fa-2x"></i><p class="mt-2">Loading...</p></div>';
             
             try {
-                const response = await fetch(`/api/get-akarik-results?subject=${encodeURIComponent(subject)}&class=${encodeURIComponent(studentClass)}&term=first`);
+                const response = await fetch(`/api/get-akarik-results?class=${encodeURIComponent(studentClass)}&term=first`);
                 const data = await response.json();
                 
                 if (data.success && data.results.length > 0) {
                     let tableHTML = `
                         <div class="table-responsive">
-                            <h5 class="mb-3"><i class="fas fa-list"></i> ${data.subject} - निकाल यादी</h5>
+                            <h5 class="mb-3"><i class="fas fa-list"></i> ${data.class} - प्रथम सत्र परीक्षा निकाल</h5>
                             <table class="table table-bordered table-hover">
                                 <thead class="table-primary">
                                     <tr>
                                         <th style="width: 80px;">रोल क्र.</th>
                                         <th>विद्यार्थी नाव</th>
-                                        <th style="width: 100px;">लेखी गुण</th>
+                                        <th style="width: 120px;">एकूण लेखी गुण</th>
                                         <th style="width: 100px;">श्रेणी</th>
-                                        <th style="width: 100px;">Progress Card</th>
+                                        <th style="width: 120px;">Progress Card</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -3329,7 +3299,7 @@
                             <tr>
                                 <td class="text-center fw-bold">${student.roll_no}</td>
                                 <td>${student.name}</td>
-                                <td class="text-center fw-bold">${student.lekhi}</td>
+                                <td class="text-center fw-bold">${student.total_lekhi}</td>
                                 <td class="text-center">
                                     <span class="badge bg-${gradeClass} fs-6">${student.grade}</span>
                                 </td>
@@ -3352,7 +3322,7 @@
                 } else if (data.success && data.results.length === 0) {
                     previewArea.innerHTML = `
                         <div class="alert alert-warning">
-                            <i class="fas fa-exclamation-triangle"></i> या विषयासाठी अद्याप गुण नोंदवलेले नाहीत!
+                            <i class="fas fa-exclamation-triangle"></i> अद्याप गुण नोंदवलेले नाहीत!
                         </div>
                     `;
                 } else {
@@ -3373,33 +3343,27 @@
         }
         
         async function loadPrintPreviewSecond() {
-            const subject = document.getElementById('printSubjectSecond').value;
             const studentClass = document.getElementById('printClassSecond').value;
-            
-            if (!subject) {
-                alert('कृपया विषय निवडा!');
-                return;
-            }
             
             const previewArea = document.getElementById('printPreviewAreaSecond');
             previewArea.innerHTML = '<div class="text-center py-4"><i class="fas fa-spinner fa-spin fa-2x"></i><p class="mt-2">Loading...</p></div>';
             
             try {
-                const response = await fetch(`/api/get-akarik-results?subject=${encodeURIComponent(subject)}&class=${encodeURIComponent(studentClass)}&term=second`);
+                const response = await fetch(`/api/get-akarik-results?class=${encodeURIComponent(studentClass)}&term=second`);
                 const data = await response.json();
                 
                 if (data.success && data.results.length > 0) {
                     let tableHTML = `
                         <div class="table-responsive">
-                            <h5 class="mb-3"><i class="fas fa-list"></i> ${data.subject} - निकाल यादी</h5>
+                            <h5 class="mb-3"><i class="fas fa-list"></i> ${data.class} - द्वितीय सत्र परीक्षा निकाल</h5>
                             <table class="table table-bordered table-hover">
                                 <thead class="table-info">
                                     <tr>
                                         <th style="width: 80px;">रोल क्र.</th>
                                         <th>विद्यार्थी नाव</th>
-                                        <th style="width: 100px;">लेखी गुण</th>
+                                        <th style="width: 120px;">एकूण लेखी गुण</th>
                                         <th style="width: 100px;">श्रेणी</th>
-                                        <th style="width: 100px;">Progress Card</th>
+                                        <th style="width: 120px;">Progress Card</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -3411,7 +3375,7 @@
                             <tr>
                                 <td class="text-center fw-bold">${student.roll_no}</td>
                                 <td>${student.name}</td>
-                                <td class="text-center fw-bold">${student.lekhi}</td>
+                                <td class="text-center fw-bold">${student.total_lekhi}</td>
                                 <td class="text-center">
                                     <span class="badge bg-${gradeClass} fs-6">${student.grade}</span>
                                 </td>
@@ -3434,7 +3398,7 @@
                 } else if (data.success && data.results.length === 0) {
                     previewArea.innerHTML = `
                         <div class="alert alert-warning">
-                            <i class="fas fa-exclamation-triangle"></i> या विषयासाठी अद्याप गुण नोंदवलेले नाहीत!
+                            <i class="fas fa-exclamation-triangle"></i> अद्याप गुण नोंदवलेले नाहीत!
                         </div>
                     `;
                 } else {

@@ -15948,16 +15948,15 @@ def save_akarik_marks():
 
 @app.route('/api/get-akarik-results', methods=['GET'])
 def get_akarik_results():
-    """Get अकारिक व संकलित results for print preview"""
+    """Get अकारिक व संकलित results for print preview - सर्व विषय एकत्रित"""
     if not session.get('teacher_logged_in'):
         return jsonify({'success': False, 'error': 'Not logged in'}), 401
     
     try:
-        subject = request.args.get('subject')
         class_name = request.args.get('class')
         term = request.args.get('term')  # 'first' or 'second'
         
-        if not all([subject, class_name, term]):
+        if not all([class_name, term]):
             return jsonify({'success': False, 'error': 'Missing parameters'}), 400
         
         # Parse class to get standard and division
@@ -15968,30 +15967,64 @@ def get_akarik_results():
         standard = match.group(1) + 'th'
         division = match.group(2)
         
-        # Fetch all student marks for this subject
-        marks = AkarikSankalitMarks.query.filter_by(
+        # Fetch all student marks for all subjects in this class
+        all_marks = AkarikSankalitMarks.query.filter_by(
             standard=standard,
             division=division,
-            subject=subject,
             term=term
         ).order_by(AkarikSankalitMarks.roll_no).all()
         
-        results = []
-        for mark in marks:
-            results.append({
-                'roll_no': mark.roll_no,
-                'name': mark.name,
+        # Group by student and calculate totals
+        student_data = {}
+        for mark in all_marks:
+            if mark.roll_no not in student_data:
+                student_data[mark.roll_no] = {
+                    'roll_no': mark.roll_no,
+                    'name': mark.name,
+                    'total_lekhi': 0,
+                    'subjects': []
+                }
+            student_data[mark.roll_no]['total_lekhi'] += mark.lekhi
+            student_data[mark.roll_no]['subjects'].append({
+                'subject': mark.subject,
                 'lekhi': mark.lekhi,
-                'grade': mark.grade if mark.grade else '-',
-                'akarik_total': mark.akarik_total,
-                'sankalit_total1': mark.sankalit_total1,
-                'sankalit_total2': mark.sankalit_total2
+                'grade': mark.grade
+            })
+        
+        # Calculate overall grade for each student
+        results = []
+        for roll_no, data in sorted(student_data.items()):
+            # Calculate grade based on total marks
+            # Assuming total max marks = number of subjects * 100
+            num_subjects = len(data['subjects'])
+            if num_subjects > 0:
+                max_marks = num_subjects * 100
+                percentage = (data['total_lekhi'] / max_marks) * 100
+                
+                if percentage >= 75:
+                    grade = 'A'
+                elif percentage >= 60:
+                    grade = 'B'
+                elif percentage >= 45:
+                    grade = 'C'
+                elif percentage >= 33:
+                    grade = 'D'
+                else:
+                    grade = 'E'
+            else:
+                grade = '-'
+            
+            results.append({
+                'roll_no': data['roll_no'],
+                'name': data['name'],
+                'total_lekhi': data['total_lekhi'],
+                'grade': grade,
+                'subjects': data['subjects']
             })
         
         return jsonify({
             'success': True,
             'results': results,
-            'subject': subject,
             'class': class_name
         })
         
