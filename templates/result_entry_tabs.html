@@ -2956,27 +2956,43 @@
             
             students.forEach((student, index) => {
                 const row = document.createElement('tr');
+                
+                // Check if student has saved marks
+                const hasSavedMarks = student.saved_marks ? true : false;
+                const marks = student.saved_marks || {};
+                
+                // Set background color to light green if marks are saved
+                const rowStyle = hasSavedMarks ? 'background-color: #d4edda;' : '';
+                
                 row.innerHTML = `
-                    <td>${student.roll_no}</td>
-                    <td>${student.name}</td>
-                    <td><input type="number" class="form-control form-control-sm akarik-input" style="width:50px" value="0" min="0" data-row="${index}"></td>
-                    <td><input type="number" class="form-control form-control-sm akarik-input" style="width:50px" value="0" min="0" data-row="${index}"></td>
-                    <td><input type="number" class="form-control form-control-sm akarik-input" style="width:50px" value="0" min="0" data-row="${index}"></td>
-                    <td><input type="number" class="form-control form-control-sm akarik-input" style="width:50px" value="0" min="0" data-row="${index}"></td>
-                    <td><input type="number" class="form-control form-control-sm akarik-input" style="width:50px" value="0" min="0" data-row="${index}"></td>
-                    <td><input type="number" class="form-control form-control-sm akarik-input" style="width:50px" value="0" min="0" data-row="${index}"></td>
-                    <td><input type="number" class="form-control form-control-sm akarik-input" style="width:50px" value="0" min="0" data-row="${index}"></td>
-                    <td><input type="number" class="form-control form-control-sm akarik-input" style="width:50px" value="0" min="0" data-row="${index}"></td>
-                    <td><strong class="akarik-total" style="font-size:14px">0</strong></td>
-                    <td><input type="number" class="form-control form-control-sm sankalit-input" style="width:50px" value="0" min="0" data-row="${index}"></td>
-                    <td><input type="number" class="form-control form-control-sm sankalit-input" style="width:50px" value="0" min="0" data-row="${index}"></td>
-                    <td><input type="number" class="form-control form-control-sm sankalit-input" style="width:50px" value="0" min="0" data-row="${index}"></td>
-                    <td><strong class="sankalit-total1" style="font-size:14px">0</strong></td>
-                    <td><strong class="sankalit-total2" style="font-size:14px">0</strong></td>
-                    <td><span class="grade-badge badge bg-secondary">D</span></td>
-                    <td><strong class="rank-display">0</strong></td>
+                    <td style="${rowStyle}">${student.roll_no}</td>
+                    <td style="${rowStyle}">${student.name}</td>
+                    <td style="${rowStyle}"><input type="number" class="form-control form-control-sm akarik-input" style="width:50px" value="${marks.nirikshan || 0}" min="0" data-row="${index}"></td>
+                    <td style="${rowStyle}"><input type="number" class="form-control form-control-sm akarik-input" style="width:50px" value="${marks.tondi_kam || 0}" min="0" data-row="${index}"></td>
+                    <td style="${rowStyle}"><input type="number" class="form-control form-control-sm akarik-input" style="width:50px" value="${marks.pratyaksh_prayog || 0}" min="0" data-row="${index}"></td>
+                    <td style="${rowStyle}"><input type="number" class="form-control form-control-sm akarik-input" style="width:50px" value="${marks.upkram_kruti || 0}" min="0" data-row="${index}"></td>
+                    <td style="${rowStyle}"><input type="number" class="form-control form-control-sm akarik-input" style="width:50px" value="${marks.prakalp || 0}" min="0" data-row="${index}"></td>
+                    <td style="${rowStyle}"><input type="number" class="form-control form-control-sm akarik-input" style="width:50px" value="${marks.chachani || 0}" min="0" data-row="${index}"></td>
+                    <td style="${rowStyle}"><input type="number" class="form-control form-control-sm akarik-input" style="width:50px" value="${marks.swadhyay || 0}" min="0" data-row="${index}"></td>
+                    <td style="${rowStyle}"><input type="number" class="form-control form-control-sm akarik-input" style="width:50px" value="${marks.itar || 0}" min="0" data-row="${index}"></td>
+                    <td style="${rowStyle}"><strong class="akarik-total" style="font-size:14px">${marks.akarik_total || 0}</strong></td>
+                    <td style="${rowStyle}"><input type="number" class="form-control form-control-sm sankalit-input" style="width:50px" value="${marks.tondi || 0}" min="0" data-row="${index}"></td>
+                    <td style="${rowStyle}"><input type="number" class="form-control form-control-sm sankalit-input" style="width:50px" value="${marks.pratyakshik || 0}" min="0" data-row="${index}"></td>
+                    <td style="${rowStyle}"><input type="number" class="form-control form-control-sm sankalit-input" style="width:50px" value="${marks.lekhi || 0}" min="0" data-row="${index}"></td>
+                    <td style="${rowStyle}"><strong class="sankalit-total1" style="font-size:14px">${marks.sankalit_total1 || 0}</strong></td>
+                    <td style="${rowStyle}"><strong class="sankalit-total2" style="font-size:14px">${marks.sankalit_total2 || 0}</strong></td>
+                    <td style="${rowStyle}"><span class="grade-badge badge bg-secondary">D</span></td>
+                    <td style="${rowStyle}"><strong class="rank-display">0</strong></td>
                 `;
                 tbody.appendChild(row);
+                
+                // Calculate grade if marks exist
+                if (hasSavedMarks && marks.sankalit_total2) {
+                    const gradeInfo = calculateAkarikGrade(marks.sankalit_total2);
+                    const gradeSpan = row.querySelector('.grade-badge');
+                    gradeSpan.textContent = gradeInfo.grade;
+                    gradeSpan.className = `grade-badge badge ${gradeInfo.class}`;
+                }
             });
             
             // Add auto-calculation for totals
