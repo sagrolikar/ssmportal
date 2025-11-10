@@ -4268,7 +4268,7 @@ def load_student_saved_marks(roll_no, standard, test_name):
         return None
 
 def load_first_term_marks(roll_no, class_standard):
-    """Load ONLY first term marks (लेखी) for a student from AkarikSankalitMarks table"""
+    """Load first term marks - AkarikSankalitMarks for 5-8th, FirstTermMarks for 9-12th"""
     try:
         # Get teacher's actual division from session
         teacher_class = session.get('teacher_class', '5th A')
@@ -4276,28 +4276,54 @@ def load_first_term_marks(roll_no, class_standard):
         standard = class_parts[0] if class_parts else '5th'
         division = class_parts[1] if len(class_parts) > 1 else 'A'
         
-        print(f"🔍 Loading first term लेखी marks from AkarikSankalitMarks for {standard} {division}")
+        # Extract numeric standard (5th -> 5, 10th -> 10)
+        standard_num = int(standard.replace('th', '').replace('st', '').replace('nd', '').replace('rd', ''))
         
-        # Query AkarikSankalitMarks table for first term marks
-        marks_entries = AkarikSankalitMarks.query.filter_by(
-            roll_no=str(roll_no),
-            standard=standard,
-            division=division,
-            term='first'
-        ).all()
-        
-        if not marks_entries:
-            print("❌ No first term अकारिक marks found")
-            return None
+        # 5th to 8th: Use AkarikSankalitMarks (लेखी column)
+        if 5 <= standard_num <= 8:
+            print(f"🔍 Loading first term लेखी marks from AkarikSankalitMarks for {standard} {division}")
             
-        marks = {}
-        for mark_entry in marks_entries:
-            subject = mark_entry.subject
-            # Use लेखी marks (written exam marks) for progress report
-            marks[subject] = mark_entry.lekhi if mark_entry.lekhi is not None else 0
-            print(f"📊 Roll {roll_no} - {subject}: लेखी={marks[subject]}")
+            marks_entries = AkarikSankalitMarks.query.filter_by(
+                roll_no=str(roll_no),
+                standard=standard,
+                division=division,
+                term='first'
+            ).all()
+            
+            if not marks_entries:
+                print(f"❌ No first term अकारिक marks found for {standard} {division}")
+                return None
+                
+            marks = {}
+            for mark_entry in marks_entries:
+                subject = mark_entry.subject
+                marks[subject] = mark_entry.lekhi if mark_entry.lekhi is not None else 0
+                print(f"📊 Roll {roll_no} - {subject}: लेखी={marks[subject]}")
+            
+            print(f"📋 FINAL FIRST TERM लेखी MARKS for Roll {roll_no}: {marks}")
+            
+        # 9th to 12th: Use FirstTermMarks table
+        else:
+            print(f"🔍 Loading first term marks from FirstTermMarks for {standard} {division}")
+            
+            marks_entries = FirstTermMarks.query.filter_by(
+                roll_no=str(roll_no),
+                standard=standard,
+                division=division
+            ).all()
+            
+            if not marks_entries:
+                print(f"❌ No first term marks found in FirstTermMarks for {standard} {division}")
+                return None
+                
+            marks = {}
+            for mark_entry in marks_entries:
+                subject = mark_entry.subject
+                marks[subject] = mark_entry.marks
+                print(f"📊 Roll {roll_no} - {subject}: {marks[subject]}")
+            
+            print(f"📋 FINAL FIRST TERM MARKS for Roll {roll_no}: {marks}")
         
-        print(f"📋 FINAL FIRST TERM लेखी MARKS for Roll {roll_no}: {marks}")        
         return marks if marks else None
         
     except Exception as e:
@@ -4305,7 +4331,7 @@ def load_first_term_marks(roll_no, class_standard):
         return None
 
 def load_second_term_marks(roll_no, class_standard):
-    """Load ONLY second term marks (लेखी) for a student from AkarikSankalitMarks table"""
+    """Load second term marks - AkarikSankalitMarks for 5-8th, SecondTermMarks for 9-12th"""
     try:
         # Get teacher's actual division from session
         teacher_class = session.get('teacher_class', '5th A')
@@ -4313,28 +4339,54 @@ def load_second_term_marks(roll_no, class_standard):
         standard = class_parts[0] if class_parts else '5th'
         division = class_parts[1] if len(class_parts) > 1 else 'A'
         
-        print(f"🔍 Loading second term लेखी marks from AkarikSankalitMarks for {standard} {division}")
+        # Extract numeric standard (5th -> 5, 10th -> 10)
+        standard_num = int(standard.replace('th', '').replace('st', '').replace('nd', '').replace('rd', ''))
         
-        # Query AkarikSankalitMarks table for second term marks
-        marks_entries = AkarikSankalitMarks.query.filter_by(
-            roll_no=str(roll_no),
-            standard=standard,
-            division=division,
-            term='second'
-        ).all()
-        
-        if not marks_entries:
-            print("❌ No second term अकारिक marks found")
-            return None
+        # 5th to 8th: Use AkarikSankalitMarks (लेखी column)
+        if 5 <= standard_num <= 8:
+            print(f"🔍 Loading second term लेखी marks from AkarikSankalitMarks for {standard} {division}")
             
-        marks = {}
-        for mark_entry in marks_entries:
-            subject = mark_entry.subject
-            # Use लेखी marks (written exam marks) for progress report
-            marks[subject] = mark_entry.lekhi if mark_entry.lekhi is not None else 0
-            print(f"📊 Roll {roll_no} - {subject}: लेखी={marks[subject]}")
+            marks_entries = AkarikSankalitMarks.query.filter_by(
+                roll_no=str(roll_no),
+                standard=standard,
+                division=division,
+                term='second'
+            ).all()
+            
+            if not marks_entries:
+                print(f"❌ No second term अकारिक marks found for {standard} {division}")
+                return None
+                
+            marks = {}
+            for mark_entry in marks_entries:
+                subject = mark_entry.subject
+                marks[subject] = mark_entry.lekhi if mark_entry.lekhi is not None else 0
+                print(f"📊 Roll {roll_no} - {subject}: लेखी={marks[subject]}")
+            
+            print(f"📋 FINAL SECOND TERM लेखी MARKS for Roll {roll_no}: {marks}")
+            
+        # 9th to 12th: Use SecondTermMarks table
+        else:
+            print(f"🔍 Loading second term marks from SecondTermMarks for {standard} {division}")
+            
+            marks_entries = SecondTermMarks.query.filter_by(
+                roll_no=str(roll_no),
+                standard=standard,
+                division=division
+            ).all()
+            
+            if not marks_entries:
+                print(f"❌ No second term marks found in SecondTermMarks for {standard} {division}")
+                return None
+                
+            marks = {}
+            for mark_entry in marks_entries:
+                subject = mark_entry.subject
+                marks[subject] = mark_entry.marks
+                print(f"📊 Roll {roll_no} - {subject}: {marks[subject]}")
+            
+            print(f"📋 FINAL SECOND TERM MARKS for Roll {roll_no}: {marks}")
         
-        print(f"📋 FINAL SECOND TERM लेखी MARKS for Roll {roll_no}: {marks}")        
         return marks if marks else None
         
     except Exception as e:
