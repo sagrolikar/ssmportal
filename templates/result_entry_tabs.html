@@ -3290,7 +3290,7 @@
         }
         
         // निकाल प्रिंट करा functions
-        function loadPrintPreviewFirst() {
+        async function loadPrintPreviewFirst() {
             const subject = document.getElementById('printSubjectFirst').value;
             const studentClass = document.getElementById('printClassFirst').value;
             
@@ -3302,19 +3302,77 @@
             const previewArea = document.getElementById('printPreviewAreaFirst');
             previewArea.innerHTML = '<div class="text-center py-4"><i class="fas fa-spinner fa-spin fa-2x"></i><p class="mt-2">Loading...</p></div>';
             
-            // Placeholder - येथे print preview content येईल
-            setTimeout(() => {
+            try {
+                const response = await fetch(`/api/get-akarik-results?subject=${encodeURIComponent(subject)}&class=${encodeURIComponent(studentClass)}&term=first`);
+                const data = await response.json();
+                
+                if (data.success && data.results.length > 0) {
+                    let tableHTML = `
+                        <div class="table-responsive">
+                            <h5 class="mb-3"><i class="fas fa-list"></i> ${data.subject} - निकाल यादी</h5>
+                            <table class="table table-bordered table-hover">
+                                <thead class="table-primary">
+                                    <tr>
+                                        <th style="width: 80px;">रोल क्र.</th>
+                                        <th>विद्यार्थी नाव</th>
+                                        <th style="width: 100px;">लेखी गुण</th>
+                                        <th style="width: 100px;">श्रेणी</th>
+                                        <th style="width: 100px;">Progress Card</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                    `;
+                    
+                    data.results.forEach(student => {
+                        const gradeClass = student.grade === 'A' ? 'success' : student.grade === 'B' ? 'info' : student.grade === 'C' ? 'warning' : student.grade === 'D' ? 'secondary' : 'light';
+                        tableHTML += `
+                            <tr>
+                                <td class="text-center fw-bold">${student.roll_no}</td>
+                                <td>${student.name}</td>
+                                <td class="text-center fw-bold">${student.lekhi}</td>
+                                <td class="text-center">
+                                    <span class="badge bg-${gradeClass} fs-6">${student.grade}</span>
+                                </td>
+                                <td class="text-center">
+                                    <a href="/school-reports/progress-report/${student.roll_no}?exam_type=first&download=pdf" target="_blank" class="btn btn-sm btn-success" title="प्रोग्रेस कार्ड प्रिंट करा">
+                                        <i class="fas fa-print"></i> Print
+                                    </a>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                    
+                    tableHTML += `
+                                </tbody>
+                            </table>
+                        </div>
+                    `;
+                    
+                    previewArea.innerHTML = tableHTML;
+                } else if (data.success && data.results.length === 0) {
+                    previewArea.innerHTML = `
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle"></i> या विषयासाठी अद्याप गुण नोंदवलेले नाहीत!
+                        </div>
+                    `;
+                } else {
+                    previewArea.innerHTML = `
+                        <div class="alert alert-danger">
+                            <i class="fas fa-exclamation-circle"></i> Error: ${data.error || 'Data load करताना समस्या आली'}
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Error loading results:', error);
                 previewArea.innerHTML = `
-                    <div class="alert alert-info">
-                        <h5><i class="fas fa-info-circle"></i> निकाल प्रिंट Preview</h5>
-                        <p>वर्ग: ${studentClass} | विषय: ${subject}</p>
-                        <p class="mb-0">येथे आकारिक व संकलित गुणांचा निकाल दिसेल</p>
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-circle"></i> निकाल लोड करताना error आली!
                     </div>
                 `;
-            }, 500);
+            }
         }
         
-        function loadPrintPreviewSecond() {
+        async function loadPrintPreviewSecond() {
             const subject = document.getElementById('printSubjectSecond').value;
             const studentClass = document.getElementById('printClassSecond').value;
             
@@ -3326,16 +3384,74 @@
             const previewArea = document.getElementById('printPreviewAreaSecond');
             previewArea.innerHTML = '<div class="text-center py-4"><i class="fas fa-spinner fa-spin fa-2x"></i><p class="mt-2">Loading...</p></div>';
             
-            // Placeholder - येथे print preview content येईल
-            setTimeout(() => {
+            try {
+                const response = await fetch(`/api/get-akarik-results?subject=${encodeURIComponent(subject)}&class=${encodeURIComponent(studentClass)}&term=second`);
+                const data = await response.json();
+                
+                if (data.success && data.results.length > 0) {
+                    let tableHTML = `
+                        <div class="table-responsive">
+                            <h5 class="mb-3"><i class="fas fa-list"></i> ${data.subject} - निकाल यादी</h5>
+                            <table class="table table-bordered table-hover">
+                                <thead class="table-info">
+                                    <tr>
+                                        <th style="width: 80px;">रोल क्र.</th>
+                                        <th>विद्यार्थी नाव</th>
+                                        <th style="width: 100px;">लेखी गुण</th>
+                                        <th style="width: 100px;">श्रेणी</th>
+                                        <th style="width: 100px;">Progress Card</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                    `;
+                    
+                    data.results.forEach(student => {
+                        const gradeClass = student.grade === 'A' ? 'success' : student.grade === 'B' ? 'info' : student.grade === 'C' ? 'warning' : student.grade === 'D' ? 'secondary' : 'light';
+                        tableHTML += `
+                            <tr>
+                                <td class="text-center fw-bold">${student.roll_no}</td>
+                                <td>${student.name}</td>
+                                <td class="text-center fw-bold">${student.lekhi}</td>
+                                <td class="text-center">
+                                    <span class="badge bg-${gradeClass} fs-6">${student.grade}</span>
+                                </td>
+                                <td class="text-center">
+                                    <a href="/school-reports/progress-report/${student.roll_no}?exam_type=second&download=pdf" target="_blank" class="btn btn-sm btn-info" title="प्रोग्रेस कार्ड प्रिंट करा">
+                                        <i class="fas fa-print"></i> Print
+                                    </a>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                    
+                    tableHTML += `
+                                </tbody>
+                            </table>
+                        </div>
+                    `;
+                    
+                    previewArea.innerHTML = tableHTML;
+                } else if (data.success && data.results.length === 0) {
+                    previewArea.innerHTML = `
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle"></i> या विषयासाठी अद्याप गुण नोंदवलेले नाहीत!
+                        </div>
+                    `;
+                } else {
+                    previewArea.innerHTML = `
+                        <div class="alert alert-danger">
+                            <i class="fas fa-exclamation-circle"></i> Error: ${data.error || 'Data load करताना समस्या आली'}
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Error loading results:', error);
                 previewArea.innerHTML = `
-                    <div class="alert alert-info">
-                        <h5><i class="fas fa-info-circle"></i> निकाल प्रिंट Preview</h5>
-                        <p>वर्ग: ${studentClass} | विषय: ${subject}</p>
-                        <p class="mb-0">येथे आकारिक व संकलित गुणांचा निकाल दिसेल</p>
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-circle"></i> निकाल लोड करताना error आली!
                     </div>
                 `;
-            }, 500);
+            }
         }
     </script>
 </body>

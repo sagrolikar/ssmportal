@@ -15946,6 +15946,64 @@ def save_akarik_marks():
             'error': str(e)
         }), 500
 
+@app.route('/api/get-akarik-results', methods=['GET'])
+def get_akarik_results():
+    """Get अकारिक व संकलित results for print preview"""
+    if not session.get('teacher_logged_in'):
+        return jsonify({'success': False, 'error': 'Not logged in'}), 401
+    
+    try:
+        subject = request.args.get('subject')
+        class_name = request.args.get('class')
+        term = request.args.get('term')  # 'first' or 'second'
+        
+        if not all([subject, class_name, term]):
+            return jsonify({'success': False, 'error': 'Missing parameters'}), 400
+        
+        # Parse class to get standard and division
+        match = re.match(r'(\d+)(?:st|nd|rd|th)?\s*([A-Z])', class_name)
+        if not match:
+            return jsonify({'success': False, 'error': 'Invalid class format'}), 400
+        
+        standard = match.group(1) + 'th'
+        division = match.group(2)
+        
+        # Fetch all student marks for this subject
+        marks = AkarikSankalitMarks.query.filter_by(
+            standard=standard,
+            division=division,
+            subject=subject,
+            term=term
+        ).order_by(AkarikSankalitMarks.roll_no).all()
+        
+        results = []
+        for mark in marks:
+            results.append({
+                'roll_no': mark.roll_no,
+                'name': mark.name,
+                'lekhi': mark.lekhi,
+                'grade': mark.grade if mark.grade else '-',
+                'akarik_total': mark.akarik_total,
+                'sankalit_total1': mark.sankalit_total1,
+                'sankalit_total2': mark.sankalit_total2
+            })
+        
+        return jsonify({
+            'success': True,
+            'results': results,
+            'subject': subject,
+            'class': class_name
+        })
+        
+    except Exception as e:
+        print(f"❌ Error fetching अकारिक results: {str(e)}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
+
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()
