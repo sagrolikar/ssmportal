@@ -1,4 +1,9 @@
 ## Recent Changes
+**November 11, 2025:**
+- **🎯 Grade Badge Integration**: Fixed grade display issue in अकारिक संकलित मूल्यमापन print reports. Column 16 (श्रेणी) badge now properly saves to database and displays in print templates. JavaScript captures auto-calculated grade badge text (अ 1, अ 2, ब 1, etc.) based on percentage and saves to AkarikSankalitMarks.grade field. Backend debug logging added for verification. Fix applies to both प्रथम सत्र and द्वितीय सत्र tabs, working for all classes 1st-8th with all divisions.
+- **📊 Column 17 Rank Display Fix**: Changed rank capture from input field to `.rank-display` strong tag selector for consistency with grade badge pattern. Both first and second term save functions now properly capture rank from display element instead of non-existent input field.
+- **🔍 Debug Logging**: Added comprehensive debug logs in JavaScript (browser console) and Python backend to track grade capture flow: UI badge → JavaScript → Backend → Database → Print template.
+
 **November 03, 2025:**
 - **📋 Progress Report Card Template**: Created new school register format progress report card for First & Second Term exams. Individual student PDF buttons in आहवाल केंद्र now generate professional progress reports with student info section, subject-wise marks table (Max/Obtained/Grade columns for First Terminal, Half Yearly, and Annual exams), result section with Pass/Fail status, percentage, division, and rank, and signature section for parents, teacher, and principal. Route: `/school-reports/progress-report/<roll_no>?exam_type=first/second&download=pdf`
 - **📊 SMS Sheet Subject Ordering Fix (9E Class)**: Fixed Social Media tab's filtered SMS sheet route (`/sms-sheet/filtered`) where subjects were displaying in alphabetical order instead of proper Subject Management configuration order. Now uses Subject Management subject order with fallback order (इंग्रजी, गणित, मराठी, विज्ञान, सा.शास्त्र, हिंदी/संस्कृत) for all classes including 9E.
