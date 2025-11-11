@@ -16055,6 +16055,8 @@ def save_akarik_marks():
                 existing.lekhi = mark_data.get('lekhi', 0)
                 existing.sankalit_total1 = mark_data.get('sankalit_total1', 0)
                 existing.sankalit_total2 = mark_data.get('sankalit_total2', 0)
+                existing.grade = mark_data.get('grade', '')  # Save column 15 (श्रेणी)
+                existing.rank = mark_data.get('rank', 0)  # Save column 16 (क्रमांक)
                 existing.saved_at = datetime.utcnow()
             else:
                 # Create new record
@@ -16079,7 +16081,9 @@ def save_akarik_marks():
                     pariksha=mark_data.get('pariksha', 0),
                     lekhi=mark_data.get('lekhi', 0),
                     sankalit_total1=mark_data.get('sankalit_total1', 0),
-                    sankalit_total2=mark_data.get('sankalit_total2', 0)
+                    sankalit_total2=mark_data.get('sankalit_total2', 0),
+                    grade=mark_data.get('grade', ''),  # Save column 15 (श्रेणी)
+                    rank=mark_data.get('rank', 0)  # Save column 16 (क्रमांक)
                 )
                 db.session.add(new_mark)
             
