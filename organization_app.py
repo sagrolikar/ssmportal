@@ -4770,6 +4770,27 @@ def get_second_term_marks():
         print(f"❌ Error loading second term marks: {e}")
         return jsonify({'error': str(e)}), 500
 
+def convert_marathi_grade_to_english(marathi_grade):
+    """Convert Marathi grade (अ 1, अ 2, ब 1, etc.) to English grade (A, B, C, D)"""
+    if not marathi_grade or marathi_grade == 'N/A':
+        return 'N/A'
+    
+    # Remove whitespace and convert to string
+    grade_str = str(marathi_grade).strip()
+    
+    # Mapping: अ → A, ब → B, क → C, ड/नापास → D
+    if grade_str.startswith('अ'):
+        return 'A'
+    elif grade_str.startswith('ब'):
+        return 'B'
+    elif grade_str.startswith('क'):
+        return 'C'
+    elif grade_str.startswith('ड') or 'नापास' in grade_str:
+        return 'D'
+    else:
+        # Already in English or unknown format
+        return grade_str
+
 def get_grade(marks, max_marks):
     """Calculate grade based on percentage - Only A, B, C, D grades"""
     try:
@@ -5174,7 +5195,9 @@ def progress_report_card(roll_no):
                     if uses_akarik and isinstance(marks_data[subject_name], dict):
                         # अकारिक format: {marks: X, grade: Y} - use column 14 & 15
                         mark = marks_data[subject_name]['marks']
-                        grade = marks_data[subject_name]['grade'] or get_grade(mark, subject_max_marks)
+                        db_grade = marks_data[subject_name]['grade'] or get_grade(mark, subject_max_marks)
+                        # Convert Marathi grade to English for progress card
+                        grade = convert_marathi_grade_to_english(db_grade)
                     else:
                         # Traditional format: simple number
                         mark = marks_data[subject_name]
@@ -5188,23 +5211,23 @@ def progress_report_card(roll_no):
                     itihas_data = {
                         'marks': mark if mark != -1 else 0,
                         'max_marks': subject_max_marks,
-                        'grade': grade
+                        'grade': grade  # Already converted to English
                     }
                     continue  # Skip adding separately
                 elif subject_name == 'भूगोल':
                     bhugol_data = {
                         'marks': mark if mark != -1 else 0,
                         'max_marks': subject_max_marks,
-                        'grade': grade
+                        'grade': grade  # Already converted to English
                     }
                     continue  # Skip adding separately
                 else:
-                    # Add other subjects normally
+                    # Add other subjects normally (grade already in English)
                     subjects.append({
                         'name': subject_name,
                         'marks': mark if mark != -1 else 'A',
                         'max_marks': subject_max_marks,  # Use Subject Management max marks
-                        'grade': grade  # Use grade from column 15 for अकारिक, calculated for others
+                        'grade': grade  # English grade (A, B, C, D)
                     })
             
             # Combine इतिहास + भूगोल = सा. शास्त्र
