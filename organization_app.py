@@ -16055,8 +16055,10 @@ def save_akarik_marks():
                 existing.lekhi = mark_data.get('lekhi', 0)
                 existing.sankalit_total1 = mark_data.get('sankalit_total1', 0)
                 existing.sankalit_total2 = mark_data.get('sankalit_total2', 0)
-                existing.grade = mark_data.get('grade', '')  # Save column 15 (श्रेणी)
-                existing.rank = mark_data.get('rank', 0)  # Save column 16 (क्रमांक)
+                grade_value = mark_data.get('grade', '')
+                print(f"🔍 BACKEND GRADE DEBUG - Roll {mark_data['roll_no']}: grade='{grade_value}', total2={mark_data.get('sankalit_total2', 0)}")
+                existing.grade = grade_value  # Save column 16 (श्रेणी)
+                existing.rank = mark_data.get('rank', 0)  # Save column 17 (क्रमांक)
                 existing.saved_at = datetime.utcnow()
             else:
                 # Create new record

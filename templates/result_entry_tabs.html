@@ -3078,7 +3078,10 @@
                 const sankalit_total1 = parseInt(row.cells[14].textContent) || 0;  // Cell 14 is total1 (strong tag)
                 const sankalit_total2 = parseInt(row.cells[15].textContent) || 0;  // Cell 15 is total2 (strong tag)
                 const grade = row.cells[16].querySelector('.grade-badge')?.textContent || '';  // Cell 16 is श्रेणी (auto-calculated badge)
-                const rank = parseInt(row.cells[17].querySelector('input')?.value) || 0;  // Cell 17 is क्रमांक (rank input)
+                const rank = parseInt(row.cells[17].querySelector('.rank-display')?.textContent) || 0;  // Cell 17 is क्रमांक (rank display)
+                
+                // Debug log to verify grade capture
+                console.log(`🔍 GRADE DEBUG - Roll ${rollNo}: grade="${grade}", sankalit_total2=${sankalit_total2}`);
                 
                 // फक्त ज्या students ना actual marks आहेत तेच save करा (सर्व 0 नाही)
                 // Check if at least one field has marks
