@@ -5182,9 +5182,13 @@ def progress_report_card(roll_no):
             # Use Subject Management data ONLY
             print(f"✅ Using Subject Management subjects ({len(subject_list)} subjects)")
             
-            # Track इतिहास and भूगोल for combining
+            # Track इतिहास and भूगोल for combining (6th-8th)
             itihas_data = None
             bhugol_data = None
+            
+            # Track परिसर अ.१ and परिसर अ.२ for combining (5th only)
+            parisar_1_data = None
+            parisar_2_data = None
             
             for subject_obj in subject_list:
                 subject_name = subject_obj.name
@@ -5206,8 +5210,23 @@ def progress_report_card(roll_no):
                     mark = 0
                     grade = get_grade(0, subject_max_marks)
                 
-                # Store इतिहास and भूगोल data separately for combining
-                if subject_name == 'इतिहास':
+                # For 5th class: Store परिसर अ.१ and परिसर अ.२ separately for combining
+                if standard == '5th' and 'परिसर अ.१' in subject_name:
+                    parisar_1_data = {
+                        'marks': mark if mark != -1 else 0,
+                        'max_marks': subject_max_marks,
+                        'grade': grade  # Already converted to English
+                    }
+                    continue  # Skip adding separately
+                elif standard == '5th' and 'परिसर अ.२' in subject_name:
+                    parisar_2_data = {
+                        'marks': mark if mark != -1 else 0,
+                        'max_marks': subject_max_marks,
+                        'grade': grade  # Already converted to English
+                    }
+                    continue  # Skip adding separately
+                # For 6th-8th: Store इतिहास and भूगोल data separately for combining
+                elif subject_name == 'इतिहास':
                     itihas_data = {
                         'marks': mark if mark != -1 else 0,
                         'max_marks': subject_max_marks,
@@ -5230,7 +5249,39 @@ def progress_report_card(roll_no):
                         'grade': grade  # English grade (A, B, C, D)
                     })
             
-            # Combine इतिहास + भूगोल = सा. शास्त्र
+            # For 5th class: Combine परिसर अ.१ + परिसर अ.२ = सा. शास्त्र
+            if standard == '5th' and parisar_1_data and parisar_2_data:
+                combined_marks = parisar_1_data['marks'] + parisar_2_data['marks']
+                combined_max = parisar_1_data['max_marks'] + parisar_2_data['max_marks']
+                
+                # Calculate grade for combined marks
+                combined_grade = get_grade(combined_marks, combined_max)
+                
+                subjects.append({
+                    'name': 'सा. शास्त्र',
+                    'marks': combined_marks,
+                    'max_marks': combined_max,
+                    'grade': combined_grade
+                })
+                print(f"✅ [5th] Combined परिसर अ.१ ({parisar_1_data['marks']}) + परिसर अ.२ ({parisar_2_data['marks']}) = सा. शास्त्र ({combined_marks}/{combined_max}, {combined_grade})")
+            elif standard == '5th' and parisar_1_data:
+                # Only परिसर अ.१ exists
+                subjects.append({
+                    'name': 'सा. शास्त्र',
+                    'marks': parisar_1_data['marks'],
+                    'max_marks': parisar_1_data['max_marks'],
+                    'grade': parisar_1_data['grade']
+                })
+            elif standard == '5th' and parisar_2_data:
+                # Only परिसर अ.२ exists
+                subjects.append({
+                    'name': 'सा. शास्त्र',
+                    'marks': parisar_2_data['marks'],
+                    'max_marks': parisar_2_data['max_marks'],
+                    'grade': parisar_2_data['grade']
+                })
+            
+            # For 6th-8th: Combine इतिहास + भूगोल = सा. शास्त्र
             if itihas_data and bhugol_data:
                 combined_marks = itihas_data['marks'] + bhugol_data['marks']
                 combined_max = itihas_data['max_marks'] + bhugol_data['max_marks']
@@ -5244,7 +5295,7 @@ def progress_report_card(roll_no):
                     'max_marks': combined_max,
                     'grade': combined_grade
                 })
-                print(f"✅ Combined इतिहास ({itihas_data['marks']}) + भूगोल ({bhugol_data['marks']}) = सा. शास्त्र ({combined_marks}/{combined_max}, {combined_grade})")
+                print(f"✅ [6th-8th] Combined इतिहास ({itihas_data['marks']}) + भूगोल ({bhugol_data['marks']}) = सा. शास्त्र ({combined_marks}/{combined_max}, {combined_grade})")
             elif itihas_data:
                 # Only इतिहास exists
                 subjects.append({
