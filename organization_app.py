@@ -5197,6 +5197,14 @@ def progress_report_card(roll_no):
             parisar_1_data = None
             parisar_2_data = None
             
+            # Track गणित भाग १ and गणित भाग २ for combining (9th-10th)
+            ganit_bhag_1_data = None
+            ganit_bhag_2_data = None
+            
+            # Track विज्ञान भाग १ and विज्ञान भाग २ for combining (9th-10th)
+            vidnyan_bhag_1_data = None
+            vidnyan_bhag_2_data = None
+            
             for subject_obj in subject_list:
                 subject_name = subject_obj.name
                 subject_max_marks = subject_obj.max_marks  # Use actual max marks from Subject Management
@@ -5245,6 +5253,36 @@ def progress_report_card(roll_no):
                         'marks': mark if mark != -1 else 0,
                         'max_marks': subject_max_marks,
                         'grade': grade  # Already converted to English
+                    }
+                    continue  # Skip adding separately
+                # For 9th-10th: Store गणित भाग १ and गणित भाग २ separately for combining
+                elif (standard == '9th' or standard == '10th') and 'गणित भाग १' in subject_name:
+                    ganit_bhag_1_data = {
+                        'marks': mark if mark != -1 else 0,
+                        'max_marks': subject_max_marks,
+                        'grade': grade
+                    }
+                    continue  # Skip adding separately
+                elif (standard == '9th' or standard == '10th') and 'गणित भाग २' in subject_name:
+                    ganit_bhag_2_data = {
+                        'marks': mark if mark != -1 else 0,
+                        'max_marks': subject_max_marks,
+                        'grade': grade
+                    }
+                    continue  # Skip adding separately
+                # For 9th-10th: Store विज्ञान भाग १ and विज्ञान भाग २ separately for combining
+                elif (standard == '9th' or standard == '10th') and 'विज्ञान भाग १' in subject_name:
+                    vidnyan_bhag_1_data = {
+                        'marks': mark if mark != -1 else 0,
+                        'max_marks': subject_max_marks,
+                        'grade': grade
+                    }
+                    continue  # Skip adding separately
+                elif (standard == '9th' or standard == '10th') and 'विज्ञान भाग २' in subject_name:
+                    vidnyan_bhag_2_data = {
+                        'marks': mark if mark != -1 else 0,
+                        'max_marks': subject_max_marks,
+                        'grade': grade
                     }
                     continue  # Skip adding separately
                 else:
@@ -5318,6 +5356,66 @@ def progress_report_card(roll_no):
                     'marks': bhugol_data['marks'],
                     'max_marks': bhugol_data['max_marks'],
                     'grade': bhugol_data['grade']
+                })
+            
+            # For 9th-10th: Combine गणित भाग १ + गणित भाग २ = गणित
+            if (standard == '9th' or standard == '10th') and ganit_bhag_1_data and ganit_bhag_2_data:
+                combined_marks = ganit_bhag_1_data['marks'] + ganit_bhag_2_data['marks']
+                combined_max = ganit_bhag_1_data['max_marks'] + ganit_bhag_2_data['max_marks']
+                combined_grade = get_grade(combined_marks, combined_max)
+                
+                subjects.append({
+                    'name': 'गणित',
+                    'marks': combined_marks,
+                    'max_marks': combined_max,
+                    'grade': combined_grade
+                })
+                print(f"✅ [9th-10th] Combined गणित भाग १ ({ganit_bhag_1_data['marks']}) + गणित भाग २ ({ganit_bhag_2_data['marks']}) = गणित ({combined_marks}/{combined_max}, {combined_grade})")
+            elif (standard == '9th' or standard == '10th') and ganit_bhag_1_data:
+                # Only गणित भाग १ exists
+                subjects.append({
+                    'name': 'गणित',
+                    'marks': ganit_bhag_1_data['marks'],
+                    'max_marks': ganit_bhag_1_data['max_marks'],
+                    'grade': ganit_bhag_1_data['grade']
+                })
+            elif (standard == '9th' or standard == '10th') and ganit_bhag_2_data:
+                # Only गणित भाग २ exists
+                subjects.append({
+                    'name': 'गणित',
+                    'marks': ganit_bhag_2_data['marks'],
+                    'max_marks': ganit_bhag_2_data['max_marks'],
+                    'grade': ganit_bhag_2_data['grade']
+                })
+            
+            # For 9th-10th: Combine विज्ञान भाग १ + विज्ञान भाग २ = विज्ञान
+            if (standard == '9th' or standard == '10th') and vidnyan_bhag_1_data and vidnyan_bhag_2_data:
+                combined_marks = vidnyan_bhag_1_data['marks'] + vidnyan_bhag_2_data['marks']
+                combined_max = vidnyan_bhag_1_data['max_marks'] + vidnyan_bhag_2_data['max_marks']
+                combined_grade = get_grade(combined_marks, combined_max)
+                
+                subjects.append({
+                    'name': 'विज्ञान',
+                    'marks': combined_marks,
+                    'max_marks': combined_max,
+                    'grade': combined_grade
+                })
+                print(f"✅ [9th-10th] Combined विज्ञान भाग १ ({vidnyan_bhag_1_data['marks']}) + विज्ञान भाग २ ({vidnyan_bhag_2_data['marks']}) = विज्ञान ({combined_marks}/{combined_max}, {combined_grade})")
+            elif (standard == '9th' or standard == '10th') and vidnyan_bhag_1_data:
+                # Only विज्ञान भाग १ exists
+                subjects.append({
+                    'name': 'विज्ञान',
+                    'marks': vidnyan_bhag_1_data['marks'],
+                    'max_marks': vidnyan_bhag_1_data['max_marks'],
+                    'grade': vidnyan_bhag_1_data['grade']
+                })
+            elif (standard == '9th' or standard == '10th') and vidnyan_bhag_2_data:
+                # Only विज्ञान भाग २ exists
+                subjects.append({
+                    'name': 'विज्ञान',
+                    'marks': vidnyan_bhag_2_data['marks'],
+                    'max_marks': vidnyan_bhag_2_data['max_marks'],
+                    'grade': vidnyan_bhag_2_data['grade']
                 })
         else:
             # No Subject Management data - empty subjects list

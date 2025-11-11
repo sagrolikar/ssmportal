@@ -1,8 +1,10 @@
 ## Recent Changes
 **November 11, 2025:**
 - **🎓 New Grade Scale (1st-10th Classes)**: Updated progress card grade calculation to new 7-tier system: 91-100 (A+), 81-90 (A), 71-80 (B+), 61-70 (B), 51-60 (C+), 41-50 (C), 31-40 (D). Applies to all 1st-10th classes across all divisions.
+- **📚 9th-10th Subject Combinations**: Progress cards now combine गणित भाग १ + गणित भाग २ as "गणित" and विज्ञान भाग १ + विज्ञान भाग २ as "विज्ञान" with combined marks and calculated grades for all 9th-10th divisions.
 - **📚 5th Class Subject Combination**: Progress cards now combine परिसर अ.१ + परिसर अ.२ marks as single "सा. शास्त्र" subject (using Column 14 totals) for all 5th class divisions. Individual परिसर subjects no longer appear separately in progress reports.
 - **🔄 Marathi to English Grade Conversion**: All अकारिक system grades (अ 1, अ 2, ब 1, etc.) automatically convert to English equivalents (A, B, C, D) in progress cards for consistent reporting across all 1st-8th classes.
+- **🔧 Subject Management Dropdown Fix**: Fixed issue where old/inactive subjects appeared in गुण नोंदणी dropdown. Now only shows subjects active in Subject Management for selected exam type (प्रथम सत्र, द्वितीय सत्र, घटक चाचणी).
 - **🎯 Grade Badge Integration**: Fixed grade display issue in अकारिक संकलित मूल्यमापन print reports. Column 16 (श्रेणी) badge now properly saves to database and displays in print templates. JavaScript captures auto-calculated grade badge text (अ 1, अ 2, ब 1, etc.) based on percentage and saves to AkarikSankalitMarks.grade field. Backend debug logging added for verification. Fix applies to both प्रथम सत्र and द्वितीय सत्र tabs, working for all classes 1st-8th with all divisions.
 - **📊 Column 17 Rank Display Fix**: Changed rank capture from input field to `.rank-display` strong tag selector for consistency with grade badge pattern. Both first and second term save functions now properly capture rank from display element instead of non-existent input field.
 - **🔍 Debug Logging**: Added comprehensive debug logs in JavaScript (browser console) and Python backend to track grade capture flow: UI badge → JavaScript → Backend → Database → Print template.
