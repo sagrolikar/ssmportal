@@ -4792,21 +4792,28 @@ def convert_marathi_grade_to_english(marathi_grade):
         return grade_str
 
 def get_grade(marks, max_marks):
-    """Calculate grade based on percentage - Only A, B, C, D grades"""
+    """Calculate grade based on percentage - 1st-10th classes new grade scale"""
     try:
         if max_marks <= 0:
             return 'N/A'
         
         percentage = (marks / max_marks) * 100
         
-        # Grade scale: A, B, C, D only (no E grade)
-        if percentage >= 75:
+        # New grade scale for 1st-10th classes:
+        # 91-100: A+, 81-90: A, 71-80: B+, 61-70: B, 51-60: C+, 41-50: C, 31-40: D
+        if percentage >= 91:
+            return 'A+'
+        elif percentage >= 81:
             return 'A'
-        elif percentage >= 60:
+        elif percentage >= 71:
+            return 'B+'
+        elif percentage >= 61:
             return 'B'
-        elif percentage >= 45:
+        elif percentage >= 51:
+            return 'C+'
+        elif percentage >= 41:
             return 'C'
-        elif percentage >= 33:
+        elif percentage >= 31:
             return 'D'
         else:
             return 'D'
