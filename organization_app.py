@@ -4694,38 +4694,68 @@ def get_unit_test_marks():
 
 @app.route('/api/get-first-term-marks')
 def get_first_term_marks():
-    """API endpoint to get saved first term marks from DATABASE"""
+    """API endpoint to get saved first term marks from DATABASE - All subjects for class report"""
     try:
         # Get parameters
         standard = request.args.get('standard', '6th')
         division = request.args.get('division', 'A')
-        subject = request.args.get('subject', 'मराठी')
+        subject = request.args.get('subject')  # Optional for backward compatibility
         
-        print(f"🔍 Loading first term marks from DATABASE: {standard} {division} {subject}")
+        # If subject is provided, return single subject marks (old behavior)
+        if subject:
+            print(f"🔍 Loading first term marks from DATABASE: {standard} {division} {subject}")
+            
+            marks_entries = FirstTermMarks.query.filter_by(
+                standard=standard,
+                division=division,
+                subject=subject
+            ).all()
+            
+            if not marks_entries:
+                print(f"❌ No first term marks found for {standard} {division} {subject}")
+                return jsonify({'students': []}), 200
+            
+            students = []
+            for mark_entry in marks_entries:
+                student_data = {
+                    'roll_no': str(mark_entry.roll_no),
+                    'name': mark_entry.name,
+                    'marks': mark_entry.marks,
+                    'grade': mark_entry.grade,
+                    'status': mark_entry.status
+                }
+                students.append(student_data)
+                
+            print(f"✅ Found {len(students)} first term marks records")
+            return jsonify({'students': students})
+        
+        # If no subject, return ALL subjects marks grouped by student (for class report)
+        print(f"🔍 Loading ALL first term marks from DATABASE: {standard} {division}")
         
         marks_entries = FirstTermMarks.query.filter_by(
             standard=standard,
-            division=division,
-            subject=subject
+            division=division
         ).all()
         
         if not marks_entries:
-            print(f"❌ No first term marks found for {standard} {division} {subject}")
-            return jsonify({'students': []}), 200
+            print(f"❌ No first term marks found for {standard} {division}")
+            return jsonify({'marks_data': []}), 200
         
-        students = []
+        # Group marks by roll_no
+        marks_by_student = {}
         for mark_entry in marks_entries:
-            student_data = {
-                'roll_no': str(mark_entry.roll_no),
-                'name': mark_entry.name,
-                'marks': mark_entry.marks,
-                'grade': mark_entry.grade,
-                'status': mark_entry.status
-            }
-            students.append(student_data)
-            
-        print(f"✅ Found {len(students)} first term marks records")
-        return jsonify({'students': students})
+            roll_no = str(mark_entry.roll_no)
+            if roll_no not in marks_by_student:
+                marks_by_student[roll_no] = {
+                    'roll_no': roll_no,
+                    'name': mark_entry.name
+                }
+            # Add subject marks
+            marks_by_student[roll_no][mark_entry.subject] = mark_entry.marks
+        
+        marks_data = list(marks_by_student.values())
+        print(f"✅ Found {len(marks_data)} students with first term marks")
+        return jsonify({'marks_data': marks_data})
         
     except Exception as e:
         print(f"❌ Error loading first term marks: {e}")
@@ -4733,38 +4763,68 @@ def get_first_term_marks():
 
 @app.route('/api/get-second-term-marks')
 def get_second_term_marks():
-    """API endpoint to get saved second term marks from DATABASE"""
+    """API endpoint to get saved second term marks from DATABASE - All subjects for class report"""
     try:
         # Get parameters
         standard = request.args.get('standard', '6th')
         division = request.args.get('division', 'A')
-        subject = request.args.get('subject', 'मराठी')
+        subject = request.args.get('subject')  # Optional for backward compatibility
         
-        print(f"🔍 Loading second term marks from DATABASE: {standard} {division} {subject}")
+        # If subject is provided, return single subject marks (old behavior)
+        if subject:
+            print(f"🔍 Loading second term marks from DATABASE: {standard} {division} {subject}")
+            
+            marks_entries = SecondTermMarks.query.filter_by(
+                standard=standard,
+                division=division,
+                subject=subject
+            ).all()
+            
+            if not marks_entries:
+                print(f"❌ No second term marks found for {standard} {division} {subject}")
+                return jsonify({'students': []}), 200
+            
+            students = []
+            for mark_entry in marks_entries:
+                student_data = {
+                    'roll_no': str(mark_entry.roll_no),
+                    'name': mark_entry.name,
+                    'marks': mark_entry.marks,
+                    'grade': mark_entry.grade,
+                    'status': mark_entry.status
+                }
+                students.append(student_data)
+                
+            print(f"✅ Found {len(students)} second term marks records")
+            return jsonify({'students': students})
+        
+        # If no subject, return ALL subjects marks grouped by student (for class report)
+        print(f"🔍 Loading ALL second term marks from DATABASE: {standard} {division}")
         
         marks_entries = SecondTermMarks.query.filter_by(
             standard=standard,
-            division=division,
-            subject=subject
+            division=division
         ).all()
         
         if not marks_entries:
-            print(f"❌ No second term marks found for {standard} {division} {subject}")
-            return jsonify({'students': []}), 200
+            print(f"❌ No second term marks found for {standard} {division}")
+            return jsonify({'marks_data': []}), 200
         
-        students = []
+        # Group marks by roll_no
+        marks_by_student = {}
         for mark_entry in marks_entries:
-            student_data = {
-                'roll_no': str(mark_entry.roll_no),
-                'name': mark_entry.name,
-                'marks': mark_entry.marks,
-                'grade': mark_entry.grade,
-                'status': mark_entry.status
-            }
-            students.append(student_data)
-            
-        print(f"✅ Found {len(students)} second term marks records")
-        return jsonify({'students': students})
+            roll_no = str(mark_entry.roll_no)
+            if roll_no not in marks_by_student:
+                marks_by_student[roll_no] = {
+                    'roll_no': roll_no,
+                    'name': mark_entry.name
+                }
+            # Add subject marks
+            marks_by_student[roll_no][mark_entry.subject] = mark_entry.marks
+        
+        marks_data = list(marks_by_student.values())
+        print(f"✅ Found {len(marks_data)} students with second term marks")
+        return jsonify({'marks_data': marks_data})
         
     except Exception as e:
         print(f"❌ Error loading second term marks: {e}")
