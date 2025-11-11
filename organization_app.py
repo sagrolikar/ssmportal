@@ -8063,7 +8063,7 @@ def get_subjects():
         
         print(f"DEBUG: Fetching subjects for {exam_type_marathi}, {standard} {division}")
         
-        # Get subjects from database
+        # Get subjects from database - ONLY from Subject Management table
         subjects = Subject.query.filter_by(
             standard=standard,
             division=division,
@@ -8071,52 +8071,13 @@ def get_subjects():
             is_active=True
         ).all()
         
-        # IMPORTANT: Only show subjects that have actual marks saved
-        # Do NOT automatically add default subjects
+        # IMPORTANT: Only show subjects that are ACTIVE in Subject Management
+        # Do NOT show old subjects just because they have saved marks
         
-        # Get only custom subjects from database 
+        # Get only subjects configured in Subject Management
         subject_names = []
         for subject in subjects:
             subject_names.append(subject.name)
-        
-        # Also check for subjects that have actual marks in database (ALL exam types)
-        if exam_type_marathi == 'घटक चाचणी':
-            # For unit tests, get subjects that have actual marks
-            saved_marks_subjects = db.session.query(GhatakMarks.subject).filter(
-                GhatakMarks.standard == standard,
-                GhatakMarks.division == division
-            ).distinct().all()
-            
-            for subject_row in saved_marks_subjects:
-                # Filter out OLD_ archived subjects
-                if subject_row.subject not in subject_names and not subject_row.subject.startswith('OLD_'):
-                    subject_names.append(subject_row.subject)
-        
-        elif exam_type_marathi == 'प्रथम सत्र':
-            # For first term, get subjects that have actual marks
-            saved_marks_subjects = db.session.query(FirstTermMarks.subject).filter(
-                FirstTermMarks.standard == standard,
-                FirstTermMarks.division == division
-            ).distinct().all()
-            
-            for subject_row in saved_marks_subjects:
-                # Filter out OLD_ archived subjects
-                if subject_row.subject not in subject_names and not subject_row.subject.startswith('OLD_'):
-                    subject_names.append(subject_row.subject)
-        
-        elif exam_type_marathi == 'द्वितीय सत्र':
-            # For second term, get subjects that have actual marks
-            saved_marks_subjects = db.session.query(SecondTermMarks.subject).filter(
-                SecondTermMarks.standard == standard,
-                SecondTermMarks.division == division
-            ).distinct().all()
-            
-            for subject_row in saved_marks_subjects:
-                # Filter out OLD_ archived subjects
-                if subject_row.subject not in subject_names and not subject_row.subject.startswith('OLD_'):
-                    subject_names.append(subject_row.subject)
-        
-        # Only keep subjects that are either configured in Subject table OR have saved marks
         
         print(f"DEBUG: Found {len(subject_names)} subjects for {exam_type_marathi}: {subject_names}")
         
