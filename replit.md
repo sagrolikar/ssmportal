@@ -1,5 +1,6 @@
 ## Recent Changes
 **November 11, 2025:**
+- **📊 Full Class Reports**: Added "पूर्ण वर्गाचा अहवाल" button for प्रथम सत्र and द्वितीय सत्र exams (similar to घटक चाचणी). Shows complete class report with all students' marks in table format including subject-wise marks, total, percentage, grade, and result with pass/fail statistics.
 - **🎓 New Grade Scale (1st-10th Classes)**: Updated progress card grade calculation to new 7-tier system: 91-100 (A+), 81-90 (A), 71-80 (B+), 61-70 (B), 51-60 (C+), 41-50 (C), 31-40 (D). Applies to all 1st-10th classes across all divisions.
 - **📚 9th-10th Subject Combinations**: Progress cards now combine गणित भाग १ + गणित भाग २ as "गणित" and विज्ञान भाग १ + विज्ञान भाग २ as "विज्ञान" with combined marks and calculated grades for all 9th-10th divisions.
 - **📚 5th Class Subject Combination**: Progress cards now combine परिसर अ.१ + परिसर अ.२ marks as single "सा. शास्त्र" subject (using Column 14 totals) for all 5th class divisions. Individual परिसर subjects no longer appear separately in progress reports.

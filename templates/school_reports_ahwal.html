@@ -229,6 +229,9 @@
                                 <button class="btn btn-success btn-lg" onclick="loadFirstTermData()">
                                     <i class="fas fa-eye me-2"></i>प्रथम सत्र आहवाल लोड करा
                                 </button>
+                                <button class="btn btn-warning btn-lg" onclick="loadFirstTermClassReport()">
+                                    <i class="fas fa-file-alt me-2"></i>पूर्ण वर्गाचा अहवाल
+                                </button>
                                 <button class="btn btn-info btn-lg" onclick="openSankalitAhwal('first')">
                                     <i class="fas fa-file-pdf me-2"></i>संकलित अहवाल प्रथम सत्र
                                 </button>
@@ -447,6 +450,9 @@
                             <div class="d-flex gap-3 justify-content-center">
                                 <button class="btn btn-primary btn-lg" onclick="loadSecondTermData()">
                                     <i class="fas fa-eye me-2"></i>द्वितीय सत्र आहवाल लोड करा
+                                </button>
+                                <button class="btn btn-warning btn-lg" onclick="loadSecondTermClassReport()">
+                                    <i class="fas fa-file-alt me-2"></i>पूर्ण वर्गाचा अहवाल
                                 </button>
                                 <button class="btn btn-info btn-lg" onclick="openSankalitAhwal('second')">
                                     <i class="fas fa-file-pdf me-2"></i>संकलित अहवाल द्वितीय सत्र
@@ -3432,6 +3438,298 @@
                         }
                     }, 3000);
                 }
+            }
+        }
+        
+        // Load First Term Full Class Report
+        async function loadFirstTermClassReport() {
+            try {
+                const teacherClass = '{{ teacher_class }}' || '9th D';
+                const [standard, division] = teacherClass.split(' ');
+                
+                // Fetch students data
+                const response = await fetch(`/api/get-students?standard=${standard}&division=${division}`);
+                const students = await response.json();
+                
+                if (students.length === 0) {
+                    alert(`${teacherClass} वर्गासाठी विद्यार्थी मिळाले नाहीत.`);
+                    return;
+                }
+                
+                // Try to load first term marks
+                let savedMarks = {};
+                try {
+                    const marksResponse = await fetch(`/api/get-first-term-marks?standard=${standard}&division=${division}`);
+                    if (marksResponse.ok) {
+                        const marksData = await marksResponse.json();
+                        console.log('📊 Loaded first term marks:', marksData);
+                        
+                        if (marksData && marksData.marks_data) {
+                            marksData.marks_data.forEach(studentData => {
+                                savedMarks[studentData.roll_no] = studentData;
+                            });
+                        }
+                    }
+                } catch (marksError) {
+                    console.log('⚠️ No saved marks found');
+                }
+                
+                // Get subjects list
+                const subjectsResponse = await fetch(`/api/get-subjects?exam_type=first&standard=${standard}&division=${division}`);
+                const subjectsData = await subjectsResponse.json();
+                const subjects = subjectsData.subjects || [];
+                
+                // Hide default, show content with full class report
+                document.getElementById('firstTermDefault').style.display = 'none';
+                document.getElementById('firstTermContent').style.display = 'block';
+                
+                // Generate report HTML
+                let reportHTML = `
+                    <div class="unit-test-report">
+                        <div class="text-center mb-4">
+                            <h3 style="color: #4CAF50; font-weight: bold;">Shri Chhatrapati Shivaji Highschool & Jr. Collage Sagroil</h3>
+                            <h5 class="mt-3" style="color: #FF9800; font-weight: bold;">प्रथम सत्र परीक्षा निकाल</h5>
+                            <div class="row mt-3">
+                                <div class="col-md-12"><strong>वर्ग:</strong> ${teacherClass} | <strong>दिनांक:</strong> ${new Date().toLocaleDateString('mr-IN')}</div>
+                            </div>
+                        </div>
+                        
+                        <div class="table-responsive">
+                        <table class="table table-bordered marks-table" style="font-size: 0.85rem;">
+                            <thead>
+                                <tr>
+                                    <th style="width: 5%;">अ.क्र.</th>
+                                    <th style="width: 20%;">विद्यार्थ्याचे नाव</th>
+                                    <th style="width: 6%;">रोल नं.</th>
+                `;
+                
+                // Add subject columns
+                subjects.forEach(subject => {
+                    reportHTML += `<th style="min-width: 50px; max-width: 70px; font-size: 0.75rem; word-wrap: break-word;">${subject}</th>`;
+                });
+                
+                reportHTML += `
+                                    <th style="width: 8%;">एकूण</th>
+                                    <th style="width: 8%;">टक्केवारी</th>
+                                    <th style="width: 8%;">श्रेणी</th>
+                                    <th style="width: 8%;">निकाल</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                `;
+                
+                // Add student rows
+                let passedStudents = 0;
+                let failedStudents = 0;
+                
+                students.forEach((student, index) => {
+                    const studentMarks = savedMarks[student.roll] || {};
+                    
+                    reportHTML += `
+                        <tr>
+                            <td>${index + 1}</td>
+                            <td style="text-align: left; padding-left: 10px;">${student.name}</td>
+                            <td>${student.roll}</td>
+                    `;
+                    
+                    // Add marks for each subject
+                    let totalMarks = 0;
+                    let totalMaxMarks = 0;
+                    subjects.forEach(subject => {
+                        const mark = studentMarks[subject] || '-';
+                        reportHTML += `<td>${mark}</td>`;
+                        if (mark !== '-' && mark !== 'A') {
+                            totalMarks += parseInt(mark) || 0;
+                        }
+                        totalMaxMarks += 100; // Assuming 100 per subject
+                    });
+                    
+                    const percentage = totalMaxMarks > 0 ? ((totalMarks / totalMaxMarks) * 100).toFixed(2) : 0;
+                    const grade = studentMarks.grade || getGradeFromPercentage(percentage);
+                    const result = percentage >= 35 ? 'उत्तीर्ण' : 'अनुत्तीर्ण';
+                    
+                    if (result === 'उत्तीर्ण') passedStudents++;
+                    else failedStudents++;
+                    
+                    reportHTML += `
+                            <td><strong>${totalMarks}</strong></td>
+                            <td><strong>${percentage}%</strong></td>
+                            <td><span class="badge bg-${grade === 'A+' || grade === 'A' ? 'success' : grade === 'B+' || grade === 'B' ? 'info' : grade === 'C+' || grade === 'C' ? 'warning' : 'danger'}">${grade}</span></td>
+                            <td><span class="badge bg-${result === 'उत्तीर्ण' ? 'success' : 'danger'}">${result}</span></td>
+                        </tr>
+                    `;
+                });
+                
+                reportHTML += `
+                            </tbody>
+                        </table>
+                        </div>
+                        
+                        <div class="row mt-4">
+                            <div class="col-md-6">
+                                <h5>सांख्यिकी:</h5>
+                                <p><strong>उत्तीर्ण:</strong> ${passedStudents} | <strong>अनुत्तीर्ण:</strong> ${failedStudents}</p>
+                            </div>
+                            <div class="col-md-6 text-end">
+                                <button class="btn btn-primary" onclick="window.print()">
+                                    <i class="fas fa-print me-2"></i>Print Report
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                document.getElementById('firstTermContent').innerHTML = reportHTML;
+                
+            } catch (error) {
+                console.error('Error generating first term class report:', error);
+                alert('Error generating report. Please try again.');
+            }
+        }
+        
+        // Load Second Term Full Class Report
+        async function loadSecondTermClassReport() {
+            try {
+                const teacherClass = '{{ teacher_class }}' || '9th D';
+                const [standard, division] = teacherClass.split(' ');
+                
+                // Fetch students data
+                const response = await fetch(`/api/get-students?standard=${standard}&division=${division}`);
+                const students = await response.json();
+                
+                if (students.length === 0) {
+                    alert(`${teacherClass} वर्गासाठी विद्यार्थी मिळाले नाहीत.`);
+                    return;
+                }
+                
+                // Try to load second term marks
+                let savedMarks = {};
+                try {
+                    const marksResponse = await fetch(`/api/get-second-term-marks?standard=${standard}&division=${division}`);
+                    if (marksResponse.ok) {
+                        const marksData = await marksResponse.json();
+                        console.log('📊 Loaded second term marks:', marksData);
+                        
+                        if (marksData && marksData.marks_data) {
+                            marksData.marks_data.forEach(studentData => {
+                                savedMarks[studentData.roll_no] = studentData;
+                            });
+                        }
+                    }
+                } catch (marksError) {
+                    console.log('⚠️ No saved marks found');
+                }
+                
+                // Get subjects list
+                const subjectsResponse = await fetch(`/api/get-subjects?exam_type=second&standard=${standard}&division=${division}`);
+                const subjectsData = await subjectsResponse.json();
+                const subjects = subjectsData.subjects || [];
+                
+                // Hide default, show content with full class report
+                document.getElementById('secondTermDefault').style.display = 'none';
+                document.getElementById('secondTermContent').style.display = 'block';
+                
+                // Generate report HTML
+                let reportHTML = `
+                    <div class="unit-test-report">
+                        <div class="text-center mb-4">
+                            <h3 style="color: #2196F3; font-weight: bold;">Shri Chhatrapati Shivaji Highschool & Jr. Collage Sagroil</h3>
+                            <h5 class="mt-3" style="color: #FF9800; font-weight: bold;">द्वितीय सत्र परीक्षा निकाल</h5>
+                            <div class="row mt-3">
+                                <div class="col-md-12"><strong>वर्ग:</strong> ${teacherClass} | <strong>दिनांक:</strong> ${new Date().toLocaleDateString('mr-IN')}</div>
+                            </div>
+                        </div>
+                        
+                        <div class="table-responsive">
+                        <table class="table table-bordered marks-table" style="font-size: 0.85rem;">
+                            <thead>
+                                <tr>
+                                    <th style="width: 5%;">अ.क्र.</th>
+                                    <th style="width: 20%;">विद्यार्थ्याचे नाव</th>
+                                    <th style="width: 6%;">रोल नं.</th>
+                `;
+                
+                // Add subject columns
+                subjects.forEach(subject => {
+                    reportHTML += `<th style="min-width: 50px; max-width: 70px; font-size: 0.75rem; word-wrap: break-word;">${subject}</th>`;
+                });
+                
+                reportHTML += `
+                                    <th style="width: 8%;">एकूण</th>
+                                    <th style="width: 8%;">टक्केवारी</th>
+                                    <th style="width: 8%;">श्रेणी</th>
+                                    <th style="width: 8%;">निकाल</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                `;
+                
+                // Add student rows
+                let passedStudents = 0;
+                let failedStudents = 0;
+                
+                students.forEach((student, index) => {
+                    const studentMarks = savedMarks[student.roll] || {};
+                    
+                    reportHTML += `
+                        <tr>
+                            <td>${index + 1}</td>
+                            <td style="text-align: left; padding-left: 10px;">${student.name}</td>
+                            <td>${student.roll}</td>
+                    `;
+                    
+                    // Add marks for each subject
+                    let totalMarks = 0;
+                    let totalMaxMarks = 0;
+                    subjects.forEach(subject => {
+                        const mark = studentMarks[subject] || '-';
+                        reportHTML += `<td>${mark}</td>`;
+                        if (mark !== '-' && mark !== 'A') {
+                            totalMarks += parseInt(mark) || 0;
+                        }
+                        totalMaxMarks += 100; // Assuming 100 per subject
+                    });
+                    
+                    const percentage = totalMaxMarks > 0 ? ((totalMarks / totalMaxMarks) * 100).toFixed(2) : 0;
+                    const grade = studentMarks.grade || getGradeFromPercentage(percentage);
+                    const result = percentage >= 35 ? 'उत्तीर्ण' : 'अनुत्तीर्ण';
+                    
+                    if (result === 'उत्तीर्ण') passedStudents++;
+                    else failedStudents++;
+                    
+                    reportHTML += `
+                            <td><strong>${totalMarks}</strong></td>
+                            <td><strong>${percentage}%</strong></td>
+                            <td><span class="badge bg-${grade === 'A+' || grade === 'A' ? 'success' : grade === 'B+' || grade === 'B' ? 'info' : grade === 'C+' || grade === 'C' ? 'warning' : 'danger'}">${grade}</span></td>
+                            <td><span class="badge bg-${result === 'उत्तीर्ण' ? 'success' : 'danger'}">${result}</span></td>
+                        </tr>
+                    `;
+                });
+                
+                reportHTML += `
+                            </tbody>
+                        </table>
+                        </div>
+                        
+                        <div class="row mt-4">
+                            <div class="col-md-6">
+                                <h5>सांख्यिकी:</h5>
+                                <p><strong>उत्तीर्ण:</strong> ${passedStudents} | <strong>अनुत्तीर्ण:</strong> ${failedStudents}</p>
+                            </div>
+                            <div class="col-md-6 text-end">
+                                <button class="btn btn-primary" onclick="window.print()">
+                                    <i class="fas fa-print me-2"></i>Print Report
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                document.getElementById('secondTermContent').innerHTML = reportHTML;
+                
+            } catch (error) {
+                console.error('Error generating second term class report:', error);
+                alert('Error generating report. Please try again.');
             }
         }
     </script>
